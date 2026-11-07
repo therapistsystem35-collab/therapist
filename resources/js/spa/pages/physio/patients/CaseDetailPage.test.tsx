@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { invalid, reply } from '@/test/api';
-import { allByRole, byLabel, byRole, hasText, press, typeInto, waitFor } from '@/test/dom';
+import { allByRole, byLabel, byRole, choose, hasText, press, typeInto, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { CaseDetailPage } from './CaseDetailPage';
 
@@ -104,10 +104,35 @@ describe('physio case: loading', () => {
     ]);
   });
 
-  it('sends no request without both ids', async () => {
+  it('sends no request without both ids, and says where to open a case', async () => {
     const page = await renderPage(<CaseDetailPage />, { path: '/physio-dashboard/patients/case?patient_id=p', routes: {} });
 
     expect(page.api.requests).toEqual([]);
+    expect(hasText(page.root, 'Open a case from a patient profile.')).toBe(true);
+  });
+
+  it('keeps every record tab, with the case and its files, and marks the case as current', async () => {
+    const page = await open();
+    const nav = byRole(page.root, 'navigation', 'Patient record sections');
+
+    expect(allByRole(nav!, 'link').map((link) => link.textContent)).toEqual(['Overview', 'History', 'Intake', 'Visits', 'Case', 'Files']);
+    expect(byRole(nav!, 'link', 'Case')?.getAttribute('aria-current')).toBe('page');
+    expect(byRole(nav!, 'link', 'Files')?.getAttribute('href')).toBe('/physio-dashboard/patients/case-documents?patient_id=p');
+  });
+
+  it('shows the record tabs and a busy skeleton while the case loads, and says when it is not found', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    const page = await renderPage(<CaseDetailPage />, { path: URL, routes: { [CASE]: () => new Promise((resolve) => { release = resolve; }) } as never });
+
+    expect(byRole(page.root, 'navigation', 'Patient record sections')).not.toBeNull();
+    expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
+    release({ data: casePayload() });
+    await waitFor(() => byRole(page.root, 'heading', 'Knee sprain'));
+    page.unmount();
+
+    const missing = await renderPage(<CaseDetailPage />, { path: URL, routes: { [CASE]: reply(404, {}) } });
+    await waitFor(() => hasText(missing.root, 'Case not found'));
+    expect(byRole(missing.root, 'button', 'Try again')).toBeNull();
   });
 
   it('shows a retryable error when the case fails to load', async () => {
@@ -158,6 +183,19 @@ describe('physio case: open and closed', () => {
     expect(on.api.last('GET /physio/patients/:id/cases/:case/brief')?.url).toBe(`${BASE}/brief`);
   });
 
+  it('shows the brief sections as cards, and a failed brief as an alert', async () => {
+    const page = await open({ brief_enabled: true, usage: { used: 1, limit: 5, remaining: 4, percent: 20, enabled: true } }, URL, {
+      'GET /physio/patients/:id/cases/:case/brief': { data: { status: 'failed', failed_message: 'The brief could not be drafted.', can_generate: true, generate_label: 'Generate', generate_busy_label: 'Generating…', sections_en: [{ heading: 'Summary', body: 'Improving steadily.' }], at_limit: false, usage: casePayload().usage, history: [] } },
+    });
+
+    await press(byRole(page.root, 'button', 'Case brief'));
+    const dialog = await dialogTitled(page, 'Case brief');
+    await waitFor(() => hasText(dialog, 'Improving steadily.'));
+    expect(byRole(dialog, 'heading', 'Summary')).not.toBeNull();
+    expect(hasText(byRole(dialog, 'alert') ?? dialog, 'The brief could not be drafted.')).toBe(true);
+    expect(hasText(dialog, '1 of 5')).toBe(true);
+  });
+
   it('queues the case export for this case only', async () => {
     const page = await open({}, URL, { 'POST /physio-dashboard/exports/case-report': { status: 'queued' } });
 
@@ -197,6 +235,98 @@ describe('physio case: case writes', () => {
     await waitFor(() => page.api.last('DELETE /physio/patients/:id/cases/:case'));
     expect(page.api.last('DELETE /physio/patients/:id/cases/:case')?.data).toEqual({ confirm: 'DELETE' });
     await waitFor(() => page.location().pathname === '/physio-dashboard/patients');
+  });
+});
+
+describe('physio case: the other case writes (pinned before the 7G redesign)', () => {
+  const ok = { data: { updated: true } };
+
+  it('edits the case info, sending severity as typed and every caseEdit_ field', async () => {
+    const page = await open({}, URL, { 'PUT /physio/patients/:id/cases/:case/info': ok });
+
+    await press(byRole(page.root, 'button', 'Edit case'));
+    const dialog = await dialogTitled(page, 'Case info');
+    await typeInto(byLabel(dialog, /^Diagnosis/), 'Grade 3 sprain');
+    await press(byRole(dialog, 'button', 'Save changes'));
+
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/info'));
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/info')?.url).toBe(`${BASE}/info`);
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/info')?.data).toMatchObject({ caseEdit_diagnose: 'Grade 3 sprain', caseEdit_severity: 'mild', caseEdit_status: 'active', caseEdit_body_area: 'Knee' });
+  });
+
+  it('edits the notes and the discharge summary in their own dialogs', async () => {
+    const page = await open({}, URL, { 'PUT /physio/patients/:id/cases/:case/notes': ok, 'PUT /physio/patients/:id/cases/:case/discharge': ok });
+
+    expect(hasText(page.root, 'No discharge summary')).toBe(true);
+    await press(allByRole(page.root, 'button', 'Edit')[0]);
+    const notes = await dialogTitled(page, 'Notes');
+    expect((byLabel(notes, 'Notes') as HTMLTextAreaElement).value).toBe('Warm up first.');
+    await typeInto(byRole(notes, 'textbox'), 'Warm up for ten minutes.');
+    await press(byRole(notes, 'button', 'Save changes'));
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/notes'));
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/notes')?.data).toEqual({ caseFieldEdit_notes: 'Warm up for ten minutes.' });
+
+    await waitFor(() => !byRole(page.root, 'dialog', 'Notes'), 'the notes dialog to close');
+    await press(allByRole(page.root, 'button', 'Edit')[3]);
+    const discharge = await dialogTitled(page, 'Discharge summary');
+    await typeInto(byRole(discharge, 'textbox'), 'Back to sport.');
+    await press(byRole(discharge, 'button', 'Save changes'));
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/discharge'));
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/discharge')?.data).toEqual({ caseFieldEdit_discharge_summary: 'Back to sport.' });
+  });
+
+  it('edits the referral (all eight fields go) and the activities', async () => {
+    const page = await open({}, URL, { 'PUT /physio/patients/:id/cases/:case/referral': ok, 'PUT /physio/patients/:id/cases/:case/activities': ok });
+
+    await press(allByRole(page.root, 'button', 'Edit')[1]);
+    const referral = await dialogTitled(page, 'Referral');
+    await typeInto(byLabel(referral, /^Referred by/), 'Dr. Saad');
+    await press(byRole(referral, 'button', 'Save changes'));
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/referral'));
+    const sent = page.api.last('PUT /physio/patients/:id/cases/:case/referral')?.data as Record<string, unknown>;
+    expect(sent.caseReferralEdit_reffered_by).toBe('Dr. Saad');
+    expect(Object.keys(sent)).toHaveLength(8);
+
+    await waitFor(() => !byRole(page.root, 'dialog', 'Referral'), 'the referral dialog to close');
+    await press(allByRole(page.root, 'button', 'Edit')[2]);
+    const activities = await dialogTitled(page, 'Activities');
+    await typeInto(byLabel(activities, /^Personal activities/), 'Climbs stairs slowly');
+    await press(byRole(activities, 'button', 'Save changes'));
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/activities'));
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/activities')?.data).toMatchObject({ caseActivitiesEdit_activities_personal: 'Climbs stairs slowly' });
+  });
+
+  it('saves the pain map from its own button, and shows it read-only on a closed case', async () => {
+    const point = { x: 0.5, y: 0.5, severity: 'mild' };
+    const page = await open({ pain_points: [point] }, URL, { 'PUT /physio/patients/:id/cases/:case/pain-map': ok });
+
+    await press(byRole(page.root, 'button', /^1 point/));
+    const dialog = await dialogTitled(page, 'Pain Map');
+    await press(byRole(dialog, 'button', 'Clear'));
+    await press(byRole(dialog, 'button', 'Save pain map'));
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/pain-map'));
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/pain-map')?.data).toEqual({ points: [] });
+    page.unmount();
+
+    const closed = await open({ closed: true, status: 'closed', status_label: 'Closed', pain_points: [point] });
+    await press(byRole(closed.root, 'button', /^1 point/));
+    const readOnly = await dialogTitled(closed, 'Pain Map');
+    expect(byRole(readOnly, 'button', 'Save pain map')).toBeNull();
+    expect(byRole(readOnly, 'button', 'Clear')).toBeNull();
+  });
+
+  it('assigns a template to the case from the assessments tab', async () => {
+    const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/templates': ok });
+
+    await press(byRole(page.root, 'tab', /Assessments/));
+    await press(byRole(page.root, 'button', 'Assign template'));
+    const dialog = await dialogTitled(page, 'Assign template');
+    await choose(byLabel(dialog, /^Template/), 't1');
+    await press(byRole(dialog, 'button', 'Assign'));
+
+    await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/templates'));
+    expect(page.api.last('POST /physio/patients/:id/cases/:case/templates')?.url).toBe(`${BASE}/templates`);
+    expect(page.api.last('POST /physio/patients/:id/cases/:case/templates')?.data).toEqual({ template_id: 't1' });
   });
 });
 
@@ -280,6 +410,60 @@ describe('physio case: sessions', () => {
     await waitFor(() => page.api.last('DELETE /physio/patients/:id/cases/:case/sessions/:session'));
     expect(page.api.last('DELETE /physio/patients/:id/cases/:case/sessions/:session')?.url).toBe(`${BASE}/sessions/s1`);
     expect(page.api.last('DELETE /physio/patients/:id/cases/:case/sessions/:session')?.data).toEqual({ confirm: 'DELETE' });
+  });
+
+  it('adds an exercise, assigns a session template and records a payment on the selected session', async () => {
+    const page = await openSession();
+    page.api.on('POST /physio/patients/:id/cases/:case/sessions/:session/templates', { data: { updated: true } });
+
+    await press(byRole(page.root, 'button', 'Add'));
+    const exercise = await dialogTitled(page, 'Add exercise');
+    await waitFor(() => byLabel(exercise, /^Exercise/), 'the exercise list');
+    await choose(byLabel(exercise, /^Exercise/), 'e1');
+    await press(byRole(exercise, 'button', 'Add exercise'));
+    await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/sessions/:session/exercises'));
+    expect(page.api.last('POST /physio/patients/:id/cases/:case/sessions/:session/exercises')?.url).toBe(`${BASE}/sessions/s1/exercises`);
+    expect(page.api.last('POST /physio/patients/:id/cases/:case/sessions/:session/exercises')?.data).toEqual({ exerciseForm_exercise_id: 'e1' });
+
+    await waitFor(() => !byRole(page.root, 'dialog', 'Add exercise'), 'the exercise dialog to close');
+    await press(byRole(page.root, 'button', 'Assign'));
+    const template = await dialogTitled(page, 'Assign template');
+    await choose(byLabel(template, /^Template/), 't1');
+    await press(byRole(template, 'button', 'Assign'));
+    await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/sessions/:session/templates'));
+    expect(page.api.last('POST /physio/patients/:id/cases/:case/sessions/:session/templates')?.url).toBe(`${BASE}/sessions/s1/templates`);
+
+    await waitFor(() => !byRole(page.root, 'dialog', 'Assign template'), 'the template dialog to close');
+    await press(byRole(page.root, 'button', 'Record'));
+    const payment = await dialogTitled(page, 'Record payment');
+    await typeInto(byLabel(payment, /^Amount/), '30');
+    await press(byRole(payment, 'button', 'Record payment'));
+    await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/sessions/:session/payment'));
+    expect(page.api.last('POST /physio/patients/:id/cases/:case/sessions/:session/payment')?.data).toEqual({ paymentForm: { amount: '30', transactionDate: '2026-05-02' } });
+  });
+
+  it('opens the sessions tab straight from a ?session_id link', async () => {
+    const page = await open({}, `${URL}&session_id=s1`);
+
+    await waitFor(() => hasText(page.root, 'Ice and mobilisation'), 'the session from the link');
+    expect(byRole(page.root, 'tab', /Sessions/)?.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('shows a busy placeholder while a picked session loads, and a retry when it fails', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    const page = await open({}, `${URL}&session_id=s1`, { 'GET /physio/patients/:id/cases/:case/sessions/:session': () => new Promise((resolve) => { release = resolve; }) });
+
+    expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(hasText(page.root, 'Select a session')).toBe(false);
+    release({ data: sessionPayload() });
+    await waitFor(() => hasText(page.root, 'Ice and mobilisation'));
+    page.unmount();
+
+    const failed = await open({}, `${URL}&session_id=s1`, { 'GET /physio/patients/:id/cases/:case/sessions/:session': reply(500, {}) });
+    await waitFor(() => byRole(failed.root, 'button', 'Try again'), 'the session retry');
+    failed.api.on('GET /physio/patients/:id/cases/:case/sessions/:session', { data: sessionPayload() });
+    await press(byRole(failed.root, 'button', 'Try again'));
+    await waitFor(() => hasText(failed.root, 'Ice and mobilisation'));
   });
 
   it('hides every session edit on a closed case', async () => {

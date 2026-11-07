@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
@@ -48,7 +48,7 @@ type AdminExerciseListAnswer = Omit<AdminExerciseList, 'filterOptions'> & {
   filterOptions?: { body_areas: string[]; difficulties: string[]; target_muscles: string[] };
 };
 
-export type AdminExerciseFilters = { search: string; bodyArea: string; difficulty: string; activeStatus: string; defaultFilter: string; page: number };
+export type AdminExerciseFilters = { search: string; bodyArea: string; difficulty: string; activeStatus: string; defaultFilter: string };
 
 /** AdminExerciseOptionsResource: the pickers of the exercise form. */
 export type AdminExerciseOptions = ExerciseChoiceOptions & {
@@ -110,14 +110,17 @@ const refreshArea = [queryKeys.admin.exercisesRoot] as const;
 /** The list filters come as the stored values (ListExerciseLibraryAction), which are also their labels. */
 const valueOptions = (values: string[]): ExerciseOption[] => values.map((value) => ({ value, label: value }));
 
+/** One page per fetch; `fetchNextPage` adds the next, and a refresh reloads every loaded page. */
 export function useAdminExercises(filters: AdminExerciseFilters, enabled = true) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: queryKeys.admin.exercises(filters),
     enabled,
-    queryFn: async (): Promise<AdminExerciseList> => {
+    initialPageParam: 1,
+    getNextPageParam: (last: AdminExerciseList) => (last.meta.has_more ? last.meta.current_page + 1 : undefined),
+    queryFn: async ({ pageParam }): Promise<AdminExerciseList> => {
       const { filterOptions, ...list } = (await api.get<AdminExerciseListAnswer>(EXERCISES, {
         params: {
-          page: filters.page,
+          page: pageParam,
           search: filters.search,
           body_area: filters.bodyArea,
           difficulty: filters.difficulty,

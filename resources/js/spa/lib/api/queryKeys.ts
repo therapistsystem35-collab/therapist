@@ -48,7 +48,7 @@ export const queryKeys = {
     patientDeletion: (id: string) => ['admin', 'patients', 'deletion', id] as const,
     /** Prefix of every exercise key (lib/api/admin/exercises.ts), the library import page included. */
     exercisesRoot: ['admin', 'exercises-area'] as const,
-    exercises: (filters: { search: string; bodyArea: string; difficulty: string; activeStatus: string; defaultFilter: string; page: number }) =>
+    exercises: (filters: { search: string; bodyArea: string; difficulty: string; activeStatus: string; defaultFilter: string }) =>
       ['admin', 'exercises-area', 'list', filters] as const,
     exerciseOptions: ['admin', 'exercises-area', 'options'] as const,
     exercise: (id: string) => ['admin', 'exercises-area', 'detail', id] as const,
@@ -130,7 +130,7 @@ export const queryKeys = {
       ['physio', 'subscription', 'history', page, order, date, recordType] as const,
     /** Prefix of every exercise key (lib/api/physio/exercises.ts): invalidating it refreshes the library, details and usage. */
     exercisesRoot: ['physio', 'exercises-area'] as const,
-    exercises: (filters: { page: number; q: string; library_source: string; body_area: string; target_muscle: string; difficulty: string; active_status: string; sort: string }) =>
+    exercises: (filters: { q: string; library_source: string; body_area: string; target_muscle: string; difficulty: string; active_status: string; sort: string }) =>
       ['physio', 'exercises-area', 'list', filters] as const,
     exercise: (id: string) => ['physio', 'exercises-area', 'detail', id] as const,
     exerciseUsage: (id: string, filters: { page: number; search: string; patientId: string; injuryId: string; preset: string; from: string; to: string }) =>

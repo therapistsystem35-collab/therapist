@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { t, tChoice } from '../../i18n/t';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
@@ -48,7 +48,6 @@ export type PhysioExerciseList = {
 };
 
 export type PhysioExerciseFilters = {
-  page: number;
   q: string;
   library_source: string;
   body_area: string;
@@ -59,7 +58,7 @@ export type PhysioExerciseFilters = {
 };
 
 /** The list filters a "matching filters" visibility change applies to. */
-export type PhysioExerciseMatch = Omit<PhysioExerciseFilters, 'page' | 'sort'>;
+export type PhysioExerciseMatch = Omit<PhysioExerciseFilters, 'sort'>;
 
 /** The physio exercise form; the field names are the 422 keys. */
 export type PhysioExerciseFields = ExerciseDetailValues & { is_active: boolean };
@@ -110,11 +109,14 @@ const EXERCISES = '/physio/exercises';
 const exerciseUrl = (id: string) => apiUrl(EXERCISES, id);
 const refreshArea = [queryKeys.physio.exercisesRoot] as const;
 
+/** One page per fetch; `fetchNextPage` adds the next, and a refresh reloads every loaded page. */
 export function usePhysioExercises(filters: PhysioExerciseFilters, enabled = true) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: queryKeys.physio.exercises(filters),
     enabled,
-    queryFn: async () => (await api.get<PhysioExerciseList>(EXERCISES, { params: filters })).data,
+    initialPageParam: 1,
+    getNextPageParam: (last: PhysioExerciseList) => (last.meta.has_more ? last.meta.current_page + 1 : undefined),
+    queryFn: async ({ pageParam }) => (await api.get<PhysioExerciseList>(EXERCISES, { params: { ...filters, page: pageParam } })).data,
   });
 }
 

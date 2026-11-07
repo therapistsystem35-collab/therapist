@@ -771,9 +771,9 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 | 7D ✅ | Admin overview and tools: Dashboard, AiUsage, Analytics, WhishPay, Seeds, ExerciseLibraryImport, BlogPostForm. Admin Templates moved to 7E (one page shared with physio) | Overview, Form | High for Analytics | Analytics last, with its section anchors kept |
 | 7E ✅ | Physio lists and overview: Patients, Exercises, Templates (with admin Templates, from 7D), Analysis, Income, Notifications | List, Overview | Medium | Pin drag, selection, bulk preview |
 | 7F ✅ | Physio settings and billing: Settings tabs, Subscription | Settings | Medium | Payment flows, plan locks |
-| 7G | Patient record: Profile, History, Intake, Visits, Files, then Case | Detail | **High** | One page per PR. Case is split: header, then sessions, then modals |
-| 7H | Appointments, TemplateEditor | Workspace | **High** | FullCalendar, drag, requests |
-| 7I | Patient portal: Home, Therapist, Case, Book, Profile | Detail, Settings | Medium | Mobile first |
+| 7G ✅ | Patient record: Profile, History, Intake, Visits, Files, then Case | Detail | **High** | One page per PR. Case is split: header, then sessions, then modals |
+| 7H ✅ | Appointments, TemplateEditor | Workspace | **High** | FullCalendar, drag, requests |
+| 7I ✅ | Patient portal: Home, Therapist, Case, Book, Profile | Detail, Settings | Medium | Mobile first |
 | 7J ✅ | Auth, booking, public | None | Low | Token and kit inheritance only. Change a screen only to fix a confirmed issue |
 
 **Steps for every page.**
@@ -891,7 +891,7 @@ The first part (Income statement and Analysis) went in while the 7D agent worked
 
 **Findings.**
 - **Shared pages move for every panel at once.** Notifications, Exercises, Exercise details and Templates serve admin, physio and (for Notifications) patient, so the admin side of 7B / 7C / 7D and the patient side of 7I are partly done by this batch. Review them on every panel.
-- **Exercises keeps its card grid and "load more".** The page accumulates rows across pages in state set during render. Adding `keepPreviousData` there would mix a previous filter's first page into that list, so it was left out on purpose. A real fix is to move to a paged list or an infinite query, which is a logic change and not part of a redesign. The card actions are also still hand-built.
+- **Exercises keeps its card grid and "load more".** The page accumulates rows across pages in state set during render. Adding `keepPreviousData` there would mix a previous filter's first page into that list, so it was left out on purpose. **Later fixed** (see [Leftovers fixed](#phase-7-leftovers)): both list hooks are now infinite queries. The card actions are still hand-built.
 - **A filter bar with `debounceMs: 0` passes every keystroke.** Notifications and Exercises need the raw text (a two-character hint, their own debounce), so they use it that way.
 - **Kit gaps:** a pager without a total (System activity, Income statement's fake page numbers); the page-mode pager shows no "Showing x of y".
 
@@ -940,6 +940,74 @@ Every panel and the Subscription page already had a test file (from another agen
 
 Not done: looking at these screens in a browser.
 
+<a id="phase-7h-result"></a>
+#### Batch 7H result ✅
+
+**Built and verified by tests on 2026-11-07: physio Appointments and the template editor. Calendar internals were deliberately not touched, and the calendar has not been looked at in a browser, so human review is essential here.** Records: [Batch 7H](behaviour-records.md#batch-7h-workspace--appointments-and-template-editor).
+
+**Scope kept small on purpose.** FullCalendar draws its own events and drag-and-drop, and jsdom cannot show or drag them, so the rules were: do not touch `Calendar`, `fullcalendar.css`, the `#appointments-calendar` wrapper the CSS depends on, or any request, drag, resize or capacity logic. Only the page shell around the calendar changed.
+
+**What changed.**
+- **Appointments:** "New appointment" is the page's main action in the header; the three numbers (today, remaining this week, missed this week) are one summary line; the patient search sits in the shared filter bar, and the status, location and source filters are its "More filters" popover with a count on the button; one Clear. The reject-reason field has a real label (it was a raw label beside the control).
+- **Template editor:** a back link; one title (the page showed two); titled sections; every question is a card with labelled fields (they had only hidden labels); errors use the shared alert; a skeleton while loading (it showed a bare line of text).
+
+**Findings.**
+- **A dead control:** the "View legends" button on Appointments had no action. **Later fixed** (see [Leftovers fixed](#phase-7-leftovers)).
+- **Kit gap:** the sticky save bar has one Save; the template editor needs two actions (Save draft and Publish), so it keeps its own row.
+- The wrapper and CSS reachability guard passes.
+
+**Verification.**
+- 19 Appointments tests (18 existed or were adapted, one new) and 6 editor tests pass; the whole SPA suite passes (1,103 tests); the architecture guards pass (109 tests, 0 failures); tsc and Oxlint are clean; the debt counters are 0.
+- **Not done, and the one that matters most:** look at Appointments in a browser: the calendar's colours and spacing after the CSS cuts of Phase 1, dragging and resizing an appointment, creating one by clicking a day, and a phone width. If anything looks wrong, it is the earlier CSS cut, not this batch.
+
+<a id="phase-7i-result"></a>
+#### Batch 7I result ✅
+
+**Built and verified by tests on 2026-11-07: patient Home, Therapist detail, Case detail, Book appointment and Profile.** Human review is needed, on a phone first. Records: [Batch 7I](behaviour-records.md#batch-7i-patient-portal).
+
+**This batch was small, because the patient pages were already on kit pieces** (entity header, back links, settings sections, the password input, the shared theme selector). What was left:
+- **A skeleton while loading** on all five pages (each showed a blank page or half a page until the data arrived).
+- **The plain counts on Home and Case detail** are one summary line, not stat cards.
+- **Book appointment:** the consent line is a checkbox with its own label (it was a raw label around a checkbox).
+
+**Left as it was, on purpose.**
+- Profile's two collapsible cards ("tap to expand") are hand-built; the kit has a collapsible, but swapping it changes the open / closed behaviour the 11 tests pin, and the cards work.
+- Book appointment's step-by-step chooser and Case detail's session history are bespoke, with their own tests.
+
+**Verification.** The patient folder passes (35 tests, none changed); the whole SPA suite passes (1,103 tests); the architecture guards pass (109 tests, 0 failures); tsc and Oxlint are clean; the debt counters are 0. Not done: looking at the pages, especially at phone width.
+
+<a id="phase-7g-result"></a>
+#### Batch 7G result ✅
+
+**Built and verified by tests on 2026-11-07: the six physio patient-record pages, one at a time: Profile, History, Intake, Visits, Files, then Case in four steps.** Human review is still needed. Records: [Batch 7G](behaviour-records.md#batch-7g-detail--physio-patient-record).
+
+Every page already had tests (103 in the patient folder, all green on the unchanged pages). 21 were added (124 now). Payloads, error keys (`caseForm.*`, `profileForm.*`, `form_*`, `sessionForm_*`, `caseEdit_*`, `paymentForm`, …), dialog ids, control ids that tests or links use (`#section-cases`, `#history-upload-file`, `#case-upload-file`, `#pi-*`), `?action=upload`, the typed DELETE rules and the closed-case locks did not change.
+
+**Defect 7 is fixed.** The case page now shows the same record tabs as the other record pages (Overview, History, Intake, Visits, Case, Files); it had its own three-tab row, so History, Intake and Visits disappeared when a case was opened.
+
+**Case was split before it was redesigned**, as the plan required: first a move into `pages/physio/patients/case/` (the main, sessions and assessments tabs, the edit dialogs, the pain map, the session dialogs, the confirmations and the brief) with the 15 tests unchanged and green; then 6 tests pinned the writes nobody had covered (info, notes, discharge, referral, activities, pain map, templates for the case and for a session, exercise, payment); only then the header, the sessions and the dialogs changed. `CaseDetailPage.tsx` went from 776 to about 220 lines.
+
+**Behaviour changes, all intended.**
+- **Profile's booking form is the shared one, with the shared clinic rule** (your decision): the clinic picker shows only with more than one location or when the server requires one, and a private visit sends no clinic. Visits uses the same form now, so the two cannot drift.
+- **The visit detail on Visits is a side drawer** (decision 4), with Delete in its footer.
+- **`?session_id` opens the Sessions tab** (a link to a session used to land on the Main tab).
+- **A case link without ids says where to open a case**; it showed "Loading case…" forever. **A 404 says "Case not found"** on Case and Files, instead of offering a retry that cannot work.
+- **Row actions:** one named inline action per row (Edit: name, Download: name) and Delete last in the ⋯ menu, on Profile's cases, History's records and documents, and Files. Profile's case rows lost the eye button; the row itself opens the case, as it did before.
+
+**Deviation from the plan.** `keepPreviousData` was **not** added to the selected-session query. The session is the record itself: keeping the previous answer would show one session's treatment under another session's card while it loads, which is the cross-entity mix-up 7C warned about. The panel shows a loading placeholder instead, and a retry when the session fails.
+
+**Findings.**
+- The two arbitrary grid classes on the case page (`lg:grid-cols-[…]`) are inside the page allowlist, so they stay.
+- **Literal English left** (all from before): Intake's education and marital-status options. Profile's DELETE check still accepts lowercase while the case's is exact; both are behaviour, so both were kept.
+- The case brief now shows a section's extra lines too (it reuses the brief history's section cards, which show them).
+
+**Verification.**
+- tsc clean. Oxlint 0 errors, 84 warnings (85 before). The whole SPA suite passes: 187 files, 1,124 tests.
+- `tests/Unit/Architecture`, `tests/Feature/I18n` and the language parity test: 131 passed. Pint passes on the two copy files.
+- Not run: build and budget (no kit or CSS file changed), tier 3 (no PHP code).
+- **Not covered by a test:** placing a pain point (needs real pointer geometry), the calendar popovers for dates, and the upload progress.
+- **Not done: looking at the pages.** Review: each record page while loading (tabs plus skeleton); Profile's booking form with one and with two clinics; Visits' drawer and its delete; Intake's pinned save bar; Files' upload form and ⋯ menu; Case's tabs, a `?session_id` link, the session panel while it loads, and the brief.
+
 #### Things that must survive the redesign
 
 Found in the code. Each is easy to break without noticing.
@@ -965,7 +1033,20 @@ Found in the code. Each is easy to break without noticing.
 | Plan and role conditions | Therapist subscription locks, `can_delete`, `can_toggle_active`, closed cases, ghost nav items | Keep every condition when moving actions into menus |
 | Confirmation typing | Patient deletion (`DELETE`), remove from list | Don't drop when restyling |
 
-### Phase 8 — Regression pass, guards and cleanup
+<a id="phase-7-leftovers"></a>
+#### Phase 7 leftovers fixed ✅
+
+Five small items recorded during Phase 7 are now done. Built and test-verified; not yet viewed in a browser.
+
+- **Auth password fields** (`AuthPages.tsx`: reset, confirm, activate): now `PasswordInput`, so they have the show / hide button. The sign-in page already used its own field and is unchanged.
+- **Calendar "View legends"** (Appointments): opens a panel with the status and location keys, as the patient's chain page does. The status and location words reuse existing strings.
+- **Pager without a total**: `Pagination` (numbered and footer) and `DataTable` (`total` optional; `perPage` for page mode). With no total they show "Page 2 of 5" (or "Page 2") instead of a wrong "Showing x of y". No page changed.
+- **`StickySaveBar`**: new `actions` prop for extra buttons between Cancel and Save. Save stays the one primary action.
+- **Exercises "load more"** (admin and physio, one page): both hooks are now `useInfiniteQuery`. Rows come from the loaded pages, so there is no state set during render; saves, pins and bulk changes reload every loaded page, so none goes stale; a filter change starts again from page 1. Side effect: the library total, catalog and pin count are read from the first page, so they no longer drop out after "Load more".
+
+**Checks.** New tests for each; SPA suite 1,283 passed; tsc clean; Oxlint 0 errors; debt counters 0.
+
+### Phase 8 — Regression pass, guards and cleanup ✅ (step 6 needs a person)
 
 **Objective.** Confirm nothing was lost, then stop drift from returning.
 
@@ -989,6 +1070,21 @@ Found in the code. Each is easy to break without noticing.
 **Expected outcome.** New drift fails CI.
 
 **Verification.** All tiers pass, and the budget passes. Every inventory row is ticked off by a person.
+
+<a id="phase-8-result"></a>
+#### Phase 8 result
+
+Built and test-verified on 2026-11-07. Step 6 (the human review of every route) is the one thing left, and only a person can do it.
+
+1. **Full regression ✅.** SPA suite 1,281 passed (1 skipped); PHP `tests/Unit` 2,345 passed, including all 111 architecture guards; tsc clean; Oxlint 0 errors; every debt counter 0.
+2. **Inline styles ✅.** `InlineStylesGuardTest` now scans the React source, not the Blade views that no longer exist. Pages may have no `style=`. Eight kit files may keep one each (a few are stock shadcn), because the value is computed at run time. Any other file fails, and a listed file that no longer needs one fails too, so the list cannot rot. Mail templates are exempt because email clients need inline styles.
+3. **Ratchets ✅.** New `PageMarkupRatchetTest` with ceilings in `page-markup-ceilings.php`, set from the pages as they are: bare `<p>` 108, bare `<span>` 68, classless `<div>` 10, `variant={a ? b : c}` 8, `SettingsSection` in modal files 5. Each may only fall, and a drop fails until the ceiling is lowered, so the gain is locked in.
+4. **Unused kit ✅.** Eleven components had no page using them. **Deleted:** `StatGridSkeleton` (replaced by `PageSkeleton`), `DraftRestoredNote`, `SettingsPasswordConfirmModal`, `DevicesRevokeConfirmModal` (and its test), all used only by the dev showcase. **Kept on purpose:** `ComparisonTable` (the site pricing page uses it), `Table` (named in the design-system contract), `Collapsible` and `Tooltip` (kit primitives the plan expects pages to adopt), `HeartbeatLoader` and `LogoLoader` (brand loaders), and `PainMapImage` (it is used, through another import path). `ComponentKitGuardTest` and the showcase were updated.
+5. **Rules ✅.** `.cursor/rules/theralink.mdc`: the `dirtyKey` text is corrected (it only tags the modal; nothing restores a draft, and the real reference is `BookingTab`), and new rules 10 to 12 give the six templates, the modal and drawer rule, and the ratchets.
+6. **Human review ⏳.** Open every route on desktop and phone width against the [review checklist](#84-human-visual-review) and the records. Priorities: 7G patient record, 7H Appointments and the template editor, 7D Analytics, then the Exercises load-more.
+7. **Records compared ✅.** Every page file named in the plan and the records still exists. The records and the plan carry a result section for every batch, 7A to 7J, and the leftovers.
+
+**Not changed.** The QA docs under `docs/[05]` mention a few words such as "Load more"; I did not rewrite them, as they describe behaviour and not layout.
 
 ## 7. Implementation strategy
 

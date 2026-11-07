@@ -10,7 +10,8 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { StatCard, StatGrid } from '@/components/common/StatCard';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { SummaryStrip } from '@/components/common/SummaryStrip';
 import {
   useApproveReportsAccess,
   useDeclineReportsAccess,
@@ -89,15 +90,17 @@ export function HomePage() {
         }
       />
 
+      {homeQuery.isPending ? <PageSkeleton variant="detail" /> : null}
+
       {home ? (
-        <StatGrid>
-          <StatCard
-            label={home.stats.therapists === 1 ? t('patient.home_page.therapist') : t('patient.home_page.therapists')}
-            value={home.stats.therapists}
-          />
-          <StatCard label={t('patient.home_page.with_active_care')} value={home.stats.active} />
-          <StatCard label={t('patient.home_page.files')} value={home.stats.files} />
-        </StatGrid>
+        <SummaryStrip
+          label={t('patient.home_page.your_treatment')}
+          items={[
+            { label: home.stats.therapists === 1 ? t('patient.home_page.therapist') : t('patient.home_page.therapists'), value: home.stats.therapists },
+            { label: t('patient.home_page.with_active_care'), value: home.stats.active },
+            { label: t('patient.home_page.files'), value: home.stats.files },
+          ]}
+        />
       ) : null}
 
       {home && home.relationships.length > 0 ? (

@@ -56,6 +56,28 @@ describe('SubjectiveInfoPage', () => {
     expect(byRole(page.root, 'button', 'Save changes')?.hasAttribute('disabled')).toBe(true);
   });
 
+  it('keeps the record tabs and shows a busy form skeleton while it loads', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    const page = await open({ [`GET ${SUBJECTIVE}`]: () => new Promise((resolve) => { release = resolve; }) });
+
+    expect(byRole(page.root, 'link', 'Intake')?.getAttribute('aria-current')).toBe('page');
+    expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
+    release({ data: info() });
+    await waitFor(() => byRole(page.root, 'tablist', 'Subjective info sections'));
+    expect(page.root.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
+  it('saves from the pinned bar through the same form', async () => {
+    const page = await loaded({ [`PUT ${SUBJECTIVE}/overview`]: saved() });
+    const save = byRole(page.root, 'button', 'Save changes');
+
+    expect(save?.getAttribute('type')).toBe('submit');
+    expect(save?.getAttribute('form')).toBe(form(page.root)?.id);
+    await typeInto(byLabel(page.root, 'Email'), 'rana.h@example.test');
+    await press(byRole(page.root, 'button', 'Save changes'));
+    await waitFor(() => page.api.calls(`PUT ${SUBJECTIVE}/overview`).length === 1);
+  });
+
   it('resends the files access request', async () => {
     const page = await loaded({ 'POST /physio/patients/p1/reports-access/resend': { data: { sent: true } } });
 

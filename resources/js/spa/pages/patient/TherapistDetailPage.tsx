@@ -6,6 +6,7 @@ import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { BackLink, EntityHeader } from '@/components/common/layout/EntityHeader';
 import { EmptyState } from '@/components/common/EmptyState';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { useTherapistDetail } from '../../lib/api/patient/home';
@@ -60,6 +61,7 @@ export function TherapistDetailPage() {
       {detailQuery.isError && detail === undefined ? (
         <ErrorState onRetry={() => void detailQuery.refetch()} retrying={detailQuery.isFetching} />
       ) : null}
+      {detailQuery.isPending ? <PageSkeleton variant="detail" /> : null}
 
       {detail ? (
         <>

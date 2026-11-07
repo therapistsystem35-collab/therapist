@@ -15,6 +15,8 @@ import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { StickySaveBar } from '@/components/common/StickySaveBar';
 import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -145,26 +147,29 @@ export function SubjectiveInfoPage(): ReactNode {
     );
   }
 
-  if (query.isPending) {
-    return <Page><Text tone="muted">{t('physio.patients_subjective_info_page.loading_subjective_info')}</Text></Page>;
-  }
-
+  const profileUrl = `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`;
   const failedStatus = httpStatus(query.error);
-  if (!data && query.isError && failedStatus !== 403 && failedStatus !== 404) {
-    return <Page><ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} /></Page>;
-  }
 
   if (!data) {
     return (
       <Page>
-        <EmptyState title={t('physio.patients_subjective_info_page.no_record')} description={t('physio.patients_subjective_info_page.this_patient_is_not_on_your_list')} size="compact" icon={FileTextIcon} />
+        <Stack gap="6">
+          <PatientRecordNav patientId={patientId} current="intake" profileUrl={profileUrl} />
+          <PageHeader title={t('physio.patients_subjective_info_page.subjective_info')} />
+          {query.isPending ? (
+            <PageSkeleton variant="form" />
+          ) : query.isError && failedStatus !== 403 && failedStatus !== 404 ? (
+            <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
+          ) : (
+            <EmptyState title={t('physio.patients_subjective_info_page.no_record')} description={t('physio.patients_subjective_info_page.this_patient_is_not_on_your_list')} size="compact" icon={FileTextIcon} />
+          )}
+        </Stack>
       </Page>
     );
   }
 
   const editable = new Set(data.editable);
   const text = (key: string): string => String(form[key] ?? '');
-  const profileUrl = `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`;
 
   return (
     <Page>
@@ -197,7 +202,7 @@ export function SubjectiveInfoPage(): ReactNode {
             { id: 'clinical', label: t('physio.patients_subjective_info_page.demographic') },
           ]}
         >
-        <form onSubmit={submit}>
+        <form id="subjective-info-form" onSubmit={submit}>
           <Stack gap="4">
             <Fieldset disabled={save.isPending}>
               {tab === 'overview' ? (
@@ -318,20 +323,22 @@ export function SubjectiveInfoPage(): ReactNode {
             </Fieldset>
 
 
-            <Card>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Text tone="muted">{dirty ? t('physio.patients_subjective_info_page.unsaved_changes') : t('physio.patients_subjective_info_page.no_unsaved_changes')}</Text>
-                <Cluster>
-                  {dirty ? <Button variant="secondary" type="button" disabled={save.isPending} onClick={discard}>{t('physio.patients_subjective_info_page.discard')}</Button> : null}
-                  <Button variant="primary" type="submit" disabled={!dirty || save.isPending} busy={save.isPending} busyLabel={t('physio.patients_subjective_info_page.saving')}>{t('physio.patients_subjective_info_page.save_changes')}</Button>
-                </Cluster>
-              </div>
-            </Card>
+            <StickySaveBar
+              formId="subjective-info-form"
+              dirty={dirty}
+              busy={save.isPending}
+              busyLabel={t('physio.patients_subjective_info_page.saving')}
+              saveLabel={t('physio.patients_subjective_info_page.save_changes')}
+              message={dirty ? t('physio.patients_subjective_info_page.unsaved_changes') : t('physio.patients_subjective_info_page.no_unsaved_changes')}
+              cancelLabel={t('physio.patients_subjective_info_page.discard')}
+              onCancel={dirty ? discard : undefined}
+            />
           </Stack>
         </form>
         </Tabs>
 
         <ConfirmModal
+          dialogId="subjective-handoff"
           open={handoff !== null}
           title={t('physio.patients_subjective_info_page.transfer_portal_access_to_patient')}
           onClose={() => setHandoff(null)}
@@ -344,8 +351,8 @@ export function SubjectiveInfoPage(): ReactNode {
         >
           {handoff ? (
             <Stack gap="2">
-              <Text>{t('physio.patients_subjective_info_page.guardian')}<strong>{handoff.guardian_name}</strong> ({handoff.relationship}{t('physio.patients_subjective_info_page.will_lose_portal_access_to_this_patient')}</Text>
-              <Text><strong>{handoff.patient_name}</strong>{t('physio.patients_subjective_info_page.will_sign_in_with_their_own_phone_number')}</Text>
+              <Text>{t('physio.patients_subjective_info_page.guardian')}<Text as="strong" weight="semibold">{handoff.guardian_name}</Text> ({handoff.relationship}{t('physio.patients_subjective_info_page.will_lose_portal_access_to_this_patient')}</Text>
+              <Text><Text as="strong" weight="semibold">{handoff.patient_name}</Text>{t('physio.patients_subjective_info_page.will_sign_in_with_their_own_phone_number')}</Text>
               <Text tone="muted">{t('physio.patients_subjective_info_page.the_guardian_relationship_stays_on_file_only')}</Text>
             </Stack>
           ) : null}

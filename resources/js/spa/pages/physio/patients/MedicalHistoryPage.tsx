@@ -12,7 +12,9 @@ import { Tabs } from '@/components/common/Tabs';
 import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';
 import { DownloadIcon, Icon, PencilIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
-import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
+import { FileField } from '@/components/common/FileField';
+import { RowActions } from '@/components/common/RowActions';
+import { Grid, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Toolbar } from '@/components/common/layout/Toolbar';
@@ -171,7 +173,7 @@ export function MedicalHistoryPage() {
     ],
   });
   if (patientId === '') {
-    return <EmptyState title={tr('choose_a_patient')} />;
+    return <Page><EmptyState title={tr('choose_a_patient')} /></Page>;
   }
 
   const loading = history.isPending;
@@ -249,14 +251,11 @@ function RecordSection<Row extends { id: string }>({
       header: <span className="sr-only">{tr('actions')}</span>,
       align: 'end',
       render: (row) => (
-        <Cluster>
-          <Button variant="ghost" size="sm" iconOnly type="button" icon={<Icon icon={PencilIcon} size="md" />} onClick={() => openForm(row)}>
-            {tr('edit_label', { name: config.name(row) })}
-          </Button>
-          <Button variant="danger" size="sm" iconOnly type="button" icon={<Icon icon={Trash2Icon} size="md" />} onClick={() => setDeleting(row)}>
-            {tr('delete_label', { name: config.name(row) })}
-          </Button>
-        </Cluster>
+        <RowActions
+          label={config.name(row)}
+          primary={{ label: tr('edit'), icon: <Icon icon={PencilIcon} />, onSelect: () => openForm(row) }}
+          items={[{ label: tr('delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setDeleting(row) }]}
+        />
       ),
     },
   ];
@@ -366,25 +365,19 @@ function DocumentsSection({
       header: <span className="sr-only">{tr('actions')}</span>,
       align: 'end',
       render: (row) => (
-        <Cluster>
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            type="button"
-            icon={<Icon icon={DownloadIcon} size="md" />}
-            busy={download.isPending && download.variables === row.id}
-            onClick={() => download.mutate(row.id, { onSuccess: (url) => window.open(url, '_blank', 'noopener') })}
-          >
-            {tr('download_label', { name: row.file_name })}
-          </Button>
-          <Button variant="ghost" size="sm" iconOnly type="button" icon={<Icon icon={PencilIcon} size="md" />} onClick={() => edit.openWith({ editFileName: row.stem, editCategory: row.category ?? '' }, row)}>
-            {tr('edit_label', { name: row.file_name })}
-          </Button>
-          <Button variant="danger" size="sm" iconOnly type="button" icon={<Icon icon={Trash2Icon} size="md" />} onClick={() => setDeleting(row)}>
-            {tr('delete_label', { name: row.file_name })}
-          </Button>
-        </Cluster>
+        <RowActions
+          label={row.file_name}
+          primary={{
+            label: tr('download'),
+            icon: <Icon icon={DownloadIcon} />,
+            disabled: download.isPending && download.variables === row.id,
+            onSelect: () => download.mutate(row.id, { onSuccess: (url) => window.open(url, '_blank', 'noopener') }),
+          }}
+          items={[
+            { label: tr('edit'), icon: <Icon icon={PencilIcon} />, onSelect: () => edit.openWith({ editFileName: row.stem, editCategory: row.category ?? '' }, row) },
+            { label: tr('delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setDeleting(row) },
+          ]}
+        />
       ),
     },
   ];
@@ -415,7 +408,7 @@ function DocumentsSection({
         {...upload.modal}
       >
         <Field id="history-upload-file" label={tr('file')} required error={upload.errors.uploadFile}>
-          <Input id="history-upload-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(event) => upload.set({ file: event.target.files?.[0] ?? null })} />
+          <FileField id="history-upload-file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(files) => upload.set({ file: files[0] ?? null })} />
         </Field>
         <Field id="history-upload-category" label={tr('category')} error={upload.errors.uploadCategory}>
           <Select id="history-upload-category" value={upload.fields.category} onChange={(event) => upload.set({ category: event.target.value })}>

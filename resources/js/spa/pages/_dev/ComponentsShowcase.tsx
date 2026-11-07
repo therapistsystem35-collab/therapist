@@ -4,16 +4,12 @@ import type { ChartConfiguration } from 'chart.js';
 
 import { FormModal } from '@/components/common/modal/FormModal';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
-import { DraftRestoredNote } from '@/components/common/modal/DraftRestoredNote';
 import { SettingsSaveConfirmModal } from '@/components/common/modal/SettingsSaveConfirmModal';
-import { SettingsPasswordConfirmModal } from '@/components/common/modal/SettingsPasswordConfirmModal';
-import { DevicesRevokeConfirmModal } from '@/components/common/modal/DevicesRevokeConfirmModal';
 import { Button } from '@/components/common/Button';
 import { BrandMark } from '@/components/common/loading/BrandMark';
 import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 import { TableOverlay } from '@/components/common/loading/TableOverlay';
 import { UploadProgress } from '@/components/common/loading/UploadProgress';
-import { StatGridSkeleton } from '@/components/common/loading/StatGridSkeleton';
 import { HeartbeatLoader } from '@/components/common/loading/HeartbeatLoader';
 import { LogoLoader } from '@/components/common/loading/LogoLoader';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -332,8 +328,6 @@ export function ComponentsShowcase() {
   const [formBusy, setFormBusy] = useState(false);
   const [confirmVariant, setConfirmVariant] = useState<'confirm' | 'alert' | 'celebration' | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [passwordOpen, setPasswordOpen] = useState(false);
-  const [deviceOpen, setDeviceOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [section, setSection] = useState(false);
   const [tableBusy, setTableBusy] = useState(false);
@@ -397,8 +391,6 @@ export function ComponentsShowcase() {
           </Button>
         ))}
         <Button type="button" variant="secondary" onClick={() => setSettingsOpen(true)}>{t('dev.components_showcase.settingssaveconfirm')}</Button>
-        <Button type="button" variant="secondary" onClick={() => setPasswordOpen(true)}>{t('dev.components_showcase.settingspasswordconfirm')}</Button>
-        <Button type="button" variant="secondary" onClick={() => setDeviceOpen(true)}>{t('dev.components_showcase.devicesrevokeconfirm')}</Button>
       </Section>
 
       <FormModal
@@ -419,7 +411,6 @@ export function ComponentsShowcase() {
           }, 1200);
         }}
       >
-        <DraftRestoredNote restored note={null} />
         <Field id="demo-first-name" label={t('dev.components_showcase.first_name')} required error={nameError}>
           <Input id="demo-first-name" invalid={Boolean(nameError)} onChange={() => setNameError(null)} />
         </Field>
@@ -447,14 +438,6 @@ export function ComponentsShowcase() {
         upcomingScheduledCount={4}
         completedOnZoneChangeCount={1}
       />
-      <SettingsPasswordConfirmModal open={passwordOpen} submitting={false} onCancel={() => setPasswordOpen(false)} onConfirm={() => setPasswordOpen(false)} />
-      <DevicesRevokeConfirmModal
-        open={deviceOpen}
-        submitting={false}
-        pendingRevokeLabel={t('dev.components_showcase.chrome_on_windows')}
-        onCancel={() => setDeviceOpen(false)}
-        onConfirm={() => setDeviceOpen(false)}
-      />
 
       <Section title={t('dev.components_showcase.loading')}>
         <Button
@@ -481,9 +464,6 @@ export function ComponentsShowcase() {
         <BrandMark />
         <HeartbeatLoader />
         <LogoLoader />
-        <div style={{ width: '100%' }}>
-          <StatGridSkeleton count={4} />
-        </div>
       </Section>
 
       <Section title={t('dev.components_showcase.empty_state')}>

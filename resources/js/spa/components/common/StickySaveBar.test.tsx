@@ -2,6 +2,7 @@
 import type { FormEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { byRole, hasText, press } from '@/test/dom';
+import { Button } from '@/components/common/Button';
 import { renderPage } from '@/test/renderPage';
 import { StickySaveBar } from './StickySaveBar';
 
@@ -51,5 +52,16 @@ describe('StickySaveBar', () => {
     const busy = await renderPage(<StickySaveBar dirty busy busyLabel="Saving…" onSave={() => undefined} onCancel={onCancel} cancelLabel="Discard" />);
     expect(byRole(busy.root, 'button', 'Discard')?.hasAttribute('disabled')).toBe(true);
     expect(byRole(busy.root, 'button', 'Saving…')?.hasAttribute('disabled')).toBe(true);
+  });
+});
+
+describe('StickySaveBar actions', () => {
+  it('puts extra actions beside Save', async () => {
+    const onDraft = vi.fn();
+    const page = await renderPage(<StickySaveBar dirty onSave={() => undefined} actions={<Button variant="secondary" onClick={onDraft}>Save as draft</Button>} />);
+
+    await press(byRole(page.root, 'button', 'Save as draft'));
+    expect(onDraft).toHaveBeenCalledTimes(1);
+    expect(byRole(page.root, 'button', 'Save')).not.toBeNull();
   });
 });

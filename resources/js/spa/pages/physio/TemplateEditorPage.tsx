@@ -1,5 +1,12 @@
 import { Textarea } from '@/components/common/Textarea';
+import { Alert } from '@/components/common/Alert';
+import { Card } from '@/components/common/Card';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Field } from '@/components/common/Field';
+import { FormSection } from '@/components/common/FormSection';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { BackLink } from '@/components/common/layout/EntityHeader';
+import { Cluster, Stack } from '@/components/common/layout/layout';
 import { Select } from '@/components/common/Select';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
@@ -7,7 +14,6 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SurveyForm } from '@/components/common/canvas/survey/SurveyForm';
 import { useSaveTemplateEditor, useTemplateEditor, type TemplateFieldRow as FieldRow } from '@/lib/api/physio/templates';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { Page } from '@/components/common/layout/Page';
 import { Tabs } from '@/components/common/Tabs';
@@ -84,16 +90,24 @@ export function TemplateEditorPage() {
   }
 
   if (editor.isLoading || !source) {
-    return <p>{t('physio.template_editor_page.loading_template')}</p>;
+    return (
+      <Page>
+        <BackLink to="/physio-dashboard/templates" label={t('physio.template_editor_page.back_to_templates')} />
+        <PageSkeleton variant="form" />
+      </Page>
+    );
   }
 
   function updateField(uid: string, patch: Partial<FieldRow>) {
     setFields((current) => current.map((field) => (field.uid === uid ? { ...field, ...patch } : field)));
   }
 
+  const readOnly = source.read_only;
+
   return (
     <Page>
-      <PageHeader title={t('physio.template_editor_page.template')} />
+      <BackLink to={source.links.library} label={t('physio.template_editor_page.back_to_templates')} />
+      <PageHeader title={editorTitle} subtitle={`${source.status_label}${readOnly ? t('physio.template_editor_page.read_only') : ''}`} />
       {source.id ? (
         <Tabs
           label={t('physio.template_editor_page.template')}
@@ -108,70 +122,88 @@ export function TemplateEditorPage() {
         </Tabs>
       ) : null}
 
-    <div hidden={editorTab === 'responses'}>
-      <header>
-        <h1>{source.id ? t('physio.template_editor_page.edit_template') : t('physio.template_editor_page.create_template')}</h1>
-        <div>
-          <PanelLink to={source.links.library}>{t('physio.template_editor_page.back_to_templates')}</PanelLink>
-        </div>
-      </header>
-      <p>{source.status_label}{source.read_only ? t('physio.template_editor_page.read_only') : ''}</p>
-      {errors.newTemplate_name ? <p role="alert">{errors.newTemplate_name}</p> : null}
-      <div>
-        <label htmlFor="tpl-name">{t('physio.template_editor_page.name')}</label>
-        <Input id="tpl-name" value={name} disabled={source.read_only} onChange={(event) => setName(event.target.value)} />
-        <label htmlFor="tpl-desc">{t('physio.template_editor_page.description')}</label>
-        <Textarea id="tpl-desc" value={description} disabled={source.read_only} onChange={(event) => setDescription(event.target.value)} />
-        <label><Checkbox checked={appliesCase} disabled={source.read_only} onCheckedChange={(checked) => setAppliesCase(checked)} />{t('physio.template_editor_page.case')}</label>
-        <label><Checkbox checked={appliesSession} disabled={source.read_only} onCheckedChange={(checked) => setAppliesSession(checked)} />{t('physio.template_editor_page.session')}</label>
-        <label><Checkbox checked={allowsRepeat} disabled={source.read_only} onCheckedChange={(checked) => setAllowsRepeat(checked)} />{t('physio.template_editor_page.allow_repeat')}</label>
-        {errors.newTemplate_appliesToCase ? <p role="alert">{errors.newTemplate_appliesToCase}</p> : null}
-      </div>
-      <section aria-label={t('physio.template_editor_page.questions')}>
-        {fields.map((field) => {
-          const frozen = field.id !== null && locked.has(field.id);
-          return (
-            <div key={field.uid}>
-              <Input value={field.label} disabled={source.read_only} aria-label={t('physio.template_editor_page.question')} onChange={(event) => updateField(field.uid, { label: event.target.value })} />
-              <Select value={field.type} disabled={source.read_only || frozen} aria-label={t('physio.template_editor_page.type')} onChange={(event) => updateField(field.uid, { type: event.target.value })}>
-                {source.type_options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </Select>
-              <label><Checkbox checked={field.required} disabled={source.read_only} onCheckedChange={(checked) => updateField(field.uid, { required: checked })} />{t('physio.template_editor_page.required')}</label>
-              {source.option_types.includes(field.type) ? (
-                <Input value={field.options.join(', ')} disabled={source.read_only || frozen} aria-label={t('physio.template_editor_page.options')} onChange={(event) => updateField(field.uid, { options: event.target.value.split(',').map((item) => item.trim()).filter((item) => item !== '') })} />
-              ) : null}
-              {field.type === source.scale_type ? (
+      <div hidden={editorTab === 'responses'}>
+        <Stack gap="6">
+          {errors.newTemplate_name ? <Alert tone="danger">{errors.newTemplate_name}</Alert> : null}
+          <FormSection title={t('physio.template_editor_page.name')} columns={2}>
+            <Field id="tpl-name" label={t('physio.template_editor_page.name')}>
+              <Input id="tpl-name" value={name} disabled={readOnly} onChange={(event) => setName(event.target.value)} />
+            </Field>
+            <Field id="tpl-desc" label={t('physio.template_editor_page.description')} full>
+              <Textarea id="tpl-desc" value={description} disabled={readOnly} onChange={(event) => setDescription(event.target.value)} />
+            </Field>
+            <Checkbox checked={appliesCase} disabled={readOnly} onCheckedChange={(checked) => setAppliesCase(checked)} label={t('physio.template_editor_page.case')} />
+            <Checkbox checked={appliesSession} disabled={readOnly} onCheckedChange={(checked) => setAppliesSession(checked)} label={t('physio.template_editor_page.session')} />
+            <Checkbox checked={allowsRepeat} disabled={readOnly} onCheckedChange={(checked) => setAllowsRepeat(checked)} label={t('physio.template_editor_page.allow_repeat')} />
+            {errors.newTemplate_appliesToCase ? <Alert tone="danger">{errors.newTemplate_appliesToCase}</Alert> : null}
+          </FormSection>
+
+          <section aria-label={t('physio.template_editor_page.questions')}>
+            <Stack gap="3">
+              {fields.map((field) => {
+                const frozen = field.id !== null && locked.has(field.id);
+                return (
+                  <Card key={field.uid}>
+                    <Stack gap="3">
+                      <Field id={`q-${field.uid}-label`} label={t('physio.template_editor_page.question')}>
+                        <Input id={`q-${field.uid}-label`} value={field.label} disabled={readOnly} onChange={(event) => updateField(field.uid, { label: event.target.value })} />
+                      </Field>
+                      <Field id={`q-${field.uid}-type`} label={t('physio.template_editor_page.type')}>
+                        <Select id={`q-${field.uid}-type`} value={field.type} disabled={readOnly || frozen} onChange={(event) => updateField(field.uid, { type: event.target.value })}>
+                          {source.type_options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                        </Select>
+                      </Field>
+                      <Checkbox checked={field.required} disabled={readOnly} onCheckedChange={(checked) => updateField(field.uid, { required: checked })} label={t('physio.template_editor_page.required')} />
+                      {source.option_types.includes(field.type) ? (
+                        <Field id={`q-${field.uid}-options`} label={t('physio.template_editor_page.options')}>
+                          <Input id={`q-${field.uid}-options`} value={field.options.join(', ')} disabled={readOnly || frozen} onChange={(event) => updateField(field.uid, { options: event.target.value.split(',').map((item) => item.trim()).filter((item) => item !== '') })} />
+                        </Field>
+                      ) : null}
+                      {field.type === source.scale_type ? (
+                        <Cluster>
+                          <Field id={`q-${field.uid}-min`} label={t('physio.template_editor_page.scale_minimum')}>
+                            <Input id={`q-${field.uid}-min`} type="number" value={field.scale_min} disabled={readOnly || frozen} onChange={(event) => updateField(field.uid, { scale_min: Number(event.target.value) })} />
+                          </Field>
+                          <Field id={`q-${field.uid}-max`} label={t('physio.template_editor_page.scale_maximum')}>
+                            <Input id={`q-${field.uid}-max`} type="number" value={field.scale_max} disabled={readOnly || frozen} onChange={(event) => updateField(field.uid, { scale_max: Number(event.target.value) })} />
+                          </Field>
+                          <Field id={`q-${field.uid}-step`} label={t('physio.template_editor_page.scale_step')}>
+                            <Input id={`q-${field.uid}-step`} type="number" value={field.scale_step} disabled={readOnly || frozen} onChange={(event) => updateField(field.uid, { scale_step: Number(event.target.value) })} />
+                          </Field>
+                        </Cluster>
+                      ) : null}
+                      {!readOnly && !frozen ? (
+                        <div>
+                          <Button variant="secondary" type="button" onClick={() => setFields((current) => current.filter((item) => item.uid !== field.uid))}>{t('physio.template_editor_page.remove')}</Button>
+                        </div>
+                      ) : null}
+                    </Stack>
+                  </Card>
+                );
+              })}
+              {errors.newTemplate_fields ? <Alert tone="danger">{errors.newTemplate_fields}</Alert> : null}
+              {!readOnly ? (
                 <div>
-                  <Input type="number" value={field.scale_min} disabled={source.read_only || frozen} aria-label={t('physio.template_editor_page.scale_minimum')} onChange={(event) => updateField(field.uid, { scale_min: Number(event.target.value) })} />
-                  <Input type="number" value={field.scale_max} disabled={source.read_only || frozen} aria-label={t('physio.template_editor_page.scale_maximum')} onChange={(event) => updateField(field.uid, { scale_max: Number(event.target.value) })} />
-                  <Input type="number" value={field.scale_step} disabled={source.read_only || frozen} aria-label={t('physio.template_editor_page.scale_step')} onChange={(event) => updateField(field.uid, { scale_step: Number(event.target.value) })} />
+                  <Button variant="secondary" type="button" onClick={() => setFields((current) => [...current, { ...source.empty_field, uid: `${source.empty_field.uid}-${current.length}` }])}>{t('physio.template_editor_page.add_question')}</Button>
                 </div>
               ) : null}
-              {!source.read_only && !frozen ? (
-                <Button variant="secondary" type="button" onClick={() => setFields((current) => current.filter((item) => item.uid !== field.uid))}>{t('physio.template_editor_page.remove')}</Button>
-              ) : null}
-            </div>
-          );
-        })}
-        {errors.newTemplate_fields ? <p role="alert">{errors.newTemplate_fields}</p> : null}
-        {!source.read_only ? (
-          <Button variant="secondary" type="button" onClick={() => setFields((current) => [...current, { ...source.empty_field, uid: `${source.empty_field.uid}-${current.length}` }])}>{t('physio.template_editor_page.add_question')}</Button>
-        ) : null}
-      </section>
-      <div>
-        {source.can_save_draft ? (
-          <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => saveAs('draft')} busy={save.isPending && save.variables?.publication === 'draft'} busyLabel={t('physio.template_editor_page.saving')}>{t('physio.template_editor_page.save_draft')}</Button>
-        ) : null}
-        {!source.read_only ? (
-          <Button variant="primary" type="button" disabled={save.isPending} onClick={() => saveAs('published')} busy={save.isPending && save.variables?.publication === 'published'} busyLabel={t('physio.template_editor_page.publishing')}>{t('physio.template_editor_page.publish')}</Button>
-        ) : null}
+            </Stack>
+          </section>
+
+          <Cluster>
+            {source.can_save_draft ? (
+              <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => saveAs('draft')} busy={save.isPending && save.variables?.publication === 'draft'} busyLabel={t('physio.template_editor_page.saving')}>{t('physio.template_editor_page.save_draft')}</Button>
+            ) : null}
+            {!readOnly ? (
+              <Button variant="primary" type="button" disabled={save.isPending} onClick={() => saveAs('published')} busy={save.isPending && save.variables?.publication === 'published'} busyLabel={t('physio.template_editor_page.publishing')}>{t('physio.template_editor_page.publish')}</Button>
+            ) : null}
+          </Cluster>
+
+          <section aria-label={t('physio.template_editor_page.preview')}>
+            <SurveyForm schema={source.preview} readOnly />
+          </section>
+        </Stack>
       </div>
-      <section aria-label={t('physio.template_editor_page.preview')}>
-        <SurveyForm schema={source.preview} readOnly />
-      </section>
-    </div>
-  
-  
     </Page>
   );
 }

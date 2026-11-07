@@ -180,6 +180,46 @@ describe('AppointmentsChainPage', () => {
     await waitForGone(() => byRole(page.root, 'dialog', /Rana Haddad/), 'the visit detail');
   });
 
+  it('hides the clinic picker with one location, and shows it when the server requires one', async () => {
+    const single = await loaded({ [`GET ${APPOINTMENTS}`]: chain(visits, { locations: [{ id: 'loc1', name: 'Hamra Clinic' }] }), [`POST ${APPOINTMENTS}`]: { data: { id: 'a3' } } });
+    await press(byRole(single.root, 'button', 'Schedule'));
+    const form = await waitFor(() => byRole(single.root, 'dialog', /New appointment/));
+    expect(byLabel(form, /^Clinic location/)).toBeNull();
+    await press(byRole(form, 'button', 'Save appointment'));
+    await waitFor(() => single.api.calls(`POST ${APPOINTMENTS}`).length === 1);
+    expect(bodyOf(single.api.last(`POST ${APPOINTMENTS}`))).toMatchObject({ bookingLocationType: 'clinic', bookingTherapistLocationId: 'loc1' });
+    single.unmount();
+
+    const required = await loaded({ [`GET ${APPOINTMENTS}`]: chain(visits, { locations: [{ id: 'loc1', name: 'Hamra Clinic' }], requires_clinic_location: true }) });
+    await press(byRole(required.root, 'button', 'Schedule'));
+    const requiredForm = await waitFor(() => byRole(required.root, 'dialog', /New appointment/));
+    expect((byLabel(requiredForm, /^Clinic location/) as HTMLSelectElement).value).toBe('loc1');
+  });
+
+  it('keeps the visit open when the delete fails', async () => {
+    const page = await loaded({ [`DELETE ${APPOINTMENTS}/a1`]: reply(500, {}) });
+
+    await press(byRole(page.root, 'button', 'Manage'));
+    const detail = await waitFor(() => byRole(page.root, 'dialog', /Rana Haddad/));
+    await press(byRole(detail, 'button', 'Delete'));
+    await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog')), 'button', 'Delete'));
+
+    await waitFor(() => page.api.calls(`DELETE ${APPOINTMENTS}/a1`).length === 1);
+    const confirm = await waitFor(() => (byRole(page.root, 'alertdialog') && byRole(byRole(page.root, 'alertdialog')!, 'button', 'Cancel')) || null, 'the confirmation to settle');
+    await press(confirm);
+    await waitFor(() => byRole(page.root, 'dialog', /Rana Haddad/), 'the visit still open');
+  });
+
+  it('keeps the record tabs and shows a busy skeleton while the visits load', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    const page = await open({ [`GET ${APPOINTMENTS}`]: () => new Promise((resolve) => { release = resolve; }) });
+
+    expect(byRole(page.root, 'link', 'Visits')?.getAttribute('aria-current')).toBe('page');
+    expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
+    release(chain(visits));
+    await waitFor(() => hasText(page.root, 'Mon, Nov 9'));
+  });
+
   it('offers the first visit when there are none', async () => {
     const page = await loaded({ [`GET ${APPOINTMENTS}`]: chain([]) });
 

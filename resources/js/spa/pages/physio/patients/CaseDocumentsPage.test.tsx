@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { invalid, reply, type Handler } from '@/test/api';
-import { allByRole, byLabel, byRole, choose, hasText, press, waitFor } from '@/test/dom';
+import { byLabel, byRole, choose, hasText, key, press, submit, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import type { CaseDocument, CaseDocuments } from '../../../lib/api/physio/cases';
 import { CaseDocumentsPage } from './CaseDocumentsPage';
@@ -110,11 +110,12 @@ describe('CaseDocumentsPage', () => {
       },
     });
 
-    await press(allByRole(page.root, 'button', 'Download knee-xray.pdf')[0]);
+    await press(byRole(page.root, 'button', 'Download: knee-xray.pdf'));
     await waitFor(() => assign.mock.calls.length === 1);
     expect(assign).toHaveBeenCalledWith('https://files.test/d1?sig=1');
 
-    await press(allByRole(page.root, 'button', 'Delete knee-xray.pdf')[0]);
+    await key(byRole(page.root, 'button', 'More actions for knee-xray.pdf'), 'Enter');
+    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Delete'), 'the row menu'));
     const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
     expect(hasText(dialog, 'Delete knee-xray.pdf permanently?')).toBe(true);
     await press(byRole(dialog, 'button', 'Delete'));
@@ -127,7 +128,25 @@ describe('CaseDocumentsPage', () => {
     expect(hasText(page.root, 'Case closed')).toBe(true);
     expect(byRole(page.root, 'button', 'Upload doc')).toBeNull();
     expect(hasText(page.root, 'Upload document')).toBe(false);
-    expect(byRole(page.root, 'button', 'Delete knee-xray.pdf')).toBeNull();
+    expect(byRole(page.root, 'button', 'More actions for knee-xray.pdf')).toBeNull();
+    expect(byRole(page.root, 'button', 'Download: knee-xray.pdf')).not.toBeNull();
+  });
+
+  it('says the case is not found for a 404, instead of offering a retry', async () => {
+    const page = await open(undefined, { [`GET ${DOCS}`]: reply(404, {}) });
+
+    await waitFor(() => hasText(page.root, 'Case not found'));
+    expect(byRole(page.root, 'button', 'Try again')).toBeNull();
+    expect(byRole(page.root, 'link', 'Files')?.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('uploads from Enter in the form, like the button', async () => {
+    const page = await loaded(undefined, { [`GET ${DOCS}`]: list([]), [`POST ${DOCS}`]: invalid({ caseUploadFile: ['The file field is required.'] }) });
+
+    await press(byRole(page.root, 'button', 'Upload doc'));
+    await submit(page.root.querySelector('#case-upload-file')?.closest('form') ?? null);
+
+    await waitFor(() => page.api.calls(`POST ${DOCS}`).length === 1);
   });
 
   it('shows a retryable error when the list fails', async () => {

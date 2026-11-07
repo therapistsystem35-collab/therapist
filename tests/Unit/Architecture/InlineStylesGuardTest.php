@@ -4,212 +4,115 @@ declare(strict_types=1);
 
 /*
 |--------------------------------------------------------------------------
-| Inline Styles Architecture Guard (Phase 7)
+| Inline styles guard (UI standardization, Phase 8)
 |--------------------------------------------------------------------------
 |
-| TheraLink Design Rule (.cursor/rules/filament-design.mdc):
-| "❌ Forbidden: Inline style=\"\" attributes"
-| "✅ Stack: Tailwind CSS utility classes + scoped CSS in public/css/filament/ + CSS variables"
+| Source: .cursor/rules/theralink.mdc ("no inline style="). The Blade version of this guard scanned resources/views,
+| which no longer exists; this one scans the React source (defect 11).
 |
-| Enforces:
-| 1. Scans `resources/views/` recursively for raw HTML `style=""` attributes.
-| 2. Ignores exempt paths where inline CSS is strictly mandated by engines:
-|    - `exports/` (DomPDF cannot parse Tailwind v4 / modern CSS; requires static styles)
-|    - `mail/` (Transactional HTML emails strip external stylesheets in Gmail/Outlook)
-|    - `appointments/*-print.blade.php` (DomPDF schedule print views)
-|    - `pdf-header.blade.php` (Shared DomPDF branding header partial)
-| 3. Permits allowed dynamic runtime styling:
-|    - `x-cloak` fallback (`display:\s*none`)
-|    - Dynamic runtime interpolations: `width:\s*\{\{`, `height:\s*\{\{`, `background:\s*\{\{`
-|    - Pure CSS variable declarations (`--[var-name]: ...`)
-| 4. Fails if new raw inline styling (e.g., hardcoded colors, borders, margins) is introduced into core application views.
+| Rules, for every .tsx file under resources/js/spa (tests and the dev pages under pages/_dev excluded):
+| 1. Pages never use a `style` prop. Layout, spacing and colour come from kit components and tokens.
+| 2. A kit file may use one only where the value is computed at run time (a progress width, a chart marker, a CSS
+|    variable set from a prop). Each such file is listed below with how many it may hold. A new one needs a reason
+|    here, which is the review.
+|
+| The mail templates (resources/js/mail) are exempt: email clients ignore stylesheets, so they must style inline.
 |
 */
 
 /**
- * Check if a relative view path is an engine-exempt view (DomPDF or HTML email).
- */
-function isExemptInlineStylePath(string $relativePath): bool
-{
-    $exemptRegexes = [
-        '#^exports/#',
-        '#^mail/#',
-        '#appointments/.*-print\.blade\.php$#',
-        '#pdf-header\.blade\.php$#',
-    ];
-
-    foreach ($exemptRegexes as $regex) {
-        if (preg_match($regex, $relativePath) === 1) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-/**
- * Check if an extracted HTML style attribute string is an allowed dynamic runtime style.
- */
-function isAllowedDynamicInlineStyle(string $styleAttribute): bool
-{
-    $trimmed = trim($styleAttribute);
-
-    if (! preg_match('/^style\s*=\s*["\']([\s\S]*)["\']$/i', $trimmed, $matches)) {
-        return false;
-    }
-
-    $inner = trim($matches[1]);
-
-    // 1. Alpine.js cloak / display none guard
-    if (preg_match('/display:\s*none/i', $inner) === 1) {
-        return true;
-    }
-
-    // 2. Dynamic runtime Blade interpolations (e.g. dynamic widths, heights, colors)
-    if (preg_match('/^(width|(min-)?height|background):\s*\{\{/i', $inner) === 1) {
-        return true;
-    }
-
-    // 3. CSS custom property variables only (e.g. --sidebar-width: 16rem; or --pm-left: {{ $x }}%;)
-    if (preg_match('/^(--[a-zA-Z0-9_-]+:\s*[^;]+;?\s*)+$/i', $inner) === 1) {
-        return true;
-    }
-
-    return false;
-}
-
-/**
- * Scan views directory and return any forbidden inline style occurrences.
+ * Files that may hold a computed inline style, with the most each may hold.
  *
- * @return array<int, array{file: string, line: int, style: string}>
+ * @return array<string, int>
  */
-function scanViewsForForbiddenInlineStyles(string $viewsPath): array
+function inlineStyleAllowedFiles(): array
 {
-    $violations = [];
-    $realViewsPath = realpath($viewsPath);
-
-    if ($realViewsPath === false || ! is_dir($realViewsPath)) {
-        return $violations;
-    }
-
-    $iterator = new RecursiveIteratorIterator(
-        new RecursiveDirectoryIterator($realViewsPath, FilesystemIterator::SKIP_DOTS),
-    );
-
-    foreach ($iterator as $fileInfo) {
-        if (! $fileInfo->isFile() || $fileInfo->getExtension() !== 'php') {
-            continue;
-        }
-
-        $fullPath = $fileInfo->getPathname();
-        $relativePath = str_replace('\\', '/', substr($fullPath, strlen($realViewsPath) + 1));
-
-        if (isExemptInlineStylePath($relativePath)) {
-            continue;
-        }
-
-        $content = file_get_contents($fullPath);
-        if ($content === false) {
-            continue;
-        }
-
-        // Match HTML style="..." or style='...' attributes (excluding :style or x-bind:style)
-        if (preg_match_all('/(?<![-:])\bstyle\s*=\s*("[^"]*"|\'[^\']*\')/is', $content, $matches, PREG_OFFSET_CAPTURE) === 0) {
-            continue;
-        }
-
-        foreach ($matches[0] as $match) {
-            $rawStyle = (string) $match[0];
-            $offset = (int) $match[1];
-
-            if (! isAllowedDynamicInlineStyle($rawStyle)) {
-                $lineNumber = substr_count(substr($content, 0, $offset), "\n") + 1;
-                $violations[] = [
-                    'file' => $relativePath,
-                    'line' => $lineNumber,
-                    'style' => $rawStyle,
-                ];
-            }
-        }
-    }
-
-    return $violations;
+    return [
+        'components/common/loading/BrandMark.tsx' => 1,        // logo size from a prop
+        'components/common/loading/LogoLoader.tsx' => 1,       // CSS variable from the width prop
+        'components/common/canvas/calendar/Calendar.tsx' => 1, // CSS variable from the online label
+        'components/common/canvas/pain-map/PainMapImage.tsx' => 1, // marker position from the point
+        'components/ui/toggle-group.tsx' => 1,                 // stock shadcn: --gap from spacing
+        'components/ui/sidebar.tsx' => 3,                      // stock shadcn: sidebar width variables
+        'components/ui/sonner.tsx' => 1,                       // stock shadcn: theme variables
+        'components/ui/progress.tsx' => 1,                     // stock shadcn: bar offset from the value
+    ];
 }
 
-test('core application blade views do not contain forbidden raw inline styles', function (): void {
-    $viewsPath = dirname(__DIR__, 3).'/resources/views';
-    $violations = scanViewsForForbiddenInlineStyles($viewsPath);
+/**
+ * The number of `style=` JSX props in a source string.
+ */
+function countInlineStyleProps(string $source): int
+{
+    return (int) preg_match_all('/(?<![-:\w.])style=\{/', $source);
+}
 
-    if (! empty($violations)) {
-        $messages = array_map(
-            fn (array $v): string => "  - {$v['file']}:{$v['line']} => {$v['style']}",
-            $violations,
-        );
+/**
+ * @return array<string, int> file (relative to resources/js/spa) => count, for files with at least one
+ */
+function inlineStylesInSpa(): array
+{
+    $root = dirname(__DIR__, 3).'/resources/js/spa';
+    $found = [];
 
-        $this->fail(
-            'Found '.count($violations)." forbidden inline style attribute(s) in core views:\n".
-            implode("\n", $messages).
-            "\n\nTheraLink design standards require Tailwind utility classes, CSS variables, or scoped CSS files."
-        );
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
+
+    foreach ($iterator as $file) {
+        if (! $file->isFile() || $file->getExtension() !== 'tsx') {
+            continue;
+        }
+
+        $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
+
+        if (str_ends_with($relative, '.test.tsx') || str_starts_with($relative, 'pages/_dev/')) {
+            continue;
+        }
+
+        $count = countInlineStyleProps((string) file_get_contents($file->getPathname()));
+
+        if ($count > 0) {
+            $found[$relative] = $count;
+        }
     }
 
-    expect($violations)->toBeEmpty();
+    ksort($found);
+
+    return $found;
+}
+
+test('pages never use an inline style prop', function (): void {
+    $pages = array_filter(inlineStylesInSpa(), fn (string $file): bool => str_starts_with($file, 'pages/'), ARRAY_FILTER_USE_KEY);
+
+    expect($pages)->toBe([], 'Pages must not use style={…}; use a kit component or a token. Found: '.json_encode($pages));
 });
 
-test('inline styles guard correctly identifies allowed dynamic patterns and rejects forbidden static styles', function (): void {
-    // Allowed patterns
-    expect(isAllowedDynamicInlineStyle('style="display: none;"'))->toBeTrue();
-    expect(isAllowedDynamicInlineStyle('style="display:none"'))->toBeTrue();
-    expect(isAllowedDynamicInlineStyle('style="width: {{ $percent }}%;"'))->toBeTrue();
-    expect(isAllowedDynamicInlineStyle('style="width:{{ min(100, $usedPercent) }}%;"'))->toBeTrue();
-    expect(isAllowedDynamicInlineStyle('style="height: {{ (int) $height }}px;"'))->toBeTrue();
-    expect(isAllowedDynamicInlineStyle('style="min-height: {{ (int) $height }}px;"'))->toBeTrue();
-    expect(isAllowedDynamicInlineStyle('style="background:{{ $item[\'color\'] }};"'))->toBeTrue();
-    expect(isAllowedDynamicInlineStyle('style="--sidebar-width: 16rem; --sidebar-width-icon: 3rem;"'))->toBeTrue();
-    expect(isAllowedDynamicInlineStyle('style="--pm-left: {{ (float) $x * 100 }}%; --pm-top: {{ (float) $y * 100 }}%;"'))->toBeTrue();
+test('a kit file uses an inline style only where it is listed, and no more often than listed', function (): void {
+    $allowed = inlineStyleAllowedFiles();
+    $problems = [];
 
-    // Forbidden static styling patterns
-    expect(isAllowedDynamicInlineStyle('style="color: #ffffff;"'))->toBeFalse();
-    expect(isAllowedDynamicInlineStyle('style="background: #111827;"'))->toBeFalse();
-    expect(isAllowedDynamicInlineStyle('style="margin: 0 0 10px;"'))->toBeFalse();
-    expect(isAllowedDynamicInlineStyle('style="border: 1px solid #e5e7eb;"'))->toBeFalse();
-    expect(isAllowedDynamicInlineStyle('style="font-size: 14px; font-weight: bold;"'))->toBeFalse();
-    expect(isAllowedDynamicInlineStyle('style="padding: 20px;"'))->toBeFalse();
-    expect(isAllowedDynamicInlineStyle('style="width: 100px;"'))->toBeFalse();
-    expect(isAllowedDynamicInlineStyle('style="display: flex; align-items: center;"'))->toBeFalse();
+    foreach (inlineStylesInSpa() as $file => $count) {
+        $limit = $allowed[$file] ?? 0;
+
+        if ($count > $limit) {
+            $problems[] = "$file has $count style prop(s), allowed $limit";
+        }
+    }
+
+    expect($problems)->toBe([], "Computed inline styles only, and each file listed in inlineStyleAllowedFiles():\n".implode("\n", $problems));
 });
 
-test('dompdf exports, transactional emails, and appointment print views are explicitly exempt', function (): void {
-    // DomPDF reports
-    expect(isExemptInlineStylePath('exports/patient-record.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('exports/income-statement-report.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('exports/case-report.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('exports/patient-case-report.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('exports/analytics-report.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('exports/patient-session-report.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('exports/therapist-export-case-report.blade.php'))->toBeTrue();
+test('the allowed list names files that still hold an inline style', function (): void {
+    $found = inlineStylesInSpa();
+    $stale = array_keys(array_filter(inlineStyleAllowedFiles(), fn (int $limit, string $file): bool => ! isset($found[$file]), ARRAY_FILTER_USE_BOTH));
 
-    // Shared DomPDF kit partials (covered by exports/ prefix)
-    expect(isExemptInlineStylePath('exports/partials/logo.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('exports/partials/base-styles.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('exports/partials/document-header.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('exports/partials/footer-confidential.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('exports/partials/footer-confidential.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('exports/partials/arabic-text.blade.php'))->toBeTrue();
+    expect($stale)->toBe([], 'Remove these from inlineStyleAllowedFiles(): '.implode(', ', $stale));
+});
 
-    // DomPDF print schedules & headers
-    expect(isExemptInlineStylePath('filament/physio/appointments/day-print.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('filament/physio/appointments/week-print.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('filament/physio/appointments/month-print.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('filament/physio/appointments/partials/pdf-header.blade.php'))->toBeTrue();
-
-    // Transactional email templates
-    expect(isExemptInlineStylePath('mail/contact-form-received.blade.php'))->toBeTrue();
-    expect(isExemptInlineStylePath('mail/patient-case-report.blade.php'))->toBeTrue();
-
-    // Non-exempt core views
-    expect(isExemptInlineStylePath('filament/admin/pages/storage.blade.php'))->toBeFalse();
-    expect(isExemptInlineStylePath('filament/physio/patients/folders/medical-history.blade.php'))->toBeFalse();
-    expect(isExemptInlineStylePath('filament/shared/pages/notifications.blade.php'))->toBeFalse();
-    expect(isExemptInlineStylePath('public/contact.blade.php'))->toBeFalse();
+test('the counter sees a style prop and ignores look-alikes', function (): void {
+    expect(countInlineStyleProps('<div style={{ width: 4 }} />'))->toBe(1);
+    expect(countInlineStyleProps('<div style={style} aria-hidden />'))->toBe(1);
+    expect(countInlineStyleProps('<div className="x" />'))->toBe(0);
+    expect(countInlineStyleProps('const textStyle = {};'))->toBe(0);
+    expect(countInlineStyleProps('const style = { width: 4 };'))->toBe(0);
+    expect(countInlineStyleProps('<p data-style={x} />'))->toBe(0);
 });

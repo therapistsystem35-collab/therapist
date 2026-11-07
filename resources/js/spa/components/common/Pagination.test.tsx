@@ -75,3 +75,17 @@ describe('Pagination (footer)', () => {
     expect(byRole(single.root, 'navigation')).toBeNull();
   });
 });
+
+describe('Pagination without a total', () => {
+  it('shows the page and how many there are, in both variants', async () => {
+    const numbered = await renderPage(<Pagination variant="numbered" currentPage={2} lastPage={5} onPage={() => undefined} />);
+    expect(hasText(numbered.root, 'Page 2 of 5')).toBe(true);
+    expect(hasText(numbered.root, 'Showing')).toBe(false);
+    numbered.unmount();
+
+    const footer = await renderPage(<Pagination variant="footer" perPage={10} currentPage={2} hasMore hasPrev onNext={() => undefined} onPrev={() => undefined} />);
+    expect(hasText(footer.root, 'Page 2')).toBe(true);
+    expect(hasText(footer.root, 'Showing')).toBe(false);
+    expect(byRole(footer.root, 'button', 'Go to next page')?.hasAttribute('disabled')).toBe(false);
+  });
+});

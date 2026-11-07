@@ -30,6 +30,9 @@ export interface DataTablePagePagination {
   mode?: 'page';
   page: number;
   lastPage: number;
+  /** With `perPage`, adds the "showing x–y of z" summary; without them the pager shows only the page number. */
+  total?: number;
+  perPage?: number;
   onPage: (page: number) => void;
 }
 
@@ -38,7 +41,8 @@ export interface DataTableCursorPagination {
   mode: 'cursor';
   currentPage: number;
   perPage: number;
-  total: number;
+  /** Leave out when the server sends no total; the pager then shows only the page number. */
+  total?: number;
   hasMore: boolean;
   hasPrev: boolean;
   onNext: () => void;
@@ -138,7 +142,7 @@ function Pager({ pagination, busy }: { pagination: DataTablePagination; busy: bo
     );
   }
 
-  return <Pagination page={pagination.page} lastPage={pagination.lastPage} onPage={pagination.onPage} busy={busy} />;
+  return <Pagination page={pagination.page} lastPage={pagination.lastPage} total={pagination.total} perPage={pagination.perPage} onPage={pagination.onPage} busy={busy} />;
 }
 
 export function DataTable<Row>({

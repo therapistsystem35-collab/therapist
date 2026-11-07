@@ -123,8 +123,6 @@ return [
         'formmodal' => 'FormModal',
         'confirmmodal' => 'ConfirmModal · ',
         'settingssaveconfirm' => 'SettingsSaveConfirm',
-        'settingspasswordconfirm' => 'SettingsPasswordConfirm',
-        'devicesrevokeconfirm' => 'DevicesRevokeConfirm',
         'first_name' => 'First name',
         'delete_notifications' => 'Delete notifications?',
         'are_you_sure_you_want_to_permanently_delete' => 'Are you sure you want to permanently delete ',

@@ -1,10 +1,13 @@
 import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
 import { Select } from '@/components/common/Select';
-import { Input } from '@/components/common/Input';
+import { FileField } from '@/components/common/FileField';
 import { Field } from '@/components/common/Field';
 import { Button } from '@/components/common/Button';
-import { useEffect, useState, type ReactNode } from 'react';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { RowActions } from '@/components/common/RowActions';
+import { isNotFound } from '@/lib/api/errors';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DownloadIcon, Icon, PaperclipIcon, Trash2Icon, UploadIcon } from '@/components/common/icons';
 import { Alert } from '@/components/common/Alert';
@@ -20,15 +23,16 @@ import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { PatientRecordNav } from './PatientRecordNav';
 import { t } from '@/lib/i18n/t';
 
-const CATEGORIES = [
-  'X-ray',
-  'MRI / CT scan',
-  'Lab result',
-  'Referral letter',
-  'Insurance document',
-  'Consent form',
-  'Progress report',
-  'Other',
+/** The value is what the server stores; only the label is translated. */
+const CATEGORIES: Array<[string, string]> = [
+  ['X-ray', 'category_x_ray'],
+  ['MRI / CT scan', 'category_mri_ct'],
+  ['Lab result', 'category_lab_result'],
+  ['Referral letter', 'category_referral_letter'],
+  ['Insurance document', 'category_insurance_document'],
+  ['Consent form', 'category_consent_form'],
+  ['Progress report', 'category_progress_report'],
+  ['Other', 'category_other'],
 ];
 
 export function CaseDocumentsPage(): ReactNode {
@@ -78,29 +82,43 @@ export function CaseDocumentsPage(): ReactNode {
     setUploadOpen(false);
   };
 
-  const submitUpload = (): void => upload.mutate({ file, category }, {
-    onSuccess: () => {
-      setUploadOpen(false);
-      setFile(null);
-      setCategory('');
-    },
-  });
+  const submitUpload = (event: FormEvent): void => {
+    event.preventDefault();
+    upload.mutate({ file, category }, {
+      onSuccess: () => {
+        setUploadOpen(false);
+        setFile(null);
+        setCategory('');
+      },
+    });
+  };
 
   if (patientId === '' || caseId === '') {
     return <Page><EmptyState title={t('physio.patients_case_documents_page.documents')} description={t('physio.patients_case_documents_page.open_documents_from_a_case')} icon={PaperclipIcon} /></Page>;
   }
 
-  if (query.isError && query.data === undefined) {
-    return <Page><ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} /></Page>;
-  }
+  const caseUrl = `/physio-dashboard/patients/case?patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}`;
+  const documentsUrl = `/physio-dashboard/patients/case-documents?patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}`;
 
-  if (query.isPending || !query.data) {
-    return <Page><Text tone="muted">{t('physio.patients_case_documents_page.loading_documents')}</Text></Page>;
+  if (!query.data) {
+    return (
+      <Page>
+        <Stack gap="6">
+          <PatientRecordNav patientId={patientId} current="files" caseUrl={caseUrl} documentsUrl={documentsUrl} />
+          <PageHeader title={t('physio.patients_case_documents_page.documents')} />
+          {query.isPending ? (
+            <PageSkeleton variant="list" />
+          ) : isNotFound(query.error) ? (
+            <EmptyState title={t('physio.patients_case_documents_page.case_not_found')} description={t('physio.patients_case_documents_page.case_not_found_hint')} icon={PaperclipIcon} />
+          ) : (
+            <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
+          )}
+        </Stack>
+      </Page>
+    );
   }
 
   const data = query.data;
-  const caseUrl = `/physio-dashboard/patients/case?patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}`;
-  const documentsUrl = `/physio-dashboard/patients/case-documents?patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}`;
 
   const columns: DataTableColumn<CaseDocument>[] = [
     {
@@ -117,9 +135,9 @@ export function CaseDocumentsPage(): ReactNode {
       header: t('physio.patients_case_documents_page.category'),
       hideBelow: 'lg',
       render: (document) => (
-        <span title={document.category_truncated ? document.category ?? undefined : undefined}>
+        <Text as="span" title={document.category_truncated ? document.category ?? undefined : undefined}>
           {document.category_preview ?? '—'}
-        </span>
+        </Text>
       ),
     },
     { key: 'file_type', header: t('physio.patients_case_documents_page.type'), hideBelow: 'lg' },
@@ -127,33 +145,18 @@ export function CaseDocumentsPage(): ReactNode {
     { key: 'date', header: t('physio.patients_case_documents_page.date'), hideBelow: 'lg' },
     {
       key: 'actions',
-      header: '',
+      header: <span className="sr-only">{t('physio.patients_case_documents_page.actions')}</span>,
       align: 'end',
       render: (document) => (
-        <Cluster>
-          <Button
-            variant="secondary"
-            size="sm"
-            iconOnly
-            type="button"
-            aria-label={t('physio.patients_case_documents_page.download_file_name', { file_name: document.file_name })}
-            title={t('physio.patients_case_documents_page.download')}
-            onClick={() => download.mutate(document.id, { onSuccess: (url) => window.location.assign(url) })}
-            icon={<Icon icon={DownloadIcon} />}
-          >{t('physio.patients_case_documents_page.download')}</Button>
-          {!data.closed ? (
-            <Button
-              variant="danger"
-              size="sm"
-              iconOnly
-              type="button"
-              aria-label={t('physio.patients_case_documents_page.delete_file_name', { file_name: document.file_name })}
-              title={t('physio.patients_case_documents_page.delete')}
-              onClick={() => setDeleting(document)}
-              icon={<Icon icon={Trash2Icon} />}
-            >{t('physio.patients_case_documents_page.delete')}</Button>
-          ) : null}
-        </Cluster>
+        <RowActions
+          label={document.file_name}
+          primary={{
+            label: t('physio.patients_case_documents_page.download'),
+            icon: <Icon icon={DownloadIcon} />,
+            onSelect: () => download.mutate(document.id, { onSuccess: (url) => window.location.assign(url) }),
+          }}
+          items={data.closed ? [] : [{ label: t('physio.patients_case_documents_page.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setDeleting(document) }]}
+        />
       ),
     },
   ];
@@ -165,7 +168,7 @@ export function CaseDocumentsPage(): ReactNode {
 
         <PageHeader
           title={t('physio.patients_case_documents_page.documents')}
-          subtitle={t('physio.patients_case_documents_page.files_attached_to_value', { value: data.title || 'this case' })}
+          subtitle={t('physio.patients_case_documents_page.files_attached_to_value', { value: data.title || t('physio.patients_case_documents_page.this_case') })}
           actions={
             !data.closed && !uploadOpen ? (
               <Button variant="secondary" type="button" onClick={openUpload} icon={<Icon icon={UploadIcon} />}>{t('physio.patients_case_documents_page.upload_doc')}</Button>
@@ -179,28 +182,23 @@ export function CaseDocumentsPage(): ReactNode {
 
         {uploadOpen ? (
           <Card title={t('physio.patients_case_documents_page.upload_document')}>
-            <Stack gap="4">
+            <form className="flex flex-col gap-4" onSubmit={submitUpload}>
               <Grid>
                 <Field id="case-upload-file" label={t('physio.patients_case_documents_page.file')} required hint={t('physio.patients_case_documents_page.pdf_jpg_png_max_20_mb')} error={upload.fieldErrors.caseUploadFile}>
-                  <Input
-                    id="case-upload-file"
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png,.webp"
-                    onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-                  />
+                  <FileField id="case-upload-file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(files) => setFile(files[0] ?? null)} />
                 </Field>
                 <Field id="case-upload-category" label={t('physio.patients_case_documents_page.category')} error={upload.fieldErrors.caseUploadCategory}>
                   <Select id="case-upload-category" value={category} onChange={(event) => setCategory(event.target.value)}>
                     <option value="">{t('physio.patients_case_documents_page.select')}</option>
-                    {CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
+                    {CATEGORIES.map(([value, key]) => <option key={value} value={value}>{t(`physio.patients_case_documents_page.${key}`)}</option>)}
                   </Select>
                 </Field>
               </Grid>
               <Cluster>
                 <Button variant="ghost" type="button" disabled={upload.isPending} onClick={closeUpload}>{t('physio.patients_case_documents_page.cancel')}</Button>
-                <Button variant="primary" type="button" disabled={upload.isPending} onClick={submitUpload} busy={upload.isPending} busyLabel={t('physio.patients_case_documents_page.uploading')}>{t('physio.patients_case_documents_page.upload')}</Button>
+                <Button variant="primary" type="submit" disabled={upload.isPending} busy={upload.isPending} busyLabel={t('physio.patients_case_documents_page.uploading')}>{t('physio.patients_case_documents_page.upload')}</Button>
               </Cluster>
-            </Stack>
+            </form>
           </Card>
         ) : null}
 

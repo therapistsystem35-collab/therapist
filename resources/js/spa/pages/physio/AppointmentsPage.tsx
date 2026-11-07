@@ -13,7 +13,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { EventClickArg, EventDropArg } from '@fullcalendar/core';
 import type { DateClickArg, EventResizeDoneArg } from '@fullcalendar/interaction';
-import { ChevronLeftIcon, ChevronRightIcon, InboxIcon, InfoIcon } from '@/components/common/icons';
+import { Building2Icon, ChevronLeftIcon, ChevronRightIcon, HouseIcon, Icon, InboxIcon, InfoIcon } from '@/components/common/icons';
 import { Calendar } from '@/components/common/canvas/calendar/Calendar';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
@@ -43,6 +43,8 @@ import {
   type CalendarView,
 } from '@/lib/api/physio/appointments';
 import { useFormModal } from '@/lib/hooks/useFormModal';
+import { LegendGroup } from '@/components/common/LegendGroup';
+import { Popover } from '@/components/common/Popover';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { DatePicker } from '@/components/common/DatePicker';
@@ -274,9 +276,31 @@ export function AppointmentsPage(): ReactNode {
                 {(requests.data?.rows.length ?? 0) > 0 ? <span>{requests.data?.rows.length}</span> : null}
               </Button>
             ) : null}
-            <Button variant="secondary" type="button" aria-label={t('physio.appointments_page.view_legends')} title={t('physio.appointments_page.view_legends')}>
-              <InfoIcon aria-hidden="true" />
-            </Button>
+            <Popover
+              id="appointments-legend-panel"
+              align="end"
+              width="sm"
+              label={t('physio.appointments_page.view_legends')}
+              trigger={(
+                <Button variant="secondary" type="button" aria-label={t('physio.appointments_page.view_legends')} title={t('physio.appointments_page.view_legends')}>
+                  <InfoIcon aria-hidden="true" />
+                </Button>
+              )}
+            >
+              <Stack gap="3">
+                <LegendGroup
+                  title={t('physio.appointments_page.status')}
+                  items={['scheduled', 'completed', 'cancelled', 'missed'].map((key) => ({ key, label: t(`physio.appointments_page.${key}`) }))}
+                />
+                <LegendGroup
+                  title={t('physio.appointments_page.location')}
+                  items={[
+                    { key: 'clinic', label: <><Icon icon={Building2Icon} />{t('physio.appointments_page.clinic')}</> },
+                    { key: 'private', label: <><Icon icon={HouseIcon} />{t('physio.appointments_page.private')}</> },
+                  ]}
+                />
+              </Stack>
+            </Popover>
           </>
         )}
       />

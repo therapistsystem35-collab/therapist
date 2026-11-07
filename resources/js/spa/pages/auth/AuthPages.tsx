@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
+import { PasswordInput } from '@/components/common/PasswordInput';
 import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
 import { followAuth, postAuth, type AuthResult } from '../../lib/auth/postAuth';
@@ -124,10 +125,10 @@ export function ResetPasswordPage(): ReactNode {
           <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
         </Field>
         <Field id="password" label={t('account.auth_pages.new_password')} required error={passwordError !== '' ? passwordError : null}>
-          <Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required />
+          <PasswordInput value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required />
         </Field>
         <Field id="password_confirmation" label={t('account.auth_pages.confirm_password')} required>
-          <Input type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" required />
+          <PasswordInput value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" required />
         </Field>
         <AuthButton pending={pending}>{t('account.auth_pages.save_password')}</AuthButton>
       </form>
@@ -198,7 +199,7 @@ export function ConfirmPasswordPage(): ReactNode {
     <AuthScreen title={t('account.auth_pages.confirm_password')} context="Please confirm your password to continue." error={passwordError !== '' ? passwordError : null}>
       <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
         <Field id="password" label={t('account.auth_pages.password')} required error={passwordError !== '' ? passwordError : null}>
-          <Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
+          <PasswordInput value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
         </Field>
         <AuthButton pending={pending}>{t('account.auth_pages.confirm')}</AuthButton>
       </form>
@@ -274,10 +275,10 @@ export function ActivatePage(): ReactNode {
     <AuthScreen title={t('account.auth_pages.set_up_your_account')} context="Choose a password to finish activating your account." error={passwordError !== '' ? passwordError : null}>
       <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
         <Field id="password" label={t('account.auth_pages.password')} required error={passwordError !== '' ? passwordError : null}>
-          <Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required />
+          <PasswordInput value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required />
         </Field>
         <Field id="password_confirmation" label={t('account.auth_pages.confirm_password')} required>
-          <Input type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" required />
+          <PasswordInput value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" required />
         </Field>
         <div id="activate-turnstile" />
         {failed ? <Alert tone="danger">{t('account.auth_pages.unable_to_verify_request_please_try_again')}</Alert> : null}

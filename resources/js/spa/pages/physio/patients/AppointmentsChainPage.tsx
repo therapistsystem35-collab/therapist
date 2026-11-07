@@ -1,19 +1,17 @@
 import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
 import { isNotFound } from '@/lib/api/errors';
-import { Textarea } from '@/components/common/Textarea';
-import { Select } from '@/components/common/Select';
-import { Input } from '@/components/common/Input';
-import { Field } from '@/components/common/Field';
 import { Fieldset } from '@/components/common/Fieldset';
 import { MonthGrid } from '@/components/common/canvas/calendar/MonthGrid';
-import { Avatar } from '@/components/common/Avatar';
+import { Drawer } from '@/components/common/Drawer';
+import { IdentityCell } from '@/components/common/IdentityCell';
 import { InlineLink } from '@/components/common/InlineLink';
 import { LegendGroup } from '@/components/common/LegendGroup';
 import { MetaItem } from '@/components/common/MetaItem';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Popover } from '@/components/common/Popover';
 import { Button } from '@/components/common/Button';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from '../../shared/appointments/AppointmentBookingFields';
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Building2Icon, CalendarDaysIcon, ClockIcon, FileTextIcon, HouseIcon, Icon, InfoIcon } from '@/components/common/icons';
@@ -35,13 +33,10 @@ import { useFormModal } from '@/lib/hooks/useFormModal';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Timeline } from '@/components/common/Timeline';
-import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
+import { Cluster, Stack } from '@/components/common/layout/layout';
 import { PatientRecordNav } from './PatientRecordNav';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
-import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
-
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 function dateKey(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -111,18 +106,20 @@ export function AppointmentsChainPage(): ReactNode {
     );
   }
 
-  if (query.isError && query.data === undefined && !isNotFound(query.error)) {
-    return <Page><ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} /></Page>;
-  }
-
-  if (query.isPending) {
-    return <Page><Text tone="muted">{t('physio.patients_appointments_chain_page.loading_appointments')}</Text></Page>;
-  }
-
   if (!query.data) {
     return (
       <Page>
-        <EmptyState title={t('physio.patients_appointments_chain_page.no_record')} description={t('physio.patients_appointments_chain_page.this_patient_is_not_on_your_list')} size="compact" icon={CalendarDaysIcon} />
+        <Stack gap="6">
+          <PatientRecordNav patientId={patientId} current="visits" />
+          <PageHeader title={t('physio.patients_appointments_chain_page.appointments')} />
+          {query.isPending ? (
+            <PageSkeleton variant="list" />
+          ) : query.isError && !isNotFound(query.error) ? (
+            <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
+          ) : (
+            <EmptyState title={t('physio.patients_appointments_chain_page.no_record')} description={t('physio.patients_appointments_chain_page.this_patient_is_not_on_your_list')} size="compact" icon={CalendarDaysIcon} />
+          )}
+        </Stack>
       </Page>
     );
   }
@@ -133,11 +130,10 @@ export function AppointmentsChainPage(): ReactNode {
   const cells = monthCells(year, month, data.counts, filterDate, data.today);
   const visible = data.appointments.filter((appointment) => filterDate === null || appointment.date === filterDate);
   const filterLabel = filterDate === null
-    ? 'Filter by date'
+    ? t('physio.patients_appointments_chain_page.filter_by_date')
     : new Date(`${filterDate}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   const filteredCount = filterDate === null ? 0 : (data.counts[filterDate] ?? 0);
-  const form = booking.fields;
-  const errors = booking.errors;
+  const monthTitle = new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
   const shiftMonth = (step: number): void => {
     const next = new Date(year, month - 1 + step, 1);
@@ -164,7 +160,7 @@ export function AppointmentsChainPage(): ReactNode {
           subtitle={data.name}
           meta={(
             <Text as="span" tone="muted">
-              {data.appointments.length} {data.appointments.length === 1 ? 'visit' : 'visits'}
+              {data.appointments.length === 1 ? t('physio.patients_appointments_chain_page.one_visit') : t('physio.patients_appointments_chain_page.many_visits', { count: data.appointments.length })}
               {data.file_no ? t('physio.patients_appointments_chain_page.file_no_file_no', { file_no: data.file_no }) : ''}
             </Text>
           )}
@@ -188,9 +184,13 @@ export function AppointmentsChainPage(): ReactNode {
                     )}
                   >
                     <MonthGrid
-                      title={`${MONTHS[month - 1]} ${year}`}
+                      title={monthTitle}
                       cells={cells}
-                      cellLabel={(cell) => `${cell.count > 0 ? `${cell.count} appointment${cell.count === 1 ? '' : 's'} on ` : 'No appointments on '}${cell.key}`}
+                      cellLabel={(cell) => (cell.count === 0
+                        ? t('physio.patients_appointments_chain_page.no_appointments_on', { date: cell.key })
+                        : cell.count === 1
+                          ? t('physio.patients_appointments_chain_page.one_appointment_on', { date: cell.key })
+                          : t('physio.patients_appointments_chain_page.many_appointments_on', { count: cell.count, date: cell.key }))}
                       onPrevious={() => shiftMonth(-1)}
                       onNext={() => shiftMonth(1)}
                       onPick={(key) => { setFilterDate(key); setFilterOpen(false); }}
@@ -217,11 +217,11 @@ export function AppointmentsChainPage(): ReactNode {
                 <Stack gap="3">
                   <LegendGroup
                     title={t('physio.patients_appointments_chain_page.status')}
-                    items={['Scheduled', 'Completed', 'Missed', 'Cancelled'].map((label) => ({ key: label, label }))}
+                    items={['scheduled', 'completed', 'missed', 'cancelled'].map((key) => ({ key, label: t(`physio.patients_appointments_chain_page.legend_${key}`) }))}
                   />
                   <LegendGroup
                     title={t('physio.patients_appointments_chain_page.type')}
-                    items={['Initial', 'Follow-up', 'Re-assessment', 'Discharge'].map((label) => ({ key: label, label }))}
+                    items={['initial', 'follow_up', 're_assessment', 'discharge'].map((key) => ({ key, label: t(`physio.patients_appointments_chain_page.legend_${key}`) }))}
                   />
                   <LegendGroup
                     title={t('physio.patients_appointments_chain_page.location')}
@@ -271,7 +271,7 @@ export function AppointmentsChainPage(): ReactNode {
                 subtitle={(
                   <Cluster>
                     <Badge tone={statusTone(appointment.status_value)}>{appointment.status_label}</Badge>
-                    <span>{appointment.type_label}</span>
+                    <Text as="span">{appointment.type_label}</Text>
                   </Cluster>
                 )}
                 actions={(
@@ -305,81 +305,33 @@ export function AppointmentsChainPage(): ReactNode {
             <Stack gap="4">
               <Card title={t('physio.patients_appointments_chain_page.patient')} subtitle={t('physio.patients_appointments_chain_page.patient_is_pre_filled_for_this_visit')}>
                 <Stack gap="3">
-                  <Cluster>
-                    <Avatar size="md" tone="primary" fallback={data.initials} />
-                    <div className="min-w-0">
-                      <Text weight="medium" truncate>{data.name}</Text>
-                      {data.file_no ? <Text tone="muted">{data.file_no}</Text> : null}
-                    </div>
-                  </Cluster>
+                  <IdentityCell name={data.name} initials={data.initials} subtitle={data.file_no} size="md" />
                   {!data.reminders_enabled ? <Alert tone="warning">{t('physio.patients_appointments_chain_page.reminders_are_off_for_this_patient')}</Alert> : null}
                 </Stack>
               </Card>
 
-              <Grid>
-                <Field id="booking-date" label={t('physio.patients_appointments_chain_page.date')} required error={errors.bookingDate}>
-                  <DatePicker id="booking-date" required value={form.bookingDate} onChange={(value) => booking.set({ bookingDate: value })} />
-                </Field>
-                <Field id="booking-time" label={t('physio.patients_appointments_chain_page.time')} required error={errors.bookingTimeHour ?? errors.bookingTimeMinute ?? errors.bookingTimePeriod ?? errors.bookingTime}>
-                  <Cluster>
-                    <Input id="booking-time-hour" type="text" inputMode="numeric" maxLength={2} placeholder="9" required aria-label={t('physio.patients_appointments_chain_page.hour')} value={form.bookingTimeHour} onChange={(event) => booking.set({ bookingTimeHour: event.target.value })} />
-                    <span aria-hidden="true">:</span>
-                    <Input id="booking-time-minute" type="text" inputMode="numeric" maxLength={2} placeholder="00" required aria-label={t('physio.patients_appointments_chain_page.minute')} value={form.bookingTimeMinute} onChange={(event) => booking.set({ bookingTimeMinute: event.target.value })} />
-                    <SegmentedControl
-                      label={t('physio.patients_appointments_chain_page.am_or_pm')}
-                      value={form.bookingTimePeriod}
-                      onChange={(period) => booking.set({ bookingTimePeriod: period as 'AM' | 'PM' })}
-                      options={(['AM', 'PM'] as const).map((period) => ({ value: period, label: period }))}
-                    />
-                  </Cluster>
-                </Field>
-                <Field id="booking-dur" label={t('physio.patients_appointments_chain_page.duration')} required error={errors.bookingDuration}>
-                  <Select id="booking-dur" required value={form.bookingDuration} onChange={(event) => booking.set({ bookingDuration: event.target.value })}>
-                    {Object.entries(data.durations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </Select>
-                </Field>
-                <Field id="booking-location" label={t('physio.patients_appointments_chain_page.location')} required error={errors.bookingLocationType ?? errors.bookingTherapistLocationId}>
-                  <Stack gap="2">
-                    <SegmentedControl
-                      label={t('physio.patients_appointments_chain_page.location')}
-                      value={form.bookingLocationType}
-                      onChange={(next) => booking.set(next === 'private' ? { bookingLocationType: 'private', bookingTherapistLocationId: '' } : { bookingLocationType: 'clinic' })}
-                      options={[
-                        { value: 'clinic', label: t('physio.patients_appointments_chain_page.clinic_2') },
-                        { value: 'private', label: t('physio.patients_appointments_chain_page.private_2') },
-                      ]}
-                    />
-                    {form.bookingLocationType === 'clinic' && (data.locations.length > 1 || data.requires_clinic_location) ? (
-                      <Select id="booking-location-id" aria-label={t('physio.patients_appointments_chain_page.clinic_location')} value={form.bookingTherapistLocationId} onChange={(event) => booking.set({ bookingTherapistLocationId: event.target.value })}>
-                        <option value="">{t('physio.patients_appointments_chain_page.select')}</option>
-                        {data.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
-                      </Select>
-                    ) : null}
-                  </Stack>
-                </Field>
-                <Field id="booking-type" label={t('physio.patients_appointments_chain_page.appointment_type')} full error={errors.bookingType}>
-                  <SegmentedControl
-                    label={t('physio.patients_appointments_chain_page.appointment_type')}
-                    value={form.bookingType}
-                    onChange={(value) => booking.set({ bookingType: value })}
-                    options={Object.entries(data.types).map(([value, label]) => ({ value, label }))}
-                  />
-                </Field>
-                <Field id="booking-notes" label={t('physio.patients_appointments_chain_page.pre_session_notes')} full error={errors.bookingNotes}>
-                  <Textarea id="booking-notes" rows={3} maxLength={5000} placeholder={t('physio.patients_appointments_chain_page.pre_session_notes_or_reminders')} value={form.bookingNotes} onChange={(event) => booking.set({ bookingNotes: event.target.value })} />
-                </Field>
-              </Grid>
+              <AppointmentBookingFields
+                idPrefix="booking"
+                fields={toBookingFields('booking', booking.fields)}
+                onChange={(patch) => booking.set(fromBookingPatch('booking', patch) as Partial<PatientBookingFields>)}
+                errors={toBookingErrors('booking', booking.errors)}
+                options={{ durations: data.durations, types: data.types, locations: data.locations, requiresClinicLocation: data.requires_clinic_location }}
+                notesLabel={t('physio.patients_appointments_chain_page.pre_session_notes')}
+                notesPlaceholder={t('physio.patients_appointments_chain_page.pre_session_notes_or_reminders')}
+                notesMaxLength={5000}
+              />
             </Stack>
           </Fieldset>
         </FormModal>
 
-        <FormModal
+        <Drawer
           title={detail?.detail.patient_name || t('physio.patients_appointments_chain_page.appointment')}
           subtitle={detail ? t('physio.patients_appointments_chain_page.date_label_time_label_duration_minutes_min', { date_label: detail.detail.date_label, time_label: detail.detail.time_label, duration_minutes: detail.detail.duration_minutes }) : ''}
-          dialogId="appointment-detail"
-          size="wide"
+          size="lg"
           open={detail !== null}
+          locked={remove.isPending}
           onClose={() => setDetail(null)}
+          footer={detail ? <Button variant="danger" type="button" onClick={() => setPendingDelete(detail)}>{t('physio.patients_appointments_chain_page.delete')}</Button> : undefined}
         >
           {detail ? (
             <Stack gap="4">
@@ -390,7 +342,7 @@ export function AppointmentsChainPage(): ReactNode {
                     label: t('physio.patients_appointments_chain_page.time_zone'),
                     value: (
                       <Stack gap="2">
-                        <span>{detail.detail.timezone_name}</span>
+                        <Text as="span">{detail.detail.timezone_name}</Text>
                         {detail.detail.timezone_note ? <Text as="span" tone="muted" weight="regular">{detail.detail.timezone_note}</Text> : null}
                       </Stack>
                     ),
@@ -406,12 +358,9 @@ export function AppointmentsChainPage(): ReactNode {
                 ]}
               />
               {!detail.detail.reminders_enabled ? <Alert tone="warning">{t('physio.patients_appointments_chain_page.reminders_are_off_for_this_patient_2')}</Alert> : null}
-              <Cluster>
-                <Button variant="danger" type="button" onClick={() => setPendingDelete(detail)}>{t('physio.patients_appointments_chain_page.delete')}</Button>
-              </Cluster>
             </Stack>
           ) : null}
-        </FormModal>
+        </Drawer>
 
         <ConfirmModal
           title={t('physio.patients_appointments_chain_page.delete_appointment')}
@@ -432,7 +381,7 @@ export function AppointmentsChainPage(): ReactNode {
           confirmDisabled={remove.isPending || pendingDelete === null}
           variant="danger"
         >
-          <Text>{t('physio.patients_appointments_chain_page.are_you_sure_you_want_to_delete_the')}<strong>{pendingDelete?.detail.patient_name || t('physio.patients_appointments_chain_page.this_patient')}</strong>?
+          <Text>{t('physio.patients_appointments_chain_page.are_you_sure_you_want_to_delete_the')}<Text as="strong" weight="semibold">{pendingDelete?.detail.patient_name || t('physio.patients_appointments_chain_page.this_patient')}</Text>?
           </Text>
         </ConfirmModal>
       </Stack>

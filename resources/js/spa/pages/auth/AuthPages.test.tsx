@@ -69,6 +69,18 @@ describe('ResetPasswordPage', () => {
   });
 });
 
+describe('password fields', () => {
+  it('can be shown and hidden', async () => {
+    const page = await open(<ResetPasswordPage />, flash({ email: 'maya@example.test', token: 'reset-token' }));
+    const field = () => byLabel(page.root, /^New password/) as HTMLInputElement;
+    expect(field().type).toBe('password');
+
+    await press(page.root.querySelector('button[aria-pressed]') as HTMLElement);
+
+    expect(field().type).toBe('text');
+  });
+});
+
 describe('TwoFactorChallengePage', () => {
   it('sends the app code, or a recovery code once switched', async () => {
     const page = await open(<TwoFactorChallengePage />);

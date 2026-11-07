@@ -16,7 +16,7 @@ import {
   type BriefSection,
 } from '../../../lib/api/physio/cases';
 
-function SectionCards({ sections }: { sections: BriefSection[] }) {
+export function SectionCards({ sections }: { sections: BriefSection[] }) {
   return (
     <Stack gap="3">
       {sections.map((section, index) => (

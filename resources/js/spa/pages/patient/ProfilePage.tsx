@@ -16,6 +16,7 @@ import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { SettingsSection } from '@/components/common/SettingsSection';
 import {
   useChangeMyPassword,
@@ -200,6 +201,8 @@ export function ProfilePage() {
           </div>
         </SettingsSection>
       ) : null}
+
+      {profileQuery.isPending ? <PageSkeleton variant="form" /> : null}
 
       {form && profile ? (
         <>

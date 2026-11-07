@@ -78,7 +78,7 @@ describe('physio appointments: calendar feed', () => {
     expect(request?.params).toMatchObject({ status: 'all', location: 'all', source: 'all', patient: '', guest: '' });
     expect(String(request?.params?.start)).toContain('2026-06-10');
     expect(hasText(page.root, 'Ali Haddad')).toBe(true);
-    expect(byRole(page.root, 'group', 'Appointment summary')?.textContent).toMatch(/3.*7.*1/);
+    expect(page.root.querySelector('[aria-label="Appointment summary"]')?.textContent).toMatch(/3.*7.*1/);
   });
 
   it('tells the server which view was chosen, and moves the calendar to it', async () => {
@@ -93,17 +93,27 @@ describe('physio appointments: calendar feed', () => {
     expect(byRole(page.root, 'radio', 'Day')?.getAttribute('aria-checked')).toBe('false');
   });
 
+  it('explains the calendar in a legend panel', async () => {
+    const page = await open();
+
+    await press(byRole(page.root, 'button', 'View legends'));
+
+    const panel = await waitFor(() => page.root.ownerDocument.getElementById('appointments-legend-panel'), 'the legend');
+    expect(hasText(panel as HTMLElement, 'Completed')).toBe(true);
+    expect(hasText(panel as HTMLElement, 'Clinic')).toBe(true);
+  });
+
   it('titles the page for the browser tab', async () => {
     const page = await open();
 
     expect(page.meta().title).toBe('Appointments');
   });
 
-  it('keeps its filters in a panel the Filters button opens', async () => {
+  it('keeps its filters in a panel the More filters button opens', async () => {
     const page = await open();
 
     expect(byLabel(page.root, 'Filter by status')).toBeNull();
-    await press(byRole(page.root, 'button', 'Filters'));
+    await press(byRole(page.root, 'button', /^(Filters|More filters)/));
     expect(byLabel(page.root, 'Filter by status')).not.toBeNull();
     expect(byLabel(page.root, 'Filter by location')).not.toBeNull();
     // Source is only offered when online booking is on.
@@ -112,12 +122,26 @@ describe('physio appointments: calendar feed', () => {
 
   it('applies a status filter to the next feed request', async () => {
     const page = await open();
-    await press(byRole(page.root, 'button', 'Filters'));
+    await press(byRole(page.root, 'button', /^(Filters|More filters)/));
 
     await choose(byLabel(page.root, 'Filter by status'), 'missed');
     await flush();
 
     await waitFor(() => page.api.calls(FEED).some((request) => request.params?.status === 'missed'), 'a feed request with status=missed');
+  });
+});
+
+describe('physio appointments: redesigned toolbar', () => {
+  it('shows one Clear button only while a filter is set, and counts the filters on the button', async () => {
+    const page = await open();
+
+    expect(byRole(page.root, 'button', 'Clear')).toBeNull();
+    await press(byRole(page.root, 'button', /^More filters/));
+    await choose(byLabel(page.root, 'Filter by status'), 'missed');
+    await waitFor(() => byRole(page.root, 'button', /^More filters \(1\)/), 'the filter count');
+    await press(await waitFor(() => byRole(page.root, 'button', 'Clear'), 'the Clear button'));
+    await waitFor(() => page.api.last(FEED)?.params?.status === 'all', 'the unfiltered request');
+    expect(byRole(page.root, 'button', 'Clear')).toBeNull();
   });
 });
 

@@ -39,7 +39,8 @@ type NumberedProps = {
 
 type FooterProps = {
   variant: 'footer';
-  total: number;
+  /** Leave out when the server sends no total; the pager then shows only the page number. */
+  total?: number;
   perPage: number;
   currentPage: number;
   hasMore: boolean;
@@ -90,6 +91,11 @@ function Summary({ from, to, total, label }: { from: number; to: number; total: 
   );
 }
 
+/** The summary when the server sends no total: only the page and how many there are. */
+function PageOf({ current, last }: { current: number; last: number }) {
+  return <>{t('kit.app.common_pagination.page')}<strong className="text-foreground">{formatNumber(current)}</strong>{t('kit.app.common_pagination.of_2')}<strong className="text-foreground">{formatNumber(last)}</strong></>;
+}
+
 function NumberedPager({
   page,
   currentPage,
@@ -105,6 +111,7 @@ function NumberedPager({
 }: NumberedProps) {
   const last = Math.max(1, Math.trunc(lastPage));
   const current = Math.max(1, Math.min(Math.trunc(currentPage ?? page ?? 1), last));
+  const known = total !== undefined;
   const count = total ?? last;
   const from = count === 0 ? 0 : (current - 1) * perPage + 1;
   const to = Math.min(current * perPage, count);
@@ -114,7 +121,9 @@ function NumberedPager({
   return (
     <PaginationNav className="flex-wrap items-center justify-between gap-3">
       {summary && (
-        <p className="text-sm text-muted-foreground">{count === 0 ? t('kit.pagination.no_label_found', { label }) : <Summary from={from} to={to} total={count} label={label} />}</p>
+        <p className="text-sm text-muted-foreground">
+          {!known ? <PageOf current={current} last={last} /> : count === 0 ? t('kit.pagination.no_label_found', { label }) : <Summary from={from} to={to} total={count} label={label} />}
+        </p>
       )}
 
       {last > 1 && (
@@ -155,11 +164,13 @@ function NumberedPager({
   );
 }
 
-function FooterPager({ total, perPage, currentPage, hasMore, hasPrev, onNext, onPrev, label = 'records', busy = false }: FooterProps) {
+function FooterPager({ total: knownTotal, perPage, currentPage, hasMore, hasPrev, onNext, onPrev, label = 'records', busy = false }: FooterProps) {
+  const total = knownTotal ?? 0;
   const from = total === 0 ? 0 : (currentPage - 1) * perPage + 1;
   const to = Math.min(currentPage * perPage, total);
   const pages = perPage > 0 && total > 0 ? Math.ceil(total / perPage) : 1;
   const needsPagination = pages > 1 || hasMore || hasPrev;
+  const known = knownTotal !== undefined;
 
   if (!needsPagination) {
     return null;
@@ -173,8 +184,14 @@ function FooterPager({ total, perPage, currentPage, hasMore, hasPrev, onNext, on
         </PaginationItem>
         <PaginationItem>
           <p className="text-sm text-muted-foreground">
-            <Summary from={from} to={to} total={total} label={label} />
-            <span aria-hidden="true"> · </span>{t('kit.app.common_pagination.page')}<strong className="text-foreground">{currentPage}</strong>{t('kit.app.common_pagination.of_2')}<strong className="text-foreground">{pages}</strong>
+            {known ? (
+              <>
+                <Summary from={from} to={to} total={total} label={label} />
+                <span aria-hidden="true"> · </span>{t('kit.app.common_pagination.page')}<strong className="text-foreground">{currentPage}</strong>{t('kit.app.common_pagination.of_2')}<strong className="text-foreground">{pages}</strong>
+              </>
+            ) : (
+              <>{t('kit.app.common_pagination.page')}<strong className="text-foreground">{currentPage}</strong></>
+            )}
           </p>
         </PaginationItem>
         <PaginationItem>

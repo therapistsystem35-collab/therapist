@@ -151,7 +151,7 @@ One record per page rated **High** complexity in the plan's inventory (20 pages)
 
 **Route:** `/physio-dashboard/patients/medical-history` · **Source:** [MedicalHistoryPage.tsx](../../../resources/js/spa/pages/physio/patients/MedicalHistoryPage.tsx)
 
-**Status:** ⚠️ Extracted from code, not yet pinned by a test.
+**Status:** ✅ Verified by [MedicalHistoryPage.test.tsx](../../../resources/js/spa/pages/physio/patients/MedicalHistoryPage.test.tsx) (11 tests). Redesigned in [Batch 7G](#batch-7g-detail--physio-patient-record).
 
 - **URL params and hash:** `patient_id` (MedicalHistoryPage.tsx:170)
 - **Reads (endpoint):** `/physio/patients/:patientId/medical-history` (MedicalHistoryPage.tsx:175), `${base}/:id/url` (MedicalHistoryPage.tsx:427)
@@ -169,7 +169,7 @@ One record per page rated **High** complexity in the plan's inventory (20 pages)
 
 **Route:** `/physio-dashboard/patients/subjective-info` · **Source:** [SubjectiveInfoPage.tsx](../../../resources/js/spa/pages/physio/patients/SubjectiveInfoPage.tsx)
 
-**Status:** ⚠️ Extracted from code, not yet pinned by a test.
+**Status:** ✅ Verified by [SubjectiveInfoPage.test.tsx](../../../resources/js/spa/pages/physio/patients/SubjectiveInfoPage.test.tsx) (11 tests). Redesigned in [Batch 7G](#batch-7g-detail--physio-patient-record).
 
 - **URL params and hash:** `patient_id` (SubjectiveInfoPage.tsx:96)
 - **Reads (endpoint):** `/physio/patients/:patientId/subjective` (SubjectiveInfoPage.tsx:101)
@@ -187,7 +187,7 @@ One record per page rated **High** complexity in the plan's inventory (20 pages)
 
 **Route:** `/physio-dashboard/patients/appointments` · **Source:** [AppointmentsChainPage.tsx](../../../resources/js/spa/pages/physio/patients/AppointmentsChainPage.tsx)
 
-**Status:** ⚠️ Extracted from code, not yet pinned by a test.
+**Status:** ✅ Verified by [AppointmentsChainPage.test.tsx](../../../resources/js/spa/pages/physio/patients/AppointmentsChainPage.test.tsx) (11 tests). Redesigned in [Batch 7G](#batch-7g-detail--physio-patient-record).
 
 - **URL params and hash:** `patient_id` (AppointmentsChainPage.tsx:147)
 - **Reads (endpoint):** `/physio/patients/:patientId/appointments` (AppointmentsChainPage.tsx:160)
@@ -564,7 +564,7 @@ Test lookups that changed: the two date buttons are now named "Pick a date" unti
 |---|---|---|---|
 | **Physio Patients** | 11 (all existed) | Filters live in the address (`?q=&case=&account=&practice=`); a row opens the profile with the encrypted id; pin without opening, blocked at the limit; drag a pinned row to reorder; cursor paging; add patient (search first, link an existing record or create) | **Filters apply at once** (there was Apply and Clear), search after a pause; the caseload numbers are one summary line; the name is an identity cell; the table has a skeleton, its own error and retry, a phone layout and a pager; the rows stay while a filter loads; the add-patient dialog is titled sections |
 | **Notifications** (all three panels) | 10 (all existed) | Pinned security alerts, grouped by day, select rows or all, mark read, delete after confirming, mark all read after confirming, a two-character search rule that warns at once, type and date filters, paging, Broadcast for admins only | The filter panel is the shared "More filters" popover (it was hand-built with its own click-away and Escape code), with a count on the button and one Clear; a skeleton while the first load runs; the rows stay while a filter loads |
-| **Exercises** (admin and physio) | 24 with details | Source tabs, body area, muscle, difficulty, status and sort filters, grid or table, load more, select mode with bulk activate / deactivate behind a counted confirmation, pins, create and edit | The six admin stat cards are one summary line; the search and filter row is the shared filter bar with one Clear; a skeleton replaces the loading overlay. **Left as it was:** the card grid, the per-card actions, and the accumulated "load more" rows (see the plan) |
+| **Exercises** (admin and physio) | 24 with details | Source tabs, body area, muscle, difficulty, status and sort filters, grid or table, load more, select mode with bulk activate / deactivate behind a counted confirmation, pins, create and edit | The six admin stat cards are one summary line; the search and filter row is the shared filter bar with one Clear; a skeleton replaces the loading overlay. **Left as it was:** the card grid, the per-card actions, and the per-card actions. The accumulated "load more" rows later became an infinite query (see the plan's leftovers) |
 | **Exercise details** | (in the 24) | Classification, instructions, attachments, session usage filtered by therapist (admin) or patient, case and date (physio), edit and delete rules | A back link and an entity header; a skeleton while loading (it showed a blank page); the usage numbers are one summary line; the usage filters are the shared filter bar with one Clear; the usage rows stay while a filter loads, and never another exercise's |
 | **Templates** (admin and physio) | 7 (all existed) | Card library, search, create and edit (admin), editor and menu action (physio) | The search row is the shared filter bar with one Clear; a skeleton while loading. The rest was already on kit pieces |
 
@@ -589,3 +589,47 @@ Every panel and the Subscription page already had a test file; each passed on th
 Test lookups that changed: on Categories and Locations, Delete (and Set default) are now items in the row's ⋯ menu, opened with "More actions for <name>"; a time-off row shows its dates and its note as two lines.
 
 **Not covered by a test (stated, not hidden).** Picking a time-off date through the calendar popover, and the photo upload's progress. Nobody has looked at these pages in a browser.
+
+## Batch 7H (Workspace) · Appointments and template editor
+
+Only the page shell changed; the calendar, its events, drag and resize, and every request are as before. The same 17 Appointments tests pass (two lookups changed) and one was added; the editor's 6 tests pass unchanged.
+
+| Page | What the page does (kept) | Changed by the redesign |
+|---|---|---|
+| **Appointments** | The visible range loads with the active filters; the chosen view is saved; click a day to book; drag or resize to move (with the over-capacity confirmation); details with status changes and delete; booking requests drawer with accept, reject (with a reason) and strike reset | "New appointment" moved to the page header; the numbers are one summary line; the patient search and the filters are the shared filter bar (status, location, source in "More filters", with a count); one Clear (it also clears the patient pick; the old button cleared only that); the reject reason field has a label |
+| **Template editor** | Create or edit a template; locked questions cannot change type or be removed; read-only templates cannot be edited; draft or publish; the responses tab | One title and a back link; titled sections; each question is a card with labelled fields; shared alerts for the errors; a skeleton while loading |
+
+Test lookups that changed: the filter button is "More filters" (it was "Filters"); the summary is found by its label.
+
+## Batch 7I · Patient portal
+
+All five pages already had tests (35 together); they pass unchanged. Writes, payloads and routes did not change.
+
+| Page | Changed by the redesign |
+|---|---|
+| **Home** | A skeleton while the care team loads; the three counts (therapists, with active care, files) are one summary line |
+| **Therapist detail** | A skeleton while the record loads |
+| **Case detail** | A skeleton while the case loads; the session counts are one summary line |
+| **Book appointment** | A skeleton while the options load; the consent line is a checkbox with its own label |
+| **Profile** | A skeleton while the profile loads |
+
+## Batch 7G (Detail) · Physio patient record
+
+Six pages, one at a time, each pinned by its tests first. Writes, payloads, error keys, dialog ids and routes did not change. Sources are in `resources/js/spa/pages/physio/patients/` (the case parts in `case/`). The test counts are the tests on the page now (added in brackets).
+
+| Page | Tests | What the page does (kept) | Changed by the redesign |
+|---|---|---|---|
+| **Profile** | 17 (+2) | Cases searched on the client in pages of ten, `#section-cases`, create and edit a case (`caseForm.*`), reminders on / off, activation, remove after DELETE is typed (any case) with the blockers listed, global documents, export by scope, book a visit | Record tabs and a skeleton while loading (it showed nothing); "Choose a patient" is an empty state; the header is the entity header; each open case has one named Edit (the eye button went; the row opens the case); the booking form is the shared one: **the clinic picker shows only with more than one location or when it is required, and a private visit sends no clinic**; the document picker is the kit file field; the export dialog uses the dialog's own footer with Cancel; the counts and "No upcoming visit" are translated |
+| **History** | 11 (+1) | Six sections as tabs, create and edit with the `form_*` / `editForm_*` / `medForm_*` names, delete after confirming, documents upload, rename, download and delete, the sleep pattern | Each row has one named Edit (documents: Download), and Delete (and a document's Edit) is last in the ⋯ menu; the upload uses the kit file field (`#history-upload-file` kept) |
+| **Intake** | 11 (+2) | Two tabs over one form, locked fields, the 422 that clears when its field changes, discard, the guardian-to-patient handoff confirmation, resend files access | Record tabs and a form skeleton while loading (it showed a line of text); Save and Discard are in a bar pinned to the bottom that submits the same form; the handoff confirmation has a dialog id |
+| **Visits** | 11 (+3) | Timeline, filter by a day, schedule a visit, delete after confirming, 404 / retry / no patient | The booking form is the shared one (same payload; the time is the kit time field); **the visit detail is a side drawer** with Delete in its footer; record tabs and a skeleton while loading; the visit count, the month and the legend are translated |
+| **Files** | 10 (+2) | List, upload with a category (`?action=upload` opens it on an open case), 422 under the file, download through a short-lived link, delete after confirming, read-only when closed | Download is the named inline action and Delete is in the ⋯ menu; the upload is a real form (Enter uploads); a 404 says "Case not found" instead of offering a retry; the category labels are translated (the stored values are the same) |
+| **Case** | 26 (+11) | Every write and its payload prefix, typed DELETE (exact) for the case and the session, closed-case locks, the session in the URL, the brief loaded on open, exports | **The full record tabs** (it had its own three-tab row: defect 7); the entity header; a skeleton while loading, a message without ids (it said "Loading case…" forever) and "Case not found" for a 404; **`?session_id` opens the Sessions tab**; the picked session shows a placeholder while it loads and a retry if it fails (it showed "Select a session"); the exercise picker shows loading and errors; the notes and discharge fields have labels; the delete confirmations show they are working; the brief's failure is an alert and its sections are cards; the empty texts, the point and payment counts and the brief usage are translated |
+
+Test lookups that changed: Edit, Download and View are named per row ("Edit: ACL tear"); Delete moved into the row's ⋯ menu ("More actions for …"); Profile's single-location booking no longer shows the clinic picker.
+
+**Not covered by a test (stated, not hidden).** Placing a pain point on the body chart, picking dates through the calendar popovers, and upload progress. Nobody has looked at these pages in a browser.
+
+## Phase 7 leftovers
+
+Auth password fields show / hide; Appointments "View legends" opens a key (status, location); `Pagination` and `DataTable` accept a missing total; `StickySaveBar` takes extra `actions`; Exercises "load more" is an infinite query (same visible behaviour, and totals no longer vanish after loading more).

@@ -89,20 +89,10 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkActive, setBulkActive] = useState<boolean | null>(null);
-  const [page, setPage] = useState(1);
-  const [rows, setRows] = useState<Row[]>([]);
   const [loadingEdit, setLoadingEdit] = useState<string | null>(null);
 
-  const filterKey = JSON.stringify([debounced, library, bodyArea, muscle, difficulty, status, sort]);
-  const [pageFilterKey, setPageFilterKey] = useState(filterKey);
-  if (filterKey !== pageFilterKey) {
-    setPageFilterKey(filterKey);
-    setPage(1);
-  }
-
-  const adminList = useAdminExercises({ search: debounced, bodyArea, difficulty, activeStatus: status, defaultFilter: library, page }, admin);
+  const adminList = useAdminExercises({ search: debounced, bodyArea, difficulty, activeStatus: status, defaultFilter: library }, admin);
   const physioList = usePhysioExercises({
-    page,
     q: debounced,
     library_source: library,
     body_area: bodyArea,
@@ -114,30 +104,27 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
   const list = admin ? adminList : physioList;
   const adminOptions = useAdminExerciseOptions(admin);
 
-  const [rowsSource, setRowsSource] = useState<typeof list.data>(undefined);
-  if (list.data !== rowsSource) {
-    setRowsSource(list.data);
-    const loaded = list.data;
-    if (loaded) {
-      const next: Row[] = loaded.data;
-      setRows((current) => (loaded.meta.current_page === 1 ? next : [...current, ...next.filter((row) => !current.some((item) => item.id === row.id))]));
-    }
-  }
+  // The first page carries the stats, catalog and pin count; the last carries the running total.
+  const pages = list.data?.pages;
+  const tail = pages?.[pages.length - 1];
+  const rows = useMemo<Row[]>(() => {
+    const seen = new Set<string>();
+    return (pages ?? []).flatMap((loaded) => loaded.data as Row[]).filter((row) => !seen.has(row.id) && seen.add(row.id));
+  }, [pages]);
 
-  const adminStats = adminList.data?.stats;
-  const physioStats = physioList.data?.stats;
-  const catalog = physioList.data?.catalog ?? NO_CHOICES;
-  const choices = (admin ? adminList.data?.filterOptions : physioList.data?.catalog) ?? NO_CHOICES;
-  const grouped = physioList.data?.filterOptions?.target_muscles_by_body_area?.[bodyArea];
+  const adminStats = adminList.data?.pages[0]?.stats;
+  const physioStats = physioList.data?.pages[0]?.stats;
+  const catalog = physioList.data?.pages[0]?.catalog ?? NO_CHOICES;
+  const choices = (admin ? adminList.data?.pages[0]?.filterOptions : physioList.data?.pages[0]?.catalog) ?? NO_CHOICES;
+  const grouped = physioList.data?.pages[0]?.filterOptions?.target_muscles_by_body_area?.[bodyArea];
   const muscles = useMemo(
     () => (bodyArea && grouped ? choices.target_muscles.filter((option) => grouped.includes(option.value)) : choices.target_muscles),
     [bodyArea, grouped, choices.target_muscles],
   );
   const libraryTotal = (admin ? adminStats?.total : physioStats?.total) ?? 0;
-  const pinsAtLimit = (physioList.data?.pinned_count ?? 0) >= MAX_PINS;
+  const pinsAtLimit = (physioList.data?.pages[0]?.pinned_count ?? 0) >= MAX_PINS;
   const filtered = debounced !== '' || bodyArea !== '' || muscle !== '' || difficulty !== '' || status !== defaultStatus || sort !== 'name' || (admin && library !== 'all');
 
-  const restart = () => setPage(1);
   const clearFilters = () => {
     setSearch('');
     setLibrary('all');
@@ -151,12 +138,10 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
   const create = useFormModal<ExerciseFormValues, ExerciseFormValues, unknown, ExerciseFormTarget>(useCreateExercise(panel), {
     empty: () => blankExerciseForm(),
     variables: (values) => values,
-    onSaved: restart,
   });
   const edit = useFormModal<ExerciseFormValues, { id: string; values: ExerciseFormValues }, unknown, ExerciseFormTarget>(useUpdateExercise(panel), {
     empty: () => blankExerciseForm(),
     variables: (values, target) => ({ id: target?.id ?? '', values }),
-    onSaved: restart,
   });
   const openCreate = () => {
     const target = admin ? adminFormTarget(null, adminOptions.data ?? NO_OPTIONS) : physioFormTarget(null, catalog);
@@ -180,12 +165,10 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
   const setActive = (ids: string[], isActive: boolean) => active.mutate({ ids, isActive }, {
     onSuccess: () => {
       setSelected([]);
-      restart();
     },
   });
-  const togglePin = (row: PhysioExerciseCard) => pin.mutate({ id: row.id, pinned: row.is_pinned }, {
-    onSuccess: (result) => setRows((current) => current.map((item) => (item.id === row.id && 'is_pinned' in item ? { ...item, is_pinned: result.is_pinned } : item))),
-  });
+  // Every write refreshes the loaded pages, so a pin shows without patching rows by hand.
+  const togglePin = (row: PhysioExerciseCard) => pin.mutate({ id: row.id, pinned: row.is_pinned });
   const openBulk = (isActive: boolean) => {
     setBulkActive(isActive);
     bulkPreview.mutate({ match, isActive }, { onError: () => setBulkActive(null) });
@@ -196,7 +179,6 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
       onSuccess: () => {
         setBulkActive(null);
         setSelected([]);
-        restart();
       },
     });
   };
@@ -436,7 +418,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
       />
 
       {admin ? (
-        <p>{t('admin.exercises.showing')}<strong>{rows.length}</strong>{t('admin.exercises.displayed')}<strong>{(list.data?.meta.total ?? 0).toLocaleString()}</strong>{t('admin.exercises.match_filters')}<strong>{libraryTotal.toLocaleString()}</strong>{t('admin.exercises.total_in_library')}</p>
+        <p>{t('admin.exercises.showing')}<strong>{rows.length}</strong>{t('admin.exercises.displayed')}<strong>{(tail?.meta.total ?? 0).toLocaleString()}</strong>{t('admin.exercises.match_filters')}<strong>{libraryTotal.toLocaleString()}</strong>{t('admin.exercises.total_in_library')}</p>
       ) : null}
 
       <div className="flex flex-col gap-4 min-w-0 w-full">
@@ -483,9 +465,9 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
           <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} loading={list.isFetching} />
         ) : null}
 
-        {list.data?.meta.has_more ? (
+        {list.hasNextPage ? (
           <div className="flex justify-center">
-            <Button variant="secondary" type="button" disabled={list.isFetching} onClick={() => setPage((current) => current + 1)}>
+            <Button variant="secondary" type="button" disabled={list.isFetching} onClick={() => void list.fetchNextPage()}>
               {admin ? t('admin.exercises.load_more') : list.isFetching ? t('physio.exercises.loading') : t('physio.exercises.load_more')}
             </Button>
           </div>

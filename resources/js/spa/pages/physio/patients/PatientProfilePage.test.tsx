@@ -115,7 +115,8 @@ describe('physio patient profile: cases', () => {
   it('opens a case on a row click, and offers editing only for an open case', async () => {
     const page = await open();
 
-    expect(allByRole(page.root, 'button', 'Edit case')).toHaveLength(1);
+    expect(allByRole(page.root, 'button', /^Edit case/)).toHaveLength(1);
+    expect(byRole(page.root, 'button', 'Edit case: Knee sprain')).not.toBeNull();
     await press(byRole(page.root, 'link', 'View case Knee sprain'));
     expect(page.location().pathname).toBe('/physio-dashboard/patients/case');
     expect(page.location().search).toContain('case_id=c1');
@@ -152,7 +153,7 @@ describe('physio patient profile: cases', () => {
     const page = await open();
     page.api.on('PUT /physio/patients/:id/cases/:case', {});
 
-    await press(byRole(page.root, 'button', 'Edit case'));
+    await press(byRole(page.root, 'button', 'Edit case: Knee sprain'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit case'));
     expect(byLabel(dialog, 'Title') instanceof HTMLInputElement && (byLabel(dialog, 'Title') as HTMLInputElement).value).toBe('Knee sprain');
     expect(hasText(dialog, 'End date')).toBe(false);
@@ -254,7 +255,8 @@ describe('physio patient profile: schedule, export, documents', () => {
 
     await press(byRole(page.root, 'button', 'Schedule'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Schedule'));
-    await waitFor(() => byLabel(dialog, 'Clinic location'));
+    await waitFor(() => byRole(dialog, 'radio', 'Follow-up'));
+    expect(byLabel(dialog, /^Clinic location/)).toBeNull();
     await typeInto(byLabel(dialog, 'Notes'), 'Bring MRI');
     await press(byRole(dialog, 'button', 'Book appointment'));
 
@@ -269,6 +271,30 @@ describe('physio patient profile: schedule, export, documents', () => {
       bookingTherapistLocationId: 'L1',
       bookingNotes: 'Bring MRI',
     });
+  });
+
+  it('asks for the clinic only with more than one location, and sends no clinic for a private visit', async () => {
+    const page = await open({}, {
+      'GET /physio/patients/:id/appointments': {
+        data: {
+          name: 'Ali Haddad', initials: 'AH', file_no: null, reminders_enabled: true, requires_clinic_location: false,
+          locations: [{ id: 'L1', name: 'Hamra clinic' }, { id: 'L2', name: 'Achrafieh clinic' }], default_location_id: 'L1', durations: { '45': '45 min' }, types: { followup: 'Follow-up' },
+        },
+      },
+      'POST /physio/patients/:id/appointments': {},
+    });
+
+    await press(byRole(page.root, 'button', 'Schedule'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Schedule'));
+    const clinic = await waitFor(() => byLabel(dialog, /^Clinic location/) as HTMLSelectElement | null, 'the clinic picker');
+    expect(clinic?.value).toBe('L1');
+
+    await press(byRole(dialog, 'radio', 'Private'));
+    expect(byLabel(dialog, /^Clinic location/)).toBeNull();
+    await press(byRole(dialog, 'button', 'Book appointment'));
+
+    await waitFor(() => page.api.last('POST /physio/patients/:id/appointments'));
+    expect(page.api.last('POST /physio/patients/:id/appointments')?.data).toMatchObject({ bookingLocationType: 'private', bookingTherapistLocationId: '' });
   });
 
   it('queues the export with the sections for the chosen scope', async () => {
@@ -304,6 +330,19 @@ describe('physio patient profile: schedule, export, documents', () => {
 
     await waitFor(() => page.api.last('DELETE /physio/patients/:id/documents/:kind/:file'));
     expect(page.api.last('DELETE /physio/patients/:id/documents/:kind/:file')?.url).toBe(`/physio/patients/${encodeURIComponent(PID)}/documents/global/f1`);
+  });
+});
+
+describe('physio patient profile: while loading', () => {
+  it('keeps the record tabs and shows a busy skeleton, not a blank page', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    const page = await renderPage(<PatientProfilePage />, { path: URL, routes: { [PROFILE]: () => new Promise((resolve) => { release = resolve; }) } as never });
+
+    expect(byRole(page.root, 'navigation')).not.toBeNull();
+    expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
+    release({ data: profile() });
+    await waitFor(() => hasText(page.root, 'Patient information'));
+    expect(page.root.querySelector('[aria-busy="true"]')).toBeNull();
   });
 });
 

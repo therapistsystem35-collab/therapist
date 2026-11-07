@@ -14,7 +14,8 @@ import { BackLink, EntityHeader } from '@/components/common/layout/EntityHeader'
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
-import { StatCard, StatGrid } from '@/components/common/StatCard';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { SummaryStrip } from '@/components/common/SummaryStrip';
 import {
   useExerciseDocumentUrl,
   useLoadSessionExercises,
@@ -318,6 +319,8 @@ export function CaseDetailPage() {
         <ErrorState onRetry={() => void detailQuery.refetch()} retrying={detailQuery.isFetching} />
       ) : null}
 
+      {detailQuery.isPending ? <PageSkeleton variant="detail" /> : null}
+
       {detail ? (
         <>
           <EntityHeader
@@ -336,13 +339,14 @@ export function CaseDetailPage() {
             }
           />
 
-          <StatGrid>
-            <StatCard label={`${plural(detail.totalSessions, 'Session')} recorded`} value={detail.totalSessions} />
-            <StatCard label={t('patient.case_detail_page.latest_session')} value={detail.latestSession} />
-            {detail.pain.sessionsWithPainData > 0 ? (
-              <StatCard label={`${plural(detail.pain.sessionsWithPainData, 'Session')} with pain data`} value={detail.pain.sessionsWithPainData} />
-            ) : null}
-          </StatGrid>
+          <SummaryStrip
+            label={t('patient.case_detail_page.session_history')}
+            items={[
+              { label: `${plural(detail.totalSessions, 'Session')} recorded`, value: detail.totalSessions },
+              { label: t('patient.case_detail_page.latest_session'), value: detail.latestSession },
+              ...(detail.pain.sessionsWithPainData > 0 ? [{ label: `${plural(detail.pain.sessionsWithPainData, 'Session')} with pain data`, value: detail.pain.sessionsWithPainData }] : []),
+            ]}
+          />
 
           {detail.pain.hasChart ? (
             <div ref={chartCardRef}>

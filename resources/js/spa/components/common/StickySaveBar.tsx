@@ -11,6 +11,8 @@ export interface StickySaveBarProps {
   busyLabel?: ReactNode;
   onSave?: () => void;
   onCancel?: () => void;
+  /** Further buttons between Cancel and Save, such as "Save as draft". Pass kit `Button`s. */
+  actions?: ReactNode;
   /**
    * The id of the page's `<form>`: Save then submits it (`type="submit" form={formId}`), so a click and Enter in a
    * field take the same path, as in `FormModal`. `onSave` is unused.
@@ -26,7 +28,7 @@ export interface StickySaveBarProps {
  * The save row of a long form, pinned to the bottom of the page area so it is always in reach. Replaces the
  * hand-built rows at the end of the blog post, template and settings forms.
  */
-export function StickySaveBar({ dirty, busy = false, saveLabel, cancelLabel, busyLabel, onSave, onCancel, formId, message, id }: StickySaveBarProps) {
+export function StickySaveBar({ dirty, busy = false, saveLabel, cancelLabel, busyLabel, onSave, onCancel, formId, message, id, actions }: StickySaveBarProps) {
   const { t } = useT();
   const note = message ?? (dirty === true ? t('kit.sticky_save_bar.unsaved') : null);
 
@@ -38,6 +40,7 @@ export function StickySaveBar({ dirty, busy = false, saveLabel, cancelLabel, bus
           {cancelLabel ?? t('kit.cancel')}
         </Button>
       ) : null}
+      {actions}
       <Button
         variant="primary"
         type={formId !== undefined ? 'submit' : 'button'}

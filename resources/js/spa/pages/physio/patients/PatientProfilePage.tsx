@@ -5,7 +5,7 @@ import { Select } from '@/components/common/Select';
 import { Input } from '@/components/common/Input';
 import { SearchInput } from '@/components/common/SearchInput';
 import { Field } from '@/components/common/Field';
-import { Button, ButtonLink, TextButton } from '@/components/common/Button';
+import { Button, TextButton } from '@/components/common/Button';
 import { BulletList } from '@/components/common/BulletList';
 import { LinkCard } from '@/components/common/LinkCard';
 import { List, ListRow } from '@/components/common/List';
@@ -13,7 +13,7 @@ import { Fieldset } from '@/components/common/Fieldset';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Alert } from '@/components/common/Alert';
 import { useEffect, useMemo, useState } from 'react';
-import { BellIcon, BellOffIcon, CalendarDaysIcon, CheckIcon, ClipboardCopyIcon, DownloadIcon, EllipsisVerticalIcon, EyeIcon, FolderIcon, Icon, PencilIcon, PlusIcon, SearchIcon, SendIcon, UnlinkIcon } from '@/components/common/icons';
+import { BellIcon, BellOffIcon, CalendarDaysIcon, CheckIcon, ClipboardCopyIcon, DownloadIcon, EllipsisVerticalIcon, FolderIcon, Icon, PencilIcon, PlusIcon, SearchIcon, SendIcon, UnlinkIcon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
@@ -22,7 +22,11 @@ import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
-import { DetailHeader } from '@/components/common/layout/DetailHeader';
+import { EntityHeader } from '@/components/common/layout/EntityHeader';
+import { FileField } from '@/components/common/FileField';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { RowActions } from '@/components/common/RowActions';
+import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from '../../shared/appointments/AppointmentBookingFields';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
 import { PanelLink } from '@/lib/navigation/PanelLink';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -55,7 +59,7 @@ import { PatientRecordNav } from './PatientRecordNav';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
-const SEVERITY: Record<string, string> = { mild: 'Mild', moderate: 'Moderate', severe: 'Severe' };
+const SEVERITY = new Set(['mild', 'moderate', 'severe']);
 
 function CaseStatus({ status }: { status: string }) {
   if (status === 'active') return <Badge tone="success">{t('physio.patients_patient_profile_page.active')}</Badge>;
@@ -145,10 +149,15 @@ export function PatientProfilePage() {
   const pageRows = filtered.slice((casePage - 1) * pageSize, casePage * pageSize);
 
   if (patientId === '') {
-    return <p>{t('physio.patients_patient_profile_page.choose_a_patient')}</p>;
+    return <Page><EmptyState title={t('physio.patients_patient_profile_page.choose_a_patient')} icon={SearchIcon} /></Page>;
   }
   if (!data) {
-    return profile.isError ? <Page><ErrorState onRetry={() => void profile.refetch()} retrying={profile.isFetching} /></Page> : null;
+    return (
+      <Page>
+        <PatientRecordNav patientId={patientId} current="overview" profileUrl={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`} />
+        {profile.isError ? <ErrorState onRetry={() => void profile.refetch()} retrying={profile.isFetching} /> : <PageSkeleton variant="detail" />}
+      </Page>
+    );
   }
 
   const active = data.active_cases > 0;
@@ -173,7 +182,7 @@ export function PatientProfilePage() {
       key: 'severity',
       header: t('physio.patients_patient_profile_page.severity'),
       hideBelow: 'lg',
-      render: (row) => (row.severity ? (SEVERITY[row.severity] ?? '—') : '—'),
+      render: (row) => (row.severity && SEVERITY.has(row.severity) ? t(`physio.patients_patient_profile_page.${row.severity}`) : '—'),
     },
     { key: 'assessment', header: t('physio.patients_patient_profile_page.assessment'), hideBelow: 'xl', render: (row) => row.assessment },
     { key: 'status', header: t('physio.patients_patient_profile_page.status'), render: (row) => <CaseStatus status={row.status} /> },
@@ -182,31 +191,12 @@ export function PatientProfilePage() {
       key: 'actions',
       header: '',
       align: 'end',
-      render: (row) => (
-        <Cluster>
-          {!row.closed ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              iconOnly
-              type="button"
-              aria-label={t('physio.patients_patient_profile_page.edit_case')}
-              title={t('physio.patients_patient_profile_page.edit_case')}
-              onClick={() => editCase.openWith(caseFields(row), row)}
-              icon={<Icon icon={PencilIcon} />}
-            >{t('physio.patients_patient_profile_page.edit_case')}</Button>
-          ) : null}
-          <ButtonLink
-            to={row.href}
-            variant="secondary"
-            size="sm"
-            iconOnly
-            aria-label={t('physio.patients_patient_profile_page.view_case_details')}
-            title={t('physio.patients_patient_profile_page.view_case_details')}
-            icon={<Icon icon={EyeIcon} />}
-          >{t('physio.patients_patient_profile_page.view_case_details')}</ButtonLink>
-        </Cluster>
-      ),
+      render: (row) => (row.closed ? null : (
+        <RowActions
+          label={row.title || row.id}
+          primary={{ label: t('physio.patients_patient_profile_page.edit_case'), icon: <Icon icon={PencilIcon} />, onSelect: () => editCase.openWith(caseFields(row), row) }}
+        />
+      )),
     },
   ];
 
@@ -216,14 +206,14 @@ export function PatientProfilePage() {
 
         <PatientRecordNav patientId={patientId} current="overview" profileUrl={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`} appointmentsUrl={data.links.appointments} />
 
-        <DetailHeader
+        <EntityHeader
           avatar={<Avatar alt={data.name} fallback={data.initials} />}
           title={data.name}
           meta={
             data.file_no ? (
               <Cluster>
-                <span>{t('physio.patients_patient_profile_page.file')}</span>
-                <span dir="ltr">{data.file_no}</span>
+                <Text as="span" tone="muted">{t('physio.patients_patient_profile_page.file')}</Text>
+                <Text as="span" dir="ltr">{data.file_no}</Text>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -292,12 +282,12 @@ export function PatientProfilePage() {
                 { label: t('physio.patients_patient_profile_page.gender_age'), value: `${data.gender ?? '—'}${data.age ? ` · ${data.age}` : ''}` },
                 { label: t('physio.patients_patient_profile_page.phone'), value: data.phone ?? '—' },
                 { label: t('physio.patients_patient_profile_page.email'), value: data.email ?? '—' },
-                { label: t('physio.patients_patient_profile_page.cases'), value: `${data.active_cases} active of ${data.total_cases}` },
+                { label: t('physio.patients_patient_profile_page.cases'), value: t('physio.patients_patient_profile_page.active_of_total', { active: data.active_cases, total: data.total_cases }) },
                 {
                   label: t('physio.patients_patient_profile_page.next_visit'),
                   value: data.next_appointment
                     ? `${data.next_appointment.date}${data.next_appointment.time ? ` ${data.next_appointment.time}` : ''}`
-                    : 'No upcoming visit',
+                    : t('physio.patients_patient_profile_page.no_upcoming_visit'),
                 },
               ]}
             />
@@ -482,15 +472,13 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
             </Select>
           </Field>
           <Field id="doc-upload" label={t('physio.patients_patient_profile_page.add_file')} hint={t('physio.patients_patient_profile_page.pdf_or_image_up_to_20_mb')}>
-            <Input
+            <FileField
               id="doc-upload"
-              type="file"
               accept=".pdf,.jpg,.jpeg,.png,.webp"
               disabled={upload.isPending}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) upload.mutate({ group, file });
-                event.target.value = '';
+              resetAfterSelect
+              onChange={(files) => {
+                if (files[0]) upload.mutate({ group, file: files[0] });
               }}
             />
           </Field>
@@ -504,7 +492,7 @@ function DocumentsModal({ patientId, open, onClose }: { patientId: string; open:
             <Stack key={item.key} gap="2">
               <Cluster>
                 <Text as="h3" size="base" weight="semibold">{item.title}</Text>
-                <Text as="span" tone="muted">{item.files.length} {item.files.length === 1 ? 'file' : 'files'}</Text>
+                <Text as="span" tone="muted">{item.files.length === 1 ? t('physio.patients_patient_profile_page.one_file') : t('physio.patients_patient_profile_page.many_files', { count: item.files.length })}</Text>
               </Cluster>
               {item.files.length === 0 ? (
                 <Text tone="muted">{t('physio.patients_patient_profile_page.no_files_in_this_group')}</Text>
@@ -567,8 +555,19 @@ function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }:
     : ['cases', 'notes'];
 
   return (
-    <FormModal title={t('physio.patients_patient_profile_page.export_patient_record')} subtitle={`${name}${fileNo ? ` · File No ${fileNo}` : ''}`} dialogId="export-record-modal" open={open} locked={busy} onClose={onClose}>
-      <form onSubmit={(event) => {
+    <FormModal
+      title={t('physio.patients_patient_profile_page.export_patient_record')}
+      subtitle={fileNo ? `${name} · ${t('physio.patients_patient_profile_page.file_no_value', { value: fileNo })}` : name}
+      dialogId="export-record-modal"
+      open={open}
+      locked={busy}
+      busy={busy}
+      busyLabel={t('physio.patients_patient_profile_page.generating')}
+      submitLabel={t('physio.patients_patient_profile_page.generate_pdf')}
+      formId="export-record-form"
+      onClose={onClose}
+    >
+      <form id="export-record-form" onSubmit={(event) => {
         event.preventDefault();
         exporter.mutate({ patient_id: patientId, sections }, { onSuccess: (queued) => { if (queued) onClose(); } });
       }}>
@@ -584,9 +583,6 @@ function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }:
               onChange={(next) => onScope(next === 'cases' ? 'cases' : 'full')}
             />
           </Field>
-          <Cluster>
-            <Button variant="primary" type="submit" disabled={busy} busy={busy} busyLabel={t('physio.patients_patient_profile_page.generating')}>{t('physio.patients_patient_profile_page.generate_pdf')}</Button>
-          </Cluster>
         </Stack>
       </form>
     </FormModal>
@@ -601,55 +597,26 @@ function BookingFields({ patientId, form }: { patientId: string; form: FormParts
   const defaultLocation = data?.default_location_id ?? '';
 
   useEffect(() => {
-    if (fields.bookingTherapistLocationId === '' && defaultLocation !== '') set({ bookingTherapistLocationId: defaultLocation });
-  }, [defaultLocation, fields.bookingTherapistLocationId, set]);
+    if (fields.bookingLocationType === 'clinic' && fields.bookingTherapistLocationId === '' && defaultLocation !== '') set({ bookingTherapistLocationId: defaultLocation });
+  }, [defaultLocation, fields.bookingLocationType, fields.bookingTherapistLocationId, set]);
 
   return (
     <Fieldset disabled={form.modal.busy}>
-      <Grid>
-        <Field id="booking-date" label={t('physio.patients_patient_profile_page.date')} required error={form.errors.bookingDate}>
-          <DatePicker id="booking-date" required value={fields.bookingDate} onChange={(value) => set({ bookingDate: value })} />
-        </Field>
-        <Field id="booking-hour" label={t('physio.patients_patient_profile_page.hour')} error={form.errors.bookingTimeHour}>
-          <Input id="booking-hour" value={fields.bookingTimeHour} onChange={(event) => set({ bookingTimeHour: event.target.value })} />
-        </Field>
-        <Field id="booking-minute" label={t('physio.patients_patient_profile_page.minute')} error={form.errors.bookingTimeMinute}>
-          <Input id="booking-minute" value={fields.bookingTimeMinute} onChange={(event) => set({ bookingTimeMinute: event.target.value })} />
-        </Field>
-        <Field id="booking-period" label={t('physio.patients_patient_profile_page.am_or_pm')}>
-          <Select id="booking-period" value={fields.bookingTimePeriod} onChange={(event) => set({ bookingTimePeriod: event.target.value === 'PM' ? 'PM' : 'AM' })}>
-            <option value="AM">{t('physio.patients_patient_profile_page.am')}</option>
-            <option value="PM">{t('physio.patients_patient_profile_page.pm')}</option>
-          </Select>
-        </Field>
-        <Field id="booking-duration" label={t('physio.patients_patient_profile_page.duration')} error={form.errors.bookingDuration}>
-          <Select id="booking-duration" value={fields.bookingDuration} onChange={(event) => set({ bookingDuration: event.target.value })}>
-            {Object.entries(data?.durations ?? { '45': '45 min' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </Select>
-        </Field>
-        <Field id="booking-type" label={t('physio.patients_patient_profile_page.type')} error={form.errors.bookingType}>
-          <Select id="booking-type" value={fields.bookingType} onChange={(event) => set({ bookingType: event.target.value })}>
-            {Object.entries(data?.types ?? { followup: 'Follow-up' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </Select>
-        </Field>
-        <Field id="booking-location" label={t('physio.patients_patient_profile_page.location')}>
-          <Select id="booking-location" value={fields.bookingLocationType} onChange={(event) => set({ bookingLocationType: event.target.value === 'private' ? 'private' : 'clinic' })}>
-            <option value="clinic">{t('physio.patients_patient_profile_page.clinic')}</option>
-            <option value="private">{t('physio.patients_patient_profile_page.private')}</option>
-          </Select>
-        </Field>
-        {fields.bookingLocationType === 'clinic' ? (
-          <Field id="booking-clinic" label={t('physio.patients_patient_profile_page.clinic_location')} error={form.errors.bookingTherapistLocationId}>
-            <Select id="booking-clinic" value={fields.bookingTherapistLocationId || defaultLocation} onChange={(event) => set({ bookingTherapistLocationId: event.target.value })}>
-              {(data?.locations ?? []).map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
-            </Select>
-          </Field>
-        ) : null}
-        <Field id="booking-notes" label={t('physio.patients_patient_profile_page.notes')} full error={form.errors.bookingNotes}>
-          <Textarea id="booking-notes" value={fields.bookingNotes} onChange={(event) => set({ bookingNotes: event.target.value })} />
-        </Field>
-      </Grid>
-      {!data?.reminders_enabled && data ? <Alert tone="warning">{t('physio.patients_patient_profile_page.reminders_are_off_for_this_patient')}</Alert> : null}
+      <Stack gap="4">
+        <AppointmentBookingFields
+          idPrefix="booking"
+          fields={toBookingFields('booking', fields)}
+          onChange={(patch) => set(fromBookingPatch('booking', patch) as Partial<PatientBookingFields>)}
+          errors={toBookingErrors('booking', form.errors)}
+          options={{
+            durations: data?.durations ?? { '45': '45 min' },
+            types: data?.types ?? { followup: 'Follow-up' },
+            locations: data?.locations ?? [],
+            requiresClinicLocation: data?.requires_clinic_location ?? false,
+          }}
+        />
+        {!data?.reminders_enabled && data ? <Alert tone="warning">{t('physio.patients_patient_profile_page.reminders_are_off_for_this_patient')}</Alert> : null}
+      </Stack>
     </Fieldset>
   );
 }

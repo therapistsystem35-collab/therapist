@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { bodyOf, invalid, reply, type Handler } from '@/test/api';
-import { allByRole, byLabel, byRole, choose, hasText, press, typeInto, waitFor } from '@/test/dom';
+import { byLabel, byRole, choose, hasText, key, press, typeInto, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import type { MedicalHistory } from '../../../lib/api/physio/patientRecord';
 import { MedicalHistoryPage } from './MedicalHistoryPage';
@@ -39,6 +39,12 @@ async function dialog(root: HTMLElement) {
   return waitFor(() => byRole(root, 'dialog'), 'the form');
 }
 
+/** Opens a row's ⋯ menu with the keyboard and picks an item. */
+async function rowMenu(root: HTMLElement, row: string, item: string) {
+  await key(byRole(root, 'button', `More actions for ${row}`), 'Enter');
+  await press(await waitFor(() => byRole(root, 'menuitem', item), `the ${item} item`));
+}
+
 describe('MedicalHistoryPage: records', () => {
   it('shows the chronic conditions, the sleep pattern and the patient in the trail', async () => {
     const page = await loaded();
@@ -67,7 +73,7 @@ describe('MedicalHistoryPage: records', () => {
     const page = await loaded({ [`PUT ${HISTORY}/rehab/r1`]: { data: { updated: true } } });
 
     await press(byRole(page.root, 'tab', 'Rehabilitation'));
-    await press(allByRole(page.root, 'button', 'Edit ACL tear')[0]);
+    await press(byRole(page.root, 'button', 'Edit: ACL tear'));
     const form = await dialog(page.root);
     expect((byLabel(form, /^Clinic \/ facility/) as HTMLInputElement).value).toBe('Hamra Clinic');
     await typeInto(byLabel(form, /^Duration/), '4 months');
@@ -100,12 +106,21 @@ describe('MedicalHistoryPage: records', () => {
     const page = await loaded({ [`DELETE ${HISTORY}/surgical/s1`]: { data: { deleted: true } } });
 
     await press(byRole(page.root, 'tab', 'Surgical History'));
-    await press(allByRole(page.root, 'button', 'Delete Knee arthroscopy')[0]);
+    await rowMenu(page.root, 'Knee arthroscopy', 'Delete');
     const confirm = await waitFor(() => byRole(page.root, 'alertdialog'));
     expect(hasText(confirm, 'Delete Knee arthroscopy permanently?')).toBe(true);
     await press(byRole(confirm, 'button', 'Delete'));
 
     await waitFor(() => page.api.calls(`DELETE ${HISTORY}/surgical/s1`).length === 1);
+  });
+
+  it('gives each row one named Edit and keeps Delete last in its menu', async () => {
+    const page = await loaded();
+
+    expect(byRole(page.root, 'button', 'Edit: Hypertension')).not.toBeNull();
+    expect(byRole(page.root, 'button', /^Delete/)).toBeNull();
+    await key(byRole(page.root, 'button', 'More actions for Hypertension'), 'Enter');
+    expect(await waitFor(() => byRole(page.root, 'menuitem', 'Delete'), 'the row menu')).not.toBeNull();
   });
 
   it('explains an empty medication list', async () => {
@@ -147,7 +162,7 @@ describe('MedicalHistoryPage: documents', () => {
     });
     await press(byRole(page.root, 'tab', 'Documents'));
 
-    await press(allByRole(page.root, 'button', 'Edit blood-test.pdf')[0]);
+    await rowMenu(page.root, 'blood-test.pdf', 'Edit');
     const form = await dialog(page.root);
     expect((byLabel(form, /^File name/) as HTMLInputElement).value).toBe('blood-test');
     await typeInto(byLabel(form, /^File name/), 'cbc-october');
@@ -155,12 +170,13 @@ describe('MedicalHistoryPage: documents', () => {
     await waitFor(() => page.api.calls(`PUT ${HISTORY}/documents/doc1`).length === 1);
     expect(bodyOf(page.api.last(`PUT ${HISTORY}/documents/doc1`))).toEqual({ editFileName: 'cbc-october', editCategory: 'Lab result' });
 
-    await press(allByRole(page.root, 'button', 'Download blood-test.pdf')[0]);
+    await waitFor(() => !byRole(page.root, 'dialog'), 'the form to close');
+    await press(byRole(page.root, 'button', 'Download: blood-test.pdf'));
     await waitFor(() => opened.mock.calls.length === 1);
     expect(opened).toHaveBeenCalledWith('https://files.test/doc1', '_blank', 'noopener');
     opened.mockRestore();
 
-    await press(allByRole(page.root, 'button', 'Delete blood-test.pdf')[0]);
+    await rowMenu(page.root, 'blood-test.pdf', 'Delete');
     const confirm = await waitFor(() => byRole(page.root, 'alertdialog'));
     await press(byRole(confirm, 'button', 'Delete'));
     await waitFor(() => page.api.calls(`DELETE ${HISTORY}/documents/doc1`).length === 1);

@@ -8,6 +8,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { ErrorState } from '@/components/common/ErrorState';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { BackLink } from '@/components/common/layout/EntityHeader';
@@ -143,6 +144,8 @@ export function BookAppointmentPage() {
     <Page>
       {header}
 
+      {optionsQuery.isPending ? <PageSkeleton variant="form" /> : null}
+
       {options && options.therapists.length === 0 ? (
         <Card title={copy?.noneTitle}>
           <p>{copy?.noneLead}</p>
@@ -254,10 +257,7 @@ export function BookAppointmentPage() {
 
             {time ? (
               <div className="flex flex-col gap-3">
-                <label className="flex items-center gap-2">
-                  <Checkbox checked={consent} onCheckedChange={(checked) => setConsent(checked)} />
-                  <span>{copy.consent}</span>
-                </label>
+                <Checkbox checked={consent} onCheckedChange={(checked) => setConsent(checked)} label={copy.consent} />
                 <Button variant="primary" type="button" busy={booking} onClick={confirm}>
                   {copy.confirm}
                 </Button>
