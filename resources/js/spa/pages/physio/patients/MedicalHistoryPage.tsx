@@ -57,6 +57,8 @@ type RecordField<Row> = {
   key: string;
   label: string;
   kind: 'text' | 'date' | 'textarea';
+  /** Example or format hint; dates have none. */
+  placeholder?: string;
   store: string;
   edit: string;
   required?: boolean;
@@ -76,11 +78,11 @@ type RecordConfig<Row> = {
 
 const tr = (key: string, replace?: Record<string, string>) => t(`physio.patients_medical_history_page.${key}`, replace);
 
-function namedFields(prefix: 'chronic' | 'allergy', nameLabel: string, nameStore: string, nameEdit: string): RecordField<Named>[] {
+function namedFields(prefix: 'chronic' | 'allergy', nameLabel: string, namePlaceholder: string, nameStore: string, nameEdit: string): RecordField<Named>[] {
   return [
-    { key: 'name', label: nameLabel, kind: 'text', store: nameStore, edit: nameEdit, required: true, value: (row) => row.name, shown: (row) => row.name },
+    { key: 'name', label: nameLabel, kind: 'text', placeholder: namePlaceholder, store: nameStore, edit: nameEdit, required: true, value: (row) => row.name, shown: (row) => row.name },
     { key: 'since', label: tr('since'), kind: 'date', store: `form_${prefix}_since`, edit: `editForm_${prefix}_since`, value: (row) => row.since, shown: (row) => row.since_label },
-    { key: 'notes', label: tr('notes'), kind: 'textarea', store: `form_${prefix}_notes`, edit: `editForm_${prefix}_notes`, value: (row) => row.notes, shown: (row) => row.notes },
+    { key: 'notes', label: tr('notes'), kind: 'textarea', placeholder: tr('record_notes_placeholder'), store: `form_${prefix}_notes`, edit: `editForm_${prefix}_notes`, value: (row) => row.notes, shown: (row) => row.notes },
   ];
 }
 
@@ -91,7 +93,7 @@ function chronicConfig(): RecordConfig<Named> {
     addLabel: tr('add_condition'),
     empty: tr('no_chronic_conditions_yet'),
     name: (row) => row.name,
-    fields: namedFields('chronic', tr('condition_name'), 'form_chronic_disease', 'editForm_chronic_disease'),
+    fields: namedFields('chronic', tr('condition_name'), tr('condition_name_placeholder'), 'form_chronic_disease', 'editForm_chronic_disease'),
   };
 }
 
@@ -102,7 +104,7 @@ function allergyConfig(): RecordConfig<Named> {
     addLabel: tr('add_allergy'),
     empty: tr('no_allergies_yet'),
     name: (row) => row.name,
-    fields: namedFields('allergy', tr('allergy'), 'form_allergies', 'editForm_allergies'),
+    fields: namedFields('allergy', tr('allergy'), tr('allergy_placeholder'), 'form_allergies', 'editForm_allergies'),
   };
 }
 
@@ -114,11 +116,11 @@ function rehabConfig(): RecordConfig<Rehab> {
     empty: tr('no_rehab_records_yet'),
     name: (row) => row.condition,
     fields: [
-      { key: 'condition', label: tr('condition'), kind: 'text', store: 'form_condition', edit: 'editForm_condition', required: true, value: (row) => row.condition, shown: (row) => row.condition },
-      { key: 'treatment', label: tr('treatment_type'), kind: 'text', store: 'form_treatment_type', edit: 'editForm_treatment_type', value: (row) => row.treatment_type, shown: (row) => row.treatment_type },
-      { key: 'duration', label: tr('duration'), kind: 'text', store: 'form_duration', edit: 'editForm_duration', value: (row) => row.duration, shown: (row) => row.duration },
-      { key: 'clinic', label: tr('clinic_facility'), kind: 'text', store: 'form_clinic', edit: 'editForm_clinic', value: (row) => row.clinic, shown: (row) => row.clinic },
-      { key: 'notes', label: tr('notes'), kind: 'textarea', store: 'form_rehab_notes', edit: 'editForm_rehab_notes', value: (row) => row.notes, shown: (row) => row.notes },
+      { key: 'condition', label: tr('condition'), kind: 'text', placeholder: tr('rehab_condition_placeholder'), store: 'form_condition', edit: 'editForm_condition', required: true, value: (row) => row.condition, shown: (row) => row.condition },
+      { key: 'treatment', label: tr('treatment_type'), kind: 'text', placeholder: tr('treatment_type_placeholder'), store: 'form_treatment_type', edit: 'editForm_treatment_type', value: (row) => row.treatment_type, shown: (row) => row.treatment_type },
+      { key: 'duration', label: tr('duration'), kind: 'text', placeholder: tr('duration_placeholder'), store: 'form_duration', edit: 'editForm_duration', value: (row) => row.duration, shown: (row) => row.duration },
+      { key: 'clinic', label: tr('clinic_facility'), kind: 'text', placeholder: tr('clinic_placeholder'), store: 'form_clinic', edit: 'editForm_clinic', value: (row) => row.clinic, shown: (row) => row.clinic },
+      { key: 'notes', label: tr('notes'), kind: 'textarea', placeholder: tr('record_notes_placeholder'), store: 'form_rehab_notes', edit: 'editForm_rehab_notes', value: (row) => row.notes, shown: (row) => row.notes },
     ],
   };
 }
@@ -131,11 +133,11 @@ function surgicalConfig(): RecordConfig<Surgery> {
     empty: tr('no_surgical_records_yet'),
     name: (row) => row.name,
     fields: [
-      { key: 'name', label: tr('surgery'), kind: 'text', store: 'form_surgery_name', edit: 'editForm_surgery_name', required: true, value: (row) => row.name, shown: (row) => row.name },
+      { key: 'name', label: tr('surgery'), kind: 'text', placeholder: tr('surgery_placeholder'), store: 'form_surgery_name', edit: 'editForm_surgery_name', required: true, value: (row) => row.name, shown: (row) => row.name },
       { key: 'date', label: tr('date'), kind: 'date', store: 'form_surgery_date', edit: 'editForm_surgery_date', value: (row) => row.date, shown: (row) => row.date_label },
-      { key: 'hospital', label: tr('hospital'), kind: 'text', store: 'form_hospital', edit: 'editForm_hospital', value: (row) => row.hospital, shown: (row) => row.hospital },
-      { key: 'surgeon', label: tr('surgeon'), kind: 'text', store: 'form_surgeon', edit: 'editForm_surgeon', value: (row) => row.surgeon, shown: (row) => row.surgeon },
-      { key: 'notes', label: tr('notes'), kind: 'textarea', store: 'form_surgical_notes', edit: 'editForm_surgical_notes', value: (row) => row.notes, shown: (row) => row.notes },
+      { key: 'hospital', label: tr('hospital'), kind: 'text', placeholder: tr('hospital_placeholder'), store: 'form_hospital', edit: 'editForm_hospital', value: (row) => row.hospital, shown: (row) => row.hospital },
+      { key: 'surgeon', label: tr('surgeon'), kind: 'text', placeholder: tr('surgeon_placeholder'), store: 'form_surgeon', edit: 'editForm_surgeon', value: (row) => row.surgeon, shown: (row) => row.surgeon },
+      { key: 'notes', label: tr('notes'), kind: 'textarea', placeholder: tr('record_notes_placeholder'), store: 'form_surgical_notes', edit: 'editForm_surgical_notes', value: (row) => row.notes, shown: (row) => row.notes },
     ],
   };
 }
@@ -149,9 +151,9 @@ function medicationConfig(): RecordConfig<Medication> {
     emptyHint: tr('chronic_medication_records_will_appear_here'),
     name: (row) => row.name,
     fields: [
-      { key: 'name', label: tr('chronic_medication'), kind: 'text', store: 'medForm_name', edit: 'medEditForm_name', required: true, value: (row) => row.name, shown: (row) => row.name },
-      { key: 'dosage', label: tr('dosage'), kind: 'text', store: 'medForm_dosage', edit: 'medEditForm_dosage', value: (row) => row.dosage, shown: (row) => row.dosage },
-      { key: 'frequency', label: tr('frequency'), kind: 'text', store: 'medForm_frequency', edit: 'medEditForm_frequency', value: (row) => row.frequency, shown: (row) => row.frequency },
+      { key: 'name', label: tr('chronic_medication'), kind: 'text', placeholder: tr('medication_placeholder'), store: 'medForm_name', edit: 'medEditForm_name', required: true, value: (row) => row.name, shown: (row) => row.name },
+      { key: 'dosage', label: tr('dosage'), kind: 'text', placeholder: tr('dosage_placeholder'), store: 'medForm_dosage', edit: 'medEditForm_dosage', value: (row) => row.dosage, shown: (row) => row.dosage },
+      { key: 'frequency', label: tr('frequency'), kind: 'text', placeholder: tr('frequency_placeholder'), store: 'medForm_frequency', edit: 'medEditForm_frequency', value: (row) => row.frequency, shown: (row) => row.frequency },
       { key: 'start', label: tr('start'), kind: 'date', store: 'medForm_start_date', edit: 'medEditForm_start_date', value: (row) => row.start_date, shown: (row) => row.start_label },
       { key: 'end', label: tr('end'), kind: 'date', store: 'medForm_end_date', edit: 'medEditForm_end_date', value: (row) => row.end_date, shown: (row) => row.end_label },
     ],
@@ -297,9 +299,9 @@ function RecordSection<Row extends { id: string }>({
                 {field.kind === 'date' ? (
                   <DatePicker id={id} value={value} onChange={update} />
                 ) : field.kind === 'textarea' ? (
-                  <Textarea id={id} rows={3} value={value} onChange={(event) => update(event.target.value)} />
+                  <Textarea id={id} rows={3} placeholder={field.placeholder} value={value} onChange={(event) => update(event.target.value)} />
                 ) : (
-                  <Input id={id} value={value} onChange={(event) => update(event.target.value)} />
+                  <Input id={id} placeholder={field.placeholder} value={value} onChange={(event) => update(event.target.value)} />
                 )}
               </Field>
             );
@@ -426,7 +428,7 @@ function DocumentsSection({
         {...edit.modal}
       >
         <Field id="history-document-name" label={tr('file_name')} required error={edit.errors.editFileName}>
-          <Input id="history-document-name" value={edit.fields.editFileName} onChange={(event) => edit.set({ editFileName: event.target.value })} />
+          <Input id="history-document-name" placeholder={tr('file_name_placeholder')} value={edit.fields.editFileName} onChange={(event) => edit.set({ editFileName: event.target.value })} />
         </Field>
         <Field id="history-document-category" label={tr('category')} error={edit.errors.editCategory}>
           <Select id="history-document-category" value={edit.fields.editCategory} onChange={(event) => edit.set({ editCategory: event.target.value })}>

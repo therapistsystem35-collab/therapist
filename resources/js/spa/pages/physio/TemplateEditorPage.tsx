@@ -10,9 +10,9 @@ import { Cluster, Stack } from '@/components/common/layout/layout';
 import { Select } from '@/components/common/Select';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { SurveyForm } from '@/components/common/canvas/survey/SurveyForm';
+import { Skeleton } from '@/components/common/Skeleton';
 import { useSaveTemplateEditor, useTemplateEditor, type TemplateFieldRow as FieldRow } from '@/lib/api/physio/templates';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { Page } from '@/components/common/layout/Page';
@@ -21,6 +21,11 @@ import { TemplateResponsesPanel } from './TemplateResponsesPanel';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { ErrorState } from '@/components/common/ErrorState';
 import { t } from '@/lib/i18n/t';
+
+/** SurveyJS (~1.3 MB) only renders the preview, so it loads in its own chunk after the editor paints. */
+const SurveyForm = lazy(() =>
+  import('@/components/common/canvas/survey/SurveyForm').then((m) => ({ default: m.SurveyForm })),
+);
 
 export function TemplateEditorPage() {
   const [params, setParams] = useSearchParams();
@@ -200,7 +205,9 @@ export function TemplateEditorPage() {
           </Cluster>
 
           <section aria-label={t('physio.template_editor_page.preview')}>
-            <SurveyForm schema={source.preview} readOnly />
+            <Suspense fallback={<Skeleton width="lg" />}>
+              <SurveyForm schema={source.preview} readOnly />
+            </Suspense>
           </section>
         </Stack>
       </div>

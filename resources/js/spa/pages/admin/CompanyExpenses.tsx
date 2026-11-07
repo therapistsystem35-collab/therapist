@@ -263,7 +263,7 @@ export function CompanyExpensesPage() {
           <div className="flex flex-col gap-2">
             <h3>{t('admin.company_expenses.add_category')}</h3>
             <div className="flex flex-wrap items-center gap-2">
-              <Input type="text" value={categoryName} maxLength={255} placeholder={t('admin.company_expenses.new_category_name')} onChange={(event) => setCategoryName(event.target.value)} />
+              <Input type="text" value={categoryName} maxLength={255} aria-label={t('admin.company_expenses.new_category_name')} placeholder={t('admin.company_expenses.new_category_name')} onChange={(event) => setCategoryName(event.target.value)} />
               <Button variant="primary" type="button" disabled={createCategory.isPending} onClick={() => createCategory.mutate(categoryName, { onSuccess: () => setCategoryName('') })} busy={createCategory.isPending} busyLabel={t('admin.company_expenses.adding')}>{t('admin.company_expenses.add')}</Button>
             </div>
             {createCategory.fieldErrors.name ? <p>{createCategory.fieldErrors.name}</p> : null}
@@ -296,7 +296,7 @@ export function CompanyExpensesPage() {
             <div className="flex flex-col gap-2">
               <h4>{t('admin.company_expenses.edit_category')}</h4>
               <div className="flex flex-wrap items-center gap-2">
-                <Input type="text" maxLength={255} value={categoryEdit.name} onChange={(event) => setCategoryEdit({ ...categoryEdit, name: event.target.value })} />
+                <Input type="text" maxLength={255} aria-label={t('admin.company_expenses.category_name')} placeholder={t('admin.company_expenses.category_name')} value={categoryEdit.name} onChange={(event) => setCategoryEdit({ ...categoryEdit, name: event.target.value })} />
                 <Checkbox label={t('admin.company_expenses.active')} checked={categoryEdit.is_active} onCheckedChange={(checked) => setCategoryEdit({ ...categoryEdit, is_active: checked })} />
                 <Button type="button" variant="primary" disabled={updateCategory.isPending} onClick={() => saveCategory(categoryEdit)}>{t('admin.company_expenses.save')}</Button>
               </div>
@@ -328,7 +328,7 @@ function ExpenseFields({ idPrefix, form, categories, errors, onChange }: {
           <Input id={`${idPrefix}-cexp-payee`} type="text" required maxLength={255} invalid={Boolean(errors.payee)} placeholder={t('admin.company_expenses.cloudflare_twilio_freelancer')} value={form.payee} onChange={(event) => onChange({ payee: event.target.value })} />
         </Field>
         <Field id={`${idPrefix}-cexp-amount`} label={t('admin.company_expenses.amount_usd')} required error={errors.amount}>
-          <Input id={`${idPrefix}-cexp-amount`} type="number" required step="0.01" min="0.01" invalid={Boolean(errors.amount)} value={form.amount} onChange={(event) => onChange({ amount: event.target.value })} />
+          <Input id={`${idPrefix}-cexp-amount`} type="number" required step="0.01" min="0.01" invalid={Boolean(errors.amount)} placeholder={t('admin.company_expenses.amount_placeholder')} value={form.amount} onChange={(event) => onChange({ amount: event.target.value })} />
         </Field>
         <Field id={`${idPrefix}-cexp-paid`} label={t('admin.company_expenses.paid_date')} required error={errors.paid_at}>
           <DatePicker id={`${idPrefix}-cexp-paid`} required invalid={Boolean(errors.paid_at)} value={form.paid_at} onChange={(value) => onChange({ paid_at: value })} />

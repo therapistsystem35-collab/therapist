@@ -233,15 +233,15 @@ function EditPlanModal({ form }: { form: FormModalState<PlanEdit, never> }) {
   return (
     <FormModal title={t('admin.plan_details.edit_plan')} dialogId="edit-tier-details" busyLabel={t('admin.plan_details.saving')} submitLabel={t('admin.plan_details.save_changes')} {...form.modal}>
       <FormSection title={t('admin.plan_details.plan_section')} columns={2}>
-        <Field id="pd-name" label={t('admin.plan_details.plan_name')} required error={errors.name}><Input id="pd-name" required value={fields.name} onChange={(event) => set({ name: event.target.value })} /></Field>
-        <Field id="pd-price" label={t('admin.plan_details.price')} required error={errors.price}><Input id="pd-price" required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} /></Field>
+        <Field id="pd-name" label={t('admin.plan_details.plan_name')} required error={errors.name}><Input id="pd-name" required placeholder={t('admin.plan_details.plan_name_placeholder')} value={fields.name} onChange={(event) => set({ name: event.target.value })} /></Field>
+        <Field id="pd-price" label={t('admin.plan_details.price')} required error={errors.price}><Input id="pd-price" required inputMode="decimal" placeholder={t('admin.plan_details.price_placeholder')} value={fields.price} onChange={(event) => set({ price: event.target.value })} /></Field>
       </FormSection>
       <FormSection title={t('admin.plan_details.limits_section')} columns={2}>
-        <Field id="pd-patients" label={t('admin.plan_details.max_patients')}><Input id="pd-patients" type="number" min={0} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} /></Field>
-        <Field id="pd-storage" label={t('admin.plan_details.max_storage_gb')}><Input id="pd-storage" type="number" min={0} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} /></Field>
+        <Field id="pd-patients" label={t('admin.plan_details.max_patients')}><Input id="pd-patients" type="number" min={0} placeholder={t('admin.plan_details.max_patients_placeholder')} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} /></Field>
+        <Field id="pd-storage" label={t('admin.plan_details.max_storage_gb')}><Input id="pd-storage" type="number" min={0} placeholder={t('admin.plan_details.max_storage_placeholder')} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} /></Field>
       </FormSection>
       <FormSection title={t('admin.plan_details.billing_periods')} columns={2}>
-        <Field id="pd-desc" full label={t('admin.plan_details.description')}><Textarea id="pd-desc" rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} /></Field>
+        <Field id="pd-desc" full label={t('admin.plan_details.description')}><Textarea id="pd-desc" rows={3} placeholder={t('admin.plan_details.description_placeholder')} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} /></Field>
         <Checkbox checked={fields.is_active} onCheckedChange={(checked) => set({ is_active: checked })} label={t('admin.plan_details.active')} />
         <Checkbox checked={fields.has_1_month} onCheckedChange={(checked) => set({ has_1_month: checked })} label={t('admin.plan_details.n1_month')} />
         <Checkbox checked={fields.has_12_month} onCheckedChange={(checked) => set({ has_12_month: checked })} label={t('admin.plan_details.n12_months')} />
@@ -262,7 +262,7 @@ function DiscountModal({ form, types }: { form: FormModalState<DiscountForm, nev
           </Select>
         </Field>
         <Field id="pd-discount-value" label={t('admin.plan_details.value')} required error={errors.discount_value}>
-          <Input id="pd-discount-value" required inputMode="decimal" value={fields.discount_value} onChange={(event) => set({ discount_value: event.target.value })} />
+          <Input id="pd-discount-value" required inputMode="decimal" placeholder={t('admin.plan_details.discount_value_placeholder')} value={fields.discount_value} onChange={(event) => set({ discount_value: event.target.value })} />
         </Field>
         <Field id="pd-discount-expiry" label={t('admin.plan_details.expiry_date')} error={errors.expiry_date}>
           <DatePicker id="pd-discount-expiry" value={fields.expiry_date} onChange={(value) => set({ expiry_date: value })} />

@@ -26,7 +26,7 @@ export function CaseEditModals({ data, forms, suggestions }: {
             <DatePicker id="session-date" value={addSession.fields.sessionForm_date} onChange={(value) => addSession.set({ sessionForm_date: value })} />
           </Field>
           <Field id="session-duration" label={t('physio.patients_case_detail_page.duration_minutes')} error={addSession.errors.sessionForm_duration}>
-            <Input id="session-duration" value={addSession.fields.sessionForm_duration} onChange={(event) => addSession.set({ sessionForm_duration: event.target.value })} />
+            <Input id="session-duration" placeholder={t('physio.patients_case_detail_page.duration_placeholder')} value={addSession.fields.sessionForm_duration} onChange={(event) => addSession.set({ sessionForm_duration: event.target.value })} />
           </Field>
         </Grid>
       </FormModal>
@@ -34,13 +34,13 @@ export function CaseEditModals({ data, forms, suggestions }: {
       <FormModal title={t('physio.patients_case_detail_page.case_info')} dialogId="edit-case" size="wide" submitLabel={t('physio.patients_case_detail_page.save_changes')} busyLabel={t('physio.patients_case_detail_page.saving')} {...info.modal}>
         <Grid>
           <Field id="case-diagnose" label={t('physio.patients_case_detail_page.diagnosis')} error={info.errors.caseEdit_diagnose} full>
-            <Input id="case-diagnose" value={info.fields.caseEdit_diagnose} onChange={(event) => info.set({ caseEdit_diagnose: event.target.value })} />
+            <Input id="case-diagnose" placeholder={t('physio.patients_case_detail_page.diagnosis_placeholder')} value={info.fields.caseEdit_diagnose} onChange={(event) => info.set({ caseEdit_diagnose: event.target.value })} />
           </Field>
           <Field id="case-type" label={t('physio.patients_case_detail_page.case_type')} error={info.errors.caseEdit_injury_type}>
-            <Input id="case-type" value={info.fields.caseEdit_injury_type} suggestions={suggestions?.injury_types} onChange={(event) => info.set({ caseEdit_injury_type: event.target.value })} />
+            <Input id="case-type" placeholder={t('physio.patients_case_detail_page.injury_type_placeholder')} value={info.fields.caseEdit_injury_type} suggestions={suggestions?.injury_types} onChange={(event) => info.set({ caseEdit_injury_type: event.target.value })} />
           </Field>
           <Field id="case-cause" label={t('physio.patients_case_detail_page.cause')} error={info.errors.caseEdit_cause}>
-            <Input id="case-cause" value={info.fields.caseEdit_cause} suggestions={suggestions?.causes} onChange={(event) => info.set({ caseEdit_cause: event.target.value })} />
+            <Input id="case-cause" placeholder={t('physio.patients_case_detail_page.cause_placeholder')} value={info.fields.caseEdit_cause} suggestions={suggestions?.causes} onChange={(event) => info.set({ caseEdit_cause: event.target.value })} />
           </Field>
           <Field id="case-status" label={t('physio.patients_case_detail_page.status')} error={info.errors.caseEdit_status}>
             <Select id="case-status" value={info.fields.caseEdit_status} onChange={(event) => info.set({ caseEdit_status: event.target.value })}>
@@ -64,37 +64,37 @@ export function CaseEditModals({ data, forms, suggestions }: {
         </Grid>
       </FormModal>
 
-      <TextModal title={t('physio.patients_case_detail_page.notes')} dialogId="case-notes" form={notes} field="caseFieldEdit_notes" />
+      <TextModal title={t('physio.patients_case_detail_page.notes')} dialogId="case-notes" form={notes} field="caseFieldEdit_notes" placeholder={t('physio.patients_case_detail_page.case_notes_placeholder')} />
       <FormModal title={t('physio.patients_case_detail_page.referral')} dialogId="referral" size="wide" submitLabel={t('physio.patients_case_detail_page.save_changes')} busyLabel={t('physio.patients_case_detail_page.saving')} {...referral.modal}>
         <Grid>
           <Field id="referral-by" label={t('physio.patients_case_detail_page.referred_by')} error={referral.errors.caseReferralEdit_reffered_by}>
-            <Input id="referral-by" value={referral.fields.caseReferralEdit_reffered_by} onChange={(event) => referral.set({ caseReferralEdit_reffered_by: event.target.value })} />
+            <Input id="referral-by" placeholder={t('physio.patients_case_detail_page.referred_by_placeholder')} value={referral.fields.caseReferralEdit_reffered_by} onChange={(event) => referral.set({ caseReferralEdit_reffered_by: event.target.value })} />
           </Field>
           <Field id="referral-date" label={t('physio.patients_case_detail_page.date_of_referral')} error={referral.errors.caseReferralEdit_referred_date}>
             <DatePicker id="referral-date" value={referral.fields.caseReferralEdit_referred_date} onChange={(value) => referral.set({ caseReferralEdit_referred_date: value })} />
           </Field>
           <Field id="referral-note" label={t('physio.patients_case_detail_page.chief_complaint')} error={referral.errors.caseReferralEdit_note} full>
-            <Textarea id="referral-note" value={referral.fields.caseReferralEdit_note} onChange={(event) => referral.set({ caseReferralEdit_note: event.target.value })} />
+            <Textarea id="referral-note" placeholder={t('physio.patients_case_detail_page.chief_complaint_placeholder')} value={referral.fields.caseReferralEdit_note} onChange={(event) => referral.set({ caseReferralEdit_note: event.target.value })} />
           </Field>
         </Grid>
       </FormModal>
       <FormModal title={t('physio.patients_case_detail_page.activities')} dialogId="activities" size="wide" submitLabel={t('physio.patients_case_detail_page.save_changes')} busyLabel={t('physio.patients_case_detail_page.saving')} {...activities.modal}>
         <Grid>
           <Field id="act-personal" label={t('physio.patients_case_detail_page.personal_activities')} error={activities.errors.caseActivitiesEdit_activities_personal} full>
-            <Textarea id="act-personal" value={activities.fields.caseActivitiesEdit_activities_personal} onChange={(event) => activities.set({ caseActivitiesEdit_activities_personal: event.target.value })} />
+            <Textarea id="act-personal" placeholder={t('physio.patients_case_detail_page.personal_activities_placeholder')} value={activities.fields.caseActivitiesEdit_activities_personal} onChange={(event) => activities.set({ caseActivitiesEdit_activities_personal: event.target.value })} />
           </Field>
           <Field id="act-work" label={t('physio.patients_case_detail_page.work_activities')} error={activities.errors.caseActivitiesEdit_activities_work} full>
-            <Textarea id="act-work" value={activities.fields.caseActivitiesEdit_activities_work} onChange={(event) => activities.set({ caseActivitiesEdit_activities_work: event.target.value })} />
+            <Textarea id="act-work" placeholder={t('physio.patients_case_detail_page.work_activities_placeholder')} value={activities.fields.caseActivitiesEdit_activities_work} onChange={(event) => activities.set({ caseActivitiesEdit_activities_work: event.target.value })} />
           </Field>
           <Field id="act-leisure" label={t('physio.patients_case_detail_page.leisure_activities')} error={activities.errors.caseActivitiesEdit_activities_leisure} full>
-            <Textarea id="act-leisure" value={activities.fields.caseActivitiesEdit_activities_leisure} onChange={(event) => activities.set({ caseActivitiesEdit_activities_leisure: event.target.value })} />
+            <Textarea id="act-leisure" placeholder={t('physio.patients_case_detail_page.leisure_activities_placeholder')} value={activities.fields.caseActivitiesEdit_activities_leisure} onChange={(event) => activities.set({ caseActivitiesEdit_activities_leisure: event.target.value })} />
           </Field>
           <Field id="act-devices" label={t('physio.patients_case_detail_page.devices')} error={activities.errors.caseActivitiesEdit_activities_devices} full>
-            <Textarea id="act-devices" value={activities.fields.caseActivitiesEdit_activities_devices} onChange={(event) => activities.set({ caseActivitiesEdit_activities_devices: event.target.value })} />
+            <Textarea id="act-devices" placeholder={t('physio.patients_case_detail_page.devices_placeholder')} value={activities.fields.caseActivitiesEdit_activities_devices} onChange={(event) => activities.set({ caseActivitiesEdit_activities_devices: event.target.value })} />
           </Field>
         </Grid>
       </FormModal>
-      <TextModal title={t('physio.patients_case_detail_page.discharge_summary')} dialogId="case-discharge" form={discharge} field="caseFieldEdit_discharge_summary" />
+      <TextModal title={t('physio.patients_case_detail_page.discharge_summary')} dialogId="case-discharge" form={discharge} field="caseFieldEdit_discharge_summary" placeholder={t('physio.patients_case_detail_page.discharge_summary_placeholder')} />
     </>
   );
 }
@@ -105,16 +105,18 @@ function TextModal<TField extends string>({
   dialogId,
   form,
   field,
+  placeholder,
 }: {
   title: string;
   dialogId: string;
+  placeholder: string;
   form: FormModalState<Record<TField, string>, never>;
   field: TField;
 }) {
   return (
     <FormModal title={title} dialogId={dialogId} submitLabel={t('physio.patients_case_detail_page.save_changes')} busyLabel={t('physio.patients_case_detail_page.saving')} {...form.modal}>
       <Field id={`${dialogId}-text`} label={title} error={form.errors[field]}>
-        <Textarea id={`${dialogId}-text`} rows={6} value={form.fields[field]} onChange={(event) => form.set({ [field]: event.target.value } as Partial<Record<TField, string>>)} />
+        <Textarea id={`${dialogId}-text`} rows={6} placeholder={placeholder} value={form.fields[field]} onChange={(event) => form.set({ [field]: event.target.value } as Partial<Record<TField, string>>)} />
       </Field>
     </FormModal>
   );

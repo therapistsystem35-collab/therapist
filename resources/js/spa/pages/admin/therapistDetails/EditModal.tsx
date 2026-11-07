@@ -23,15 +23,15 @@ export function EditModal({ form }: { form: FormParts<UpdateTherapistFields> }) 
     >
       <FormSection title={t('admin.therapist_details.section_identity')} columns={2}>
         <Field id="et-first-name" label={t('admin.therapist_details.first_name')} required error={errors.first_name}>
-          <Input id="et-first-name" required value={fields.first_name} onChange={(event) => set({ first_name: event.target.value })} />
+          <Input id="et-first-name" required placeholder={t('admin.therapist_details.first_name_placeholder')} value={fields.first_name} onChange={(event) => set({ first_name: event.target.value })} />
         </Field>
         <Field id="et-last-name" label={t('admin.therapist_details.last_name')} required error={errors.last_name}>
-          <Input id="et-last-name" required value={fields.last_name} onChange={(event) => set({ last_name: event.target.value })} />
+          <Input id="et-last-name" required placeholder={t('admin.therapist_details.last_name_placeholder')} value={fields.last_name} onChange={(event) => set({ last_name: event.target.value })} />
         </Field>
       </FormSection>
       <FormSection title={t('admin.therapist_details.section_contact')} columns={2}>
         <Field id="et-email" label={t('admin.therapist_details.email')} error={errors.email}>
-          <Input id="et-email" type="email" value={fields.email} onChange={(event) => set({ email: event.target.value })} />
+          <Input id="et-email" type="email" placeholder={t('admin.therapist_details.email_placeholder')} value={fields.email} onChange={(event) => set({ email: event.target.value })} />
         </Field>
         {options.isError && options.data === undefined ? (
           <ErrorState size="compact" onRetry={() => void options.refetch()} retrying={options.isFetching} />
@@ -41,10 +41,10 @@ export function EditModal({ form }: { form: FormParts<UpdateTherapistFields> }) 
           </Field>
         )}
         <Field id="et-license" label={t('admin.therapist_details.license_number')} error={errors.license_nb}>
-          <Input id="et-license" value={fields.license_nb} onChange={(event) => set({ license_nb: event.target.value })} />
+          <Input id="et-license" placeholder={t('admin.therapist_details.license_number_placeholder')} value={fields.license_nb} onChange={(event) => set({ license_nb: event.target.value })} />
         </Field>
         <Field id="et-clinic" label={t('admin.therapist_details.clinic_address')} error={errors.clinic_address}>
-          <Input id="et-clinic" value={fields.clinic_address} onChange={(event) => set({ clinic_address: event.target.value })} />
+          <Input id="et-clinic" placeholder={t('admin.therapist_details.clinic_address_placeholder')} value={fields.clinic_address} onChange={(event) => set({ clinic_address: event.target.value })} />
         </Field>
       </FormSection>
       <FormSection title={t('admin.therapist_details.section_password')} columns={2}>

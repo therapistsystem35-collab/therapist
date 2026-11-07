@@ -163,7 +163,7 @@ export function CaseBriefLimitsPage() {
             </Select>
           </Field>
           <Field id="cbl-limit" label={t('admin.case_brief_limits.request_limit')} required error={create.errors.request_limit}>
-            <Input id="cbl-limit" type="number" inputMode="numeric" min={1} max={maxLimit} step={1} required invalid={create.errors.request_limit !== undefined} value={create.fields.request_limit} onChange={(event) => create.set({ request_limit: event.target.value })} />
+            <Input id="cbl-limit" type="number" inputMode="numeric" min={1} max={maxLimit} step={1} required invalid={create.errors.request_limit !== undefined} placeholder={t('admin.case_brief_limits.request_limit_placeholder')} value={create.fields.request_limit} onChange={(event) => create.set({ request_limit: event.target.value })} />
           </Field>
         </div>
       </FormModal>
@@ -179,7 +179,7 @@ export function CaseBriefLimitsPage() {
         <div className="flex flex-col gap-3">
           <p>{edit.target?.therapist_name}</p>
           <Field id="ebl-limit" label={t('admin.case_brief_limits.request_limit')} required hint={t('admin.case_brief_limits.cannot_be_below_the_value_requests_already_used', { value: edit.target?.min_limit ?? 1 })} error={edit.errors.request_limit}>
-            <Input id="ebl-limit" type="number" inputMode="numeric" min={edit.target?.min_limit ?? 1} max={maxLimit} step={1} required invalid={edit.errors.request_limit !== undefined} value={edit.fields.request_limit} onChange={(event) => edit.set({ request_limit: event.target.value })} />
+            <Input id="ebl-limit" type="number" inputMode="numeric" min={edit.target?.min_limit ?? 1} max={maxLimit} step={1} required invalid={edit.errors.request_limit !== undefined} placeholder={t('admin.case_brief_limits.request_limit_placeholder')} value={edit.fields.request_limit} onChange={(event) => edit.set({ request_limit: event.target.value })} />
           </Field>
         </div>
       </FormModal>

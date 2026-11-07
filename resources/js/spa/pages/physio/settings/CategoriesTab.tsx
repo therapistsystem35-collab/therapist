@@ -73,7 +73,7 @@ export function CategoriesPanel() {
         {...form.modal}
       >
         <Field id="category-name" label={t('physio.settings_categories_tab.name')} required error={form.errors.name}>
-          <Input id="category-name" required maxLength={100} value={form.fields.name} onChange={(event) => form.set({ name: event.target.value })} />
+          <Input id="category-name" required maxLength={100} placeholder={t('physio.settings_categories_tab.name_placeholder')} value={form.fields.name} onChange={(event) => form.set({ name: event.target.value })} />
         </Field>
       </FormModal>
       <ConfirmModal title={t('physio.settings_categories_tab.delete_category')} variant="alert" dialogId="category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id, { onSuccess: () => setPendingDelete(null) })} confirmLabel={t('physio.settings_categories_tab.delete_2')} busy={remove.isPending} busyLabel={t('physio.settings_categories_tab.deleting')} confirmDisabled={remove.isPending}>

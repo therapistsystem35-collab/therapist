@@ -32,7 +32,7 @@ export function CaseConfirms({ confirm, onClose, deleteText, onDeleteText, delet
         variant="danger"
       >
         <p>{t('physio.patients_case_detail_page.type_delete_to_remove_this_case')}</p>
-        <Input aria-label={t('physio.patients_case_detail_page.type_delete')} value={deleteText} onChange={(event) => onDeleteText(event.target.value)} />
+        <Input aria-label={t('physio.patients_case_detail_page.type_delete')} placeholder={t('physio.patients_case_detail_page.delete_word')} value={deleteText} onChange={(event) => onDeleteText(event.target.value)} />
       </ConfirmModal>
       <ConfirmModal
         title={t('physio.patients_case_detail_page.delete_session_2')}
@@ -47,7 +47,7 @@ export function CaseConfirms({ confirm, onClose, deleteText, onDeleteText, delet
         variant="danger"
       >
         <p>{t('physio.patients_case_detail_page.type_delete_to_remove_this_session')}</p>
-        <Input aria-label={t('physio.patients_case_detail_page.type_delete')} value={deleteText} onChange={(event) => onDeleteText(event.target.value)} />
+        <Input aria-label={t('physio.patients_case_detail_page.type_delete')} placeholder={t('physio.patients_case_detail_page.delete_word')} value={deleteText} onChange={(event) => onDeleteText(event.target.value)} />
       </ConfirmModal>
 
       <ConfirmModal

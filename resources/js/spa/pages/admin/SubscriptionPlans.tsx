@@ -175,26 +175,26 @@ function PlanModal({ form }: { form: FormModalState<PlanEdit, PlanCard> }) {
     >
       <FormSection title={t('admin.plan_details.plan_section')} columns={2}>
         <Field id={`${prefix}-tier-name`} label={t('admin.subscription_plans.plan_name')} required error={errors.name}>
-          <Input id={`${prefix}-tier-name`} required value={fields.name} onChange={(event) => set({ name: event.target.value })} />
+          <Input id={`${prefix}-tier-name`} required placeholder={t('admin.subscription_plans.plan_name_placeholder')} value={fields.name} onChange={(event) => set({ name: event.target.value })} />
         </Field>
         <Field id={`${prefix}-tier-price`} label={t('admin.subscription_plans.price')} required error={errors.price}>
-          <Input id={`${prefix}-tier-price`} required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} />
+          <Input id={`${prefix}-tier-price`} required inputMode="decimal" placeholder={t('admin.subscription_plans.price_placeholder')} value={fields.price} onChange={(event) => set({ price: event.target.value })} />
         </Field>
       </FormSection>
       <FormSection title={t('admin.plan_details.limits_section')} columns={2}>
         <Field id={`${prefix}-tier-patients`} label={t('admin.subscription_plans.max_patients')}>
-          <Input id={`${prefix}-tier-patients`} type="number" min={0} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
+          <Input id={`${prefix}-tier-patients`} type="number" min={0} placeholder={t('admin.subscription_plans.max_patients_placeholder')} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
         </Field>
         <Field id={`${prefix}-tier-storage`} label={t('admin.subscription_plans.max_storage_gb')}>
-          <Input id={`${prefix}-tier-storage`} type="number" min={0} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
+          <Input id={`${prefix}-tier-storage`} type="number" min={0} placeholder={t('admin.subscription_plans.max_storage_placeholder')} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
         </Field>
       </FormSection>
       <FormSection title={t('admin.plan_details.billing_periods')} columns={2}>
         <Field id={`${prefix}-tier-desc`} full label={t('admin.subscription_plans.description')}>
-          <Textarea id={`${prefix}-tier-desc`} rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
+          <Textarea id={`${prefix}-tier-desc`} rows={3} placeholder={t('admin.subscription_plans.description_placeholder')} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
         </Field>
         <Field id={`${prefix}-tier-days`} label={t('admin.subscription_plans.duration_in_days')}>
-          <Input id={`${prefix}-tier-days`} type="number" min={1} value={fields.duration_days ?? ''} onChange={(event) => set({ duration_days: event.target.value === '' ? null : Number(event.target.value) })} />
+          <Input id={`${prefix}-tier-days`} type="number" min={1} placeholder={t('admin.subscription_plans.duration_days_placeholder')} value={fields.duration_days ?? ''} onChange={(event) => set({ duration_days: event.target.value === '' ? null : Number(event.target.value) })} />
         </Field>
         <Checkbox checked={fields.is_active} label={t('admin.subscription_plans.active')} onCheckedChange={(checked) => set({ is_active: checked })} />
         <Checkbox checked={fields.has_1_month} label={t('admin.subscription_plans.n1_month')} onCheckedChange={(checked) => set({ has_1_month: checked })} />
@@ -217,7 +217,7 @@ function AddonModal({ form }: { form: FormModalState<AddonForm, Addon> }) {
       <div className="flex flex-col gap-3">
         <p>{form.target?.name}</p>
         <Field id="addon-price" label={t('admin.subscription_plans.price')} error={form.errors.price}>
-          <Input id="addon-price" required inputMode="decimal" value={form.fields.price} onChange={(event) => form.set({ price: event.target.value })} />
+          <Input id="addon-price" required inputMode="decimal" placeholder={t('admin.subscription_plans.price_placeholder')} value={form.fields.price} onChange={(event) => form.set({ price: event.target.value })} />
         </Field>
         <Checkbox checked={form.fields.is_active} label={t('admin.subscription_plans.active')} onCheckedChange={(checked) => form.set({ is_active: checked })} />
       </div>

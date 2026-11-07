@@ -45,10 +45,10 @@ export function AdminTemplateModal({ form, options }: { form: FormModalState<Tem
         <SettingsSection title={t('admin.templates.details')}>
           <div className="flex flex-col gap-3">
             <Field id={`${prefix}-name`} label={t('admin.templates.name')} required error={errors.name}>
-              <Input id={`${prefix}-name`} required minLength={1} maxLength={255} value={fields.name} onChange={(event) => set({ name: event.target.value })} />
+              <Input id={`${prefix}-name`} required minLength={1} maxLength={255} placeholder={t('admin.templates.name_placeholder')} value={fields.name} onChange={(event) => set({ name: event.target.value })} />
             </Field>
             <Field id={`${prefix}-desc`} label={t('admin.templates.description')} required error={errors.desc}>
-              <Textarea id={`${prefix}-desc`} required minLength={1} maxLength={5000} rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
+              <Textarea id={`${prefix}-desc`} required minLength={1} maxLength={5000} rows={3} placeholder={t('admin.templates.description_placeholder')} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
             </Field>
             <Field id={`${prefix}-type`} label={t('admin.templates.type')} required error={errors.type}>
               <Select id={`${prefix}-type`} required value={fields.type} onChange={(event) => set({ type: event.target.value })}>

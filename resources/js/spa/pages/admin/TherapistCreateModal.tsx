@@ -4,6 +4,7 @@ import { Field } from '@/components/common/Field';
 import { FormFieldError } from '@/components/common/FormFieldError';
 import { Input } from '@/components/common/Input';
 import { FormModal } from '@/components/common/modal/FormModal';
+import { PasswordInput } from '@/components/common/PasswordInput';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { Select } from '@/components/common/Select';
 import { Grid, Stack } from '@/components/common/layout/layout';
@@ -87,13 +88,13 @@ export function TherapistCreateModal({ form, countries }: { form: TherapistCreat
       <Stack gap="3">
         <Grid>
           <Field id="at-first-name" label={t('admin.therapist_create_modal.first_name')} required error={errors.first_name}>
-            <Input invalid={errors.first_name !== undefined} required value={fields.first_name} onChange={(event) => set('first_name', event.target.value)} />
+            <Input invalid={errors.first_name !== undefined} required placeholder={t('admin.therapist_create_modal.first_name_placeholder')} value={fields.first_name} onChange={(event) => set('first_name', event.target.value)} />
           </Field>
           <Field id="at-middle-name" label={t('admin.therapist_create_modal.middle_name')} error={errors.middle_name}>
-            <Input invalid={errors.middle_name !== undefined} value={fields.middle_name} onChange={(event) => set('middle_name', event.target.value)} />
+            <Input invalid={errors.middle_name !== undefined} placeholder={t('admin.therapist_create_modal.middle_name_placeholder')} value={fields.middle_name} onChange={(event) => set('middle_name', event.target.value)} />
           </Field>
           <Field id="at-last-name" label={t('admin.therapist_create_modal.last_name')} required error={errors.last_name}>
-            <Input invalid={errors.last_name !== undefined} required value={fields.last_name} onChange={(event) => set('last_name', event.target.value)} />
+            <Input invalid={errors.last_name !== undefined} required placeholder={t('admin.therapist_create_modal.last_name_placeholder')} value={fields.last_name} onChange={(event) => set('last_name', event.target.value)} />
           </Field>
           <Field id="at-phone" label={t('admin.therapist_create_modal.phone_number')} required error={errors.phone}>
             <PhoneCountryInput id="at-phone" options={phoneCountries} value={fields.phone} onChange={(value) => set('phone', value)} error={errors.phone} />
@@ -108,20 +109,19 @@ export function TherapistCreateModal({ form, countries }: { form: TherapistCreat
           </Select>
         </Field>
         <Field id="at-license-nb" label={t('admin.therapist_create_modal.license_number')} error={errors.license_nb}>
-          <Input invalid={errors.license_nb !== undefined} value={fields.license_nb} onChange={(event) => set('license_nb', event.target.value)} />
+          <Input invalid={errors.license_nb !== undefined} placeholder={t('admin.therapist_create_modal.license_number_placeholder')} value={fields.license_nb} onChange={(event) => set('license_nb', event.target.value)} />
         </Field>
         <Field id="at-email" label={t('admin.therapist_create_modal.email')} error={errors.email}>
-          <Input type="email" invalid={errors.email !== undefined} value={fields.email} onChange={(event) => set('email', event.target.value)} />
+          <Input type="email" invalid={errors.email !== undefined} placeholder={t('admin.therapist_create_modal.email_placeholder')} value={fields.email} onChange={(event) => set('email', event.target.value)} />
         </Field>
         <Field id="at-clinic-address" label={t('admin.therapist_create_modal.clinic_address')} error={errors.clinic_address}>
-          <Input invalid={errors.clinic_address !== undefined} value={fields.clinic_address} onChange={(event) => set('clinic_address', event.target.value)} />
+          <Input invalid={errors.clinic_address !== undefined} placeholder={t('admin.therapist_create_modal.clinic_address_placeholder')} value={fields.clinic_address} onChange={(event) => set('clinic_address', event.target.value)} />
         </Field>
         <Field id="at-password" label={t('admin.therapist_create_modal.password')} error={errors.password}>
-          <Input type="text" autoComplete="new-password" invalid={errors.password !== undefined} value={fields.password} onChange={(event) => set('password', event.target.value)} />
+          <PasswordInput autoComplete="new-password" invalid={errors.password !== undefined} value={fields.password} onChange={(event) => set('password', event.target.value)} />
         </Field>
         <Field id="at-password-confirmation" label={t('admin.therapist_create_modal.confirm_password')} error={errors.password_confirmation}>
-          <Input
-            type="text"
+          <PasswordInput
             autoComplete="new-password"
             invalid={errors.password_confirmation !== undefined}
             value={fields.password_confirmation}
@@ -167,10 +167,11 @@ export function TherapistCreateModal({ form, countries }: { form: TherapistCreat
         {fields.duration_months.startsWith('c:') ? (
           <Grid>
             <Field id="at-custom-months" label={t('admin.therapist_create_modal.custom_months')}>
-              <Input type="number" min={1} max={12} value={fields.duration_months.slice(2)} onChange={(event) => set('duration_months', `c:${event.target.value}`)} />
+              <Input type="number" min={1} max={12} placeholder={t('admin.therapist_create_modal.custom_months_placeholder')} value={fields.duration_months.slice(2)} onChange={(event) => set('duration_months', `c:${event.target.value}`)} />
             </Field>
             <Field id="at-custom-percent" label={t('admin.therapist_create_modal.custom_discount')} error={errors.custom_discount_percent}>
               <Input
+                placeholder={t('admin.therapist_create_modal.custom_discount_placeholder')}
                 type="number"
                 min={0}
                 max={100}

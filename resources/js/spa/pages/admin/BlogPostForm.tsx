@@ -397,7 +397,7 @@ export function BlogPostFormPage() {
       </ConfirmModal>
       <FormModal title={t('admin.blog_post_form.import_article')} subtitle={t('admin.blog_post_form.paste_markdown_with_yaml_front_matter_this_fills')} dialogId="post-import" busyLabel={t('admin.blog_post_form.reading')} submitLabel={t('admin.blog_post_form.fill_form')} {...importer.modal}>
         <Field id="post-import-markdown" label={t('admin.blog_post_form.markdown_with_yaml_front_matter')} required hint={t('admin.blog_post_form.maximum_200_kb_images_are_not_imported')} error={importer.errors.markdown}>
-          <Textarea id="post-import-markdown" rows={6} dir="ltr" required value={importer.fields.markdown} onChange={(event) => importer.set({ markdown: event.target.value })} />
+          <Textarea id="post-import-markdown" rows={6} dir="ltr" required placeholder={t('admin.blog_post_form.markdown_placeholder')} value={importer.fields.markdown} onChange={(event) => importer.set({ markdown: event.target.value })} />
         </Field>
       </FormModal>
     </Page>

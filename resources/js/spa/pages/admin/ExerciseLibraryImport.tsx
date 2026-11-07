@@ -153,10 +153,10 @@ export function ExerciseLibraryImportPage() {
       >
         <Grid>
           <Field id="library-import-from" label={t('admin.exercise_library_import.from_exercise_id')} required error={range.errors.from_source_id}>
-            <Input id="library-import-from" type="number" min={1} required invalid={range.errors.from_source_id !== undefined} value={range.fields.from} onChange={(event) => range.set({ from: event.target.value })} />
+            <Input id="library-import-from" type="number" min={1} required invalid={range.errors.from_source_id !== undefined} placeholder={t('admin.exercise_library_import.from_id_placeholder')} value={range.fields.from} onChange={(event) => range.set({ from: event.target.value })} />
           </Field>
           <Field id="library-import-to" label={t('admin.exercise_library_import.to_exercise_id')} required error={range.errors.to_source_id}>
-            <Input id="library-import-to" type="number" min={1} required invalid={range.errors.to_source_id !== undefined} value={range.fields.to} onChange={(event) => range.set({ to: event.target.value })} />
+            <Input id="library-import-to" type="number" min={1} required invalid={range.errors.to_source_id !== undefined} placeholder={t('admin.exercise_library_import.to_id_placeholder')} value={range.fields.to} onChange={(event) => range.set({ to: event.target.value })} />
           </Field>
         </Grid>
       </FormModal>
@@ -188,7 +188,7 @@ export function ExerciseLibraryImportPage() {
       >
         <Stack gap="3">
           <Field id="delete-by-name-search" label={t('admin.exercise_library_import.search')}>
-            <Input id="delete-by-name-search" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <Input id="delete-by-name-search" placeholder={t('admin.exercise_library_import.search_placeholder')} value={search} onChange={(event) => setSearch(event.target.value)} />
           </Field>
           {metaFailed ? (
             <ErrorState size="compact" onRetry={() => void meta.refetch()} retrying={meta.isFetching} />

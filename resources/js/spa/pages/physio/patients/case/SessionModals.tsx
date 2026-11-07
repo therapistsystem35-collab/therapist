@@ -24,7 +24,7 @@ export function SessionModals({ data, forms }: {
     <>
       <FormModal title={t('physio.patients_case_detail_page.treatment')} dialogId="treatment" submitLabel={t('physio.patients_case_detail_page.save_treatment')} busyLabel={t('physio.patients_case_detail_page.saving')} {...treatment.modal}>
         <Field id="session-treatment" label={t('physio.patients_case_detail_page.treatment_notes')} error={treatment.errors.sessionTreatmentDraft}>
-          <Textarea id="session-treatment" value={treatment.fields.sessionTreatmentDraft} onChange={(event) => treatment.set({ sessionTreatmentDraft: event.target.value })} />
+          <Textarea id="session-treatment" placeholder={t('physio.patients_case_detail_page.treatment_notes_placeholder')} value={treatment.fields.sessionTreatmentDraft} onChange={(event) => treatment.set({ sessionTreatmentDraft: event.target.value })} />
         </Field>
       </FormModal>
 
@@ -46,7 +46,7 @@ export function SessionModals({ data, forms }: {
       <FormModal title={t('physio.patients_case_detail_page.record_payment')} dialogId="session-payment" submitLabel={t('physio.patients_case_detail_page.record_payment')} busyLabel={t('physio.patients_case_detail_page.recording')} {...payment.modal}>
         <Grid>
           <Field id="payment-amount" label={t('physio.patients_case_detail_page.amount')} error={payment.errors['paymentForm.amount']}>
-            <Input id="payment-amount" value={payment.fields.amount} onChange={(event) => payment.set({ amount: event.target.value })} />
+            <Input id="payment-amount" placeholder={t('physio.patients_case_detail_page.amount_placeholder')} value={payment.fields.amount} onChange={(event) => payment.set({ amount: event.target.value })} />
           </Field>
           <Field id="payment-date" label={t('physio.patients_case_detail_page.payment_date')} error={payment.errors['paymentForm.transactionDate']}>
             <DatePicker id="payment-date" value={payment.fields.transactionDate} onChange={(value) => payment.set({ transactionDate: value })} />

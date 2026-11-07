@@ -101,10 +101,10 @@ function QuotaModal({ form }: { form: FormParts<QuotaFields> }) {
     <FormModal title={t('admin.therapist_details.add_patients')} dialogId="add-quota" submitLabel={t('admin.therapist_details.add_patients')} {...form.modal}>
       <div className="flex flex-col gap-3">
         <Field id="quota-nb" label={t('admin.therapist_details.patients')} required error={errors.nb}>
-          <Input id="quota-nb" required invalid={errors.nb !== undefined} value={fields.nb} onChange={(event) => set({ nb: event.target.value })} />
+          <Input id="quota-nb" required invalid={errors.nb !== undefined} placeholder={t('admin.therapist_details.patients_placeholder')} value={fields.nb} onChange={(event) => set({ nb: event.target.value })} />
         </Field>
         <Field id="quota-note" label={t('admin.therapist_details.note')} error={errors.note}>
-          <Textarea id="quota-note" rows={3} invalid={errors.note !== undefined} value={fields.note} onChange={(event) => set({ note: event.target.value })} />
+          <Textarea id="quota-note" rows={3} invalid={errors.note !== undefined} placeholder={t('admin.therapist_details.quota_note_placeholder')} value={fields.note} onChange={(event) => set({ note: event.target.value })} />
         </Field>
       </div>
     </FormModal>

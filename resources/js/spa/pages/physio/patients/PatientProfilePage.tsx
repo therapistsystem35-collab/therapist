@@ -362,7 +362,7 @@ export function PatientProfilePage() {
 
       <ConfirmModal title={t('physio.patients_patient_profile_page.remove_from_your_list')} dialogId="delete-patient" variant="alert" open={deleteOpen} locked={unlink.isPending} onClose={() => setDeleteOpen(false)} onConfirm={removePatient} confirmLabel={t('physio.patients_patient_profile_page.remove')} busy={unlink.isPending} busyLabel={t('physio.patients_patient_profile_page.removing')} confirmDisabled={deleteText.trim().toUpperCase() !== 'DELETE' || unlink.isPending}>
         <p>{t('physio.patients_patient_profile_page.type_delete_to_remove')}{data.name}{t('physio.patients_patient_profile_page.from_your_list')}</p>
-        <Input aria-label={t('physio.patients_patient_profile_page.type_delete')} value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
+        <Input aria-label={t('physio.patients_patient_profile_page.type_delete')} placeholder={t('physio.patients_patient_profile_page.delete_word')} value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
 
       <ConfirmModal title={t('physio.patients_patient_profile_page.cannot_remove_this_patient')} dialogId="unlink-blocked" variant="alert" open={blocked.length > 0} onClose={() => setBlocked([])}>
@@ -398,7 +398,7 @@ function CaseFormModal({ title, form, areas, editing }: {
       <Fieldset disabled={form.modal.busy}>
         <Grid>
           <Field id="case-title" label={t('physio.patients_patient_profile_page.title')} error={field('title')} full>
-            <Input id="case-title" value={fields.title} suggestions={suggestions?.titles} onChange={(event) => set({ title: event.target.value })} />
+            <Input id="case-title" placeholder={t('physio.patients_patient_profile_page.case_title_placeholder')} value={fields.title} suggestions={suggestions?.titles} onChange={(event) => set({ title: event.target.value })} />
           </Field>
           <Field id="case-area" label={t('physio.patients_patient_profile_page.body_area')} error={field('body_area')}>
             <Select id="case-area" value={fields.body_area} onChange={(event) => set({ body_area: event.target.value })}>
@@ -418,16 +418,16 @@ function CaseFormModal({ title, form, areas, editing }: {
             <DatePicker id="case-date" value={fields.injury_date} onChange={(value) => set({ injury_date: value })} />
           </Field>
           <Field id="case-type" label={t('physio.patients_patient_profile_page.injury_type')}>
-            <Input id="case-type" value={fields.injury_type} suggestions={suggestions?.injury_types} onChange={(event) => set({ injury_type: event.target.value })} />
+            <Input id="case-type" placeholder={t('physio.patients_patient_profile_page.injury_type_placeholder')} value={fields.injury_type} suggestions={suggestions?.injury_types} onChange={(event) => set({ injury_type: event.target.value })} />
           </Field>
           <Field id="case-cause" label={t('physio.patients_patient_profile_page.cause')}>
-            <Input id="case-cause" value={fields.cause} suggestions={suggestions?.causes} onChange={(event) => set({ cause: event.target.value })} />
+            <Input id="case-cause" placeholder={t('physio.patients_patient_profile_page.cause_placeholder')} value={fields.cause} suggestions={suggestions?.causes} onChange={(event) => set({ cause: event.target.value })} />
           </Field>
           <Field id="case-diagnose" label={t('physio.patients_patient_profile_page.diagnosis')} full>
-            <Textarea id="case-diagnose" value={fields.diagnose} onChange={(event) => set({ diagnose: event.target.value })} />
+            <Textarea id="case-diagnose" placeholder={t('physio.patients_patient_profile_page.diagnosis_placeholder')} value={fields.diagnose} onChange={(event) => set({ diagnose: event.target.value })} />
           </Field>
           <Field id="case-notes" label={t('physio.patients_patient_profile_page.notes')} full>
-            <Textarea id="case-notes" value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
+            <Textarea id="case-notes" placeholder={t('physio.patients_patient_profile_page.case_notes_placeholder')} value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
           </Field>
           {editing ? (
             <>

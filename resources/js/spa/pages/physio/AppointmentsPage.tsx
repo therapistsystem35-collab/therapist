@@ -382,9 +382,9 @@ export function AppointmentsPage(): ReactNode {
               </Field>
               <Field id="new-time" label={t('physio.appointments_page.time')} required error={errors.newTimeHour ?? errors.newTimeMinute ?? errors.newTimePeriod ?? errors.newTime}>
                 <Cluster>
-                  <Input aria-label={t('physio.appointments_page.hour')} value={form.newTimeHour} onChange={(event) => booking.set({ newTimeHour: event.target.value })} />
+                  <Input aria-label={t('physio.appointments_page.hour')} placeholder={t('physio.appointments_page.hour_placeholder')} value={form.newTimeHour} onChange={(event) => booking.set({ newTimeHour: event.target.value })} />
                   <span aria-hidden="true">:</span>
-                  <Input aria-label={t('physio.appointments_page.minute')} value={form.newTimeMinute} onChange={(event) => booking.set({ newTimeMinute: event.target.value })} />
+                  <Input aria-label={t('physio.appointments_page.minute')} placeholder={t('physio.appointments_page.minute_placeholder')} value={form.newTimeMinute} onChange={(event) => booking.set({ newTimeMinute: event.target.value })} />
                   <SegmentedControl
                     label={t('physio.appointments_page.am_or_pm')}
                     value={form.newTimePeriod}
@@ -418,7 +418,7 @@ export function AppointmentsPage(): ReactNode {
                 />
               </Field>
               <Field id="new-notes" label={t('physio.appointments_page.notes')} full error={errors.newNotes}>
-                <Textarea id="new-notes" rows={3} value={form.newNotes} onChange={(event) => booking.set({ newNotes: event.target.value })} />
+                <Textarea id="new-notes" rows={3} placeholder={t('physio.appointments_page.notes_placeholder')} value={form.newNotes} onChange={(event) => booking.set({ newNotes: event.target.value })} />
               </Field>
             </Grid>
           </Stack>
@@ -553,7 +553,7 @@ export function AppointmentsPage(): ReactNode {
             {(requests.data?.reasons ?? [{ value: 'time_unavailable', label: t('physio.appointments_page.time_no_longer_available') }]).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
           </Select>
         </Field>
-        {reason === 'other' ? <Textarea maxLength={200} value={reasonText} onChange={(event) => setReasonText(event.target.value)} /> : null}
+        {reason === 'other' ? <Textarea aria-label={t('physio.appointments_page.other_reason')} placeholder={t('physio.appointments_page.other_reason_placeholder')} maxLength={200} value={reasonText} onChange={(event) => setReasonText(event.target.value)} /> : null}
       </ConfirmModal>
 
       <ConfirmModal

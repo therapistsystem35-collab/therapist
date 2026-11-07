@@ -158,10 +158,11 @@ export function AdminsPage() {
           <NameFields idPrefix="ea" fields={edit.fields} errors={edit.errors} onChange={edit.set} />
           <FormSection title={t('admin.admins.account_credentials')} columns={2}>
               <Field id="ea-email" label={t('admin.admins.email')} required error={edit.errors.email}>
-                <Input id="ea-email" name="email" type="email" required maxLength={255} autoComplete="off" value={edit.fields.email} invalid={Boolean(edit.errors.email)} onChange={(event) => edit.set({ email: event.target.value })} />
+                <Input id="ea-email" name="email" type="email" required maxLength={255} autoComplete="off" placeholder={t('admin.admins.admin_clinic_com')} value={edit.fields.email} invalid={Boolean(edit.errors.email)} onChange={(event) => edit.set({ email: event.target.value })} />
               </Field>
               <Field id="ea-phone" label={t('admin.admins.phone')} required hint={t('admin.admins.e_164_e_g_96170123456')} error={edit.errors.phone}>
                 <Input
+                  placeholder={t('admin.admins.phone_placeholder')}
                   id="ea-phone"
                   name="phone"
                   type="tel"
@@ -239,6 +240,7 @@ function NameFields({
         </Field>
         <Field id={`${idPrefix}-middle-name`} label={t('admin.admins.middle_name')} hint={t('admin.admins.optional')} error={errors.middle_name}>
           <Input
+            placeholder={t('admin.admins.middle_name_placeholder')}
             id={`${idPrefix}-middle-name`}
             name="middle_name"
             type="text"

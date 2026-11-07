@@ -149,7 +149,7 @@ function PlanModal({ form }: { form: FormParts<PlanFields> }) {
           </Select>
         </Field>
         <Field id="assign-extra" label={t('admin.therapist_details.extra_days')} error={errors.extra_days}>
-          <Input id="assign-extra" inputMode="numeric" invalid={errors.extra_days !== undefined} value={fields.extra_days} onChange={(event) => set({ extra_days: event.target.value })} />
+          <Input id="assign-extra" inputMode="numeric" invalid={errors.extra_days !== undefined} placeholder={t('admin.therapist_details.extra_days_placeholder')} value={fields.extra_days} onChange={(event) => set({ extra_days: event.target.value })} />
         </Field>
       </div>
     </FormModal>
@@ -162,10 +162,10 @@ function DaysModal({ form }: { form: FormParts<DaysFields> }) {
     <FormModal title={t('admin.therapist_details.add_days')} dialogId="add-sub-days" submitLabel={t('admin.therapist_details.add_days')} {...form.modal}>
       <div className="flex flex-col gap-3">
         <Field id="manual-days" label={t('admin.therapist_details.days_2')} required error={errors.days}>
-          <Input id="manual-days" required invalid={errors.days !== undefined} value={fields.days} onChange={(event) => set({ days: event.target.value })} />
+          <Input id="manual-days" required invalid={errors.days !== undefined} placeholder={t('admin.therapist_details.days_placeholder')} value={fields.days} onChange={(event) => set({ days: event.target.value })} />
         </Field>
         <Field id="manual-notes" label={t('admin.therapist_details.notes')} error={errors.notes}>
-          <Textarea id="manual-notes" rows={3} invalid={errors.notes !== undefined} value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
+          <Textarea id="manual-notes" rows={3} invalid={errors.notes !== undefined} placeholder={t('admin.therapist_details.change_note_placeholder')} value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
         </Field>
       </div>
     </FormModal>
@@ -177,7 +177,7 @@ function GiftModal({ form }: { form: FormParts<GiftFields> }) {
   return (
     <FormModal title={t('admin.therapist_details.referral_gift')} dialogId="referral-gift" submitLabel={t('admin.therapist_details.send_gift')} {...form.modal}>
       <Field id="gift-notes" label={t('admin.therapist_details.notes')} error={errors.notes}>
-        <Textarea id="gift-notes" rows={3} invalid={errors.notes !== undefined} value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
+        <Textarea id="gift-notes" rows={3} invalid={errors.notes !== undefined} placeholder={t('admin.therapist_details.gift_note_placeholder')} value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
       </Field>
     </FormModal>
   );

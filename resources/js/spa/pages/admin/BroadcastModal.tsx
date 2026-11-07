@@ -215,10 +215,10 @@ export function BroadcastModal({ form }: { form: BroadcastForm }) {
           <SettingsSection title={t('admin.broadcast_modal.message')}>
             <div className="flex flex-col gap-3">
               <Field id="spa-broadcast-title" label={t('admin.broadcast_modal.title')} required error={errors.title}>
-                <Input id="spa-broadcast-title" type="text" maxLength={200} invalid={errors.title !== undefined} value={title} onChange={(event) => set({ title: event.target.value })} />
+                <Input id="spa-broadcast-title" type="text" maxLength={200} invalid={errors.title !== undefined} placeholder={t('admin.broadcast_modal.title_placeholder')} value={title} onChange={(event) => set({ title: event.target.value })} />
               </Field>
               <Field id="spa-broadcast-message" label={t('admin.broadcast_modal.message')} required error={errors.message}>
-                <Textarea id="spa-broadcast-message" rows={6} maxLength={5000} invalid={errors.message !== undefined} value={message} onChange={(event) => set({ message: event.target.value })} />
+                <Textarea id="spa-broadcast-message" rows={6} maxLength={5000} invalid={errors.message !== undefined} placeholder={t('admin.broadcast_modal.message_placeholder')} value={message} onChange={(event) => set({ message: event.target.value })} />
               </Field>
             </div>
           </SettingsSection>

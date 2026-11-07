@@ -388,6 +388,7 @@ export function PhysioPatientsPage() {
                 </Field>
                 <Field id="ap-email" label={t('physio.patients.email')} error={errors.addForm_email}>
                   <Input
+                    placeholder={t('physio.patients.email_placeholder')}
                     id="ap-email"
                     value={form.addForm_email}
                     onChange={(event) => setForm({ ...form, addForm_email: event.target.value })}
@@ -395,6 +396,7 @@ export function PhysioPatientsPage() {
                 </Field>
                 <Field id="ap-first" label={t('physio.patients.first_name')} error={errors.addForm_firstName}>
                   <Input
+                    placeholder={t('physio.patients.first_name_placeholder')}
                     id="ap-first"
                     value={form.addForm_firstName}
                     onChange={(event) => setForm({ ...form, addForm_firstName: event.target.value })}
@@ -402,6 +404,7 @@ export function PhysioPatientsPage() {
                 </Field>
                 <Field id="ap-middle" label={t('physio.patients.middle_name')}>
                   <Input
+                    placeholder={t('physio.patients.middle_name_placeholder')}
                     id="ap-middle"
                     value={form.addForm_middleName}
                     onChange={(event) => setForm({ ...form, addForm_middleName: event.target.value })}
@@ -409,6 +412,7 @@ export function PhysioPatientsPage() {
                 </Field>
                 <Field id="ap-last" label={t('physio.patients.last_name')} error={errors.addForm_lastName}>
                   <Input
+                    placeholder={t('physio.patients.last_name_placeholder')}
                     id="ap-last"
                     value={form.addForm_lastName}
                     onChange={(event) => setForm({ ...form, addForm_lastName: event.target.value })}
@@ -454,6 +458,7 @@ export function PhysioPatientsPage() {
                   <>
                     <Field id="ap-g-first" label={t('physio.patients.guardian_first_name')} error={errors.addForm_guardianFirstName}>
                       <Input
+                        placeholder={t('physio.patients.first_name_placeholder')}
                         id="ap-g-first"
                         value={form.addForm_guardianFirstName}
                         onChange={(event) => setForm({ ...form, addForm_guardianFirstName: event.target.value })}
@@ -461,6 +466,7 @@ export function PhysioPatientsPage() {
                     </Field>
                     <Field id="ap-g-last" label={t('physio.patients.guardian_last_name')} error={errors.addForm_guardianLastName}>
                       <Input
+                        placeholder={t('physio.patients.last_name_placeholder')}
                         id="ap-g-last"
                         value={form.addForm_guardianLastName}
                         onChange={(event) => setForm({ ...form, addForm_guardianLastName: event.target.value })}

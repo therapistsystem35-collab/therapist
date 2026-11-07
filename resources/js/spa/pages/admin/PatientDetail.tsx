@@ -165,8 +165,8 @@ export function PatientDetailPage() {
         {...guardian.modal}
       >
         <div className="flex flex-col gap-3">
-          <Field id="g-first" label={t('admin.patient_detail.first_name')} error={guardian.errors.first_name}><Input id="g-first" value={guardian.fields.first_name} onChange={(event) => guardian.set({ first_name: event.target.value })} /></Field>
-          <Field id="g-last" label={t('admin.patient_detail.last_name')} error={guardian.errors.last_name}><Input id="g-last" value={guardian.fields.last_name} onChange={(event) => guardian.set({ last_name: event.target.value })} /></Field>
+          <Field id="g-first" label={t('admin.patient_detail.first_name')} error={guardian.errors.first_name}><Input id="g-first" placeholder={t('admin.patient_detail.first_name_placeholder')} value={guardian.fields.first_name} onChange={(event) => guardian.set({ first_name: event.target.value })} /></Field>
+          <Field id="g-last" label={t('admin.patient_detail.last_name')} error={guardian.errors.last_name}><Input id="g-last" placeholder={t('admin.patient_detail.last_name_placeholder')} value={guardian.fields.last_name} onChange={(event) => guardian.set({ last_name: event.target.value })} /></Field>
           <Field id="g-phone" label={t('admin.patient_detail.phone')} error={guardian.errors.phone}><PhoneCountryInput id="g-phone" options={detail.data?.phone_countries ?? []} value={guardian.fields.phone} onChange={(phone) => guardian.set({ phone })} error={guardian.errors.phone} /></Field>
           <Field id="g-rel" label={t('admin.patient_detail.relationship')} error={guardian.errors.relationship}>
             <Select id="g-rel" value={guardian.fields.relationship} onChange={(event) => guardian.set({ relationship: event.target.value })}>

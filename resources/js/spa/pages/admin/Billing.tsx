@@ -196,7 +196,7 @@ export function BillingPage() {
           <Field id="payment-edit-amount" label={t('admin.billing.amount')} required error={edit.errors.amount ?? null}>
             <span className="flex items-center gap-2">
               <span aria-hidden="true">$</span>
-              <Input required inputMode="decimal" value={edit.fields.amount} onChange={(event) => edit.set({ amount: event.target.value })} />
+              <Input required inputMode="decimal" placeholder={t('admin.billing.amount_placeholder')} value={edit.fields.amount} onChange={(event) => edit.set({ amount: event.target.value })} />
               <span>{payment?.currency || 'USD'}</span>
             </span>
           </Field>

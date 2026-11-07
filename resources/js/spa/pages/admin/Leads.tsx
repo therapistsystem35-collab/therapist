@@ -265,7 +265,7 @@ function LeadForm({
       </Field>
       <Field id={`${idPrefix}-phone`} label={t('admin.leads.phone')} required hint={t('admin.leads.e_164_e_g_96170123456')} error={errors.phone}>
         {phoneAsInput ? (
-          <Input id={`${idPrefix}-phone`} name="phone" type="tel" invalid={errors.phone !== undefined} required pattern="\+[1-9]\d{6,14}" value={fields.phone} onChange={(event) => set({ phone: event.target.value })} />
+          <Input id={`${idPrefix}-phone`} name="phone" type="tel" invalid={errors.phone !== undefined} required pattern="\+[1-9]\d{6,14}" placeholder={t('admin.leads.phone_placeholder')} value={fields.phone} onChange={(event) => set({ phone: event.target.value })} />
         ) : (
           <PhoneCountryInput id={`${idPrefix}-phone`} name="phone" options={countries} value={fields.phone} blurSync errorKey="phone" error={errors.phone ?? ''} onChange={(phone) => set({ phone })} />
         )}

@@ -120,16 +120,16 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
         {...form.modal}
       >
         <Field id="location-name" label={t('physio.settings_locations_panel.location_name')} required error={form.errors.name}>
-          <Input id="location-name" required minLength={2} maxLength={120} value={form.fields.name} onChange={(event) => form.set({ name: event.target.value })} />
+          <Input id="location-name" required minLength={2} maxLength={120} placeholder={t('physio.settings_locations_panel.name_placeholder')} value={form.fields.name} onChange={(event) => form.set({ name: event.target.value })} />
         </Field>
         <Field id="location-address" label={t('physio.settings_locations_panel.address')} error={form.errors.address}>
-          <Input id="location-address" maxLength={500} value={form.fields.address} onChange={(event) => form.set({ address: event.target.value })} />
+          <Input id="location-address" maxLength={500} placeholder={t('physio.settings_locations_panel.address_placeholder')} value={form.fields.address} onChange={(event) => form.set({ address: event.target.value })} />
         </Field>
         <Field id="location-phone" label={t('physio.settings_locations_panel.phone')} error={form.errors.phone}>
           <PhoneCountryInput id="location-phone" options={countries} value={form.fields.phone} error={form.errors.phone} onChange={(phone) => form.set({ phone })} />
         </Field>
         <Field id="location-maps" label={t('physio.settings_locations_panel.google_maps_link')} error={form.errors.maps_url}>
-          <Input id="location-maps" type="url" maxLength={2048} value={form.fields.maps_url} onChange={(event) => form.set({ maps_url: event.target.value })} onBlur={readPin} />
+          <Input id="location-maps" type="url" maxLength={2048} placeholder={t('physio.settings_locations_panel.maps_url_placeholder')} value={form.fields.maps_url} onChange={(event) => form.set({ maps_url: event.target.value })} onBlur={readPin} />
         </Field>
         <Checkbox id="location-default" checked={form.fields.is_default} onCheckedChange={(checked) => form.set({ is_default: checked })} label={t('physio.settings_locations_panel.default_location')} />
       </FormModal>

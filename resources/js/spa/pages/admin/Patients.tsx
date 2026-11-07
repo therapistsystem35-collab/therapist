@@ -358,11 +358,11 @@ function AddPatientModal({ form }: { form: FormModalState<AddPatientFields, neve
       }}
     >
       <FormSection title={t('admin.patients.patient')} columns={2}>
-        <Field id="add-phone" label={t('admin.patients.phone')} error={errors.phone}><Input id="add-phone" value={fields.phone} onChange={(event) => set({ phone: event.target.value })} /></Field>
-        <Field id="add-first" label={t('admin.patients.first_name')} error={errors.first_name}><Input id="add-first" value={fields.first_name} onChange={(event) => set({ first_name: event.target.value })} /></Field>
-        <Field id="add-last" label={t('admin.patients.last_name')} error={errors.last_name}><Input id="add-last" value={fields.last_name} onChange={(event) => set({ last_name: event.target.value })} /></Field>
+        <Field id="add-phone" label={t('admin.patients.phone')} error={errors.phone}><Input id="add-phone" placeholder={t('admin.patients.phone_placeholder')} value={fields.phone} onChange={(event) => set({ phone: event.target.value })} /></Field>
+        <Field id="add-first" label={t('admin.patients.first_name')} error={errors.first_name}><Input id="add-first" placeholder={t('admin.patients.first_name_placeholder')} value={fields.first_name} onChange={(event) => set({ first_name: event.target.value })} /></Field>
+        <Field id="add-last" label={t('admin.patients.last_name')} error={errors.last_name}><Input id="add-last" placeholder={t('admin.patients.last_name_placeholder')} value={fields.last_name} onChange={(event) => set({ last_name: event.target.value })} /></Field>
         <Field id="add-dob" label={t('admin.patients.date_of_birth')} error={errors.date_of_birth}><DatePicker id="add-dob" value={fields.date_of_birth} onChange={(value) => set({ date_of_birth: value })} /></Field>
-        <Field id="add-email" label={t('admin.patients.email')} error={errors.email}><Input id="add-email" type="email" value={fields.email} onChange={(event) => set({ email: event.target.value })} /></Field>
+        <Field id="add-email" label={t('admin.patients.email')} error={errors.email}><Input id="add-email" type="email" placeholder={t('admin.patients.email_placeholder')} value={fields.email} onChange={(event) => set({ email: event.target.value })} /></Field>
         <Field id="add-gender" label={t('admin.patients.gender')} error={errors.gender}>
           <Select id="add-gender" value={fields.gender} onChange={(event) => set({ gender: event.target.value })}>
             <option value="male">{t('admin.patients.male')}</option>
