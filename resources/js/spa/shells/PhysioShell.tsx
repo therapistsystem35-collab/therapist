@@ -34,9 +34,9 @@ function PhysioChrome({ shell }: { shell: ShellData }) {
     <>
       <AppShell
         shell={shell}
-        width="wide"
+        width={immersive ? 'full' : 'wide'}
         showSearch
-        showHeader={!immersive}
+        header={immersive ? 'compact' : 'full'}
         theme={theme}
         patientFlow={patientFlow}
         sidebarExtra={<BriefUsageMeter />}

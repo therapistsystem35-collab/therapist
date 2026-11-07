@@ -120,11 +120,11 @@ export function IncomeStatementPage() {
           loading={income.isLoading}
           empty={<EmptyState title={t('physio.income_statement_page.no_transactions_in_this_period')} description={t('physio.income_statement_page.change_the_period_filter_or_add_a')} />}
           pagination={data ? {
-            page: data.transactions.prev_cursor ? 2 : 1,
-            lastPage: data.transactions.next_cursor ? (data.transactions.prev_cursor ? 3 : 2) : (data.transactions.prev_cursor ? 2 : 1),
+            page: data.transactions.meta.prev_cursor ? 2 : 1,
+            lastPage: data.transactions.meta.next_cursor ? (data.transactions.meta.prev_cursor ? 3 : 2) : (data.transactions.meta.prev_cursor ? 2 : 1),
             onPage: (page) => {
-              if (page === 1) setCursor(data.transactions.prev_cursor);
-              else setCursor(data.transactions.next_cursor);
+              if (page === 1) setCursor(data.transactions.meta.prev_cursor);
+              else setCursor(data.transactions.meta.next_cursor);
             },
           } : undefined}
         />

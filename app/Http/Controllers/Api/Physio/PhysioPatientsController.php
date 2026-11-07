@@ -34,6 +34,7 @@ use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Users\Models\User;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Resources\CursorPageMeta;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\Physio\Patients\PatientSearchResultResource;
 use App\Http\Resources\Physio\Patients\PhysioPatientListResource;
@@ -78,7 +79,10 @@ final class PhysioPatientsController
         $page = $this->lists->listForTherapist((int) $user->id, $filters, self::PER_PAGE, $cursor);
 
         return (new PhysioPatientListResource($page, $this->lists->summaryForTherapist((int) $user->id), $filters->isDefault()))
-            ->additional(['meta' => PhysioPatientListResource::meta($page, $this->lists->countForTherapist((int) $user->id, $filters))])
+            ->additional([
+                'meta' => CursorPageMeta::of($page),
+                'total' => $this->lists->countForTherapist((int) $user->id, $filters),
+            ])
             ->response();
     }
 

@@ -65,7 +65,14 @@ export function TemplateEditorPage() {
   };
 
   const locked = useMemo(() => new Set(source?.locked_field_ids ?? []), [source?.locked_field_ids]);
-  usePageMeta({ title: source?.id ? t('physio.template_editor_page.edit_template') : t('physio.template_editor_page.create_template') });
+  const editorTitle = source?.id ? t('physio.template_editor_page.edit_template') : t('physio.template_editor_page.create_template');
+  usePageMeta({
+    title: editorTitle,
+    breadcrumbs: [
+      { url: '/physio-dashboard/templates', label: t('physio.templates.templates') },
+      { url: null, label: editorTitle },
+    ],
+  });
 
   if (editor.isError && !source) {
     return (

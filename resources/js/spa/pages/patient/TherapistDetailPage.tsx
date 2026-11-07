@@ -1,11 +1,10 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { FolderIcon } from '@/components/common/icons';
 import { Badge } from '@/components/common/Badge';
-import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
-import { DetailHeader } from '@/components/common/layout/DetailHeader';
+import { BackLink, EntityHeader } from '@/components/common/layout/EntityHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
@@ -56,14 +55,7 @@ export function TherapistDetailPage() {
 
   return (
     <Page>
-      <Button variant="ghost" type="button" onClick={() => navigate('/patient-dashboard')}>{t('patient.therapist_detail_page.back_to_your_treatment')}</Button>
-      <Breadcrumb
-        truncate
-        items={[
-          { label: t('patient.therapist_detail_page.home'), url: '/patient-dashboard' },
-          { label: detail?.pageTitle ?? t('patient.therapist_detail_page.therapist') },
-        ]}
-      />
+      {detail === undefined ? <BackLink to="/patient-dashboard" label={t('patient.therapist_detail_page.back_to_your_treatment')} /> : null}
 
       {detailQuery.isError && detail === undefined ? (
         <ErrorState onRetry={() => void detailQuery.refetch()} retrying={detailQuery.isFetching} />
@@ -71,7 +63,8 @@ export function TherapistDetailPage() {
 
       {detail ? (
         <>
-          <DetailHeader
+          <EntityHeader
+            back={{ to: '/patient-dashboard', label: t('patient.therapist_detail_page.back_to_your_treatment') }}
             title={detail.therapist.name}
             meta={detail.therapist.type}
             badges={

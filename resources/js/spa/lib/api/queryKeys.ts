@@ -1,3 +1,5 @@
+const physioPatient = (patientId: string) => ['physio', 'patient', patientId] as const;
+
 /** TanStack Query keys, one namespace per panel. Add keys as endpoints are built. */
 export const queryKeys = {
   me: ['me'] as const,
@@ -156,9 +158,17 @@ export const queryKeys = {
     caseBriefEntry: (patientId: string, caseId: string, briefId: string) => ['physio', 'cases', 'brief-entry', patientId, caseId, briefId] as const,
     caseSuggestions: ['physio', 'cases', 'suggestions'] as const,
     caseExercisePicker: ['physio', 'cases', 'exercise-picker'] as const,
-    /** Prefix of every patient record key (lib/api/physio/patientRecord.ts): subjective info and medical history. */
-    patientRecordRoot: ['physio', 'patient-record'] as const,
-    subjective: (patientId: string) => ['physio', 'patient-record', 'subjective', patientId] as const,
+    /**
+     * Prefix of every key about one patient (lib/api/physio/patientProfile.ts, patientRecord.ts): the
+     * profile, its files, no-shows, subjective info and medical history. Every write about the patient,
+     * from any area, invalidates it.
+     */
+    patientRoot: physioPatient,
+    patientProfile: (patientId: string) => [...physioPatient(patientId), 'profile'] as const,
+    profileFiles: (patientId: string) => [...physioPatient(patientId), 'profile-files'] as const,
+    bookingStrikes: (patientId: string) => [...physioPatient(patientId), 'booking-strikes'] as const,
+    subjective: (patientId: string) => [...physioPatient(patientId), 'subjective'] as const,
+    medicalHistory: (patientId: string) => [...physioPatient(patientId), 'medical-history'] as const,
     /** Under templatesRoot. */
     templateResponses: (templateId: string) => ['physio', 'templates', 'responses', templateId] as const,
     templateResponse: (templateId: string, entryId: string) => ['physio', 'templates', 'responses', templateId, entryId] as const,
@@ -166,13 +176,6 @@ export const queryKeys = {
     patientsRoot: ['physio', 'patients'] as const,
     patients: (filters: { q: string; case: string; account: string; practice: string; cursor: string }) =>
       ['physio', 'patients', filters] as const,
-    /** Prefix of every patient profile key (lib/api/physio/patientProfile.ts): invalidating it refreshes the profile, its documents and no-shows. */
-    patientProfileRoot: ['physio', 'patient-profile'] as const,
-    patientProfile: (patientId: string) => ['physio', 'patient-profile', patientId] as const,
-    patientDocuments: (patientId: string) => ['physio', 'patient-profile', patientId, 'documents'] as const,
-    bookingStrikes: (patientId: string) => ['physio', 'patient-profile', patientId, 'booking-strikes'] as const,
-    /** Under patientRecordRoot; SleepPatternCard invalidates it too. */
-    medicalHistory: (patientId: string) => ['physio', 'patient-record', 'medical-history', patientId] as const,
   },
   patient: {
     /** Prefix of every profile key (lib/api/patient/profile.ts): every profile write invalidates it. */

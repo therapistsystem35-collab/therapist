@@ -12,6 +12,7 @@ use App\Core\Audit\Requests\SystemErrorListRules;
 use App\Core\Support\EncryptedId;
 use App\Http\Resources\Admin\System\SystemErrorRowResource;
 use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -42,7 +43,7 @@ final class AdminSystemErrorController
         }
 
         return SystemErrorRowResource::collection(collect($result->items()))
-            ->additional(['meta' => SystemErrorRowResource::meta($result)])
+            ->additional(['meta' => NumberedPageMeta::withRange($result)])
             ->response();
     }
 

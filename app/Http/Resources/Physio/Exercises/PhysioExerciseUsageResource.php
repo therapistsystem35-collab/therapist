@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Physio\Exercises;
 
 use App\Core\Support\EncryptedId;
+use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Physio session usage of one exercise across the therapist's own cases, with the patient and case filters.
+ * `pagination` is lib/api/types.ts RangePageMeta plus the history cap.
  */
 final class PhysioExerciseUsageResource extends JsonResource
 {
@@ -20,6 +22,8 @@ final class PhysioExerciseUsageResource extends JsonResource
     {
         /** @var array<string, mixed> $result ListExerciseSessionUsageAction::execute() */
         $result = $this->resource;
+        $page = $result['page'];
+        unset($result['page'], $result['capped'], $result['full_total']);
 
         return [
             ...$result,
@@ -29,6 +33,11 @@ final class PhysioExerciseUsageResource extends JsonResource
 
                 return [...$row, 'id' => $id];
             }, $result['rows']),
+            'pagination' => [
+                ...NumberedPageMeta::withRange($page),
+                'capped' => $this->resource['capped'],
+                'full_total' => $this->resource['full_total'],
+            ],
             'patient_filter_options' => array_map(static fn (array $option): array => [
                 'id' => EncryptedId::encode((int) $option['user_id']),
                 'label' => $option['label'],

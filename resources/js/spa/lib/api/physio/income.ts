@@ -3,6 +3,7 @@ import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import type { CursorPageMeta } from '../types';
 
 /**
  * Physio income statement (/api/physio/income-statement*; PhysioIncomeStatementController) and the
@@ -36,7 +37,7 @@ export type IncomeStatement = {
     expenses: string;
     profit: string;
   };
-  transactions: { total: number; per_page: number; next_cursor: string | null; prev_cursor: string | null; rows: IncomeTransaction[] };
+  transactions: { total: number; meta: CursorPageMeta; rows: IncomeTransaction[] };
 };
 
 /** Empty values are left out, so the server falls back to the remembered period. */

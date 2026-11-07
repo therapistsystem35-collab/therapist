@@ -12,6 +12,7 @@ use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Support\CurrencyFormatter;
 use App\Domains\Finance\Support\CurrencyHelper;
+use App\Http\Resources\CursorPageMeta;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -68,9 +69,7 @@ final class IncomeStatementResource extends JsonResource
             ],
             'transactions' => [
                 'total' => $this->transactionsTotal,
-                'per_page' => $this->transactions->perPage(),
-                'next_cursor' => $this->transactions->nextCursor()?->encode(),
-                'prev_cursor' => $this->transactions->previousCursor()?->encode(),
+                'meta' => CursorPageMeta::of($this->transactions),
                 'rows' => array_map(fn (Transaction $transaction): array => $this->row($transaction), $this->transactions->items()),
             ],
         ];

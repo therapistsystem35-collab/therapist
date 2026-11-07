@@ -7,8 +7,6 @@ namespace App\Http\Resources\Admin\System;
 use App\Core\Audit\Models\SystemError;
 use App\Core\Support\EncryptedId;
 use App\Domains\Users\Presenters\UserNamePresenter;
-use App\Http\Resources\NumberedPageMeta;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
@@ -45,21 +43,6 @@ final class SystemErrorRowResource extends JsonResource
             'user' => $userLabel,
             'message_stack_trace' => $trace,
             'preview' => Str::limit(preg_replace('/\s+/', ' ', $trace) ?? $trace, 120),
-        ];
-    }
-
-    /**
-     * `meta` of the table: lib/api/types.ts RangePageMeta.
-     *
-     * @param  LengthAwarePaginator<int, SystemError>  $page
-     * @return array{total: int, per_page: int, current_page: int, last_page: int, from: ?int, to: ?int}
-     */
-    public static function meta(LengthAwarePaginator $page): array
-    {
-        return [
-            ...NumberedPageMeta::of($page),
-            'from' => $page->firstItem(),
-            'to' => $page->lastItem(),
         ];
     }
 }

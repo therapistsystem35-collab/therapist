@@ -6,7 +6,7 @@ import { axiosFieldErrors } from '../errors';
 import { mutationFailure, useApiMutation, type FieldErrors } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { Created, LabeledOption, NamedOption, NumberedPageMeta, Updated } from '../types';
+import type { Created, LabeledOption, NamedOption, PageMeta, Updated } from '../types';
 import type {
   ExerciseAttachment,
   ExerciseCardBase,
@@ -41,7 +41,7 @@ export type AdminExerciseStats = {
 
 export type AdminExerciseList = {
   data: AdminExerciseCard[];
-  meta: NumberedPageMeta & { has_more: boolean };
+  meta: PageMeta;
   stats?: AdminExerciseStats;
   filterOptions?: ExerciseChoiceOptions;
 };

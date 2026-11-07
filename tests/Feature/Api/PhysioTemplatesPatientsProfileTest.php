@@ -95,7 +95,8 @@ it('rejects a guest on the patient list and hides another therapist patient', fu
                 'pin_sort',
                 'phone_countries',
             ],
-            'meta' => ['per_page', 'total', 'next_cursor', 'prev_cursor', 'has_more', 'has_prev'],
+            'meta' => ['per_page', 'next_cursor', 'prev_cursor', 'has_more'],
+            'total',
         ]);
 
     $this->actingAs($other)->getJson('/api/physio/patients')

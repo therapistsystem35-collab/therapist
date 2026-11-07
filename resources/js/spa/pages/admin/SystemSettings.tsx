@@ -1,13 +1,14 @@
 import { ErrorState } from '@/components/common/ErrorState';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { EyeIcon, EyeOffIcon, Icon } from '@/components/common/icons';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { Switch } from '@/components/common/Switch';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { SettingsSaveConfirmModal } from '@/components/common/modal/SettingsSaveConfirmModal';
-import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { PasswordInput } from '@/components/common/PasswordInput';
+import { Grid, Stack } from '@/components/common/layout/layout';
 import { Button } from '@/components/common/Button';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -53,8 +54,6 @@ export function SystemSettingsPage() {
   const [limits, setLimits] = useState({ activation_sends_per_therapist_per_hour: 30, activation_sends_per_patient_per_15min: 3 });
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [pending, setPending] = useState<SaveTarget | null>(null);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
@@ -118,90 +117,92 @@ export function SystemSettingsPage() {
       <PageHeader title={t('admin.system_settings.settings')} subtitle={t('admin.system_settings.system_level_configuration_notifications_and_account_security_for')} />
 
       {loading ? (
-        <SectionOverlay show message={t('admin.system_settings.loading_settings')} />
+        <PageSkeleton variant="form" />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="flex flex-col gap-4">
-            <SettingsSection title={t('admin.system_settings.general_settings')}>
-              <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'general')}>
-                <div className="grid gap-3">
-                  <Field id="maintenance-mode" label={t('admin.system_settings.maintenance_mode')}>
-                    <Switch id="maintenance-mode" checked={general.maintenance_mode} label={onOff(general.maintenance_mode)} onChange={(checked) => setGeneral({ ...general, maintenance_mode: checked })} />
-                  </Field>
-                  <Field id="tier-purchase-enabled" label={t('admin.system_settings.plans_purchasing')}>
-                    <Switch id="tier-purchase-enabled" checked={general.plans_purchase_enabled} label={onOff(general.plans_purchase_enabled)} onChange={(checked) => setGeneral({ ...general, plans_purchase_enabled: checked })} />
-                  </Field>
-                  <Field id="waiting-list-enabled" label={t('admin.system_settings.show_waiting_list_on_homepage')}>
-                    <Switch id="waiting-list-enabled" checked={general.waiting_list_enabled} label={onOff(general.waiting_list_enabled)} onChange={(checked) => setGeneral({ ...general, waiting_list_enabled: checked })} />
-                  </Field>
-                  <Field id="whatsapp-reminders-enabled" label={t('admin.system_settings.whatsapp_reminders_activation_messages')}>
-                    <Switch id="whatsapp-reminders-enabled" checked={general.whatsapp_reminders_enabled} label={onOff(general.whatsapp_reminders_enabled)} onChange={(checked) => setGeneral({ ...general, whatsapp_reminders_enabled: checked })} />
-                  </Field>
-                </div>
-                <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
-              </form>
-            </SettingsSection>
+        <>
+          <SettingsSection title={t('admin.system_settings.general_settings')} description={t('admin.system_settings.general_help')}>
+            <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'general')}>
+              <Stack gap="3">
+                <Field id="maintenance-mode" label={t('admin.system_settings.maintenance_mode')}>
+                  <Switch id="maintenance-mode" checked={general.maintenance_mode} label={onOff(general.maintenance_mode)} onChange={(checked) => setGeneral({ ...general, maintenance_mode: checked })} />
+                </Field>
+                <Field id="tier-purchase-enabled" label={t('admin.system_settings.plans_purchasing')}>
+                  <Switch id="tier-purchase-enabled" checked={general.plans_purchase_enabled} label={onOff(general.plans_purchase_enabled)} onChange={(checked) => setGeneral({ ...general, plans_purchase_enabled: checked })} />
+                </Field>
+                <Field id="waiting-list-enabled" label={t('admin.system_settings.show_waiting_list_on_homepage')}>
+                  <Switch id="waiting-list-enabled" checked={general.waiting_list_enabled} label={onOff(general.waiting_list_enabled)} onChange={(checked) => setGeneral({ ...general, waiting_list_enabled: checked })} />
+                </Field>
+                <Field id="whatsapp-reminders-enabled" label={t('admin.system_settings.whatsapp_reminders_activation_messages')}>
+                  <Switch id="whatsapp-reminders-enabled" checked={general.whatsapp_reminders_enabled} label={onOff(general.whatsapp_reminders_enabled)} onChange={(checked) => setGeneral({ ...general, whatsapp_reminders_enabled: checked })} />
+                </Field>
+              </Stack>
+              <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
+            </form>
+          </SettingsSection>
 
-            <SettingsSection title={t('admin.system_settings.profile')}>
-              <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'profile')}>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field id="ops-profile-email" label={t('admin.system_settings.email')} required error={errors['formProfile.email']}>
-                    <Input id="ops-profile-email" type="email" required maxLength={255} autoComplete="email" invalid={Boolean(errors['formProfile.email'])} value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
-                  </Field>
-                  <Field id="ops-profile-phone" label={t('admin.system_settings.phone_number')} required error={errors['formProfile.phone']}>
-                    <PhoneCountryInput id="ops-profile-phone" name="phone" options={countries} value={profile.phone} blurSync errorKey="formProfile.phone" error={errors['formProfile.phone']} onChange={(phone) => setProfile((current) => ({ ...current, phone }))} />
-                  </Field>
-                </div>
-                <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
-              </form>
+          <SettingsSection title={t('admin.system_settings.notifications')} description={t('admin.system_settings.notifications_help')}>
+            <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'notifications')}>
+              <Stack gap="3">
+                <Field id="notice-payment" label={t('admin.system_settings.payment_reminders')}>
+                  <Switch id="notice-payment" checked={notifications.payment_reminder} disabled label={t('admin.system_settings.coming_soon')} onChange={() => undefined} />
+                </Field>
+                <Field id="notice-expiry" label={t('admin.system_settings.expiry_reminders')} error={errors['formNotifications.expiry_reminders']}>
+                  <Switch id="notice-expiry" checked={notifications.expiry_reminders} label={onOff(notifications.expiry_reminders)} onChange={(checked) => setNotifications({ ...notifications, expiry_reminders: checked })} />
+                </Field>
+                <Field id="notice-verification" label={t('admin.system_settings.verification_updates')}>
+                  <Switch id="notice-verification" checked={false} disabled label={t('admin.system_settings.coming_soon')} onChange={() => undefined} />
+                </Field>
+              </Stack>
+              <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
+            </form>
+          </SettingsSection>
 
-              <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) setPasswordOpen(true); }}>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <PasswordField id="ops-new-password" label={t('admin.system_settings.new_password')} value={password} shown={showPassword} error={errors['formPassword.password']} onChange={setPassword} onToggle={() => setShowPassword((current) => !current)} />
-                  <PasswordField id="ops-confirm-password" label={t('admin.system_settings.confirm_password')} value={confirmPassword} shown={showConfirm} error={errors['formPassword.confirm_password']} onChange={setConfirmPassword} onToggle={() => setShowConfirm((current) => !current)} />
-                </div>
-                <Button type="submit" variant="primary">{t('admin.system_settings.change_password')}</Button>
-              </form>
-            </SettingsSection>
+          <SettingsSection title={t('admin.system_settings.activation_limits')} description={t('admin.system_settings.activation_limits_help')}>
+            <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'activation')}>
+              <Grid>
+                <Field id="activation-sender-limit" label={t('admin.system_settings.per_therapist_per_hour')} required error={errors['formActivationLimits.activation_sends_per_therapist_per_hour']}>
+                  <Input id="activation-sender-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_therapist_per_hour'])} value={limits.activation_sends_per_therapist_per_hour} onChange={(event) => setLimits({ ...limits, activation_sends_per_therapist_per_hour: Number(event.target.value) })} />
+                </Field>
+                <Field id="activation-patient-limit" label={t('admin.system_settings.per_patient_per_15_minutes')} required error={errors['formActivationLimits.activation_sends_per_patient_per_15min']}>
+                  <Input id="activation-patient-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_patient_per_15min'])} value={limits.activation_sends_per_patient_per_15min} onChange={(event) => setLimits({ ...limits, activation_sends_per_patient_per_15min: Number(event.target.value) })} />
+                </Field>
+              </Grid>
+              <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
+            </form>
+          </SettingsSection>
 
-            <SettingsSection title={t('admin.system_settings.data_export')} description={t('admin.system_settings.download_an_encrypted_postgresql_backup_to')}>
-              <Button type="button" variant="primary" disabled={backup.isPending} onClick={() => setBackupOpen(true)}>{t('admin.system_settings.download_database_backup')}</Button>
-            </SettingsSection>
-          </div>
+          <SettingsSection title={t('admin.system_settings.profile')} description={t('admin.system_settings.profile_help')}>
+            <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'profile')}>
+              <Grid>
+                <Field id="ops-profile-email" label={t('admin.system_settings.email')} required error={errors['formProfile.email']}>
+                  <Input id="ops-profile-email" type="email" required maxLength={255} autoComplete="email" invalid={Boolean(errors['formProfile.email'])} value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
+                </Field>
+                <Field id="ops-profile-phone" label={t('admin.system_settings.phone_number')} required error={errors['formProfile.phone']}>
+                  <PhoneCountryInput id="ops-profile-phone" name="phone" options={countries} value={profile.phone} blurSync errorKey="formProfile.phone" error={errors['formProfile.phone']} onChange={(phone) => setProfile((current) => ({ ...current, phone }))} />
+                </Field>
+              </Grid>
+              <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
+            </form>
+          </SettingsSection>
 
-          <div className="flex flex-col gap-4">
-            <SettingsSection title={t('admin.system_settings.notifications')}>
-              <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'notifications')}>
-                <div className="grid gap-3">
-                  <Field id="notice-payment" label={t('admin.system_settings.payment_reminders')}>
-                    <Switch id="notice-payment" checked={notifications.payment_reminder} disabled label={t('admin.system_settings.coming_soon')} onChange={() => undefined} />
-                  </Field>
-                  <Field id="notice-expiry" label={t('admin.system_settings.expiry_reminders')} error={errors['formNotifications.expiry_reminders']}>
-                    <Switch id="notice-expiry" checked={notifications.expiry_reminders} label={onOff(notifications.expiry_reminders)} onChange={(checked) => setNotifications({ ...notifications, expiry_reminders: checked })} />
-                  </Field>
-                  <Field id="notice-verification" label={t('admin.system_settings.verification_updates')}>
-                    <Switch id="notice-verification" checked={false} disabled label={t('admin.system_settings.coming_soon')} onChange={() => undefined} />
-                  </Field>
-                </div>
-                <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
-              </form>
-            </SettingsSection>
+          <SettingsSection title={t('admin.system_settings.password')} description={t('admin.system_settings.password_help')}>
+            <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) setPasswordOpen(true); }}>
+              <Grid>
+                <Field id="ops-new-password" label={t('admin.system_settings.new_password')} required error={errors['formPassword.password']}>
+                  <PasswordInput id="ops-new-password" required minLength={8} autoComplete="new-password" invalid={Boolean(errors['formPassword.password'])} value={password} onChange={(event) => setPassword(event.target.value)} />
+                </Field>
+                <Field id="ops-confirm-password" label={t('admin.system_settings.confirm_password')} required error={errors['formPassword.confirm_password']}>
+                  <PasswordInput id="ops-confirm-password" required minLength={8} autoComplete="new-password" invalid={Boolean(errors['formPassword.confirm_password'])} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+                </Field>
+              </Grid>
+              <Button type="submit" variant="primary">{t('admin.system_settings.change_password')}</Button>
+            </form>
+          </SettingsSection>
 
-            <SettingsSection title={t('admin.system_settings.activation_limits')}>
-              <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'activation')}>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field id="activation-sender-limit" label={t('admin.system_settings.per_therapist_per_hour')} required error={errors['formActivationLimits.activation_sends_per_therapist_per_hour']}>
-                    <Input id="activation-sender-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_therapist_per_hour'])} value={limits.activation_sends_per_therapist_per_hour} onChange={(event) => setLimits({ ...limits, activation_sends_per_therapist_per_hour: Number(event.target.value) })} />
-                  </Field>
-                  <Field id="activation-patient-limit" label={t('admin.system_settings.per_patient_per_15_minutes')} required error={errors['formActivationLimits.activation_sends_per_patient_per_15min']}>
-                    <Input id="activation-patient-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_patient_per_15min'])} value={limits.activation_sends_per_patient_per_15min} onChange={(event) => setLimits({ ...limits, activation_sends_per_patient_per_15min: Number(event.target.value) })} />
-                  </Field>
-                </div>
-                <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
-              </form>
-            </SettingsSection>
-          </div>
-        </div>
+          <SettingsSection title={t('admin.system_settings.data_export')} description={t('admin.system_settings.download_an_encrypted_postgresql_backup_to')}>
+            <Button type="button" variant="primary" disabled={backup.isPending} onClick={() => setBackupOpen(true)}>{t('admin.system_settings.download_database_backup')}</Button>
+          </SettingsSection>
+        </>
       )}
 
       <SettingsSaveConfirmModal
@@ -255,15 +256,4 @@ export function SystemSettingsPage() {
 
 function onOff(checked: boolean): string {
   return checked ? t('admin.system_settings.on') : t('admin.system_settings.off');
-}
-
-function PasswordField({ id, label, value, shown, error, onChange, onToggle }: { id: string; label: string; value: string; shown: boolean; error?: string; onChange: (value: string) => void; onToggle: () => void }) {
-  return (
-    <Field id={id} label={label} required error={error}>
-      <span className="flex items-center gap-2">
-        <Input id={id} type={shown ? 'text' : 'password'} required minLength={8} autoComplete="new-password" invalid={Boolean(error)} value={value} onChange={(event) => onChange(event.target.value)} />
-        <Button type="button" variant="ghost" tabIndex={-1} aria-pressed={shown} aria-label={shown ? t('admin.system_settings.hide_password') : t('admin.system_settings.show_password')} icon={shown ? <Icon icon={EyeOffIcon} size="md" /> : <Icon icon={EyeIcon} size="md" />} onClick={onToggle} />
-      </span>
-    </Field>
-  );
 }

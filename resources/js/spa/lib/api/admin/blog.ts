@@ -64,7 +64,7 @@ export type BlogPostOptions = {
   media_template: string;
 };
 
-export type BlogPostList = { data: BlogPostRow[]; meta: RangePageMeta & { blog_url: string }; options: BlogPostOptions };
+export type BlogPostList = { data: BlogPostRow[]; meta: RangePageMeta; blog_url: string; options: BlogPostOptions };
 
 export type BlogPostFilters = { search: string; status: string; locale: string; category: string; page: number };
 

@@ -104,7 +104,7 @@ export function SystemActivityPage() {
   });
 
   const [fellBackAt, setFellBackAt] = useState(0);
-  if (list.data?.meta.fell_back && list.dataUpdatedAt !== fellBackAt) {
+  if (list.data?.fell_back && list.dataUpdatedAt !== fellBackAt) {
     setFellBackAt(list.dataUpdatedAt);
     setCursor(null);
     setOffset(0);
@@ -118,7 +118,7 @@ export function SystemActivityPage() {
   const actions = options?.actions ?? [];
   const actors = options?.actors ?? [];
   const entities = options?.entities ?? [];
-  const rowOffset = meta?.fell_back ? 0 : offset;
+  const rowOffset = list.data?.fell_back ? 0 : offset;
   const active = hasActiveFilters({ search: debounced, panel, action, actor, entity, datePreset, appliedFrom, appliedTo });
 
   if (action !== 'all' && actions.length > 0 && !actions.some((option) => option.value === action)) {
@@ -193,7 +193,7 @@ export function SystemActivityPage() {
         <span className="flex flex-col gap-1">
           {row.timestamp !== '-' && row.time_iso ? (
             <>
-              <time dateTime={row.time_iso} title={`${row.timestamp} ${meta?.timezone ?? ''}`}>{row.time_ago}</time>
+              <time dateTime={row.time_iso} title={`${row.timestamp} ${list.data?.timezone ?? ''}`}>{row.time_ago}</time>
               <span>{row.time_exact}</span>
             </>
           ) : (
@@ -314,8 +314,8 @@ export function SystemActivityPage() {
 
             <nav className="flex flex-wrap items-center justify-between gap-3" aria-label={t('admin.system_activity.activity_pagination')}>
               <p aria-live="polite">
-                {(meta?.count ?? 0) > 0 ? (
-                  <>{t('admin.system_activity.showing')}{formatCount(rowOffset + 1)}{t('admin.system_activity.to_2')}{formatCount(rowOffset + (meta?.count ?? 0))}{t('admin.system_activity.events')}{meta?.has_more ? t('admin.system_activity.more_available') : ''}
+                {rows.length > 0 ? (
+                  <>{t('admin.system_activity.showing')}{formatCount(rowOffset + 1)}{t('admin.system_activity.to_2')}{formatCount(rowOffset + rows.length)}{t('admin.system_activity.events')}{meta?.has_more ? t('admin.system_activity.more_available') : ''}
                   </>
                 ) : t('admin.system_activity.showing_0_events')}
               </p>

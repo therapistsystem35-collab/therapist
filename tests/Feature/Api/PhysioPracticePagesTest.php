@@ -100,7 +100,7 @@ it('lists income for the owner and rejects a bad period or currency', function (
             'symbol',
             'lbp_rate',
             'statement' => ['totalRevenue', 'totalExpenses', 'netProfit', 'marginPercent', 'expenseBreakdown', 'series', 'revenue', 'expenses', 'profit'],
-            'transactions' => ['total', 'per_page', 'next_cursor', 'prev_cursor', 'rows' => [['id', 'type', 'description', 'category', 'date', 'amount']]],
+            'transactions' => ['total', 'meta' => ['per_page', 'next_cursor', 'prev_cursor', 'has_more'], 'rows' => [['id', 'type', 'description', 'category', 'date', 'amount']]],
         ]])
         ->assertJsonPath('data.transactions.rows.0.description', 'Clinic rent F15')
         ->json('data.transactions.rows.0.id');

@@ -1,0 +1,220 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { invalid, reply } from '@/test/api';
+import { byLabel, byRole, flush, hasText, key, press, typeInto, waitFor } from '@/test/dom';
+import { renderPage } from '@/test/renderPage';
+import { SystemSettingsPage } from './SystemSettings';
+
+/*
+ * Characterisation test (UI standardization, Phase 6) for the Settings pilot, admin system settings: what loads,
+ * the confirmation before every save, the payload of each save, and the password and backup flows. `section()`
+ * finds a section by its title; where the password form lives is the only thing the redesign changes.
+ */
+
+const URL = '/admin-dashboard/settings';
+const SETTINGS = 'GET /admin/settings';
+
+const settings = () => ({
+  data: {
+    formGeneral: { maintenance_mode: false, plans_purchase_enabled: true, waiting_list_enabled: true, whatsapp_reminders_enabled: false },
+    formNotifications: { payment_reminder: false, expiry_reminders: true },
+    formActivationLimits: { activation_sends_per_therapist_per_hour: 30, activation_sends_per_patient_per_15min: 3 },
+    formProfile: { email: 'admin@example.test', phone: '+96170111222' },
+    phone_countries: [{ iso: 'LB', name: 'Lebanon', dial: '961', flag: '', example: '70 123 456', pinned: true }],
+  },
+});
+
+async function open(routes: Record<string, unknown> = {}) {
+  const page = await renderPage(<SystemSettingsPage />, { path: URL, panel: 'admin', routes: { [SETTINGS]: settings(), ...routes } as never });
+  await waitFor(() => byRole(page.root, 'heading', 'General Settings'), 'the settings sections');
+  await flush();
+  return page;
+}
+
+const section = (page: { root: HTMLElement }, title: string) => byRole(page.root, 'heading', title)?.closest('section') as HTMLElement;
+/** Where the password form is: its own section. */
+const passwordSection = (page: { root: HTMLElement }) => section(page, 'Password');
+/** The two password boxes, new then confirm (today they have no accessible label, so they are found by type). */
+const passwordBoxes = (form: HTMLElement) => Array.from(form.querySelectorAll('input[type="password"]')) as HTMLInputElement[];
+
+/** Presses Save in a section, and returns the confirmation dialog it opens (null when the form refused to submit). */
+async function save(page: { root: HTMLElement }, title: string) {
+  await press(byRole(section(page, title), 'button', 'Save'));
+  await flush();
+  return byRole(page.root, 'alertdialog', 'Save changes?');
+}
+
+describe('admin system settings: loading', () => {
+  it('loads the settings into every form and titles the page', async () => {
+    const page = await open();
+
+    expect(page.meta().title).toBe('Settings');
+    expect(byRole(section(page, 'General Settings'), 'switch', 'Off')).not.toBeNull();
+    expect((byLabel(section(page, 'Profile'), /^Email/) as HTMLInputElement).value).toBe('admin@example.test');
+    expect((byLabel(section(page, 'Activation limits'), /^Per therapist per hour/) as HTMLInputElement).value).toBe('30');
+  });
+
+  it('shows a retryable error when the settings fail to load', async () => {
+    const page = await renderPage(<SystemSettingsPage />, { path: URL, panel: 'admin', routes: { [SETTINGS]: reply(500, {}) } });
+
+    await waitFor(() => byRole(page.root, 'alert'));
+    page.api.on(SETTINGS, settings());
+    await press(byRole(page.root, 'button', 'Try again'));
+    await waitFor(() => byRole(page.root, 'heading', 'General Settings'));
+  });
+});
+
+describe('admin system settings: general and notifications', () => {
+  it('asks before saving, names the section, and sends nothing until it is confirmed', async () => {
+    const page = await open({ 'PUT /admin/settings/general': { data: { maintenance_mode: true, plans_purchase_enabled: true, waiting_list_enabled: true, whatsapp_reminders_enabled: false } } });
+
+    await press(byRole(section(page, 'General Settings'), 'switch', /Maintenance|Off/));
+    const ask = await save(page, 'General Settings');
+    expect(hasText(ask as HTMLElement, 'General Settings')).toBe(true);
+    expect(page.api.calls('PUT /admin/settings/general')).toHaveLength(0);
+
+    await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
+    await waitFor(() => page.api.last('PUT /admin/settings/general'));
+    expect(page.api.last('PUT /admin/settings/general')?.data).toEqual({ formGeneral: { maintenance_mode: true, plans_purchase_enabled: true, waiting_list_enabled: true, whatsapp_reminders_enabled: false } });
+  });
+
+  it('sends nothing when the confirmation is cancelled', async () => {
+    const page = await open({ 'PUT /admin/settings/general': {} });
+
+    const ask = await save(page, 'General Settings');
+    await key(ask, 'Escape');
+    await waitFor(() => byRole(page.root, 'alertdialog') === null, 'the confirmation to close');
+
+    expect(page.api.calls('PUT /admin/settings/general')).toHaveLength(0);
+  });
+
+  it('lets only expiry reminders be changed, and marks the other two as coming soon', async () => {
+    const page = await open({ 'PUT /admin/settings/notifications': { data: { payment_reminder: false, expiry_reminders: false } } });
+    const notifications = section(page, 'Notifications');
+
+    const switches = Array.from(notifications.querySelectorAll('[role="switch"]'));
+    expect(switches.filter((item) => item.hasAttribute('disabled') || item.getAttribute('aria-disabled') === 'true')).toHaveLength(2);
+    expect(hasText(notifications, 'Coming soon')).toBe(true);
+
+    await press(switches.find((item) => !item.hasAttribute('disabled')));
+    const ask = await save(page, 'Notifications');
+    await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
+    await waitFor(() => page.api.last('PUT /admin/settings/notifications'));
+    expect(page.api.last('PUT /admin/settings/notifications')?.data).toEqual({ formNotifications: { payment_reminder: false, expiry_reminders: false } });
+  });
+});
+
+describe('admin system settings: profile and limits', () => {
+  it('saves the profile after a confirmation, and shows a server message on its field', async () => {
+    const page = await open({ 'PUT /admin/settings/profile': invalid({ 'formProfile.email': ['That email is already used.'] }) });
+
+    await typeInto(byLabel(section(page, 'Profile'), /^Email/), 'new@example.test');
+    const ask = await save(page, 'Profile');
+    await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
+
+    await waitFor(() => page.api.last('PUT /admin/settings/profile'));
+    expect(page.api.last('PUT /admin/settings/profile')?.data).toEqual({ formProfile: { email: 'new@example.test', phone: '+96170111222' } });
+    await waitFor(() => hasText(page.root, 'That email is already used.'));
+  });
+
+  it('does not open the confirmation for an invalid form', async () => {
+    const page = await open({ 'PUT /admin/settings/profile': {} });
+
+    await typeInto(byLabel(section(page, 'Profile'), /^Email/), 'not-an-email');
+    const ask = await save(page, 'Profile');
+
+    expect(ask).toBeNull();
+    expect(page.api.calls('PUT /admin/settings/profile')).toHaveLength(0);
+  });
+
+  it('saves the activation limits as numbers', async () => {
+    const page = await open({ 'PUT /admin/settings/activation-limits': { data: { activation_sends_per_therapist_per_hour: 10, activation_sends_per_patient_per_15min: 3 } } });
+
+    await typeInto(byLabel(section(page, 'Activation limits'), /^Per therapist per hour/), '10');
+    const ask = await save(page, 'Activation limits');
+    await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
+
+    await waitFor(() => page.api.last('PUT /admin/settings/activation-limits'));
+    expect(page.api.last('PUT /admin/settings/activation-limits')?.data).toEqual({ formActivationLimits: { activation_sends_per_therapist_per_hour: 10, activation_sends_per_patient_per_15min: 3 } });
+  });
+});
+
+describe('admin system settings: password and backup', () => {
+  it('changes the password only after a confirmation, then clears the fields', async () => {
+    const page = await open({ 'PUT /admin/settings/password': {} });
+    const form = passwordSection(page);
+
+    await typeInto(passwordBoxes(form)[0], 'new-secret-1');
+    await typeInto(passwordBoxes(form)[1], 'new-secret-1');
+    await press(byRole(form, 'button', 'Change password'));
+    const ask = await waitFor(() => byRole(page.root, 'alertdialog', 'Change password?'), 'the password confirmation');
+    expect(page.api.calls('PUT /admin/settings/password')).toHaveLength(0);
+
+    await press(byRole(ask, 'button', 'Confirm change'));
+    await waitFor(() => page.api.last('PUT /admin/settings/password'));
+    expect(page.api.last('PUT /admin/settings/password')?.data).toEqual({ formPassword: { password: 'new-secret-1', confirm_password: 'new-secret-1' } });
+    await waitFor(() => passwordBoxes(passwordSection(page))[0].value === '', 'the fields to clear');
+  });
+
+  it('requires both password fields and at least eight characters (the browser enforces it before the confirmation opens)', async () => {
+    const page = await open();
+
+    for (const box of passwordBoxes(passwordSection(page))) {
+      expect(box.required).toBe(true);
+      expect(box.minLength).toBe(8);
+      expect(box.autocomplete).toBe('new-password');
+    }
+  });
+
+  it('offers a show button on each password field', async () => {
+    const page = await open();
+
+    expect(byRole(passwordSection(page), 'button', 'Show password')).not.toBeNull();
+  });
+
+  it('downloads a backup only after a confirmation', async () => {
+    const page = await open({ 'POST /admin/settings/database-backup': new Blob(['x']) });
+
+    await press(byRole(page.root, 'button', 'Download database backup'));
+    const ask = await waitFor(() => byRole(page.root, 'alertdialog', 'Download database backup?'), 'the backup confirmation');
+    expect(page.api.calls('POST /admin/settings/database-backup')).toHaveLength(0);
+
+    await key(ask, 'Escape');
+    await waitFor(() => byRole(page.root, 'alertdialog') === null, 'the confirmation to close');
+    expect(page.api.calls('POST /admin/settings/database-backup')).toHaveLength(0);
+
+    await press(byRole(page.root, 'button', 'Download database backup'));
+    const again = await waitFor(() => byRole(page.root, 'alertdialog', 'Download database backup?'));
+    await press(byRole(again, 'button', 'Download backup'));
+    await waitFor(() => page.api.last('POST /admin/settings/database-backup'));
+  });
+});
+
+describe('admin system settings: frame', () => {
+  it('lists the sections one under another, each with a title and a short description', async () => {
+    const page = await open();
+
+    const titles = Array.from(page.root.querySelectorAll('section h2')).map((heading) => heading.textContent);
+    expect(titles).toEqual(['General Settings', 'Notifications', 'Activation limits', 'Profile', 'Password', 'Data export']);
+    expect(hasText(section(page, 'Notifications'), 'Only expiry reminders can be changed for now.')).toBe(true);
+  });
+
+  it('gives the password fields real labels, and one show button each', async () => {
+    const page = await open();
+    const form = passwordSection(page);
+
+    expect(byLabel(form, /^New password/)).not.toBeNull();
+    expect(byLabel(form, /^Confirm password/)).not.toBeNull();
+    expect(form.querySelectorAll('button[aria-pressed]')).toHaveLength(2);
+  });
+
+  it('shows a busy form skeleton, not an empty page, while the settings load', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    const page = await renderPage(<SystemSettingsPage />, { path: URL, panel: 'admin', routes: { [SETTINGS]: () => new Promise((resolve) => { release = resolve; }) } });
+
+    expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(byRole(page.root, 'heading', 'General Settings')).toBeNull();
+    release(settings());
+    await waitFor(() => byRole(page.root, 'heading', 'General Settings'));
+  });
+});

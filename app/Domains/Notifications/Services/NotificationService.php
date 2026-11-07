@@ -295,6 +295,7 @@ final class NotificationService
             rows: $rows,
             total: $total,
             page: $page,
+            perPage: $perPage,
             lastPage: $lastPage,
             counts: $counts,
             globalUnread: $this->unreadCount($userId),

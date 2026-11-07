@@ -1,17 +1,16 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { CalendarDaysIcon, HeartIcon } from '@/components/common/icons';
 import type { ChartConfiguration } from 'chart.js';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
-import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { ChartCard } from '@/components/common/ChartCard';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
-import { DetailHeader } from '@/components/common/layout/DetailHeader';
+import { BackLink, EntityHeader } from '@/components/common/layout/EntityHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
@@ -193,7 +192,6 @@ function plural(count: number, word: string): string {
 }
 
 export function CaseDetailPage() {
-  const navigate = useNavigate();
   const { encryptedInjuryId = '' } = useParams();
   const detailQuery = usePatientCase(encryptedInjuryId);
   const queueExport = useQueueCaseExport();
@@ -314,15 +312,7 @@ export function CaseDetailPage() {
 
   return (
     <Page>
-      <Button variant="ghost" type="button" onClick={() => navigate(therapistHref)}>{t('patient.case_detail_page.back_to_treatment_cases')}</Button>
-      <Breadcrumb
-        truncate
-        items={[
-          { label: t('patient.case_detail_page.home'), url: '/patient-dashboard' },
-          { label: detail?.therapist.name ?? t('patient.case_detail_page.therapist'), url: detail ? therapistHref : null },
-          { label: detail?.case.pageTitle ?? t('patient.case_detail_page.case') },
-        ]}
-      />
+      {detail === undefined ? <BackLink to={therapistHref} label={t('patient.case_detail_page.back_to_treatment_cases')} /> : null}
 
       {detailQuery.isError && detail === undefined ? (
         <ErrorState onRetry={() => void detailQuery.refetch()} retrying={detailQuery.isFetching} />
@@ -330,7 +320,8 @@ export function CaseDetailPage() {
 
       {detail ? (
         <>
-          <DetailHeader
+          <EntityHeader
+            back={{ to: therapistHref, label: t('patient.case_detail_page.back_to_treatment_cases') }}
             title={detail.case.title}
             meta={detail.case.subtitle}
             badges={<Badge tone={active ? 'success' : 'neutral'}>{active ? t('patient.case_detail_page.active') : t('patient.case_detail_page.closed')}</Badge>}

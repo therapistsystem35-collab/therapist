@@ -10,6 +10,7 @@ use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Presenters\SubscriptionPlanLabels;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper;
+use App\Http\Resources\PageMeta;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -65,12 +66,7 @@ final class SubscriptionPlanDetailsResource extends JsonResource
                     static fn (DiscountType $type): array => ['value' => $type->value, 'label' => $type->label()],
                     DiscountType::cases(),
                 ),
-                'subscriptions' => [
-                    'total' => $this->subscriptions->total(),
-                    'per_page' => $this->subscriptions->perPage(),
-                    'current_page' => $this->subscriptions->currentPage(),
-                    'has_more' => $this->subscriptions->hasMorePages(),
-                ],
+                'subscriptions' => PageMeta::of($this->subscriptions),
             ],
         ];
     }

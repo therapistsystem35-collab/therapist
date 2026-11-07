@@ -5,7 +5,7 @@ import { useApiMutation } from '../mutation';
 import { toFormData } from '../formData';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { Deleted, Option } from '../types';
+import type { Deleted, Option, RangePageMeta } from '../types';
 import type { AdminExerciseDetail, AdminExerciseUsage, AdminExerciseUsageFilters } from '../admin/exercises';
 import type { PhysioExerciseDetail, PhysioExerciseUsage, PhysioExerciseUsageFilters } from '../physio/exercises';
 
@@ -64,18 +64,8 @@ export type ExerciseAttachment = {
   is_pdf: boolean;
 };
 
-/** The session usage table of one exercise (ListExerciseSessionUsageAction). */
-export type ExerciseUsagePagination = {
-  current_page: number;
-  last_page: number;
-  per_page: number;
-  total: number;
-  from: number;
-  to: number;
-  has_more_pages: boolean;
-  capped: boolean;
-  full_total: number;
-};
+/** The session usage table of one exercise; `capped` is set when `full_total` matching rows exceed the page cap. */
+export type ExerciseUsagePagination = RangePageMeta & { capped: boolean; full_total: number };
 
 type PanelShapes = {
   admin: { detail: AdminExerciseDetail; usage: AdminExerciseUsage; usageFilters: AdminExerciseUsageFilters };

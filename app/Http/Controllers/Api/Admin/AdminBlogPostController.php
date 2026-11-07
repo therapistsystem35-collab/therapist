@@ -61,12 +61,8 @@ final class AdminBlogPostController
 
         return BlogPostRowResource::collection(collect($page->items()))
             ->additional([
-                'meta' => [
-                    ...NumberedPageMeta::of($page),
-                    'from' => $page->firstItem(),
-                    'to' => $page->lastItem(),
-                    'blog_url' => route('blog.index', ['locale' => 'en']),
-                ],
+                'meta' => NumberedPageMeta::withRange($page),
+                'blog_url' => route('blog.index', ['locale' => 'en']),
                 'options' => $this->options($request),
             ])
             ->response();

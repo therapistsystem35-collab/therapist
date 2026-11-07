@@ -26,7 +26,7 @@ return [
         'generating' => 'جارٍ الإنشاء…',
         'pain' => 'Pain: ',
         'session' => 'Session ',
-        'back_to_treatment_cases' => '← Back to treatment cases',
+        'back_to_treatment_cases' => 'Back to treatment cases',
         'download_full_case_report_pdf' => 'Download full case report PDF',
         'download_case_report' => 'Download case report',
         'latest_session' => 'Latest session',
@@ -195,7 +195,7 @@ return [
         'transferring' => 'Transferring…',
     ],
     'therapist_detail_page' => [
-        'back_to_your_treatment' => '← Back to your treatment',
+        'back_to_your_treatment' => 'Back to your treatment',
         'access_approved' => 'Access approved',
         'file_number' => 'File number ',
         'contact_therapist' => 'Contact therapist',

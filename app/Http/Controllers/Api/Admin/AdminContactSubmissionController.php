@@ -60,11 +60,7 @@ final class AdminContactSubmissionController
 
         return ContactSubmissionRowResource::collection(collect($paginator->items()))
             ->additional([
-                'meta' => [
-                    ...NumberedPageMeta::of($paginator),
-                    'from' => $paginator->firstItem(),
-                    'to' => $paginator->lastItem(),
-                ],
+                'meta' => NumberedPageMeta::withRange($paginator),
                 'enquiry_types' => ContactSubmissionRowResource::enquiryTypes(),
             ])
             ->response();

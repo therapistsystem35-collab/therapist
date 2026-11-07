@@ -78,8 +78,6 @@ type Detail = {
   exportReady: boolean;
 };
 
-const PER_PAGE = 50;
-
 export function NotificationsPage() {
   const panel = spaConfig().panel ?? 'patient';
   usePageMeta({ title: t('portal.notifications_page.notifications') });
@@ -173,7 +171,7 @@ export function NotificationsPage() {
     .map((label) => ({ label, rows: rows.filter((row) => !pinnedIds.has(row.id) && row.group === label) }))
     .filter((group) => group.rows.length > 0);
   const hasSelection = selected.length > 0;
-  const selectedCount = selectAll ? (inbox?.total ?? 0) : selected.length;
+  const selectedCount = selectAll ? (inbox?.meta.total ?? 0) : selected.length;
   const loadFailed = inboxQuery.isError && inbox === undefined;
   const showEmpty = rows.length === 0 && pinned.length === 0 && !loadFailed;
 
@@ -270,7 +268,7 @@ export function NotificationsPage() {
               <Button variant="secondary" type="button" disabled={!hasSelection || markRead.isPending} onClick={markSelectedRead}>{t('portal.pages_shared_notifications_page.mark_read')}</Button>
               {hasSelection ? (
                 <>
-                  <Badge tone="neutral">{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.total ?? 0 }) : `${selected.length} selected`}</Badge>
+                  <Badge tone="neutral">{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : `${selected.length} selected`}</Badge>
                   <Button variant="danger" type="button" onClick={() => setDeleteOpen(true)}>{t('portal.pages_shared_notifications_page.delete')}</Button>
                   <Button variant="ghost" type="button" onClick={clearSelection}>{t('portal.pages_shared_notifications_page.cancel')}</Button>
                 </>
@@ -302,7 +300,7 @@ export function NotificationsPage() {
             {index === 0 && rows.length > 0 ? (
               <label className="flex items-center gap-2">
                 <Checkbox id="notifications-select-all" aria-label={t('portal.pages_shared_notifications_page.select_all_notifications')} checked={selectAll} onCheckedChange={toggleSelectAll} />
-                {selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.total ?? 0 }) : t('portal.notifications_page.select_all_value_notifications', { value: inbox?.total ?? 0 })}
+                {selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : t('portal.notifications_page.select_all_value_notifications', { value: inbox?.meta.total ?? 0 })}
               </label>
             ) : null}
             <List label={group.label}>
@@ -320,14 +318,14 @@ export function NotificationsPage() {
         ) : null}
       </div>
 
-      {(inbox?.total ?? 0) > 0 ? (
+      {inbox && inbox.meta.total > 0 ? (
         <Pagination
           variant="footer"
-          total={inbox?.total ?? 0}
-          perPage={PER_PAGE}
-          currentPage={inbox?.page ?? filters.page}
-          hasMore={(inbox?.page ?? 1) < (inbox?.lastPage ?? 1)}
-          hasPrev={(inbox?.page ?? 1) > 1}
+          total={inbox.meta.total}
+          perPage={inbox.meta.per_page}
+          currentPage={inbox.meta.current_page}
+          hasMore={inbox.meta.current_page < inbox.meta.last_page}
+          hasPrev={inbox.meta.current_page > 1}
           label={t('portal.pages_shared_notifications_page.notifications_2')}
           onPrev={() => changeFilters({ page: Math.max(1, filters.page - 1) })}
           onNext={() => changeFilters({ page: filters.page + 1 })}

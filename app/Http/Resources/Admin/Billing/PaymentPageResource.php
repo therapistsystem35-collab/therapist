@@ -7,6 +7,7 @@ namespace App\Http\Resources\Admin\Billing;
 use App\Core\Support\EncryptedId;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\PlatformMoney;
+use App\Http\Resources\PageMeta;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
@@ -46,13 +47,7 @@ final class PaymentPageResource extends ResourceCollection
                 'failed_count' => (int) $this->stats['failed_count'],
                 'outstanding_count' => (int) $this->stats['outstanding_count'],
             ],
-            'meta' => [
-                'total' => $this->page->total(),
-                'per_page' => $this->page->perPage(),
-                'current_page' => $this->page->currentPage(),
-                'has_more' => $this->page->hasMorePages(),
-                'unfiltered' => $this->unfiltered,
-            ],
+            'meta' => [...PageMeta::of($this->page), 'unfiltered' => $this->unfiltered],
             'plans' => $this->plans->map(static fn (SubscriptionPlan $plan): array => [
                 'id' => EncryptedId::encode((int) $plan->id),
                 'name' => (string) $plan->name,

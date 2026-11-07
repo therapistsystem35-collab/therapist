@@ -8,6 +8,7 @@ use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Storage\Requests\AdminStorageListRules;
 use App\Domains\Storage\Services\StorageService;
 use App\Http\Resources\Admin\System\StorageOverviewResource;
+use App\Http\Resources\PageMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -30,7 +31,7 @@ final class AdminStorageController
         $page = $storage->pageTherapistsWithUsage(trim((string) ($validated['search'] ?? '')), (int) ($validated['page'] ?? 1));
 
         return (new StorageOverviewResource($storage->getSystemStats(), $page['rows']))
-            ->additional(['meta' => StorageOverviewResource::meta($page)])
+            ->additional(['meta' => PageMeta::make($page['total'], $page['per_page'], $page['page'], $page['has_more'])])
             ->response();
     }
 }

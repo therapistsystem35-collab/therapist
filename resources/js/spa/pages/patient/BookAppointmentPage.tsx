@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { Select } from '@/components/common/Select';
@@ -11,6 +10,7 @@ import { Card } from '@/components/common/Card';
 import { ErrorState } from '@/components/common/ErrorState';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
+import { BackLink } from '@/components/common/layout/EntityHeader';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import {
@@ -35,7 +35,6 @@ function fill(template: string, values: Record<string, string | number>): string
 }
 
 export function BookAppointmentPage() {
-  const navigate = useNavigate();
   const optionsQuery = useBookingOptions();
   const options = optionsQuery.data;
   const copy = options?.copy;
@@ -126,9 +125,7 @@ export function BookAppointmentPage() {
 
   const header = (
     <>
-      <Button variant="ghost" type="button" onClick={() => navigate('/patient-dashboard')}>
-        ← {copy?.back ?? t('patient.book_appointment_page.back_to_your_treatment')}
-      </Button>
+      <BackLink to="/patient-dashboard" label={copy?.back ?? t('patient.book_appointment_page.back_to_your_treatment')} />
       <PageHeader title={t('patient.book_appointment_page.book_an_appointment')} subtitle={copy?.back ?? t('patient.book_appointment_page.choose_a_time_with_your_therapist')} />
     </>
   );

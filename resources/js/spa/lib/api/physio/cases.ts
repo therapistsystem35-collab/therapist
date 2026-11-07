@@ -313,7 +313,7 @@ export function useReopenCase(patientId: string, caseId: string) {
 export function useDeleteCase(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (confirm: string) => (await api.delete<DeletedCase>(caseUrl(patientId, caseId), { data: { confirm } })).data,
-    invalidates: [...refreshArea, queryKeys.physio.patientProfileRoot],
+    invalidates: [...refreshArea, queryKeys.physio.patientRoot(patientId)],
     success: t('physio.case_toasts.case_deleted'),
     failure: t('physio.case_toasts.could_not_delete'),
   });

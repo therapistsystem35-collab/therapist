@@ -35,6 +35,7 @@ use App\Http\Resources\Admin\Exercises\AdminExerciseOptionsResource;
 use App\Http\Resources\Admin\Exercises\AdminExerciseUsageResource;
 use App\Http\Resources\Exercises\ExerciseCardResource;
 use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\PageMeta;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -68,7 +69,7 @@ final class AdminExerciseController
         ));
 
         return ExerciseCardResource::collection(collect($result['data']))
-            ->additional(Arr::except($result, 'data'))
+            ->additional([...Arr::except($result, ['data', 'page']), 'meta' => PageMeta::of($result['page'])])
             ->response();
     }
 

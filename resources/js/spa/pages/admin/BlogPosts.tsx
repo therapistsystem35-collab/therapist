@@ -73,7 +73,7 @@ export function BlogPostsPage() {
         subtitle={t('admin.blog_posts.posts_appear_on_the_public_blog_at_en')}
         actions={
           <span className="flex flex-wrap items-center gap-2">
-            {meta?.blog_url ? <a href={meta.blog_url} target="_blank" rel="noreferrer"><Button type="button" variant="secondary">{t('admin.blog_posts.view_blog')}</Button></a> : null}
+            {list.data?.blog_url ? <a href={list.data.blog_url} target="_blank" rel="noreferrer"><Button type="button" variant="secondary">{t('admin.blog_posts.view_blog')}</Button></a> : null}
             <ButtonLink to="/admin-dashboard/blog-posts/create" variant="primary">{t('admin.blog_posts.write_a_post')}</ButtonLink>
           </span>
         }

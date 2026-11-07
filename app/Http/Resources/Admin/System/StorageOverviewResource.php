@@ -44,22 +44,6 @@ final class StorageOverviewResource extends JsonResource
     }
 
     /**
-     * `meta` of the table: lib/api/types.ts PageMeta.
-     *
-     * @param  array{total: int, per_page: int, page: int, has_more: bool}  $page
-     * @return array{total: int, per_page: int, current_page: int, has_more: bool}
-     */
-    public static function meta(array $page): array
-    {
-        return [
-            'total' => $page['total'],
-            'per_page' => $page['per_page'],
-            'current_page' => $page['page'],
-            'has_more' => $page['has_more'],
-        ];
-    }
-
-    /**
      * @return array<string, mixed>
      */
     private function therapistRow(object $therapist): array

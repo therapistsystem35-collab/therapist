@@ -32,7 +32,7 @@ These are defects, not style preferences. All are confirmed in the code and list
 | 1 ✅ | Fix defects using the existing kit | Users benefit now, and no design decisions are needed |
 | 2 ✅ | Tokens and theme | Everything else inherits from them |
 | 3 ✅–4 ✅ | Upgrade the kit, then add the missing patterns | One change fixes many pages |
-| 5 | Shell and navigation | Shared by every panel page |
+| 5 ✅ | Shell and navigation | Shared by every panel page |
 | 6 | One pilot per page template | Proves each pattern on a small page first |
 | 7 | Roll out by module, highest risk last within each module | Same pattern across similar pages |
 | 8 | Regression pass, guards, cleanup | Stops the drift coming back |
@@ -123,7 +123,7 @@ Counts are from the working tree at audit time, so treat them as measured but mo
 | 7 | **The patient record changes shape.** `CaseDetailPage` builds its own 3-tab row, so History, Intake and Visits disappear. The other record pages use `PatientRecordNav`. | `CaseDetailPage.tsx` | Navigation appears to break when opening a case | Phase 7 |
 | 8 ✅ | **Link wrapped around a button.** | `BlogPostForm.tsx`, and 8 more places in `BlogPosts`, `BlogCategories`, `SubscriptionPlans`, `Storage` | Invalid nesting and a double tab stop | Phase 1 ✅ |
 | 9 ✅ | **Filter rows misalign.** `FilterSelect` stacks a label above itself when given one, and `Toolbar` centres its row, so labelled filters sit lower than the search box. | physio Exercises, physio Patients, admin Exercises | Uneven rows | Phase 3 ✅ |
-| 10 | **Header and page content don't line up.** The header uses `px-4 md:px-6`, the body `p-3 sm:p-4`. | `AppShell.tsx` | Left edges differ on every panel page | Phase 5 |
+| 10 ✅ | **Header and page content don't line up.** The header uses `px-4 md:px-6`, the body `p-3 sm:p-4`. | `AppShell.tsx` | Left edges differ on every panel page | Phase 5 ✅ |
 | 11 | **Dead guard.** `InlineStylesGuardTest` scans `resources/views`, which no longer exists. | 17 `style=` props remain in Analytics, Storage and Appointments | Inline styles are unprotected | Phase 8 |
 | 12 | **Stale rule text.** The rules name `SubjectiveInfoPage` as the reference for `dirtyKey`. It has no `FormModal`, and no page passes `dirtyKey` or `beforeClose`. | `.cursor/rules/theralink.mdc` | Misleads implementers | Phase 8 |
 | 13 ✅ | **Button inside a button.** In the phone list of physio Patients, the Pin button sits inside the row's own button (`ListRow` with `onClick` renders a `<button>`). Found by Phase 0 tests (React logs the warning). | `pages/physio/Patients.tsx`, `components/common/List.tsx` | Invalid HTML and a double tab stop. The Pin click has to call `stopPropagation` to avoid opening the row | Phase 3 ✅ (`ListRow actions`, outside the row button) |
@@ -628,7 +628,9 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 - A page that moves to immediate filters (decision 2) uses `FilterBar` without `onApply`; the 13 Apply pages can move one at a time.
 - `RowActions` needs the row's name; pass `row.name`, not a generic label.
 
-### Phase 5 — Shell and navigation
+### Phase 5 — Shell and navigation ✅
+
+**Status.** Done on 2026-11-07. See [Result](#phase-5-result) at the end of this phase.
 
 **Objective.** Make the frame consistent before pages move into it.
 
@@ -639,11 +641,11 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 **Pages affected.** All panel pages.
 
 **Steps.**
-1. Use `--page-gutter` for both header and body (defect 10).
-2. Add a sensible maximum width for Physio, except Workspace pages. Confirm with the human review, since therapists may rely on the wide tables.
-3. Make shell crumbs the one trail. Remove the second `Breadcrumb` on the patient pages, keeping `EntityHeader`'s back action.
-4. Add breadcrumbs to the nested physio and admin detail pages that have none.
-5. Keep immersive mode, but give those pages a way to reach the sidebar toggle and account menu.
+1. ✅ Use `--page-gutter` for both header and body (defect 10).
+2. ✅ Add a maximum width for Physio, except Workspace pages. *Applied as 96rem; needs the human review.*
+3. ✅ Make shell crumbs the one trail. Remove the second `Breadcrumb` on the patient pages, keeping `EntityHeader`'s back action.
+4. ✅ Add breadcrumbs to the nested physio and admin detail pages that have none. *Only one was missing; see the result.*
+5. ✅ Keep immersive mode, but give those pages a way to reach the sidebar toggle and account menu.
 
 **Depends on.** Phases 2 and 4.
 
@@ -652,6 +654,37 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 **Expected outcome.** Every page sits in the same frame with one trail.
 
 **Verification.** Tier for React and shell changes, then the Architecture guards. Human check of all three panels at phone and desktop width.
+
+<a id="phase-5-result"></a>
+#### Phase 5 result
+
+**What changed.**
+
+| Step | Change | Files |
+|---|---|---|
+| 1 Edges | The header and the page body both use the `--page-gutter` token (1 rem, 1.5 rem from `md`), so their left edges line up. The body had `p-3 sm:p-4` and the header `px-4 md:px-6` | `shells/shared/AppShell.tsx` |
+| 2 Width | `AppShell` takes `width` as `default` (80 rem, Admin and Patient, as before), `wide` (**96 rem**, Physio, new token `--content-max-wide` and `max-w-content-wide`) or `full` (no cap, workspace pages). Physio was unbounded before | `AppShell.tsx`, `styles/tokens.css`, `shells/PhysioShell.tsx` |
+| 3 One trail | The two patient detail pages no longer draw a second breadcrumb or a back *button*. Their trail is registered for the shell header, and the way back is a real link from `EntityHeader`. A new `BackLink` (exported from `EntityHeader.tsx`) keeps it visible while the record loads or fails. The booking page's back button became the same link | `pages/patient/CaseDetailPage.tsx`, `TherapistDetailPage.tsx`, `BookAppointmentPage.tsx`, `layout/EntityHeader.tsx` |
+| 4 Trails | The template editor registers Templates › Create template (or Edit template) | `pages/physio/TemplateEditorPage.tsx` |
+| 5 Workspace pages | `header="compact"`: the Appointments calendar and the template editor keep a slim header with the sidebar toggle and the account menu, and no trail or search. Before, the header was gone entirely, so there was no way to open the sidebar or sign out from those pages | `AppShell.tsx`, `PhysioShell.tsx` |
+
+`AppShell`'s `showHeader` prop became `header: 'full' | 'compact'`. Its one user was `PhysioShell`.
+
+**Where the findings differed from the plan.**
+- **Step 4 was one page, not many.** The pages without a trail are top-level ones (Dashboard, Analytics, Income, Settings, Notifications, Home, Profile), where the title alone is the right single crumb. Every nested admin and physio detail page already registered a trail. Only the template editor was missing one.
+- **Step 3 touched copy.** The two back-link strings carried their own "← " arrow, which would double up with the icon, so the arrow was removed from them (English, and the mirrored Arabic file).
+- **The back controls were buttons that navigate**, not links, so they could not be opened in a new tab. They are links now.
+- **96 rem is a choice.** The plan said "a sensible maximum"; I picked 96 rem (1,536 px) so Physio's wide tables still have room on big monitors, but nothing stretches without end. It is one token, so it is easy to change.
+
+**Left alone, on purpose.** The sidebar cookie and localStorage keys (`sidebar_state`, `admin_sidebar_state`, `patient_sidebar_state`, `{cookie}_desktop_open`) and the shell's own markup. The architecture guards, including `ShellSidebarGuardTest`, pass.
+
+**Tests.** 8 new tests in 3 files: [AppShell.test.tsx](../../../resources/js/spa/shells/shared/AppShell.test.tsx) (full vs compact header, shared gutter, the three widths), [PatientTrail.test.tsx](../../../resources/js/spa/pages/patient/PatientTrail.test.tsx) (one back link and no second trail, back link while loading and on failure) and [TemplateEditorTrail.test.tsx](../../../resources/js/spa/pages/physio/TemplateEditorTrail.test.tsx). The width and gutter checks look at the layout classes, because the layout is the contract here.
+
+**Verification.**
+- tsc clean, Oxlint 0 errors, `hardcoded_strings` and `hardcoded_props` at 0.
+- The whole SPA suite passes: 62 files, 368 tests. The architecture guards and the language parity tests pass (131). The build passes, and so does the size budget (5,708 KB of 5,723 KB).
+- **Not done: the human check, and it matters more here than in earlier phases.** Nobody has seen these shells rendered. Please check all three panels at phone and desktop width, and in particular: Physio on a wide monitor (is 96 rem right?), the Appointments calendar and the template editor (the compact header, and that the calendar still fills the height), the patient Case and Therapist pages (one trail, a back link), and that the header and the first heading share a left edge on every panel.
+- **Not covered by tests:** `PhysioShell` choosing `full` and `compact` for the two workspace paths (it needs the whole shell-data loading to mount), and the phone layout.
 
 ### Phase 6 — Pilot one page per template
 

@@ -39,7 +39,7 @@ describe('shared notifications API', function (): void {
             ->getJson('/api/me/notifications')
             ->assertOk()
             ->assertJsonPath('data.rows.0.title', 'New patient')
-            ->assertJsonPath('data.total', 1);
+            ->assertJsonPath('meta.total', 1);
     });
 
     it('lists the signed-in user inbox and hides raw ids', function (): void {
@@ -48,17 +48,19 @@ describe('shared notifications API', function (): void {
 
         $response = $this->actingAs($user)->getJson('/api/me/notifications')
             ->assertOk()
-            ->assertJsonStructure(['data' => [
-                'rows' => [['id', 'title', 'preview', 'from', 'type', 'unread', 'createdAt', 'dateLabel', 'fullDate', 'group', 'exportReady', 'exportFailed']],
-                'total', 'page', 'lastPage',
-                'counts' => ['total', 'unread', 'system', 'activity'],
-                'globalUnread',
-            ]]);
+            ->assertJsonStructure([
+                'data' => [
+                    'rows' => [['id', 'title', 'preview', 'from', 'type', 'unread', 'createdAt', 'dateLabel', 'fullDate', 'group', 'exportReady', 'exportFailed']],
+                    'counts' => ['total', 'unread', 'system', 'activity'],
+                    'globalUnread',
+                ],
+                'meta' => ['total', 'per_page', 'current_page', 'last_page'],
+            ]);
 
         $response->assertJsonPath('data.rows.0.title', 'Portal update')
             ->assertJsonPath('data.rows.0.preview', 'Your report is ready')
             ->assertJsonPath('data.rows.0.unread', true)
-            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.globalUnread', 1);
 
         expect(EncryptedId::decode($response->json('data.rows.0.id')))->toBe((int) $notification->id)
@@ -144,7 +146,7 @@ describe('shared notifications API', function (): void {
         $this->actingAs($owner)
             ->getJson('/api/me/notifications')
             ->assertOk()
-            ->assertJsonPath('data.total', 0);
+            ->assertJsonPath('meta.total', 0);
     });
 
     it('filters by tab, period, search, and paginates', function (): void {
@@ -172,7 +174,7 @@ describe('shared notifications API', function (): void {
         $this->actingAs($user)
             ->getJson('/api/me/notifications?search=Findable')
             ->assertOk()
-            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.rows.0.title', 'Findable phrase XYZ');
 
         $this->actingAs($user)
@@ -182,7 +184,7 @@ describe('shared notifications API', function (): void {
         $this->actingAs($user)
             ->getJson('/api/me/notifications?page=1')
             ->assertOk()
-            ->assertJsonPath('data.page', 1);
+            ->assertJsonPath('meta.current_page', 1);
     });
 
     it('marks all filtered notifications read and deletes all filtered', function (): void {
@@ -244,8 +246,8 @@ describe('shared notifications API', function (): void {
         $this->actingAs($user)
             ->getJson('/api/me/notifications?page=9')
             ->assertOk()
-            ->assertJsonPath('data.page', 1)
-            ->assertJsonPath('data.lastPage', 1)
+            ->assertJsonPath('meta.current_page', 1)
+            ->assertJsonPath('meta.last_page', 1)
             ->assertJsonPath('data.rows.0.title', 'Portal update');
     });
 
@@ -256,6 +258,6 @@ describe('shared notifications API', function (): void {
         $this->actingAs($user)
             ->getJson('/api/me/notifications?search=p')
             ->assertOk()
-            ->assertJsonPath('data.total', 1);
+            ->assertJsonPath('meta.total', 1);
     });
 });

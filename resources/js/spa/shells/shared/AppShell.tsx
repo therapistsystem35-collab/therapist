@@ -28,16 +28,27 @@ const COOKIE: Record<Panel, string> = {
   patient: 'patient_sidebar_state',
 };
 
+/** The page column: `default` caps at 80rem (Admin, Patient), `wide` at 96rem (Physio), `full` has no cap (workspace pages). */
+const BODY_WIDTH = {
+  default: 'mx-auto w-full max-w-content',
+  wide: 'mx-auto w-full max-w-content-wide',
+  full: '',
+} as const;
+
+type ShellWidth = keyof typeof BODY_WIDTH;
+
 /**
  * Shared panel chrome: sidebar, top bar, and the page column.
  * Each portal passes its nav (via shell data), brand, and the extras that belong only to that portal.
- * `wide` is the full column (Physio). `default` caps the page at 80rem (Patient and Admin).
+ * The header and the page body use the same side gutter, so their left edges line up.
+ * `header="compact"` is for workspace pages that need every pixel: no breadcrumb or search, but the sidebar
+ * toggle and the account menu stay reachable.
  */
 export function AppShell({
   shell,
   width = 'default',
   showSearch = false,
-  showHeader = true,
+  header = 'full',
   sidebarExtra,
   headerStart,
   headerEnd,
@@ -50,9 +61,9 @@ export function AppShell({
   theme,
 }: {
   shell: ShellData;
-  width?: 'default' | 'wide';
+  width?: ShellWidth;
   showSearch?: boolean;
-  showHeader?: boolean;
+  header?: 'full' | 'compact';
   sidebarExtra?: ReactNode;
   headerStart?: ReactNode;
   headerEnd?: ReactNode;
@@ -70,7 +81,7 @@ export function AppShell({
         shell={shell}
         width={width}
         showSearch={showSearch}
-        showHeader={showHeader}
+        header={header}
         sidebarExtra={sidebarExtra}
         headerStart={headerStart}
         headerEnd={headerEnd}
@@ -87,9 +98,9 @@ export function AppShell({
 
 function AppShellLayout(props: {
   shell: ShellData;
-  width: 'default' | 'wide';
+  width: ShellWidth;
   showSearch: boolean;
-  showHeader: boolean;
+  header: 'full' | 'compact';
   sidebarExtra?: ReactNode;
   headerStart?: ReactNode;
   headerEnd?: ReactNode;
@@ -100,7 +111,7 @@ function AppShellLayout(props: {
   homeLabel?: string;
   patientFlow: boolean;
 }) {
-  const { shell, width, showSearch, showHeader, sidebarExtra, headerStart, headerEnd, accountBefore, relabel, mobile, mobilePrimary, homeLabel, patientFlow } = props;
+  const { shell, width, showSearch, header, sidebarExtra, headerStart, headerEnd, accountBefore, relabel, mobile, mobilePrimary, homeLabel, patientFlow } = props;
   const collapsed = useSidebarCollapsed();
   const crumbs = headerCrumbs(useCurrentPageMeta(), shell.panel_label);
 
@@ -120,8 +131,13 @@ function AppShellLayout(props: {
         </Sidebar>
 
         <SidebarInset patientFlow={patientFlow}>
-          {showHeader && (
-            <header data-shell-header className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-4 py-3 md:px-6">
+          {header === 'compact' ? (
+            <header data-shell-header className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-page-gutter py-1.5">
+              <SidebarTrigger />
+              <AccountMenu name={shell.user.name} avatarUrl={shell.user.avatar_url} logoutUrl={shell.urls.logout} before={accountBefore} />
+            </header>
+          ) : (
+            <header data-shell-header className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-page-gutter py-3">
               <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                 <SidebarTrigger />
                 <Separator orientation="vertical" />
@@ -137,8 +153,8 @@ function AppShellLayout(props: {
           )}
 
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background pb-16 md:pb-0 ${width === 'wide' ? '' : 'mx-auto w-full max-w-7xl'}`}>
-              <div className="box-border w-full min-w-0 p-3 sm:p-4">
+            <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background pb-16 md:pb-0 ${BODY_WIDTH[width]}`}>
+              <div className="box-border w-full min-w-0 px-page-gutter py-4">
                 <Outlet />
               </div>
             </div>

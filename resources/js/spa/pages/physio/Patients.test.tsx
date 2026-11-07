@@ -35,7 +35,8 @@ function list(rows: Row[], extra: Record<string, unknown> = {}) {
       pin_sort: true,
       phone_countries: [],
     },
-    meta: { per_page: 20, total: rows.length, next_cursor: null, prev_cursor: null, has_more: false, has_prev: false },
+    meta: { per_page: 20, next_cursor: null, prev_cursor: null, has_more: false },
+    total: rows.length,
     ...extra,
   };
 }
@@ -123,7 +124,7 @@ describe('physio patients list', () => {
   });
 
   it('pages with the cursor the server sent', async () => {
-    const first = list([row('a', 'Ali Haddad')], { meta: { per_page: 1, total: 2, next_cursor: 'CUR2', prev_cursor: null, has_more: true, has_prev: false } });
+    const first = list([row('a', 'Ali Haddad')], { meta: { per_page: 1, next_cursor: 'CUR2', prev_cursor: null, has_more: true }, total: 2 });
     const page = await renderPage(<PhysioPatientsPage />, { path: URL, routes: { [LIST]: (request: RecordedRequest) => (request.params?.cursor === 'CUR2' ? list([row('b', 'Bella Nasr')]) : first) } });
     await waitFor(() => hasText(page.root, 'Ali Haddad'));
 

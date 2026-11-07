@@ -19,19 +19,19 @@ import { Toolbar } from '@/components/common/layout/Toolbar';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import {
+  useDeleteHealthDocument,
   useDeleteHistoryRecord,
-  useDeletePatientDocument,
+  useHealthDocumentUrl,
   useMedicalHistory,
-  usePatientDocumentUrl,
   useSaveHistoryRecord,
-  useUpdatePatientDocument,
-  useUploadPatientDocument,
+  useUpdateHealthDocument,
+  useUploadHealthDocument,
+  type HealthDocumentRow,
   type HistoryMedication,
   type HistoryNamed,
   type HistoryRehab,
   type HistorySection,
   type HistorySurgery,
-  type PatientDocumentRow,
 } from '../../../lib/api/physio/patientRecord';
 import { useFormModal } from '../../../lib/hooks/useFormModal';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
@@ -43,7 +43,7 @@ type Named = HistoryNamed;
 type Rehab = HistoryRehab;
 type Surgery = HistorySurgery;
 type Medication = HistoryMedication;
-type DocumentRow = PatientDocumentRow;
+type DocumentRow = HealthDocumentRow;
 
 type Tab = 'chronic' | 'allergy' | 'rehab' | 'surgical' | 'medications' | 'documents';
 
@@ -342,16 +342,16 @@ function DocumentsSection({
   patientId: string;
 }) {
   const [deleting, setDeleting] = useState<DocumentRow | null>(null);
-  const upload = useFormModal(useUploadPatientDocument(patientId), {
+  const upload = useFormModal(useUploadHealthDocument(patientId), {
     empty: () => ({ file: null as File | null, category: '' }),
     variables: (fields) => fields,
   });
-  const edit = useFormModal<{ editFileName: string; editCategory: string }, { id: string; editFileName: string; editCategory: string }, unknown, DocumentRow>(useUpdatePatientDocument(patientId), {
+  const edit = useFormModal<{ editFileName: string; editCategory: string }, { id: string; editFileName: string; editCategory: string }, unknown, DocumentRow>(useUpdateHealthDocument(patientId), {
     empty: () => ({ editFileName: '', editCategory: '' }),
     variables: (fields, row) => ({ id: row?.id ?? '', ...fields }),
   });
-  const remove = useDeletePatientDocument(patientId);
-  const download = usePatientDocumentUrl(patientId);
+  const remove = useDeleteHealthDocument(patientId);
+  const download = useHealthDocumentUrl(patientId);
 
   const categoryOptions = categories.map((item) => <option key={item} value={item}>{item}</option>);
 

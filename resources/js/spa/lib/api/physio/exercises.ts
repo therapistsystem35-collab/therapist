@@ -6,7 +6,7 @@ import { mutationFailure, useApiMutation } from '../mutation';
 import { toFormData } from '../formData';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { LabeledOption, NumberedPageMeta } from '../types';
+import type { LabeledOption, PageMeta } from '../types';
 import type {
   ExerciseAttachment,
   ExerciseCardBase,
@@ -39,7 +39,7 @@ export type PhysioExerciseCatalog = ExerciseChoiceOptions & { legacy: ExerciseLe
 
 export type PhysioExerciseList = {
   data: PhysioExerciseCard[];
-  meta: NumberedPageMeta & { has_more: boolean };
+  meta: PageMeta;
   /** Sent on an unfiltered first page, or with `with_stats`. */
   stats?: { total: number; myCustom: number; defaultLibrary: number };
   pinned_count: number;

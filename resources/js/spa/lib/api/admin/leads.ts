@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
 import { api } from '../client';
@@ -63,6 +63,8 @@ function body(fields: LeadFields) {
 export function useLeads(filters: LeadFilters) {
   return useQuery({
     queryKey: queryKeys.admin.leads(filters),
+    // A new filter or page keeps the rows on screen (dimmed) until its own answer arrives.
+    placeholderData: keepPreviousData,
     queryFn: async () => (await api.get<LeadList>(LEADS, {
       params: { search: filters.search, status: filters.status, source: filters.source, overdue: filters.overdue ? 1 : 0, page: filters.page },
     })).data,

@@ -32,18 +32,18 @@ import { useQueuePanelExport } from '@/lib/api/queuePanelExport';
 import {
   unlinkBlockedReasons,
   useCreateCase,
-  useDeletePatientDocument,
-  usePatientDocuments,
-  usePatientFileUrl,
+  useDeleteProfileFile,
   usePatientProfile,
+  useProfileFiles,
+  useProfileFileUrl,
   useSendPatientActivation,
   useSetPatientReminders,
   useUnlinkPatient,
   useUpdateCase,
-  useUploadPatientDocument,
+  useUploadProfileFile,
   type CaseFields,
-  type PatientDocumentFile,
   type ProfileCase,
+  type ProfileFile,
 } from '@/lib/api/physio/patientProfile';
 import { useBookPatientAppointment, usePatientAppointments, type PatientBookingFields } from '@/lib/api/physio/appointments';
 import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
@@ -118,7 +118,6 @@ export function PatientProfilePage() {
   const booking = useFormModal(useBookPatientAppointment(patientId), {
     empty: blankBooking,
     variables: (fields) => fields,
-    onSaved: () => void profile.refetch(),
   });
   const reminders = useSetPatientReminders(patientId);
   const unlink = useUnlinkPatient(patientId);
@@ -463,12 +462,12 @@ function CaseFormModal({ title, form, areas, editing }: {
 }
 
 function DocumentsModal({ patientId, open, onClose }: { patientId: string; open: boolean; onClose: () => void }) {
-  const docs = usePatientDocuments(patientId, open);
+  const docs = useProfileFiles(patientId, open);
   const [group, setGroup] = useState('general');
-  const [deleting, setDeleting] = useState<PatientDocumentFile | null>(null);
-  const upload = useUploadPatientDocument(patientId);
-  const remove = useDeletePatientDocument(patientId);
-  const fileUrl = usePatientFileUrl(patientId);
+  const [deleting, setDeleting] = useState<ProfileFile | null>(null);
+  const upload = useUploadProfileFile(patientId);
+  const remove = useDeleteProfileFile(patientId);
+  const fileUrl = useProfileFileUrl(patientId);
 
   return (
     <>

@@ -1,4 +1,3 @@
-import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
 import { Icon, PencilIcon, PhoneOutgoingIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -6,7 +5,6 @@ import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { Input } from '@/components/common/Input';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
-import { SearchInput } from '@/components/common/SearchInput';
 import { Select } from '@/components/common/Select';
 import { Textarea } from '@/components/common/Textarea';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -15,10 +13,15 @@ import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
+import { FilterBar } from '@/components/common/FilterBar';
+import { FormSection } from '@/components/common/FormSection';
+import { Stack } from '@/components/common/layout/layout';
+import { IdentityCell } from '@/components/common/IdentityCell';
+import { ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
+import { RowActions } from '@/components/common/RowActions';
+import { SummaryStrip } from '@/components/common/SummaryStrip';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Pagination } from '@/components/common/Pagination';
-import { Toolbar } from '@/components/common/layout/Toolbar';
 import { useCreateLead, useDeleteLead, useLeads, useUpdateLead, type Lead, type LeadFields } from '../../lib/api/admin/leads';
 import type { FieldErrors } from '../../lib/api/mutation';
 import type { Option } from '../../lib/api/types';
@@ -55,12 +58,16 @@ function badgeTone(badge: string): BadgeTone {
   return 'neutral';
 }
 
+function initialsOf(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join('');
+}
+
+function summaryOf(total: number, search: string, filtered: boolean): string {
+  return `${total.toLocaleString('en-US')} ${total === 1 ? 'lead' : 'leads'}${search.trim() !== '' ? ` matching “${search.trim()}”` : ''}${filtered ? ' with active filters' : ''}`;
+}
+
 export function LeadsPage() {
   usePageMeta({ title: t('admin.leads.leads'), breadcrumbs: [{ url: null, label: t('admin.leads.leads') }] });
-  const [draftSearch, setDraftSearch] = useState('');
-  const [draftStatus, setDraftStatus] = useState('all');
-  const [draftSource, setDraftSource] = useState('all');
-  const [draftOverdue, setDraftOverdue] = useState(false);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [source, setSource] = useState('all');
@@ -68,7 +75,7 @@ export function LeadsPage() {
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<Row | null>(null);
 
-  const query = useLeads({ search, status, source, overdue, page });
+  const query = useLeads({ search: search.trim(), status, source, overdue, page });
   const create = useFormModal(useCreateLead(), { empty: emptyLead, variables: (fields) => fields, onSaved: () => setPage(1) });
   const edit = useFormModal(useUpdateLead(), {
     empty: emptyLead,
@@ -84,19 +91,8 @@ export function LeadsPage() {
   const filtered = query.data?.data.filters.has_active_filters ?? (search !== '' || status !== 'all' || source !== 'all' || overdue);
   const total = meta?.total ?? 0;
 
-  const apply = () => {
-    setSearch(draftSearch.trim());
-    setStatus(draftStatus);
-    setSource(draftSource);
-    setOverdue(draftOverdue);
-    setPage(1);
-  };
-
+  // Every filter applies at once, and a new filter starts again at page one.
   const clear = () => {
-    setDraftSearch('');
-    setDraftStatus('all');
-    setDraftSource('all');
-    setDraftOverdue(false);
     setSearch('');
     setStatus('all');
     setSource('all');
@@ -110,18 +106,19 @@ export function LeadsPage() {
     onSuccess: () => { setDeleting(null); setPage(1); },
   });
 
-  const summary = `${total.toLocaleString('en-US')} ${total === 1 ? 'lead' : 'leads'}${search !== '' ? ` matching “${search}”` : ''}${filtered ? ' with active filters' : ''}`;
+  const actionsFor = (row: Row) => (
+    <RowActions
+      label={row.name}
+      primary={{ label: t('admin.leads.edit'), icon: <Icon icon={PencilIcon} />, onSelect: () => edit.openWith(fieldsOf(row), row) }}
+      items={[{ label: t('admin.leads.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setDeleting(row) }]}
+    />
+  );
 
   const columns: DataTableColumn<Row>[] = [
     {
       key: 'name',
       header: t('admin.leads.name'),
-      render: (row) => (
-        <span className="flex min-w-0 flex-col gap-1">
-          <strong>{row.name}</strong>
-          {row.source_label ? <span>{row.source_label}</span> : null}
-        </span>
-      ),
+      render: (row) => <IdentityCell name={row.name} subtitle={row.source_label} initials={initialsOf(row.name)} />,
     },
     { key: 'phone_display', header: t('admin.leads.phone') },
     {
@@ -141,13 +138,9 @@ export function LeadsPage() {
     },
     {
       key: 'actions',
-      header: t('admin.leads.actions'),
-      render: (row) => (
-        <span className="flex items-center gap-2" role="group" aria-label={t('admin.leads.actions_for_name', { name: row.name })}>
-          <Button variant="ghost" type="button" size="sm" iconOnly icon={<Icon icon={PencilIcon} />} aria-label={t('admin.leads.edit_name', { name: row.name })} onClick={() => edit.openWith(fieldsOf(row), row)} />
-          <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={Trash2Icon} />} aria-label={t('admin.leads.delete_name', { name: row.name })} onClick={() => setDeleting(row)} />
-        </span>
-      ),
+      header: <span className="sr-only">{t('admin.leads.actions')}</span>,
+      align: 'end',
+      render: actionsFor,
     },
   ];
 
@@ -161,68 +154,46 @@ export function LeadsPage() {
         }
       />
 
-      <Toolbar
-        search={<SearchInput value={draftSearch} placeholder={t('admin.leads.name_or_phone')} onChange={setDraftSearch} onSubmit={apply} />}
+      <SummaryStrip label={t('admin.leads.leads')} loading={query.isPending} items={[{ label: t('admin.leads.leads'), value: total.toLocaleString('en-US') }]} />
+      <p className="sr-only" aria-live="polite">{summaryOf(total, search, filtered)}</p>
+
+      <FilterBar
+        search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: t('admin.leads.name_or_phone'), debounceMs: 300 }}
         filters={
           <>
-            <FilterSelect
-              label={t('admin.leads.status')}
-              value={draftStatus}
-              options={[{ value: 'all', label: t('admin.leads.all_statuses') }, ...statusOptions]}
-              onChange={setDraftStatus}
-            />
-            <FilterSelect
-              label={t('admin.leads.source')}
-              value={draftSource}
-              options={[{ value: 'all', label: t('admin.leads.all_sources') }, ...sourceOptions]}
-              onChange={setDraftSource}
-            />
-            <Checkbox id="leads-overdue" checked={draftOverdue} onCheckedChange={(checked) => setDraftOverdue(checked)} label={t('admin.leads.overdue_only')} />
-            <Button variant="secondary" type="button" disabled={query.isFetching} onClick={apply}>{t('admin.leads.apply')}</Button>
-            <Button variant="secondary" type="button" disabled={query.isFetching} onClick={clear}>{t('admin.leads.clear')}</Button>
+            <FilterSelect label={t('admin.leads.status')} value={status} options={[{ value: 'all', label: t('admin.leads.all_statuses') }, ...statusOptions]} onChange={(value) => { setStatus(value); setPage(1); }} />
+            <FilterSelect label={t('admin.leads.source')} value={source} options={[{ value: 'all', label: t('admin.leads.all_sources') }, ...sourceOptions]} onChange={(value) => { setSource(value); setPage(1); }} />
+            <Checkbox id="leads-overdue" checked={overdue} onCheckedChange={(checked) => { setOverdue(checked); setPage(1); }} label={t('admin.leads.overdue_only')} />
           </>
         }
+        active={filtered}
+        onClear={clear}
+        busy={query.isFetching}
       />
 
-      <p aria-live="polite">{summary}</p>
-
-      {query.isError && query.data === undefined ? (
-        <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={rows}
-          rowKey={(row) => row.id}
-          loading={query.isFetching}
-          empty={
-            <EmptyState
-              icon={PhoneOutgoingIcon}
-              title={filtered ? t('admin.leads.no_leads_match_your_filters') : t('admin.leads.nothing_here_yet')}
-              description={filtered
-                ? t('admin.leads.try_adjusting_your_filters_or_clear_them_to')
-                : t('admin.leads.add_therapists_you_have_talked_to_or_have')}
-              action={filtered ? undefined : (
-                <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.leads.add_your_first_lead')}</Button>
-              )}
-            />
-          }
-        />
-      )}
-
-      {rows.length > 0 && meta ? (
-        <Pagination
-          variant="footer"
-          total={meta.total}
-          perPage={meta.per_page}
-          currentPage={meta.current_page}
-          hasPrev={meta.current_page > 1}
-          hasMore={meta.current_page < meta.last_page}
-          onPrev={() => setPage((current) => Math.max(1, current - 1))}
-          onNext={() => setPage((current) => current + 1)}
-          label={t('admin.leads.leads_2')}
-          busy={query.isFetching}
-        />
-      ) : null}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={query.isPending}
+        refetching={query.isFetching && !query.isPending}
+        error={query.isError && query.data === undefined}
+        onRetry={() => void query.refetch()}
+        mobile={(row) => <ListRow title={row.name} meta={`${row.phone_display} · ${row.status_label}`} actions={actionsFor(row)} />}
+        pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setPage((current) => Math.max(1, current - 1)), onNext: () => setPage((current) => current + 1), label: t('admin.leads.leads_2') } : undefined}
+        empty={
+          <EmptyState
+            icon={PhoneOutgoingIcon}
+            title={filtered ? t('admin.leads.no_leads_match_your_filters') : t('admin.leads.nothing_here_yet')}
+            description={filtered
+              ? t('admin.leads.try_adjusting_your_filters_or_clear_them_to')
+              : t('admin.leads.add_therapists_you_have_talked_to_or_have')}
+            action={filtered ? undefined : (
+              <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.leads.add_your_first_lead')}</Button>
+            )}
+          />
+        }
+      />
 
       <FormModal
         title={t('admin.leads.add_lead')}
@@ -287,7 +258,8 @@ function LeadForm({
   phoneAsInput?: boolean;
 }) {
   return (
-    <div className="grid gap-3 md:grid-cols-2">
+    <Stack gap="4">
+      <FormSection title={t('admin.leads.contact_details')} columns={2}>
       <Field id={`${idPrefix}-name`} label={t('admin.leads.name')} required error={errors.name}>
         <Input id={`${idPrefix}-name`} name="name" type="text" invalid={errors.name !== undefined} placeholder={t('admin.leads.dr_jane_smith')} required minLength={1} maxLength={255} autoComplete="name" value={fields.name} onChange={(event) => set({ name: event.target.value })} />
       </Field>
@@ -298,6 +270,8 @@ function LeadForm({
           <PhoneCountryInput id={`${idPrefix}-phone`} name="phone" options={countries} value={fields.phone} blurSync errorKey="phone" error={errors.phone ?? ''} onChange={(phone) => set({ phone })} />
         )}
       </Field>
+      </FormSection>
+      <FormSection title={t('admin.leads.follow_up')} columns={2}>
       <Field id={`${idPrefix}-status`} label={t('admin.leads.status')} required error={errors.status}>
         <Select id={`${idPrefix}-status`} name="status" required value={fields.status} onChange={(event) => set({ status: event.target.value })}>
           {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -312,9 +286,10 @@ function LeadForm({
       <Field id={`${idPrefix}-follow-up`} label={t('admin.leads.follow_up_date')} hint={t('admin.leads.optional')} error={errors.follow_up_date}>
         <DatePicker id={`${idPrefix}-follow-up`} name="follow_up_date" invalid={errors.follow_up_date !== undefined} value={fields.follow_up_date} onChange={(value) => set({ follow_up_date: value })} />
       </Field>
-      <Field id={`${idPrefix}-notes`} label={t('admin.leads.notes')} hint={t('admin.leads.optional')} error={errors.notes}>
+      <Field id={`${idPrefix}-notes`} full label={t('admin.leads.notes')} hint={t('admin.leads.optional')} error={errors.notes}>
         <Textarea id={`${idPrefix}-notes`} name="notes" rows={3} maxLength={5000} placeholder={t('admin.leads.conversation_summary_next_steps')} value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
       </Field>
-    </div>
+      </FormSection>
+    </Stack>
   );
 }

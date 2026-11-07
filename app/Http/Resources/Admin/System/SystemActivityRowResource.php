@@ -7,7 +7,6 @@ namespace App\Http\Resources\Admin\System;
 use App\Core\Audit\Support\SystemActivityDetailsPayload;
 use App\Core\Support\EncryptedId;
 use Carbon\Carbon;
-use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -42,25 +41,6 @@ final class SystemActivityRowResource extends JsonResource
         }
 
         return $payload;
-    }
-
-    /**
-     * `meta` of the feed. Cursor tokens stay opaque; `fell_back` is set when a stale cursor was dropped.
-     *
-     * @param  CursorPaginator<int, array<string, mixed>>  $page
-     * @return array<string, mixed>
-     */
-    public static function meta(CursorPaginator $page, int $perPage, bool $fellBack): array
-    {
-        return [
-            'per_page' => $perPage,
-            'count' => $page->count(),
-            'next_cursor' => $page->nextCursor()?->encode(),
-            'prev_cursor' => $page->previousCursor()?->encode(),
-            'has_more' => $page->hasMorePages(),
-            'fell_back' => $fellBack,
-            'timezone' => (string) config('app.timezone'),
-        ];
     }
 
     /**

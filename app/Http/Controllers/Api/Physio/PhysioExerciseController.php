@@ -49,6 +49,7 @@ use App\Domains\Users\Models\User;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Resources\Exercises\ExerciseCardResource;
 use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\PageMeta;
 use App\Http\Resources\Physio\Exercises\PhysioExerciseDetailResource;
 use App\Http\Resources\Physio\Exercises\PhysioExerciseUsageResource;
 use Closure;
@@ -90,7 +91,8 @@ final class PhysioExerciseController
 
         return ExerciseCardResource::collection(collect($result['data']))
             ->additional([
-                ...Arr::except($result, 'data'),
+                ...Arr::except($result, ['data', 'page']),
+                'meta' => PageMeta::of($result['page']),
                 'pinned_count' => ExercisePinOrder::countForTherapist((int) $user->id),
                 'catalog' => PhysioExerciseDetailResource::catalog(),
             ])

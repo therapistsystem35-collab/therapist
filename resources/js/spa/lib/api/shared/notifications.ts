@@ -7,7 +7,7 @@ import { api } from '../client';
 import { mutationFailure, useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { Deleted, Updated } from '../types';
+import type { Deleted, NumberedPageMeta, Updated } from '../types';
 
 /**
  * Notifications, every panel: the shared inbox /api/me/notifications/* (MeNotificationsController; Resources in
@@ -40,14 +40,12 @@ export type NotificationRow = {
   exportFailed: boolean;
 };
 
-/** NotificationInboxResource. */
+/** NotificationInboxResource; `meta` is the page actually answered (a page past the end answers the last one). */
 export type NotificationInbox = {
   rows: NotificationRow[];
-  total: number;
-  page: number;
-  lastPage: number;
   counts: { total: number; unread: number; system: number; activity: number };
   globalUnread: number;
+  meta: NumberedPageMeta;
 };
 
 /** NotificationDetailResource; `downloadUrl` is set for an export that can still be downloaded. */
@@ -67,16 +65,19 @@ const refreshArea = [queryKeys.notificationsRoot] as const;
 export function useNotificationInbox(filters: NotificationFilters) {
   return useQuery({
     queryKey: queryKeys.notifications(filters),
-    queryFn: async () => (await api.get<{ data: NotificationInbox }>(INBOX, {
-      params: {
-        tab: filters.tab,
-        range: filters.range,
-        from: filters.from || undefined,
-        to: filters.to || undefined,
-        search: filters.search || undefined,
-        page: filters.page,
-      },
-    })).data.data,
+    queryFn: async (): Promise<NotificationInbox> => {
+      const answer = (await api.get<{ data: Omit<NotificationInbox, 'meta'>; meta: NumberedPageMeta }>(INBOX, {
+        params: {
+          tab: filters.tab,
+          range: filters.range,
+          from: filters.from || undefined,
+          to: filters.to || undefined,
+          search: filters.search || undefined,
+          page: filters.page,
+        },
+      })).data;
+      return { ...answer.data, meta: answer.meta };
+    },
   });
 }
 

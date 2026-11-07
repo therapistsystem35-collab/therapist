@@ -7,7 +7,7 @@ import { axiosFieldErrors } from '../errors';
 import { mutationFailure, useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { Created, PageMeta, Saved } from '../types';
+import type { Created, CursorPageMeta, Saved } from '../types';
 
 /**
  * Physio patients list and the add-patient modal (/api/physio/patients*; PhysioPatientsController).
@@ -26,13 +26,6 @@ export type PatientRow = {
   portal_variant: string;
   has_open_case: boolean;
   is_pinned: boolean;
-};
-
-/** A cursor page: `current_page` is not known, the cursors are. */
-export type PatientsPageMeta = Omit<PageMeta, 'current_page'> & {
-  next_cursor: string | null;
-  prev_cursor: string | null;
-  has_prev: boolean;
 };
 
 /** PhysioPatientListResource. */
@@ -80,12 +73,13 @@ export type AddPatientFields = {
 const BASE = '/physio/patients';
 const refreshArea = [queryKeys.physio.patientsRoot] as const;
 
+/** `total` counts the rows matching the filters across every cursor page. */
 export function usePhysioPatients(filters: PatientFilters, cursor: string | null) {
   return useQuery({
     queryKey: queryKeys.physio.patients({ ...filters, cursor: cursor ?? '' }),
     queryFn: async () => {
-      const answer = (await api.get<{ data: PatientList; meta: PatientsPageMeta }>(BASE, { params: { ...filters, cursor: cursor ?? undefined } })).data;
-      return { ...answer.data, meta: answer.meta };
+      const answer = (await api.get<{ data: PatientList; meta: CursorPageMeta; total: number }>(BASE, { params: { ...filters, cursor: cursor ?? undefined } })).data;
+      return { ...answer.data, meta: answer.meta, total: answer.total };
     },
   });
 }

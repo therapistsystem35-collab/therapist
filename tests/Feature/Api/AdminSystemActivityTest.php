@@ -53,7 +53,9 @@ it('lists system activity for an admin and encrypts row and actor ids', function
         ->assertOk()
         ->assertJsonStructure([
             'data' => [['id', 'timestamp', 'time_ago', 'time_exact', 'time_iso', 'actor', 'actor_role', 'action', 'action_label', 'description', 'about', 'entity_type', 'entity_id', 'details', 'changes']],
-            'meta' => ['per_page', 'count', 'next_cursor', 'prev_cursor', 'has_more', 'fell_back', 'timezone'],
+            'meta' => ['per_page', 'next_cursor', 'prev_cursor', 'has_more'],
+            'fell_back',
+            'timezone',
             'options' => ['panels', 'actions', 'actors', 'entities'],
         ]);
 

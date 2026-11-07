@@ -231,7 +231,7 @@ it('answers the library list, details and usage in their documented shape', func
         ->assertOk()
         ->assertJsonStructure([
             'data' => [['id', 'name', 'is_active', 'is_default', 'can_edit', 'can_pin', 'can_toggle_active', 'is_pinned', 'body_area', 'target_munscle', 'difficulety_klevel', 'cover_url']],
-            'meta' => ['current_page', 'last_page', 'per_page', 'total', 'has_more'],
+            'meta' => ['total', 'per_page', 'current_page', 'has_more'],
             'stats' => ['total', 'myCustom', 'defaultLibrary'],
             'pinned_count',
             'catalog' => ['body_areas', 'target_muscles', 'difficulties', 'legacy', 'not_specified'],
@@ -254,7 +254,7 @@ it('answers the library list, details and usage in their documented shape', func
         ->assertJsonStructure([
             'data' => [
                 'rows',
-                'pagination' => ['current_page', 'last_page', 'per_page', 'total', 'from', 'to'],
+                'pagination' => ['total', 'per_page', 'current_page', 'last_page', 'from', 'to', 'capped', 'full_total'],
                 'stats' => ['total', 'unique_patients', 'unique_sessions'],
                 'patient_filter_options',
                 'injury_filter_options',

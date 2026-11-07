@@ -42,7 +42,7 @@ it('answers the library list in its documented shape', function (): void {
         ->assertOk()
         ->assertJsonStructure([
             'data' => [['id', 'name', 'is_active', 'is_default', 'body_area', 'target_munscle', 'difficulety_klevel', 'equipment_needed', 'images_count', 'cover_url', 'can_delete']],
-            'meta' => ['current_page', 'last_page', 'per_page', 'total', 'has_more'],
+            'meta' => ['total', 'per_page', 'current_page', 'has_more'],
             'stats' => ['total', 'active', 'inactive', 'default_library', 'with_images', 'without_images'],
             'filterOptions' => ['body_areas', 'difficulties', 'target_muscles'],
         ])
@@ -168,7 +168,7 @@ it('answers session usage with the therapist filter only', function (): void {
         ->assertJsonStructure([
             'data' => [
                 'rows',
-                'pagination' => ['current_page', 'last_page', 'per_page', 'total', 'from', 'to'],
+                'pagination' => ['total', 'per_page', 'current_page', 'last_page', 'from', 'to', 'capped', 'full_total'],
                 'stats' => ['total', 'unique_sessions', 'unique_patients'],
                 'therapist_filter_options',
             ],

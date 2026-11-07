@@ -334,6 +334,10 @@ return [
         'invoice_2' => 'Invoice',
     ],
     'blog_categories' => [
+        'back_to_categories' => 'Back to categories',
+        'names' => 'Names',
+        'descriptions' => 'Descriptions',
+        'settings' => 'Settings',
         'up' => 'Up',
         'down' => 'Down',
         'edit' => 'Edit',
@@ -958,6 +962,9 @@ return [
         'please_fix_the_highlighted_fields' => 'Please fix the highlighted fields',
     ],
     'leads' => [
+        'edit' => 'Edit',
+        'delete' => 'Delete',
+        'contact_details' => 'Contact',
         'leads' => 'Leads',
         'add_lead' => 'Add lead',
         'name_or_phone' => 'Name or phone…',
@@ -1010,6 +1017,9 @@ return [
         'optional' => 'Optional',
     ],
     'patient_detail' => [
+        'identity' => 'Identity',
+        'contact' => 'Contact',
+        'password' => 'Password',
         'patient_not_found' => 'Patient not found.',
         'send_activation_link' => 'Send activation link',
         'identity_contact' => 'Identity & contact',
@@ -1418,6 +1428,12 @@ return [
         'clearing' => 'Clearing…',
     ],
     'system_settings' => [
+        'general_help' => 'Switches that affect the whole platform.',
+        'notifications_help' => 'The reminders the system sends. Only expiry reminders can be changed for now.',
+        'activation_limits_help' => 'The most activation messages a therapist can send per hour, and one patient can be sent per 15 minutes.',
+        'profile_help' => 'The email and phone number of your admin account.',
+        'password' => 'Password',
+        'password_help' => 'Change the password you sign in with.',
         'settings' => 'Settings',
         'general_settings' => 'General Settings',
         'maintenance_mode' => 'Maintenance mode',

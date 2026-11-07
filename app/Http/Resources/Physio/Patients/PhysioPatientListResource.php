@@ -12,7 +12,8 @@ use Illuminate\Pagination\CursorPaginator;
 
 /**
  * The physio patients page: one cursor page of rows, the caseload line, whether pinned rows sort
- * first (no filter applied) and the phone countries of the add-patient modal. `meta` is the cursor.
+ * first (no filter applied) and the phone countries of the add-patient modal. The controller adds the
+ * cursor `meta` and `total` (rows matching the filters).
  */
 final class PhysioPatientListResource extends JsonResource
 {
@@ -40,21 +41,6 @@ final class PhysioPatientListResource extends JsonResource
             'stats' => $this->stats,
             'pin_sort' => $this->pinSort,
             'phone_countries' => PhoneCountryHelper::options(),
-        ];
-    }
-
-    /**
-     * @return array{per_page: int, total: int, next_cursor: string|null, prev_cursor: string|null, has_more: bool, has_prev: bool}
-     */
-    public static function meta(CursorPaginator $page, int $total): array
-    {
-        return [
-            'per_page' => $page->perPage(),
-            'total' => $total,
-            'next_cursor' => $page->nextCursor()?->encode(),
-            'prev_cursor' => $page->previousCursor()?->encode(),
-            'has_more' => $page->hasMorePages(),
-            'has_prev' => $page->previousCursor() !== null,
         ];
     }
 }

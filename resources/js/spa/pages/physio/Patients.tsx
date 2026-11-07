@@ -316,7 +316,7 @@ export function PhysioPatientsPage() {
             {filtersActive ? (
               <>
                 <span aria-hidden="true">·</span>
-                <span>{t('physio.patients.showing')}{formatNumber(list.data?.meta.total ?? 0)}</span>
+                <span>{t('physio.patients.showing')}{formatNumber(list.data?.total ?? 0)}</span>
               </>
             ) : null}
           </div>
@@ -373,11 +373,11 @@ export function PhysioPatientsPage() {
 
         <Pagination
           variant="footer"
-          total={list.data?.meta.total ?? 0}
+          total={list.data?.total ?? 0}
           perPage={list.data?.meta.per_page ?? 20}
           currentPage={page}
           hasMore={list.data?.meta.has_more ?? false}
-          hasPrev={list.data?.meta.has_prev ?? false}
+          hasPrev={Boolean(list.data?.meta.prev_cursor)}
           label={t('physio.patients.patients_3')}
           busy={list.isFetching}
           onNext={() => {

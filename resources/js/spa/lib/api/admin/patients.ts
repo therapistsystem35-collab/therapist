@@ -67,6 +67,9 @@ export type AdminPatientDeletion = { lines: string[]; requires_guardian_ack: boo
 
 export type AdminGuardianFields = { first_name: string; last_name: string; phone: string; relationship: string };
 
+/** The only `relationship` values the server accepts (StorePhysioPatientRules::GUARDIAN_RELATIONSHIPS, compared trimmed and lowercased). */
+export const GUARDIAN_RELATIONSHIPS: readonly string[] = ['mother', 'father', 'legal guardian', 'grandparent', 'sibling', 'other'];
+
 export type AdminGuardian = { id: string; name: string; phone_display: string; relationship: string; edit: AdminGuardianFields };
 
 export type AdminPatientIdentityFields = {

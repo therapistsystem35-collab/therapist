@@ -63,7 +63,8 @@ it('saves a draft and rejects publish without a cover image', function (): void 
         ->assertOk()
         ->assertJsonStructure([
             'data' => ['*' => ['id', 'title', 'locale', 'category', 'status', 'published_at', 'updated_at', 'updated_exact', 'thumbnail', 'view_url', 'preview_url']],
-            'meta' => ['total', 'per_page', 'current_page', 'last_page', 'from', 'to', 'blog_url'],
+            'meta' => ['total', 'per_page', 'current_page', 'last_page', 'from', 'to'],
+            'blog_url',
             'options' => BLOG_POST_OPTIONS_JSON,
         ])
         ->assertJsonPath('data.0.title', 'Shoulder stretches')

@@ -9,6 +9,7 @@ use App\Core\Audit\Services\SystemActivityAdminService;
 use App\Core\Support\EncodedCursor;
 use App\Core\Support\EncryptedId;
 use App\Http\Resources\Admin\System\SystemActivityRowResource;
+use App\Http\Resources\CursorPageMeta;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,8 @@ use Illuminate\Pagination\Cursor;
  *
  * GET /api/admin/system-activity
  *
- * Audit log ids and actor user ids are EncryptedId strings. Cursor tokens stay opaque.
+ * Audit log ids and actor user ids are EncryptedId strings. Cursor tokens stay opaque; `fell_back` is
+ * set when a stale cursor was dropped and the first page answered.
  */
 final class AdminSystemActivityController
 {
@@ -74,7 +76,9 @@ final class AdminSystemActivityController
 
         return SystemActivityRowResource::collection(collect($page->items()))
             ->additional([
-                'meta' => SystemActivityRowResource::meta($page, $perPage, $fellBack),
+                'meta' => CursorPageMeta::of($page),
+                'fell_back' => $fellBack,
+                'timezone' => (string) config('app.timezone'),
                 'options' => SystemActivityRowResource::options($panels, $actions, $actors, $entities),
             ])
             ->response();

@@ -21,6 +21,7 @@ final readonly class NotificationInboxPageData
         public Collection $rows,
         public int $total,
         public int $page,
+        public int $perPage,
         public int $lastPage,
         public array $counts,
         public int $globalUnread,

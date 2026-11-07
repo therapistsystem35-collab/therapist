@@ -8,11 +8,14 @@ import { SearchInput } from '@/components/common/SearchInput';
 import { Switch } from '@/components/common/Switch';
 import { Textarea } from '@/components/common/Textarea';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
-import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 import { Button, ButtonLink } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
+import { FormSection } from '@/components/common/FormSection';
+import { QueryBoundary } from '@/components/common/QueryBoundary';
+import { StickySaveBar } from '@/components/common/StickySaveBar';
+import { BackLink } from '@/components/common/layout/EntityHeader';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Toolbar } from '@/components/common/layout/Toolbar';
@@ -143,7 +146,6 @@ export function BlogCategoryFormPage() {
   const [descriptionAr, setDescriptionAr] = useState('');
   const [active, setActive] = useState(true);
   const [order, setOrder] = useState(0);
-  const [ready, setReady] = useState(!editing);
 
   const [loaded, setLoaded] = useState<BlogCategoryDetail | undefined>(undefined);
   if (existing.data && existing.data !== loaded) {
@@ -155,7 +157,6 @@ export function BlogCategoryFormPage() {
     setDescriptionAr(row.description_ar ?? '');
     setActive(row.is_active);
     setOrder(row.sort_order);
-    setReady(true);
   }
 
   const save = useSaveBlogCategory(categoryId ?? '');
@@ -173,55 +174,53 @@ export function BlogCategoryFormPage() {
     );
   };
 
-  const header = <PageHeader title={editing ? t('admin.blog_categories.edit_category') : t('admin.blog_categories.create_category')} subtitle={t('admin.blog_categories.categories_group_posts_on_the_blog_and_appear')} />;
   const source = editing ? existing : catalog;
-  if (source.isError && source.data === undefined) {
-    return (
-      <Page>
-        {header}
-        <ErrorState onRetry={() => void source.refetch()} retrying={source.isFetching} />
-      </Page>
-    );
-  }
-
-  if ((editing && !ready) || (!editing && catalog.isPending)) {
-    return <Page><SectionOverlay show message={t('admin.blog_categories.loading_category')} /></Page>;
-  }
+  const formId = 'blog-category-form';
 
   return (
     <Page>
-      {header}
-      <form className="flex flex-col gap-4" onSubmit={submit}>
-        <div className="grid gap-3 md:grid-cols-2">
-          <Field id="category-name-en" label={t('admin.blog_categories.name_english')} required error={errors.name_en}>
-            <Input id="category-name-en" invalid={Boolean(errors.name_en)} required maxLength={120} value={nameEn} onChange={(event) => setNameEn(event.target.value)} />
-          </Field>
-          <Field id="category-name-ar" label={t('admin.blog_categories.name_arabic')} required={arabic} error={errors.name_ar}>
-            <Input id="category-name-ar" dir="rtl" required={arabic} maxLength={120} value={nameAr} onChange={(event) => setNameAr(event.target.value)} />
-          </Field>
-          <Field id="category-active" label={t('admin.blog_categories.active')} hint={t('admin.blog_categories.inactive_categories_are_hidden_from_the_blog')}>
-            <Switch id="category-active" checked={active} label={active ? t('admin.blog_categories.on') : t('admin.blog_categories.off')} onChange={setActive} />
-          </Field>
-        </div>
-        <details>
-          <summary>{t('admin.blog_categories.more_options')}</summary>
-          <div className="grid gap-3 md:grid-cols-2">
-            <Field id="category-description-en" label={t('admin.blog_categories.description_english')} hint={t('admin.blog_categories.shown_under_the_category_title_on_the_blog')}>
-              <Textarea id="category-description-en" rows={3} value={descriptionEn} onChange={(event) => setDescriptionEn(event.target.value)} />
-            </Field>
-            <Field id="category-description-ar" label={t('admin.blog_categories.description_arabic')}>
-              <Textarea id="category-description-ar" dir="rtl" rows={3} value={descriptionAr} onChange={(event) => setDescriptionAr(event.target.value)} />
-            </Field>
-            <Field id="category-order" label={t('admin.blog_categories.order')} hint={t('admin.blog_categories.lower_numbers_come_first_you_can_also_move')}>
-              <Input id="category-order" type="number" min={0} value={order} onChange={(event) => setOrder(Number(event.target.value))} />
-            </Field>
-          </div>
-        </details>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('admin.blog_categories.saving')}>{editing ? t('admin.blog_categories.save_changes') : t('admin.blog_categories.create')}</Button>
-          <ButtonLink to="/admin-dashboard/blog-categories" variant="secondary">{t('admin.blog_categories.cancel')}</ButtonLink>
-        </div>
-      </form>
+      <BackLink to="/admin-dashboard/blog-categories" label={t('admin.blog_categories.back_to_categories')} />
+      <PageHeader
+        title={editing ? t('admin.blog_categories.edit_category') : t('admin.blog_categories.create_category')}
+        subtitle={t('admin.blog_categories.categories_group_posts_on_the_blog_and_appear')}
+      />
+      <QueryBoundary<unknown> query={source} variant="form">
+        {() => (
+          <form id={formId} className="flex flex-col gap-6" onSubmit={submit}>
+            <FormSection title={t('admin.blog_categories.names')} columns={2}>
+              <Field id="category-name-en" label={t('admin.blog_categories.name_english')} required error={errors.name_en}>
+                <Input id="category-name-en" invalid={Boolean(errors.name_en)} required maxLength={120} value={nameEn} onChange={(event) => setNameEn(event.target.value)} />
+              </Field>
+              <Field id="category-name-ar" label={t('admin.blog_categories.name_arabic')} required={arabic} error={errors.name_ar}>
+                <Input id="category-name-ar" dir="rtl" required={arabic} maxLength={120} value={nameAr} onChange={(event) => setNameAr(event.target.value)} />
+              </Field>
+            </FormSection>
+            <FormSection title={t('admin.blog_categories.descriptions')} columns={2}>
+              <Field id="category-description-en" label={t('admin.blog_categories.description_english')} hint={t('admin.blog_categories.shown_under_the_category_title_on_the_blog')}>
+                <Textarea id="category-description-en" rows={3} value={descriptionEn} onChange={(event) => setDescriptionEn(event.target.value)} />
+              </Field>
+              <Field id="category-description-ar" label={t('admin.blog_categories.description_arabic')}>
+                <Textarea id="category-description-ar" dir="rtl" rows={3} value={descriptionAr} onChange={(event) => setDescriptionAr(event.target.value)} />
+              </Field>
+            </FormSection>
+            <FormSection title={t('admin.blog_categories.settings')} columns={2}>
+              <Field id="category-active" label={t('admin.blog_categories.active')} hint={t('admin.blog_categories.inactive_categories_are_hidden_from_the_blog')}>
+                <Switch id="category-active" checked={active} label={active ? t('admin.blog_categories.on') : t('admin.blog_categories.off')} onChange={setActive} />
+              </Field>
+              <Field id="category-order" label={t('admin.blog_categories.order')} hint={t('admin.blog_categories.lower_numbers_come_first_you_can_also_move')}>
+                <Input id="category-order" type="number" min={0} value={order} onChange={(event) => setOrder(Number(event.target.value))} />
+              </Field>
+            </FormSection>
+            <StickySaveBar
+              formId={formId}
+              busy={save.isPending}
+              busyLabel={t('admin.blog_categories.saving')}
+              saveLabel={editing ? t('admin.blog_categories.save_changes') : t('admin.blog_categories.create')}
+              onCancel={() => navigate('/admin-dashboard/blog-categories')}
+            />
+          </form>
+        )}
+      </QueryBoundary>
     </Page>
   );
 }

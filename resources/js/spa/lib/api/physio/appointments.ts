@@ -11,7 +11,8 @@ import type { Created, Deleted, NamedOption, Option, Saved } from '../types';
  * Physio appointments: the calendar and its booking requests drawer (/api/physio/calendar/*,
  * /api/physio/booking-requests/*; PhysioCalendarController, PhysioAppointmentStatusController) and one
  * patient's visits (/api/physio/patients/{patient}/appointments; PhysioAppointmentsChainController).
- * Resources in app/Http/Resources/Physio/Appointments. Every write refreshes the whole area.
+ * Resources in app/Http/Resources/Physio/Appointments. Every write refreshes the whole area; a
+ * write on one patient's visits also refreshes that patient (`queryKeys.physio.patientRoot`).
  *
  * A clinic time over the booking capacity answers 422 on `confirm_capacity`; repeat the write with
  * `confirm_capacity: true` once the therapist agrees.
@@ -302,7 +303,7 @@ export function useRejectBookingRequests() {
 export function useBookPatientAppointment(patientId: string) {
   return useApiMutation({
     mutationFn: async (fields: PatientBookingFields) => (await api.post<Created>(patientUrl(patientId), fields)).data,
-    invalidates: refreshArea,
+    invalidates: [...refreshArea, queryKeys.physio.patientRoot(patientId)],
     success: t('physio.appointments_page.toasts.appointment_saved'),
     failure: t('physio.appointments_page.toasts.could_not_save'),
     form: true,
@@ -312,7 +313,7 @@ export function useBookPatientAppointment(patientId: string) {
 export function useDeletePatientAppointment(patientId: string) {
   return useApiMutation({
     mutationFn: async (id: string) => (await api.delete<Deleted>(apiUrl(patientUrl(patientId), id))).data,
-    invalidates: refreshArea,
+    invalidates: [...refreshArea, queryKeys.physio.patientRoot(patientId)],
     success: t('physio.appointments_page.toasts.appointment_deleted'),
     failure: t('physio.appointments_page.toasts.could_not_delete'),
   });

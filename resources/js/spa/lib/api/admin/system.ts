@@ -4,7 +4,7 @@ import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { Deleted, Option, PageMeta, RangePageMeta } from '../types';
+import type { CursorPageMeta, Deleted, Option, PageMeta, RangePageMeta } from '../types';
 
 /**
  * Admin system pages: /api/admin/system-errors, /system-activity, /seeds and /storage (AdminSystemErrorController,
@@ -53,15 +53,9 @@ export type ActivityRow = {
 /** `fell_back` is set when the server dropped a stale cursor and answered the first page. */
 export type ActivityList = {
   data: ActivityRow[];
-  meta: {
-    per_page: number;
-    count: number;
-    next_cursor: string | null;
-    prev_cursor: string | null;
-    has_more: boolean;
-    fell_back: boolean;
-    timezone: string;
-  };
+  meta: CursorPageMeta;
+  fell_back: boolean;
+  timezone: string;
   options: { panels: Option[]; actions: Option[]; actors: Option[]; entities: Option[] };
 };
 
