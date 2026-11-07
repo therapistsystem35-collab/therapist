@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
+import { PasswordInput } from '@/components/common/PasswordInput';
+import { ArrowLeftIcon, Icon } from '@/components/common/icons';
 import { submitLogin, type LoginLockoutBody } from '../../lib/auth/login';
 import { turnstileRenderOptions } from '../../lib/auth/turnstileOptions';
 import { spaConfig } from '../../lib/spaConfig';
@@ -95,7 +97,6 @@ export function LoginPage(): ReactNode {
 
   const [email, setEmail] = useState(boot?.email ?? '');
   const [password, setPassword] = useState('');
-  const [passwordVisible, setPasswordVisible] = useState(false);
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [bannerError, setBannerError] = useState(boot?.error ?? '');
@@ -294,7 +295,7 @@ export function LoginPage(): ReactNode {
       error={bannerError !== '' ? bannerError : null}
       beforeCard={
         <div className="flex w-full justify-start">
-          <Button variant="ghost" type="button" size="sm" onClick={() => { window.location.assign(`/${locale}/home`); }}>{t('account.login_page.back_to_home')}</Button>
+          <Button variant="ghost" type="button" size="sm" icon={<Icon icon={ArrowLeftIcon} mirrored />} onClick={() => { window.location.assign(`/${locale}/home`); }}>{t('account.login_page.back_to_home')}</Button>
         </div>
       }
       footer={
@@ -320,33 +321,18 @@ export function LoginPage(): ReactNode {
         </Field>
 
         <Field id="password" label={t('account.login_page.password')} required error={passwordError !== '' ? passwordError : null}>
-          <div className="flex w-full items-center gap-2">
-            <Input
-              type={passwordVisible ? 'text' : 'password'}
-              name="password"
-              value={password}
-              placeholder="••••••••"
-              autoComplete="current-password"
-              required
-              maxLength={255}
-              onChange={(event) => {
-                setPassword(event.target.value);
-                setPasswordError('');
-              }}
-            />
-            <Button
-              variant="ghost"
-              type="button"
-              iconOnly
-              size="sm"
-              id="passwordToggle"
-              aria-label={passwordVisible ? t('account.login_page.hide_password') : t('account.login_page.show_password')}
-              title={passwordVisible ? t('account.login_page.hide_password') : t('account.login_page.show_password')}
-              onClick={() => setPasswordVisible((visible) => !visible)}
-            >
-              {passwordVisible ? t('account.login_page.hide') : t('account.login_page.show')}
-            </Button>
-          </div>
+          <PasswordInput
+            name="password"
+            value={password}
+            placeholder="••••••••"
+            autoComplete="current-password"
+            required
+            maxLength={255}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setPasswordError('');
+            }}
+          />
         </Field>
 
         <div className="flex w-full justify-end">

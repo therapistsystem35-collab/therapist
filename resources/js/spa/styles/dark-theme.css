@@ -22,6 +22,9 @@
     --success-foreground: var(--dark-page);
     --warning: var(--dark-warning);
     --warning-foreground: var(--dark-page);
+    --destructive-soft-foreground: var(--dark-destructive);
+    --success-soft-foreground: var(--dark-success);
+    --warning-soft-foreground: var(--dark-warning);
     --sidebar: var(--dark-rail);
     --sidebar-border: var(--dark-rail-line);
     --sidebar-foreground: var(--dark-text);

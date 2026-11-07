@@ -148,6 +148,8 @@ export const queryKeys = {
     templatesRoot: ['physio', 'templates'] as const,
     templates: ['physio', 'templates', 'library'] as const,
     templateEditor: (id: string) => ['physio', 'templates', 'editor', id] as const,
+    /** The live preview of unsaved editor rows, keyed by the rows themselves. */
+    templatePreview: (body: string) => ['physio', 'templates', 'preview', body] as const,
     /** Prefix of every case key (lib/api/physio/cases.ts): every case write invalidates it. */
     casesRoot: ['physio', 'cases'] as const,
     caseDetail: (patientId: string, caseId: string) => ['physio', 'cases', 'detail', patientId, caseId] as const,

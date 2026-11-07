@@ -13,6 +13,8 @@ type BaseIconProps = Omit<LucideProps, 'className' | 'style' | 'size' | 'ref'> &
   size?: IconSize;
   /** Set for an icon that carries meaning on its own (role="img"); unset icons are aria-hidden. */
   label?: string;
+  /** A directional glyph (back arrow) that flips under dir="rtl". */
+  mirrored?: boolean;
 };
 
 type IconProps = BaseIconProps & {
@@ -20,14 +22,14 @@ type IconProps = BaseIconProps & {
 };
 
 /** A Lucide icon at a token size, so pages never size icons by class. Color is currentColor. */
-export function Icon({ icon: Glyph, size = 'sm', label, ...rest }: IconProps) {
+export function Icon({ icon: Glyph, size = 'sm', label, mirrored = false, ...rest }: IconProps) {
   return (
     <Glyph
       aria-hidden={label ? undefined : true}
       aria-label={label}
       role={label ? 'img' : undefined}
       {...rest}
-      className={`shrink-0 ${ICON_SIZE_CLASS[size]}`}
+      className={`shrink-0 ${ICON_SIZE_CLASS[size]}${mirrored ? ' rtl:-scale-x-100' : ''}`}
     />
   );
 }

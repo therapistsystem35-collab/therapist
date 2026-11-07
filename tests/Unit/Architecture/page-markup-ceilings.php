@@ -13,7 +13,7 @@ return [
     // `<span>` with no props in a page.
     'bare_spans' => 68,
     // `<div>` with no props in a page: use Stack, Cluster or Grid.
-    'classless_divs' => 10,
+    'classless_divs' => 8,
     // `variant={cond ? 'a' : 'b'}` on a page: name the intent in the kit instead.
     'variant_ternaries' => 8,
     // `<SettingsSection>` inside a modal, drawer or sheet file: a modal body is a FormSection or plain Field stack.

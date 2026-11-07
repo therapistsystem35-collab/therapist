@@ -11,10 +11,12 @@ use App\Domains\Templates\DTO\UpdateCustomTemplateData;
 use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Presenters\TemplateEditorPresenter;
+use App\Domains\Templates\Requests\PreviewTemplateRules;
 use App\Domains\Templates\Requests\SaveCustomTemplateRules;
 use App\Domains\Templates\Services\TemplateService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Resources\Physio\Templates\TemplateEditorResource;
+use App\Http\Resources\Physio\Templates\TemplatePreviewResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -49,6 +51,21 @@ final class PhysioTemplateEditorController
         Gate::authorize('view', $template);
 
         return (new TemplateEditorResource($this->editor->draft($template, $userId)))->response();
+    }
+
+    /**
+     * The live preview of unsaved rows: the same SurveyJS mapping a save would show, nothing stored.
+     */
+    public function preview(Request $request): JsonResponse
+    {
+        Gate::authorize('create', Template::class);
+
+        $validated = $request->validate(PreviewTemplateRules::rules());
+
+        /** @var array<int, mixed> $rows */
+        $rows = $validated['newTemplate_fields'];
+
+        return (new TemplatePreviewResource($this->editor->preview($rows, (string) ($validated['newTemplate_name'] ?? ''))))->response();
     }
 
     public function store(Request $request): JsonResponse

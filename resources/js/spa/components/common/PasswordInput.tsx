@@ -7,7 +7,7 @@ import { useT } from '@/lib/i18n/I18nProvider';
 export type PasswordInputProps = Omit<ComponentProps<typeof Input>, 'type' | 'suggestions'>;
 
 /**
- * A password field with a show / hide button. It holds its own "shown" state and passes every other prop to
+ * A password field with a show / hide button inside it at the end, so it is as wide as any other field. It holds its own "shown" state and passes every other prop to
  * `Input`, so `Field` can name it and mark it invalid like any control. Replaces three hand-built versions.
  */
 export function PasswordInput(props: PasswordInputProps) {
@@ -15,11 +15,14 @@ export function PasswordInput(props: PasswordInputProps) {
   const [shown, setShown] = useState(false);
 
   return (
-    <div className="flex min-w-0 gap-2">
-      <Input {...props} type={shown ? 'text' : 'password'} />
-      <Button variant="ghost" iconOnly aria-pressed={shown} icon={<Icon icon={shown ? EyeOffIcon : EyeIcon} />} onClick={() => setShown((current) => !current)}>
-        {shown ? t('kit.password.hide') : t('kit.password.show')}
-      </Button>
-    </div>
+    <Input
+      {...props}
+      type={shown ? 'text' : 'password'}
+      end={(
+        <Button variant="ghost" iconOnly aria-pressed={shown} icon={<Icon icon={shown ? EyeOffIcon : EyeIcon} />} onClick={() => setShown((current) => !current)}>
+          {shown ? t('kit.password.hide') : t('kit.password.show')}
+        </Button>
+      )}
+    />
   );
 }

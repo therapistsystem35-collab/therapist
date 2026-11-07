@@ -17,25 +17,25 @@
     --appt-fc-today: color-mix(in srgb, var(--brand) 8%, transparent);
 
     /* ── Status theme (fill / text / accent) ── */
-    --appt-status-scheduled-bg: #d6e8f2;
-    --appt-status-scheduled-text: var(--brand-deep);
-    --appt-status-scheduled-accent: var(--brand);
+    --appt-status-scheduled-bg: #e0f2fe;
+    --appt-status-scheduled-text: #075985;
+    --appt-status-scheduled-accent: #0284c7;
 
-    --appt-status-completed-bg: #eaf3de;
-    --appt-status-completed-text: #3b6d11;
-    --appt-status-completed-accent: #639922;
+    --appt-status-completed-bg: #d1fae5;
+    --appt-status-completed-text: #065f46;
+    --appt-status-completed-accent: #059669;
 
-    --appt-status-missed-bg: #fecaca;
-    --appt-status-missed-text: #991b1b;
-    --appt-status-missed-accent: #dc2626;
+    --appt-status-missed-bg: #ffe4e6;
+    --appt-status-missed-text: #9f1239;
+    --appt-status-missed-accent: #e11d48;
 
-    --appt-status-cancelled-bg: #f3f4f6;
-    --appt-status-cancelled-text: #6b7280;
-    --appt-status-cancelled-accent: #9ca3af;
+    --appt-status-cancelled-bg: #f1f5f9;
+    --appt-status-cancelled-text: #64748b;
+    --appt-status-cancelled-accent: #94a3b8;
 
     /* ── Online booked (spec 10.11): a teal edge and a globe, apart from the status blues ── */
-    --appt-online-accent: #0a6c74;
-    --appt-online-pill-bg: rgba(10, 108, 116, 0.16);
+    --appt-online-accent: #0f766e;
+    --appt-online-pill-bg: rgba(15, 118, 110, 0.16);
     --appt-pending-bg: rgba(148, 163, 184, 0.14);
     --appt-pending-border: #64748b;
     --appt-pending-text: #334155;
@@ -56,24 +56,24 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
     --appt-fc-header-bg: rgba(148, 163, 184, 0.06);
     --appt-fc-today: color-mix(in srgb, var(--brand) 18%, transparent);
 
-    --appt-status-scheduled-bg: rgba(91, 164, 224, 0.18);
-    --appt-status-scheduled-text: #9ec9ea;
-    --appt-status-scheduled-accent: #5ba4e0;
+    --appt-status-scheduled-bg: rgba(56, 189, 248, 0.18);
+    --appt-status-scheduled-text: #bae6fd;
+    --appt-status-scheduled-accent: #38bdf8;
 
-    --appt-status-completed-bg: rgba(99, 153, 34, 0.18);
-    --appt-status-completed-text: #b9de81;
-    --appt-status-completed-accent: #94c748;
+    --appt-status-completed-bg: rgba(52, 211, 153, 0.18);
+    --appt-status-completed-text: #a7f3d0;
+    --appt-status-completed-accent: #34d399;
 
-    --appt-status-missed-bg: rgba(220, 38, 38, 0.28);
-    --appt-status-missed-text: #fecaca;
-    --appt-status-missed-accent: #f87171;
+    --appt-status-missed-bg: rgba(244, 63, 94, 0.25);
+    --appt-status-missed-text: #fecdd3;
+    --appt-status-missed-accent: #fb7185;
 
     --appt-status-cancelled-bg: rgba(148, 163, 184, 0.12);
     --appt-status-cancelled-text: #94a3b8;
     --appt-status-cancelled-accent: #64748b;
 
-    --appt-online-accent: #5fd0d8;
-    --appt-online-pill-bg: rgba(95, 208, 216, 0.18);
+    --appt-online-accent: #67e8f9;
+    --appt-online-pill-bg: rgba(103, 232, 249, 0.18);
     --appt-pending-bg: rgba(148, 163, 184, 0.1);
     --appt-pending-border: #94a3b8;
     --appt-pending-text: #cbd5e1;

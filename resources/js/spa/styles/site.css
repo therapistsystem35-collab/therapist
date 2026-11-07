@@ -54,3 +54,20 @@
         var(--site-accent) 100%
     );
 }
+
+/*
+ * The nav floats (position: fixed) over the page, so the first block of <main> runs up under it
+ * and its background (and any full-bleed image layer) reaches the top of the viewport: no strip
+ * of page color around the nav. That block's top padding becomes the nav's height plus one shared
+ * gap (--site-hero-pt), so content starts the same distance below the nav on every page. A block
+ * that pads an inner column instead sets --site-hero-pt: 0px.
+ */
+[data-site-layout] {
+    --site-nav-offset: 4.5rem;
+}
+
+/* The first block of main; a leading <article> (a blog post) hands the offset to its own header. */
+[data-site-layout] > main > :is(section, header, div):not(:is(section, header, article, div) ~ *),
+[data-site-layout] > main > article:not(:is(section, header, article, div) ~ *) > header:first-child {
+    padding-top: calc(var(--site-nav-offset) + var(--site-hero-pt, 2rem));
+}

@@ -5,45 +5,45 @@
 
 :root {
     --chart-heat-0: #f1f5f9;
-    --chart-heat-1: #ccfbf1;
+    --chart-heat-1: #99f6e4;
     --chart-heat-2: #5eead4;
-    --chart-heat-3: #14b8a6;
-    --chart-heat-4: #0f766e;
-    --chart-heat-5: #134e4a;
+    --chart-heat-3: #2dd4bf;
+    --chart-heat-4: #14b8a6;
+    --chart-heat-5: #0f766e;
 
     --chart-cohort-0: #f1f5f9;
-    --chart-cohort-1: #dcfce7;
-    --chart-cohort-2: #86efac;
-    --chart-cohort-3: #22c55e;
-    --chart-cohort-4: #15803d;
-    --chart-cohort-5: #14532d;
+    --chart-cohort-1: #d1fae5;
+    --chart-cohort-2: #6ee7b7;
+    --chart-cohort-3: #10b981;
+    --chart-cohort-4: #047857;
+    --chart-cohort-5: #064e3b;
 
-    --chart-teal: #2a9d8f;
-    --chart-teal-soft: #8fd3c8;
-    --chart-teal-deep: #1b6f66;
+    --chart-teal: #14b8a6;
+    --chart-teal-soft: #5eead4;
+    --chart-teal-deep: #0f766e;
     --chart-slate: #64748b;
     --chart-slate-soft: #cbd5e1;
-    --chart-amber: #d99a22;
-    --chart-amber-soft: #f1cf8a;
+    --chart-amber: #f59e0b;
+    --chart-amber-soft: #fde68a;
     --chart-track: #e2e8f0;
-    --chart-danger: #c0392b;
-    --chart-panel-success: #4caf93;
+    --chart-danger: #e11d48;
+    --chart-panel-success: #10b981;
     --chart-border: #e5e7eb;
 
     --chart-volume: var(--brand);
-    --chart-closed: #639922;
-    --chart-status-completed: #639922;
-    --chart-status-missed: #e24b4a;
+    --chart-closed: #059669;
+    --chart-status-completed: #059669;
+    --chart-status-missed: #f43f5e;
     --chart-status-cancelled: #cbd5e1;
 
-    --chart-pain-before: #d4846a;
-    --chart-pain-after: #4cae93;
-    --chart-pain-before-soft: rgba(212, 132, 106, 0.1);
-    --chart-pain-after-soft: rgba(76, 174, 147, 0.1);
+    --chart-pain-before: #f97316;
+    --chart-pain-after: #10b981;
+    --chart-pain-before-soft: rgba(249, 115, 22, 0.1);
+    --chart-pain-after-soft: rgba(16, 185, 129, 0.1);
     --chart-grid: rgba(0, 0, 0, 0.05);
     --chart-tick: #64748b;
     --chart-tick-soft: #94a3b8;
-    --chart-text-muted: #6b7280;
+    --chart-text-muted: #64748b;
     --chart-tooltip-bg: #ffffff;
     --chart-tooltip-text: #0f172a;
     --chart-tooltip-border: #e5e7eb;

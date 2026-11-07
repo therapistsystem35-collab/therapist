@@ -11,15 +11,15 @@
 }
 
 .pcd-pain-map-marker--mild {
-    background: #639922;
+    background: #059669;
 }
 
 .pcd-pain-map-marker--moderate {
-    background: #ef9f27;
+    background: #f59e0b;
 }
 
 .pcd-pain-map-marker--severe {
-    background: #dc2626;
+    background: #e11d48;
 }
 
 /* —— Thumbnail (Case Info grid cell) —— */

@@ -1,81 +1,167 @@
-import { Textarea } from '@/components/common/Textarea';
-import { Alert } from '@/components/common/Alert';
-import { Card } from '@/components/common/Card';
-import { Checkbox } from '@/components/common/Checkbox';
-import { Field } from '@/components/common/Field';
-import { FormSection } from '@/components/common/FormSection';
-import { PageSkeleton } from '@/components/common/PageSkeleton';
-import { BackLink } from '@/components/common/layout/EntityHeader';
-import { Cluster, Stack } from '@/components/common/layout/layout';
-import { Select } from '@/components/common/Select';
-import { Input } from '@/components/common/Input';
-import { Button } from '@/components/common/Button';
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Skeleton } from '@/components/common/Skeleton';
-import { useSaveTemplateEditor, useTemplateEditor, type TemplateFieldRow as FieldRow } from '@/lib/api/physio/templates';
-import { usePageMeta } from '../../lib/shell/pageMeta';
-import { Page } from '@/components/common/layout/Page';
-import { Tabs } from '@/components/common/Tabs';
-import { TemplateResponsesPanel } from './TemplateResponsesPanel';
-import { PageHeader } from '@/components/common/layout/PageHeader';
+import { Alert } from '@/components/common/Alert';
+import { Badge } from '@/components/common/Badge';
+import { Button } from '@/components/common/Button';
+import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { Skeleton } from '@/components/common/Skeleton';
+import { Tabs } from '@/components/common/Tabs';
+import { BackLink } from '@/components/common/layout/EntityHeader';
+import { Page } from '@/components/common/layout/Page';
+import { PageHeader } from '@/components/common/layout/PageHeader';
+import {
+  FormBuilder,
+  FormBuilderColumn,
+  FormBuilderPanel,
+  FormSettingRow,
+  formQuestionInputId,
+  newFormQuestionUid,
+  splitQuestionErrors,
+  type FormBuilderTypes,
+} from '@/components/common/canvas/form-builder';
+import {
+  useSaveTemplateEditor,
+  useTemplateEditor,
+  useTemplatePreview,
+  type TemplateEditor,
+  type TemplateFieldRow as FieldRow,
+  type TemplatePublication,
+} from '@/lib/api/physio/templates';
 import { t } from '@/lib/i18n/t';
+import { usePageMeta } from '../../lib/shell/pageMeta';
+import { TemplateResponsesPanel } from './TemplateResponsesPanel';
 
-/** SurveyJS (~1.3 MB) only renders the preview, so it loads in its own chunk after the editor paints. */
+/** SurveyJS (~1.3 MB) only renders the preview, so it loads in its own chunk when the Preview tab opens. */
 const SurveyForm = lazy(() =>
   import('@/components/common/canvas/survey/SurveyForm').then((m) => ({ default: m.SurveyForm })),
 );
 
+type EditorTab = 'questions' | 'preview' | 'settings' | 'responses';
+
+type Draft = {
+  name: string;
+  description: string;
+  appliesCase: boolean;
+  appliesSession: boolean;
+  allowsRepeat: boolean;
+  fields: FieldRow[];
+};
+
+const draftOf = (source: TemplateEditor): Draft => ({
+  name: source.newTemplate_name,
+  description: source.newTemplate_desc ?? '',
+  appliesCase: source.newTemplate_appliesToCase,
+  appliesSession: source.newTemplate_appliesToSession,
+  allowsRepeat: source.newTemplate_allowsRepeat,
+  fields: source.newTemplate_fields,
+});
+
+/** What a save would send: the uid is client-only, so a moved or edited row counts, a re-keyed one does not. */
+const snapshot = (draft: Draft) => JSON.stringify({ ...draft, fields: draft.fields.map(({ uid: _uid, ...row }) => row) });
+
+/**
+ * The physio template editor: a Google Forms style builder (questions), the form as a patient sees it
+ * (preview, from the unsaved rows), where the template is used (settings), and its answers (responses).
+ * Ctrl+S saves in the current state; leaving with unsaved changes asks first.
+ */
 export function TemplateEditorPage() {
   const [params, setParams] = useSearchParams();
   const templateId = params.get('template_id') ?? '';
   const editor = useTemplateEditor(templateId);
   const source = editor.data;
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [appliesCase, setAppliesCase] = useState(true);
-  const [appliesSession, setAppliesSession] = useState(false);
-  const [allowsRepeat, setAllowsRepeat] = useState(true);
-  const [fields, setFields] = useState<FieldRow[]>([]);
-  const [seed, setSeed] = useState('');
-  const [editorTab, setEditorTab] = useState<'questions' | 'responses'>('questions');
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [baseline, setBaseline] = useState('');
+  const [seededFrom, setSeededFrom] = useState<TemplateEditor | null>(null);
+  const [tab, setTab] = useState<EditorTab>('questions');
+  const dirty = draft !== null && snapshot(draft) !== baseline;
 
-  if (source && seed !== `${source.id ?? 'new'}:${source.status}:${source.newTemplate_fields.length}`) {
-    setSeed(`${source.id ?? 'new'}:${source.status}:${source.newTemplate_fields.length}`);
-    setName(source.newTemplate_name);
-    setDescription(source.newTemplate_desc ?? '');
-    setAppliesCase(source.newTemplate_appliesToCase);
-    setAppliesSession(source.newTemplate_appliesToSession);
-    setAllowsRepeat(source.newTemplate_allowsRepeat);
-    setFields(source.newTemplate_fields);
+  const reseed = useCallback((next: TemplateEditor) => {
+    const fresh = draftOf(next);
+    setSeededFrom(next);
+    setDraft(fresh);
+    setBaseline(snapshot(fresh));
+  }, []);
+
+  // The first load seeds the draft. A later refetch only replaces it while nothing is unsaved, so a
+  // background refresh never wipes edits; a save reseeds from its own answer (onSuccess below).
+  if (source && source !== seededFrom && (draft === null || !dirty)) {
+    reseed(source);
   }
 
   const save = useSaveTemplateEditor();
   const errors = save.fieldErrors;
-  const saveAs = (publication: 'draft' | 'published') => {
-    if (!source) return;
+  const readOnly = source?.read_only ?? true;
+  const status = source?.status ?? 'draft';
+  const published = status === 'published';
+
+  const saveAs = useCallback((publication: TemplatePublication) => {
+    if (!source || draft === null || save.isPending) return;
     save.mutate({
       source,
       publication,
       fields: {
-        newTemplate_name: name,
-        newTemplate_desc: description,
-        newTemplate_appliesToCase: appliesCase,
-        newTemplate_appliesToSession: appliesSession,
-        newTemplate_allowsRepeat: allowsRepeat,
-        newTemplate_fields: fields,
+        newTemplate_name: draft.name,
+        newTemplate_desc: draft.description,
+        newTemplate_appliesToCase: draft.appliesCase,
+        newTemplate_appliesToSession: draft.appliesSession,
+        newTemplate_allowsRepeat: draft.allowsRepeat,
+        newTemplate_fields: draft.fields,
       },
     }, {
       onSuccess: (saved) => {
+        reseed(saved);
         if (saved.id && saved.id !== templateId) {
           setParams({ template_id: saved.id }, { replace: true });
         }
       },
     });
-  };
+  }, [draft, reseed, save, setParams, source, templateId]);
 
-  const locked = useMemo(() => new Set(source?.locked_field_ids ?? []), [source?.locked_field_ids]);
+  const byIndex = useMemo(() => splitQuestionErrors(errors, 'newTemplate_fields'), [errors]);
+  const settingsError = errors.newTemplate_appliesToCase ?? errors.template_applies_to;
+  const formError = errors.template ?? errors.status;
+
+  // A failed save opens the tab that holds the problem and puts the cursor on the first bad question.
+  useEffect(() => {
+    if (settingsError !== undefined) {
+      setTab('settings');
+      return;
+    }
+    const first = Object.keys(byIndex).map(Number).sort((a, b) => a - b)[0];
+    if (first === undefined || draft === null) return;
+    setTab('questions');
+    const uid = draft.fields[first]?.uid;
+    if (uid !== undefined) requestAnimationFrame(() => document.getElementById(formQuestionInputId(uid))?.focus());
+    // Only a new error bag moves the cursor, not each keystroke after it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [byIndex, settingsError]);
+
+  // Ctrl+S / Cmd+S keeps the template in its state: a draft stays a draft, a published one is updated.
+  useEffect(() => {
+    if (readOnly) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        saveAs(published ? 'published' : 'draft');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [published, readOnly, saveAs]);
+
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const onLeave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', onLeave);
+    return () => window.removeEventListener('beforeunload', onLeave);
+  }, [dirty]);
+
+  const preview = useTemplatePreview(draft?.name ?? '', draft?.fields ?? [], tab === 'preview' && draft !== null);
+
   const editorTitle = source?.id ? t('physio.template_editor_page.edit_template') : t('physio.template_editor_page.create_template');
   usePageMeta({
     title: editorTitle,
@@ -94,7 +180,7 @@ export function TemplateEditorPage() {
     );
   }
 
-  if (editor.isLoading || !source) {
+  if (editor.isLoading || !source || draft === null) {
     return (
       <Page>
         <BackLink to="/physio-dashboard/templates" label={t('physio.template_editor_page.back_to_templates')} />
@@ -103,114 +189,147 @@ export function TemplateEditorPage() {
     );
   }
 
-  function updateField(uid: string, patch: Partial<FieldRow>) {
-    setFields((current) => current.map((field) => (field.uid === uid ? { ...field, ...patch } : field)));
-  }
+  const update = (patch: Partial<Draft>) => setDraft((current) => (current === null ? current : { ...current, ...patch }));
+  const locked = new Set(source.locked_field_ids);
+  const types: FormBuilderTypes = {
+    options: source.type_options,
+    choice: source.option_types,
+    multiChoice: 'multiselect',
+    scale: source.scale_type,
+    section: source.section_type,
+    text: 'text',
+    textarea: 'textarea',
+    number: 'number',
+    date: 'date',
+    boolean: 'boolean',
+  };
+  const questionCount = draft.fields.filter((row) => row.type !== source.section_type && row.archived !== true).length;
 
-  const readOnly = source.read_only;
+  const actions = readOnly ? null : (
+    <>
+      {source.can_save_draft ? (
+        <Button
+          variant="secondary"
+          disabled={save.isPending}
+          busy={save.isPending && save.variables?.publication === 'draft'}
+          busyLabel={t('physio.template_editor_page.saving')}
+          onClick={() => saveAs('draft')}
+        >
+          {published ? t('physio.template_editor_page.move_to_draft') : t('physio.template_editor_page.save_draft')}
+        </Button>
+      ) : null}
+      <Button
+        variant="primary"
+        disabled={save.isPending || (published && !dirty)}
+        busy={save.isPending && save.variables?.publication === 'published'}
+        busyLabel={published ? t('physio.template_editor_page.saving') : t('physio.template_editor_page.publishing')}
+        onClick={() => saveAs('published')}
+      >
+        {published ? t('physio.template_editor_page.save_changes') : t('physio.template_editor_page.publish')}
+      </Button>
+    </>
+  );
+
+  const tabs = [
+    { id: 'questions', label: t('physio.template_responses.tab_questions'), hint: questionCount > 0 ? String(questionCount) : undefined },
+    { id: 'preview', label: t('physio.template_editor_page.preview') },
+    { id: 'settings', label: t('physio.template_editor_page.settings') },
+    ...(source.id ? [{ id: 'responses', label: t('physio.template_responses.tab_responses') }] : []),
+  ];
+
+  const panel = (() => {
+    if (tab === 'responses' && source.id) return <TemplateResponsesPanel templateId={source.id} />;
+    if (tab === 'preview') {
+      return (
+        <FormBuilderColumn>
+          <Alert>{t('physio.template_editor_page.preview_note')}</Alert>
+          {preview.isError && preview.data === undefined ? (
+            <ErrorState onRetry={() => void preview.refetch()} retrying={preview.isFetching} />
+          ) : preview.data === undefined ? (
+            <Skeleton width="lg" />
+          ) : questionCount === 0 ? (
+            <EmptyState title={t('physio.template_editor_page.preview_empty')} description={t('physio.template_editor_page.preview_empty_body')} />
+          ) : (
+            <FormBuilderPanel>
+              <Suspense fallback={<Skeleton width="lg" />}>
+                <SurveyForm schema={preview.data} />
+              </Suspense>
+            </FormBuilderPanel>
+          )}
+        </FormBuilderColumn>
+      );
+    }
+    if (tab === 'settings') {
+      return (
+        <FormBuilderColumn>
+          {settingsError !== undefined ? <Alert tone="danger">{settingsError}</Alert> : null}
+          <FormBuilderPanel title={t('physio.template_editor_page.where_used')} description={t('physio.template_editor_page.where_used_body')}>
+            <FormSettingRow
+              id="tpl-applies-case"
+              title={t('physio.template_editor_page.use_in_cases')}
+              description={t('physio.template_editor_page.use_in_cases_body')}
+              checked={draft.appliesCase}
+              disabled={readOnly}
+              onChange={(appliesCase) => update({ appliesCase })}
+            />
+            <FormSettingRow
+              id="tpl-applies-session"
+              title={t('physio.template_editor_page.use_in_sessions')}
+              description={t('physio.template_editor_page.use_in_sessions_body')}
+              checked={draft.appliesSession}
+              disabled={readOnly}
+              onChange={(appliesSession) => update({ appliesSession })}
+            />
+          </FormBuilderPanel>
+          <FormBuilderPanel title={t('physio.template_editor_page.responses_settings')}>
+            <FormSettingRow
+              id="tpl-allows-repeat"
+              title={t('physio.template_editor_page.allow_repeat_title')}
+              description={t('physio.template_editor_page.allow_repeat_body')}
+              checked={draft.allowsRepeat}
+              disabled={readOnly}
+              onChange={(allowsRepeat) => update({ allowsRepeat })}
+            />
+          </FormBuilderPanel>
+        </FormBuilderColumn>
+      );
+    }
+    return (
+      <FormBuilder
+        title={draft.name}
+        description={draft.description}
+        onTitleChange={(name) => update({ name })}
+        onDescriptionChange={(description) => update({ description })}
+        questions={draft.fields}
+        onQuestionsChange={(fields) => update({ fields })}
+        createQuestion={(type) => ({ ...source.empty_field, uid: newFormQuestionUid(), type, options: [] })}
+        types={types}
+        scaleBounds={{ min: source.scale_min, max: source.scale_max }}
+        lockedIds={locked}
+        readOnly={readOnly}
+        errors={{ title: errors.newTemplate_name, questions: errors.newTemplate_fields, byIndex }}
+      />
+    );
+  })();
 
   return (
     <Page>
       <BackLink to={source.links.library} label={t('physio.template_editor_page.back_to_templates')} />
-      <PageHeader title={editorTitle} subtitle={`${source.status_label}${readOnly ? t('physio.template_editor_page.read_only') : ''}`} />
-      {source.id ? (
-        <Tabs
-          label={t('physio.template_editor_page.template')}
-          value={editorTab}
-          onChange={(id) => setEditorTab(id as 'questions' | 'responses')}
-          tabs={[
-            { id: 'questions', label: t('physio.template_responses.tab_questions') },
-            { id: 'responses', label: t('physio.template_responses.tab_responses') },
-          ]}
-        >
-          {editorTab === 'responses' ? <TemplateResponsesPanel templateId={source.id} /> : null}
-        </Tabs>
-      ) : null}
-
-      <div hidden={editorTab === 'responses'}>
-        <Stack gap="6">
-          {errors.newTemplate_name ? <Alert tone="danger">{errors.newTemplate_name}</Alert> : null}
-          <FormSection title={t('physio.template_editor_page.name')} columns={2}>
-            <Field id="tpl-name" label={t('physio.template_editor_page.name')}>
-              <Input id="tpl-name" value={name} disabled={readOnly} onChange={(event) => setName(event.target.value)} />
-            </Field>
-            <Field id="tpl-desc" label={t('physio.template_editor_page.description')} full>
-              <Textarea id="tpl-desc" value={description} disabled={readOnly} onChange={(event) => setDescription(event.target.value)} />
-            </Field>
-            <Checkbox checked={appliesCase} disabled={readOnly} onCheckedChange={(checked) => setAppliesCase(checked)} label={t('physio.template_editor_page.case')} />
-            <Checkbox checked={appliesSession} disabled={readOnly} onCheckedChange={(checked) => setAppliesSession(checked)} label={t('physio.template_editor_page.session')} />
-            <Checkbox checked={allowsRepeat} disabled={readOnly} onCheckedChange={(checked) => setAllowsRepeat(checked)} label={t('physio.template_editor_page.allow_repeat')} />
-            {errors.newTemplate_appliesToCase ? <Alert tone="danger">{errors.newTemplate_appliesToCase}</Alert> : null}
-          </FormSection>
-
-          <section aria-label={t('physio.template_editor_page.questions')}>
-            <Stack gap="3">
-              {fields.map((field) => {
-                const frozen = field.id !== null && locked.has(field.id);
-                return (
-                  <Card key={field.uid}>
-                    <Stack gap="3">
-                      <Field id={`q-${field.uid}-label`} label={t('physio.template_editor_page.question')}>
-                        <Input id={`q-${field.uid}-label`} value={field.label} disabled={readOnly} onChange={(event) => updateField(field.uid, { label: event.target.value })} />
-                      </Field>
-                      <Field id={`q-${field.uid}-type`} label={t('physio.template_editor_page.type')}>
-                        <Select id={`q-${field.uid}-type`} value={field.type} disabled={readOnly || frozen} onChange={(event) => updateField(field.uid, { type: event.target.value })}>
-                          {source.type_options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                        </Select>
-                      </Field>
-                      <Checkbox checked={field.required} disabled={readOnly} onCheckedChange={(checked) => updateField(field.uid, { required: checked })} label={t('physio.template_editor_page.required')} />
-                      {source.option_types.includes(field.type) ? (
-                        <Field id={`q-${field.uid}-options`} label={t('physio.template_editor_page.options')}>
-                          <Input id={`q-${field.uid}-options`} value={field.options.join(', ')} disabled={readOnly || frozen} onChange={(event) => updateField(field.uid, { options: event.target.value.split(',').map((item) => item.trim()).filter((item) => item !== '') })} />
-                        </Field>
-                      ) : null}
-                      {field.type === source.scale_type ? (
-                        <Cluster>
-                          <Field id={`q-${field.uid}-min`} label={t('physio.template_editor_page.scale_minimum')}>
-                            <Input id={`q-${field.uid}-min`} type="number" value={field.scale_min} disabled={readOnly || frozen} onChange={(event) => updateField(field.uid, { scale_min: Number(event.target.value) })} />
-                          </Field>
-                          <Field id={`q-${field.uid}-max`} label={t('physio.template_editor_page.scale_maximum')}>
-                            <Input id={`q-${field.uid}-max`} type="number" value={field.scale_max} disabled={readOnly || frozen} onChange={(event) => updateField(field.uid, { scale_max: Number(event.target.value) })} />
-                          </Field>
-                          <Field id={`q-${field.uid}-step`} label={t('physio.template_editor_page.scale_step')}>
-                            <Input id={`q-${field.uid}-step`} type="number" value={field.scale_step} disabled={readOnly || frozen} onChange={(event) => updateField(field.uid, { scale_step: Number(event.target.value) })} />
-                          </Field>
-                        </Cluster>
-                      ) : null}
-                      {!readOnly && !frozen ? (
-                        <div>
-                          <Button variant="secondary" type="button" onClick={() => setFields((current) => current.filter((item) => item.uid !== field.uid))}>{t('physio.template_editor_page.remove')}</Button>
-                        </div>
-                      ) : null}
-                    </Stack>
-                  </Card>
-                );
-              })}
-              {errors.newTemplate_fields ? <Alert tone="danger">{errors.newTemplate_fields}</Alert> : null}
-              {!readOnly ? (
-                <div>
-                  <Button variant="secondary" type="button" onClick={() => setFields((current) => [...current, { ...source.empty_field, uid: `${source.empty_field.uid}-${current.length}` }])}>{t('physio.template_editor_page.add_question')}</Button>
-                </div>
-              ) : null}
-            </Stack>
-          </section>
-
-          <Cluster>
-            {source.can_save_draft ? (
-              <Button variant="secondary" type="button" disabled={save.isPending} onClick={() => saveAs('draft')} busy={save.isPending && save.variables?.publication === 'draft'} busyLabel={t('physio.template_editor_page.saving')}>{t('physio.template_editor_page.save_draft')}</Button>
-            ) : null}
-            {!readOnly ? (
-              <Button variant="primary" type="button" disabled={save.isPending} onClick={() => saveAs('published')} busy={save.isPending && save.variables?.publication === 'published'} busyLabel={t('physio.template_editor_page.publishing')}>{t('physio.template_editor_page.publish')}</Button>
-            ) : null}
-          </Cluster>
-
-          <section aria-label={t('physio.template_editor_page.preview')}>
-            <Suspense fallback={<Skeleton width="lg" />}>
-              <SurveyForm schema={source.preview} readOnly />
-            </Suspense>
-          </section>
-        </Stack>
-      </div>
+      <PageHeader
+        title={editorTitle}
+        meta={(
+          <>
+            <Badge tone={published ? 'success' : 'neutral'}>{source.status_label}</Badge>
+            {readOnly ? <Badge>{t('physio.template_editor_page.read_only_badge')}</Badge> : null}
+          </>
+        )}
+        subtitle={readOnly ? t('physio.template_editor_page.read_only_note') : dirty ? t('physio.template_editor_page.unsaved') : t('physio.template_editor_page.saved_shortcut')}
+        actions={actions}
+      />
+      {formError !== undefined ? <Alert tone="danger">{formError}</Alert> : null}
+      <Tabs label={t('physio.template_editor_page.template')} value={tab} onChange={(id) => setTab(id as EditorTab)} tabs={tabs}>
+        {panel}
+      </Tabs>
     </Page>
   );
 }

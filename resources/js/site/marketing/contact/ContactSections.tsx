@@ -197,10 +197,10 @@ export function ContactForm({ form }: { form: Form }) {
 
         <Row>
           <Field id={fieldId('name')} label={labels.name} required error={errors.name} hint={valid('name')}>
-            <Input name="name" minLength={2} maxLength={120} required autoComplete="name" invalid={errors.name !== undefined} value={values.name} onChange={(event) => change('name')(event.target.value)} onBlur={blur('name')} />
+            <Input name="name" placeholder={t('marketing.contact.name_placeholder')} minLength={2} maxLength={120} required autoComplete="name" invalid={errors.name !== undefined} value={values.name} onChange={(event) => change('name')(event.target.value)} onBlur={blur('name')} />
           </Field>
           <Field id={fieldId('email')} label={labels.email} required error={errors.email} hint={valid('email')}>
-            <Input type="email" name="email" maxLength={254} required autoComplete="email" inputMode="email" invalid={errors.email !== undefined} value={values.email} onChange={(event) => change('email')(event.target.value)} onBlur={blur('email')} />
+            <Input type="email" name="email" placeholder={t('marketing.contact.email_placeholder')} maxLength={254} required autoComplete="email" inputMode="email" invalid={errors.email !== undefined} value={values.email} onChange={(event) => change('email')(event.target.value)} onBlur={blur('email')} />
           </Field>
         </Row>
 
@@ -219,11 +219,11 @@ export function ContactForm({ form }: { form: Form }) {
         </Row>
 
         <Field id={fieldId('subject')} label={labels.subject} required error={errors.subject} hint={valid('subject')}>
-          <Input name="subject" minLength={3} maxLength={150} required invalid={errors.subject !== undefined} value={values.subject} onChange={(event) => change('subject')(event.target.value)} onBlur={blur('subject')} />
+          <Input name="subject" placeholder={t('marketing.contact.subject_placeholder')} minLength={3} maxLength={150} required invalid={errors.subject !== undefined} value={values.subject} onChange={(event) => change('subject')(event.target.value)} onBlur={blur('subject')} />
         </Field>
 
         <Field id={fieldId('message')} label={labels.message} required error={errors.message} hint={valid('message')}>
-          <Textarea name="message" rows={6} minLength={20} maxLength={5000} required aria-describedby="contact-privacy-note" invalid={errors.message !== undefined} value={values.message} onChange={(event) => change('message')(event.target.value)} onBlur={blur('message')} />
+          <Textarea name="message" placeholder={t('marketing.contact.message_placeholder')} rows={6} minLength={20} maxLength={5000} required aria-describedby="contact-privacy-note" invalid={errors.message !== undefined} value={values.message} onChange={(event) => change('message')(event.target.value)} onBlur={blur('message')} />
         </Field>
 
         <p id="contact-privacy-note" className="m-0 text-xs leading-normal text-muted-foreground">

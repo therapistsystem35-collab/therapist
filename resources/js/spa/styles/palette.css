@@ -25,9 +25,11 @@
     --dark-primary-patient: #0a7cbc;
     /*
      * Dark status colors carry dark-page text, so the badge text and the color as text on the dark
-     * page are the same pair: success 9.04:1, warning 8.31:1, destructive 6.45:1.
+     * page are the same pair: success 9.29:1, warning 8.31:1, destructive 6.63:1.
+     * Status and data colors come from the app palette: emerald (success), amber (warning), rose (danger),
+     * sky (info), slate (neutral), plus teal, violet, orange, indigo, fuchsia and lime for chart series.
      */
-    --dark-success: #84cc16;
+    --dark-success: #34d399;
     --dark-warning: #f59e0b;
-    --dark-destructive: #f87171;
+    --dark-destructive: #fb7185;
 }

@@ -331,6 +331,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::get('/templates/{template}/responses', [PhysioTemplateResponsesController::class, 'overview'])->name('templates.responses.overview');
             Route::get('/templates/{template}/responses/{entry}', [PhysioTemplateResponsesController::class, 'show'])->name('templates.responses.show');
             Route::post('/templates/editor', [PhysioTemplateEditorController::class, 'store'])->name('templates.editor.store');
+            Route::post('/templates/editor/preview', [PhysioTemplateEditorController::class, 'preview'])->name('templates.editor.preview');
             Route::post('/templates/{template}/action', [PhysioTemplateController::class, 'action'])->name('templates.action');
             Route::get('/patients', [PhysioPatientsController::class, 'index'])->name('patients.index');
             Route::post('/patients/search', [PhysioPatientsController::class, 'searchPatients'])->name('patients.search');

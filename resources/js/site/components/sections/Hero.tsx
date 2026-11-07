@@ -33,7 +33,7 @@ export function Hero({
   const headingId = `${id}-heading`;
 
   return (
-    <section aria-labelledby={headingId} className="relative isolate overflow-hidden bg-hero-gradient text-site-on-solid">
+    <section aria-labelledby={headingId} className="relative isolate overflow-hidden bg-hero-gradient text-site-on-solid [--site-hero-pt:0px]">
       {image !== undefined ? (
         <img
           className="absolute inset-0 -z-10 size-full object-cover opacity-30"

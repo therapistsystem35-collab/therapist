@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SurveySchema } from '@/components/common/canvas/survey/SurveyForm';
 import { t } from '../../i18n/t';
 import { api } from '../client';
@@ -9,7 +9,7 @@ import type { Option, Updated } from '../types';
 
 /**
  * Physio form templates: the library and its one menu action (/api/physio/templates*;
- * PhysioTemplateController), the editor (PhysioTemplateEditorController) and the editor's responses
+ * PhysioTemplateController), the editor and its live preview (PhysioTemplateEditorController) and the editor's responses
  * tab (PhysioTemplateResponsesController). Resources in app/Http/Resources/Physio/Templates. Every
  * write refreshes the whole area.
  *
@@ -64,6 +64,12 @@ export type TemplateEditor = {
   type_options: Option[];
   option_types: string[];
   scale_type: string;
+  /** The section header type: a title and description between questions, never answered. */
+  section_type: string;
+  /** The widest range a linear scale may span. */
+  scale_min: number;
+  scale_max: number;
+  /** The last saved version; the Preview tab asks for the unsaved rows (useTemplatePreview). */
   preview: SurveySchema;
   links: { library: string };
 };
@@ -175,6 +181,22 @@ export function useSaveTemplateEditor() {
     success: ({ source, publication }) => savedToast(publication, source.status),
     failure: t('physio.practice_toasts.template_could_not_be_saved'),
     form: true,
+  });
+}
+
+/**
+ * The form as a patient would fill it, from the unsaved rows (nothing is stored). Runs only while the
+ * Preview tab is open; the same rows answer from cache, and the last schema stays up while the next loads.
+ */
+export function useTemplatePreview(name: string, fields: TemplateFieldRow[], enabled: boolean) {
+  const body = { newTemplate_name: name, newTemplate_fields: fields };
+
+  return useQuery({
+    queryKey: queryKeys.physio.templatePreview(JSON.stringify(body)),
+    enabled,
+    staleTime: Infinity,
+    placeholderData: keepPreviousData,
+    queryFn: async () => (await api.post<{ data: SurveySchema }>(`${BASE}/editor/preview`, body)).data.data,
   });
 }
 

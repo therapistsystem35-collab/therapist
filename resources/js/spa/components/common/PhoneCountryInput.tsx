@@ -105,19 +105,22 @@ export function PhoneCountryInput({
 
   return (
     <div className="flex w-full items-start gap-2">
-      <FlagSearchableSelect
-        options={options}
-        selectedIso={iso}
-        renderDial
-        onSelect={(option) => {
-          const digits = clampLocalDigits(local.replace(/\D/g, ''), option.iso, option);
-          const formatted = formatLocalGrouped(option.iso, digits);
-          setIso(option.iso);
-          setLocal(formatted);
-          setLocalError('');
-          emit(option.iso, formatted, true);
-        }}
-      />
+      {/* The dial picker keeps a fixed width; the Combobox is full width by default and would crush the number field. */}
+      <div className="w-32 shrink-0">
+        <FlagSearchableSelect
+          options={options}
+          selectedIso={iso}
+          renderDial
+          onSelect={(option) => {
+            const digits = clampLocalDigits(local.replace(/\D/g, ''), option.iso, option);
+            const formatted = formatLocalGrouped(option.iso, digits);
+            setIso(option.iso);
+            setLocal(formatted);
+            setLocalError('');
+            emit(option.iso, formatted, true);
+          }}
+        />
+      </div>
       <div className="min-w-0 flex-1">
         <Input
           id={`${id}-local`}

@@ -202,7 +202,7 @@ export function remindersChart(series: CountSeries, palette: Palette): ChartConf
   };
 }
 
-const INCOME_EXTRA_COLORS = ['#f59e0b', '#e07b54', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1', '#f97316', '#84cc16'];
+const INCOME_EXTRA_COLORS = ['#f59e0b', '#f97316', '#8b5cf6', '#d946ef', '#14b8a6', '#6366f1', '#0ea5e9', '#84cc16'];
 
 function incomeColors(): string[] {
   return [cssVar('--brand'), cssVar('--brand-deep'), ...INCOME_EXTRA_COLORS];
@@ -227,8 +227,8 @@ export function incomeSeriesChart(series: { label: string; income: number; expen
         {
           label: t('physio.analysis_charts.expenses'),
           data: series.map((row) => Number(row.expense) || 0),
-          borderColor: '#e07b54',
-          backgroundColor: 'rgba(224,123,84,0.08)',
+          borderColor: '#f97316',
+          backgroundColor: 'rgba(249,115,22,0.08)',
           fill: true,
           tension: 0.35,
           pointRadius: series.length <= 12 ? 4 : 2,

@@ -84,16 +84,16 @@ export function SiteNav({ links, current }: Pick<SiteChrome, 'links' | 'current'
         {t('site.nav.skip_to_content')}
       </a>
 
-      <header ref={headerRef} className="sticky top-3 z-40 mx-auto mt-3 flex w-[min(100%_-_1.5rem,72rem)] items-center gap-3 rounded-xl border border-border bg-background/95 px-4 py-2 shadow-elevated-soft backdrop-blur" data-public-nav>
+      <header ref={headerRef} className="fixed inset-x-0 top-3 z-40 mx-auto flex w-[min(100%_-_1.5rem,72rem)] items-center gap-3 rounded-xl border border-border bg-background/95 px-4 py-2 shadow-elevated-soft backdrop-blur lg:grid lg:grid-cols-[1fr_auto_1fr]" data-public-nav>
         <a href={links.home} className="flex h-9 w-36 items-center overflow-hidden">
           <img className="block h-8 w-auto max-w-none origin-left scale-[2.1] rtl:origin-right" src="/Images/Logo-dashboards.webp" alt={t('site.nav.logo_alt')} decoding="async" />
         </a>
 
-        <nav className="ms-auto hidden items-center gap-1 lg:flex" aria-label={t('site.nav.primary_aria_label')}>
+        <nav className="hidden items-center justify-center gap-1 lg:flex" aria-label={t('site.nav.primary_aria_label')}>
           <NavLinks links={links} current={current} />
         </nav>
 
-        <div className="ms-auto hidden items-center gap-2 lg:ms-0 lg:flex">
+        <div className="hidden items-center justify-end gap-2 lg:flex">
           <LocaleSwitcher urls={links.locales} />
           <ButtonLink to={links.signIn} size="sm" aria-current={current === 'sign-in' ? 'page' : undefined}>
             {t('site.nav.sign_in')}

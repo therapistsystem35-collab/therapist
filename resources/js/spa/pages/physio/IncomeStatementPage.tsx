@@ -65,25 +65,28 @@ export function IncomeStatementPage() {
         subtitle={t('physio.income_statement_page.track_income_expenses_and_profitability_over_time')}
         actions={<Button variant="secondary" onClick={exportPdf} busy={exporter.isPending} busyLabel={t('physio.income_statement_page.queuing')}>{t('physio.income_statement_page.export_pdf')}</Button>}
       />
-      <SegmentedControl
-        label={t('physio.income_statement_page.income_statement_sections')}
-        value={view}
-        options={[{ value: 'sessions', label: t('physio.income_statement_page.sessions') }, { value: 'accounting', label: t('physio.income_statement_page.accounting') }, { value: 'analytics', label: t('physio.income_statement_page.analytics') }]}
-        onChange={setView}
-      />
-      <DateRangeFilter
-        value={custom || customOpen ? 'custom' : activePeriod}
-        onChange={(next) => next === 'custom' ? setCustomOpen(true) : choosePeriod(next)}
-        range={{ from: appliedFrom, to: appliedTo }}
-        onRange={(range) => { setAppliedFrom(range.from); setAppliedTo(range.to); setCursor(null); }}
-        onClear={() => choosePeriod('')}
-      />
-      <SegmentedControl
-        label={t('physio.income_statement_page.currency')}
-        value={data?.currency ?? 'USD'}
-        options={[{ value: 'USD', label: t('physio.income_statement_page.usd') }, { value: 'LBP', label: t('physio.income_statement_page.lbp_l_l') }]}
-        onChange={(value) => saveCurrency.mutate(value === 'LBP' ? 'LBP' : 'USD')}
-      />
+      {/* The three filters share one row and wrap on narrow screens. Top-aligned, so opening the custom dates under the period does not push the other two down. */}
+      <div className="flex flex-wrap items-start gap-3">
+        <SegmentedControl
+          label={t('physio.income_statement_page.income_statement_sections')}
+          value={view}
+          options={[{ value: 'sessions', label: t('physio.income_statement_page.sessions') }, { value: 'accounting', label: t('physio.income_statement_page.accounting') }, { value: 'analytics', label: t('physio.income_statement_page.analytics') }]}
+          onChange={setView}
+        />
+        <DateRangeFilter
+          value={custom || customOpen ? 'custom' : activePeriod}
+          onChange={(next) => next === 'custom' ? setCustomOpen(true) : choosePeriod(next)}
+          range={{ from: appliedFrom, to: appliedTo }}
+          onRange={(range) => { setAppliedFrom(range.from); setAppliedTo(range.to); setCursor(null); }}
+          onClear={() => choosePeriod('')}
+        />
+        <SegmentedControl
+          label={t('physio.income_statement_page.currency')}
+          value={data?.currency ?? 'USD'}
+          options={[{ value: 'USD', label: t('physio.income_statement_page.usd') }, { value: 'LBP', label: t('physio.income_statement_page.lbp_l_l') }]}
+          onChange={(value) => saveCurrency.mutate(value === 'LBP' ? 'LBP' : 'USD')}
+        />
+      </div>
       {loadFailed && view !== 'accounting' ? <ErrorState onRetry={() => void income.refetch()} retrying={income.isFetching} /> : null}
       {view === 'analytics' && !loadFailed ? (
         <>

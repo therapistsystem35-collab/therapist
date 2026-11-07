@@ -244,3 +244,31 @@ it('creates a template and reopens the same questions', function (): void {
     ])->assertUnprocessable()
         ->assertJsonValidationErrors(['newTemplate_name', 'newTemplate_fields']);
 });
+
+it('previews unsaved editor rows without saving, leaving deactivated questions out', function (): void {
+    $owner = caseDetailTherapist();
+    $this->actingAs($owner);
+
+    $this->postJson('/api/physio/templates/editor/preview', [
+        'newTemplate_name' => 'Knee intake',
+        'newTemplate_fields' => [
+            ['label' => 'Where does it hurt?', 'type' => 'select', 'options' => ['Front', 'Back']],
+            ['label' => '', 'type' => 'scale', 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
+            ['label' => 'Old question', 'type' => 'text', 'archived' => true],
+        ],
+    ])->assertOk()
+        ->assertJsonPath('data.title', 'Knee intake')
+        ->assertJsonCount(2, 'data.pages.0.elements')
+        ->assertJsonPath('data.pages.0.elements.0.title', 'Where does it hurt?')
+        ->assertJsonPath('data.pages.0.elements.1.title', 'Untitled question');
+
+    expect(Template::query()->where('user_id', $owner->id)->exists())->toBeFalse();
+
+    $this->postJson('/api/physio/templates/editor/preview', ['newTemplate_name' => 'X'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['newTemplate_fields']);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->postJson('/api/physio/templates/editor/preview', ['newTemplate_fields' => []])
+        ->assertForbidden();
+});

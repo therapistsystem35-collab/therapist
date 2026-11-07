@@ -64,10 +64,27 @@ final class TemplateEditorPresenter
                 ])->values()->all(),
             'option_types' => TemplateFieldType::optionBearingValues(),
             'scale_type' => TemplateFieldType::Scale->value,
+            'section_type' => TemplateFieldType::Section->value,
             'scale_min' => TemplateAnswerValidator::SCALE_VALUE_MIN,
             'scale_max' => TemplateAnswerValidator::SCALE_VALUE_MAX,
-            'preview' => $this->survey->fromBuilderRows($fields, (string) ($template->name ?? '')),
+            'preview' => $this->preview($fields, (string) ($template->name ?? '')),
             'links' => ['library' => '/physio-dashboard/templates'],
         ];
+    }
+
+    /**
+     * The SurveyJS schema a patient would fill: deactivated questions are left out, as on a real fill.
+     *
+     * @param  array<int, mixed>  $rows  builder rows, saved or not
+     * @return array<string, mixed>
+     */
+    public function preview(array $rows, string $title): array
+    {
+        $active = array_values(array_filter(
+            $rows,
+            static fn (mixed $row): bool => is_array($row) && ! (bool) ($row['archived'] ?? false),
+        ));
+
+        return $this->survey->fromBuilderRows($active, $title);
     }
 }

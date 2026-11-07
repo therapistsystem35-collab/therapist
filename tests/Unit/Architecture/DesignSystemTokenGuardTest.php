@@ -345,7 +345,7 @@ test('tokens.css defines the shadcn tokens and the theme scale without an import
         '--background:', '--foreground:', '--card:', '--popover:',
         '--primary:', '--primary-foreground:', '--secondary:', '--muted:', '--muted-foreground:',
         '--accent:', '--destructive:', '--border:', '--input:', '--ring:', '--radius:',
-        '--success: #4d7c0f;', '--warning: #b45309;',
+        '--success: #047857;', '--warning: #b45309;',
     ] as $raw) {
         expect($css)->toContain($raw);
     }
@@ -511,6 +511,18 @@ function designSystemTokenValue(string $css, string $selector, string $name): ?s
     return designSystemTokenValue($palette, ':root', $reference[1]);
 }
 
+/** $top at $alpha over $bottom, as #rrggbb (a Tailwind `bg-x/10` tint on its surface). */
+function designSystemMix(string $top, string $bottom, float $alpha): string
+{
+    $a = array_map('hexdec', str_split(ltrim($top, '#'), 2));
+    $b = array_map('hexdec', str_split(ltrim($bottom, '#'), 2));
+
+    return '#'.implode('', array_map(
+        fn (int $i): string => sprintf('%02x', (int) round($a[$i] * $alpha + $b[$i] * (1 - $alpha))),
+        [0, 1, 2],
+    ));
+}
+
 /** WCAG 2.x contrast ratio of two #rrggbb colors. */
 function designSystemContrast(string $a, string $b): float
 {
@@ -631,7 +643,50 @@ test('status and muted colors meet WCAG AA in every theme, as fills and as text'
                 $failures[] = sprintf('%s: %s (%s) on %s (%s) is %.2f:1', $label, $text, $textValue, $background, $backgroundValue, $ratio);
             }
         }
+
+        // Soft status badge as drawn (ui/badge.tsx): -soft-foreground text on a 10% status tint over the card.
+        foreach (['success', 'warning', 'destructive'] as $status) {
+            $text = $value("--{$status}-soft-foreground");
+            $fill = $value("--{$status}");
+            $card = $value('--card');
+            if ($text === null || $fill === null || $card === null) {
+                $failures[] = "{$label}: --{$status}-soft-foreground, --{$status} or --card not found";
+
+                continue;
+            }
+
+            $tint = designSystemMix($fill, $card, 0.10);
+            $ratio = designSystemContrast($text, $tint);
+            if ($ratio < 4.5) {
+                $failures[] = sprintf('%s: soft %s badge (%s on %s) is %.2f:1', $label, $status, $text, $tint, $ratio);
+            }
+        }
     }
 
     expect($failures)->toBe([]);
+});
+
+test('status badges are soft tints, never solid fills (Badge is the only status pill)', function (): void {
+    $badge = (string) file_get_contents(dirname(__DIR__, 3).'/resources/js/spa/components/ui/badge.tsx');
+
+    foreach (['success', 'warning', 'destructive'] as $status) {
+        expect($badge)->toContain("bg-{$status}/10 text-{$status}-soft-foreground");
+    }
+
+    // Pages, shells and the public site draw statuses through Badge, never a solid status fill of their own.
+    $violations = [];
+    $roots = ['resources/js/spa/pages', 'resources/js/spa/shells', 'resources/js/site'];
+    foreach ($roots as $root) {
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 3).'/'.$root, FilesystemIterator::SKIP_DOTS));
+        foreach ($iterator as $file) {
+            if (! preg_match('/\.tsx?$/', $file->getFilename()) || str_contains($file->getFilename(), '.test.')) {
+                continue;
+            }
+            if (preg_match('/\bbg-(?:success|warning|destructive)(?![\/\w-])/', (string) file_get_contents($file->getPathname())) === 1) {
+                $violations[] = str_replace(dirname(__DIR__, 3).'/', '', $file->getPathname());
+            }
+        }
+    }
+
+    expect($violations)->toBe([]);
 });
