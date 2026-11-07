@@ -25,7 +25,7 @@ function detail(extra: Record<string, unknown> = {}) {
       file_no: 'F-1001',
       is_active: true,
       date_of_birth: '1990-04-02',
-      age: 36,
+      age: '36 yrs',
       gender: 'Male',
       phone_display: '+961 70 111 222',
       email: 'ali@example.test',

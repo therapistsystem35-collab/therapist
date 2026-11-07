@@ -1,27 +1,23 @@
-import { ErrorState } from '@/components/common/ErrorState';
-import { Button } from '@/components/common/Button';
 import { useState } from 'react';
-import { BanknoteIcon, Icon, PencilIcon } from '@/components/common/icons';
+import { BanknoteIcon, Icon, PencilIcon, CircleUserIcon } from '@/components/common/icons';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { FormFieldError } from '@/components/common/FormFieldError';
 import { Input } from '@/components/common/Input';
-import { SearchInput } from '@/components/common/SearchInput';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Avatar } from '@/components/common/Avatar';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Pagination } from '@/components/common/Pagination';
-import { StatCard, StatGrid } from '@/components/common/StatCard';
-import { Toolbar } from '@/components/common/layout/Toolbar';
+import { FilterBar } from '@/components/common/FilterBar';
+import { IdentityCell } from '@/components/common/IdentityCell';
+import { ListRow } from '@/components/common/List';
+import { RowActions } from '@/components/common/RowActions';
+import { SummaryStrip } from '@/components/common/SummaryStrip';
 import { usePayments, useUpdatePaymentAmount, type Payment } from '../../lib/api/admin/billing';
-import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal } from '@/lib/hooks/useFormModal';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
@@ -35,19 +31,18 @@ function badgeTone(variant: string): BadgeTone {
 export function BillingPage() {
   usePageMeta({ title: t('admin.billing.billing'), breadcrumbs: [{ url: null, label: t('admin.billing.billing') }] });
   const [search, setSearch] = useState('');
-  const [debounced] = useDebouncedValue(search.trim());
   const [status, setStatus] = useState('all');
   const [plan, setPlan] = useState('all');
   const [order, setOrder] = useState('newest');
   const [page, setPage] = useState(1);
-  const filterKey = JSON.stringify([debounced, status, plan, order]);
+  const filterKey = JSON.stringify([search.trim(), status, plan, order]);
   const [pageFilterKey, setPageFilterKey] = useState(filterKey);
   if (filterKey !== pageFilterKey) {
     setPageFilterKey(filterKey);
     setPage(1);
   }
 
-  const list = usePayments({ search: debounced, status, plan, order, page });
+  const list = usePayments({ search: search.trim(), status, plan, order, page });
   const rows = list.data?.data ?? [];
   const stats = list.data?.stats;
   const meta = list.data?.meta;
@@ -58,54 +53,46 @@ export function BillingPage() {
   });
   const openEdit = (row: Payment) => edit.openWith({ amount: row.amount_raw }, row);
 
+  const actionsFor = (row: Payment) => (
+    <RowActions
+      label={row.therapist_name_full}
+      primary={{ label: t('admin.billing.edit_amount'), icon: <Icon icon={PencilIcon} />, onSelect: () => openEdit(row) }}
+      items={row.therapist_id ? [{ label: t('admin.billing.view_therapist'), icon: <Icon icon={CircleUserIcon} />, to: `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist_id)}` }] : []}
+    />
+  );
+
+  const clear = () => {
+    setSearch('');
+    setStatus('all');
+    setPlan('all');
+    setOrder('newest');
+  };
+  const filtered = search.trim() !== '' || status !== 'all' || plan !== 'all' || order !== 'newest';
+
   const columns: DataTableColumn<Payment>[] = [
     {
       key: 'therapist',
       header: t('admin.billing.therapist'),
-      render: (row) => (
-        <span className="flex items-center gap-3">
-          <Avatar alt={row.therapist_name_full} fallback={row.therapist_initials} />
-          <span className="flex min-w-0 flex-col gap-1">
-            <span title={row.therapist_name_title || undefined}>{row.therapist_name}</span>
-            <span title={row.therapist_email_title || undefined}>{row.therapist_email}</span>
-          </span>
-        </span>
-      ),
+      render: (row) => <IdentityCell name={row.therapist_name_full} subtitle={row.therapist_email_title || row.therapist_email} initials={row.therapist_initials} />,
     },
     {
       key: 'plan',
       header: t('admin.billing.plan'),
-      render: (row) => <span title={row.plan_name_title || undefined}>{row.plan_name}</span>,
+      render: (row) => row.plan_name_full,
     },
-    {
-      key: 'amount',
-      header: t('admin.billing.amount'),
-      render: (row) => (
-        <Button type="button" variant="secondary" size="sm" icon={<Icon icon={PencilIcon} />} aria-label={t('admin.billing.edit_amount_for_therapist_name_full', { therapist_name_full: row.therapist_name_full })} onClick={() => openEdit(row)}>
-          {row.amount}
-        </Button>
-      ),
-    },
+    { key: 'amount', header: t('admin.billing.amount') },
     {
       key: 'status',
       header: t('admin.billing.payment_status_2'),
       render: (row) => <Badge tone={badgeTone(row.status_variant)}>{row.status_label}</Badge>,
     },
     { key: 'billing_date', header: t('admin.billing.billing_date') },
+    { key: 'invoice_number', header: t('admin.billing.invoice_2') },
     {
       key: 'actions',
-      header: t('admin.billing.actions'),
-      render: (row) => (
-        <span className="flex flex-col gap-1">
-          <span title={row.invoice_number_title || undefined}>{t('admin.billing.invoice')}{row.invoice_number}</span>
-          <Button type="button" variant="secondary" size="sm" onClick={() => openEdit(row)}>{t('admin.billing.edit_amount')}</Button>
-          {row.therapist_id ? (
-            <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist_id)}`}>{t('admin.billing.view_therapist')}</PanelLink>
-          ) : (
-            <span>{t('admin.billing.view_therapist')}</span>
-          )}
-        </span>
-      ),
+      header: <span className="sr-only">{t('admin.billing.actions')}</span>,
+      align: 'end',
+      render: actionsFor,
     },
   ];
 
@@ -114,15 +101,26 @@ export function BillingPage() {
   return (
     <Page>
       <PageHeader title={t('admin.billing.billing')} subtitle={t('admin.billing.track_therapist_payments_and_subscription_charges_across_the')} />
-      <StatGrid>
-        <StatCard loading={list.isPending} label={t('admin.billing.total_paid')} value={stats?.total_paid_formatted ?? '—'} icon={<Icon icon={BanknoteIcon} size="md" />} />
-        <StatCard loading={list.isPending} label={t('admin.billing.paid_payments')} value={stats ? stats.paid_count.toLocaleString() : '—'} tone="success" />
-        <StatCard loading={list.isPending} label={t('admin.billing.failed_payments')} value={stats ? stats.failed_count.toLocaleString() : '—'} tone="danger" />
-        <StatCard loading={list.isPending} label={t('admin.billing.outstanding')} value={stats ? stats.outstanding_count.toLocaleString() : '—'} tone="warning" />
-      </StatGrid>
+      <SummaryStrip
+        label={t('admin.billing.billing')}
+        loading={list.isPending}
+        items={[
+          { label: t('admin.billing.total_paid'), value: stats?.total_paid_formatted ?? '—' },
+          { label: t('admin.billing.paid_payments'), value: stats ? stats.paid_count.toLocaleString() : '—' },
+          { label: t('admin.billing.failed_payments'), value: stats ? stats.failed_count.toLocaleString() : '—' },
+          { label: t('admin.billing.outstanding'), value: stats ? stats.outstanding_count.toLocaleString() : '—' },
+        ]}
+      />
+      {(meta?.unfiltered ?? 0) > 0 ? (
+        <p className="sr-only" aria-live="polite">
+          {meta?.total === meta?.unfiltered
+            ? `${meta?.total.toLocaleString()} payments`
+            : t('admin.billing.value_matching_value_2_total_unfiltered', { value: meta?.total.toLocaleString() ?? '', value_2: meta?.unfiltered.toLocaleString() ?? '' })}
+        </p>
+      ) : null}
 
-      <Toolbar
-        search={<SearchInput value={search} placeholder={t('admin.billing.search_payments')} onChange={setSearch} />}
+      <FilterBar
+        search={{ value: search, onChange: setSearch, placeholder: t('admin.billing.search_payments'), debounceMs: 300 }}
         filters={
           <>
             <FilterSelect
@@ -153,60 +151,31 @@ export function BillingPage() {
               ]}
               onChange={setOrder}
             />
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                setSearch('');
-                setStatus('all');
-                setPlan('all');
-                setOrder('newest');
-              }}
-            >{t('admin.billing.clear_filters')}</Button>
           </>
         }
+        active={filtered}
+        onClear={clear}
+        busy={list.isFetching}
       />
 
-      {(meta?.unfiltered ?? 0) > 0 ? (
-        <p>
-          {meta?.total === meta?.unfiltered
-            ? `${meta?.total.toLocaleString()} payments`
-            : t('admin.billing.value_matching_value_2_total_unfiltered', { value: meta?.total.toLocaleString() ?? '', value_2: meta?.unfiltered.toLocaleString() ?? '' })}
-        </p>
-      ) : null}
-
-      {list.isError && list.data === undefined ? (
-        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={rows}
-          loading={list.isFetching}
-          empty={
-            <EmptyState
-              icon={BanknoteIcon}
-              title={(meta?.unfiltered ?? 0) === 0 ? t('admin.billing.no_payments_yet') : t('admin.billing.no_payments_match_the_selected_filters')}
-              description={(meta?.unfiltered ?? 0) === 0 ? t('admin.billing.payments_will_appear_here_once_therapists_are_billed') : t('admin.billing.try_adjusting_or_clearing_your_filters')}
-            />
-          }
-          rowKey={(row) => row.id}
-        />
-      )}
-
-      {meta ? (
-        <Pagination
-          variant="footer"
-          total={meta.total}
-          perPage={meta.per_page}
-          currentPage={meta.current_page}
-          hasMore={meta.has_more}
-          hasPrev={meta.current_page > 1}
-          onNext={() => setPage((current) => current + 1)}
-          onPrev={() => setPage((current) => Math.max(1, current - 1))}
-          label={t('admin.billing.payments')}
-          busy={list.isFetching}
-        />
-      ) : null}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={list.isPending}
+        refetching={list.isFetching && !list.isPending}
+        error={list.isError && list.data === undefined}
+        onRetry={() => void list.refetch()}
+        mobile={(row) => <ListRow title={row.therapist_name_full} meta={`${row.amount} · ${row.status_label}`} actions={actionsFor(row)} />}
+        pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.has_more, onPrev: () => setPage((current) => Math.max(1, current - 1)), onNext: () => setPage((current) => current + 1), label: t('admin.billing.payments') } : undefined}
+        empty={
+          <EmptyState
+            icon={BanknoteIcon}
+            title={(meta?.unfiltered ?? 0) === 0 ? t('admin.billing.no_payments_yet') : t('admin.billing.no_payments_match_the_selected_filters')}
+            description={(meta?.unfiltered ?? 0) === 0 ? t('admin.billing.payments_will_appear_here_once_therapists_are_billed') : t('admin.billing.try_adjusting_or_clearing_your_filters')}
+          />
+        }
+      />
 
       <FormModal
         title={t('admin.billing.edit_amount')}

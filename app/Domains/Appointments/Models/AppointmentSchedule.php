@@ -15,7 +15,9 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Database\Factories\AppointmentScheduleFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -102,6 +104,31 @@ class AppointmentSchedule extends Model
     public function therapistLocation(): BelongsTo
     {
         return $this->belongsTo(TherapistLocation::class, 'therapist_location_id');
+    }
+
+    // ─── Scopes ───────────────────────────────────────────────────────────────
+
+    /**
+     * Scheduled visits that have not started yet, soonest first: what every "next appointment" means.
+     *
+     * @param  Builder<AppointmentSchedule>  $query
+     * @return Builder<AppointmentSchedule>
+     */
+    public function scopeUpcoming(Builder $query, ?CarbonInterface $now = null): Builder
+    {
+        $now ??= now();
+        $date = $query->qualifyColumn('date');
+        $time = $query->qualifyColumn('time');
+
+        return $query
+            ->where($query->qualifyColumn('status'), AppointmentStatus::Scheduled->value)
+            ->where(static fn (Builder $from) => $from
+                ->where($date, '>', $now->toDateString())
+                ->orWhere(static fn (Builder $today) => $today
+                    ->where($date, $now->toDateString())
+                    ->where($time, '>=', $now->format('H:i:s'))))
+            ->orderBy($date)
+            ->orderBy($time);
     }
 
     // ─── Helper methods ───────────────────────────────────────────────────────

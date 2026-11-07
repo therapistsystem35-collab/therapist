@@ -35,8 +35,8 @@ it('shows and resets a patient\'s no-shows for their own therapist only', functi
     $this->getJson($url)->assertUnauthorized();
 
     [$other] = acceptSetUp();
-    $this->actingAs($other)->getJson($url)->assertNotFound();
-    $this->postJson($url.'/reset')->assertNotFound();
+    $this->actingAs($other)->getJson($url)->assertForbidden();
+    $this->postJson($url.'/reset')->assertForbidden();
     expect(BookingStrike::query()->count())->toBe(1);
 
     $this->actingAs($therapist)->getJson($url)

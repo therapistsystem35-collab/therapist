@@ -128,6 +128,8 @@ export function useExerciseUsage<P extends ExercisePanel>(panel: P, id: string, 
     queryKey,
     enabled: id !== '',
     queryFn: async () => (await api.get<{ data: ExerciseUsage<P> }>(`${exerciseUrl(panel, id)}/usage`, { params })).data.data,
+    // Keep the rows while a filter or page loads, but never another exercise's.
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey.includes(id) ? previous : undefined),
   });
 }
 

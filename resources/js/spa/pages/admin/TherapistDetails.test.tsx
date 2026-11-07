@@ -285,7 +285,7 @@ describe('admin therapist details: tabs', () => {
     expect(page.api.last('POST /admin/therapists/:id/quota')?.data).toEqual({ type: 'patients', nb: '5', note: 'Trial extension' });
     await waitFor(() => byRole(page.root, 'dialog', 'Add patients') === null, 'the quota modal to close');
 
-    await press(byRole(page.root, 'button', 'Remove'));
+    await press(byRole(page.root, 'button', /^Remove/));
     const ask = await modal(page, 'Remove quota increase?');
     expect(page.api.calls('DELETE /admin/therapists/:id/quota/:limit')).toHaveLength(0);
     await press(byRole(ask, 'button', 'Remove'));
@@ -301,5 +301,28 @@ describe('admin therapist details: tabs', () => {
 
     await press(byRole(page.root, 'radio', 'Week') ?? byRole(page.root, 'button', 'Week'));
     await waitFor(() => page.api.last('GET /admin/therapists/:id/activity')?.params?.period === 'weekly');
+  });
+});
+
+describe('admin therapist details: redesign', () => {
+  it('links back to the therapists, and shows the totals as one summary line', async () => {
+    const page = await open();
+
+    expect(byRole(page.root, 'link', 'Therapists')?.getAttribute('href')).toBe('/admin-dashboard/therapists');
+    expect(hasText(page.root, 'Total patients')).toBe(true);
+    expect(hasText(page.root, '12')).toBe(true);
+  });
+
+  it('clears the subscription history filters with one button, shown only while one is set', async () => {
+    const page = await open();
+
+    await press(byRole(page.root, 'tab', 'Subscription'));
+    await waitFor(() => hasText(page.root, '12 months'), 'the history');
+    expect(byRole(page.root, 'button', 'Clear')).toBeNull();
+    await choose(byLabel(page.root, 'Status'), 'expired');
+    await waitFor(() => page.api.last('GET /admin/therapists/:id/subscriptions')?.params?.status === 'expired', 'the filtered request');
+    await waitFor(() => { const clear = byRole(page.root, 'button', 'Clear'); return clear && !clear.hasAttribute('disabled'); }, 'the Clear button');
+    await press(byRole(page.root, 'button', 'Clear'));
+    await waitFor(() => byRole(page.root, 'button', 'Clear') === null, 'Clear to go away');
   });
 });

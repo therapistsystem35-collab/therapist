@@ -7,9 +7,11 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { ErrorState } from '@/components/common/ErrorState';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
+import { Icon, Trash2Icon } from '@/components/common/icons';
+import { RowActions } from '@/components/common/RowActions';
 import { SettingsSection } from '@/components/common/SettingsSection';
 import { Text } from '@/components/common/Text';
-import { Cluster } from '@/components/common/layout/layout';
+import { Cluster, Stack } from '@/components/common/layout/layout';
 import { useDeleteCategory, useSaveCategory, useSettingsCategories, type SettingsCategory, type SettingsCategoryType } from '../../../lib/api/physio/settings';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { Field } from './fields';
@@ -38,8 +40,8 @@ export function CategoriesPanel() {
 
   return (
     <SettingsSection title={t('physio.settings_categories_tab.categories')} description={t('physio.settings_categories_tab.manage_income_and_expense_categories_used_in')}>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap gap-2">
+      <Stack gap="4">
+        <Cluster>
           <Select aria-label={t('physio.settings_categories_tab.filter_categories_by_type')} value={type} onChange={(event) => { setType(event.target.value === 'expense' ? 'expense' : 'income'); setShowLocked(false); }}>
             <option value="income">{t('physio.settings_categories_tab.income')}</option>
             <option value="expense">{t('physio.settings_categories_tab.expense')}</option>
@@ -47,7 +49,7 @@ export function CategoriesPanel() {
           <Button variant="secondary" type="button" onClick={() => form.openWith()}>
             {t('physio.settings_categories_tab.add_category')}
           </Button>
-        </div>
+        </Cluster>
         {categories.isError && !categories.data ? (
           <ErrorState size="compact" onRetry={() => void categories.refetch()} retrying={categories.isFetching} />
         ) : (
@@ -77,7 +79,7 @@ export function CategoriesPanel() {
       <ConfirmModal title={t('physio.settings_categories_tab.delete_category')} variant="alert" dialogId="category-delete" open={pendingDelete !== null} onClose={() => { if (!remove.isPending) setPendingDelete(null); }}  onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id, { onSuccess: () => setPendingDelete(null) })} confirmLabel={t('physio.settings_categories_tab.delete_2')} busy={remove.isPending} busyLabel={t('physio.settings_categories_tab.deleting')} confirmDisabled={remove.isPending}>
         <p>{t('physio.settings_categories_tab.delete')}<strong>{pendingDelete?.name}</strong>?</p>
       </ConfirmModal>
-    </div>
+      </Stack>
     </SettingsSection>
   );
 }
@@ -108,13 +110,14 @@ function categoryColumns(type: string, onEdit: (row: SettingsCategory) => void, 
     },
     {
       key: 'actions',
-      header: t('physio.settings_categories_tab.actions'),
+      header: <span className="sr-only">{t('physio.settings_categories_tab.actions')}</span>,
       align: 'end',
       render: (row) => row.isSystem ? <Text as="span" tone="muted">{t('physio.settings_categories_tab.locked')}</Text> : (
-        <Cluster>
-          <Button variant="secondary" size="sm" type="button" onClick={() => onEdit(row)}>{t('physio.settings_categories_tab.edit')}</Button>
-          <Button variant="danger" size="sm" type="button" onClick={() => onDelete(row)}>{t('physio.settings_categories_tab.delete_2')}</Button>
-        </Cluster>
+        <RowActions
+          label={row.name}
+          primary={{ label: t('physio.settings_categories_tab.edit'), onSelect: () => onEdit(row) }}
+          items={[{ label: t('physio.settings_categories_tab.delete_2'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => onDelete(row) }]}
+        />
       ),
     },
   ];

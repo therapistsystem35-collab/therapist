@@ -43,12 +43,13 @@ const ROWS: Row[] = [
   { id: '3', name: 'Lina Haddad', initials: 'LH', plan: 'Pro', status: 'expired' },
 ];
 
-function Frame({ name, purpose, theme, children }: { name: string; purpose: string; theme: Theme; children: ReactNode }) {
+function Frame({ name, purpose, how, theme, children }: { name: string; purpose: string; how: string; theme: Theme; children: ReactNode }) {
   return (
     <Stack gap="2">
       <Stack gap="2">
         <Badge>{name}</Badge>
         <p>{purpose}</p>
+        <p>{how}</p>
       </Stack>
       <div data-portal="physio" data-theme={theme}>
         <Card>
@@ -229,12 +230,12 @@ export function TemplateGallery() {
           />
         }
       />
-      <Frame name={t('dev.template_gallery.template_list')} purpose={t('dev.template_gallery.template_list_purpose')} theme={theme}><ListTemplate /></Frame>
-      <Frame name={t('dev.template_gallery.template_detail')} purpose={t('dev.template_gallery.template_detail_purpose')} theme={theme}><DetailTemplate /></Frame>
-      <Frame name={t('dev.template_gallery.template_form')} purpose={t('dev.template_gallery.template_form_purpose')} theme={theme}><FormTemplate /></Frame>
-      <Frame name={t('dev.template_gallery.template_settings')} purpose={t('dev.template_gallery.template_settings_purpose')} theme={theme}><SettingsTemplate /></Frame>
-      <Frame name={t('dev.template_gallery.template_overview')} purpose={t('dev.template_gallery.template_overview_purpose')} theme={theme}><OverviewTemplate /></Frame>
-      <Frame name={t('dev.template_gallery.template_workspace')} purpose={t('dev.template_gallery.template_workspace_purpose')} theme={theme}><WorkspaceTemplate /></Frame>
+      <Frame name={t('dev.template_gallery.template_list')} purpose={t('dev.template_gallery.template_list_purpose')} how={t('dev.template_gallery.template_list_how')} theme={theme}><ListTemplate /></Frame>
+      <Frame name={t('dev.template_gallery.template_detail')} purpose={t('dev.template_gallery.template_detail_purpose')} how={t('dev.template_gallery.template_detail_how')} theme={theme}><DetailTemplate /></Frame>
+      <Frame name={t('dev.template_gallery.template_form')} purpose={t('dev.template_gallery.template_form_purpose')} how={t('dev.template_gallery.template_form_how')} theme={theme}><FormTemplate /></Frame>
+      <Frame name={t('dev.template_gallery.template_settings')} purpose={t('dev.template_gallery.template_settings_purpose')} how={t('dev.template_gallery.template_settings_how')} theme={theme}><SettingsTemplate /></Frame>
+      <Frame name={t('dev.template_gallery.template_overview')} purpose={t('dev.template_gallery.template_overview_purpose')} how={t('dev.template_gallery.template_overview_how')} theme={theme}><OverviewTemplate /></Frame>
+      <Frame name={t('dev.template_gallery.template_workspace')} purpose={t('dev.template_gallery.template_workspace_purpose')} how={t('dev.template_gallery.template_workspace_how')} theme={theme}><WorkspaceTemplate /></Frame>
     </Stack>
   );
 }

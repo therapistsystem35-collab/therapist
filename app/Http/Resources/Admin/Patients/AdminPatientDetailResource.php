@@ -16,6 +16,7 @@ use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Users\Enums\Gender;
 use App\Domains\Users\Models\User;
+use App\Http\Resources\Shared\Patients\PatientHeaderResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -52,13 +53,10 @@ final class AdminPatientDetailResource extends JsonResource
 
         return [
             'id' => EncryptedId::encode((int) $this->record->id),
-            'name' => trim(($user->first_name ?? '').' '.($user->last_name ?? '')) ?: '—',
-            'initials' => $user->initials() !== '' ? $user->initials() : '—',
+            ...(new PatientHeaderResource($user))->resolve($request),
             'file_no' => $this->record->file_no ?? '—',
             'is_active' => (bool) $user->is_active,
             'date_of_birth' => $user->date_of_birth?->format(DisplayDate::FORMAT),
-            'age' => $user->date_of_birth?->age,
-            'gender' => Gender::tryFromLoose($user->gender)?->label() ?? '—',
             'phone_display' => $phones->format($user->phone, '—'),
             'email' => $user->email,
             'nationality' => NationalityPreset::displayFor($user->nationality) ?? '—',

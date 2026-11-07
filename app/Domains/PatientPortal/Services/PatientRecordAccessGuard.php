@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\PatientPortal\Services;
 
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
@@ -43,7 +44,7 @@ final class PatientRecordAccessGuard
         $injury = $this->repository->findInjuryById($injuryId);
         abort_unless($injury instanceof Injury, Response::HTTP_NOT_FOUND);
         $patient = $this->caseRelationship($viewerId, $injury);
-        abort_if($closedOnly && $injury->status !== 'closed', Response::HTTP_FORBIDDEN);
+        abort_if($closedOnly && ! CaseMutationGuard::isClosed($injury), Response::HTTP_FORBIDDEN);
 
         return [$injury, $patient];
     }

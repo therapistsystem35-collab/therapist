@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 
 /**
@@ -53,6 +55,28 @@ it('answers the profile under data with its case rows, and refuses another thera
             ]],
             'body_areas',
         ]]);
+});
+
+it('answers the same patient header on the profile and subjective info, with the next visit that has not started', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-07 12:00:00'));
+    [$owner, $patient, $url] = profileSetUp();
+    $patient->user->forceFill(['first_name' => 'Rana', 'middle_name' => 'Maya', 'last_name' => 'Haddad', 'date_of_birth' => '1990-01-01'])->save();
+    Injury::factory()->forPatient($patient)->create(['status' => 'active']);
+    Injury::factory()->forPatient($patient)->create(['status' => 'on_hold']);
+    $visit = ['therapist_id' => $owner->id, 'patient_id' => $patient->id];
+    AppointmentSchedule::factory()->completed()->create([...$visit, 'date' => '2026-11-07', 'time' => '09:00:00']);
+    AppointmentSchedule::factory()->scheduled()->create([...$visit, 'date' => '2026-11-07', 'time' => '10:00:00']);
+    AppointmentSchedule::factory()->scheduled()->create([...$visit, 'date' => '2026-11-09', 'time' => '14:00:00']);
+
+    $this->actingAs($owner);
+    $header = ['name' => 'Rana Maya Haddad', 'age' => '36 yrs', 'active_cases' => 1, 'total_cases' => 2];
+
+    foreach (['/profile', '/subjective'] as $page) {
+        $data = $this->getJson($url.$page)->assertOk()->json('data');
+
+        expect($data)->toMatchArray($header)
+            ->and($data['next_appointment']['date'])->toBe('2026-11-09');
+    }
 });
 
 it('edits an open case, refuses a closed one on `case`, and another therapist', function (): void {

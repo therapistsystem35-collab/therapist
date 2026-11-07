@@ -9,11 +9,12 @@ import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
 import { Button, ButtonLink } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
-import { ErrorState } from '@/components/common/ErrorState';
+import { FilterBar } from '@/components/common/FilterBar';
+import { FormSection } from '@/components/common/FormSection';
+import { QueryBoundary } from '@/components/common/QueryBoundary';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { PricingCard } from '@/components/common/PricingCard';
-import { Toolbar } from '@/components/common/layout/Toolbar';
 import { blankPlan, useSavePlan, useSubscriptionPlans, useUpdateAddon, type Addon, type AddonForm, type PlanCard, type PlanEdit } from '@/lib/api/admin/subscriptionPlans';
 import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -33,9 +34,6 @@ export function SubscriptionPlansPage() {
   });
 
   const list = useSubscriptionPlans({ status, billing });
-  const rows = list.data?.data ?? [];
-  const hasAny = list.data?.meta.has_any ?? false;
-  const loadFailed = list.isError && list.data === undefined;
 
   return (
     <Page>
@@ -50,41 +48,48 @@ export function SubscriptionPlansPage() {
         }
       />
 
-      {hasAny ? (
-        <Toolbar
-          filters={
+      <QueryBoundary query={list} variant="list">
+        {(data) => {
+          const rows = data.data;
+          const hasAny = data.meta.has_any;
+          return (
             <>
-              <FilterSelect
-                label={t('admin.subscription_plans.status')}
-                value={status}
-                options={[
-                  { value: 'all', label: t('admin.subscription_plans.all_statuses') },
-                  { value: 'active', label: t('admin.subscription_plans.active') },
-                  { value: 'inactive', label: t('admin.subscription_plans.inactive') },
-                ]}
-                onChange={setStatus}
-              />
-              <FilterSelect
-                label={t('admin.subscription_plans.billing_period')}
-                value={billing}
-                options={[
-                  { value: 'all', label: t('admin.subscription_plans.all_billing_periods') },
-                  { value: '1', label: t('admin.subscription_plans.n1_month') },
-                  { value: '12', label: t('admin.subscription_plans.n12_months') },
-                ]}
-                onChange={setBilling}
-              />
-            </>
-          }
-        />
-      ) : null}
+              {hasAny ? (
+                <FilterBar
+                  filters={
+                    <>
+                      <FilterSelect
+                        label={t('admin.subscription_plans.status')}
+                        value={status}
+                        options={[
+                          { value: 'all', label: t('admin.subscription_plans.all_statuses') },
+                          { value: 'active', label: t('admin.subscription_plans.active') },
+                          { value: 'inactive', label: t('admin.subscription_plans.inactive') },
+                        ]}
+                        onChange={setStatus}
+                      />
+                      <FilterSelect
+                        label={t('admin.subscription_plans.billing_period')}
+                        value={billing}
+                        options={[
+                          { value: 'all', label: t('admin.subscription_plans.all_billing_periods') },
+                          { value: '1', label: t('admin.subscription_plans.n1_month') },
+                          { value: '12', label: t('admin.subscription_plans.n12_months') },
+                        ]}
+                        onChange={setBilling}
+                      />
+                    </>
+                  }
+                  active={status !== 'all' || billing !== 'all'}
+                  onClear={() => { setStatus('all'); setBilling('all'); }}
+                  busy={list.isFetching}
+                />
+              ) : null}
 
-      {loadFailed ? <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} /> : null}
+              {!hasAny ? <EmptyState icon={LayersIcon} title={t('admin.subscription_plans.no_subscription_plans_yet')} description={t('admin.subscription_plans.click_add_plan_to_create_the_first_tier')} /> : null}
+              {hasAny && rows.length === 0 ? <EmptyState icon={FunnelIcon} title={t('admin.subscription_plans.no_plans_match_this_filter')} description={t('admin.subscription_plans.adjust_the_filters_to_see_matching_plans')} /> : null}
 
-      {!loadFailed && !hasAny && !list.isLoading ? <EmptyState icon={LayersIcon} title={t('admin.subscription_plans.no_subscription_plans_yet')} description={t('admin.subscription_plans.click_add_plan_to_create_the_first_tier')} /> : null}
-      {hasAny && rows.length === 0 && !list.isLoading ? <EmptyState icon={FunnelIcon} title={t('admin.subscription_plans.no_plans_match_this_filter')} description={t('admin.subscription_plans.adjust_the_filters_to_see_matching_plans')} /> : null}
-
-      {rows.length > 0 ? (
+              {rows.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {rows.map((card) => (
             <PricingCard
@@ -120,11 +125,11 @@ export function SubscriptionPlansPage() {
           <h2>{t('admin.subscription_plans.add_ons')}</h2>
           <p>{t('admin.subscription_plans.optional_products_billed_separately_from')}</p>
         </div>
-        {!loadFailed && (list.data?.addons.length ?? 0) === 0 && !list.isLoading ? (
+        {data.addons.length === 0 ? (
           <EmptyState icon={SparklesIcon} title={t('admin.subscription_plans.no_add_ons_configured')} description={t('admin.subscription_plans.seed_the_add_on_catalog_to_manage_pricing')} />
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {(list.data?.addons ?? []).map((item) => (
+            {data.addons.map((item) => (
               <PricingCard
                 key={item.id}
                 current={item.is_active}
@@ -145,6 +150,10 @@ export function SubscriptionPlansPage() {
           </div>
         )}
       </div>
+            </>
+          );
+        }}
+      </QueryBoundary>
 
       <PlanModal form={plan} />
       <AddonModal form={addon} />
@@ -164,20 +173,24 @@ function PlanModal({ form }: { form: FormModalState<PlanEdit, PlanCard> }) {
       submitLabel={t('admin.subscription_plans.save_changes')}
       {...form.modal}
     >
-      <div className="grid gap-3 md:grid-cols-2">
+      <FormSection title={t('admin.plan_details.plan_section')} columns={2}>
         <Field id={`${prefix}-tier-name`} label={t('admin.subscription_plans.plan_name')} required error={errors.name}>
           <Input id={`${prefix}-tier-name`} required value={fields.name} onChange={(event) => set({ name: event.target.value })} />
         </Field>
         <Field id={`${prefix}-tier-price`} label={t('admin.subscription_plans.price')} required error={errors.price}>
           <Input id={`${prefix}-tier-price`} required inputMode="decimal" value={fields.price} onChange={(event) => set({ price: event.target.value })} />
         </Field>
+      </FormSection>
+      <FormSection title={t('admin.plan_details.limits_section')} columns={2}>
         <Field id={`${prefix}-tier-patients`} label={t('admin.subscription_plans.max_patients')}>
           <Input id={`${prefix}-tier-patients`} type="number" min={0} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
         </Field>
         <Field id={`${prefix}-tier-storage`} label={t('admin.subscription_plans.max_storage_gb')}>
           <Input id={`${prefix}-tier-storage`} type="number" min={0} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
         </Field>
-        <Field id={`${prefix}-tier-desc`} label={t('admin.subscription_plans.description')}>
+      </FormSection>
+      <FormSection title={t('admin.plan_details.billing_periods')} columns={2}>
+        <Field id={`${prefix}-tier-desc`} full label={t('admin.subscription_plans.description')}>
           <Textarea id={`${prefix}-tier-desc`} rows={3} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
         </Field>
         <Field id={`${prefix}-tier-days`} label={t('admin.subscription_plans.duration_in_days')}>
@@ -187,7 +200,7 @@ function PlanModal({ form }: { form: FormModalState<PlanEdit, PlanCard> }) {
         <Checkbox checked={fields.has_1_month} label={t('admin.subscription_plans.n1_month')} onCheckedChange={(checked) => set({ has_1_month: checked })} />
         <Checkbox checked={fields.has_12_month} label={t('admin.subscription_plans.n12_months')} onCheckedChange={(checked) => set({ has_12_month: checked })} />
         {errors.has_12_month ? <p>{errors.has_12_month}</p> : null}
-      </div>
+      </FormSection>
     </FormModal>
   );
 }

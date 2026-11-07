@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
-import { PeriodPicker } from '@/components/common/PeriodPicker';
+import { DateRangeFilter } from '@/components/common/DateRangeFilter';
+import { ListRow } from '@/components/common/List';
 import { Button } from '@/components/common/Button';
 import { ChartCard } from '@/components/common/ChartCard';
 import { DataTable } from '@/components/common/DataTable';
@@ -13,7 +14,6 @@ import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { useIncomeStatement, useRememberPeriod, useUpdateIncomeCurrency } from '@/lib/api/physio/income';
 import { useQueuePanelExport } from '../../lib/api/queuePanelExport';
 import { incomeBreakdownChart, incomeSeriesChart } from './analysisCharts';
-import { DatePicker } from '@/components/common/DatePicker';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
@@ -21,8 +21,7 @@ export function IncomeStatementPage() {
   usePageMeta({ title: t('physio.income_statement_page.income_statement') });
   const [view, setView] = useState('sessions');
   const [period, setPeriod] = useState('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
+  const [customOpen, setCustomOpen] = useState(false);
   const [appliedFrom, setAppliedFrom] = useState('');
   const [appliedTo, setAppliedTo] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
@@ -45,8 +44,7 @@ export function IncomeStatementPage() {
 
   const choosePeriod = (next: string) => {
     setPeriod(next);
-    setDateFrom('');
-    setDateTo('');
+    setCustomOpen(false);
     setAppliedFrom('');
     setAppliedTo('');
     setCursor(null);
@@ -73,29 +71,26 @@ export function IncomeStatementPage() {
         options={[{ value: 'sessions', label: t('physio.income_statement_page.sessions') }, { value: 'accounting', label: t('physio.income_statement_page.accounting') }, { value: 'analytics', label: t('physio.income_statement_page.analytics') }]}
         onChange={setView}
       />
-      <PeriodPicker
-        value={custom ? 'custom' : activePeriod}
-        onChange={(next) => next === 'custom' ? setPeriod('custom') : choosePeriod(next)}
-        custom={(
-          <div className="flex flex-wrap items-center gap-2">
-            <DatePicker aria-label={t('physio.income_statement_page.from_date')} value={dateFrom} onChange={(value) => setDateFrom(value)} />
-            <DatePicker aria-label={t('physio.income_statement_page.to_date')} value={dateTo} onChange={(value) => setDateTo(value)} />
-            <Button disabled={!dateFrom || !dateTo} busy={income.isFetching} onClick={() => { setAppliedFrom(dateFrom); setAppliedTo(dateTo); setCursor(null); }}>{t('physio.income_statement_page.apply')}</Button>
-          </div>
-        )}
+      <DateRangeFilter
+        value={custom || customOpen ? 'custom' : activePeriod}
+        onChange={(next) => next === 'custom' ? setCustomOpen(true) : choosePeriod(next)}
+        range={{ from: appliedFrom, to: appliedTo }}
+        onRange={(range) => { setAppliedFrom(range.from); setAppliedTo(range.to); setCursor(null); }}
+        onClear={() => choosePeriod('')}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <span>{t('physio.income_statement_page.currency')}</span>
-        <Button variant="secondary" onClick={() => saveCurrency.mutate('USD')}>{t('physio.income_statement_page.usd')}</Button>
-        <Button variant="secondary" onClick={() => saveCurrency.mutate('LBP')}>{t('physio.income_statement_page.lbp_l_l')}</Button>
-      </div>
+      <SegmentedControl
+        label={t('physio.income_statement_page.currency')}
+        value={data?.currency ?? 'USD'}
+        options={[{ value: 'USD', label: t('physio.income_statement_page.usd') }, { value: 'LBP', label: t('physio.income_statement_page.lbp_l_l') }]}
+        onChange={(value) => saveCurrency.mutate(value === 'LBP' ? 'LBP' : 'USD')}
+      />
       {loadFailed && view !== 'accounting' ? <ErrorState onRetry={() => void income.refetch()} retrying={income.isFetching} /> : null}
       {view === 'analytics' && !loadFailed ? (
         <>
           <StatGrid>
             <StatCard loading={income.isPending} label={t('physio.income_statement_page.total_revenue')} value={data?.statement.revenue ?? '—'} tone="success" />
             <StatCard loading={income.isPending} label={t('physio.income_statement_page.total_expenses')} value={data?.statement.expenses ?? '—'} tone="warning" />
-            <StatCard loading={income.isPending} label={t('physio.income_statement_page.net_profit')} value={data?.statement.profit ?? '—'} delta={t('physio.income_statement_page.value_margin', { value: data?.statement.marginPercent ?? 0 })} tone={(data?.statement.netProfit ?? 0) >= 0 ? 'success' : 'danger'} />
+            <StatCard loading={income.isPending} label={t('physio.income_statement_page.net_profit')} value={data?.statement.profit ?? '—'} hint={t('physio.income_statement_page.value_margin', { value: data?.statement.marginPercent ?? 0 })} tone={(data?.statement.netProfit ?? 0) >= 0 ? 'success' : 'danger'} />
           </StatGrid>
           <div className="grid gap-4 lg:grid-cols-2">
             <ChartCard title={t('physio.income_statement_page.revenue_vs_expenses')}>
@@ -118,6 +113,8 @@ export function IncomeStatementPage() {
           rows={data?.transactions.rows ?? []}
           rowKey={(row) => row.id}
           loading={income.isLoading}
+          refetching={income.isFetching && !income.isLoading}
+          mobile={(row) => <ListRow title={row.description} meta={`${row.date} · ${row.type === 'income' ? '+' : '-'}${row.amount}`} />}
           empty={<EmptyState title={t('physio.income_statement_page.no_transactions_in_this_period')} description={t('physio.income_statement_page.change_the_period_filter_or_add_a')} />}
           pagination={data ? {
             page: data.transactions.meta.prev_cursor ? 2 : 1,

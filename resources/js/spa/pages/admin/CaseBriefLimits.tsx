@@ -1,10 +1,8 @@
-import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
-import { Icon, PlusIcon, SparklesIcon } from '@/components/common/icons';
+import { Icon, PencilIcon, PlusIcon, SparklesIcon } from '@/components/common/icons';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { Input } from '@/components/common/Input';
-import { SearchInput } from '@/components/common/SearchInput';
 import { Select } from '@/components/common/Select';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
@@ -14,8 +12,11 @@ import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Pagination } from '@/components/common/Pagination';
-import { Toolbar } from '@/components/common/layout/Toolbar';
+import { FilterBar } from '@/components/common/FilterBar';
+import { IdentityCell } from '@/components/common/IdentityCell';
+import { ListRow } from '@/components/common/List';
+import { RowActions } from '@/components/common/RowActions';
+import { SummaryStrip } from '@/components/common/SummaryStrip';
 import {
   useCaseBriefLimits,
   useCreateCaseBriefLimit,
@@ -31,14 +32,12 @@ type Row = CaseBriefLimit;
 
 export function CaseBriefLimitsPage() {
   usePageMeta({ title: t('admin.case_brief_limits.ai_brief_limits'), breadcrumbs: [{ url: null, label: t('admin.case_brief_limits.ai_brief_limits') }] });
-  const [draftSearch, setDraftSearch] = useState('');
-  const [draftStatus, setDraftStatus] = useState('all');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
   const [toggling, setToggling] = useState<Row | null>(null);
 
-  const query = useCaseBriefLimits({ search, status, page });
+  const query = useCaseBriefLimits({ search: search.trim(), status, page });
   const create = useFormModal(useCreateCaseBriefLimit(), {
     empty: () => ({ therapist_id: '', request_limit: '' }),
     variables: (fields) => fields,
@@ -57,22 +56,26 @@ export function CaseBriefLimitsPage() {
 
   const openCreate = () => create.openWith({ therapist_id: '', request_limit: String(query.data?.data.default_limit ?? 40) });
 
-  const apply = () => {
-    setSearch(draftSearch.trim());
-    setStatus(draftStatus);
+  // Every filter applies at once, and a new filter starts again at page one.
+  const clear = () => {
+    setSearch('');
+    setStatus('all');
     setPage(1);
   };
+
+  const actionsFor = (row: Row) => (
+    <RowActions
+      label={row.therapist_name}
+      primary={{ label: t('admin.case_brief_limits.edit'), icon: <Icon icon={PencilIcon} />, onSelect: () => edit.openWith({ request_limit: String(row.request_limit) }, row) }}
+      items={[{ label: row.status === 'active' ? t('admin.case_brief_limits.deactivate') : t('admin.case_brief_limits.activate'), onSelect: () => setToggling(row) }]}
+    />
+  );
 
   const columns: DataTableColumn<Row>[] = [
     {
       key: 'therapist',
       header: t('admin.case_brief_limits.therapist'),
-      render: (row) => (
-        <span className="flex min-w-0 flex-col gap-1">
-          <span>{row.therapist_name}</span>
-          <span>{row.therapist_email}</span>
-        </span>
-      ),
+      render: (row) => <IdentityCell name={row.therapist_name} subtitle={row.therapist_email} />,
     },
     { key: 'usage', header: t('admin.case_brief_limits.usage'), render: (row) => `${row.used} / ${row.request_limit}` },
     {
@@ -82,13 +85,9 @@ export function CaseBriefLimitsPage() {
     },
     {
       key: 'actions',
-      header: t('admin.case_brief_limits.actions'),
-      render: (row) => (
-        <span className="flex items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={() => edit.openWith({ request_limit: String(row.request_limit) }, row)}>{t('admin.case_brief_limits.edit')}</Button>
-          <Button type="button" variant="secondary" size="sm" onClick={() => setToggling(row)}>{row.status === 'active' ? t('admin.case_brief_limits.deactivate') : t('admin.case_brief_limits.activate')}</Button>
-        </span>
-      ),
+      header: <span className="sr-only">{t('admin.case_brief_limits.actions')}</span>,
+      align: 'end',
+      render: actionsFor,
     },
   ];
 
@@ -102,67 +101,51 @@ export function CaseBriefLimitsPage() {
         }
       />
 
-      <Toolbar
-        search={<SearchInput value={draftSearch} placeholder={t('admin.case_brief_limits.therapist_name_or_email')} onChange={setDraftSearch} onSubmit={apply} />}
-        filters={
-          <>
-            <FilterSelect
-              label={t('admin.case_brief_limits.status')}
-              value={draftStatus}
-              options={[
-                { value: 'all', label: t('admin.case_brief_limits.all_statuses') },
-                { value: 'active', label: t('admin.case_brief_limits.active') },
-                { value: 'inactive', label: t('admin.case_brief_limits.inactive') },
-              ]}
-              onChange={setDraftStatus}
-            />
-            <Button type="button" variant="primary" onClick={apply}>{t('admin.case_brief_limits.apply')}</Button>
-            {(search !== '' || status !== 'all') ? (
-              <Button type="button" variant="secondary" onClick={() => { setDraftSearch(''); setDraftStatus('all'); setSearch(''); setStatus('all'); setPage(1); }}>{t('admin.case_brief_limits.clear')}</Button>
-            ) : null}
-          </>
-        }
-      />
-
-      <p aria-live="polite">
+      <SummaryStrip label={t('admin.case_brief_limits.therapists')} loading={query.isPending} items={[{ label: t('admin.case_brief_limits.therapists'), value: total.toLocaleString('en-US') }]} />
+      <p className="sr-only" aria-live="polite">
         {total.toLocaleString('en-US')} {total === 1 ? 'therapist' : 'therapists'}{filtered ? t('admin.case_brief_limits.with_active_filters') : ''}
       </p>
 
-      {query.isError && query.data === undefined ? (
-        <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={rows}
-          rowKey={(row) => row.id}
-          loading={query.isFetching}
-          empty={
-            <EmptyState
-              title={filtered ? t('admin.case_brief_limits.no_therapists_match_your_filters') : t('admin.case_brief_limits.no_case_brief_access_yet')}
-              description={filtered ? t('admin.case_brief_limits.try_a_different_name_or_clear_the_status') : t('admin.case_brief_limits.add_a_therapist_to_give_them_the_sidebar')}
-              icon={SparklesIcon}
-              action={filtered ? undefined : (
-                <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.case_brief_limits.add_access')}</Button>
-              )}
-            />
-          }
-        />
-      )}
+      <FilterBar
+        search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: t('admin.case_brief_limits.therapist_name_or_email'), debounceMs: 300 }}
+        filters={
+          <FilterSelect
+            label={t('admin.case_brief_limits.status')}
+            value={status}
+            options={[
+              { value: 'all', label: t('admin.case_brief_limits.all_statuses') },
+              { value: 'active', label: t('admin.case_brief_limits.active') },
+              { value: 'inactive', label: t('admin.case_brief_limits.inactive') },
+            ]}
+            onChange={(value) => { setStatus(value); setPage(1); }}
+          />
+        }
+        active={filtered}
+        onClear={clear}
+        busy={query.isFetching}
+      />
 
-      {meta ? (
-        <Pagination
-          variant="footer"
-          total={meta.total}
-          perPage={meta.per_page}
-          currentPage={meta.current_page}
-          hasPrev={meta.current_page > 1}
-          hasMore={meta.current_page < meta.last_page}
-          onPrev={() => setPage((current) => Math.max(1, current - 1))}
-          onNext={() => setPage((current) => current + 1)}
-          label={t('admin.case_brief_limits.therapists')}
-          busy={query.isFetching}
-        />
-      ) : null}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={query.isPending}
+        refetching={query.isFetching && !query.isPending}
+        error={query.isError && query.data === undefined}
+        onRetry={() => void query.refetch()}
+        mobile={(row) => <ListRow title={row.therapist_name} meta={`${row.used} / ${row.request_limit} · ${row.status_label}`} actions={actionsFor(row)} />}
+        pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setPage((current) => Math.max(1, current - 1)), onNext: () => setPage((current) => current + 1), label: t('admin.case_brief_limits.therapists') } : undefined}
+        empty={
+          <EmptyState
+            title={filtered ? t('admin.case_brief_limits.no_therapists_match_your_filters') : t('admin.case_brief_limits.no_case_brief_access_yet')}
+            description={filtered ? t('admin.case_brief_limits.try_a_different_name_or_clear_the_status') : t('admin.case_brief_limits.add_a_therapist_to_give_them_the_sidebar')}
+            icon={SparklesIcon}
+            action={filtered ? undefined : (
+              <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.case_brief_limits.add_access')}</Button>
+            )}
+          />
+        }
+      />
 
       <FormModal
         title={t('admin.case_brief_limits.add_case_brief_access')}

@@ -57,19 +57,21 @@ describe('physio patients list', () => {
     expect(page.api.unmatched).toEqual([]);
   });
 
-  it('applies the draft filters to the URL and the next request, and clears them', async () => {
+  it('applies the filters to the URL and the next request at once, and clears them', async () => {
     const page = await renderPage(<PhysioPatientsPage />, { path: URL, routes: { [LIST]: list([row('p1', 'Ali Haddad')]) } });
     await waitFor(() => hasText(page.root, 'Ali Haddad'));
 
     await typeInto(byRole(page.root, 'textbox', 'Name, phone, or email…'), 'noor');
     await choose(byLabel(page.root, 'Case status'), 'closed');
-    await press(byRole(page.root, 'button', 'Apply'));
-    await waitFor(() => page.api.last(LIST)?.params?.q === 'noor');
+    // Today Apply sends them together; on the redesigned page there is no Apply and they apply by themselves.
+    const apply = byRole(page.root, 'button', 'Apply');
+    if (apply) await press(apply);
+    await waitFor(() => page.api.last(LIST)?.params?.q === 'noor' && page.api.last(LIST)?.params?.case === 'closed');
 
     expect(page.location().search).toBe('?q=noor&case=closed');
     expect(page.api.last(LIST)?.params).toMatchObject({ q: 'noor', case: 'closed', account: 'all', practice: 'all' });
 
-    // Apply and Clear are disabled while the list is fetching.
+    // Clear waits while the list is fetching.
     await press(await waitFor(() => { const clear = byRole(page.root, 'button', 'Clear'); return clear && !clear.hasAttribute('disabled') ? clear : null; }));
     await flush();
     expect(page.location().search).toBe('');

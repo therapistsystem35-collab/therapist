@@ -56,7 +56,7 @@ it('memoizes findForPatient without listing every case', function (): void {
             || str_contains(strtolower((string) $query['query']), 'from injuries'),
     );
 
-    // exists check + one full find (memoized second call) — not 3+ list hydrates
+    // one therapist-scoped find (memoized second call) plus its eager loads — not 3+ list hydrates
     expect($listHydrates->count())->toBeLessThan(5);
 
     RequestMemo::forget('unused');

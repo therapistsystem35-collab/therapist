@@ -7,6 +7,9 @@ import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Button } from '@/components/common/Button';
 import { ErrorState } from '@/components/common/ErrorState';
+import { Meter } from '@/components/common/Meter';
+import { Text } from '@/components/common/Text';
+import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SettingsSection } from '@/components/common/SettingsSection';
@@ -77,12 +80,13 @@ export function ExerciseLibraryImportPage() {
       {progress?.active ? (
         <div role="status" aria-live="polite" aria-label={`${progress.label} progress`} className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>{progress.label}</span>
-            <span>
+            <Text as="span" weight="medium">{progress.label}</Text>
+            <Text as="span" tone="muted">
               <strong>{progress.percent}%</strong>
               {progress.total > 0 ? t('admin.exercise_library_import.processed_total_jobs', { processed: progress.processed, total: progress.total }) : ''}
-            </span>
+            </Text>
           </div>
+          <Meter value={progress.percent} label={progress.label} />
         </div>
       ) : null}
 
@@ -90,18 +94,24 @@ export function ExerciseLibraryImportPage() {
         title={t('admin.exercise_library_import.import_actions')}
         description={t('admin.exercise_library_import.import_admin_library_exercises_from_public')}
       >
-        <div className="flex flex-wrap items-center gap-2">
+        <Cluster>
           <Button variant="primary" type="button" disabled={busy} onClick={() => importAll.mutate(null)} busy={importAll.isPending} busyLabel={t('admin.exercise_library_import.queuing')}>{t('admin.exercise_library_import.import_all')}</Button>
           <Button type="button" variant="secondary" disabled={busy} onClick={() => range.openWith()}>{t('admin.exercise_library_import.import_range')}</Button>
           <Button variant="secondary" type="button" disabled={busy} onClick={() => backfill.mutate()} busy={backfill.isPending} busyLabel={t('admin.exercise_library_import.queuing')}>{t('admin.exercise_library_import.attach_missing_images')}</Button>
-        </div>
+        </Cluster>
+      </SettingsSection>
+
+      <SettingsSection title={t('admin.exercise_library_import.delete_by_name')}>
+        <Cluster>
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => removeByName.openWith()}>{t('admin.exercise_library_import.delete_by_name')}</Button>
+        </Cluster>
       </SettingsSection>
 
       <SettingsSection
         title={t('admin.exercise_library_import.delete_library')}
         description={t('admin.exercise_library_import.remove_exercises_and_their_attachments_from')}
       >
-        <div className="flex flex-col gap-3">
+        <Stack gap="3">
           <div className="grid gap-3 md:grid-cols-3">
             <FilterSelect
               label={t('admin.exercise_library_import.status')}
@@ -126,12 +136,11 @@ export function ExerciseLibraryImportPage() {
               onChange={setMuscle}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <Cluster>
             <Button type="button" variant="danger" disabled={busy || preview.isPending} onClick={() => openWipe(true)}>{t('admin.exercise_library_import.wipe_all')}</Button>
             <Button type="button" variant="danger" disabled={busy || preview.isPending} onClick={() => openWipe(false)}>{t('admin.exercise_library_import.wipe_matching_filters')}</Button>
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => removeByName.openWith()}>{t('admin.exercise_library_import.delete_by_name')}</Button>
-          </div>
-        </div>
+          </Cluster>
+        </Stack>
       </SettingsSection>
 
       <FormModal
@@ -142,14 +151,14 @@ export function ExerciseLibraryImportPage() {
         submitLabel={t('admin.exercise_library_import.queue_import')}
         {...range.modal}
       >
-        <div className="grid gap-3 md:grid-cols-2">
+        <Grid>
           <Field id="library-import-from" label={t('admin.exercise_library_import.from_exercise_id')} required error={range.errors.from_source_id}>
             <Input id="library-import-from" type="number" min={1} required invalid={range.errors.from_source_id !== undefined} value={range.fields.from} onChange={(event) => range.set({ from: event.target.value })} />
           </Field>
           <Field id="library-import-to" label={t('admin.exercise_library_import.to_exercise_id')} required error={range.errors.to_source_id}>
             <Input id="library-import-to" type="number" min={1} required invalid={range.errors.to_source_id !== undefined} value={range.fields.to} onChange={(event) => range.set({ to: event.target.value })} />
           </Field>
-        </div>
+        </Grid>
       </FormModal>
 
       <ConfirmModal
@@ -177,7 +186,7 @@ export function ExerciseLibraryImportPage() {
         submitLabel={t('admin.exercise_library_import.delete')}
         {...removeByName.modal}
       >
-        <div className="flex flex-col gap-3">
+        <Stack gap="3">
           <Field id="delete-by-name-search" label={t('admin.exercise_library_import.search')}>
             <Input id="delete-by-name-search" value={search} onChange={(event) => setSearch(event.target.value)} />
           </Field>
@@ -191,7 +200,7 @@ export function ExerciseLibraryImportPage() {
               </Select>
             </Field>
           )}
-        </div>
+        </Stack>
       </FormModal>
     </Page>
   );

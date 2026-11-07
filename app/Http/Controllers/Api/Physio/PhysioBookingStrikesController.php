@@ -15,7 +15,8 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * Online booking no-shows (spec 14.4): read on the patient profile, reset there or from a row of the
- * booking requests sheet. Only the signed in therapist's own strikes are read or changed. While online
+ * booking requests sheet. Only the signed in therapist's own strikes are read or changed; another therapist's
+ * patient is 403. While online
  * booking is off, `show` answers `available: false` for anyone signed in, and the card stays hidden.
  */
 final class PhysioBookingStrikesController
@@ -24,6 +25,7 @@ final class PhysioBookingStrikesController
         private readonly BookingPhoneService $phones,
         private readonly IStrikeRepository $strikes,
         private readonly ResetStrikesAction $reset,
+        private readonly PhysioRecords $records,
     ) {}
 
     public function show(string $patient): JsonResponse
@@ -33,7 +35,7 @@ final class PhysioBookingStrikesController
         }
 
         $therapistId = (int) PhysioRecords::therapist()->id;
-        $hash = $this->phones->patientPhoneHash($therapistId, $this->ownedPatientId($patient));
+        $hash = $this->phones->patientPhoneHash($therapistId, (int) $this->records->patient($patient)->id);
 
         return (new BookingStrikesResource(
             available: $hash !== null,
@@ -45,7 +47,7 @@ final class PhysioBookingStrikesController
     {
         PhysioRecords::therapist();
 
-        return $this->result($this->reset->execute(patientId: $this->ownedPatientId($patient)));
+        return $this->result($this->reset->execute(patientId: (int) $this->records->patient($patient, 'update')->id));
     }
 
     public function resetForRequest(string $bookingRequest): JsonResponse
@@ -53,15 +55,6 @@ final class PhysioBookingStrikesController
         PhysioRecords::therapist();
 
         return $this->result($this->reset->execute(bookingRequestId: EncryptedId::decode($bookingRequest)));
-    }
-
-    /** 404 for a patient that is not the signed in therapist's. */
-    private function ownedPatientId(string $patient): int
-    {
-        $patientId = EncryptedId::decode($patient);
-        abort_unless($this->phones->isTherapistPatient((int) auth()->id(), $patientId), 404);
-
-        return $patientId;
     }
 
     private function result(int $removed): JsonResponse

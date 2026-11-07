@@ -10,14 +10,13 @@ import { FilterSelect } from '@/components/common/FilterSelect';
 import { EllipsisVerticalIcon, Icon, ListIcon, PlusIcon, SquarePenIcon } from '@/components/common/icons';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Toolbar } from '@/components/common/layout/Toolbar';
-import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
+import { FilterBar } from '@/components/common/FilterBar';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { SummaryStrip } from '@/components/common/SummaryStrip';
 import { MediaCard } from '@/components/common/MediaCard';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { SearchInput } from '@/components/common/SearchInput';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { useAdminExerciseOptions, useAdminExercises, type AdminExerciseCard } from '@/lib/api/admin/exercises';
 import {
   usePhysioExercises,
@@ -321,18 +320,25 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
       />
 
       {admin ? (
-        <StatGrid>
-          <StatCard loading={list.isPending} label={t('admin.exercises.total_exercises')} value={(adminStats?.total ?? 0).toLocaleString()} delta={t('admin.exercises.all_records_in_the_library')} />
-          <StatCard loading={list.isPending} label={t('admin.exercises.active')} value={(adminStats?.active ?? 0).toLocaleString()} delta={t('admin.exercises.available_for_assignment')} tone="success" />
-          <StatCard loading={list.isPending} label={t('admin.exercises.inactive')} value={(adminStats?.inactive ?? 0).toLocaleString()} delta={t('admin.exercises.hidden_from_active_use')} />
-          <StatCard loading={list.isPending} label={t('admin.exercises.default_library')} value={(adminStats?.default_library ?? 0).toLocaleString()} delta={t('admin.exercises.marked_as_default_stock')} />
-          <StatCard loading={list.isPending} label={t('admin.exercises.with_images')} value={(adminStats?.with_images ?? 0).toLocaleString()} delta={t('admin.exercises.at_least_one_image_attachment')} />
-          <StatCard loading={list.isPending} label={t('admin.exercises.without_images')} value={(adminStats?.without_images ?? 0).toLocaleString()} delta={t('admin.exercises.no_cover_image_yet')} />
-        </StatGrid>
+        <SummaryStrip
+          label={t('admin.exercises.exercises')}
+          loading={list.isPending}
+          items={[
+            { label: t('admin.exercises.total_exercises'), value: (adminStats?.total ?? 0).toLocaleString() },
+            { label: t('admin.exercises.active'), value: (adminStats?.active ?? 0).toLocaleString() },
+            { label: t('admin.exercises.inactive'), value: (adminStats?.inactive ?? 0).toLocaleString() },
+            { label: t('admin.exercises.default_library'), value: (adminStats?.default_library ?? 0).toLocaleString() },
+            { label: t('admin.exercises.with_images'), value: (adminStats?.with_images ?? 0).toLocaleString() },
+            { label: t('admin.exercises.without_images'), value: (adminStats?.without_images ?? 0).toLocaleString() },
+          ]}
+        />
       ) : null}
 
-      <Toolbar
-        search={<SearchInput value={search} placeholder={admin ? t('admin.exercises.search_name_area_muscle_equipment') : t('physio.exercises.search_exercises')} onChange={setSearch} />}
+      <FilterBar
+        search={{ value: search, onChange: setSearch, placeholder: admin ? t('admin.exercises.search_name_area_muscle_equipment') : t('physio.exercises.search_exercises') }}
+        active={filtered}
+        onClear={clearFilters}
+        busy={list.isFetching}
         filters={(
           <>
             {!admin ? (
@@ -419,9 +425,6 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
                 </Button>
               </>
             ) : null}
-            {filtered ? (
-              <Button variant="secondary" type="button" onClick={clearFilters}>{admin ? t('admin.exercises.clear_filters') : t('physio.exercises.clear_filters')}</Button>
-            ) : null}
             {selectMode ? (
               <>
                 <Button variant="secondary" type="button" onClick={() => openBulk(true)}>{t('physio.exercise_visibility.activate_all')}</Button>
@@ -437,7 +440,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
       ) : null}
 
       <div className="flex flex-col gap-4 min-w-0 w-full">
-        <SectionOverlay show={list.isLoading} message={admin ? undefined : t('physio.exercises.loading_exercises')} />
+        {list.isPending ? <PageSkeleton variant="list" /> : null}
 
         {(admin || view === 'grid') && rows.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

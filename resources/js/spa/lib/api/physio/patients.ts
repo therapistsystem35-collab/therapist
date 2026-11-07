@@ -1,10 +1,8 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
-import { toast } from '../../toast/toast';
 import { api } from '../client';
-import { axiosFieldErrors } from '../errors';
-import { mutationFailure, useApiMutation } from '../mutation';
+import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { Created, CursorPageMeta, Saved } from '../types';
@@ -81,6 +79,7 @@ export function usePhysioPatients(filters: PatientFilters, cursor: string | null
       const answer = (await api.get<{ data: PatientList; meta: CursorPageMeta; total: number }>(BASE, { params: { ...filters, cursor: cursor ?? undefined } })).data;
       return { ...answer.data, meta: answer.meta, total: answer.total };
     },
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -89,15 +88,12 @@ export function usePhysioPatients(filters: PatientFilters, cursor: string | null
  * toast and nothing to refresh. The 422 keys are `addForm_phone` and `addForm_isClinicPatient`.
  */
 export function useSearchPatients() {
-  const mutation = useMutation({
+  return useApiMutation({
     mutationFn: async (fields: AddPatientFields) => (await api.post<{ data: PatientSearchResult }>(`${BASE}/search`, fields)).data.data,
-    onError: (error) => {
-      const shown = mutationFailure(error, t('physio.practice_toasts.could_not_search_patients'), true);
-      if (shown !== null) toast({ ...shown, status: 'danger' });
-    },
+    success: null,
+    failure: t('physio.practice_toasts.could_not_search_patients'),
+    form: true,
   });
-
-  return { ...mutation, fieldErrors: axiosFieldErrors(mutation.error) };
 }
 
 export function useCreatePatient() {

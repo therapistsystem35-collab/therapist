@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CircleXIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
+import { CircleXIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, UnlinkIcon, UsersIcon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -9,7 +9,6 @@ import { SearchInput } from '@/components/common/SearchInput';
 import { Select } from '@/components/common/Select';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
@@ -17,9 +16,12 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Pagination } from '@/components/common/Pagination';
-import { StatCard, StatGrid } from '@/components/common/StatCard';
-import { Toolbar } from '@/components/common/layout/Toolbar';
+import { FilterBar } from '@/components/common/FilterBar';
+import { FormSection } from '@/components/common/FormSection';
+import { IdentityCell } from '@/components/common/IdentityCell';
+import { ListRow } from '@/components/common/List';
+import { RowActions } from '@/components/common/RowActions';
+import { SummaryStrip } from '@/components/common/SummaryStrip';
 import {
   useAdminPatientDeletion,
   useAdminPatients,
@@ -34,6 +36,7 @@ import {
   type AdminPatientSearchResult,
   type CreateAdminPatientFields,
 } from '../../lib/api/admin/patients';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -89,8 +92,12 @@ const toCreatePatient = (fields: AddPatientFields): CreateAdminPatientFields => 
 export function PatientsPage() {
   usePageMeta({ title: t('admin.patients.patients'), breadcrumbs: [{ url: null, label: t('admin.patients.patients') }] });
 
-  const [draft, setDraft] = useState(EMPTY);
+  // Every filter applies at once, and a new filter starts again at page one. The therapist box waits for a pause.
   const [applied, setApplied] = useState(EMPTY);
+  const [therapistText, setTherapistText] = useState('');
+  const [therapist, settleTherapist] = useDebouncedValue(therapistText.trim(), () => setApplied((current) => ({ ...current, page: 1 })));
+  const change = (patch: Partial<AdminPatientFilters>) => setApplied((current) => ({ ...current, ...patch, page: 1 }));
+  const filters: AdminPatientFilters = { ...applied, search: applied.search.trim(), therapist };
   const add = useFormModal(useCreateAdminPatient(), { empty: blankAddPatient, variables: toCreatePatient });
   const [unlink, setUnlink] = useState<Row | null>(null);
   const [unlinkText, setUnlinkText] = useState('');
@@ -98,7 +105,7 @@ export function PatientsPage() {
   const [hardText, setHardText] = useState('');
   const [guardianAck, setGuardianAck] = useState(false);
 
-  const list = useAdminPatients(applied);
+  const list = useAdminPatients(filters);
   const exporter = useExportAdminPatients();
   const deletion = useAdminPatientDeletion(hard?.id ?? null);
   const unlinkMutation = useUnlinkAdminPatient();
@@ -114,25 +121,30 @@ export function PatientsPage() {
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const stats = list.data?.stats;
-  const filtered = applied.search !== '' || applied.therapist !== '' || applied.caseStatus !== 'all' || applied.accountStatus !== 'all';
-  const listFailed = list.isError && list.data === undefined;
+  const filtered = filters.search !== '' || therapist !== '' || applied.caseStatus !== 'all' || applied.accountStatus !== 'all';
+
+  const detailUrl = (row: Row) => `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id ?? '')}`;
+
+  const actionsFor = (row: Row) => {
+    if (!row.id) return null;
+    return (
+      <RowActions
+        label={row.name}
+        primary={{ label: t('admin.patients.view_details'), icon: <Icon icon={EyeIcon} />, to: detailUrl(row) }}
+        items={[
+          { label: t('admin.patients.edit'), icon: <Icon icon={SquarePenIcon} />, to: `${detailUrl(row)}&edit=identity` },
+          { label: t('admin.patients.unlink_from_therapist'), icon: <Icon icon={UnlinkIcon} />, tone: 'danger', onSelect: () => { setUnlink(row); setUnlinkText(''); } },
+          { label: t('admin.patients.permanently_delete_patient_account'), icon: <Icon icon={CircleXIcon} />, tone: 'danger', onSelect: () => { setHard(row); setHardText(''); setGuardianAck(false); } },
+        ]}
+      />
+    );
+  };
 
   const columns: DataTableColumn<Row>[] = [
     {
       key: 'patient',
       header: t('admin.patients.patient'),
-      render: (row) => {
-        const href = row.id ? `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id)}` : null;
-        return (
-          <span className="flex items-center gap-3">
-            <Avatar alt={row.name} fallback={row.initials} />
-            <span className="flex min-w-0 flex-col gap-1">
-              {href ? <PanelLink to={href}>{row.name}</PanelLink> : <span>{row.name}</span>}
-              <span>{row.file_no}</span>
-            </span>
-          </span>
-        );
-      },
+      render: (row) => <IdentityCell name={row.name} subtitle={row.file_no} initials={row.initials} to={row.id ? detailUrl(row) : undefined} />,
     },
     {
       key: 'therapist',
@@ -176,19 +188,9 @@ export function PatientsPage() {
     },
     {
       key: 'actions',
-      header: t('admin.patients.actions'),
-      render: (row) => {
-        const href = row.id ? `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id)}` : null;
-        if (!href) return null;
-        return (
-          <span className="flex items-center gap-2">
-            <PanelLink to={href} aria-label={t('admin.patients.view_details')}><Icon icon={EyeIcon} size="md" /></PanelLink>
-            <PanelLink to={`${href}&edit=identity`} aria-label={t('admin.patients.edit')}><Icon icon={SquarePenIcon} size="md" /></PanelLink>
-            <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={Trash2Icon} size="md" />} aria-label={t('admin.patients.unlink_from_therapist')} onClick={() => { setUnlink(row); setUnlinkText(''); }} />
-            <Button variant="danger" type="button" size="sm" iconOnly icon={<Icon icon={CircleXIcon} />} aria-label={t('admin.patients.permanently_delete_patient_account')} title={t('admin.patients.permanently_delete_patient_account')} onClick={() => { setHard(row); setHardText(''); setGuardianAck(false); }} />
-          </span>
-        );
-      },
+      header: <span className="sr-only">{t('admin.patients.actions')}</span>,
+      align: 'end',
+      render: actionsFor,
     },
   ];
 
@@ -200,7 +202,7 @@ export function PatientsPage() {
         actions={
           <span className="flex flex-wrap items-center gap-2">
             <span className="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" type="button" busy={exporter.isPending} onClick={() => exporter.mutate(applied)}>{t('admin.patients.export_excel')}</Button>
+              <Button variant="secondary" type="button" busy={exporter.isPending} onClick={() => exporter.mutate(filters)}>{t('admin.patients.export_excel')}</Button>
               {filtered ? <span>{t('admin.patients.exporting_filtered_results')}</span> : null}
             </span>
             <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={() => add.openWith()}>{t('admin.patients.add_patient')}</Button>
@@ -208,90 +210,68 @@ export function PatientsPage() {
         }
       />
 
-      {listFailed ? null : (
-        <StatGrid>
-          <StatCard loading={list.isPending} label={t('admin.patients.total_patients')} value={(stats?.total ?? 0).toLocaleString()} delta={t('admin.patients.all_patients_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
-          <StatCard loading={list.isPending} label={t('admin.patients.active_accounts')} value={(stats?.active ?? 0).toLocaleString()} delta={t('admin.patients.can_log_in_to_the_portal')} tone="success" icon={<Icon icon={UsersIcon} size="md" />} />
-          <StatCard loading={list.isPending} label={t('admin.patients.open_cases')} value={(stats?.open ?? 0).toLocaleString()} delta={t('admin.patients.at_least_one_active_injury')} tone="primary" icon={<Icon icon={UsersIcon} size="md" />} />
-          <StatCard loading={list.isPending} label={t('admin.patients.closed_cases')} value={(stats?.closed ?? 0).toLocaleString()} delta={t('admin.patients.no_active_injuries')} icon={<Icon icon={UsersIcon} size="md" />} />
-        </StatGrid>
-      )}
+      <SummaryStrip
+        label={t('admin.patients.patients')}
+        loading={list.isPending}
+        items={[
+          { label: t('admin.patients.total_patients'), value: (stats?.total ?? 0).toLocaleString() },
+          { label: t('admin.patients.active_accounts'), value: (stats?.active ?? 0).toLocaleString() },
+          { label: t('admin.patients.open_cases'), value: (stats?.open ?? 0).toLocaleString() },
+          { label: t('admin.patients.closed_cases'), value: (stats?.closed ?? 0).toLocaleString() },
+        ]}
+      />
 
-      <Toolbar
-        search={
-          <SearchInput
-            value={draft.search}
-            placeholder={t('admin.patients.name_email_or_phone')}
-            onChange={(value) => setDraft({ ...draft, search: value })}
-            onSubmit={() => setApplied({ ...draft, page: 1 })}
-          />
-        }
+      <FilterBar
+        search={{ value: applied.search, onChange: (value) => change({ search: value }), placeholder: t('admin.patients.name_email_or_phone'), debounceMs: 300 }}
         filters={
           <>
-            <SearchInput
-              value={draft.therapist}
-              placeholder={t('admin.patients.therapist_name_phone_or_email')}
-              onChange={(value) => setDraft({ ...draft, therapist: value })}
-              onSubmit={() => setApplied({ ...draft, page: 1 })}
-            />
+            <SearchInput value={therapistText} placeholder={t('admin.patients.therapist_name_phone_or_email')} onChange={setTherapistText} />
             <FilterSelect
               label={t('admin.patients.case_status')}
-              value={draft.caseStatus}
+              value={applied.caseStatus}
               options={[
                 { value: 'all', label: t('admin.patients.all_cases') },
                 { value: 'open', label: t('admin.patients.open') },
                 { value: 'closed', label: t('admin.patients.closed') },
               ]}
-              onChange={(value) => setDraft({ ...draft, caseStatus: value })}
+              onChange={(value) => change({ caseStatus: value })}
             />
             <FilterSelect
               label={t('admin.patients.account_status')}
-              value={draft.accountStatus}
+              value={applied.accountStatus}
               options={[
                 { value: 'all', label: t('admin.patients.all_accounts') },
                 { value: 'active', label: t('admin.patients.active') },
                 { value: 'disabled', label: t('admin.patients.disabled') },
               ]}
-              onChange={(value) => setDraft({ ...draft, accountStatus: value })}
+              onChange={(value) => change({ accountStatus: value })}
             />
-            <Button variant="secondary" type="button" onClick={() => setApplied({ ...draft, page: 1 })}>{t('admin.patients.apply')}</Button>
-            <Button variant="secondary" type="button" onClick={() => { setDraft(EMPTY); setApplied(EMPTY); }}>{t('admin.patients.clear')}</Button>
           </>
         }
+        active={filtered}
+        onClear={() => { setApplied(EMPTY); setTherapistText(''); settleTherapist(''); }}
+        busy={list.isFetching}
       />
 
-      {listFailed ? (
-        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={rows}
-          rowKey={(row) => row.id ?? row.email}
-          loading={list.isFetching}
-          empty={
-            <EmptyState
-              size="compact"
-              icon={UsersIcon}
-              title={t('admin.patients.no_patients_found')}
-              description={filtered ? t('admin.patients.try_adjusting_your_filters') : t('admin.patients.add_a_patient_to_get_started')}
-            />
-          }
-        />
-      )}
-
-      {meta ? (
-        <Pagination
-          variant="footer"
-          total={meta.total}
-          perPage={meta.per_page}
-          currentPage={meta.current_page}
-          hasMore={meta.current_page < meta.last_page}
-          hasPrev={meta.current_page > 1}
-          label={t('admin.patients.patients_2')}
-          onNext={() => setApplied({ ...applied, page: applied.page + 1 })}
-          onPrev={() => setApplied({ ...applied, page: Math.max(1, applied.page - 1) })}
-        />
-      ) : null}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id ?? row.email}
+        loading={list.isPending}
+        refetching={list.isFetching && !list.isPending}
+        error={list.isError && list.data === undefined}
+        onRetry={() => void list.refetch()}
+        mobile={(row) => <ListRow title={row.name} meta={`${row.therapist?.name || '—'} · ${row.case_status}`} actions={actionsFor(row)} />}
+        pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setApplied((current) => ({ ...current, page: Math.max(1, current.page - 1) })), onNext: () => setApplied((current) => ({ ...current, page: current.page + 1 })), label: t('admin.patients.patients_2') } : undefined}
+        empty={
+          <EmptyState
+            size="compact"
+            icon={UsersIcon}
+            title={t('admin.patients.no_patients_found')}
+            description={filtered ? t('admin.patients.try_adjusting_your_filters') : t('admin.patients.add_a_patient_to_get_started')}
+          />
+        }
+      />
 
       <AddPatientModal form={add} />
 
@@ -377,7 +357,7 @@ function AddPatientModal({ form }: { form: FormModalState<AddPatientFields, neve
         else form.submit();
       }}
     >
-      <div className="flex flex-col gap-3">
+      <FormSection title={t('admin.patients.patient')} columns={2}>
         <Field id="add-phone" label={t('admin.patients.phone')} error={errors.phone}><Input id="add-phone" value={fields.phone} onChange={(event) => set({ phone: event.target.value })} /></Field>
         <Field id="add-first" label={t('admin.patients.first_name')} error={errors.first_name}><Input id="add-first" value={fields.first_name} onChange={(event) => set({ first_name: event.target.value })} /></Field>
         <Field id="add-last" label={t('admin.patients.last_name')} error={errors.last_name}><Input id="add-last" value={fields.last_name} onChange={(event) => set({ last_name: event.target.value })} /></Field>
@@ -389,6 +369,8 @@ function AddPatientModal({ form }: { form: FormModalState<AddPatientFields, neve
             <option value="female">{t('admin.patients.female')}</option>
           </Select>
         </Field>
+      </FormSection>
+      <FormSection title={t('admin.patients.therapist')}>
         <Field id="add-therapist" label={t('admin.patients.therapist')} error={errors.therapist_id}>
           <Input id="add-therapist" value={fields.therapist_query} onChange={(event) => set({ therapist_query: event.target.value, therapist_id: '' })} placeholder={t('admin.patients.search_by_name')} />
         </Field>
@@ -418,7 +400,7 @@ function AddPatientModal({ form }: { form: FormModalState<AddPatientFields, neve
           />
         ) : null}
         {fields.lookup === 'notfound' ? <p>{t('admin.patients.no_matching_person_creating_a_new_patient')}</p> : null}
-      </div>
+      </FormSection>
     </FormModal>
   );
 }

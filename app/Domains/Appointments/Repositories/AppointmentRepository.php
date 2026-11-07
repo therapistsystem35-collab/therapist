@@ -154,17 +154,12 @@ class AppointmentRepository
             ->get();
     }
 
-    /**
-     * The patient's next visit from today on, cancelled ones skipped.
-     */
+    /** The patient's next scheduled visit that has not started yet (the patient list shows the same one). */
     public function nextForPatient(int $patientId): ?AppointmentSchedule
     {
         return AppointmentSchedule::query()
             ->where('patient_id', $patientId)
-            ->where('status', '!=', AppointmentStatus::Cancelled->value)
-            ->whereDate('date', '>=', now()->toDateString())
-            ->orderBy('date')
-            ->orderBy('time')
+            ->upcoming()
             ->first();
     }
 

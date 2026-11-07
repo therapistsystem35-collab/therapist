@@ -9,6 +9,7 @@ use App\Core\Export\PrintText;
 use App\Core\Pdf\PdfRenderer;
 use App\Domains\Exports\Support\CaseReportExportLimits;
 use App\Domains\Injuries\Enums\CaseSeverity;
+use App\Domains\Injuries\Enums\CaseStatus;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
@@ -73,12 +74,8 @@ class ExportCaseReportAction
             ],
             'case' => [
                 'title' => PrintText::text($case->title),
-                'status' => ucfirst(str_replace('_', ' ', (string) $case->status)),
-                'statusTone' => match ($case->status) {
-                    'active' => 'success',
-                    'on_hold' => 'warning',
-                    default => 'neutral',
-                },
+                'status' => CaseStatus::labelFor($case->status),
+                'statusTone' => CaseStatus::toneFor($case->status),
                 'start' => PrintText::date($case->injury_date),
                 'end' => PrintText::date($case->end_date),
             ],

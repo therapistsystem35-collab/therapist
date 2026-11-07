@@ -6,7 +6,6 @@ namespace App\Http\Resources\Physio\PatientRecord;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
@@ -14,7 +13,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Users\Enums\Gender;
-use BackedEnum;
+use App\Http\Resources\Shared\Patients\PatientHeaderResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -51,7 +50,6 @@ final class SubjectiveInfoResource extends JsonResource
         /** @var Patient $patient */
         $patient = $this->resource;
         $user = $patient->user;
-        $age = (int) $patient->age;
         $encrypted = EncryptedId::encode((int) $patient->id);
 
         return [
@@ -66,24 +64,8 @@ final class SubjectiveInfoResource extends JsonResource
                 'can_resend' => $patient->reports_access_status === PatientReportsAccessStatus::Declined
                     && $user?->hasClaimedAccount() === true,
             ],
-            'name' => trim(implode(' ', array_filter([
-                $user?->first_name,
-                $user?->last_name,
-            ], static fn (?string $part): bool => filled($part)))),
-            'age' => $user?->date_of_birth && $age > 0 ? $age.' yrs' : null,
-            'gender' => Gender::tryFromLoose($user?->gender)?->label(),
+            ...(new PatientHeaderResource($user, $this->cases, $this->next))->resolve($request),
             'nationality' => NationalityPreset::displayFor($user?->nationality),
-            'active_cases' => $this->cases->filter(static function (mixed $case): bool {
-                $status = $case->status ?? null;
-                $value = $status instanceof BackedEnum ? $status->value : $status;
-
-                return (string) $value === 'active';
-            })->count(),
-            'total_cases' => $this->cases->count(),
-            'next_appointment' => $this->next === null ? null : [
-                'date' => $this->next->date?->toDateString(),
-                'time' => TherapistTimezone::formatTime($this->next),
-            ],
             'links' => [
                 'profile' => '/physio-dashboard/patients/profile?patient_id='.rawurlencode($encrypted).'#section-cases',
                 'appointments' => '/physio-dashboard/patients/appointments?patient_id='.rawurlencode($encrypted),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\Concerns\ConstrainsPatientOpenCases;
@@ -145,19 +146,15 @@ class PatientCaseMetricsRepository
 
     private function unbookedPatientsQuery(int $therapistUserId): QueryBuilder
     {
-        $today = Carbon::today()->toDateString();
-
         $cases = DB::query()
             ->fromSub($this->openCaseActivityQuery($therapistUserId), 'open_case_activity')
             ->select('open_case_activity.*')
-            ->whereNotExists(function ($query) use ($therapistUserId, $today): void {
-                $query->selectRaw('1')
-                    ->from('appointment_schedules AS upcoming')
-                    ->whereColumn('upcoming.patient_id', 'open_case_activity.patient_id')
-                    ->where('upcoming.therapist_id', $therapistUserId)
-                    ->where('upcoming.status', AppointmentStatus::Scheduled->value)
-                    ->where('upcoming.date', '>=', $today);
-            });
+            ->whereNotExists(AppointmentSchedule::query()
+                ->selectRaw('1')
+                ->whereColumn('appointment_schedules.patient_id', 'open_case_activity.patient_id')
+                ->where('appointment_schedules.therapist_id', $therapistUserId)
+                ->upcoming()
+                ->reorder());
 
         return $this->patientRollupQuery($cases);
     }

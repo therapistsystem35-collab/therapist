@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
-use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
@@ -241,17 +239,6 @@ class PatientRepository
             ->with('user')
             ->whereKey($patientId)
             ->firstOrFail();
-    }
-
-    /** The earliest visit from today on that is not cancelled. */
-    public function nextUpcomingAppointment(Patient $patient): ?AppointmentSchedule
-    {
-        return $patient->appointments()
-            ->where('status', '!=', AppointmentStatus::Cancelled->value)
-            ->whereDate('date', '>=', now()->toDateString())
-            ->orderBy('date')
-            ->orderBy('time')
-            ->first();
     }
 
     /** Medical history, rehab, surgery and document rows of the health profile. */

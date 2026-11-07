@@ -127,6 +127,22 @@ describe('patient case detail API', function (): void {
             ->assertNotFound();
     });
 
+    it('shows an on hold case as on hold, not closed, and offers no case report for it', function (): void {
+        Queue::fake();
+        ['patientUser' => $patientUser, 'patient' => $patient] = patientCaseContext();
+        $case = Injury::factory()->forPatient($patient)->create(['status' => 'on_hold', 'injury_date' => '2026-01-15']);
+
+        $this->actingAs($patientUser)
+            ->getJson(patientCaseUrl((int) $case->id))
+            ->assertOk()
+            ->assertJsonPath('data.case.status', 'on_hold')
+            ->assertJsonPath('data.case.subtitle', 'On hold · opened Jan 15, 2026');
+
+        $this->postJson('/api/patient/exports/case/'.rawurlencode(EncryptedId::encode((int) $case->id)))
+            ->assertForbidden();
+        expect(PatientExportRequest::query()->where('patient_user_id', $patientUser->id)->exists())->toBeFalse();
+    });
+
     it('refuses a case the viewer does not own and a missing document', function (): void {
         ['patientUser' => $patientUser] = patientCaseContext();
         ['patient' => $otherPatient] = patientCaseContext();

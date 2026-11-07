@@ -99,8 +99,12 @@ class InjuryRepository
             ->first();
     }
 
-    public function findForPatient(int $injuryId, int $patientUserId): ?Injury
+    public function findForPatient(int $injuryId, int $patientUserId, int $therapistUserId): ?Injury
     {
+        if ($therapistUserId <= 0) {
+            return null;
+        }
+
         return Injury::query()
             ->with([
                 'workoutSessions.therapist',
@@ -111,6 +115,7 @@ class InjuryRepository
             ])
             ->whereKey($injuryId)
             ->where('user_id', $patientUserId)
+            ->where('therapist_id', $therapistUserId)
             ->first();
     }
 

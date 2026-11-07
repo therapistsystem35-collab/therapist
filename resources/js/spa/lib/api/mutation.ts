@@ -9,7 +9,7 @@ export type FieldErrors = Record<string, string>;
 export type FailureToast = { title: string; body: string };
 
 /** What a save toasts: a title (success), or a full toast when the answer says it only partly worked. */
-export type SuccessToast = string | { title: string; body?: string; status: 'success' | 'warning' | 'danger' };
+export type SuccessToast = string | { title: string; body?: string; status: 'success' | 'info' | 'warning' | 'danger' };
 
 /**
  * The toast of a failed save. A form's 422 asks to fix the fields (they show the messages); any
@@ -28,9 +28,10 @@ export function mutationFailure(error: unknown, failureTitle: string, form: bool
 }
 
 /**
- * A write to the API that owns its toasts and cache refresh. `form: true` exposes the 422 bag as
+ * A call to the API that owns its toasts and cache refresh. `form: true` exposes the 422 bag as
  * `fieldErrors`; it clears on the next attempt and on `reset()`. Pages pass per-call callbacks
- * (`mutate(vars, { onSuccess })`) for their own follow-up, such as closing a modal.
+ * (`mutate(vars, { onSuccess })`) for their own follow-up, such as closing a modal. A lookup or
+ * preview that saves nothing passes `success: null`: only a failure toasts.
  */
 export function useApiMutation<TVariables = void, TData = unknown>({
   mutationFn,
@@ -42,8 +43,11 @@ export function useApiMutation<TVariables = void, TData = unknown>({
   mutationFn: (variables: TVariables) => Promise<TData>;
   /** Keys to refresh after success; prefixes refresh every query under them. */
   invalidates?: readonly QueryKey[];
-  /** One toast per save: a function may read the answer, e.g. to warn about a part that failed. */
-  success: string | ((variables: TVariables, data: TData) => SuccessToast);
+  /**
+   * One toast per save, or `null` for none. A function may read the answer (a server title, a
+   * warning about a part that failed) and return `null` when that answer needs no toast.
+   */
+  success: string | null | ((variables: TVariables, data: TData) => SuccessToast | null);
   failure: string;
   form?: boolean;
 }) {
@@ -52,7 +56,7 @@ export function useApiMutation<TVariables = void, TData = unknown>({
     mutationFn,
     onSuccess: (data, variables) => {
       const shown = typeof success === 'function' ? success(variables, data) : success;
-      toast(typeof shown === 'string' ? { title: shown, status: 'success' } : shown);
+      if (shown !== null) toast(typeof shown === 'string' ? { title: shown, status: 'success' } : shown);
       for (const queryKey of invalidates) {
         void queryClient.invalidateQueries({ queryKey });
       }

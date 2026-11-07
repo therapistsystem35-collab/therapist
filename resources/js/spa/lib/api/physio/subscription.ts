@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
@@ -112,6 +112,7 @@ export function useSubscriptionHistory({ page, order, date, recordType }: Subscr
     queryKey: queryKeys.physio.subscriptionHistory(page, order, date, recordType),
     enabled,
     queryFn: async () => (await api.get<{ data: SubscriptionHistory }>(`${BASE}/history`, { params: { page, order, date, record_type: recordType } })).data.data,
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -72,7 +72,7 @@ export function PatientDetailPage() {
             <EntityHeader
               back={{ to: '/admin-dashboard/patients', label: t('admin.patient_detail.patients') }}
               avatar={<Avatar alt={row.name} fallback={row.initials} />}
-              title={row.name}
+              title={row.name || '—'}
               meta={row.file_no}
               badges={<Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? t('admin.patient_detail.active') : t('admin.patient_detail.disabled')}</Badge>}
               actions={
@@ -97,11 +97,11 @@ export function PatientDetailPage() {
                   <DescriptionList
                     columns={2}
                     items={[
-                      { label: t('admin.patient_detail.full_name'), value: row.name },
+                      { label: t('admin.patient_detail.full_name'), value: row.name || '—' },
                       { label: t('admin.patient_detail.middle_name'), value: row.edit.middle_name || '—' },
                       { label: t('admin.patient_detail.date_of_birth'), value: row.date_of_birth ?? '—' },
-                      { label: t('admin.patient_detail.age'), value: row.age != null ? String(row.age) : '—' },
-                      { label: t('admin.patient_detail.gender'), value: row.gender },
+                      { label: t('admin.patient_detail.age'), value: row.age ?? '—' },
+                      { label: t('admin.patient_detail.gender'), value: row.gender ?? '—' },
                       { label: t('admin.patient_detail.phone'), value: row.phone_display },
                       { label: t('admin.patient_detail.email'), value: row.email ?? '—' },
                       { label: t('admin.patient_detail.nationality'), value: row.nationality },

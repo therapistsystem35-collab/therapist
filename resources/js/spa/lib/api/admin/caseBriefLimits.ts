@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
@@ -44,6 +44,7 @@ export function useCaseBriefLimits(filters: CaseBriefLimitFilters) {
   return useQuery({
     queryKey: queryKeys.admin.aiBriefLimits(filters),
     queryFn: async () => (await api.get<CaseBriefLimitList>(LIMITS, { params: filters })).data,
+    placeholderData: keepPreviousData,
   });
 }
 

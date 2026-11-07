@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Button } from '@/components/common/Button';
-import { Card } from '@/components/common/Card';
-import { ErrorState } from '@/components/common/ErrorState';
+import { List, ListRow } from '@/components/common/List';
+import { QueryBoundary } from '@/components/common/QueryBoundary';
+import { RowActions } from '@/components/common/RowActions';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
-import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 import { useCatalogSeeders, useRunCatalogSeeder, type CatalogSeeder } from '../../lib/api/admin/system';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
@@ -20,40 +19,23 @@ export function SeedsPage() {
   const [pending, setPending] = useState<CatalogSeeder | null>(null);
   const run = useRunCatalogSeeder();
 
-  const loading = catalog.isPending;
-
-  const header = <PageHeader title={t('admin.seeds.seeds')} subtitle={t('admin.seeds.run_catalog_seeders_for_staging_and_production_each')} />;
-
-  if (catalog.isError && catalog.data === undefined) {
-    return (
-      <Page>
-        {header}
-        <ErrorState onRetry={() => void catalog.refetch()} retrying={catalog.isFetching} />
-      </Page>
-    );
-  }
-
   return (
     <Page>
-      {header}
-      {loading ? (
-        <SectionOverlay show message={t('admin.seeds.loading_seeds')} />
-      ) : (
-        <div className="flex flex-col gap-3" aria-label={t('admin.seeds.catalog_seeders')}>
-          {(catalog.data ?? []).map((item) => (
-            <Card
-              key={item.key}
-              title={item.label}
-              subtitle={item.description}
-              actions={
-                <Button variant="primary" type="button" onClick={() => setPending(item)}>
-                  {item.button_label}
-                </Button>
-              }
-            />
-          ))}
-        </div>
-      )}
+      <PageHeader title={t('admin.seeds.seeds')} subtitle={t('admin.seeds.run_catalog_seeders_for_staging_and_production_each')} />
+      <QueryBoundary query={catalog} variant="list">
+        {(seeders) => (
+          <List label={t('admin.seeds.catalog_seeders')}>
+            {seeders.map((item) => (
+              <ListRow
+                key={item.key}
+                title={item.label}
+                meta={item.description}
+                actions={<RowActions label={item.label} primary={{ label: item.button_label, onSelect: () => setPending(item) }} />}
+              />
+            ))}
+          </List>
+        )}
+      </QueryBoundary>
       <ConfirmModal
         title={t('admin.seeds.run_catalog_seeder')}
         dialogId="seeds-confirm"

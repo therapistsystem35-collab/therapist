@@ -7,7 +7,8 @@ import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { IconTile } from '@/components/common/IconTile';
-import { SearchInput } from '@/components/common/SearchInput';
+import { FilterBar } from '@/components/common/FilterBar';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Text } from '@/components/common/Text';
 import {
   ArchiveIcon,
@@ -25,7 +26,6 @@ import {
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Toolbar } from '@/components/common/layout/Toolbar';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { useSaveTemplate, useTemplateOptions, useTemplates, type TemplateCard } from '@/lib/api/admin/templates';
 import { usePhysioTemplates, useTemplateLibraryAction, type PhysioTemplateCard } from '@/lib/api/physio/templates';
@@ -97,7 +97,8 @@ function TemplateLibrary({
         <PageHeader title={title} subtitle={subtitle} actions={headerAction} />
         {failed ? <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} /> : (
           <>
-            {search ? <Toolbar search={<SearchInput value={search.value} placeholder={search.placeholder} onChange={search.onChange} />} /> : null}
+            {search ? <FilterBar search={{ value: search.value, onChange: search.onChange, placeholder: search.placeholder }} active={search.value.trim() !== ''} onClear={() => search.onChange('')} /> : null}
+            {query.isLoading ? <PageSkeleton variant="list" /> : null}
             {query.loaded && cards.length === 0 ? (
               <EmptyState title={emptyTitle} description={emptyDescription} icon={FileTextIcon} />
             ) : null}

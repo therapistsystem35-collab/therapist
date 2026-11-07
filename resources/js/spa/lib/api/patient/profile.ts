@@ -1,11 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
-import { toast } from '../../toast/toast';
 import { api } from '../client';
-import { isSessionError } from '../errorPolicy';
-import { axiosFieldErrors } from '../errors';
-import { mutationFailure, useApiMutation, type FieldErrors } from '../mutation';
+import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { NationalityOption, PasswordFields, Updated } from '../types';
@@ -71,34 +68,30 @@ export function usePatientProfile(patientId: string | null) {
 }
 
 /**
- * Saves the identity form of `patientId`. Not `useApiMutation`: the toast depends on the answer's
- * `status`. The refreshed profile replaces the cached one under `selectedId` at once.
+ * Saves the identity form of `patientId`; the toast depends on the answer's `status`. The refreshed
+ * profile replaces the cached one under `selectedId` at once.
  */
 export function useSavePatientProfile(selectedId: string | null) {
   const queryClient = useQueryClient();
-  const mutation = useMutation({
-    mutationFn: async ({ patientId, form }: { patientId: string; form: ProfileForm }) =>
-      (await api.put<ProfileSaveResult>(profileUrl(patientId), form)).data,
-    onSuccess: (result) => {
+  return useApiMutation({
+    mutationFn: async ({ patientId, form }: { patientId: string; form: ProfileForm }) => {
+      const result = (await api.put<ProfileSaveResult>(profileUrl(patientId), form)).data;
       queryClient.setQueryData(queryKeys.patient.profile(selectedId), result.data);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.patient.profileRoot });
-      if (result.status === 'no_changes') {
-        toast({ title: t('patient.profile_page.no_changes_to_save'), status: 'info' });
-      } else if (result.status === 'needs_phone_transfer') {
-        if (result.otherFieldsSaved) {
-          toast({ title: t('patient.profile_page.profile_updated'), body: t('patient.profile_page.confirm_the_phone_transfer_to_finish_moving_portal'), status: 'info' });
-        }
-      } else {
-        toast({ title: t('patient.profile_page.profile_updated_successfully'), status: 'success' });
+      return result;
+    },
+    invalidates: [queryKeys.patient.profileRoot],
+    success: (_variables, result) => {
+      if (result.status === 'no_changes') return { title: t('patient.profile_page.no_changes_to_save'), status: 'info' };
+      if (result.status === 'needs_phone_transfer') {
+        return result.otherFieldsSaved
+          ? { title: t('patient.profile_page.profile_updated'), body: t('patient.profile_page.confirm_the_phone_transfer_to_finish_moving_portal'), status: 'info' }
+          : null;
       }
+      return t('patient.profile_page.profile_updated_successfully');
     },
-    onError: (error) => {
-      const shown = mutationFailure(error, t('patient.profile_page.profile_could_not_be_saved'), true);
-      if (shown !== null) toast({ ...shown, status: 'danger' });
-    },
+    failure: t('patient.profile_page.profile_could_not_be_saved'),
+    form: true,
   });
-
-  return { ...mutation, fieldErrors: axiosFieldErrors(mutation.error) satisfies FieldErrors };
 }
 
 /** The signed-in user's own password; a wrong current password is a 422 on `current_password`. */
@@ -130,21 +123,13 @@ export function useSetAppointmentReminders(selectedId: string | null) {
   });
 }
 
-/**
- * Hands the ward's portal login over to `phone` and ends the guardian's access. Not `useApiMutation`:
- * the success toast explains where access went.
- */
+/** Hands the ward's portal login over to `phone` and ends the guardian's access; the toast explains where access went. */
 export function useTransferPortalAccess() {
-  const queryClient = useQueryClient();
-  return useMutation({
+  return useApiMutation({
     mutationFn: async ({ patientId, phone }: { patientId: string; phone: string }) =>
       (await api.post<Updated>(`${profileUrl(patientId)}/transfer-access`, { phone })).data,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.patient.profileRoot });
-      toast({ title: t('patient.profile_page.access_transferred'), body: t('patient.profile_page.portal_access_has_moved_to_the_patient_s'), status: 'success' });
-    },
-    onError: (error) => {
-      if (!isSessionError(error)) toast({ title: t('patient.profile_page.access_could_not_be_transferred'), status: 'danger' });
-    },
+    invalidates: [queryKeys.patient.profileRoot],
+    success: () => ({ title: t('patient.profile_page.access_transferred'), body: t('patient.profile_page.portal_access_has_moved_to_the_patient_s'), status: 'success' }),
+    failure: t('patient.profile_page.access_could_not_be_transferred'),
   });
 }

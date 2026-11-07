@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '../client';
 import { queryKeys } from '../queryKeys';
 import type { NumberedPageMeta } from '../types';
@@ -70,5 +70,6 @@ export function useAiUsage(filters: AiUsageFilters) {
         page: filters.page,
       },
     })).data,
+    placeholderData: keepPreviousData,
   });
 }

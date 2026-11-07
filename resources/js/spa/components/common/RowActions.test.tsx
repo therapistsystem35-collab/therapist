@@ -33,6 +33,16 @@ describe('RowActions', () => {
     expect(byRole(link.root, 'link', 'View: Ali')?.getAttribute('href')).toBe('/admin-dashboard/therapist-details?therapist_id=1');
   });
 
+  it('opens an external item in a new tab as a real link', async () => {
+    const page = await renderPage(<RowActions label="Ali" items={[{ label: 'View on site', href: 'https://example.test/post' }]} />, { panel: null });
+
+    const menu = await openMenu(page, 'More actions for Ali');
+    const link = byRole(menu, 'menuitem', 'View on site')?.closest('a') ?? menu.querySelector('a');
+    expect(link?.getAttribute('href')).toBe('https://example.test/post');
+    expect(link?.getAttribute('target')).toBe('_blank');
+    expect(link?.getAttribute('rel')).toBe('noreferrer');
+  });
+
   it('puts destructive items last, after a separator, however they were listed', async () => {
     const page = await renderPage(
       <RowActions

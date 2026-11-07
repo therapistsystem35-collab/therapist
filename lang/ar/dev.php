@@ -211,6 +211,12 @@ return [
         'shared_field_chrome' => 'Shared field chrome',
     ],
     'template_gallery' => [
+        'template_list_how' => 'Build it with PageHeader (the one primary action), SummaryStrip, FilterBar in immediate mode, and a DataTable that owns its states, pager and phone layout, with IdentityCell and RowActions in the rows. Pilot: admin Leads.',
+        'template_detail_how' => 'Build it with EntityHeader (back link, badges, actions), Cards of DescriptionList, rows as ListRow with RowActions, FormSection for edit forms, and QueryBoundary while the record loads. Pilot: admin Patient detail.',
+        'template_form_how' => 'Build it with a BackLink and PageHeader, FormSections inside one form, a StickySaveBar tied to the form id, and QueryBoundary while the record loads. Pilot: the blog category form.',
+        'template_settings_how' => 'Build it with a PageHeader, then one SettingsSection per area, each with its own form and Save (and a confirmation where saving is risky). Use PasswordInput for passwords. Pilot: admin System settings.',
+        'template_overview_how' => 'Build it with a PageHeader, StatCards (captions as hint, loading while the numbers arrive), then Cards with headerActions and Lists, with placeholders while loading. Pilot: the physio Dashboard.',
+        'template_workspace_how' => 'A full-width tool with the compact header. It has no pilot: Appointments is handled on its own in Phase 7.',
         'heading' => 'قوالب الصفحات',
         'intro' => 'القوالب الستة التي ستستخدمها كل صفحات البوابة، مبنية من المكوّنات الحالية. بدّل سمة Physio لمراجعة كل قالب. بيانات تجريبية فقط.',
         'theme' => 'السمة',

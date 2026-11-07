@@ -1,4 +1,3 @@
-import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
 import { EyeOffIcon, Icon, PlusIcon, ReceiptTextIcon, SquarePenIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -16,8 +15,12 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Pagination } from '@/components/common/Pagination';
-import { Toolbar } from '@/components/common/layout/Toolbar';
+import { DateRangeFilter } from '@/components/common/DateRangeFilter';
+import { FilterBar } from '@/components/common/FilterBar';
+import { FormSection } from '@/components/common/FormSection';
+import { IdentityCell } from '@/components/common/IdentityCell';
+import { RowActions } from '@/components/common/RowActions';
+import { SummaryStrip } from '@/components/common/SummaryStrip';
 import {
   useCompanyExpenses,
   useCreateExpense,
@@ -32,33 +35,32 @@ import {
 } from '../../lib/api/admin/companyExpenses';
 import type { FieldErrors } from '../../lib/api/mutation';
 import { useFormModal } from '@/lib/hooks/useFormModal';
-import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { toast } from '../../lib/toast/toast';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
-type Filters = { category: string; preset: string; dateFrom: string; dateTo: string };
-
-const blankFilters: Filters = { category: 'all', preset: 'all', dateFrom: '', dateTo: '' };
 const blankExpense = (): ExpenseForm => ({ expense_category_id: '', payee: '', description: '', amount: '', paid_at: '' });
 
 export function CompanyExpensesPage() {
   usePageMeta({ title: t('admin.company_expenses.company_expenses'), breadcrumbs: [{ url: null, label: t('admin.company_expenses.company_expenses') }] });
-  const [draft, setDraft] = useState<Filters>(blankFilters);
-  const [applied, setApplied] = useState<Filters>(blankFilters);
+  const [category, setCategory] = useState('all');
+  const [preset, setPreset] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<Expense | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [categoryName, setCategoryName] = useState('');
   const [categoryEdit, setCategoryEdit] = useState<ExpenseCategory | null>(null);
 
-  const query = useCompanyExpenses({ ...applied, page });
+  // A custom range only filters once it is complete; until then the list stays as it was.
+  const rangeReady = preset !== 'custom' || (dateFrom !== '' && dateTo !== '');
+  const query = useCompanyExpenses({ category, preset: rangeReady ? preset : 'all', dateFrom, dateTo, page });
   const categories = query.data?.data.categories ?? [];
   const activeCategories = categories.filter((category) => category.is_active);
   const expenses = query.data?.data.expenses ?? [];
   const meta = query.data?.meta;
-  const filtered = query.data?.data.filters.has_active_filters ?? (applied.category !== 'all' || applied.preset !== 'all');
+  const filtered = query.data?.data.filters.has_active_filters ?? (category !== 'all' || preset !== 'all');
 
   const create = useFormModal(useCreateExpense(), {
     empty: blankExpense,
@@ -76,19 +78,20 @@ export function CompanyExpensesPage() {
 
   const saveCategory = (category: ExpenseCategory) => updateCategory.mutate(category, { onSuccess: () => setCategoryEdit(null) });
 
-  const apply = () => {
-    if (draft.preset === 'custom') {
-      const issue = customDateRangeIssue(draft.dateFrom, draft.dateTo);
-      if (issue === 'incomplete') {
-        toast({ title: customDateRangeCopy.incompleteTitle, body: customDateRangeCopy.incomplete, status: 'danger' });
-        return;
-      }
-      if (issue === 'inverted') {
-        toast({ title: customDateRangeCopy.invertedTitle, body: customDateRangeCopy.inverted, status: 'danger' });
-        return;
-      }
+  // Every filter applies at once, and a new filter starts again at page one.
+  const selectPreset = (value: string) => {
+    setPreset(value);
+    if (value !== 'custom') {
+      setDateFrom('');
+      setDateTo('');
+      setPage(1);
     }
-    setApplied(draft);
+  };
+  const clear = () => {
+    setCategory('all');
+    setPreset('all');
+    setDateFrom('');
+    setDateTo('');
     setPage(1);
   };
 
@@ -106,6 +109,14 @@ export function CompanyExpensesPage() {
     paid_at: row.paid_at,
   }, row);
 
+  const actionsFor = (row: Expense) => (
+    <RowActions
+      label={row.payee}
+      primary={{ label: t('admin.company_expenses.edit'), icon: <Icon icon={SquarePenIcon} />, onSelect: () => openEdit(row) }}
+      items={[{ label: t('admin.company_expenses.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setDeleting(row) }]}
+    />
+  );
+
   const columns: DataTableColumn<Expense>[] = [
     {
       key: 'category',
@@ -115,31 +126,15 @@ export function CompanyExpensesPage() {
     {
       key: 'payee',
       header: t('admin.company_expenses.payee'),
-      render: (row) => (
-        <span className="flex min-w-0 flex-col gap-1">
-          <strong>{row.payee}</strong>
-          {row.description_short ? <span title={row.description ?? undefined}>{row.description_short}</span> : null}
-        </span>
-      ),
+      render: (row) => <IdentityCell name={row.payee} subtitle={row.description_short} />,
     },
     { key: 'amount', header: t('admin.company_expenses.amount'), render: (row) => row.amount_label },
     { key: 'paid', header: t('admin.company_expenses.paid'), render: (row) => row.paid_at_label },
     {
       key: 'actions',
-      header: t('admin.company_expenses.actions'),
-      render: (row) => (
-        <span className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={t('admin.company_expenses.edit_payee', { payee: row.payee })}
-            icon={<Icon icon={SquarePenIcon} />}
-            onClick={() => openEdit(row)}
-          />
-          <Button type="button" variant="danger" size="sm" aria-label={t('admin.company_expenses.delete_payee', { payee: row.payee })} icon={<Icon icon={Trash2Icon} />} onClick={() => setDeleting(row)} />
-        </span>
-      ),
+      header: <span className="sr-only">{t('admin.company_expenses.actions')}</span>,
+      align: 'end',
+      render: actionsFor,
     },
   ];
 
@@ -156,18 +151,19 @@ export function CompanyExpensesPage() {
         )}
       />
 
-      <Toolbar
+      <SummaryStrip label={t('admin.company_expenses.expenses')} loading={query.isPending} items={[{ label: t('admin.company_expenses.expenses'), value: (meta?.total ?? 0).toLocaleString('en-US') }]} />
+
+      <FilterBar
         filters={
           <>
             <FilterSelect
               label={t('admin.company_expenses.category')}
-              value={draft.category}
-              options={[{ value: 'all', label: t('admin.company_expenses.all_categories') }, ...activeCategories.map((category) => ({ value: category.id, label: category.name }))]}
-              onChange={(value) => setDraft({ ...draft, category: value })}
+              value={category}
+              options={[{ value: 'all', label: t('admin.company_expenses.all_categories') }, ...activeCategories.map((item) => ({ value: item.id, label: item.name }))]}
+              onChange={(value) => { setCategory(value); setPage(1); }}
             />
-            <FilterSelect
-              label={t('admin.company_expenses.paid_date')}
-              value={draft.preset}
+            <DateRangeFilter
+              value={preset}
               options={[
                 { value: 'all', label: t('admin.company_expenses.all_time') },
                 { value: 'last_7', label: t('admin.company_expenses.last_7_days') },
@@ -175,61 +171,39 @@ export function CompanyExpensesPage() {
                 { value: 'last_90', label: t('admin.company_expenses.last_90_days') },
                 { value: 'custom', label: t('admin.company_expenses.custom_range') },
               ]}
-              onChange={(value) => setDraft({ ...draft, preset: value })}
+              onChange={selectPreset}
+              range={{ from: dateFrom, to: dateTo }}
+              onRange={(range) => { setDateFrom(range.from); setDateTo(range.to); setPage(1); }}
+              onClear={() => selectPreset('all')}
             />
-            {draft.preset === 'custom' ? (
-              <>
-                <Field id="cexp-from" label={t('admin.company_expenses.from')}>
-                  <DatePicker id="cexp-from" value={draft.dateFrom} onChange={(value) => setDraft({ ...draft, dateFrom: value })} />
-                </Field>
-                <Field id="cexp-to" label={t('admin.company_expenses.to')}>
-                  <DatePicker id="cexp-to" value={draft.dateTo} onChange={(value) => setDraft({ ...draft, dateTo: value })} />
-                </Field>
-              </>
-            ) : null}
-            <Button type="button" variant="primary" onClick={apply}>{t('admin.company_expenses.apply')}</Button>
-            {(applied.category !== 'all' || applied.preset !== 'all') ? (
-              <Button type="button" variant="secondary" onClick={() => { setDraft(blankFilters); setApplied(blankFilters); setPage(1); }}>{t('admin.company_expenses.clear')}</Button>
-            ) : null}
           </>
         }
+        active={category !== 'all' || preset !== 'all'}
+        onClear={clear}
+        busy={query.isFetching}
       />
 
-      {query.isError && query.data === undefined ? (
-        <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={expenses}
-          rowKey={(row) => row.id}
-          loading={query.isFetching}
-          empty={
-            <EmptyState
-              title={filtered ? t('admin.company_expenses.no_expenses_match_these_filters') : t('admin.company_expenses.no_expenses_yet')}
-              description={filtered ? t('admin.company_expenses.try_a_different_category_or_date_range') : t('admin.company_expenses.record_your_first_operating_expense_to_start_tracking')}
-              icon={ReceiptTextIcon}
-              action={filtered ? undefined : (
-                <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.company_expenses.record_expense')}</Button>
-              )}
-            />
-          }
-        />
-      )}
-
-      {meta ? (
-        <Pagination
-          variant="footer"
-          total={meta.total}
-          perPage={meta.per_page}
-          currentPage={meta.current_page}
-          hasPrev={meta.current_page > 1}
-          hasMore={meta.current_page < meta.last_page}
-          onPrev={() => setPage((current) => Math.max(1, current - 1))}
-          onNext={() => setPage((current) => current + 1)}
-          label={t('admin.company_expenses.expenses')}
-          busy={query.isFetching}
-        />
-      ) : null}
+      <DataTable
+        columns={columns}
+        rows={expenses}
+        rowKey={(row) => row.id}
+        loading={query.isPending}
+        refetching={query.isFetching && !query.isPending}
+        error={query.isError && query.data === undefined}
+        onRetry={() => void query.refetch()}
+        mobile={(row) => <ListRow title={row.payee} meta={`${row.category_name} · ${row.amount_label} · ${row.paid_at_label}`} actions={actionsFor(row)} />}
+        pagination={meta && expenses.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setPage((current) => Math.max(1, current - 1)), onNext: () => setPage((current) => current + 1), label: t('admin.company_expenses.expenses') } : undefined}
+        empty={
+          <EmptyState
+            title={filtered ? t('admin.company_expenses.no_expenses_match_these_filters') : t('admin.company_expenses.no_expenses_yet')}
+            description={filtered ? t('admin.company_expenses.try_a_different_category_or_date_range') : t('admin.company_expenses.record_your_first_operating_expense_to_start_tracking')}
+            icon={ReceiptTextIcon}
+            action={filtered ? undefined : (
+              <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.company_expenses.record_expense')}</Button>
+            )}
+          />
+        }
+      />
 
       <FormModal
         title={t('admin.company_expenses.record_expense')}
@@ -343,8 +317,7 @@ function ExpenseFields({ idPrefix, form, categories, errors, onChange }: {
   onChange: (patch: Partial<ExpenseForm>) => void;
 }) {
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid gap-3 md:grid-cols-2">
+    <FormSection title={t('admin.company_expenses.expense_details')} columns={2}>
         <Field id={`${idPrefix}-cexp-category`} label={t('admin.company_expenses.category')} required error={errors.expense_category_id}>
           <Select id={`${idPrefix}-cexp-category`} invalid={Boolean(errors.expense_category_id)} required value={form.expense_category_id} onChange={(event) => onChange({ expense_category_id: event.target.value })}>
             <option value="">{t('admin.company_expenses.select')}</option>
@@ -360,10 +333,9 @@ function ExpenseFields({ idPrefix, form, categories, errors, onChange }: {
         <Field id={`${idPrefix}-cexp-paid`} label={t('admin.company_expenses.paid_date')} required error={errors.paid_at}>
           <DatePicker id={`${idPrefix}-cexp-paid`} required invalid={Boolean(errors.paid_at)} value={form.paid_at} onChange={(value) => onChange({ paid_at: value })} />
         </Field>
-      </div>
-      <Field id={`${idPrefix}-cexp-description`} label={t('admin.company_expenses.description')} hint={t('admin.company_expenses.optional')} error={errors.description}>
+      <Field id={`${idPrefix}-cexp-description`} full label={t('admin.company_expenses.description')} hint={t('admin.company_expenses.optional')} error={errors.description}>
         <Textarea id={`${idPrefix}-cexp-description`} rows={3} maxLength={5000} invalid={Boolean(errors.description)} placeholder={t('admin.company_expenses.invoice_notes_plan_tier_billing_period')} value={form.description} onChange={(event) => onChange({ description: event.target.value })} />
       </Field>
-    </div>
+    </FormSection>
   );
 }

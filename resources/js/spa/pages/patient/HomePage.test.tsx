@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { reply, type Handler } from '@/test/api';
+import { byRole, hasText, press, waitFor } from '@/test/dom';
+import { renderPage } from '@/test/renderPage';
+import type { HomeRelationship, PatientHome } from '../../lib/api/patient/home';
+import { HomePage } from './HomePage';
+
+const HOME = 'GET /patient/home';
+
+const relationship = (id: string, name: string, extra: Partial<HomeRelationship> = {}): HomeRelationship => ({
+  encryptedId: id,
+  status: 'approved',
+  therapist: { name, type: 'Sports physio', phone: '+96170123456', phoneDisplay: '+961 70 123 456', email: 'maya@example.test' },
+  isActive: true,
+  caseCount: 2,
+  countdown: null,
+  expired: false,
+  ...extra,
+});
+
+function home(extra: Partial<PatientHome> = {}): { data: PatientHome } {
+  return {
+    data: {
+      guardian: null,
+      notices: [],
+      canBook: true,
+      stats: { therapists: 1, active: 1, files: 4 },
+      relationships: [relationship('enc/r1', 'Dr. Maya Saab')],
+      ...extra,
+    },
+  };
+}
+
+const open = (routes: Record<string, Handler> = {}) =>
+  renderPage(<HomePage />, { path: '/patient-dashboard', route: '/patient-dashboard/*', panel: 'patient', routes: { [HOME]: home(), ...routes } });
+
+async function loaded(routes: Record<string, Handler> = {}) {
+  const page = await open(routes);
+  await waitFor(() => hasText(page.root, 'With active care'), 'the home');
+  return page;
+}
+
+describe('patient HomePage', () => {
+  it('shows the counts and an approved therapist with contact links and the way into the record', async () => {
+    const page = await loaded();
+
+    expect(page.meta().title).toBe('Home');
+    expect(hasText(page.root, 'Therapist1')).toBe(true);
+    expect(hasText(page.root, '2 cases on record')).toBe(true);
+    expect(byRole(page.root, 'link', /\+961 70 123 456/)?.getAttribute('href')).toBe('tel:+96170123456');
+    expect(byRole(page.root, 'link', /maya@example.test/)?.getAttribute('href')).toBe('mailto:maya@example.test');
+
+    await press(byRole(page.root, 'button', 'View treatment cases with Dr. Maya Saab'));
+    expect(page.location().pathname).toBe('/patient-dashboard/therapist/enc%2Fr1');
+  });
+
+  it('goes to booking only when the patient can book', async () => {
+    const page = await loaded();
+    await press(byRole(page.root, 'button', 'Book an appointment'));
+    expect(page.location().pathname).toBe('/patient-dashboard/book-appointment');
+    page.unmount();
+
+    const noBooking = await loaded({ [HOME]: home({ canBook: false }) });
+    expect(byRole(noBooking.root, 'button', 'Book an appointment')).toBeNull();
+  });
+
+  it('approves or declines a pending reports request', async () => {
+    const pending = relationship('r2', 'Dr. Omar Khalil', { status: 'pending', countdown: '3 days left', caseCount: 0 });
+    const page = await loaded({
+      [HOME]: home({ relationships: [pending] }),
+      'POST /patient/relationships/r2/approve': home({ relationships: [{ ...pending, status: 'approved' }] }),
+      'POST /patient/relationships/r2/decline': { data: { updated: true } },
+    });
+    expect(hasText(page.root, 'Pending approval')).toBe(true);
+    expect(hasText(page.root, '3 days left')).toBe(true);
+
+    await press(byRole(page.root, 'button', 'Decline'));
+    await waitFor(() => page.api.calls('POST /patient/relationships/r2/decline').length === 1);
+
+    await press(byRole(page.root, 'button', 'Approve'));
+    await waitFor(() => page.api.calls('POST /patient/relationships/r2/approve').length === 1);
+  });
+
+  it('offers nothing to press on an expired, waiting or declined request', async () => {
+    const page = await loaded({
+      [HOME]: home({
+        relationships: [
+          relationship('r3', 'Dr. Expired', { status: 'pending', expired: true, countdown: 'Expired' }),
+          relationship('r4', 'Dr. Waiting', { status: 'not_applicable' }),
+          relationship('r5', 'Dr. Declined', { status: 'declined' }),
+        ],
+      }),
+    });
+
+    expect(byRole(page.root, 'button', /^Expired$/)?.hasAttribute('disabled')).toBe(true);
+    expect(byRole(page.root, 'button', 'Awaiting access')?.hasAttribute('disabled')).toBe(true);
+    expect(byRole(page.root, 'button', 'Unavailable')?.hasAttribute('disabled')).toBe(true);
+    expect(byRole(page.root, 'button', 'Approve')).toBeNull();
+  });
+
+  it('shows whose account a guardian is viewing, and dismisses a care team notice', async () => {
+    const page = await loaded({
+      [HOME]: home({ guardian: { firstName: 'Lina' }, notices: [{ patientId: 'n1', title: 'New therapist', message: 'Dr. Maya joined your care team.' }] }),
+      'POST /patient/relationships/n1/dismiss-notice': { data: { updated: true } },
+    });
+
+    expect(hasText(page.root, 'Lina’s account')).toBe(true);
+    expect(hasText(page.root, 'Dr. Maya joined your care team.')).toBe(true);
+    await press(byRole(page.root, 'button', 'Dismiss notice'));
+    await waitFor(() => page.api.calls('POST /patient/relationships/n1/dismiss-notice').length === 1);
+  });
+
+  it('says there are no reports yet without a care team, and retries a failed load', async () => {
+    const empty = await loaded({ [HOME]: home({ relationships: [], stats: { therapists: 0, active: 0, files: 0 } }) });
+    expect(hasText(empty.root, 'No reports yet')).toBe(true);
+    empty.unmount();
+
+    const failed = await open({ [HOME]: reply(500, {}) });
+    await waitFor(() => byRole(failed.root, 'alert'));
+    failed.api.on(HOME, home());
+    await press(byRole(failed.root, 'button', 'Try again'));
+    await waitFor(() => hasText(failed.root, 'Dr. Maya Saab'));
+  });
+});

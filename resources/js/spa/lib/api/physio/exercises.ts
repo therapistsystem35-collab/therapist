@@ -1,8 +1,8 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { t, tChoice } from '../../i18n/t';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
-import { mutationFailure, useApiMutation } from '../mutation';
+import { useApiMutation } from '../mutation';
 import { toFormData } from '../formData';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
@@ -177,13 +177,11 @@ export function useSetPhysioExercisesActive() {
 
 /** Counts what activating or deactivating every match would change; a read, so no success toast. */
 export function usePreviewPhysioExercisesActive() {
-  return useMutation({
+  return useApiMutation({
     mutationFn: async ({ match, isActive }: { match: PhysioExerciseMatch; isActive: boolean }) =>
       (await api.post<{ data: ExerciseVisibilityChange }>(`${EXERCISES}/active/preview`, { ...match, is_active: isActive })).data.data,
-    onError: (error) => {
-      const shown = mutationFailure(error, t('physio.exercise_visibility.preview_failed'), false);
-      if (shown !== null) toast({ ...shown, status: 'danger' });
-    },
+    success: null,
+    failure: t('physio.exercise_visibility.preview_failed'),
   });
 }
 

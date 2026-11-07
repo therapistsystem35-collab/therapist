@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { Checkbox } from '@/components/common/Checkbox';
+import { FormSection } from '@/components/common/FormSection';
 import { Input } from '@/components/common/Input';
+import { List, ListRow } from '@/components/common/List';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Button } from '@/components/common/Button';
+import { Button, ButtonAnchor } from '@/components/common/Button';
 import { ErrorState } from '@/components/common/ErrorState';
 import { SettingsSection } from '@/components/common/SettingsSection';
+import { StickySaveBar } from '@/components/common/StickySaveBar';
+import { Switch } from '@/components/common/Switch';
 import {
   BOOKING_QR_PNG_URL,
   useAddBlockAndRejectRequests,
@@ -27,7 +31,7 @@ import { t } from '@/lib/i18n/t';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { Alert } from '@/components/common/Alert';
 import { InlineLink } from '@/components/common/InlineLink';
-import { Cluster } from '@/components/common/layout/layout';
+import { Cluster, Stack } from '@/components/common/layout/layout';
 import { Select } from '@/components/common/Select';
 import { Text } from '@/components/common/Text';
 
@@ -38,11 +42,27 @@ const STATUS_LINKS: Record<string, string> = {
   subscription_ended: '/physio-dashboard/subscription',
 };
 
+type RuleKey = 'new_duration_min' | 'returning_duration_min' | 'buffer_min' | 'min_notice_hours' | 'horizon_days' | 'cancel_cutoff_hours' | 'max_upcoming_per_phone';
+
+const RULES: Array<[RuleKey, string]> = [
+  ['new_duration_min', 'physio.settings_booking_tab.new_patient_minutes'],
+  ['returning_duration_min', 'physio.settings_booking_tab.returning_patient_minutes'],
+  ['buffer_min', 'physio.settings_booking_tab.buffer_minutes'],
+  ['min_notice_hours', 'physio.settings_booking_tab.minimum_notice_hours'],
+  ['horizon_days', 'physio.settings_booking_tab.booking_window_days'],
+  ['cancel_cutoff_hours', 'physio.settings_booking_tab.cancel_cutoff_hours'],
+  ['max_upcoming_per_phone', 'physio.settings_booking_tab.upcoming_per_patient'],
+];
+
 function blockStartKey(kind: string): string {
   if (kind === 'range') return 'physio.booking_block.block_first_day';
   if (kind === 'partial') return 'physio.booking_block.blocks_start_date';
 
   return 'physio.booking_block.block_date';
+}
+
+function blockPeriod(block: BookingBlock): string {
+  return [[block.start_date, block.start_time].filter(Boolean).join(' '), [block.end_date, block.end_time].filter(Boolean).join(' ')].filter(Boolean).join(' – ');
 }
 
 export function BookingPanel() {
@@ -89,93 +109,98 @@ export function BookingPanel() {
 
   return (
     <SettingsSection title={t('physio.settings_booking_tab.online_appointments')}>
-      <div className="flex flex-col gap-6">
-      {dirty ? (
-        <Alert tone="warning" title={t('physio.booking_block.page_label')}>
-          {t('physio.booking_block.status_unsaved')} <InlineLink href="#booking-savebar">{t('physio.booking_block.status_unsaved_link')}</InlineLink>
-        </Alert>
-      ) : (
-        <Alert tone={form.page_status.tone} title={t('physio.booking_block.page_label')}>
-          {form.page_status.text}{' '}
-          {form.page_status.link_label !== null && statusLink !== null ? <InlineLink href={statusLink}>{form.page_status.link_label}</InlineLink> : null}
-        </Alert>
-      )}
-      <Text tone="muted">{form.page_status.month_line}</Text>
-      <div className="flex items-center justify-between gap-4">
-        <label id="booking-enabled-label" htmlFor="booking-enabled">{t('physio.settings_booking_tab.accept_bookings')}</label>
-        <Checkbox id="booking-enabled" role="switch" checked={form.form.enabled} onCheckedChange={(checked) => setForm({ ...form, form: { ...form.form, enabled: checked } })} />
-      </div>
-      <div>
-        <div>
-          <span dir="ltr"><span>{form.link.display}</span></span>
-          <div>
+      <Stack gap="6">
+        {dirty ? (
+          <Alert tone="warning" title={t('physio.booking_block.page_label')}>
+            {t('physio.booking_block.status_unsaved')} <InlineLink href="#booking-savebar">{t('physio.booking_block.status_unsaved_link')}</InlineLink>
+          </Alert>
+        ) : (
+          <Alert tone={form.page_status.tone} title={t('physio.booking_block.page_label')}>
+            {form.page_status.text}{' '}
+            {form.page_status.link_label !== null && statusLink !== null ? <InlineLink href={statusLink}>{form.page_status.link_label}</InlineLink> : null}
+          </Alert>
+        )}
+        <Text tone="muted">{form.page_status.month_line}</Text>
+
+        <FormSection title={t('physio.booking_block.page_label')}>
+          <Switch id="booking-enabled" label={t('physio.settings_booking_tab.accept_bookings')} checked={form.form.enabled} onChange={(checked) => setForm({ ...form, form: { ...form.form, enabled: checked } })} />
+          <Text weight="medium" dir="ltr">{form.link.display}</Text>
+          <Cluster>
             <Button variant="secondary" type="button" onClick={() => { void navigator.clipboard.writeText(form.link.url); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }}>{copied ? t('physio.settings_booking_tab.copied') : t('physio.settings_booking_tab.copy')}</Button>
-            <a href={form.link.url} target="_blank" rel="noopener noreferrer">{t('physio.settings_booking_tab.open')}</a>
-            <Button variant="secondary" type="button" onClick={() => setResetOpen(true)}>{t('physio.settings_booking_tab.reset_link')}</Button>
-            <a href={BOOKING_QR_PNG_URL}>{t('physio.settings_booking_tab.png')}</a>
-          </div>
-        </div>
-      </div>
-      <div>
-        {([
-          ['new_duration_min', 'New patient (minutes)'],
-          ['returning_duration_min', 'Returning patient (minutes)'],
-          ['buffer_min', 'Buffer (minutes)'],
-          ['min_notice_hours', 'Minimum notice (hours)'],
-          ['horizon_days', 'Booking window (days)'],
-          ['cancel_cutoff_hours', 'Cancel cutoff (hours)'],
-          ['max_upcoming_per_phone', 'Upcoming bookings per patient'],
-        ] as const).map(([key, label]) => (
-          <label key={key}>
-            <span>{label}</span>
-            <Input type="number" required value={form.form[key]} onChange={(event) => setForm({ ...form, form: { ...form.form, [key]: Number(event.target.value) } })} />
-          </label>
-        ))}
-        <label><Checkbox checked={form.form.notify_email} onCheckedChange={(checked) => setForm({ ...form, form: { ...form.form, notify_email: checked } })} />{t('physio.settings_booking_tab.email_me_when_a_patient_books')}</label>
-      </div>
-      {form.locations.map((location) => (
-        <section key={location.id}>
-          <header>
-            <h3>{location.name}</h3>
-            <label><Checkbox checked={location.offered} onCheckedChange={(checked) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, offered: checked } : row) })} />{t('physio.settings_booking_tab.offered')}</label>
+            <ButtonAnchor href={form.link.url} target="_blank" rel="noopener noreferrer" variant="secondary">{t('physio.settings_booking_tab.open')}</ButtonAnchor>
+            <ButtonAnchor href={BOOKING_QR_PNG_URL} variant="ghost">{t('physio.settings_booking_tab.png')}</ButtonAnchor>
+            <Button variant="ghost" type="button" onClick={() => setResetOpen(true)}>{t('physio.settings_booking_tab.reset_link')}</Button>
+          </Cluster>
+        </FormSection>
+
+        <FormSection title={t('physio.settings_booking_tab.booking_rules')} columns={2}>
+          {RULES.map(([key, label]) => (
+            <Field key={key} id={`booking-${key}`} label={t(label)} required>
+              <Input id={`booking-${key}`} type="number" required value={form.form[key]} onChange={(event) => setForm({ ...form, form: { ...form.form, [key]: Number(event.target.value) } })} />
+            </Field>
+          ))}
+          <Checkbox id="booking-notify-email" checked={form.form.notify_email} label={t('physio.settings_booking_tab.email_me_when_a_patient_books')} onCheckedChange={(checked) => setForm({ ...form, form: { ...form.form, notify_email: checked } })} />
+        </FormSection>
+
+        {form.locations.map((location) => (
+          <FormSection key={location.id} title={location.name}>
             <Cluster>
+              <Checkbox id={`booking-offered-${location.id}`} checked={location.offered} label={t('physio.settings_booking_tab.offered')} onCheckedChange={(checked) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, offered: checked } : row) })} />
               <Button variant="secondary" size="sm" type="button" onClick={() => copyToAllDays(location.id)}>{t('physio.booking_block.copy_all_days')}</Button>
               <Button variant="secondary" size="sm" type="button" onClick={() => applyWeekdayPreset(location.id)}>{t('physio.booking_block.weekday_preset')}</Button>
             </Cluster>
-          </header>
-          <label>
-            <span>{t('physio.settings_booking_tab.capacity')}</span>
-            <Input type="number" min={1} value={location.capacity} onChange={(event) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, capacity: Number(event.target.value) } : row) })} />
-          </label>
-          {WEEKDAYS.map(([day, label]) => (
-            <div key={day}>
-              <span>{label}</span>
-              {(form.hours[location.id]?.[day] ?? []).map((range, index) => (
-                <span key={`${day}-${index}`}>
-                  <Input type="time" value={range.start} onChange={(event) => updateRange(location.id, day, index, 'start', event.target.value)} />
-                  <Input type="time" value={range.end} onChange={(event) => updateRange(location.id, day, index, 'end', event.target.value)} />
-                  <Button variant="secondary" size="sm" type="button" onClick={() => updateHours(location.id, day, (form.hours[location.id]?.[day] ?? []).filter((_, row) => row !== index))}>{t('physio.settings_booking_tab.remove')}</Button>
-                </span>
+            <Field id={`booking-capacity-${location.id}`} label={t('physio.settings_booking_tab.capacity')}>
+              <Input id={`booking-capacity-${location.id}`} type="number" min={1} value={location.capacity} onChange={(event) => setForm({ ...form, locations: form.locations.map((row) => row.id === location.id ? { ...row, capacity: Number(event.target.value) } : row) })} />
+            </Field>
+            <ul className="flex flex-col gap-3">
+              {WEEKDAYS.map(([day, label]) => (
+                <li key={day} className="grid gap-2 items-center md:grid-cols-[8rem_minmax(0,1fr)]">
+                  <Text weight="medium">{label}</Text>
+                  <Cluster>
+                    {(form.hours[location.id]?.[day] ?? []).map((range, index) => (
+                      <Cluster key={`${day}-${index}`}>
+                        <Input type="time" aria-label={t('physio.settings_booking_tab.day_from', { day: label })} value={range.start} onChange={(event) => updateRange(location.id, day, index, 'start', event.target.value)} />
+                        <Input type="time" aria-label={t('physio.settings_booking_tab.day_until', { day: label })} value={range.end} onChange={(event) => updateRange(location.id, day, index, 'end', event.target.value)} />
+                        <Button variant="ghost" size="sm" type="button" aria-label={t('physio.settings_booking_tab.remove_day_hours', { day: label })} onClick={() => updateHours(location.id, day, (form.hours[location.id]?.[day] ?? []).filter((_, row) => row !== index))}>{t('physio.settings_booking_tab.remove')}</Button>
+                      </Cluster>
+                    ))}
+                    <Button variant="secondary" size="sm" type="button" onClick={() => updateHours(location.id, day, [...(form.hours[location.id]?.[day] ?? []), { start: '09:00', end: '17:00' }])}>{t('physio.settings_booking_tab.add_hours')}</Button>
+                  </Cluster>
+                </li>
               ))}
-              <Button variant="secondary" type="button" onClick={() => updateHours(location.id, day, [...(form.hours[location.id]?.[day] ?? []), { start: '09:00', end: '17:00' }])}>{t('physio.settings_booking_tab.add_hours')}</Button>
-            </div>
-          ))}
-        </section>
-      ))}
-      <div>
-        <Button variant="secondary" type="button" onClick={openBlock}><span>{t('physio.settings_booking_tab.add_time_off')}</span></Button>
-        <ul>
-          {form.blocks.map((block) => (
-            <li key={block.id}>
-              <span>{[[block.start_date, block.start_time].filter(Boolean).join(' '), [block.end_date, block.end_time].filter(Boolean).join(' ')].filter(Boolean).join(' – ')} {block.label}</span>
-              <Button variant="secondary" type="button" disabled={removeBlock.isPending} onClick={() => setRemovingBlock(block)}>{t('physio.settings_booking_tab.remove')}</Button>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div id="booking-savebar">
-        <Button variant="primary" type="button" disabled={save.isPending} onClick={() => save.mutate({ form: form.form, locations: form.locations, hours: form.hours })} busy={save.isPending} busyLabel={t('physio.settings_booking_tab.saving')}>{t('physio.settings_booking_tab.save_changes')}</Button>
-      </div>
+            </ul>
+          </FormSection>
+        ))}
+
+        <FormSection title={t('physio.settings_booking_tab.time_off')}>
+          {form.blocks.length === 0 ? (
+            <Text tone="muted">{t('physio.settings_booking_tab.no_time_off')}</Text>
+          ) : (
+            <List label={t('physio.settings_booking_tab.time_off')}>
+              {form.blocks.map((row) => (
+                <ListRow
+                  key={row.id}
+                  title={blockPeriod(row)}
+                  meta={row.label}
+                  actions={<Button variant="ghost" size="sm" type="button" disabled={removeBlock.isPending} onClick={() => setRemovingBlock(row)}>{t('physio.settings_booking_tab.remove')}</Button>}
+                />
+              ))}
+            </List>
+          )}
+          <Cluster>
+            <Button variant="secondary" type="button" onClick={openBlock}>{t('physio.settings_booking_tab.add_time_off')}</Button>
+          </Cluster>
+        </FormSection>
+
+        <StickySaveBar
+          id="booking-savebar"
+          dirty={dirty ? true : undefined}
+          busy={save.isPending}
+          busyLabel={t('physio.settings_booking_tab.saving')}
+          saveLabel={t('physio.settings_booking_tab.save_changes')}
+          onSave={() => save.mutate({ form: form.form, locations: form.locations, hours: form.hours })}
+        />
+      </Stack>
       <ConfirmModal title={t('physio.settings_booking_tab.reset_booking_link')} subtitle={t('physio.settings_booking_tab.the_current_link_will_stop_working')} variant="alert" dialogId="booking-reset" open={resetOpen} onClose={() => setResetOpen(false)}  onConfirm={() => reset.mutate(undefined, {
         onSuccess: (link) => {
           setResetOpen(false);
@@ -240,7 +265,7 @@ export function BookingPanel() {
             </Field>
           </fieldset>
           {blockPreview !== null ? (
-            <div className="flex flex-col gap-2">
+            <Stack gap="2">
               {blockPreview.appointments.length > 0 ? (
                 <Alert tone="warning" title={t('physio.booking_block.preview_appointments')}>
                   {t('physio.booking_block.preview_appointments_hint')}
@@ -253,20 +278,19 @@ export function BookingPanel() {
                   <ul>{blockPreview.requests.map((row) => <li key={row.id}>{t('physio.booking_block.preview_item', { patient: row.patient, date: row.date, time: row.time })}</li>)}</ul>
                 </Alert>
               ) : null}
-              <div className="flex flex-wrap items-center gap-2">
+              <Cluster>
                 <Button variant="secondary" type="button" disabled={blockBusy} onClick={() => setBlockPreview(null)}>{t('physio.booking_block.go_back')}</Button>
                 {blockPreview.requests.length > 0 ? (
                   <Button variant="danger" type="button" disabled={blockBusy} busy={rejectAll.isPending} onClick={() => rejectAll.mutate(blockForm, { onSuccess: block.close })}>{t('physio.booking_block.reject_all')}</Button>
                 ) : null}
                 <Button variant="primary" type="button" disabled={blockBusy} busy={block.pending} onClick={saveBlock}>{t(blockPreview.requests.length > 0 ? 'physio.booking_block.keep_and_add' : 'physio.booking_block.add_anyway')}</Button>
-              </div>
-            </div>
+              </Cluster>
+            </Stack>
           ) : (
-            <div><Button variant="primary" type="submit" disabled={blockBusy} busy={blockBusy} busyLabel={t('physio.settings_booking_tab.saving')}>{t('physio.settings_booking_tab.add_time_off')}</Button></div>
+            <Cluster><Button variant="primary" type="submit" disabled={blockBusy} busy={blockBusy} busyLabel={t('physio.settings_booking_tab.saving')}>{t('physio.settings_booking_tab.add_time_off')}</Button></Cluster>
           )}
         </form>
       </FormModal>
-    </div>
     </SettingsSection>
   );
 

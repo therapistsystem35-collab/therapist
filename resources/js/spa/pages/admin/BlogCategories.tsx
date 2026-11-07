@@ -1,24 +1,24 @@
 import { useState, type FormEvent } from 'react';
-import { TagIcon } from '@/components/common/icons';
+import { Icon, PencilIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
-import { SearchInput } from '@/components/common/SearchInput';
 import { Switch } from '@/components/common/Switch';
 import { Textarea } from '@/components/common/Textarea';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Button, ButtonLink } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
-import { ErrorState } from '@/components/common/ErrorState';
+import { FilterBar } from '@/components/common/FilterBar';
+import { ListRow } from '@/components/common/List';
+import { RowActions } from '@/components/common/RowActions';
 import { FormSection } from '@/components/common/FormSection';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
 import { StickySaveBar } from '@/components/common/StickySaveBar';
 import { BackLink } from '@/components/common/layout/EntityHeader';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Toolbar } from '@/components/common/layout/Toolbar';
 import {
   useBlogCategories,
   useBlogCategory,
@@ -29,25 +29,22 @@ import {
   type BlogCategory as Category,
   type BlogCategoryDetail,
 } from '../../lib/api/admin/blog';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 export function BlogCategoriesPage() {
   usePageMeta({ title: t('admin.blog_categories.blog_categories'), breadcrumbs: [{ url: null, label: t('admin.blog_categories.blog_categories') }] });
   const [search, setSearch] = useState('');
-  const [debounced] = useDebouncedValue(search.trim());
   const [pendingDelete, setPendingDelete] = useState<Category | null>(null);
 
-  const list = useBlogCategories(debounced);
+  const list = useBlogCategories(search.trim());
   const toggle = useSetBlogCategoryActive();
   const reorder = useReorderBlogCategories();
   const remove = useDeleteBlogCategory();
 
   const rows = list.data?.data ?? [];
   const arabic = list.data?.meta.arabic_enabled ?? false;
-  const filtered = debounced !== '';
+  const filtered = search.trim() !== '';
 
   const move = (index: number, direction: -1 | 1) => {
     const next = rows.slice();
@@ -59,6 +56,14 @@ export function BlogCategoriesPage() {
     next.splice(target, 0, item);
     reorder.mutate(next.map((row) => row.id));
   };
+
+  const actionsFor = (row: Category) => (
+    <RowActions
+      label={row.name_en}
+      primary={{ label: t('admin.blog_categories.edit'), icon: <Icon icon={PencilIcon} />, to: `/admin-dashboard/blog-categories/${encodeURIComponent(row.id)}/edit` }}
+      items={[{ label: t('admin.blog_categories.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setPendingDelete(row) }]}
+    />
+  );
 
   const columns: DataTableColumn<Category>[] = [
     { key: 'name_en', header: t('admin.blog_categories.name_english') },
@@ -90,13 +95,9 @@ export function BlogCategoriesPage() {
     },
     {
       key: 'actions',
-      header: t('admin.blog_categories.actions'),
-      render: (row) => (
-        <span className="flex items-center gap-2">
-          <PanelLink to={`/admin-dashboard/blog-categories/${encodeURIComponent(row.id)}/edit`}>{t('admin.blog_categories.edit')}</PanelLink>
-          <Button type="button" variant="danger" size="sm" onClick={() => setPendingDelete(row)}>{t('admin.blog_categories.delete')}</Button>
-        </span>
-      ),
+      header: <span className="sr-only">{t('admin.blog_categories.actions')}</span>,
+      align: 'end',
+      render: actionsFor,
     },
   ];
 
@@ -107,25 +108,30 @@ export function BlogCategoriesPage() {
         subtitle={t('admin.blog_categories.categories_group_posts_on_the_blog_and_appear')}
         actions={<ButtonLink to="/admin-dashboard/blog-categories/create" variant="primary">{t('admin.blog_categories.create_category')}</ButtonLink>}
       />
-      <Toolbar search={<SearchInput value={search} placeholder={t('admin.blog_categories.search')} onChange={setSearch} />} />
-      {list.isError && list.data === undefined ? (
-        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={rows}
-          rowKey={(row) => row.id}
-          loading={list.isPending || list.isFetching}
-          empty={
-            <EmptyState
-              icon={TagIcon}
-              title={filtered ? t('admin.blog_categories.no_matching_categories') : t('admin.blog_categories.no_categories_yet')}
-              description={filtered ? t('admin.blog_categories.try_a_different_search') : t('admin.blog_categories.categories_group_your_posts_on_the_blog_so')}
-              action={filtered ? undefined : <ButtonLink to="/admin-dashboard/blog-categories/create" variant="primary">{t('admin.blog_categories.create_category')}</ButtonLink>}
-            />
-          }
-        />
-      )}
+      <FilterBar
+        search={{ value: search, onChange: setSearch, placeholder: t('admin.blog_categories.search'), debounceMs: 300 }}
+        active={filtered}
+        onClear={() => setSearch('')}
+        busy={list.isFetching}
+      />
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={list.isPending}
+        refetching={list.isFetching && !list.isPending}
+        error={list.isError && list.data === undefined}
+        onRetry={() => void list.refetch()}
+        mobile={(row) => <ListRow title={row.name_en} meta={`${row.slug} · ${row.posts_count}`} actions={actionsFor(row)} />}
+        empty={
+          <EmptyState
+            icon={TagIcon}
+            title={filtered ? t('admin.blog_categories.no_matching_categories') : t('admin.blog_categories.no_categories_yet')}
+            description={filtered ? t('admin.blog_categories.try_a_different_search') : t('admin.blog_categories.categories_group_your_posts_on_the_blog_so')}
+            action={filtered ? undefined : <ButtonLink to="/admin-dashboard/blog-categories/create" variant="primary">{t('admin.blog_categories.create_category')}</ButtonLink>}
+          />
+        }
+      />
       <ConfirmModal title={t('admin.blog_categories.permanently_delete_category')} dialogId="category-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id, { onSettled: () => setPendingDelete(null) })} confirmLabel={t('admin.blog_categories.delete')} busy={remove.isPending} busyLabel={t('admin.blog_categories.deleting')} confirmDisabled={remove.isPending || pendingDelete === null}>
         <p>{pendingDelete ? (pendingDelete.posts_count > 0 ? t('admin.blog_categories.this_category_is_used_by_posts_count_value', { posts_count: pendingDelete.posts_count, value: pendingDelete.posts_count === 1 ? 'post' : 'posts' }) : t('admin.blog_categories.this_cannot_be_undone')) : ''}</p>
       </ConfirmModal>

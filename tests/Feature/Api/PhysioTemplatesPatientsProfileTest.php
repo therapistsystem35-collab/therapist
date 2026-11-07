@@ -121,9 +121,9 @@ it('pins a patient and rejects a one-field patient search', function (): void {
 
     $this->actingAs(physioTherapist())
         ->postJson('/api/physio/patients/'.$encoded.'/pin')
-        ->assertNotFound();
+        ->assertForbidden();
     $this->postJson('/api/physio/patients/pins', ['ids' => [EncryptedId::encode((int) $patient->id)]])
-        ->assertNotFound();
+        ->assertForbidden();
     $this->postJson('/api/physio/patients/pins', [])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['ids']);

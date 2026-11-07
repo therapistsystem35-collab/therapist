@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { CalendarDaysIcon, LockIcon } from '@/components/common/icons';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
-import { PeriodPicker } from '@/components/common/PeriodPicker';
-import { Avatar } from '@/components/common/Avatar';
+import { DateRangeFilter } from '@/components/common/DateRangeFilter';
+import { IdentityCell } from '@/components/common/IdentityCell';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -18,7 +18,6 @@ import { useRememberPeriod } from '@/lib/api/physio/income';
 import { useQueuePanelExport } from '../../lib/api/queuePanelExport';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { countChart, openedClosedChart, peakChart, readPalette, remindersChart, statusChart } from './analysisCharts';
-import { DatePicker } from '@/components/common/DatePicker';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
@@ -42,8 +41,7 @@ function ChartContent({ config }: { config: ReturnType<typeof statusChart> | nul
 export function PhysioAnalysisPage() {
   usePageMeta({ title: t('physio.analysis_page.analytics') });
   const [period, setPeriod] = useState('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
+  const [customOpen, setCustomOpen] = useState(false);
   const [appliedFrom, setAppliedFrom] = useState('');
   const [appliedTo, setAppliedTo] = useState('');
   const pdfExport = useQueuePanelExport('/physio-dashboard/exports/analytics/pdf');
@@ -64,8 +62,7 @@ export function PhysioAnalysisPage() {
 
   const choosePeriod = (next: string) => {
     setPeriod(next);
-    setDateFrom('');
-    setDateTo('');
+    setCustomOpen(false);
     setAppliedFrom('');
     setAppliedTo('');
     remember.mutate(next);
@@ -91,16 +88,12 @@ export function PhysioAnalysisPage() {
           </>
         ) : <Badge tone="warning">{data?.exports_upgrade_plan ? t('physio.analysis_page.exports_require_exports_upgrade_plan', { exports_upgrade_plan: data.exports_upgrade_plan }) : t('physio.analysis_page.exports_unavailable')}</Badge>}
       />
-      <PeriodPicker
-        value={custom ? 'custom' : activePeriod}
-        onChange={(next) => next === 'custom' ? setPeriod('custom') : choosePeriod(next)}
-        custom={(
-          <div className="flex flex-wrap items-center gap-2">
-            <DatePicker aria-label={t('physio.analysis_page.from_date')} value={dateFrom} onChange={(value) => setDateFrom(value)} />
-            <DatePicker aria-label={t('physio.analysis_page.to_date')} value={dateTo} onChange={(value) => setDateTo(value)} />
-            <Button disabled={!dateFrom || !dateTo} busy={analysis.isFetching} onClick={() => { setAppliedFrom(dateFrom); setAppliedTo(dateTo); }}>{t('physio.analysis_page.apply')}</Button>
-          </div>
-        )}
+      <DateRangeFilter
+        value={custom || customOpen ? 'custom' : activePeriod}
+        onChange={(next) => next === 'custom' ? setCustomOpen(true) : choosePeriod(next)}
+        range={{ from: appliedFrom, to: appliedTo }}
+        onRange={(range) => { setAppliedFrom(range.from); setAppliedTo(range.to); }}
+        onClear={() => choosePeriod('')}
       />
       {analysis.isError && data === undefined ? (
         <ErrorState onRetry={() => void analysis.refetch()} retrying={analysis.isFetching} />
@@ -118,13 +111,13 @@ export function PhysioAnalysisPage() {
             <Card
               title={t('physio.analysis_page.mid_treatment_nothing_booked')}
               subtitle={`${unbooked.flagged_count} patients need attention`}
-              actions={data?.exports_enabled && unbooked.flagged_count > 0 ? (
+              headerActions={data?.exports_enabled && unbooked.flagged_count > 0 ? (
                 <Button variant="secondary" size="sm" onClick={() => unbookedExport.mutate(exportBody)} busy={unbookedExport.isPending}>{t('physio.case_export.export')}</Button>
               ) : undefined}
             >
               <DataTable
                 columns={[
-                  { key: 'patient', header: t('physio.analysis_page.patient'), render: (row) => <div className="flex items-center gap-2"><Avatar fallback={row.initials} /><PanelLink to={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(row.patient_id)}`}>{row.full_name}</PanelLink></div> },
+                  { key: 'patient', header: t('physio.analysis_page.patient'), render: (row) => <IdentityCell name={row.full_name} initials={row.initials} to={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(row.patient_id)}`} /> },
                   { key: 'last', header: t('physio.analysis_page.last_activity'), render: (row) => row.last_session_date ?? 'No visits yet' },
                   { key: 'days', header: t('physio.analysis_page.inactive'), render: (row) => <Badge tone={row.days_inactive > 35 ? 'danger' : 'warning'}>{row.days_inactive}{t('physio.analysis_page.days')}</Badge> },
                   { key: 'cases', header: t('physio.analysis_page.open_cases'), render: (row) => row.open_cases_count },

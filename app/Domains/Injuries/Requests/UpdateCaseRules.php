@@ -6,6 +6,7 @@ namespace App\Domains\Injuries\Requests;
 
 use App\Core\Storage\DocumentUploadRules;
 use App\Domains\Injuries\Enums\CaseSeverity;
+use App\Domains\Injuries\Enums\CaseStatus;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseBodyAreas;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,7 @@ final class UpdateCaseRules
     {
         return array_merge(StoreCaseRules::rules(), [
             'caseForm.discharge_summary' => ['nullable', 'string', 'max:5000'],
-            'caseForm.status' => ['required', 'string', 'in:active,on_hold,closed'],
+            'caseForm.status' => ['required', 'string', Rule::in(CaseStatus::values())],
             'caseForm.end_date' => [
                 'nullable',
                 'date',
@@ -162,7 +163,7 @@ final class UpdateCaseRules
             "{$prefix}_cause" => ['nullable', 'string', 'max:255'],
             "{$prefix}_notes" => ['nullable', 'string', 'max:5000'],
             "{$prefix}_discharge_summary" => ['nullable', 'string', 'max:5000'],
-            "{$prefix}_status" => ['required', 'string', Rule::in(['active', 'on_hold'])],
+            "{$prefix}_status" => ['required', 'string', Rule::in(CaseStatus::openValues())],
             "{$prefix}_severity" => ['nullable', 'string', Rule::in(CaseSeverity::values())],
             "{$prefix}_body_area" => ['required', 'string', 'max:100', Rule::in(CaseBodyAreas::values())],
         ];

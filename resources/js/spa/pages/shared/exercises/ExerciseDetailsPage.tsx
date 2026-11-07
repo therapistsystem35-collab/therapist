@@ -11,16 +11,15 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { HeartIcon, Icon, SearchIcon, SquarePenIcon, Trash2Icon } from '@/components/common/icons';
-import { DetailHeader } from '@/components/common/layout/DetailHeader';
+import { EntityHeader, BackLink } from '@/components/common/layout/EntityHeader';
+import { FilterBar } from '@/components/common/FilterBar';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { SummaryStrip } from '@/components/common/SummaryStrip';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Toolbar } from '@/components/common/layout/Toolbar';
-import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Pagination } from '@/components/common/Pagination';
-import { SearchInput } from '@/components/common/SearchInput';
-import { StatCard, StatGrid } from '@/components/common/StatCard';
 import type { AdminExerciseUsage, AdminExerciseUsageRow } from '@/lib/api/admin/exercises';
 import { isNotFound } from '@/lib/api/errors';
 import type { PhysioExerciseUsage, PhysioExerciseUsageRow } from '@/lib/api/physio/exercises';
@@ -112,7 +111,8 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
       </Page>
     );
   }
-  if (!data) return null;
+  const backLabel = admin ? t('admin.exercise_details.exercises') : t('physio.exercise_details.exercises');
+  if (!data) return <Page><BackLink to={listUrl} label={backLabel} /><PageSkeleton variant="detail" /></Page>;
 
   const canEdit = adminData !== undefined || physioData?.can_edit === true;
   const usageFiltered = debounced !== '' || therapist !== '' || patientId !== '' || injuryId !== '' || preset !== 'all';
@@ -164,7 +164,8 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
   return (
     <Page>
       <div className="flex flex-col gap-6">
-        <DetailHeader
+        <EntityHeader
+          back={{ to: listUrl, label: backLabel }}
           title={data.name || dash}
           meta={admin ? t('admin.exercise_details.review_classification_library_status_and_session_usage_for') : t('physio.exercise_details.exercise_library')}
           badges={admin ? (
@@ -267,24 +268,21 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
         >
           <div className="flex flex-col gap-4">
             {admin ? (
-              <StatGrid>
-                <StatCard loading={usage.isPending} label={t('admin.exercise_details.matching_records')} value={usage.data?.stats.total ?? 0} />
-                <StatCard
-                  loading={usage.isPending}
-                  label={t('admin.exercise_details.unique_sessions')}
-                  value={usage.data?.stats.unique_sessions ?? 0}
-                  delta={t('admin.exercise_details.across_value_patient_accounts', { value: usage.data?.stats.unique_patients ?? 0 })}
-                />
-              </StatGrid>
+              <SummaryStrip
+                label={t('admin.exercise_details.session_usage')}
+                loading={usage.isPending}
+                items={[
+                  { label: t('admin.exercise_details.matching_records'), value: usage.data?.stats.total ?? 0 },
+                  { label: `${t('admin.exercise_details.unique_sessions')} (${t('admin.exercise_details.across_value_patient_accounts', { value: usage.data?.stats.unique_patients ?? 0 })})`, value: usage.data?.stats.unique_sessions ?? 0 },
+                ]}
+              />
             ) : null}
-            <Toolbar
-              search={(
-                <SearchInput
-                  value={search}
-                  placeholder={admin ? t('admin.exercise_details.search_patient_or_therapist_name') : t('physio.exercise_details.search_patient_or_case_name')}
-                  onChange={filterTo(setSearch)}
-                />
-              )}
+            <FilterBar
+              search={{
+                value: search,
+                onChange: filterTo(setSearch),
+                placeholder: admin ? t('admin.exercise_details.search_patient_or_therapist_name') : t('physio.exercise_details.search_patient_or_case_name'),
+              }}
               filters={admin ? (
                 <FilterSelect
                   label={t('admin.exercise_details.therapist')}
@@ -320,7 +318,9 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
                   />
                 </>
               )}
-              actions={usageFiltered ? <Button variant="ghost" type="button" onClick={resetUsage}>{t('physio.exercise_details.reset_filters')}</Button> : undefined}
+              active={usageFiltered}
+              onClear={resetUsage}
+              busy={usage.isFetching}
             />
             {!admin && preset === 'custom' ? (
               <div className="flex flex-wrap items-center gap-3">
@@ -334,13 +334,12 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
             ) : null}
 
             <div className="flex flex-col gap-3">
-              <SectionOverlay show={usage.isFetching && usage.data !== undefined} message={admin ? t('admin.exercise_details.loading_session_usage') : undefined} />
               {usage.isError && usage.data === undefined ? (
                 <ErrorState size="compact" onRetry={() => void usage.refetch()} retrying={usage.isFetching} />
               ) : admin ? (
-                <DataTable columns={adminColumns} rows={adminUsage?.rows ?? []} rowKey={(row, index) => `${row.therapist_name}-${row.date}-${index}`} loading={usage.isLoading} empty={usageEmpty} />
+                <DataTable columns={adminColumns} rows={adminUsage?.rows ?? []} rowKey={(row, index) => `${row.therapist_name}-${row.date}-${index}`} loading={usage.isLoading} refetching={usage.isFetching && !usage.isLoading} empty={usageEmpty} />
               ) : (
-                <DataTable columns={physioColumns} rows={physioUsage?.rows ?? []} rowKey={(row) => row.id} loading={usage.isLoading} empty={usageEmpty} />
+                <DataTable columns={physioColumns} rows={physioUsage?.rows ?? []} rowKey={(row) => row.id} loading={usage.isLoading} refetching={usage.isFetching && !usage.isLoading} empty={usageEmpty} />
               )}
               {pagination && pagination.last_page > 1 ? (
                 <Pagination

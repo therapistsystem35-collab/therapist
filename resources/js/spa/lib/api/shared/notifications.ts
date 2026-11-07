@@ -1,10 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { t } from '../../i18n/t';
 import type { Panel } from '../../spaConfig';
-import { toast } from '../../toast/toast';
 import { api } from '../client';
-import { mutationFailure, useApiMutation } from '../mutation';
+import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { Deleted, NumberedPageMeta, Updated } from '../types';
@@ -78,6 +77,7 @@ export function useNotificationInbox(filters: NotificationFilters) {
       })).data;
       return { ...answer.data, meta: answer.meta };
     },
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -93,14 +93,11 @@ export function useRefreshOnInboxUpdate(): void {
 
 /** Opens a notification: answers its detail and marks it read. Not an edit the user made: no success toast. */
 export function useOpenNotification() {
-  const queryClient = useQueryClient();
-  return useMutation({
+  return useApiMutation({
     mutationFn: async (id: string) => (await api.get<{ data: NotificationDetail }>(apiUrl(INBOX, id))).data.data,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.notificationsRoot }),
-    onError: (error) => {
-      const shown = mutationFailure(error, t('portal.notifications_page.toasts.open_failed'), false);
-      if (shown !== null) toast({ ...shown, status: 'danger' });
-    },
+    invalidates: [queryKeys.notificationsRoot],
+    success: null,
+    failure: t('portal.notifications_page.toasts.open_failed'),
   });
 }
 

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Physio;
 use App\Core\Spa\DocumentFileUsageGuard;
 use App\Core\Support\BlankToNull;
 use App\Core\Support\EncryptedId;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Injuries\Actions\CreateCaseAction;
 use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
@@ -74,6 +75,7 @@ final class PhysioPatientProfileController
         private readonly UploadInjuryDocumentFileAction $uploadCaseDocument,
         private readonly DeletePatientDocumentAction $deletePatientDocument,
         private readonly DeleteInjuryDocumentAction $deleteCaseDocument,
+        private readonly AppointmentRepository $appointments,
     ) {}
 
     public function show(string $patient): JsonResponse
@@ -83,7 +85,7 @@ final class PhysioPatientProfileController
         return (new PatientProfileResource(
             $record,
             cases: $this->injuries->listForPatientProfile((int) $record->user_id, (int) auth()->id()),
-            nextAppointment: $this->patients->nextUpcomingAppointment($record),
+            nextAppointment: $this->appointments->nextForPatient((int) $record->id),
             healthRecords: $this->patients->healthProfileRecordCount($record),
             canRemove: $this->patients->canUnlinkFromTherapist((int) $record->id),
             activation: $this->portal->physioActivationFlags($record),

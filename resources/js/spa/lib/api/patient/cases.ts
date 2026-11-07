@@ -30,9 +30,12 @@ export type CaseSessionRow = {
   viewPath: string;
 };
 
+/** CaseStatus. Only a closed case has a case report. */
+export type PatientCaseStatus = 'active' | 'on_hold' | 'closed';
+
 /** PatientCaseDetailResource. */
 export type PatientCaseDetail = {
-  case: { title: string; pageTitle: string; status: 'active' | 'closed'; subtitle: string };
+  case: { title: string; pageTitle: string; status: PatientCaseStatus; subtitle: string };
   therapist: { name: string; encryptedPatientId: string };
   totalSessions: number;
   shownSessions: number;

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
 import { api } from '../client';
@@ -44,6 +44,7 @@ export function useAdmins(page: number) {
   return useQuery({
     queryKey: queryKeys.admin.admins(page),
     queryFn: async () => (await api.get<AdminList>(BASE, { params: { page } })).data,
+    placeholderData: keepPreviousData,
   });
 }
 

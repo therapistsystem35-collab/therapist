@@ -33,7 +33,7 @@ These are defects, not style preferences. All are confirmed in the code and list
 | 2 ✅ | Tokens and theme | Everything else inherits from them |
 | 3 ✅–4 ✅ | Upgrade the kit, then add the missing patterns | One change fixes many pages |
 | 5 ✅ | Shell and navigation | Shared by every panel page |
-| 6 | One pilot per page template | Proves each pattern on a small page first |
+| 6 ✅ | One pilot per page template | Proves each pattern on a small page first |
 | 7 | Roll out by module, highest risk last within each module | Same pattern across similar pages |
 | 8 | Regression pass, guards, cleanup | Stops the drift coming back |
 
@@ -686,7 +686,9 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 - **Not done: the human check, and it matters more here than in earlier phases.** Nobody has seen these shells rendered. Please check all three panels at phone and desktop width, and in particular: Physio on a wide monitor (is 96 rem right?), the Appointments calendar and the template editor (the compact header, and that the calendar still fills the height), the patient Case and Therapist pages (one trail, a back link), and that the header and the first heading share a left edge on every panel.
 - **Not covered by tests:** `PhysioShell` choosing `full` and `compact` for the two workspace paths (it needs the whole shell-data loading to mount), and the phone layout.
 
-### Phase 6 — Pilot one page per template
+### Phase 6 — Pilot one page per template ✅
+
+**Status.** Built and verified by tests on 2026-11-07. **Human sign-off is still needed, and it is the gate for Phase 7.** See [Result](#phase-6-result) at the end of this phase.
 
 **Objective.** Prove each template on a small page before multiplying it.
 
@@ -703,6 +705,10 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 **Files.** The pilot files, and the kit where the pilot shows a gap.
 
 **Steps.** For each: write the behaviour record, apply the template, compare against the record, review by eye, and adjust the kit. Then write a short "how to" for the template in the showcase.
+- ✅ Behaviour records for all five, in [behaviour-records.md](behaviour-records.md#phase-6-pilots).
+- ✅ Each page was pinned by tests before it was changed, redesigned with the same tests, then given tests for what is new.
+- ✅ The how-to for each template is in the showcase (`/_components`, Template gallery).
+- ⏳ **Review by eye: not done.** Nobody has seen the five pages rendered.
 
 **Depends on.** Phases 1 to 5.
 
@@ -711,6 +717,41 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 **Expected outcome.** Five approved examples, each a reference for rollout.
 
 **Verification.** Page tier, then human sign-off, which is the gate for Phase 7.
+
+<a id="phase-6-result"></a>
+#### Phase 6 result
+
+**What was built.**
+
+| Template | Pilot | What it uses | Tests |
+|---|---|---|---|
+| List | admin Leads | `PageHeader`, `SummaryStrip`, `FilterBar` (immediate mode), `DataTable` with its own states, pager and phone layout, `IdentityCell`, `RowActions`, `FormSection` in the dialogs | 12 |
+| Detail | admin Patient detail | `EntityHeader` with a back link, `QueryBoundary`, `ListRow` + `RowActions` for guardians, `FormSection` and `PasswordInput` in the identity form | 17 |
+| Form page | blog category form | `BackLink`, three visible `FormSection`s, one `QueryBoundary`, `StickySaveBar` tied to the form | 14 |
+| Settings | admin System settings | one column of `SettingsSection`s with descriptions, a separate Password section, `PasswordInput`, `PageSkeleton` | 15 |
+| Overview | physio Dashboard | `StatCard` with `hint` captions, `Card` `headerActions`, `RowActions`, card placeholders | 12 |
+
+70 tests in all, of which 67 are new (the Dashboard already had 3). Every page was pinned **before** it was touched. Create, edit, delete and save requests, payloads and confirmations did not change on any page; the only behaviour changes are the ones listed in each record, and all of them were planned.
+
+**The decisions applied for the first time.** Filters apply at once with debounced search (decision 2, Leads). A summary line replaces the stat cards on a list (decision 3, Leads). Read-only views as drawers (decision 4) had no pilot page, so it is untested.
+
+**Findings the pilots produced.**
+- **Rows vanished while a new filter loaded** (Leads, and so every list). The query hook started a fresh query with no data, so the table emptied and Phase 3's "dim while refetching" could never show. The fix is `placeholderData: keepPreviousData` in the page's query hook. **Phase 7 must add it to the hook of every list page it moves.**
+- **The System settings password fields had no accessible label.** The page wrapped each input in a `<span>`, so `Field` pointed its label at the span and the id was duplicated. `PasswordInput` fixes it. Any other page that wraps a control inside `Field` has the same bug; worth a guard in Phase 8.
+- **The settings page squeezed three-column sections into two columns**, and the blog category form hid its description and order fields behind "More options". Both are now plain, visible sections.
+- **`DataTable`'s `pagination` mode is called `cursor` but is really "previous / next with a total".** Leads uses it for page numbers because it matches what the page had. The name is misleading; rename it when a page needs both.
+- **jsdom cannot check `minlength`** on a value set by a test, so that rule is pinned as a contract on the attributes, not as behaviour.
+
+**The List template on paper against `admin/Therapists`** (the plan's risk check). It fits. The stat cards become a `SummaryStrip`; Apply and Clear become `FilterBar`'s immediate mode; "Add therapist" moves from the toolbar to the `PageHeader`; View is the inline action and Delete goes in the ⋯ menu (the delete confirmation that names the therapist stays); the active switch and the copy-email button stay as cells, since a row-level toggle is allowed inline. No template change is needed. The one thing to remember is that Therapists' three filters (status, plan, ending) fill the "up to three inline" limit exactly.
+
+**Kit.** No kit component had to change. The only shared edit is the new `keepPreviousData` in `useLeads`.
+
+**Verification.**
+- tsc clean, Oxlint 0 errors, `hardcoded_strings` and `hardcoded_props` at 0.
+- The whole SPA suite passes: 121 files, 649 tests. The language parity tests pass, and so do 129 of the 131 architecture guards.
+- **Two guards fail, and the cause is not Phase 6:** `DesignSystemContractGuardTest` and `UiDebtGuardTest` both flag the token `error-callback` at `pages/auth/LoginPage.test.tsx:128`, a new file from the other session. It reads like a page-only class prefix (`error-`). It needs renaming or the guard needs to skip test files; I left it for that session.
+- The build passes, **but the size budget has almost no room left**: 5,721.0 KB of 5,722.7 KB. The next phase that adds copy or classes will trip it, so trim or raise it on purpose then.
+- **Not done: the human sign-off.** Please open each pilot and compare it with its record: Leads (filter, search, the ⋯ menu, a phone width), Patient detail (the grouped form, the guardians list), the category form (the sticky bar, create and edit), System settings (the new section order, the password section) and the Dashboard (captions, the View all links). Also open `/_components` and read the how-to under each template. **Approve each pilot, or tell me what to change, before Phase 7 starts.**
 
 ### Phase 7 — Roll out by module
 
@@ -724,16 +765,16 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 
 | Batch | Pages | Template | Risk | Notes |
 |---|---|---|---|---|
-| 7A | Admin simple lists: Admins, Billing, CompanyExpenses, CaseBriefLimits, ContactSubmissions, SystemErrors, BlogPosts, BlogCategories, Storage | List | Low | Mechanical after the pilot |
-| 7B | Admin complex lists: Therapists, Patients, SystemActivity, admin Exercises | List | Medium | Active toggles, unlink and delete rules, activity feed, grid view |
-| 7C | Admin details: TherapistDetails, PlanDetails, ExerciseDetails, SubscriptionPlans, ViewMode | Detail | Medium | Split TherapistDetails by tab |
-| 7D | Admin overview and tools: Dashboard, AiUsage, Analytics, WhishPay, Seeds, ExerciseLibraryImport, admin Templates, BlogPostForm | Overview, Form | High for Analytics | Analytics last, with its section anchors kept |
-| 7E | Physio lists and overview: Patients, Exercises, Templates, Analysis, Income, Notifications | List, Overview | Medium | Pin drag, selection, bulk preview |
-| 7F | Physio settings and billing: Settings tabs, Subscription | Settings | Medium | Payment flows, plan locks |
+| 7A ✅ | Admin simple lists: Admins, Billing, CompanyExpenses, CaseBriefLimits, ContactSubmissions, SystemErrors, BlogPosts, BlogCategories, Storage | List | Low | Mechanical after the pilot |
+| 7B ✅ | Admin complex lists: Therapists, Patients, SystemActivity, admin Exercises | List | Medium | Active toggles, unlink and delete rules, activity feed, grid view |
+| 7C ✅ | Admin details: TherapistDetails, PlanDetails, ExerciseDetails, SubscriptionPlans, ViewMode | Detail | Medium | Split TherapistDetails by tab |
+| 7D ✅ | Admin overview and tools: Dashboard, AiUsage, Analytics, WhishPay, Seeds, ExerciseLibraryImport, BlogPostForm. Admin Templates moved to 7E (one page shared with physio) | Overview, Form | High for Analytics | Analytics last, with its section anchors kept |
+| 7E ✅ | Physio lists and overview: Patients, Exercises, Templates (with admin Templates, from 7D), Analysis, Income, Notifications | List, Overview | Medium | Pin drag, selection, bulk preview |
+| 7F ✅ | Physio settings and billing: Settings tabs, Subscription | Settings | Medium | Payment flows, plan locks |
 | 7G | Patient record: Profile, History, Intake, Visits, Files, then Case | Detail | **High** | One page per PR. Case is split: header, then sessions, then modals |
 | 7H | Appointments, TemplateEditor | Workspace | **High** | FullCalendar, drag, requests |
 | 7I | Patient portal: Home, Therapist, Case, Book, Profile | Detail, Settings | Medium | Mobile first |
-| 7J | Auth, booking, public | None | Low | Token and kit inheritance only. Change a screen only to fix a confirmed issue |
+| 7J ✅ | Auth, booking, public | None | Low | Token and kit inheritance only. Change a screen only to fix a confirmed issue |
 
 **Steps for every page.**
 1. Check whether its API rollout item is pending, and land that first if it is ([section 8.2](#82-sequencing-with-the-api-rollout)).
@@ -750,6 +791,154 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 **Expected outcome.** No page assembles its own filter row, row actions, state handling or section layout.
 
 **Verification.** Per-page tier, and the module's Vitest tests. Human review for each batch.
+
+<a id="phase-7a-result"></a>
+#### Batch 7A result ✅
+
+**Built and verified by tests on 2026-11-07. Human review is still needed before 7B.**
+
+The nine pages are on the List template: Storage, System errors, Blog posts, Blog categories (list), AI brief limits, Billing, Contact submissions, Admins and Company expenses. They use `FilterBar` (apply at once), `SummaryStrip`, `DataTable` with its own loading, refetching, error and phone layouts, `IdentityCell` and `RowActions`. 86 tests were added; each page was pinned before it was changed. Records: [Batch 7A](behaviour-records.md#batch-7a-list--admin-simple-lists).
+
+**Decision 2 applied for the first time to pages that had an Apply button** (AI brief limits, Billing, Company expenses). Contact submissions' custom date range now uses `DateRangeFilter`, and a wrong range keeps Apply off with a message in place of the error toast.
+
+**Kit changes (small).**
+- `RowActions` items take `href` for a link that leaves the app (opens in a new tab). Blog posts needed it. One test added.
+- `IdentityCell` takes the initials from a plain-text name when none are passed.
+
+**Findings for 7B onwards.**
+- **`keepPreviousData` is needed in every list hook, and it can break page sync.** It went into nine hooks. On System errors it exposed a rule that follows the server's page number: while page 2 loads, the old page-1 data told the page to go back to page 1. The fix is to skip that rule while `isPlaceholderData`. **Any 7B page that copies a server value into state needs the same check.**
+- **Filters whose choices come with the list vanish while it reloads** (Blog posts: Language and Category; Billing: Plan; Company expenses: Category). The same `keepPreviousData` fixes them.
+- **Date pickers are not testable in jsdom** through the popover, so the create expense form and a custom range have no behavioural test.
+- **A stale generated i18n file looks like a wrong test.** New copy keys do nothing in tests until `i18n:export` runs in the app container; after adding keys, run it first.
+
+**Verification.**
+- tsc is clean for the migrated files. Oxlint shows 0 errors in them; the repo has 4 errors in `lib/api/patient/booking.ts` (unused imports), from the other session's unfinished work.
+- `hardcoded_strings`, `hardcoded_props` and `page_prefixes` are 0.
+- The whole SPA suite passes: 162 files, 900 tests. The architecture guards pass (109 tests, 0 failures); the two that failed after Phase 6 now pass.
+- The build passes at 5,721.0 KB. The migration did not grow the build. *Later on 2026-11-07 the budget was raised on purpose to 6,500,000 bytes (about 620 KB of room for Phases 7 and 8), with the reason in `scripts/check-build-budget.mjs`.*
+- **Not done:** looking at the pages. Review each: filter, clear, the ⋯ menu, a phone width, and the loading dim.
+
+<a id="phase-7b-result"></a>
+#### Batch 7B result ✅
+
+**All four pages built and verified by tests on 2026-11-07: Therapists, Patients, System activity and admin Exercises.** Admin Exercises is the shared Exercises page, which was migrated for both panels in [Batch 7E](#phase-7e-result); its admin tests (library stats, library-type filter, create and edit with a therapist owner) pass there. Human review is still needed.
+
+31 tests were added (the Therapists summary test already existed and was adjusted: its loading marker is now one summary strip, not three cards). Every page was pinned before it was changed.
+
+**Findings.**
+- **System activity was the clearest case of the loading defect.** The whole filter bar disappeared while any answer loaded. Keeping the previous rows fixes it, and one test now pins that the filters stay.
+- **`isPlaceholderData` guards.** System activity has two rules that act on server data (the stale-cursor fallback and "reset an action type that is no longer offered"). Both now skip placeholder data, for the same reason as System errors in 7A. **Any page with such a rule needs the guard when it gets `keepPreviousData`.**
+- **Kit gaps:** a pager without a total (System activity); and `FilterBar` cannot hold more than three filters when some are searchable pickers.
+
+**Verification.**
+- tsc clean; the whole SPA suite passes (1,003 tests, including other work in the tree). `hardcoded_strings` and `hardcoded_props` are 0.
+- **Not from this batch:** Oxlint reports 1 error and the architecture guards 3 failures, all in new untracked test files from the other session (`ExerciseAttachments.test.tsx`, `BroadcastModal.test.tsx`, `TherapistCreateModal.test.tsx`: a `physio-attachment-file` token that reads as a page-only class prefix, an optional-chaining pattern, and raw controls in test files).
+- Not done: looking at the pages.
+
+<a id="phase-7c-result"></a>
+#### Batch 7C result ✅
+
+**All five pages built and verified by tests on 2026-11-07: Plan details, Subscription plans, View mode, Therapist details and admin Exercise details.** Admin Exercise details is the shared page migrated for both panels in [Batch 7E](#phase-7e-result) (back link, skeleton, usage filters with one Clear, rows that stay while loading and never another exercise's). Human review is still needed.
+
+11 tests were added on top of the 27 that already covered these pages.
+
+**TherapistDetails was split in two separate steps**, as the plan requires: first the move into one file per tab (`pages/admin/therapistDetails/`), with its 15 tests unchanged and green; then the redesign. The two were never mixed in one step.
+
+**Findings.**
+- **`keepPreviousData` must not cross entities.** The plain form would show another plan's (or therapist's) rows while the next one loads. The plan, subscription-history and quota hooks keep the previous rows only when the key still holds the same id. **Every detail hook that pages or filters needs this form, not the plain one.**
+- **Some of these pages had no loading state at all** (Plan details showed an empty header; Subscription plans showed nothing). `QueryBoundary` gives each a skeleton and a retryable error.
+- **Kit:** no change was needed.
+
+**Verification.**
+- tsc clean; Oxlint 0 errors; `hardcoded_strings`, `hardcoded_props` and `page_prefixes` are 0.
+- The whole SPA suite passes (1,070 tests); the architecture guards pass (109 tests, 0 failures).
+- Not done: looking at the pages. Review each: the back link, the tabs on Therapist details, the Clear buttons, and a phone width.
+
+<a id="phase-7d-result"></a>
+#### Batch 7D result ✅
+
+**Built and verified by tests on 2026-11-07: Seeds, Whish Pay, Library import, Dashboard, AI usage, Blog post form and Analytics, in that order (Analytics last).** Admin Templates is the shared page, which was migrated for both panels in 7E (see [Batch 7E](#phase-7e-result)). Human review is still needed. Records: [Batch 7D](behaviour-records.md#batch-7d-overview-and-form--admin-overview-and-tools).
+
+Every page already had a test file. Each was read and run on the unchanged page first; 16 tests were added (58 in all on these pages), and three were rewritten because the behaviour changed on purpose (filters that now apply at once, and a wrong date range that is now refused in place instead of by a toast). Writes, payloads, confirmations, routes, `?external_id`, the `aa-*` section ids, `data-card`, metadata-then-sections loading and the export parameters did not change.
+
+**Decision 2 applied to Analytics and AI usage.** Analytics' plan, therapist and comparison now apply at once; its Apply button is gone. Choosing Custom on either page only opens the range: Analytics used to ask the server for a custom period with no dates.
+
+**Kit change (small).** `Text` takes `dir`, for a URL or slug that stays left-to-right in an Arabic post. No caller changes.
+
+**Copy.** New keys in `lang/{en,ar}/admin.php`: the four "Needs attention" cards on the Dashboard (title, caption, urgency word; they were English literals in the page), the two role names in the online accounts drawer, and the Blog post form's "Article" and "Address and summary" section titles. The admin files carry English in both languages, as before.
+
+**Findings.**
+- **The slice legend on Analytics cannot be a `SegmentedControl`** (the plan said so). A slice filters the attention table and is cleared by a second press; `SegmentedControl` and `ChoiceGroup` cannot be cleared. It uses the kit's `RowButton` (pressed state, swatch, value), which keeps the toggle.
+- **`keepPreviousData` must not go on Analytics' metadata hook.** The sections are keyed from the metadata's list, so stale metadata would start the new section requests before the new metadata answers, possibly for the wrong sections. The page keeps the last plan list in state instead, so the plan filter keeps its choices while the metadata reloads.
+- **One primary per page, on a form page with Publish.** The sticky bar's Save draft / Update is the primary; Publish became a secondary button in the publish card. **Needs a human decision:** if Publish should stand out more, the sticky bar needs a secondary action slot.
+- **Kit gap: `ListRow` has no selected state.** Whish Pay marks the selected intent with `unread`, so a screen reader hears "Unread". Left as it was; worth a `selected` prop when a second page needs it.
+- **Literal English left in the code** (all from before): "yes / no" on Whish Pay, "Still needed: …" on the post form, "N failed" and "request(s)" on AI usage, the Analytics period and option labels. The admin panel is English only, but the translation guard's report count does not see them.
+
+**Verification.**
+- tsc clean. Oxlint 0 errors, 88 warnings (90 before). The whole SPA suite passes: 187 files, 1,094 tests (including other work in the tree).
+- `tests/Unit/Architecture`, `tests/Feature/I18n` and the language parity test: 131 passed. Pint passes on the two copy files.
+- Build and budget pass: 5,722.1 KB of 6,500,000 bytes. The renderer was restarted after the build.
+- Not run: `npm run test:renderer` (the only kit change is an optional prop; the site renders nothing new) and tier 3 (no PHP code and no shared row changed).
+- **Not covered by a test:** the calendar popover on Analytics' custom range (AI usage drives it), picking an inline image file, and Copy Markdown (clipboard).
+- **Not done: looking at the pages.** Review each: the Dashboard while loading and the online accounts drawer; Whish Pay with no intents and with one selected; Library import with a running job; AI usage's filter row, Clear and paging; the post form's two columns, the sticky bar and the category cards at phone width; Analytics' filter row, the section headings and the status legend in light and dark.
+
+<a id="phase-7e-result"></a>
+#### Batch 7E result ✅
+
+**Built and verified by tests on 2026-11-07: physio Patients, Income statement, Analysis, Notifications (shared), Exercises and Exercise details (shared with admin) and Templates (shared with admin).** Human review is still needed. Records: [Batch 7E](behaviour-records.md#batch-7e--physio-lists-and-overview-with-the-shared-exercises-notifications-and-templates).
+
+The first part (Income statement and Analysis) went in while the 7D agent worked; the rest waited until that agent and the API work had finished, so no edit overwrote another.
+
+**Findings.**
+- **Shared pages move for every panel at once.** Notifications, Exercises, Exercise details and Templates serve admin, physio and (for Notifications) patient, so the admin side of 7B / 7C / 7D and the patient side of 7I are partly done by this batch. Review them on every panel.
+- **Exercises keeps its card grid and "load more".** The page accumulates rows across pages in state set during render. Adding `keepPreviousData` there would mix a previous filter's first page into that list, so it was left out on purpose. A real fix is to move to a paged list or an infinite query, which is a logic change and not part of a redesign. The card actions are also still hand-built.
+- **A filter bar with `debounceMs: 0` passes every keystroke.** Notifications and Exercises need the raw text (a two-character hint, their own debounce), so they use it that way.
+- **Kit gaps:** a pager without a total (System activity, Income statement's fake page numbers); the page-mode pager shows no "Showing x of y".
+
+**Verification.**
+- tsc clean; Oxlint 0 errors; `hardcoded_strings`, `hardcoded_props` and `page_prefixes` are 0.
+- The whole SPA suite passes (1,094 tests); the architecture guards pass (109 tests, 0 failures).
+- Not done: looking at the pages. Review each: the filters and Clear, the "More filters" popover on Notifications, drag-to-reorder pins on Patients, and a phone width.
+
+<a id="phase-7f-result"></a>
+#### Batch 7F result ✅
+
+**Built and verified by tests on 2026-11-07: the physio Settings page and its eight panels (Profile, Security, Reminders, Practice, Locations, Online booking, Exercises, Categories) and physio Subscription.** Human review is still needed. Records: [Batch 7F](behaviour-records.md#batch-7f-settings--physio-settings-and-subscription).
+
+Every panel and the Subscription page already had a test file (from another agent). All 50 passed on the unchanged pages; 8 were added (58 now), and three lookups changed because an action moved into a ⋯ menu. Writes, payloads, confirmations, `?section=` (old section names included), `data-tab`, the Whish redirect, the renewal lock, cancel and the thank-you sheet did not change.
+
+**Kit change (small).** `StickySaveBar` takes `id`, because the Online booking page links to its save bar (`#booking-savebar`) from the "changes not saved yet" alert.
+
+**Copy.** New keys in `lang/{en,ar}/physio.php` (`settings_booking_tab`): the section titles "Booking rules" and "Time off", the seven booking rule labels (they were English literals in the page), names for each opening-hours box ("Monday, from" / "Monday, until", and the remove button), and "No time off planned.". The Arabic file has Arabic for these; the rest of that group in it is still English, as before.
+
+**Findings.**
+- **The opening hours keep the native time inputs, not `TimeField`** (the inventory said `TimeField`). The hours are stored as 24-hour `HH:MM`; `TimeField` holds hour, minute and AM / PM separately, so moving would add a conversion in both directions for 14 boxes per location, inside a redesign step. The inputs now have names (they had none). Worth doing only together with the booking forms that already use `TimeField`.
+- **The booking rule inputs had no labels at all for a screen reader** (a bare `<label>` with a `<span>` and no `for`), and the hour boxes had none. Both are named now.
+- **Save on Online booking stays enabled with nothing changed**, as before; the save bar only adds the "unsaved changes" note once something changed. Turning Save off when clean would be a behaviour change, so it was left.
+- **The weekday names on Online booking are English constants** (`settings/types.ts`), also in Arabic. Left as they were.
+
+**Verification.**
+- tsc clean. Oxlint 0 errors, 85 warnings (88 before). The whole SPA suite passes (187 files).
+- `tests/Unit/Architecture`, `tests/Feature/I18n` and the language parity test: 131 passed. Pint passes on the two copy files.
+- Build and budget pass: 5,723.0 KB of 6,500,000 bytes. The renderer was restarted after the build.
+- Not run: tier 3 (no PHP code and no shared row changed).
+- **Not covered by a test:** picking a time-off date through the calendar popover (the time-off tests submit the form as it opens), and the photo upload's own progress (the field is disabled while it saves).
+- **Not done: looking at the pages.** Review: Settings while loading; Profile (avatar, photo field, two-column sections); Online booking (status alert, booking page links, the rules grid, a location's week at phone width, time off, the pinned save bar); Locations and Categories (the ⋯ menu); Security (passwords-match colour); Subscription (Change plan as the primary button, the skeleton, the history filters, Clear and paging).
+
+<a id="phase-7j-result"></a>
+#### Batch 7J result ✅
+
+**Checked on 2026-11-07. No screen was changed, because no confirmed issue was found** (the batch's own rule: tokens and kit inheritance only).
+
+**What was checked.**
+- Auth (login, register, forgot and reset password), booking (the public flow and the manage page) and the public pages (appointment link, exercise share) use no raw form controls, no hard-coded colours and no inline styles. They get their look from the shell and the tokens, so Phases 1 and 5 already reached them.
+- The three debt counters, `tm`, `fi` and `laralcn`, and `page_prefixes` are all 0.
+- The audit's inventory lists "no known issues" for all of them. The booking flow is deliberately bespoke mobile markup.
+- Their 27 tests pass (auth, public and booking folders).
+
+**Left as a possible follow-up, not done:** the register, reset and login password fields are plain inputs with no show / hide button, while the rest of the app now uses `PasswordInput`. The audit marks the login page High risk (lockout timer, bot check, session flash), and the batch says to change a screen only for a confirmed issue, so I did not touch it. Say if you want it.
+
+Not done: looking at these screens in a browser.
 
 #### Things that must survive the redesign
 

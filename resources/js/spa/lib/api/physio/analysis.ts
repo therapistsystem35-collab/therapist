@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '../client';
 import { queryKeys } from '../queryKeys';
 import { periodParams, type StatementPeriod } from './income';
@@ -64,5 +64,6 @@ export function usePhysioAnalysis(filters: StatementPeriod) {
   return useQuery({
     queryKey: queryKeys.physio.analysis(filters),
     queryFn: async () => (await api.get<{ data: Analysis }>('/physio/analysis', { params: periodParams(filters) })).data.data,
+    placeholderData: keepPreviousData,
   });
 }

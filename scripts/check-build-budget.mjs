@@ -34,7 +34,9 @@ const BUDGETS = {
   // UI standardization Phase 4 (5,707 KB measured): 14 new kit components and the shared booking fields, which no
   // page uses yet. What grew is their copy (kit, dev and physio, en and ar) and their classes in the six portal
   // sheets. Raised to the measured size plus ~16 KB, so trim before the next raise.
-  viteTotalBytes: 5_860_000,
+  // UI standardization Phase 7 (5,721 KB measured after Phase 6): the page rollout adds copy and classes on every
+  // batch, so this leaves ~620 KB of room for Phases 7 and 8 instead of raising it per page.
+  viteTotalBytes: 6_500_000,
   viteSingleFileBytes: 1_750_000,
   // Every page is a lazy route (shadcn plan Phase 1: main was 635 KB). The shell's Radix overlays
   // (tooltip, menu, sheet, dialog), sonner (Phase 5) and the sidebar (Phase 8) took it to 777.5 KB.

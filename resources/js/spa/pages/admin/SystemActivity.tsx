@@ -8,34 +8,30 @@ import {
   DownloadIcon,
   type IconComponent,
   ShieldCheckIcon,
+  EyeIcon,
+  Icon,
   SquarePenIcon,
   UploadIcon,
   UserPlusIcon,
 } from '@/components/common/icons';
-import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { PeriodPicker } from '@/components/common/PeriodPicker';
-import { SearchInput } from '@/components/common/SearchInput';
+import { DateRangeFilter } from '@/components/common/DateRangeFilter';
+import { FilterBar } from '@/components/common/FilterBar';
+import { IdentityCell } from '@/components/common/IdentityCell';
+import { ListRow } from '@/components/common/List';
+import { RowActions } from '@/components/common/RowActions';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
-import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
-import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Toolbar } from '@/components/common/layout/Toolbar';
 import { useSystemActivity, type ActivityRow } from '../../lib/api/admin/system';
 import type { Option } from '../../lib/api/types';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
-import { toast } from '../../lib/toast/toast';
-import { DatePicker } from '@/components/common/DatePicker';
 import { Combobox } from '@/components/common/Combobox';
-import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 const DATE_PRESETS: Option[] = [
@@ -63,8 +59,6 @@ export function SystemActivityPage() {
   const [actor, setActor] = useState('all');
   const [entity, setEntity] = useState('all');
   const [datePreset, setDatePreset] = useState('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
   const [appliedFrom, setAppliedFrom] = useState('');
   const [appliedTo, setAppliedTo] = useState('');
   const [perPage, setPerPage] = useState(100);
@@ -76,7 +70,7 @@ export function SystemActivityPage() {
     setCursor(null);
     setOffset(0);
   };
-  const [debounced, settleSearch] = useDebouncedValue(search.trim(), resetCursor);
+  const query = search.trim();
 
   useEffect(() => {
     const close = (event: MouseEvent) => {
@@ -91,7 +85,7 @@ export function SystemActivityPage() {
   }, []);
 
   const list = useSystemActivity({
-    search: debounced,
+    search: query,
     panel,
     action,
     actor,
@@ -104,13 +98,12 @@ export function SystemActivityPage() {
   });
 
   const [fellBackAt, setFellBackAt] = useState(0);
-  if (list.data?.fell_back && list.dataUpdatedAt !== fellBackAt) {
+  if (list.data?.fell_back && !list.isPlaceholderData && list.dataUpdatedAt !== fellBackAt) {
     setFellBackAt(list.dataUpdatedAt);
     setCursor(null);
     setOffset(0);
   }
 
-  const loading = list.isPending;
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const options = list.data?.options;
@@ -119,9 +112,9 @@ export function SystemActivityPage() {
   const actors = options?.actors ?? [];
   const entities = options?.entities ?? [];
   const rowOffset = list.data?.fell_back ? 0 : offset;
-  const active = hasActiveFilters({ search: debounced, panel, action, actor, entity, datePreset, appliedFrom, appliedTo });
+  const active = hasActiveFilters({ search: query, panel, action, actor, entity, datePreset, appliedFrom, appliedTo });
 
-  if (action !== 'all' && actions.length > 0 && !actions.some((option) => option.value === action)) {
+  if (action !== 'all' && actions.length > 0 && !list.isPlaceholderData && !actions.some((option) => option.value === action)) {
     setAction('all');
   }
 
@@ -132,44 +125,25 @@ export function SystemActivityPage() {
 
   const choosePreset = (value: string) => {
     setDatePreset(value);
-    setDateFrom('');
-    setDateTo('');
     setAppliedFrom('');
     setAppliedTo('');
     resetCursor();
   };
 
-  const applyDates = () => {
-    const issue = customDateRangeIssue(dateFrom, dateTo);
-    if (dateFrom.trim() === '' && dateTo.trim() === '') {
-      return;
-    }
-    if (issue !== null) {
-      setDateFrom('');
-      setDateTo('');
-      toast({
-        title: issue === 'incomplete' ? customDateRangeCopy.incompleteTitle : customDateRangeCopy.invertedTitle,
-        body: issue === 'incomplete' ? customDateRangeCopy.incomplete : customDateRangeCopy.inverted,
-        status: 'danger',
-      });
-      return;
-    }
+  const applyDates = (range: { from: string; to: string }) => {
     setDatePreset('custom');
-    setAppliedFrom(dateFrom);
-    setAppliedTo(dateTo);
+    setAppliedFrom(range.from);
+    setAppliedTo(range.to);
     resetCursor();
   };
 
   const clearFilters = () => {
     setSearch('');
-    settleSearch('');
     setPanel('all');
     setAction('all');
     setActor('all');
     setEntity('all');
     setDatePreset('all');
-    setDateFrom('');
-    setDateTo('');
     setAppliedFrom('');
     setAppliedTo('');
     resetCursor();
@@ -179,6 +153,10 @@ export function SystemActivityPage() {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     feedRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   };
+
+  const actionsFor = (row: ActivityRow) => (
+    <RowActions label={row.description} primary={{ label: t('admin.system_activity.view_details'), icon: <Icon icon={EyeIcon} />, onSelect: () => setViewing(row) }} />
+  );
 
   const columns: DataTableColumn<ActivityRow>[] = [
     {
@@ -205,15 +183,7 @@ export function SystemActivityPage() {
     {
       key: 'who',
       header: t('admin.system_activity.who'),
-      render: (row) => (
-        <span className="flex items-center gap-2">
-          <Avatar alt={row.actor} fallback={initial(row.actor)} />
-          <span className="flex min-w-0 flex-col gap-1">
-            <span>{row.actor}</span>
-            <span>{row.actor_role}</span>
-          </span>
-        </span>
-      ),
+      render: (row) => <IdentityCell name={row.actor} subtitle={row.actor_role} initials={initial(row.actor)} />,
     },
     {
       key: 'what',
@@ -227,10 +197,9 @@ export function SystemActivityPage() {
     },
     {
       key: 'actions',
-      header: t('admin.system_activity.actions'),
-      render: (row) => (
-        <Button type="button" variant="secondary" size="sm" aria-label={t('admin.system_activity.view_activity_details')} onClick={() => setViewing(row)}>{t('admin.system_activity.view_details')}</Button>
-      ),
+      header: <span className="sr-only">{t('admin.system_activity.actions')}</span>,
+      align: 'end',
+      render: actionsFor,
     },
   ];
 
@@ -239,14 +208,10 @@ export function SystemActivityPage() {
       <div data-ops-activity="" className="flex flex-col gap-4">
         <PageHeader title={t('admin.system_activity.system_activity')} subtitle={t('admin.system_activity.readable_business_and_security_events_with_technical_audit')} />
 
-        {list.isError && list.data === undefined ? (
-          <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
-        ) : loading ? (
-          <SectionOverlay show message={t('admin.system_activity.loading_activity')} />
-        ) : (
-          <div className="flex flex-col gap-4" ref={feedRef}>
-            <Toolbar
-              search={<SearchInput value={search} placeholder={t('admin.system_activity.search_action_actor_entity_or_email')} onChange={setSearch} />}
+        <div className="flex flex-col gap-4" ref={feedRef}>
+          {list.data ? (
+            <FilterBar
+              search={{ value: search, onChange: (value) => { setSearch(value); resetCursor(); }, placeholder: t('admin.system_activity.search_action_actor_entity_or_email'), debounceMs: 300 }}
               filters={
                 <>
                   <FilterSelect
@@ -258,8 +223,9 @@ export function SystemActivityPage() {
                   <ActorFilter actors={actors} value={actor} onChange={(value) => { setActor(value); resetCursor(); }} />
                   <OptionFilter label={t('admin.system_activity.action_type')} allLabel={t('admin.system_activity.all_action_types')} options={actions} value={action} searchPlaceholder="Find an action type…" emptyText={t('admin.system_activity.no_action_types_match')} onChange={(value) => { setAction(value); resetCursor(); }} />
                   <OptionFilter label={t('admin.system_activity.entity')} allLabel={t('admin.system_activity.all_entities')} options={entities} value={entity} searchPlaceholder="Find an entity…" emptyText={t('admin.system_activity.no_entities_match')} onChange={(value) => { setEntity(value); resetCursor(); }} />
-                  <PeriodPicker
+                  <DateRangeFilter
                     value={datePreset}
+                    options={DATE_PRESETS.map((option) => ({ value: option.value, label: option.label }))}
                     onChange={(value) => {
                       if (value === 'custom') {
                         setDatePreset('custom');
@@ -267,21 +233,10 @@ export function SystemActivityPage() {
                       }
                       choosePreset(value);
                     }}
-                    options={DATE_PRESETS.map((option) => ({ value: option.value, label: option.label }))}
-                    custom={(
-                      <div className="flex flex-wrap items-end gap-3">
-                        <Field id="ops-activity-date-from" label={t('admin.system_activity.from')}>
-                          <DatePicker id="ops-activity-date-from" aria-label={t('admin.system_activity.from_date')} value={dateFrom} onChange={(value) => setDateFrom(value)} />
-                        </Field>
-                        <Field id="ops-activity-date-to" label={t('admin.system_activity.to')}>
-                          <DatePicker id="ops-activity-date-to" aria-label={t('admin.system_activity.to_date')} value={dateTo} onChange={(value) => setDateTo(value)} />
-                        </Field>
-                        <Button type="button" variant="secondary" disabled={dateFrom === '' || dateTo === ''} onClick={applyDates}>{t('admin.system_activity.apply')}</Button>
-                        <Button type="button" variant="secondary" onClick={() => choosePreset('all')}>{t('admin.system_activity.clear_dates')}</Button>
-                      </div>
-                    )}
+                    range={{ from: appliedFrom, to: appliedTo }}
+                    onRange={applyDates}
+                    onClear={() => choosePreset('all')}
                   />
-                  {active ? <Button type="button" variant="secondary" onClick={clearFilters}>{t('admin.system_activity.clear_filters')}</Button> : null}
                   <FilterSelect
                     label={t('admin.system_activity.per_page')}
                     value={String(perPage)}
@@ -290,27 +245,35 @@ export function SystemActivityPage() {
                   />
                 </>
               }
+              active={active}
+              onClear={clearFilters}
+              busy={list.isFetching}
             />
+          ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2>{t('admin.system_activity.activity_feed')}</h2>
-              <span>{t('admin.system_activity.newest_first')}</span>
-            </div>
-            {list.isFetching && !list.isPending ? <p role="status">{t('admin.system_activity.updating_activity')}</p> : null}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2>{t('admin.system_activity.activity_feed')}</h2>
+            <span>{t('admin.system_activity.newest_first')}</span>
+          </div>
+          {list.isFetching && !list.isPending ? <p role="status" className="sr-only">{t('admin.system_activity.updating_activity')}</p> : null}
 
-            <DataTable
-              columns={columns}
-              rows={rows}
-              rowKey={(row) => row.id}
-              loading={list.isFetching}
-              empty={
-                active ? (
-                  <EmptyState title={t('admin.system_activity.no_activity_matches_your_filters')} description={t('admin.system_activity.try_another_search_or_clear_your_filters_to')} icon={ClipboardListIcon} action={<Button type="button" variant="secondary" onClick={clearFilters}>{t('admin.system_activity.clear_filters')}</Button>} />
-                ) : (
-                  <EmptyState title={t('admin.system_activity.no_activity_recorded_yet')} description={t('admin.system_activity.events_will_appear_here_as_people_use_the')} icon={ClipboardListIcon} />
-                )
-              }
-            />
+          <DataTable
+            columns={columns}
+            rows={rows}
+            rowKey={(row) => row.id}
+            loading={list.isPending}
+            refetching={list.isFetching && !list.isPending}
+            error={list.isError && list.data === undefined}
+            onRetry={() => void list.refetch()}
+            mobile={(row) => <ListRow title={row.description} meta={`${row.actor} · ${row.time_ago ?? row.timestamp}`} actions={actionsFor(row)} />}
+            empty={
+              active ? (
+                <EmptyState title={t('admin.system_activity.no_activity_matches_your_filters')} description={t('admin.system_activity.try_another_search_or_clear_your_filters_to')} icon={ClipboardListIcon} action={<Button type="button" variant="secondary" onClick={clearFilters}>{t('admin.system_activity.clear_filters')}</Button>} />
+              ) : (
+                <EmptyState title={t('admin.system_activity.no_activity_recorded_yet')} description={t('admin.system_activity.events_will_appear_here_as_people_use_the')} icon={ClipboardListIcon} />
+              )
+            }
+          />
 
             <nav className="flex flex-wrap items-center justify-between gap-3" aria-label={t('admin.system_activity.activity_pagination')}>
               <p aria-live="polite">
@@ -326,8 +289,7 @@ export function SystemActivityPage() {
                 </span>
               ) : null}
             </nav>
-          </div>
-        )}
+        </div>
 
         <FormModal title={t('admin.system_activity.activity_details')} subtitle={t('admin.system_activity.a_plain_language_summary_of_this_event')} dialogId="ops-activity-details" open={viewing !== null} cancelLabel={t('admin.system_activity.close')} onClose={() => setViewing(null)}>
           {viewing ? (

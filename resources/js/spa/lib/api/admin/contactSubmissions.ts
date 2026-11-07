@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
@@ -52,6 +52,7 @@ export function useContactSubmissions(filters: ContactSubmissionFilters) {
         date_to: custom ? filters.dateTo || undefined : undefined,
       },
     })).data,
+    placeholderData: keepPreviousData,
   });
 }
 

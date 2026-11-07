@@ -6,13 +6,12 @@ namespace App\Http\Resources\Physio\PatientProfile;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\PatientPortal\DTO\PatientActivationFlagsData;
 use App\Domains\Patients\Actions\Patient\SetPatientAppointmentRemindersAction;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Users\Enums\Gender;
+use App\Http\Resources\Shared\Patients\PatientHeaderResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -47,16 +46,13 @@ final class PatientProfileResource extends JsonResource
         $patient = $this->resource;
         $account = $patient->user;
         $id = EncryptedId::encode((int) $patient->id);
-        $age = (int) ($patient->age ?? 0);
-        $next = $this->nextAppointment;
         $cases = $this->cases
             ->map(static fn (Injury $case): array => (new PatientProfileCaseResource($case, $id))->resolve($request))
             ->all();
 
         return [
             'patient_id' => $id,
-            'name' => $patient->fullName(),
-            'initials' => $account?->initials() ?? '',
+            ...(new PatientHeaderResource($account, $this->cases, $this->nextAppointment))->resolve($request),
             'file_no' => $patient->file_no,
             'reminders_enabled' => (bool) ($patient->appointment_reminders_enabled ?? true),
             'reminders_locked_by' => $this->remindersLockedBy($patient),
@@ -66,16 +62,8 @@ final class PatientProfileResource extends JsonResource
                 'can_resend' => $this->activation->canResend,
                 'phone' => $this->activation->phone,
             ],
-            'age' => $account?->date_of_birth !== null && $age > 0 ? $age.' yrs' : null,
-            'gender' => Gender::tryFromLoose($account?->gender)?->label(),
             'phone' => $account?->phone,
             'email' => filled($account?->email) ? (string) $account->email : null,
-            'active_cases' => collect($cases)->where('status', 'active')->count(),
-            'total_cases' => count($cases),
-            'next_appointment' => $next === null ? null : [
-                'date' => (string) $next->date,
-                'time' => $next->time ? TherapistTimezone::formatTime($next) : null,
-            ],
             'folders' => [
                 [
                     'key' => 'subjective',

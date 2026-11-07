@@ -7,6 +7,7 @@ namespace App\Domains\Patients\Support;
 use App\Core\Export\ExportLogoHelper;
 use App\Core\Export\PrintText;
 use App\Domains\Injuries\Enums\CaseSeverity;
+use App\Domains\Injuries\Enums\CaseStatus;
 use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Templates\Services\FormEntryService;
@@ -139,12 +140,8 @@ final class PatientRecordPrintProps
 
         return [
             'title' => $text($case->title),
-            'status' => ucfirst(str_replace('_', ' ', (string) $case->status)),
-            'statusTone' => match ($case->status) {
-                'active' => 'success',
-                'on_hold' => 'warning',
-                default => 'neutral',
-            },
+            'status' => CaseStatus::labelFor($case->status),
+            'statusTone' => CaseStatus::toneFor($case->status),
             'bodyArea' => $text($case->body_area),
             'severity' => CaseSeverity::tryFromLoose($case->severity)?->label(),
             'start' => PrintText::date($case->injury_date),

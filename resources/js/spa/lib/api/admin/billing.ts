@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
@@ -79,6 +79,7 @@ export function usePayments(filters: PaymentFilters) {
   return useQuery({
     queryKey: queryKeys.admin.billing(filters),
     queryFn: async () => (await api.get<PaymentList>('/admin/billing', { params: filters })).data,
+    placeholderData: keepPreviousData,
   });
 }
 

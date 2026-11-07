@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { toFormData } from '../formData';
@@ -128,6 +128,7 @@ export function useBlogCategories(search: string, enabled = true) {
     queryKey: queryKeys.admin.blogCategories(search),
     enabled,
     queryFn: async () => (await api.get<BlogCategoryList>(CATEGORIES, { params: { search: search || undefined } })).data,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -194,6 +195,7 @@ export function useBlogPosts(filters: BlogPostFilters) {
         page: filters.page,
       },
     })).data,
+    placeholderData: keepPreviousData,
   });
 }
 

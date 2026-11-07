@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
-import { ErrorState } from '@/components/common/ErrorState';
+import { QueryBoundary } from '@/components/common/QueryBoundary';
+import { Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Tabs } from '@/components/common/Tabs';
@@ -20,27 +21,12 @@ export function SettingsPage() {
   const settings = useSettings();
   usePageMeta({ title: t('physio.settings.settings') });
 
-  if (settings.isError && settings.data === undefined) {
-    return (
-      <Page>
-        <PageHeader title={t('physio.settings.settings')} subtitle={t('physio.settings.manage_your_profile_appointments_exercise_library_categories_and')} />
-        <ErrorState onRetry={() => void settings.refetch()} retrying={settings.isFetching} />
-      </Page>
-    );
-  }
-
-  if (!settings.data) {
-    return (
-      <Page>
-        <PageHeader title={t('physio.settings.settings')} subtitle={t('physio.settings.manage_your_profile_appointments_exercise_library_categories_and')} />
-      </Page>
-    );
-  }
-
   return (
     <Page>
       <PageHeader title={t('physio.settings.settings')} subtitle={t('physio.settings.manage_your_profile_appointments_exercise_library_categories_and')} />
-      <SettingsBody payload={settings.data} />
+      <QueryBoundary query={settings} variant="form">
+        {(payload) => <SettingsBody payload={payload} />}
+      </QueryBoundary>
     </Page>
   );
 }
@@ -56,33 +42,31 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <Tabs
-        label={t('physio.settings.settings_sections')}
-        value={active}
-        onChange={setTab}
-        tabs={payload.tabs.map((tab) => ({ id: tab.key, label: tab.label, hint: tab.hint }))}
-      >
+    <Tabs
+      label={t('physio.settings.settings_sections')}
+      value={active}
+      onChange={setTab}
+      tabs={payload.tabs.map((tab) => ({ id: tab.key, label: tab.label, hint: tab.hint }))}
+    >
       <div data-tab={active}>
         {active === 'security' && (
-          <div className="flex flex-col gap-6">
+          <Stack gap="6">
             <PasswordForm />
             <DevicesPanel devices={payload.devices} />
-          </div>
+          </Stack>
         )}
         {active === 'reminders' && payload.reminders && <RemindersForm reminders={payload.reminders} />}
         {active === 'practice' && (
-          <div className="flex flex-col gap-6">
+          <Stack gap="6">
             <PracticeForm payload={payload} />
             <LocationsPanel locations={payload.locations} reminders={payload.reminders_enabled} countries={payload.phone_countries} />
-          </div>
+          </Stack>
         )}
         {active === 'booking' && payload.booking_enabled && <BookingPanel />}
         {active === 'profile' && <ProfileForm payload={payload} />}
         {active === 'exercises' && <LibraryPanel enabled={payload.library_enabled} />}
         {active === 'categories' && <CategoriesPanel />}
       </div>
-      </Tabs>
-    </div>
+    </Tabs>
   );
 }

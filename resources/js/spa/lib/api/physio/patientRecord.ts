@@ -28,6 +28,7 @@ export type SubjectiveInfo = {
   patient_id: string;
   reports_access: { label: string; can_resend: boolean };
   name: string;
+  initials: string;
   age: string | null;
   gender: string | null;
   nationality: string | null;

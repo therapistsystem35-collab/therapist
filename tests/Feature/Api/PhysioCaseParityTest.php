@@ -182,7 +182,7 @@ it('resends a declined reports access request and refuses every other case', fun
     $patient->forceFill(['reports_access_status' => PatientReportsAccessStatus::Pending->value])->save();
     $this->actingAs($owner)->postJson($url)->assertUnprocessable()->assertJsonValidationErrors(['reports_access']);
 
-    $this->actingAs(parityOutsider())->postJson($url)->assertNotFound();
+    $this->actingAs(parityOutsider())->postJson($url)->assertForbidden();
 
     $patient->forceFill(['reports_access_status' => PatientReportsAccessStatus::Declined->value])->save();
     $this->actingAs($owner)->getJson('/api/physio/patients/'.parityEncoded((int) $patient->id).'/subjective')

@@ -1,8 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
-import { toast } from '../../toast/toast';
 import { api } from '../client';
-import { mutationFailure } from '../mutation';
+import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { NamedOption } from '../types';
@@ -109,40 +108,33 @@ export function useMyBookings() {
   });
 }
 
+const refreshArea = [queryKeys.patient.bookingRoot] as const;
+
 /**
- * Sends a booking. Not `useApiMutation`: the answer is the outcome the page shows inline (a full slot or a
- * limit is a 200 with `warn` / `error`), so there is no success toast.
+ * Sends a booking. The answer is the outcome the page shows inline (a full slot or a limit is a 200 with
+ * `warn` / `error`), so there is no success toast.
  */
 export function useBookAppointment() {
-  const queryClient = useQueryClient();
-  return useMutation({
+  return useApiMutation({
     mutationFn: async (fields: BookingFields) => (await api.post<{ data: BookingResult }>(BOOKING, fields)).data.data,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.patient.bookingRoot }),
-    onError: (error) => {
-      const shown = mutationFailure(error, t('patient.book_appointment_page.could_not_book'), false);
-      if (shown !== null) toast({ ...shown, status: 'danger' });
-    },
+    invalidates: refreshArea,
+    success: null,
+    failure: t('patient.book_appointment_page.could_not_book'),
   });
 }
 
 /**
- * Cancels a waiting request, or the appointment it became (`appointment`). Not `useApiMutation`: the
- * server answers the toast, a warning when the clinic cancelled first or it can no longer be cancelled.
+ * Cancels a waiting request, or the appointment it became (`appointment`). The server answers the toast,
+ * a warning when the clinic cancelled first or it can no longer be cancelled.
  */
 export function useCancelBooking() {
-  const queryClient = useQueryClient();
-  return useMutation({
+  return useApiMutation({
     mutationFn: async ({ requestId, appointment }: { requestId: string; appointment: boolean }) =>
       (await api.post<{ data: { title: string; status: 'success' | 'warning' } }>(
         apiUrl(`${BOOKING}/requests`, requestId, appointment ? 'cancel-appointment' : 'cancel'),
       )).data.data,
-    onSuccess: ({ title, status }) => {
-      toast({ title, status: status === 'success' ? 'success' : 'warning' });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.patient.bookingRoot });
-    },
-    onError: (error) => {
-      const shown = mutationFailure(error, t('patient.book_appointment_page.could_not_cancel'), false);
-      if (shown !== null) toast({ ...shown, status: 'danger' });
-    },
+    invalidates: refreshArea,
+    success: (_variables, { title, status }) => ({ title, status: status === 'success' ? 'success' : 'warning' }),
+    failure: t('patient.book_appointment_page.could_not_cancel'),
   });
 }

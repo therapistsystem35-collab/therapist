@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Repositories;
 
 use App\Core\Support\NameSearchService;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\Models\Patient;
@@ -140,18 +141,12 @@ class PhysioPatientListRepository
     ): CursorPaginator {
         $query = $this->buildFilteredPatientQuery($therapistUserId, $filters)
             ->select(self::LIST_COLUMNS)
-            ->addSelect(['next_appointment_at' => DB::table('appointment_schedules')
-                ->selectRaw("CONCAT(date, ' ', time)")
-                ->whereColumn('patient_id', 'patients.id')
-                ->where('therapist_id', $therapistUserId)
-                ->where('status', 'scheduled')
-                ->where(function ($query): void {
-                    $now = now();
-                    $query->where('date', '>', $now->toDateString())
-                        ->orWhere(fn ($today) => $today->where('date', $now->toDateString())
-                            ->where('time', '>=', $now->format('H:i:s')));
-                })
-                ->orderBy('date')->orderBy('time')->limit(1),
+            ->addSelect(['next_appointment_at' => AppointmentSchedule::query()
+                ->selectRaw("CONCAT(appointment_schedules.date, ' ', appointment_schedules.time)")
+                ->whereColumn('appointment_schedules.patient_id', 'patients.id')
+                ->where('appointment_schedules.therapist_id', $therapistUserId)
+                ->upcoming()
+                ->limit(1),
             ])
             ->with(['user:'.implode(',', self::LIST_USER_COLUMNS)])
             ->withExists([

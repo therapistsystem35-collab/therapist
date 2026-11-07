@@ -12,6 +12,8 @@ export interface RowAction {
   onSelect?: () => void;
   /** An action that opens a panel page. */
   to?: string;
+  /** An action that opens another site or file in a new tab (a public page, a preview). */
+  href?: string;
   tone?: 'default' | 'danger';
   disabled?: boolean;
   /** Why it is disabled, or what it does. */
@@ -37,6 +39,16 @@ export function RowActions({ label, primary, items = [] }: RowActionsProps) {
   const danger = items.filter((item) => item.tone === 'danger');
 
   const entry = (item: RowAction) => {
+    if (item.href !== undefined) {
+      return (
+        <DropdownMenuLinkItem key={item.label}>
+          <a href={item.href} target="_blank" rel="noreferrer">
+            {item.icon}
+            {item.label}
+          </a>
+        </DropdownMenuLinkItem>
+      );
+    }
     if (item.to !== undefined) {
       return (
         <DropdownMenuLinkItem key={item.label}>

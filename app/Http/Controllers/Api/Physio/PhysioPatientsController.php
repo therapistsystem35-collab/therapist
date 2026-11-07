@@ -25,7 +25,6 @@ use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Exceptions\PatientPinLimitExceededException;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Requests\ReorderPinnedPatientsRules;
 use App\Domains\Patients\Requests\SearchPhysioPatientsRules;
 use App\Domains\Patients\Requests\StorePhysioPatientRules;
@@ -60,7 +59,7 @@ final class PhysioPatientsController
 
     public function __construct(
         private readonly PhysioPatientListService $lists,
-        private readonly PatientRepository $patients,
+        private readonly PhysioRecords $records,
         private readonly PatientSearchService $search,
         private readonly CreatePatientAction $createPatient,
         private readonly CheckPatientPhoneDuplicateAction $phoneDuplicates,
@@ -153,8 +152,7 @@ final class PhysioPatientsController
     public function togglePin(Request $request, string $patient): JsonResponse
     {
         $user = PhysioRecords::therapist();
-        $record = $this->owned($patient, (int) $user->id);
-        Gate::authorize('update', $record);
+        $record = $this->records->patient($patient, 'update');
 
         try {
             if ((bool) $record->is_pinned) {
@@ -183,9 +181,7 @@ final class PhysioPatientsController
         try {
             $ordered = [];
             foreach ($encoded as $id) {
-                $record = $this->owned((string) $id, (int) $user->id);
-                Gate::authorize('update', $record);
-                $ordered[] = (int) $record->id;
+                $ordered[] = (int) $this->records->patient((string) $id, 'update')->id;
             }
             $this->reorder->execute(new ReorderPinnedPatientsData(
                 therapistUserId: (int) $user->id,
@@ -290,15 +286,5 @@ final class PhysioPatientsController
             accountStatusFilter: in_array($account, ['active', 'not_activated'], true) ? $account : null,
             practiceTypeFilter: in_array($practice, ['clinic', 'private', 'both'], true) ? $practice : null,
         );
-    }
-
-    private function owned(string $encrypted, int $therapistId): Patient
-    {
-        $patient = $this->patients->findForTherapist(EncryptedId::decode($encrypted), $therapistId);
-        if ($patient === null) {
-            throw (new ModelNotFoundException)->setModel(Patient::class);
-        }
-
-        return $patient;
     }
 }

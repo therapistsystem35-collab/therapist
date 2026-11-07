@@ -6,6 +6,7 @@ namespace App\Http\Resources\Patient\Cases;
 
 use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
+use App\Domains\Injuries\Enums\CaseStatus;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Support\PortalCaseDetailLimits;
 use App\Domains\Patients\Models\Patient;
@@ -45,17 +46,20 @@ final class PatientCaseDetailResource extends JsonResource
         $total = (int) ($case->workout_sessions_count ?? $sessions->count());
         $therapist = $this->relationship->therapist;
         $therapistName = trim(collect([$therapist?->first_name, $therapist?->last_name])->filter()->implode(' '));
-        $active = $case->status === 'active';
+        $status = CaseStatus::tryFrom((string) $case->status) ?? CaseStatus::Active;
+        $opened = $case->injury_date?->format(DisplayDate::FORMAT) ?? '—';
         $paid = $this->paid;
 
         return [
             'case' => [
                 'title' => $case->title ?: 'Untitled case',
                 'pageTitle' => $case->title ?: 'Case',
-                'status' => $active ? 'active' : 'closed',
-                'subtitle' => $active
-                    ? 'Active since '.($case->injury_date?->format(DisplayDate::FORMAT) ?? '—')
-                    : 'Closed '.($case->end_date?->format(DisplayDate::FORMAT) ?? '—'),
+                'status' => $status->value,
+                'subtitle' => match ($status) {
+                    CaseStatus::Active => 'Active since '.$opened,
+                    CaseStatus::OnHold => 'On hold · opened '.$opened,
+                    CaseStatus::Closed => 'Closed '.($case->end_date?->format(DisplayDate::FORMAT) ?? '—'),
+                },
             ],
             'therapist' => [
                 'name' => $therapistName !== '' ? $therapistName : 'Therapist',

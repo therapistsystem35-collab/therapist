@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { NationalitySelect } from '@/components/common/NationalitySelect';
+import { PasswordInput } from '@/components/common/PasswordInput';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { Select } from '@/components/common/Select';
 import { Switch } from '@/components/common/Switch';
@@ -65,23 +66,9 @@ function PasswordField({
   placeholder: string;
   autoComplete: string;
 }) {
-  const [show, setShow] = useState(false);
-
   return (
     <Field id={id} label={label} error={error}>
-      <div className="flex gap-2">
-        <Input
-          type={show ? 'text' : 'password'}
-          id={id}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          autoComplete={autoComplete}
-          placeholder={placeholder}
-        />
-        <Button variant="secondary" type="button" onClick={() => setShow((current) => !current)} aria-label={t('patient.profile_page.toggle_visibility')}>
-          {show ? t('patient.profile_page.hide') : t('patient.profile_page.show')}
-        </Button>
-      </div>
+      <PasswordInput id={id} value={value} onChange={(event) => onChange(event.target.value)} autoComplete={autoComplete} placeholder={placeholder} />
     </Field>
   );
 }
@@ -344,7 +331,7 @@ export function ProfilePage() {
       </SettingsSection>
 
       <SettingsSection title={t('patient.profile_page.appearance')} description={t('patient.profile_page.choose_a_comfortable_theme_for_your_account')}>
-        <ThemeSelector panel="patient" />
+        <ThemeSelector panel="patient" inline />
       </SettingsSection>
 
       {profile?.isGuardian && profile.guardianLink ? (

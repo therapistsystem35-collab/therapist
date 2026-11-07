@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
@@ -53,6 +53,7 @@ export function useIncomeStatement(filters: StatementPeriod, cursor: string | nu
     queryFn: async () => (await api.get<{ data: IncomeStatement }>('/physio/income-statement', {
       params: { ...periodParams(filters), cursor: cursor || undefined },
     })).data.data,
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -1,20 +1,17 @@
 import { useState } from 'react';
-import { NewspaperIcon } from '@/components/common/icons';
+import { ArrowUpRightIcon, EyeIcon, Icon, NewspaperIcon, PencilIcon } from '@/components/common/icons';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { SearchInput } from '@/components/common/SearchInput';
 import { Badge } from '@/components/common/Badge';
-import { Button, ButtonLink } from '@/components/common/Button';
+import { ButtonAnchor, ButtonLink } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
-import { ErrorState } from '@/components/common/ErrorState';
+import { FilterBar } from '@/components/common/FilterBar';
+import { ListRow } from '@/components/common/List';
+import { RowActions } from '@/components/common/RowActions';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Pagination } from '@/components/common/Pagination';
-import { Toolbar } from '@/components/common/layout/Toolbar';
 import { useBlogPosts, type BlogPostRow as PostRow } from '../../lib/api/admin/blog';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 export function BlogPostsPage() {
@@ -24,14 +21,32 @@ export function BlogPostsPage() {
   const [locale, setLocale] = useState('');
   const [category, setCategory] = useState('');
   const [page, setPage] = useState(1);
-  const [debounced] = useDebouncedValue(search.trim(), () => setPage(1));
 
-  const list = useBlogPosts({ search: debounced, status, locale, category, page });
+  const list = useBlogPosts({ search: search.trim(), status, locale, category, page });
 
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const options = list.data?.options;
-  const filtered = debounced !== '' || status !== '' || locale !== '' || category !== '';
+  const filtered = search.trim() !== '' || status !== '' || locale !== '' || category !== '';
+
+  const actionsFor = (row: PostRow) => (
+    <RowActions
+      label={row.title}
+      primary={{ label: t('admin.blog_posts.edit'), icon: <Icon icon={PencilIcon} />, to: `/admin-dashboard/blog-posts/${encodeURIComponent(row.id)}/edit` }}
+      items={[
+        ...(row.view_url ? [{ label: t('admin.blog_posts.view_on_site'), icon: <Icon icon={ArrowUpRightIcon} />, href: row.view_url }] : []),
+        { label: t('admin.blog_posts.preview'), icon: <Icon icon={EyeIcon} />, href: row.preview_url },
+      ]}
+    />
+  );
+
+  const clear = () => {
+    setSearch('');
+    setStatus('');
+    setLocale('');
+    setCategory('');
+    setPage(1);
+  };
 
   const columns: DataTableColumn<PostRow>[] = [
     {
@@ -55,14 +70,9 @@ export function BlogPostsPage() {
     { key: 'updated_at', header: t('admin.blog_posts.updated'), render: (row) => <span title={row.updated_exact ?? undefined}>{row.updated_at}</span> },
     {
       key: 'actions',
-      header: t('admin.blog_posts.actions'),
-      render: (row) => (
-        <span className="flex flex-wrap items-center gap-2">
-          <PanelLink to={`/admin-dashboard/blog-posts/${encodeURIComponent(row.id)}/edit`}>{t('admin.blog_posts.edit')}</PanelLink>
-          {row.view_url ? <a href={row.view_url} target="_blank" rel="noreferrer">{t('admin.blog_posts.view_on_site')}</a> : null}
-          <a href={row.preview_url} target="_blank" rel="noreferrer">{t('admin.blog_posts.preview')}</a>
-        </span>
-      ),
+      header: <span className="sr-only">{t('admin.blog_posts.actions')}</span>,
+      align: 'end',
+      render: actionsFor,
     },
   ];
 
@@ -73,14 +83,17 @@ export function BlogPostsPage() {
         subtitle={t('admin.blog_posts.posts_appear_on_the_public_blog_at_en')}
         actions={
           <span className="flex flex-wrap items-center gap-2">
-            {list.data?.blog_url ? <a href={list.data.blog_url} target="_blank" rel="noreferrer"><Button type="button" variant="secondary">{t('admin.blog_posts.view_blog')}</Button></a> : null}
+            {list.data?.blog_url ? <ButtonAnchor href={list.data.blog_url} target="_blank" rel="noreferrer" variant="secondary">{t('admin.blog_posts.view_blog')}</ButtonAnchor> : null}
             <ButtonLink to="/admin-dashboard/blog-posts/create" variant="primary">{t('admin.blog_posts.write_a_post')}</ButtonLink>
           </span>
         }
       />
 
-      <Toolbar
-        search={<SearchInput value={search} placeholder={t('admin.blog_posts.search_by_title')} onChange={setSearch} />}
+      <FilterBar
+        search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: t('admin.blog_posts.search_by_title'), debounceMs: 300 }}
+        active={filtered}
+        onClear={clear}
+        busy={list.isFetching}
         filters={
           <>
             <FilterSelect
@@ -115,39 +128,25 @@ export function BlogPostsPage() {
         }
       />
 
-      {list.isError && list.data === undefined ? (
-        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={rows}
-          rowKey={(row) => row.id}
-          loading={list.isPending || list.isFetching}
-          empty={
-            <EmptyState
-              icon={NewspaperIcon}
-              title={filtered ? t('admin.blog_posts.no_matching_blog_posts') : t('admin.blog_posts.no_blog_posts_yet')}
-              description={filtered ? t('admin.blog_posts.try_a_different_search_or_filter') : t('admin.blog_posts.posts_appear_on_the_public_blog_at_en')}
-              action={filtered ? undefined : <ButtonLink to="/admin-dashboard/blog-posts/create" variant="primary">{t('admin.blog_posts.write_your_first_post')}</ButtonLink>}
-            />
-          }
-        />
-      )}
-
-      {meta && meta.last_page > 1 ? (
-        <Pagination
-          variant="footer"
-          total={meta.total}
-          perPage={meta.per_page}
-          currentPage={meta.current_page}
-          hasMore={meta.current_page < meta.last_page}
-          hasPrev={meta.current_page > 1}
-          onNext={() => setPage(page + 1)}
-          onPrev={() => setPage(Math.max(1, page - 1))}
-          label={t('admin.blog_posts.posts')}
-          busy={list.isFetching}
-        />
-      ) : null}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={list.isPending}
+        refetching={list.isFetching && !list.isPending}
+        error={list.isError && list.data === undefined}
+        onRetry={() => void list.refetch()}
+        mobile={(row) => <ListRow title={row.title} meta={`${row.category} · ${row.status}`} actions={actionsFor(row)} />}
+        pagination={meta && meta.last_page > 1 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setPage((current) => Math.max(1, current - 1)), onNext: () => setPage((current) => current + 1), label: t('admin.blog_posts.posts') } : undefined}
+        empty={
+          <EmptyState
+            icon={NewspaperIcon}
+            title={filtered ? t('admin.blog_posts.no_matching_blog_posts') : t('admin.blog_posts.no_blog_posts_yet')}
+            description={filtered ? t('admin.blog_posts.try_a_different_search_or_filter') : t('admin.blog_posts.posts_appear_on_the_public_blog_at_en')}
+            action={filtered ? undefined : <ButtonLink to="/admin-dashboard/blog-posts/create" variant="primary">{t('admin.blog_posts.write_your_first_post')}</ButtonLink>}
+          />
+        }
+      />
     </Page>
   );
 }

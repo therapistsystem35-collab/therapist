@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { DropdownMenu, DropdownMenuRadioGroup } from '@/components/common/DropdownMenu';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { useSavePatientTheme, useSavePhysioPanelTheme, type PatientThemePreference } from '../../lib/api/shared/shell';
 import { PANEL_THEMES, useTheme, type PanelTheme } from '../../lib/theme/useTheme';
 import { t } from '@/lib/i18n/t';
@@ -62,11 +63,12 @@ function readPreference(): ThemePreference {
   return current === 'system' || current === 'light' || current === 'dark' || current === 'colored' ? current : 'colored';
 }
 
-export function ThemeSelector({ panel }: { panel: 'physio' | 'patient' }) {
+/** `inline` is the Patient control outside a menu (the profile page): a segmented control instead of menu items. */
+export function ThemeSelector({ panel, inline = false }: { panel: 'physio' | 'patient'; inline?: boolean }) {
   if (panel === 'physio') {
     return <PhysioThemeSelector />;
   }
-  return <PatientThemeSelector />;
+  return <PatientThemeSelector inline={inline} />;
 }
 
 function PhysioThemeSelector() {
@@ -111,7 +113,7 @@ function PhysioThemeSelector() {
   );
 }
 
-function PatientThemeSelector() {
+function PatientThemeSelector({ inline }: { inline: boolean }) {
   const [preference, setPreference] = useState<ThemePreference>(readPreference);
   const save = useSavePatientTheme();
 
@@ -142,14 +144,16 @@ function PatientThemeSelector() {
     setPreference(value);
     writeDataTheme(visualTheme(value));
     patientManager()?.setTheme(value);
-    save.mutate(value, {
-      onError: () => {
-        writeDataTheme(visualTheme(previous));
-        patientManager()?.setTheme(previous);
-        setPreference(previous);
-      },
+    // Picking closes the account menu and unmounts this selector, so a mutate() onError would never run.
+    save.mutateAsync(value).catch(() => {
+      writeDataTheme(visualTheme(previous));
+      patientManager()?.setTheme(previous);
+      setPreference(previous);
     });
   };
 
+  if (inline) {
+    return <SegmentedControl label={t('portal.shells_shared_theme_selector.theme')} value={preference} onChange={(value) => apply(value as ThemePreference)} options={PATIENT_OPTIONS} />;
+  }
   return <DropdownMenuRadioGroup label={t('portal.shells_shared_theme_selector.theme')} value={preference} onChange={apply} options={PATIENT_OPTIONS} />;
 }

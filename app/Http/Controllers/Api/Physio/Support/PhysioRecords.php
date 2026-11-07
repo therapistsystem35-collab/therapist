@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Api\Physio\Support;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Services\InjuryService;
-use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
@@ -29,7 +28,6 @@ final class PhysioRecords
         private readonly PatientService $patients,
         private readonly InjuryService $injuries,
         private readonly SessionService $sessions,
-        private readonly PhysioCaseSessionGuard $guard,
     ) {}
 
     /** The signed-in physiotherapist; 403 for anyone else, and for an inactive one when `$requireActive`. */
@@ -44,30 +42,23 @@ final class PhysioRecords
         return $user;
     }
 
+    /** One of the therapist's patients, with its user. Another therapist's patient (or an unknown id) is 403. */
     public function patient(string $patient, string $ability = 'view'): Patient
     {
-        $patientId = EncryptedId::decode($patient);
-        $therapistId = (int) auth()->id();
-        $this->guard->authorizePatientOwnership($patientId, $therapistId);
-
-        $record = $this->patients->findForTherapist($patientId, $therapistId);
-        abort_if($record === null, 404);
-        $record->loadMissing('user');
+        $record = $this->patients->findForTherapist(EncryptedId::decode($patient), (int) auth()->id());
+        abort_if($record === null, 403);
         abort_unless(auth()->user()?->can($ability, $record) ?? false, 403);
 
         return $record;
     }
 
+    /** A case of `patient()` that this therapist opened; any other case id is 403. */
     public function case(string $patient, string $case, string $ability = 'view'): Injury
     {
         $owner = $this->patient($patient, $ability);
-        $caseId = EncryptedId::decode($case);
-        $therapistId = (int) auth()->id();
-        $this->guard->authorizeCaseOwnership($caseId, (int) $owner->user_id, $therapistId);
 
-        $injury = $this->injuries->findForPatient($caseId, (int) $owner->user_id);
-        abort_if($injury === null, 404);
-        abort_unless((int) $injury->therapist_id === $therapistId, 403);
+        $injury = $this->injuries->findForPatient(EncryptedId::decode($case), (int) $owner->user_id);
+        abort_if($injury === null, 403);
         abort_unless(auth()->user()?->can($ability, $injury) ?? false, 403);
         $injury->setRelation('patient', $owner);
 

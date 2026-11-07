@@ -37,8 +37,8 @@ export function TherapistDetailPage() {
     ],
   });
 
-  const groups: Array<{ key: 'active' | 'closed'; label: string }> = [
-    { key: 'active', label: t('patient.therapist_detail_page.active_treatment') },
+  const groups: Array<{ key: 'open' | 'closed'; label: string }> = [
+    { key: 'open', label: t('patient.therapist_detail_page.active_treatment') },
     { key: 'closed', label: t('patient.therapist_detail_page.past_treatment') },
   ];
 
@@ -92,7 +92,7 @@ export function TherapistDetailPage() {
               <EmptyState title={t('patient.therapist_detail_page.no_cases_yet')} description={t('patient.therapist_detail_page.cases_opened_by_your_therapist_will_appear')} icon={FolderIcon} />
             ) : (
               groups.map((group) => {
-                const cards = detail.cases.filter((item) => item.status === group.key);
+                const cards = detail.cases.filter((item) => (item.status === 'closed') === (group.key === 'closed'));
                 if (cards.length === 0) {
                   return null;
                 }
@@ -115,9 +115,11 @@ export function TherapistDetailPage() {
                           }
                         >
                           <div className="flex flex-col gap-2">
-                            <Badge tone={item.status === 'active' ? 'success' : 'neutral'}>{item.status === 'active' ? t('patient.therapist_detail_page.active') : t('patient.therapist_detail_page.closed')}</Badge>
+                            {item.status === 'closed' ? <Badge tone="neutral">{t('patient.therapist_detail_page.closed')}</Badge>
+                              : item.status === 'on_hold' ? <Badge tone="warning">{t('patient.therapist_detail_page.on_hold')}</Badge>
+                                : <Badge tone="success">{t('patient.therapist_detail_page.active')}</Badge>}
                             <p>
-                              {item.status === 'active' ? t('patient.therapist_detail_page.since_value', { value: item.injuryDate ?? '—' }) : t('patient.therapist_detail_page.closed_value', { value: item.endDate ?? '—' })} · {sessionLabel(item.sessionCount)}
+                              {item.status === 'closed' ? t('patient.therapist_detail_page.closed_value', { value: item.endDate ?? '—' }) : t('patient.therapist_detail_page.since_value', { value: item.injuryDate ?? '—' })} · {sessionLabel(item.sessionCount)}
                             </p>
                             {item.latestSessionDate ? <p>{t('patient.therapist_detail_page.latest_session')}{item.latestSessionDate}</p> : null}
                           </div>

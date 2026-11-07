@@ -18,18 +18,20 @@ export interface StickySaveBarProps {
   formId?: string;
   /** Replaces the default "unsaved changes" note. */
   message?: ReactNode;
+  /** An anchor for a "save your changes" link elsewhere on the page. */
+  id?: string;
 }
 
 /**
  * The save row of a long form, pinned to the bottom of the page area so it is always in reach. Replaces the
  * hand-built rows at the end of the blog post, template and settings forms.
  */
-export function StickySaveBar({ dirty, busy = false, saveLabel, cancelLabel, busyLabel, onSave, onCancel, formId, message }: StickySaveBarProps) {
+export function StickySaveBar({ dirty, busy = false, saveLabel, cancelLabel, busyLabel, onSave, onCancel, formId, message, id }: StickySaveBarProps) {
   const { t } = useT();
   const note = message ?? (dirty === true ? t('kit.sticky_save_bar.unsaved') : null);
 
   return (
-    <section aria-label={t('kit.sticky_save_bar.label')} className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-border bg-background py-3">
+    <section id={id} aria-label={t('kit.sticky_save_bar.label')} className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-border bg-background py-3">
       {note !== null ? <p className="me-auto text-sm text-muted-foreground">{note}</p> : <span className="me-auto" />}
       {onCancel ? (
         <Button variant="secondary" disabled={busy} onClick={onCancel}>

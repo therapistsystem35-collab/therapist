@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { DownloadIcon, Icon, InboxIcon } from '@/components/common/icons';
+import { DownloadIcon, EyeIcon, Icon, InboxIcon } from '@/components/common/icons';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { PeriodPicker } from '@/components/common/PeriodPicker';
-import { SearchInput } from '@/components/common/SearchInput';
+import { DateRangeFilter } from '@/components/common/DateRangeFilter';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
@@ -10,12 +9,14 @@ import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
-import { ErrorState } from '@/components/common/ErrorState';
+import { FilterBar } from '@/components/common/FilterBar';
+import { IdentityCell } from '@/components/common/IdentityCell';
+import { ListRow } from '@/components/common/List';
+import { RowActions } from '@/components/common/RowActions';
+import { SummaryStrip } from '@/components/common/SummaryStrip';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Pagination } from '@/components/common/Pagination';
 import { SettingsSection } from '@/components/common/SettingsSection';
-import { Toolbar } from '@/components/common/layout/Toolbar';
 import {
   useContactSubmissions,
   useDeleteContactSubmission,
@@ -26,10 +27,6 @@ import {
 } from '../../lib/api/admin/contactSubmissions';
 import type { Option } from '../../lib/api/types';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { customDateRangeCopy, customDateRangeIssue } from '../../lib/dates/customDateRange';
-import { toast } from '../../lib/toast/toast';
-import { DatePicker } from '@/components/common/DatePicker';
-import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 type EnquiryOption = Option;
@@ -60,20 +57,17 @@ export function ContactSubmissionsPage() {
   const [search, setSearch] = useState('');
   const [enquiry, setEnquiry] = useState('all');
   const [datePreset, setDatePreset] = useState('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
   const [appliedFrom, setAppliedFrom] = useState('');
   const [appliedTo, setAppliedTo] = useState('');
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState<Detail | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [debounced, settleSearch] = useDebouncedValue(search.trim(), () => setPage(1));
 
   const dateActive = datePreset !== 'all' && (datePreset !== 'custom' || (appliedFrom !== '' && appliedTo !== ''));
-  const filtered = debounced !== '' || enquiry !== 'all' || dateActive;
+  const filtered = search.trim() !== '' || enquiry !== 'all' || dateActive;
 
-  const list = useContactSubmissions({ search: debounced, enquiry, datePreset, dateFrom: appliedFrom, dateTo: appliedTo, page });
+  const list = useContactSubmissions({ search: search.trim(), enquiry, datePreset, dateFrom: appliedFrom, dateTo: appliedTo, page });
 
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
@@ -97,41 +91,22 @@ export function ContactSubmissionsPage() {
     if (value === 'custom') {
       return;
     }
-    setDateFrom('');
-    setDateTo('');
     setAppliedFrom('');
     setAppliedTo('');
     setPage(1);
   }
 
-  function applyRange(): void {
-    const issue = customDateRangeIssue(dateFrom, dateTo);
-    if (dateFrom.trim() === '' && dateTo.trim() === '') {
-      return;
-    }
-    if (issue !== null) {
-      setDateFrom('');
-      setDateTo('');
-      toast({
-        title: issue === 'incomplete' ? customDateRangeCopy.incompleteTitle : customDateRangeCopy.invertedTitle,
-        body: issue === 'incomplete' ? customDateRangeCopy.incomplete : customDateRangeCopy.inverted,
-        status: 'danger',
-      });
-      return;
-    }
+  function applyRange(range: { from: string; to: string }): void {
     setDatePreset('custom');
-    setAppliedFrom(dateFrom);
-    setAppliedTo(dateTo);
+    setAppliedFrom(range.from);
+    setAppliedTo(range.to);
     setPage(1);
   }
 
   function clearFilters(): void {
     setSearch('');
-    settleSearch('');
     setEnquiry('all');
     setDatePreset('all');
-    setDateFrom('');
-    setDateTo('');
     setAppliedFrom('');
     setAppliedTo('');
     setPage(1);
@@ -149,11 +124,15 @@ export function ContactSubmissionsPage() {
     if (exporting) {
       return;
     }
-    exporter.mutate({ search: debounced, enquiry, datePreset, dateFrom: appliedFrom, dateTo: appliedTo });
+    exporter.mutate({ search: search.trim(), enquiry, datePreset, dateFrom: appliedFrom, dateTo: appliedTo });
   }
 
+  const actionsFor = (row: Row) => (
+    <RowActions label={row.name} primary={{ label: t('admin.contact_submissions.view_details'), icon: <Icon icon={EyeIcon} />, onSelect: () => view(row.id) }} />
+  );
+
   const columns: DataTableColumn<Row>[] = [
-    { key: 'name', header: t('admin.contact_submissions.contact'), render: (row) => <strong>{row.name}</strong> },
+    { key: 'name', header: t('admin.contact_submissions.contact'), render: (row) => <IdentityCell name={row.name} /> },
     {
       key: 'enquiry',
       header: t('admin.contact_submissions.enquiry'),
@@ -162,10 +141,9 @@ export function ContactSubmissionsPage() {
     { key: 'subject', header: t('admin.contact_submissions.subject') },
     {
       key: 'actions',
-      header: t('admin.contact_submissions.actions'),
-      render: (row) => (
-        <Button type="button" variant="secondary" size="sm" aria-label={t('admin.contact_submissions.view_details_for_name', { name: row.name })} onClick={() => view(row.id)}>{t('admin.contact_submissions.view_details')}</Button>
-      ),
+      header: <span className="sr-only">{t('admin.contact_submissions.actions')}</span>,
+      align: 'end',
+      render: actionsFor,
     },
   ];
 
@@ -179,8 +157,15 @@ export function ContactSubmissionsPage() {
         }
       />
 
-      <Toolbar
-        search={<SearchInput value={search} placeholder={t('admin.contact_submissions.name_or_email')} onChange={setSearch} />}
+      <SummaryStrip label={t('admin.contact_submissions.submissions')} loading={list.isPending} items={[{ label: t('admin.contact_submissions.submissions'), value: total.toLocaleString('en-US') }]} />
+      <p className="sr-only" aria-live="polite">
+        {total.toLocaleString('en-US')} {total === 1 ? 'submission' : 'submissions'}
+        {search.trim() !== '' ? <>{t('admin.contact_submissions.matching')}{search.trim()}”</> : null}
+        {(enquiry !== 'all' || dateActive) ? t('admin.contact_submissions.with_active_filters') : null}
+      </p>
+
+      <FilterBar
+        search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: t('admin.contact_submissions.name_or_email'), debounceMs: 300 }}
         filters={
           <>
             <FilterSelect
@@ -189,8 +174,8 @@ export function ContactSubmissionsPage() {
               options={[{ value: 'all', label: t('admin.contact_submissions.all_enquiry_types') }, ...enquiryTypes]}
               onChange={(value) => { setEnquiry(value); setPage(1); }}
             />
-            <PeriodPicker
-              value={datePreset === 'all' ? 'all' : datePreset}
+            <DateRangeFilter
+              value={datePreset}
               options={[
                 { value: 'all', label: t('admin.contact_submissions.all_time') },
                 { value: 'last_7', label: t('admin.contact_submissions.last_7_days') },
@@ -199,59 +184,35 @@ export function ContactSubmissionsPage() {
                 { value: 'custom', label: t('admin.contact_submissions.custom') },
               ]}
               onChange={selectPreset}
-              custom={(
-                <div className="flex flex-wrap items-center gap-2">
-                  <DatePicker value={dateFrom} aria-label={t('admin.contact_submissions.from_date')} onChange={(value) => setDateFrom(value)} />
-                  <span>{t('admin.contact_submissions.to')}</span>
-                  <DatePicker value={dateTo} aria-label={t('admin.contact_submissions.to_date')} onChange={(value) => setDateTo(value)} />
-                  <Button type="button" variant="secondary" disabled={dateFrom === '' || dateTo === ''} onClick={applyRange}>{t('admin.contact_submissions.apply')}</Button>
-                  <Button type="button" variant="secondary" onClick={() => selectPreset('all')}>{t('admin.contact_submissions.clear_dates')}</Button>
-                </div>
-              )}
+              range={{ from: appliedFrom, to: appliedTo }}
+              onRange={applyRange}
+              onClear={() => selectPreset('all')}
             />
-            {filtered ? <Button type="button" variant="secondary" onClick={clearFilters}>{t('admin.contact_submissions.clear_filters')}</Button> : null}
           </>
         }
+        active={filtered}
+        onClear={clearFilters}
+        busy={list.isFetching}
       />
 
-      <p aria-live="polite">
-        {total.toLocaleString('en-US')} {total === 1 ? 'submission' : 'submissions'}
-        {debounced !== '' ? <>{t('admin.contact_submissions.matching')}{debounced}”</> : null}
-        {(enquiry !== 'all' || dateActive) ? t('admin.contact_submissions.with_active_filters') : null}
-      </p>
-
-      {list.isError && !list.data ? (
-        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={rows}
-          rowKey={(row) => row.id}
-          loading={list.isPending || list.isFetching}
-          empty={
-            <EmptyState
-              icon={InboxIcon}
-              title={filtered ? t('admin.contact_submissions.no_submissions_match_your_filters') : t('admin.contact_submissions.no_contact_submissions_yet')}
-              description={filtered ? t('admin.contact_submissions.try_adjusting_your_search_or_filters') : t('admin.contact_submissions.new_public_contact_enquiries_will_appear_here')}
-            />
-          }
-        />
-      )}
-
-      {meta && meta.last_page > 1 ? (
-        <Pagination
-          variant="footer"
-          total={meta.total}
-          perPage={meta.per_page}
-          currentPage={meta.current_page}
-          hasMore={meta.current_page < meta.last_page}
-          hasPrev={meta.current_page > 1}
-          onNext={() => setPage(meta.current_page + 1)}
-          onPrev={() => setPage(Math.max(1, meta.current_page - 1))}
-          label={t('admin.contact_submissions.submissions')}
-          busy={list.isFetching}
-        />
-      ) : null}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={list.isPending}
+        refetching={list.isFetching && !list.isPending}
+        error={list.isError && !list.data}
+        onRetry={() => void list.refetch()}
+        mobile={(row) => <ListRow title={row.name} meta={`${row.enquiry_type} · ${row.subject}`} actions={actionsFor(row)} />}
+        pagination={meta && meta.last_page > 1 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setPage(Math.max(1, meta.current_page - 1)), onNext: () => setPage(meta.current_page + 1), label: t('admin.contact_submissions.submissions') } : undefined}
+        empty={
+          <EmptyState
+            icon={InboxIcon}
+            title={filtered ? t('admin.contact_submissions.no_submissions_match_your_filters') : t('admin.contact_submissions.no_contact_submissions_yet')}
+            description={filtered ? t('admin.contact_submissions.try_adjusting_your_search_or_filters') : t('admin.contact_submissions.new_public_contact_enquiries_will_appear_here')}
+          />
+        }
+      />
 
       <FormModal
         title={t('admin.contact_submissions.contact_submission_details')}

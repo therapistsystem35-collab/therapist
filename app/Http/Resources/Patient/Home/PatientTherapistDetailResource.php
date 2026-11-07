@@ -6,6 +6,8 @@ namespace App\Http\Resources\Patient\Home;
 
 use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
+use App\Domains\Injuries\Enums\CaseStatus;
+use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use Illuminate\Http\Request;
@@ -45,14 +47,14 @@ final class PatientTherapistDetailResource extends JsonResource
                 'email' => $therapist?->email,
             ],
             'fileNo' => $detail->file_no,
-            'isActive' => $detail->injuries->contains(static fn ($injury): bool => $injury->status === 'active'),
+            'isActive' => $detail->injuries->contains(static fn ($injury): bool => ! CaseMutationGuard::isClosed($injury)),
             'cases' => $detail->injuries->map(static function ($injury): array {
                 $latest = $injury->workout_sessions_max_session_date;
 
                 return [
                     'encryptedId' => EncryptedId::encode((int) $injury->id),
                     'title' => $injury->title ?: 'Untitled case',
-                    'status' => $injury->status === 'active' ? 'active' : 'closed',
+                    'status' => (CaseStatus::tryFrom((string) $injury->status) ?? CaseStatus::Active)->value,
                     'injuryDate' => $injury->injury_date?->format(DisplayDate::FORMAT),
                     'endDate' => $injury->end_date?->format(DisplayDate::FORMAT),
                     'sessionCount' => (int) ($injury->workout_sessions_count ?? 0),

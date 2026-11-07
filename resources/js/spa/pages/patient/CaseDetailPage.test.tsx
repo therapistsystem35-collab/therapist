@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { bodyOf, reply, type Handler } from '@/test/api';
+import { allByRole, byRole, hasText, press, waitFor } from '@/test/dom';
+import { renderPage } from '@/test/renderPage';
+import type { CaseSessionRow, PatientCaseDetail, SessionExercises } from '../../lib/api/patient/cases';
+import { toast } from '../../lib/toast/toast';
+import { CaseDetailPage } from './CaseDetailPage';
+
+// jsdom has no canvas; the chart is not under test here.
+vi.mock('@/components/common/canvas/charts/ChartJs', () => ({ ChartJs: () => <div data-chart="" /> }));
+vi.mock('../../lib/toast/toast', () => ({ toast: vi.fn(), clientToast: vi.fn() }));
+
+const CASE = '/patient/cases/inj1';
+
+const session = (id: string, ordinal: number, extra: Partial<CaseSessionRow> = {}): CaseSessionRow => ({
+  encryptedId: id,
+  ordinal,
+  date: `Nov ${ordinal}, 2026`,
+  durationMinutes: 45,
+  exercises: ['Wall squat', 'Bridge'],
+  paid: ordinal !== 2,
+  painDot: 'green',
+  viewPath: `/patient-dashboard/sessions/${id}/view`,
+  ...extra,
+});
+
+function detail(extra: Partial<PatientCaseDetail> = {}): { data: PatientCaseDetail } {
+  return {
+    data: {
+      case: { title: 'Knee pain', pageTitle: 'Knee pain', status: 'active', subtitle: 'Since Oct 1, 2026' },
+      therapist: { name: 'Dr. Maya Saab', encryptedPatientId: 'rel/1' },
+      totalSessions: 2,
+      shownSessions: 2,
+      capped: false,
+      latestSession: 'Nov 2, 2026',
+      sessions: [session('s2', 2), session('s1', 1)],
+      pain: { hasChart: true, points: [{ label: 'Nov 1', ordinal: 1, before: 7, after: 5, progression: null }], totalSessions: 2, sessionsWithPainData: 1 },
+      ...extra,
+    },
+  };
+}
+
+const exercises: { data: SessionExercises } = {
+  data: {
+    date: 'Nov 2, 2026',
+    notes: 'Good range of motion',
+    feedback: null,
+    treatment: 'Manual therapy',
+    exercises: [{ name: 'Wall squat', sets: 3, reps: 12, durationSeconds: null, weight: null, equipment: 'Wall', notes: null, videoUrl: 'https://videos.test/squat', documents: [{ id: 'd1', name: 'squat-guide.pdf', isImage: false }] }],
+  },
+};
+
+const open = (routes: Record<string, Handler> = {}) =>
+  renderPage(<CaseDetailPage />, { path: '/patient-dashboard/case/inj1', route: '/patient-dashboard/case/:encryptedInjuryId', panel: 'patient', routes: { [`GET ${CASE}`]: detail(), ...routes } });
+
+async function loaded(routes: Record<string, Handler> = {}) {
+  const page = await open(routes);
+  await waitFor(() => byRole(page.root, 'heading', 'Knee pain'), 'the case');
+  return page;
+}
+
+let opened: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+  vi.mocked(toast).mockClear();
+  opened = vi.spyOn(window, 'open').mockImplementation(() => null);
+});
+
+afterEach(() => opened.mockRestore());
+
+describe('patient CaseDetailPage', () => {
+  it('shows the case, its counts, the pain chart and the sessions, newest first', async () => {
+    const page = await loaded();
+
+    expect(page.meta().breadcrumbs).toEqual([
+      { url: '/patient-dashboard', label: 'Home' },
+      { url: '/patient-dashboard/therapist/rel%2F1', label: 'Dr. Maya Saab' },
+      { url: null, label: 'Knee pain' },
+    ]);
+    expect(hasText(page.root, 'Sessions recorded2')).toBe(true);
+    expect(hasText(page.root, 'Session with pain data1')).toBe(true);
+    expect(hasText(page.root, 'Pain progression')).toBe(true);
+    expect(hasText(page.root, 'Session 2 · Nov 2, 2026')).toBe(true);
+    expect(hasText(page.root, 'Wall squat, Bridge')).toBe(true);
+    expect(hasText(page.root, 'Not paid')).toBe(true);
+    expect(byRole(page.root, 'button', 'Download case report')).toBeNull();
+  });
+
+  it('opens a session report and queues its PDF', async () => {
+    const page = await loaded({ 'POST /patient/exports/session/s2': { data: { queued: true, title: 'Your PDF is being prepared', message: 'You will get a notification.' } } });
+
+    await press(allByRole(page.root, 'button', 'View report')[0]);
+    expect(opened).toHaveBeenCalledWith('/patient-dashboard/sessions/s2/view', '_blank', 'noopener,noreferrer');
+
+    await press(allByRole(page.root, 'button', 'Download PDF')[0]);
+    await waitFor(() => vi.mocked(toast).mock.calls.length === 1);
+    expect(toast).toHaveBeenCalledWith({ title: 'Your PDF is being prepared', body: 'You will get a notification.', status: 'success' });
+  });
+
+  it('offers the case report on a closed case, and warns when it is already being prepared', async () => {
+    const base = detail().data;
+    const page = await loaded({
+      [`GET ${CASE}`]: { data: { ...base, case: { ...base.case, status: 'closed' } } },
+      'POST /patient/exports/case/inj1': reply(409, { message: 'Your report is still being prepared.' }),
+    });
+    expect(hasText(page.root, 'Closed')).toBe(true);
+
+    await press(byRole(page.root, 'button', 'Download case report'));
+
+    await waitFor(() => vi.mocked(toast).mock.calls.length === 1);
+    expect(toast).toHaveBeenCalledWith({ title: 'Export already in progress', body: 'Your report is still being prepared.', status: 'warning' });
+  });
+
+  it('loads a session’s exercises before showing them, and opens an attachment', async () => {
+    const page = await loaded({
+      [`GET ${CASE}/sessions/s2/exercises`]: exercises,
+      [`POST ${CASE}/documents/d1/url`]: { data: { url: 'https://files.test/d1' } },
+    });
+
+    await press(allByRole(page.root, 'button', 'Exercises')[0]);
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', /Session exercises/), 'the exercises');
+    expect(hasText(dialog, 'Good range of motion')).toBe(true);
+    expect(hasText(dialog, 'Sets3')).toBe(true);
+    expect(hasText(dialog, 'Repetitions12')).toBe(true);
+    expect(byRole(dialog, 'link', 'Watch video')?.getAttribute('href')).toBe('https://videos.test/squat');
+
+    await press(byRole(dialog, 'button', 'squat-guide.pdf'));
+    await waitFor(() => opened.mock.calls.length === 1);
+    expect(bodyOf(page.api.last(`POST ${CASE}/documents/d1/url`))).toEqual({ download: true });
+    expect(opened).toHaveBeenCalledWith('https://files.test/d1', '_blank', 'noopener,noreferrer');
+  });
+
+  it('says when there are no sessions, and how many are shown when capped', async () => {
+    const empty = await loaded({ [`GET ${CASE}`]: detail({ sessions: [], totalSessions: 0, pain: { hasChart: false, points: [], totalSessions: 0, sessionsWithPainData: 0 } }) });
+    expect(hasText(empty.root, 'No sessions yet')).toBe(true);
+    expect(hasText(empty.root, 'Pain progression')).toBe(false);
+    empty.unmount();
+
+    const capped = await loaded({ [`GET ${CASE}`]: detail({ capped: true, shownSessions: 2, totalSessions: 40 }) });
+    expect(hasText(capped.root, 'Newest 2 of 40')).toBe(true);
+  });
+});

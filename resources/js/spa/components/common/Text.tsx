@@ -36,6 +36,7 @@ export function Text({
   title,
   id,
   role,
+  dir,
   children,
 }: {
   as?: 'p' | 'span' | 'div' | 'strong' | 'h2' | 'h3';
@@ -49,6 +50,8 @@ export function Text({
   title?: string;
   id?: string;
   role?: 'alert' | 'status';
+  /** For text whose direction is fixed whatever the page language (a URL, a slug). */
+  dir?: 'ltr' | 'rtl' | 'auto';
   children?: ReactNode;
 }) {
   const className = [SIZE[size], TONE[tone], WEIGHT[weight], truncate ? 'truncate' : '', preWrap ? 'whitespace-pre-wrap' : '', clamp ? 'line-clamp-3' : '']
@@ -56,7 +59,7 @@ export function Text({
     .join(' ');
 
   return (
-    <Tag className={className} title={title} id={id} role={role}>
+    <Tag className={className} title={title} id={id} role={role} dir={dir}>
       {children}
     </Tag>
   );

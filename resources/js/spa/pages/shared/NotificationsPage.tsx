@@ -1,14 +1,14 @@
-import { useRef, useState } from 'react';
-import { BellIcon, DownloadIcon, Icon, MegaphoneIcon, SlidersHorizontalIcon, TriangleAlertIcon } from '@/components/common/icons';
+import { useState } from 'react';
+import { BellIcon, DownloadIcon, Icon, MegaphoneIcon, TriangleAlertIcon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
 import { PeriodPicker } from '@/components/common/PeriodPicker';
-import { SearchInput } from '@/components/common/SearchInput';
+import { FilterBar } from '@/components/common/FilterBar';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Alert } from '@/components/common/Alert';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
-import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { List, ListRow } from '@/components/common/List';
@@ -16,7 +16,6 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Pagination } from '@/components/common/Pagination';
 import { Tabs } from '@/components/common/Tabs';
-import { Toolbar } from '@/components/common/layout/Toolbar';
 import {
   useDeleteNotifications,
   useMarkAllNotificationsRead,
@@ -30,7 +29,6 @@ import {
   type NotificationSelection,
   type NotificationTab,
 } from '../../lib/api/shared/notifications';
-import { useClickOutside, useEscapeKey } from '../../lib/overlay';
 import { openExportDownloadUrl } from '../../lib/realtime/useRealtime';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { spaConfig } from '../../lib/spaConfig';
@@ -84,7 +82,6 @@ export function NotificationsPage() {
 
   const [filters, setFilters] = useState<Filters>({ tab: 'all', range: 'all_time', from: '', to: '', search: '', page: 1 });
   const [searchInput, setSearchInput] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [selectAll, setSelectAll] = useState(false);
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -92,10 +89,6 @@ export function NotificationsPage() {
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [markAllOpen, setMarkAllOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const filterRef = useRef<HTMLDivElement>(null);
-
-  useClickOutside(filterRef, filtersOpen, () => setFiltersOpen(false));
-  useEscapeKey(filtersOpen, () => setFiltersOpen(false));
 
   useDebouncedValue(searchInput, (search) => {
     setSelected([]);
@@ -209,80 +202,73 @@ export function NotificationsPage() {
       />
       {panel === 'admin' ? <BroadcastModal form={broadcast} /> : null}
 
-      <Card>
-        <Toolbar
-          search={<SearchInput value={searchInput} placeholder={t('portal.pages_shared_notifications_page.search_notifications')} onChange={setSearchInput} />}
-          filters={
-            <div className="flex flex-wrap items-center gap-2" ref={filterRef}>
-              <Button
-                variant="secondary"
-                type="button"
-                iconOnly
-                icon={<SlidersHorizontalIcon aria-hidden="true" />}
-                aria-expanded={filtersOpen}
-                aria-controls="notifications-filters-panel"
-                aria-label={t('portal.pages_shared_notifications_page.open_notification_filters')}
-                onClick={() => setFiltersOpen((open) => !open)}
-              >{t('portal.pages_shared_notifications_page.filters')}</Button>
-              {filtersOpen ? (
-                <div id="notifications-filters-panel" className="flex w-full flex-col gap-4" role="region" aria-label={t('portal.pages_shared_notifications_page.notification_filters')}>
-                  <Tabs
-                    label={t('portal.pages_shared_notifications_page.type')}
-                    value={filters.tab}
-                    onChange={(id) => changeFilters({ tab: id as Tab })}
-                    tabs={TABS.map((tab) => ({
-                      id: tab.key,
-                      label: tab.label,
-                      hint: (inbox?.counts[tab.count] ?? 0) > 0 ? String(inbox?.counts[tab.count] ?? 0) : undefined,
-                    }))}
-                  />
-                  <PeriodPicker
-                    value={filters.range}
-                    options={RANGES.map((range) => ({ value: range.key, label: range.label }))}
-                    onChange={(value) =>
-                      changeFilters({
-                        range: value as Range,
-                        from: value === 'custom' ? filters.from : '',
-                        to: value === 'custom' ? filters.to : '',
-                      })
-                    }
-                    custom={
-                      <div className="flex flex-wrap items-end gap-3">
-                        <label className="flex flex-col gap-1">
-                          <span className="sr-only">{t('portal.pages_shared_notifications_page.from')}</span>{t('portal.pages_shared_notifications_page.from')}<DatePicker id="notifications-custom-from" aria-label={t('portal.pages_shared_notifications_page.from_date')} value={filters.from} onChange={(value) => changeFilters({ range: 'custom', from: value })} />
-                        </label>
-                        <label className="flex flex-col gap-1">
-                          <span className="sr-only">{t('portal.pages_shared_notifications_page.to')}</span>{t('portal.pages_shared_notifications_page.to')}<DatePicker id="notifications-custom-to" aria-label={t('portal.pages_shared_notifications_page.to_date')} value={filters.to} onChange={(value) => changeFilters({ range: 'custom', to: value })} />
-                        </label>
-                        <Button variant="secondary" type="button" onClick={() => changeFilters({ range: 'all_time', from: '', to: '' })}>{t('portal.pages_shared_notifications_page.clear_range')}</Button>
-                      </div>
-                    }
-                  />
-                  {filters.range !== 'all_time' && (inbox?.counts.total ?? 0) === 0 ? <Alert tone="neutral">{t('portal.pages_shared_notifications_page.no_notifications_in_this_period')}</Alert> : null}
+      <FilterBar
+        search={{ value: searchInput, onChange: setSearchInput, placeholder: t('portal.pages_shared_notifications_page.search_notifications') }}
+        more={(
+          <div className="flex w-full flex-col gap-4">
+            <Tabs
+              label={t('portal.pages_shared_notifications_page.type')}
+              value={filters.tab}
+              onChange={(id) => changeFilters({ tab: id as Tab })}
+              tabs={TABS.map((tab) => ({
+                id: tab.key,
+                label: tab.label,
+                hint: (inbox?.counts[tab.count] ?? 0) > 0 ? String(inbox?.counts[tab.count] ?? 0) : undefined,
+              }))}
+            />
+            <PeriodPicker
+              value={filters.range}
+              options={RANGES.map((range) => ({ value: range.key, label: range.label }))}
+              onChange={(value) =>
+                changeFilters({
+                  range: value as Range,
+                  from: value === 'custom' ? filters.from : '',
+                  to: value === 'custom' ? filters.to : '',
+                })
+              }
+              custom={
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="flex flex-col gap-1">
+                    <span className="sr-only">{t('portal.pages_shared_notifications_page.from')}</span>{t('portal.pages_shared_notifications_page.from')}<DatePicker id="notifications-custom-from" aria-label={t('portal.pages_shared_notifications_page.from_date')} value={filters.from} onChange={(value) => changeFilters({ range: 'custom', from: value })} />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="sr-only">{t('portal.pages_shared_notifications_page.to')}</span>{t('portal.pages_shared_notifications_page.to')}<DatePicker id="notifications-custom-to" aria-label={t('portal.pages_shared_notifications_page.to_date')} value={filters.to} onChange={(value) => changeFilters({ range: 'custom', to: value })} />
+                  </label>
+                  <Button variant="secondary" type="button" onClick={() => changeFilters({ range: 'all_time', from: '', to: '' })}>{t('portal.pages_shared_notifications_page.clear_range')}</Button>
                 </div>
-              ) : null}
-            </div>
-          }
-          actions={
-            <>
-              <Button variant="secondary" type="button" disabled={!hasSelection || markRead.isPending} onClick={markSelectedRead}>{t('portal.pages_shared_notifications_page.mark_read')}</Button>
-              {hasSelection ? (
-                <>
-                  <Badge tone="neutral">{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : `${selected.length} selected`}</Badge>
-                  <Button variant="danger" type="button" onClick={() => setDeleteOpen(true)}>{t('portal.pages_shared_notifications_page.delete')}</Button>
-                  <Button variant="ghost" type="button" onClick={clearSelection}>{t('portal.pages_shared_notifications_page.cancel')}</Button>
-                </>
-              ) : null}
-              {(inbox?.globalUnread ?? 0) > 0 ? (
-                <Button variant="secondary" type="button" data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>{t('portal.pages_shared_notifications_page.mark_all_as_read')}</Button>
-              ) : null}
-            </>
-          }
-        />
-        {searchInput.trim().length === 1 ? <p>{t('portal.pages_shared_notifications_page.type_at_least_2_characters_to_search')}</p> : null}
-      </Card>
+              }
+            />
+            {filters.range !== 'all_time' && (inbox?.counts.total ?? 0) === 0 ? <Alert tone="neutral">{t('portal.pages_shared_notifications_page.no_notifications_in_this_period')}</Alert> : null}
+          </div>
+        )}
+        moreCount={(filters.tab !== 'all' ? 1 : 0) + (filters.range !== 'all_time' ? 1 : 0)}
+        active={filters.tab !== 'all' || filters.range !== 'all_time' || filters.search !== ''}
+        onClear={() => {
+          setSearchInput('');
+          changeFilters({ tab: 'all', range: 'all_time', from: '', to: '', search: '' });
+        }}
+        busy={inboxQuery.isFetching}
+        actions={
+          <>
+            <Button variant="secondary" type="button" disabled={!hasSelection || markRead.isPending} onClick={markSelectedRead}>{t('portal.pages_shared_notifications_page.mark_read')}</Button>
+            {hasSelection ? (
+              <>
+                <Badge tone="neutral">{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : `${selected.length} selected`}</Badge>
+                <Button variant="danger" type="button" onClick={() => setDeleteOpen(true)}>{t('portal.pages_shared_notifications_page.delete')}</Button>
+                <Button variant="ghost" type="button" onClick={clearSelection}>{t('portal.pages_shared_notifications_page.cancel')}</Button>
+              </>
+            ) : null}
+            {(inbox?.globalUnread ?? 0) > 0 ? (
+              <Button variant="secondary" type="button" data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>{t('portal.pages_shared_notifications_page.mark_all_as_read')}</Button>
+            ) : null}
+          </>
+        }
+      />
+      {searchInput.trim().length === 1 ? <p>{t('portal.pages_shared_notifications_page.type_at_least_2_characters_to_search')}</p> : null}
 
       <div className="flex flex-col gap-4">
+        {inboxQuery.isPending ? <PageSkeleton variant="list" /> : null}
+
         {pinned.length > 0 ? (
           <div className="flex flex-col gap-2">
             <h2>{t('portal.pages_shared_notifications_page.security_alerts')}</h2>

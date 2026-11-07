@@ -8,7 +8,9 @@ use App\Core\Export\ExportLogoHelper;
 use App\Core\Export\PrintText;
 use App\Core\Pdf\PdfRenderer;
 use App\Domains\Injuries\Enums\CaseSeverity;
+use App\Domains\Injuries\Enums\CaseStatus;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use App\Domains\Users\Enums\Gender;
@@ -54,12 +56,8 @@ final class RenderTherapistExportCaseReportAction
             ],
             'case' => [
                 'title' => $text($case->title),
-                'status' => ucfirst(str_replace('_', ' ', (string) $case->status)),
-                'statusTone' => match ($case->status) {
-                    'active' => 'success',
-                    'on_hold' => 'warning',
-                    default => 'neutral',
-                },
+                'status' => CaseStatus::labelFor($case->status),
+                'statusTone' => CaseStatus::toneFor($case->status),
                 'bodyArea' => $text($case->body_area),
                 'severity' => CaseSeverity::tryFromLoose($case->severity)?->label(),
                 'start' => PrintText::date($case->injury_date),
@@ -81,7 +79,7 @@ final class RenderTherapistExportCaseReportAction
                     'devices' => $text($case->activities_devices),
                 ],
                 'notes' => $text($case->notes),
-                'discharge' => $case->status === 'closed' ? $text($case->discharge_summary) : null,
+                'discharge' => CaseMutationGuard::isClosed($case) ? $text($case->discharge_summary) : null,
             ],
             'sessions' => $case->workoutSessions->sortBy('session_date')->values()->map(static fn ($session): array => [
                 'date' => PrintText::date($session->session_date),

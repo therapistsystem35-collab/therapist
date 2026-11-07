@@ -5,6 +5,8 @@ import {
   CircleAlertIcon,
   CircleCheckIcon,
   ClockIcon,
+  EyeIcon,
+  Icon,
   UserPlusIcon,
   UsersIcon,
 } from '@/components/common/icons';
@@ -14,6 +16,10 @@ import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { List, ListRow } from '@/components/common/List';
+import { RowActions } from '@/components/common/RowActions';
+import { Skeleton } from '@/components/common/Skeleton';
+import { Text } from '@/components/common/Text';
+import { Stack } from '@/components/common/layout/layout';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { usePhysioDashboard } from '@/lib/api/physio/dashboard';
 import { PanelLink } from '../../lib/navigation/PanelLink';
@@ -21,6 +27,18 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
+
+/** What a card holds while the dashboard loads: two quiet bars, nothing a person could read as a result. */
+function CardPlaceholder() {
+  return (
+    <div aria-hidden="true">
+      <Stack gap="2">
+        <Skeleton width="lg" />
+        <Skeleton width="lg" />
+      </Stack>
+    </div>
+  );
+}
 
 export function PhysioDashboardPage() {
   usePageMeta({ title: t('physio.dashboard_page.dashboard') });
@@ -41,19 +59,21 @@ export function PhysioDashboardPage() {
     <Page>
       {header}
       <StatGrid>
-        <StatCard loading={dashboard.isPending} label={t('physio.dashboard_page.today_s_appointments')} value={(data?.stats.today ?? 0).toLocaleString()} delta={t('physio.dashboard_page.all_statuses')} icon={<CalendarDaysIcon />} />
-        <StatCard loading={dashboard.isPending} label={t('physio.dashboard_page.upcoming_sessions')} value={(data?.stats.remaining_week ?? 0).toLocaleString()} delta={t('physio.dashboard_page.this_week')} tone="success" icon={<ClockIcon />} />
-        <StatCard loading={dashboard.isPending} label={t('physio.dashboard_page.open_cases')} value={(data?.stats.open_cases ?? 0).toLocaleString()} delta={t('physio.dashboard_page.under_your_care')} icon={<UsersIcon />} />
+        <StatCard loading={dashboard.isPending} label={t('physio.dashboard_page.today_s_appointments')} value={(data?.stats.today ?? 0).toLocaleString()} hint={t('physio.dashboard_page.all_statuses')} icon={<CalendarDaysIcon />} />
+        <StatCard loading={dashboard.isPending} label={t('physio.dashboard_page.upcoming_sessions')} value={(data?.stats.remaining_week ?? 0).toLocaleString()} hint={t('physio.dashboard_page.this_week')} tone="success" icon={<ClockIcon />} />
+        <StatCard loading={dashboard.isPending} label={t('physio.dashboard_page.open_cases')} value={(data?.stats.open_cases ?? 0).toLocaleString()} hint={t('physio.dashboard_page.under_your_care')} icon={<UsersIcon />} />
       </StatGrid>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card
           title={t('physio.dashboard_page.today_s_schedule')}
           subtitle={t('physio.dashboard_page.appointments_for_today')}
-          actions={data?.schedule.has_more ? <PanelLink to="/physio-dashboard/appointments">{t('physio.dashboard_page.view_all')}</PanelLink> : undefined}
+          headerActions={data?.schedule.has_more ? <PanelLink to="/physio-dashboard/appointments">{t('physio.dashboard_page.view_all')}</PanelLink> : undefined}
         >
-          {data?.schedule.next ? <p>{t('physio.dashboard_page.next')}<strong>{data.schedule.next.time} · {data.schedule.next.name}</strong></p> : null}
-          {data?.schedule.done_for_today ? <p>{t('physio.dashboard_page.no_upcoming_appointments_left_today')}</p> : null}
-          {data && data.schedule.rows.length === 0 ? (
+          {data?.schedule.next ? <Text>{t('physio.dashboard_page.next')}<Text as="strong" weight="semibold">{data.schedule.next.time} · {data.schedule.next.name}</Text></Text> : null}
+          {data?.schedule.done_for_today ? <Text tone="muted">{t('physio.dashboard_page.no_upcoming_appointments_left_today')}</Text> : null}
+          {dashboard.isPending ? (
+            <CardPlaceholder />
+          ) : data && data.schedule.rows.length === 0 ? (
             <EmptyState title={t('physio.dashboard_page.no_appointments_today')} description={t('physio.dashboard_page.your_schedule_is_clear_for_today')} size="compact" icon={CalendarDaysIcon} />
           ) : (
             <List label={t('physio.dashboard_page.today_s_appointments')}>
@@ -64,7 +84,9 @@ export function PhysioDashboardPage() {
           )}
         </Card>
         <Card title={t('physio.dashboard_page.pending_follow_ups')} subtitle={t('physio.dashboard_page.open_cases_without_a_session_in_more_than')}>
-          {data && data.follow_ups.length === 0 ? (
+          {dashboard.isPending ? (
+            <CardPlaceholder />
+          ) : data && data.follow_ups.length === 0 ? (
             <EmptyState title={t('physio.dashboard_page.no_pending_follow_ups')} description={t('physio.dashboard_page.every_open_case_has_a_recent_session')} size="compact" icon={CircleCheckIcon} />
           ) : (
             <List label={t('physio.dashboard_page.pending_follow_ups')}>
@@ -92,9 +114,11 @@ export function PhysioDashboardPage() {
         <Card
           title={t('physio.dashboard_page.recent_patients')}
           subtitle={t('physio.dashboard_page.patients_you_ve_seen_recently')}
-          actions={data?.recent_patients.has_more ? <PanelLink to="/physio-dashboard/patients">{t('physio.dashboard_page.view_all')}</PanelLink> : undefined}
+          headerActions={data?.recent_patients.has_more ? <PanelLink to="/physio-dashboard/patients">{t('physio.dashboard_page.view_all')}</PanelLink> : undefined}
         >
-          {data && data.recent_patients.rows.length === 0 ? (
+          {dashboard.isPending ? (
+            <CardPlaceholder />
+          ) : data && data.recent_patients.rows.length === 0 ? (
             <EmptyState title={t('physio.dashboard_page.no_patients_yet')} description={t('physio.dashboard_page.add_your_first_patient_to_get_started')} size="compact" icon={UsersIcon} action={<PanelLink to="/physio-dashboard/patients">{t('physio.dashboard_page.add_your_first_patient')}</PanelLink>} />
           ) : (
             <List label={t('physio.dashboard_page.recent_patients')}>
@@ -103,7 +127,7 @@ export function PhysioDashboardPage() {
                   key={patient.id}
                   leading={<Avatar fallback={patient.initials} />}
                   title={patient.name}
-                  trailing={<PanelLink to={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patient.id)}`}>{t('physio.dashboard_page.view')}</PanelLink>}
+                  actions={<RowActions label={patient.name} primary={{ label: t('physio.dashboard_page.view'), icon: <Icon icon={EyeIcon} />, to: `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patient.id)}` }} />}
                 />
               ))}
             </List>

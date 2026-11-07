@@ -1,20 +1,18 @@
 import { useState } from 'react';
-import { TriangleAlertIcon } from '@/components/common/icons';
-import { SearchInput } from '@/components/common/SearchInput';
+import { EyeIcon, Icon, TriangleAlertIcon, Trash2Icon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
-import { ErrorState } from '@/components/common/ErrorState';
+import { FilterBar } from '@/components/common/FilterBar';
+import { ListRow } from '@/components/common/List';
+import { RowActions } from '@/components/common/RowActions';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Pagination } from '@/components/common/Pagination';
-import { Toolbar } from '@/components/common/layout/Toolbar';
 import { useClearSystemErrors, useDeleteSystemError, useSystemErrors, type SystemErrorRow as ErrorRow } from '../../lib/api/admin/system';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
 export function SystemErrorsPage() {
@@ -22,15 +20,14 @@ export function SystemErrorsPage() {
 
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [debounced] = useDebouncedValue(search.trim(), () => setPage(1));
   const [viewing, setViewing] = useState<ErrorRow | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ErrorRow | null>(null);
   const [clearOpen, setClearOpen] = useState(false);
 
-  const list = useSystemErrors({ search: debounced, page });
+  const list = useSystemErrors({ search: search.trim(), page });
 
   const serverPage = list.data?.meta.current_page;
-  if (serverPage !== undefined && serverPage !== page) {
+  if (serverPage !== undefined && serverPage !== page && !list.isPlaceholderData) {
     setPage(serverPage);
   }
 
@@ -54,7 +51,15 @@ export function SystemErrorsPage() {
 
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
-  const filtered = debounced !== '';
+  const filtered = search.trim() !== '';
+
+  const actionsFor = (row: ErrorRow) => (
+    <RowActions
+      label={row.datetime_full}
+      primary={{ label: t('admin.system_errors.view'), icon: <Icon icon={EyeIcon} />, onSelect: () => setViewing(row) }}
+      items={[{ label: t('admin.system_errors.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setPendingDelete(row) }]}
+    />
+  );
 
   const columns: DataTableColumn<ErrorRow>[] = [
     { key: 'datetime_full', header: t('admin.system_errors.when') },
@@ -63,13 +68,9 @@ export function SystemErrorsPage() {
     { key: 'preview', header: t('admin.system_errors.preview') },
     {
       key: 'actions',
-      header: t('admin.system_errors.actions'),
-      render: (row) => (
-        <span className="flex items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" aria-label={t('admin.system_errors.view_error_datetime_full', { datetime_full: row.datetime_full })} onClick={() => setViewing(row)}>{t('admin.system_errors.view')}</Button>
-          <Button type="button" variant="danger" size="sm" aria-label={t('admin.system_errors.delete_error_datetime_full', { datetime_full: row.datetime_full })} onClick={() => setPendingDelete(row)}>{t('admin.system_errors.delete')}</Button>
-        </span>
-      ),
+      header: <span className="sr-only">{t('admin.system_errors.actions')}</span>,
+      align: 'end',
+      render: actionsFor,
     },
   ];
 
@@ -83,40 +84,31 @@ export function SystemErrorsPage() {
         }
       />
 
-      <Toolbar search={<SearchInput value={search} placeholder={t('admin.system_errors.search_message_or_url')} onChange={setSearch} />} />
+      <FilterBar
+        search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: t('admin.system_errors.search_message_or_url'), debounceMs: 300 }}
+        active={filtered}
+        onClear={() => { setSearch(''); setPage(1); }}
+        busy={list.isFetching}
+      />
 
-      {list.isError && list.data === undefined ? (
-        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={rows}
-          rowKey={(row) => row.id}
-          loading={list.isPending || list.isFetching}
-          empty={
-            <EmptyState
-              title={filtered ? t('admin.system_errors.no_matching_system_errors') : t('admin.system_errors.no_system_errors_recorded_yet')}
-              description={filtered ? t('admin.system_errors.try_a_different_search_term') : t('admin.system_errors.uncaught_exceptions_and_operational_failures_will_appear_here')}
-              icon={TriangleAlertIcon}
-            />
-          }
-        />
-      )}
-
-      {meta && meta.last_page > 1 ? (
-        <Pagination
-          variant="footer"
-          total={meta.total}
-          perPage={meta.per_page}
-          currentPage={meta.current_page}
-          hasMore={meta.current_page < meta.last_page}
-          hasPrev={meta.current_page > 1}
-          onNext={() => setPage(meta.current_page + 1)}
-          onPrev={() => setPage(Math.max(1, meta.current_page - 1))}
-          label={t('admin.system_errors.errors')}
-          busy={list.isFetching}
-        />
-      ) : null}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={list.isPending}
+        refetching={list.isFetching && !list.isPending}
+        error={list.isError && list.data === undefined}
+        onRetry={() => void list.refetch()}
+        mobile={(row) => <ListRow title={row.datetime_full} meta={`${row.user} · ${row.preview}`} actions={actionsFor(row)} />}
+        pagination={meta && meta.last_page > 1 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setPage(Math.max(1, meta.current_page - 1)), onNext: () => setPage(meta.current_page + 1), label: t('admin.system_errors.errors') } : undefined}
+        empty={
+          <EmptyState
+            title={filtered ? t('admin.system_errors.no_matching_system_errors') : t('admin.system_errors.no_system_errors_recorded_yet')}
+            description={filtered ? t('admin.system_errors.try_a_different_search_term') : t('admin.system_errors.uncaught_exceptions_and_operational_failures_will_appear_here')}
+            icon={TriangleAlertIcon}
+          />
+        }
+      />
 
       <FormModal
         title={t('admin.system_errors.error_details')}

@@ -1,9 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
-import { toast } from '../../toast/toast';
 import { api } from '../client';
-import { axiosFieldErrors } from '../errors';
-import { mutationFailure, useApiMutation, type FieldErrors } from '../mutation';
+import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { Created, LabeledOption, NamedOption, PageMeta, Updated } from '../types';
@@ -184,25 +182,17 @@ function libraryJobToast(job: LibraryJob): string {
 }
 
 /**
- * Queues an import, cover backfill or wipe. The toast says how much was queued, so this is not a
- * `useApiMutation` (its toast cannot read the answer). A running batch fails with 409, a second job
- * within a minute with 429.
+ * Queues an import, cover backfill or wipe; the toast says how much was queued. A running batch fails
+ * with 409, a second job within a minute with 429.
  */
 function useLibraryJob<TVariables>(mutationFn: (variables: TVariables) => Promise<LibraryJob>, form = false) {
-  const queryClient = useQueryClient();
-  const mutation = useMutation({
+  return useApiMutation({
     mutationFn,
-    onSuccess: (job) => {
-      toast({ title: libraryJobToast(job), status: 'success' });
-      for (const queryKey of refreshArea) void queryClient.invalidateQueries({ queryKey });
-    },
-    onError: (error) => {
-      const shown = mutationFailure(error, t('admin.exercise_library_import.library_job_failed'), form);
-      if (shown !== null) toast({ ...shown, status: 'danger' });
-    },
+    invalidates: refreshArea,
+    success: (_variables, job) => libraryJobToast(job),
+    failure: t('admin.exercise_library_import.library_job_failed'),
+    form,
   });
-
-  return { ...mutation, fieldErrors: form ? axiosFieldErrors(mutation.error) : ({} as FieldErrors) };
 }
 
 /** Without a range every row of the Excel library is queued; a range that runs backwards is a 422 on `to_source_id`. */
@@ -223,13 +213,11 @@ export function useWipeExercises() {
 
 /** How many exercises a wipe would delete; a read, so no success toast and nothing to refresh. */
 export function useExerciseWipePreview() {
-  return useMutation({
+  return useApiMutation({
     mutationFn: async ({ wipeAll, filters }: { wipeAll: boolean; filters: LibraryWipeFilters }) =>
       (await api.get<{ data: { count: number } }>(`${IMPORT}/wipe-preview`, { params: { wipe_all: wipeAll ? 1 : 0, ...filters } })).data.data.count,
-    onError: (error) => {
-      const shown = mutationFailure(error, t('admin.exercise_library_import.library_job_failed'), false);
-      if (shown !== null) toast({ ...shown, status: 'danger' });
-    },
+    success: null,
+    failure: t('admin.exercise_library_import.library_job_failed'),
   });
 }
 

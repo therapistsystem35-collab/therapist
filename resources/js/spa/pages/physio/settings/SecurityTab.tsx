@@ -14,7 +14,6 @@ export function PasswordForm() {
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [show, setShow] = useState({ current: false, next: false, confirm: false });
   const save = useChangePassword();
   const errors = save.fieldErrors;
   const submit = () => save.mutate({ current_password: current, password, password_confirmation: confirmation }, {
@@ -28,13 +27,11 @@ export function PasswordForm() {
 
   return (
     <SettingsSection title={t('physio.settings_security_tab.change_password')} description={t('physio.settings_security_tab.update_your_password_to_keep_your_account')}>
-      <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) submit(); }}>
-        <div className="flex flex-col gap-4">
-              <PasswordField id="current-password" label={t('physio.settings_security_tab.current_password')} autoComplete="current-password" value={current} shown={show.current} error={errors.current_password ?? ''} onChange={setCurrent} onToggle={() => setShow({ ...show, current: !show.current })} />
-              <PasswordField id="new-password" label={t('physio.settings_security_tab.new_password')} autoComplete="new-password" value={password} shown={show.next} minLength={8} hint={t('physio.settings_security_tab.at_least_8_characters')} error={errors.password ?? ''} onChange={setPassword} onToggle={() => setShow({ ...show, next: !show.next })} />
-              <PasswordField id="confirm-password" label={t('physio.settings_security_tab.confirm_password')} autoComplete="new-password" value={confirmation} shown={show.confirm} error={errors.password_confirmation ?? ''} onChange={setConfirmation} onToggle={() => setShow({ ...show, confirm: !show.confirm })} />
-              {match && <span aria-live="polite">{password === confirmation ? t('physio.settings_security_tab.passwords_match') : t('physio.settings_security_tab.passwords_do_not_match')}</span>}
-            </div>
+      <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) submit(); }}>
+        <PasswordField id="current-password" label={t('physio.settings_security_tab.current_password')} autoComplete="current-password" value={current} error={errors.current_password ?? ''} onChange={setCurrent} />
+        <PasswordField id="new-password" label={t('physio.settings_security_tab.new_password')} autoComplete="new-password" value={password} minLength={8} hint={t('physio.settings_security_tab.at_least_8_characters')} error={errors.password ?? ''} onChange={setPassword} />
+        <PasswordField id="confirm-password" label={t('physio.settings_security_tab.confirm_password')} autoComplete="new-password" value={confirmation} error={errors.password_confirmation ?? ''} onChange={setConfirmation} />
+        {match && <Text as="span" role="status" tone={password === confirmation ? 'success' : 'danger'}>{password === confirmation ? t('physio.settings_security_tab.passwords_match') : t('physio.settings_security_tab.passwords_do_not_match')}</Text>}
         <Cluster>
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('physio.settings_security_tab.saving')}>{t('physio.settings_security_tab.change_password')}</Button>
         </Cluster>
@@ -54,7 +51,7 @@ export function DevicesPanel({ devices }: { devices: SettingsDevice[] }) {
           {devices.map((device) => (
             <BoxRow
               key={device.id}
-              trailing={device.is_revocable ? <Button variant="danger" size="sm" type="button" onClick={() => setPending(device)}>{t('physio.settings_security_tab.log_out')}</Button> : undefined}
+              trailing={device.is_revocable ? <Button variant="secondary" size="sm" type="button" onClick={() => setPending(device)}>{t('physio.settings_security_tab.log_out')}</Button> : undefined}
             >
               <Cluster>
                 {device.label}

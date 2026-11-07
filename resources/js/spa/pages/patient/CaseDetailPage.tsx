@@ -200,7 +200,7 @@ export function CaseDetailPage() {
   const exportingSession = exportTarget !== undefined && 'session' in exportTarget ? exportTarget.session : null;
   const exportSession = (sessionId: string) => queueExport.mutate({ session: sessionId });
   const detail = detailQuery.data;
-  const active = detail?.case.status === 'active';
+  const status = detail?.case.status;
   const therapistHref = detail ? `/patient-dashboard/therapist/${encodeURIComponent(detail.therapist.encryptedPatientId)}` : '/patient-dashboard';
 
   usePageMeta({
@@ -324,9 +324,13 @@ export function CaseDetailPage() {
             back={{ to: therapistHref, label: t('patient.case_detail_page.back_to_treatment_cases') }}
             title={detail.case.title}
             meta={detail.case.subtitle}
-            badges={<Badge tone={active ? 'success' : 'neutral'}>{active ? t('patient.case_detail_page.active') : t('patient.case_detail_page.closed')}</Badge>}
+            badges={
+              status === 'closed' ? <Badge tone="neutral">{t('patient.case_detail_page.closed')}</Badge>
+                : status === 'on_hold' ? <Badge tone="warning">{t('patient.case_detail_page.on_hold')}</Badge>
+                  : <Badge tone="success">{t('patient.case_detail_page.active')}</Badge>
+            }
             actions={
-              !active ? (
+              status === 'closed' ? (
                 <Button variant="secondary" type="button" title={t('patient.case_detail_page.download_full_case_report_pdf')} busy={exportingCase} busyLabel={t('patient.case_detail_page.generating')} onClick={() => queueExport.mutate({ case: encryptedInjuryId })}>{t('patient.case_detail_page.download_case_report')}</Button>
               ) : undefined
             }

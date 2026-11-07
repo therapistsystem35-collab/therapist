@@ -8,10 +8,11 @@ import { DescriptionList } from '@/components/common/DescriptionList';
 import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
+import { FilterBar } from '@/components/common/FilterBar';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { InlineLink } from '@/components/common/InlineLink';
 import { Meter } from '@/components/common/Meter';
-import { Pagination } from '@/components/common/Pagination';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { PricingCard } from '@/components/common/PricingCard';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Tabs } from '@/components/common/Tabs';
@@ -20,7 +21,6 @@ import { ChevronDownIcon, LayersIcon, SearchIcon } from '@/components/common/ico
 import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Toolbar } from '@/components/common/layout/Toolbar';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import {
@@ -141,7 +141,7 @@ export function SubscriptionPage() {
         subtitle={t('physio.subscription.manage_your_plan_usage_and_billing_history')}
         actions={
           data?.plans_purchase_enabled ? (
-            <Button variant="secondary" type="button" onClick={() => setPlansOpen(true)}>{t('physio.subscription.change_plan')}</Button>
+            <Button variant="primary" type="button" onClick={() => setPlansOpen(true)}>{t('physio.subscription.change_plan')}</Button>
           ) : (
             <Text tone="muted">{t('physio.subscription.plan_changes_are_unavailable_right_now')}</Text>
           )
@@ -157,6 +157,7 @@ export function SubscriptionPage() {
         onChange={(id) => setTab(id as 'plan' | 'history')}
         tabs={[{ id: 'plan', label: t('physio.subscription.plan') }, { id: 'history', label: t('physio.subscription.subscription_history') }]}
       >
+        {tab === 'plan' && data === undefined ? <PageSkeleton variant="detail" /> : null}
         {tab === 'plan' && data ? (
           <Stack gap="6">
             {current ? (
@@ -248,7 +249,7 @@ export function SubscriptionPage() {
               <Text tone="muted" size="sm">{t('physio.subscription.past_subscriptions_and_bonus_days_recorded')}</Text>
             </div>
             {(history.data?.history_total ?? 0) >= 10 ? (
-              <Toolbar
+              <FilterBar
                 filters={
                   <>
                     <FilterSelect label={t('physio.subscription.show')} value={recordType} onChange={(value) => { setRecordType(value); setPage(1); }} options={[{ value: 'all', label: t('physio.subscription.all_records') }, { value: 'subscriptions', label: t('physio.subscription.subscriptions_only') }, { value: 'validity_days', label: t('physio.subscription.bonus_days_only') }]} />
@@ -256,7 +257,8 @@ export function SubscriptionPage() {
                     <FilterSelect label={t('physio.subscription.date')} value={date} onChange={(value) => { setDate(value); setPage(1); }} options={[{ value: 'all', label: t('physio.subscription.all_dates') }, ...(history.data?.dates ?? [])]} />
                   </>
                 }
-                actions={<Button variant="ghost" type="button" onClick={() => { setOrder('newest'); setDate('all'); setRecordType('all'); setPage(1); }}>{t('physio.subscription.clear_filters')}</Button>}
+                active={order !== 'newest' || date !== 'all' || recordType !== 'all'}
+                onClear={() => { setOrder('newest'); setDate('all'); setRecordType('all'); setPage(1); }}
               />
             ) : null}
             {history.isError && history.data === undefined ? (
@@ -269,13 +271,12 @@ export function SubscriptionPage() {
               <DataTable
                 columns={historyColumns}
                 rows={history.data?.rows ?? []}
-                loading={history.isFetching}
+                loading={history.isPending}
+                refetching={history.isFetching && !history.isPending}
                 rowKey={(row) => `${row.record_type}-${row.id}`}
+                pagination={history.data && history.data.meta.last_page > 1 ? { page: history.data.meta.current_page, lastPage: history.data.meta.last_page, onPage: setPage } : undefined}
               />
             )}
-            {history.data && history.data.meta.last_page > 1 ? (
-              <Pagination variant="numbered" total={history.data.meta.total} perPage={history.data.meta.per_page} currentPage={history.data.meta.current_page} lastPage={history.data.meta.last_page} onPage={setPage} label={t('physio.subscription.records')} />
-            ) : null}
           </Stack>
         ) : null}
       </Tabs>

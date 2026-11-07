@@ -1,0 +1,57 @@
+import type { BookingSettingsPayload, SettingsLocation, SettingsPayload } from '../../../lib/api/physio/settings';
+
+/*
+ * Settings tests only: the payloads of GET /api/physio/settings (PhysioSettingsResource) and
+ * GET /api/physio/settings/booking (BookingSettingsResource).
+ */
+
+export const SETTINGS_TABS = [
+  { key: 'profile', label: 'Profile', hint: '' },
+  { key: 'security', label: 'Security', hint: '' },
+  { key: 'reminders', label: 'Reminders', hint: '' },
+  { key: 'practice', label: 'Practice', hint: '' },
+  { key: 'booking', label: 'Online booking', hint: '' },
+  { key: 'exercises', label: 'Exercises', hint: '' },
+  { key: 'categories', label: 'Categories', hint: '' },
+];
+
+export const PHONE_COUNTRIES = [{ iso: 'LB', name: 'Lebanon', dial: '961', flag: '' }];
+
+export function settingsLocation(id: string, name: string, extra: Partial<SettingsLocation> = {}): SettingsLocation {
+  return { id, name, address: 'Hamra Street, Beirut', phone: '+9611234567', maps_url: '', latitude: '', longitude: '', is_default: false, map_url: null, ...extra };
+}
+
+export function settingsPayload(extra: Partial<SettingsPayload> = {}): SettingsPayload {
+  return {
+    section: 'profile',
+    tabs: SETTINGS_TABS,
+    profile: { first_name: 'Maya', middle_name: '', last_name: 'Saab', email: 'maya@example.test', phone: '+96170123456', gender: 'female' },
+    photo_url: null,
+    initials: 'MS',
+    currency: 'USD',
+    lbp_rate: '89,500',
+    timezone: 'Asia/Beirut',
+    timezones: { 'Asia/Beirut': 'Beirut (UTC+2)', 'Asia/Dubai': 'Dubai (UTC+4)' },
+    storage: null,
+    locations: [],
+    devices: [],
+    library_enabled: true,
+    reminders_enabled: true,
+    reminders: { mode: 'relative', time: '18:00', display_name: 'Dr. Maya', timezone_label: 'Beirut (UTC+2)' },
+    booking_enabled: true,
+    phone_countries: PHONE_COUNTRIES,
+    ...extra,
+  };
+}
+
+export function bookingSettings(extra: Partial<BookingSettingsPayload> = {}): BookingSettingsPayload {
+  return {
+    form: { enabled: true, new_duration_min: 60, returning_duration_min: 45, buffer_min: 10, min_notice_hours: 12, horizon_days: 30, cancel_cutoff_hours: 24, max_upcoming_per_phone: 2, notify_email: true },
+    link: { url: 'https://theralink.test/book/maya', display: 'theralink.test/book/maya' },
+    locations: [{ id: 'loc1', name: 'Hamra Clinic', address: 'Hamra Street', offered: true, capacity: 1 }],
+    hours: { loc1: { '1': [{ start: '10:00', end: '14:00' }] } },
+    blocks: [],
+    page_status: { state: 'live', tone: 'success', text: 'Patients can book you online.', link_label: 'Open page', month_line: '12 bookings this month' },
+    ...extra,
+  };
+}

@@ -1,10 +1,8 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
-import { toast } from '../../toast/toast';
 import { api } from '../client';
-import { axiosFieldErrors } from '../errors';
-import { mutationFailure, useApiMutation } from '../mutation';
+import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { useQueuePanelExport } from '../queuePanelExport';
 import { apiUrl } from '../url';
@@ -92,8 +90,9 @@ export type AdminPatientDetail = {
   file_no: string;
   is_active: boolean;
   date_of_birth: string | null;
-  age: number | null;
-  gender: string;
+  /** PatientHeaderResource: "36 yrs". */
+  age: string | null;
+  gender: string | null;
   phone_display: string;
   email: string | null;
   nationality: string;
@@ -136,6 +135,7 @@ export function useAdminPatients(filters: AdminPatientFilters) {
         account_status: filters.accountStatus,
       },
     })).data,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -167,16 +167,13 @@ export function useAdminPatient(id: string) {
 
 /** The add-patient lookup: nothing is saved, so only a failure toasts. Too little to search on answers 422 on `phone`. */
 export function useSearchPatientsForCreate() {
-  const mutation = useMutation({
+  return useApiMutation({
     mutationFn: async (criteria: AdminPatientSearchCriteria) =>
       (await api.post<{ data: AdminPatientSearchResult }>(`${PATIENTS}/search`, criteria)).data.data,
-    onError: (error) => {
-      const shown = mutationFailure(error, t('admin.patients.search_failed'), true);
-      if (shown !== null) toast({ ...shown, status: 'danger' });
-    },
+    success: null,
+    failure: t('admin.patients.search_failed'),
+    form: true,
   });
-
-  return { ...mutation, fieldErrors: axiosFieldErrors(mutation.error) };
 }
 
 export function useCreateAdminPatient() {

@@ -7,7 +7,10 @@ import { FilterSelect } from '@/components/common/FilterSelect';
 import { FormFieldError } from '@/components/common/FormFieldError';
 import { Input } from '@/components/common/Input';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
-import { SearchInput } from '@/components/common/SearchInput';
+import { FilterBar } from '@/components/common/FilterBar';
+import { FormSection } from '@/components/common/FormSection';
+import { IdentityCell } from '@/components/common/IdentityCell';
+import { SummaryStrip } from '@/components/common/SummaryStrip';
 import { Select } from '@/components/common/Select';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Alert } from '@/components/common/Alert';
@@ -16,13 +19,10 @@ import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
-import { ErrorState } from '@/components/common/ErrorState';
-import { Grid, Stack } from '@/components/common/layout/layout';
+import { Stack } from '@/components/common/layout/layout';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Pagination } from '@/components/common/Pagination';
-import { Toolbar } from '@/components/common/layout/Toolbar';
 import {
   useCreatePatient,
   useLinkPatient,
@@ -77,13 +77,12 @@ export function PhysioPatientsPage() {
     account: params.get('account') ?? 'all',
     practice: params.get('practice') ?? 'all',
   };
-  const [draft, setDraft] = useState(applied);
   const [cursor, setCursor] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [searchState, setSearchState] = useState<'idle' | 'results' | 'toomany' | 'notfound'>('idle');
   const [hits, setHits] = useState<PatientSearchHit[]>([]);
 
-  const list = usePhysioPatients(applied, cursor);
+  const list = usePhysioPatients({ ...applied, q: applied.q.trim() === '*' ? '' : applied.q.trim() }, cursor);
   const pin = useTogglePatientPin();
   const reorder = useReorderPinnedPatients();
   const search = useSearchPatients();
@@ -122,20 +121,20 @@ export function PhysioPatientsPage() {
   const busy = search.isPending || modal.pending || link.isPending;
   const offset = (page - 1) * (list.data?.meta.per_page ?? 20);
 
-  function apply() {
+  // Every filter applies at once, in the address; a new filter starts again at page one.
+  function update(patch: Partial<typeof applied>) {
+    const merged = { ...applied, ...patch };
     const next = new URLSearchParams();
-    if (draft.q.trim() !== '') next.set('q', draft.q.trim() === '*' ? '' : draft.q.trim());
-    if (draft.case !== 'all') next.set('case', draft.case);
-    if (draft.account !== 'all') next.set('account', draft.account);
-    if (draft.practice !== 'all') next.set('practice', draft.practice);
+    if (merged.q.trim() !== '') next.set('q', merged.q);
+    if (merged.case !== 'all') next.set('case', merged.case);
+    if (merged.account !== 'all') next.set('account', merged.account);
+    if (merged.practice !== 'all') next.set('practice', merged.practice);
     setCursor(null);
     setPage(1);
     setParams(next);
   }
 
   function clear() {
-    const empty = { q: '', case: 'all', account: 'all', practice: 'all' };
-    setDraft(empty);
     setCursor(null);
     setPage(1);
     setParams(new URLSearchParams());
@@ -190,10 +189,7 @@ export function PhysioPatientsPage() {
       key: 'name',
       header: t('physio.patients.name'),
       render: (row) => (
-        <span className="flex items-center gap-3">
-          <Avatar fallback={row.initials} alt="" />
-          <span>{row.name}</span>
-        </span>
+        <IdentityCell name={row.name} initials={row.initials} />
       ),
     },
     { key: 'phone', header: t('physio.patients.phone') },
@@ -221,9 +217,7 @@ export function PhysioPatientsPage() {
     },
   ];
 
-  const empty = loadFailed ? (
-    <ErrorState size="compact" onRetry={() => void list.refetch()} retrying={list.isFetching} />
-  ) : (
+  const empty = (
     <EmptyState
       size="compact"
       icon={UsersIcon}
@@ -254,21 +248,25 @@ export function PhysioPatientsPage() {
           )}
         />
 
-        <Toolbar
-          search={(
-            <SearchInput
-              value={draft.q}
-              placeholder={t('physio.patients.name_phone_or_email')}
-              onChange={(q) => setDraft({ ...draft, q })}
-              onSubmit={apply}
-            />
-          )}
+        <SummaryStrip
+          label={t('physio.patients.caseload_summary')}
+          loading={list.isPending}
+          items={[
+            { label: t('physio.patients.patients_2'), value: formatNumber(list.data?.stats.caseload ?? 0) },
+            { label: t('physio.patients.open_cases'), value: formatNumber(list.data?.stats.open_cases ?? 0) },
+            { label: t('physio.patients.closed_cases'), value: formatNumber(list.data?.stats.closed_cases ?? 0) },
+            ...(filtersActive ? [{ label: t('physio.patients.showing'), value: formatNumber(list.data?.total ?? 0) }] : []),
+          ]}
+        />
+
+        <FilterBar
+          search={{ value: applied.q, onChange: (q) => update({ q }), placeholder: t('physio.patients.name_phone_or_email'), debounceMs: 300 }}
           filters={(
             <>
               <FilterSelect
                 label={t('physio.patients.case_status')}
-                value={draft.case}
-                onChange={(caseStatus) => setDraft({ ...draft, case: caseStatus })}
+                value={applied.case}
+                onChange={(caseStatus) => update({ case: caseStatus })}
                 options={[
                   { value: 'all', label: t('physio.patients.all_cases') },
                   { value: 'open', label: t('physio.patients.open') },
@@ -277,8 +275,8 @@ export function PhysioPatientsPage() {
               />
               <FilterSelect
                 label={t('physio.patients.portal_status')}
-                value={draft.account}
-                onChange={(account) => setDraft({ ...draft, account })}
+                value={applied.account}
+                onChange={(account) => update({ account })}
                 options={[
                   { value: 'all', label: t('physio.patients.all_portals') },
                   { value: 'active', label: t('physio.patients.active') },
@@ -287,8 +285,8 @@ export function PhysioPatientsPage() {
               />
               <FilterSelect
                 label={t('physio.patients.practice_type')}
-                value={draft.practice}
-                onChange={(practice) => setDraft({ ...draft, practice })}
+                value={applied.practice}
+                onChange={(practice) => update({ practice })}
                 options={[
                   { value: 'all', label: t('physio.patients.all') },
                   { value: 'clinic', label: t('physio.patients.clinic') },
@@ -298,97 +296,69 @@ export function PhysioPatientsPage() {
               />
             </>
           )}
-          actions={(
-            <>
-              <Button variant="secondary" type="button" disabled={list.isFetching} onClick={apply}>{t('physio.patients.apply')}</Button>
-              <Button variant="secondary" type="button" disabled={list.isFetching} onClick={clear}>{t('physio.patients.clear')}</Button>
-            </>
-          )}
+          active={filtersActive}
+          onClear={clear}
+          busy={list.isFetching}
         />
 
-        {loadFailed ? null : (
-          <div className="flex flex-wrap items-center gap-3" aria-label={t('physio.patients.caseload_summary')}>
-            <span>{t('physio.patients.patients_2')}{formatNumber(list.data?.stats.caseload ?? 0)}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t('physio.patients.open_cases')}{formatNumber(list.data?.stats.open_cases ?? 0)}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t('physio.patients.closed_cases')}{formatNumber(list.data?.stats.closed_cases ?? 0)}</span>
-            {filtersActive ? (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{t('physio.patients.showing')}{formatNumber(list.data?.total ?? 0)}</span>
-              </>
-            ) : null}
-          </div>
-        )}
-
-        <div className="hidden md:block">
-          <DataTable
-            columns={columns}
-            rows={ordered}
-            loading={list.isFetching}
-            empty={empty}
-            rowKey={(row) => row.id}
-            onRowClick={(row) => openProfile(row.id)}
-            emphasized={(row) => row.is_pinned}
-            rowProps={(row) => {
-              const draggable = list.data?.pin_sort === true && row.is_pinned;
-              return {
-                role: 'link',
-                'aria-label': t('physio.patients.view_details_for_name', { name: row.name }),
-                draggable,
-                onDragStart: draggable
-                  ? (event) => event.dataTransfer.setData('text/plain', row.id)
-                  : undefined,
-                onDragOver: draggable
-                  ? (event) => event.preventDefault()
-                  : undefined,
-                onDrop: draggable
-                  ? (event) => {
-                      event.preventDefault();
-                      onDrop(row.id, event.dataTransfer.getData('text/plain'));
-                    }
-                  : undefined,
-              };
-            }}
-          />
-        </div>
-
-        <div className="md:hidden">
-          {ordered.length === 0 && (list.isSuccess || loadFailed) ? empty : (
-            <List label={t('physio.patients.patients')}>
-              {ordered.map((row) => (
-                <ListRow
-                  key={row.id}
-                  leading={<Avatar fallback={row.initials} alt="" />}
-                  title={row.name}
-                  meta={row.phone}
-                  actions={pinButton(row)}
-                  onClick={() => openProfile(row.id)}
-                />
-              ))}
-            </List>
+        <DataTable
+          columns={columns}
+          rows={ordered}
+          loading={list.isPending}
+          refetching={list.isFetching && !list.isPending}
+          error={loadFailed}
+          onRetry={() => void list.refetch()}
+          empty={empty}
+          rowKey={(row) => row.id}
+          onRowClick={(row) => openProfile(row.id)}
+          emphasized={(row) => row.is_pinned}
+          mobile={(row) => (
+            <ListRow
+              leading={<Avatar fallback={row.initials} alt="" />}
+              title={row.name}
+              meta={row.phone}
+              actions={pinButton(row)}
+              onClick={() => openProfile(row.id)}
+            />
           )}
-        </div>
-
-        <Pagination
-          variant="footer"
-          total={list.data?.total ?? 0}
-          perPage={list.data?.meta.per_page ?? 20}
-          currentPage={page}
-          hasMore={list.data?.meta.has_more ?? false}
-          hasPrev={Boolean(list.data?.meta.prev_cursor)}
-          label={t('physio.patients.patients_3')}
-          busy={list.isFetching}
-          onNext={() => {
-            if (!list.data?.meta.next_cursor) return;
-            setCursor(list.data.meta.next_cursor);
-            setPage((current) => current + 1);
-          }}
-          onPrev={() => {
-            if (!list.data?.meta.prev_cursor) return;
-            setCursor(list.data.meta.prev_cursor);
-            setPage((current) => Math.max(1, current - 1));
+          pagination={list.data ? {
+            mode: 'cursor',
+            currentPage: page,
+            perPage: list.data.meta.per_page ?? 20,
+            total: list.data.total,
+            hasPrev: Boolean(list.data.meta.prev_cursor),
+            hasMore: list.data.meta.has_more ?? false,
+            label: t('physio.patients.patients_3'),
+            onNext: () => {
+              if (!list.data?.meta.next_cursor) return;
+              setCursor(list.data.meta.next_cursor);
+              setPage((current) => current + 1);
+            },
+            onPrev: () => {
+              if (!list.data?.meta.prev_cursor) return;
+              setCursor(list.data.meta.prev_cursor);
+              setPage((current) => Math.max(1, current - 1));
+            },
+          } : undefined}
+          rowProps={(row) => {
+            const draggable = list.data?.pin_sort === true && row.is_pinned;
+            return {
+              role: 'link',
+              'aria-label': t('physio.patients.view_details_for_name', { name: row.name }),
+              draggable,
+              onDragStart: draggable
+                ? (event) => event.dataTransfer.setData('text/plain', row.id)
+                : undefined,
+              onDragOver: draggable
+                ? (event) => event.preventDefault()
+                : undefined,
+              onDrop: draggable
+                ? (event) => {
+                    event.preventDefault();
+                    onDrop(row.id, event.dataTransfer.getData('text/plain'));
+                  }
+                : undefined,
+            };
           }}
         />
       </Stack>
@@ -404,9 +374,7 @@ export function PhysioPatientsPage() {
         <fieldset disabled={busy}>
           <Stack gap="4">
             {errors.addForm_phone ? <Alert tone="danger">{errors.addForm_phone}</Alert> : null}
-            <Stack gap="3">
-              <p>{t('physio.patients.patient_information')}</p>
-              <Grid>
+            <FormSection title={t('physio.patients.patient_information')} columns={2}>
                 <Field id="ap-phone" label={t('physio.patients.phone')} error={errors.addForm_phone}>
                   <PhoneCountryInput
                     id="ap-phone"
@@ -523,12 +491,10 @@ export function PhysioPatientsPage() {
                     </Field>
                   </>
                 ) : null}
-              </Grid>
-            </Stack>
+            </FormSection>
 
             {searchState === 'results' ? (
-              <Stack gap="3">
-                <p>{t('physio.patients.matching_records')}</p>
+              <FormSection title={t('physio.patients.matching_records')}>
                 <List label={t('physio.patients.matching_records')}>
                   {hits.map((hit) => (
                     <ListRow
@@ -550,7 +516,7 @@ export function PhysioPatientsPage() {
                   ))}
                 </List>
                 <Button variant="secondary" type="button" onClick={() => setSearchState('notfound')}>{t('physio.patients.none_of_these_create_new')}</Button>
-              </Stack>
+              </FormSection>
             ) : null}
 
             {searchState === 'toomany' ? <Alert tone="warning">{t('physio.patients.too_many_matches_add_another_detail_and')}</Alert> : null}

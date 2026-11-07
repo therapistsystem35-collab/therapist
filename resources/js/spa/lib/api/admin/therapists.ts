@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
 import { api } from '../client';
@@ -159,6 +159,7 @@ export function useTherapists(filters: TherapistFilters) {
         ending_within: filters.ending,
       },
     })).data,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -187,6 +188,7 @@ export function useTherapistSubscriptions(id: string, filters: { page: number; s
   return useQuery({
     queryKey: queryKeys.admin.therapistSubscriptions(id, filters.page, filters.search, filters.status),
     queryFn: async () => (await api.get<{ data: TherapistSubscriptions }>(`${therapistUrl(id)}/subscriptions`, { params: filters })).data.data,
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey.includes(id) ? previous : undefined),
   });
 }
 
@@ -194,6 +196,7 @@ export function useTherapistQuota(id: string, page: number) {
   return useQuery({
     queryKey: queryKeys.admin.therapistQuota(id, page),
     queryFn: async () => (await api.get<{ data: TherapistQuota }>(`${therapistUrl(id)}/quota`, { params: { page } })).data.data,
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey.includes(id) ? previous : undefined),
   });
 }
 

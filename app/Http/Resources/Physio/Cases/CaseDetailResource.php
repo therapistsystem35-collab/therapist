@@ -7,6 +7,7 @@ namespace App\Http\Resources\Physio\Cases;
 use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Enums\CaseSeverity;
+use App\Domains\Injuries\Enums\CaseStatus;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\Patients\Models\Patient;
@@ -62,12 +63,7 @@ final class CaseDetailResource extends JsonResource
             'title' => (string) ($case->title ?? 'Case Detail'),
             'closed' => $this->closed,
             'status' => (string) $case->status,
-            'status_label' => match ($case->status) {
-                'active' => 'Active',
-                'on_hold' => 'On Hold',
-                'closed' => 'Closed',
-                default => filled($case->status) ? ucfirst(str_replace('_', ' ', (string) $case->status)) : '—',
-            },
+            'status_label' => CaseStatus::labelFor($case->status) ?: '—',
             'injury_type' => $case->injury_type,
             'cause' => $case->cause,
             'diagnose' => $case->diagnose,

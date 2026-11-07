@@ -90,6 +90,17 @@ describe('patient therapist detail API', function (): void {
             ->and($response->json('data.cases.0'))->not->toHaveKey('id');
     });
 
+    it('keeps an on hold case on hold and the relationship active', function (): void {
+        ['patientUser' => $patientUser, 'patient' => $patient] = patientTherapistContext();
+        Injury::factory()->forPatient($patient)->create(['status' => 'on_hold']);
+
+        $this->actingAs($patientUser)
+            ->getJson(patientTherapistUrl((int) $patient->id))
+            ->assertOk()
+            ->assertJsonPath('data.isActive', true)
+            ->assertJsonPath('data.cases.0.status', 'on_hold');
+    });
+
     it('refuses a relationship that is not approved and a case that belongs to someone else', function (): void {
         ['patientUser' => $patientUser, 'patient' => $pending] = patientTherapistContext([
             'reports_access_status' => PatientReportsAccessStatus::Pending,

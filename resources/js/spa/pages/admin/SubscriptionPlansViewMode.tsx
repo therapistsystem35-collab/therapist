@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Icon, LayersIcon, TagIcon } from '@/components/common/icons';
 import { Badge } from '@/components/common/Badge';
 import { EmptyState } from '@/components/common/EmptyState';
-import { ErrorState } from '@/components/common/ErrorState';
+import { QueryBoundary } from '@/components/common/QueryBoundary';
+import { BackLink } from '@/components/common/layout/EntityHeader';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { PricingCard } from '@/components/common/PricingCard';
@@ -18,31 +19,27 @@ export function SubscriptionPlansViewModePage() {
   });
   const [months, setMonths] = useState(1);
   const preview = useSubscriptionPlanPreview();
-  const periods = preview.data?.periods ?? [1, 12];
-  const plans = preview.data?.plans ?? [];
   const periodLabel = months === 1 ? '1 month' : `${months} months`;
 
   const header = <PageHeader title={t('admin.subscription_plans_view_mode.view_mode')} subtitle={t('admin.subscription_plans_view_mode.how_active_plans_look_for_a_selected_billing')} />;
 
-  if (preview.isError && preview.data === undefined) {
-    return (
-      <Page>
-        {header}
-        <ErrorState onRetry={() => void preview.refetch()} retrying={preview.isFetching} />
-      </Page>
-    );
-  }
-
   return (
     <Page>
+      <BackLink to="/admin-dashboard/subscription-plans" label={t('admin.plan_details.back_to_plans')} />
       {header}
-      <SegmentedControl
-        label={t('admin.subscription_plans_view_mode.billing_period')}
-        value={String(months)}
-        options={periods.map((value) => ({ value: String(value), label: value === 1 ? t('admin.subscription_plans_view_mode.1_mo') : `${value} mo` }))}
-        onChange={(value) => setMonths(Number(value))}
-      />
-      {plans.length === 0 && !preview.isLoading ? (
+      <QueryBoundary query={preview} variant="list">
+        {(data) => {
+          const periods = data.periods;
+          const plans = data.plans;
+          return (
+            <>
+              <SegmentedControl
+                label={t('admin.subscription_plans_view_mode.billing_period')}
+                value={String(months)}
+                options={periods.map((value) => ({ value: String(value), label: value === 1 ? t('admin.subscription_plans_view_mode.1_mo') : `${value} mo` }))}
+                onChange={(value) => setMonths(Number(value))}
+              />
+              {plans.length === 0 ? (
         <EmptyState icon={LayersIcon} title={t('admin.subscription_plans_view_mode.no_active_plans_to_preview')} description={t('admin.subscription_plans_view_mode.activate_a_subscription_plan_in_management')} />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-live="polite">
@@ -94,6 +91,10 @@ export function SubscriptionPlansViewModePage() {
           })}
         </div>
       )}
+            </>
+          );
+        }}
+      </QueryBoundary>
     </Page>
   );
 }

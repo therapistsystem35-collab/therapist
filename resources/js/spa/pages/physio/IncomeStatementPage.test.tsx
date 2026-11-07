@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import { bodyOf, invalid, reply, type RecordedRequest } from '@/test/api';
+import { allByRole, byRole, hasText, press, waitFor } from '@/test/dom';
+import { renderPage } from '@/test/renderPage';
+import type { IncomeStatement, IncomeTransaction } from '../../lib/api/physio/income';
+import { IncomeStatementPage } from './IncomeStatementPage';
+
+// jsdom has no canvas; the charts have their own tests (analysisCharts.test.ts).
+vi.mock('@/components/common/canvas/charts/ChartJs', () => ({ ChartJs: () => <div data-chart="" /> }));
+
+const LIST = 'GET /physio/income-statement';
+
+const income: IncomeTransaction = { id: 't1', type: 'income', description: 'Session: Rana Haddad', category: 'Sessions', date: '2 Nov 2026', amount: '$50.00' };
+const expense: IncomeTransaction = { id: 't2', type: 'expense', description: 'Clinic rent', category: null, date: '1 Nov 2026', amount: '$400.00' };
+
+function statement(rows: IncomeTransaction[], meta = { per_page: 20, next_cursor: null as string | null, prev_cursor: null as string | null, has_more: false }): { data: IncomeStatement } {
+  return {
+    data: {
+      period: 'monthly',
+      date_from: '2026-11-01',
+      date_to: '2026-11-30',
+      period_label: 'November 2026',
+      currency: 'USD',
+      symbol: '$',
+      lbp_rate: 89500,
+      statement: {
+        totalRevenue: 2400,
+        totalExpenses: 600,
+        netProfit: 1800,
+        marginPercent: 75,
+        expenseBreakdown: [],
+        series: [{ label: 'Nov', income: 0, expense: 0 }],
+        revenue: '$2,400.00',
+        expenses: '$600.00',
+        profit: '$1,800.00',
+      },
+      transactions: { total: rows.length, meta, rows },
+    },
+  };
+}
+
+const open = (answer: unknown = statement([income, expense])) =>
+  renderPage(<IncomeStatementPage />, {
+    path: '/physio-dashboard/income-statement',
+    routes: {
+      [LIST]: answer,
+      'POST /physio/ui-prefs/period': { data: { period: 'yearly' } },
+      'PUT /physio/income-statement/currency': { data: { currency: 'LBP', symbol: 'L.L.' } },
+      'POST /physio-dashboard/exports/income-statement': { status: 'queued', title: 'Export queued' },
+    },
+  });
+
+async function loaded(answer?: unknown) {
+  const page = await open(answer);
+  await waitFor(() => hasText(page.root, 'Clinic rent'), 'the transactions');
+  return page;
+}
+
+describe('IncomeStatementPage', () => {
+  it('lists the transactions as credits and debits', async () => {
+    const page = await loaded();
+
+    expect(hasText(page.root, 'Session: Rana Haddad · Sessions')).toBe(true);
+    expect(hasText(page.root, '+$50.00')).toBe(true);
+    expect(hasText(page.root, '-$400.00')).toBe(true);
+  });
+
+  it('shows the totals and the margin in the analytics view, with empty charts when there is nothing to draw', async () => {
+    const page = await loaded();
+
+    await press(byRole(page.root, 'radio', 'Analytics'));
+
+    expect(hasText(page.root, '$1,800.00')).toBe(true);
+    expect(hasText(page.root, '75% margin')).toBe(true);
+    expect(hasText(page.root, 'No transactions in this period')).toBe(true);
+    expect(hasText(page.root, 'No expenses in this period')).toBe(true);
+  });
+
+  it('says transaction entry is not here yet in the accounting view', async () => {
+    const page = await loaded();
+
+    await press(byRole(page.root, 'radio', 'Accounting'));
+    expect(hasText(page.root, 'Transaction entry is not available yet')).toBe(true);
+  });
+
+  it('switches the period and remembers it, and changes the currency', async () => {
+    const page = await loaded();
+
+    await press(byRole(page.root, 'radio', 'Yearly'));
+    await waitFor(() => page.api.calls(LIST).some((request: RecordedRequest) => request.params?.period === 'yearly'));
+    expect(bodyOf(page.api.last('POST /physio/ui-prefs/period'))).toEqual({ period: 'yearly' });
+
+    await press(byRole(page.root, 'radio', 'LBP (L.L.)') ?? byRole(page.root, 'button', 'LBP (L.L.)'));
+    await waitFor(() => page.api.calls('PUT /physio/income-statement/currency').length === 1);
+    expect(bodyOf(page.api.last('PUT /physio/income-statement/currency'))).toEqual({ currency: 'LBP' });
+  });
+
+  it('opens a custom range without a request, and applies it once both dates are set', async () => {
+    // As PhysioPeriodInput: `period` is a pill only.
+    const page = await loaded((request: RecordedRequest) => (request.params?.period === 'custom' ? invalid({ period: ['The selected period is invalid.'] }) : statement([income, expense])));
+    const before = page.api.calls(LIST).length;
+
+    await press(byRole(page.root, 'radio', 'Custom'));
+    expect(byRole(page.root, 'button', 'Apply')?.hasAttribute('disabled')).toBe(true);
+    expect(page.api.calls(LIST)).toHaveLength(before);
+
+    // The two date buttons are named by what they hold ("Pick a date" until one is chosen), so take both first.
+    const triggers = allByRole(page.root, 'button', /^(Pick a date|From date|To date)/);
+    for (const [trigger, index] of [[triggers[0], 0], [triggers[1], 6]] as const) {
+      await press(trigger);
+      const calendar = await waitFor(() => byRole(page.root, 'dialog'), 'the calendar');
+      await press(allByRole(calendar, 'button', /\d{4}$/)[index]);
+    }
+    await press(byRole(page.root, 'button', 'Apply'));
+
+    await waitFor(() => page.api.calls(LIST).length > before, 'the custom range request');
+    expect(page.api.last(LIST)?.params?.period).toBeUndefined();
+    expect(page.api.last(LIST)?.params?.dateFrom).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(byRole(page.root, 'alert')).toBeNull();
+  });
+
+  it('pages with the cursor the server sent', async () => {
+    const first = statement([income, expense], { per_page: 2, next_cursor: 'CUR2', prev_cursor: null, has_more: true });
+    const second = statement([{ ...income, id: 't3', description: 'Session: Omar Khalil' }], { per_page: 2, next_cursor: null, prev_cursor: 'CUR1', has_more: false });
+    const page = await loaded((request: RecordedRequest) => (request.params?.cursor === 'CUR2' ? second : first));
+
+    await press(byRole(page.root, 'button', 'Go to next page'));
+    await waitFor(() => hasText(page.root, 'Session: Omar Khalil'));
+    expect(page.api.last(LIST)?.params?.cursor).toBe('CUR2');
+  });
+
+  it('queues the PDF with the period and the currency', async () => {
+    const page = await loaded();
+
+    await press(byRole(page.root, 'button', 'Export PDF'));
+
+    await waitFor(() => page.api.calls('POST /physio-dashboard/exports/income-statement').length === 1);
+    expect(bodyOf(page.api.last('POST /physio-dashboard/exports/income-statement'))).toEqual({ period: 'monthly', date_from: '', date_to: '', currency: 'USD' });
+  });
+
+  it('shows a retryable error when the statement fails', async () => {
+    const page = await open(reply(500, {}));
+    await waitFor(() => byRole(page.root, 'alert'));
+
+    page.api.on(LIST, statement([expense]));
+    await press(byRole(page.root, 'button', 'Try again'));
+    await waitFor(() => hasText(page.root, 'Clinic rent'));
+  });
+});

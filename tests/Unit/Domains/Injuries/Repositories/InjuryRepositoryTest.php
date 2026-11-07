@@ -11,17 +11,28 @@ it('does not return a case belonging to a different patient', function () {
     $case = Injury::factory()->create(['user_id' => $patient1->user_id]);
 
     $result = app(InjuryRepository::class)
-        ->findForPatient((int) $case->id, (int) $patient2->user_id);
+        ->findForPatient((int) $case->id, (int) $patient2->user_id, (int) $case->therapist_id);
 
     expect($result)->toBeNull();
 });
 
-it('returns the case for the correct patient', function () {
+it('does not return a case another therapist opened for the same patient', function () {
+    $patient = makePatient();
+    $case = Injury::factory()->create(['user_id' => $patient->user_id]);
+    $other = makeTherapistProfile();
+
+    $result = app(InjuryRepository::class)
+        ->findForPatient((int) $case->id, (int) $patient->user_id, (int) $other->user_id);
+
+    expect($result)->toBeNull();
+});
+
+it('returns the case for the correct patient and therapist', function () {
     $patient = makePatient();
     $case = Injury::factory()->create(['user_id' => $patient->user_id]);
 
     $result = app(InjuryRepository::class)
-        ->findForPatient((int) $case->id, (int) $patient->user_id);
+        ->findForPatient((int) $case->id, (int) $patient->user_id, (int) $case->therapist_id);
 
     expect($result)->not->toBeNull()
         ->and($result->id)->toBe($case->id);

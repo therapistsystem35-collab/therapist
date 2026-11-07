@@ -7,7 +7,6 @@ namespace App\Domains\Patients\Services;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Core\Support\RequestMemo;
-use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
@@ -588,11 +587,6 @@ class PatientService
     public function forgetFindForTherapistMemo(int $patientId, int $therapistUserId): void
     {
         RequestMemo::forget("patient.findForTherapist.{$patientId}.{$therapistUserId}");
-    }
-
-    public function nextUpcomingAppointment(Patient $patient): ?AppointmentSchedule
-    {
-        return $this->patientRepository->nextUpcomingAppointment($patient);
     }
 
     public function healthProfileRecordCount(Patient $patient): int

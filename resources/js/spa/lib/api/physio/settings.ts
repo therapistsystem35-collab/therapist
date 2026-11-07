@@ -4,7 +4,7 @@ import type { PhoneCountryOption } from '../../phone';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
 import { isSessionError } from '../errorPolicy';
-import { mutationFailure, useApiMutation } from '../mutation';
+import { useApiMutation } from '../mutation';
 import { toFormData } from '../formData';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
@@ -335,12 +335,10 @@ export function useAddBookingBlock() {
 
 /** What a block runs into before it is saved; nothing is written, so no success toast. */
 export function usePreviewBookingBlock() {
-  return useMutation({
+  return useApiMutation({
     mutationFn: async (fields: BookingBlockFields) => (await api.post<{ data: BookingBlockPreview }>(`${BOOKING}/blocks/preview`, fields)).data.data,
-    onError: (error) => {
-      const shown = mutationFailure(error, t('physio.settings_booking_tab.could_not_add_time_off'), false);
-      if (shown !== null) toast({ ...shown, status: 'danger' });
-    },
+    success: null,
+    failure: t('physio.settings_booking_tab.could_not_add_time_off'),
   });
 }
 

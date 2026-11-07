@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
@@ -56,6 +56,7 @@ export function useCompanyExpenses(filters: ExpenseFilters) {
         page: filters.page,
       },
     })).data,
+    placeholderData: keepPreviousData,
   });
 }
 

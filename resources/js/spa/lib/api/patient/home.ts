@@ -1,11 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
-import { toast } from '../../toast/toast';
 import { api } from '../client';
-import { mutationFailure, useApiMutation } from '../mutation';
+import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { Updated } from '../types';
+import type { PatientCaseStatus } from './cases';
 
 /**
  * Patient home and therapist relationships: /api/patient/home, /api/patient/relationships/{patient}
@@ -40,7 +40,7 @@ export type PatientHome = {
 export type TherapistCase = {
   encryptedId: string;
   title: string;
-  status: 'active' | 'closed';
+  status: PatientCaseStatus;
   injuryDate: string | null;
   endDate: string | null;
   sessionCount: number;
@@ -89,35 +89,26 @@ export function useApproveReportsAccess() {
   });
 }
 
-/** Not `useApiMutation`: the success toast is a warning with an explanation. */
+/** The success toast is a warning with an explanation. */
 export function useDeclineReportsAccess() {
-  const queryClient = useQueryClient();
-  return useMutation({
+  return useApiMutation({
     mutationFn: async (patientId: string) => (await api.post<Updated>(`${relationshipUrl(patientId)}/decline`)).data,
-    onSuccess: () => {
-      toast({
-        title: t('patient.home_page.reports_access_declined'),
-        body: t('patient.home_page.reports_from_this_therapist_will_not_appear_in'),
-        status: 'warning',
-      });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.patient.homeRoot });
-    },
-    onError: (error) => {
-      const shown = mutationFailure(error, t('patient.home_page.could_not_decline'), false);
-      if (shown !== null) toast({ ...shown, status: 'danger' });
-    },
+    invalidates: refreshArea,
+    success: () => ({
+      title: t('patient.home_page.reports_access_declined'),
+      body: t('patient.home_page.reports_from_this_therapist_will_not_appear_in'),
+      status: 'warning',
+    }),
+    failure: t('patient.home_page.could_not_decline'),
   });
 }
 
 /** "Got it" on a care team notice: the notice just leaves, no success toast. */
 export function useDismissCareTeamNotice() {
-  const queryClient = useQueryClient();
-  return useMutation({
+  return useApiMutation({
     mutationFn: async (patientId: string) => (await api.post<Updated>(`${relationshipUrl(patientId)}/dismiss-notice`)).data,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.patient.homeRoot }),
-    onError: (error) => {
-      const shown = mutationFailure(error, t('patient.home_page.could_not_dismiss'), false);
-      if (shown !== null) toast({ ...shown, status: 'danger' });
-    },
+    invalidates: refreshArea,
+    success: null,
+    failure: t('patient.home_page.could_not_dismiss'),
   });
 }

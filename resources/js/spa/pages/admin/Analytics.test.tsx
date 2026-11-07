@@ -114,17 +114,80 @@ describe('admin analytics: filters', () => {
     await waitFor(() => page.api.calls(SECTION).length === 6, 'the sections again');
   });
 
-  it('holds the plan and comparison choices until Apply is pressed', async () => {
+  it('applies the plan and comparison choices at once, with no Apply button', async () => {
     const page = await open();
+    expect(byRole(page.root, 'button', 'Apply')).toBeNull();
 
     await choose(byLabel(page.root, 'All plans') ?? byRole(page.root, 'combobox'), 'pl1');
+    await waitFor(() => page.api.last(META)?.params?.plan === 'pl1', 'the plan request');
     await press(byRole(page.root, 'checkbox', 'Compare with previous'));
+
+    await waitFor(() => page.api.last(META)?.params?.compare === 0, 'the comparison request');
+    expect(page.api.last(META)?.params).toEqual({ ...base, plan: 'pl1', compare: 0 });
+  });
+
+  it('opens the custom range without asking for anything until the range is applied', async () => {
+    const page = await open();
+    await waitFor(() => page.api.calls(SECTION).length === 3);
+
+    await press(byRole(page.root, 'radio', 'Custom'));
+
+    expect(byRole(page.root, 'radio', 'Custom')?.getAttribute('aria-checked')).toBe('true');
+    expect(byRole(page.root, 'button', 'Apply')?.hasAttribute('disabled')).toBe(true);
     expect(page.api.calls(META)).toHaveLength(1);
 
-    await press(byRole(page.root, 'button', 'Apply'));
+    await press(byRole(page.root, 'button', 'Clear dates'));
+    expect(byRole(page.root, 'radio', '30 days')?.getAttribute('aria-checked')).toBe('true');
+    expect(page.api.calls(META)).toHaveLength(1);
+  });
 
-    await waitFor(() => page.api.calls(META).length === 2, 'the filtered request');
-    expect(page.api.last(META)?.params).toEqual({ ...base, plan: 'pl1', compare: 0 });
+  it('clears every filter at once, back to the last 30 days', async () => {
+    const page = await open();
+    expect(byRole(page.root, 'button', 'Clear')).toBeNull();
+
+    await press(byRole(page.root, 'radio', '7 days'));
+    await waitFor(() => page.api.last(META)?.params?.period === '7_days');
+    await press(byRole(page.root, 'checkbox', 'Compare with previous'));
+    await waitFor(() => page.api.last(META)?.params?.compare === 0);
+
+    await press(byRole(page.root, 'button', 'Clear'));
+    await waitFor(() => page.api.last(META)?.params?.period === '30_days');
+    expect(page.api.last(META)?.params).toEqual(base);
+  });
+
+  it('keeps the plan choices while the metadata reloads for a new filter', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    const page = await open();
+    page.api.on(META, () => new Promise((resolve) => { release = resolve; }));
+
+    await press(byRole(page.root, 'radio', '7 days'));
+    await waitFor(() => page.api.calls(META).length === 2);
+
+    expect((byLabel(page.root, 'All plans') ?? byRole(page.root, 'combobox'))?.querySelector('option[value="pl1"]')).not.toBeNull();
+    release(meta());
+  });
+});
+
+describe('admin analytics: subscription status', () => {
+  const growth = {
+    data: {
+      status: { empty: false, total: 20, cancelled: 2, slices: [{ key: 'active', label: 'Active', color: 'teal', value: 10, percent: 50, filters: ['expiring'] }] },
+    },
+  };
+
+  it('selects a status slice and clears it on a second press', async () => {
+    const page = await open({
+      [META]: meta({ sections: ['kpi_primary', 'growth'] }),
+      [SECTION]: (request: { url: string }) => (request.url.endsWith('/growth') ? growth : sectionAnswer(request)),
+    });
+    const slice = await waitFor(() => byRole(page.root, 'button', /^Active/), 'the status legend');
+
+    expect(slice.getAttribute('aria-pressed')).toBeNull();
+    await press(slice);
+    expect(byRole(page.root, 'button', /^Active/)?.getAttribute('aria-pressed')).toBe('true');
+    await press(byRole(page.root, 'button', /^Active/));
+    expect(byRole(page.root, 'button', /^Active/)?.getAttribute('aria-pressed')).toBeNull();
+    expect(hasText(page.root, '2 cancelled in this period')).toBe(true);
   });
 });
 

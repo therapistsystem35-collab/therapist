@@ -7,7 +7,7 @@ import { createQueryClient } from '@/lib/api/queryClient';
 import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import { fullCatalog } from '@/lib/i18n/server';
 import { PageMetaProvider, useCurrentPageMeta, type PageMeta } from '@/lib/shell/pageMeta';
-import type { Panel } from '@/lib/spaConfig';
+import type { Panel, SpaConfig } from '@/lib/spaConfig';
 import { stubApi, type ApiStub, type Handler } from './api';
 import { enableDom, flush } from './dom';
 
@@ -36,6 +36,8 @@ export interface RenderOptions {
   locale?: 'en' | 'ar';
   /** The API answers, keyed `'GET /physio/patients'`. Add or change them later with `page.api.on`. */
   routes?: Record<string, Handler>;
+  /** More of the host document's config (the login or auth flash, Turnstile), merged into `window.__theralinkSpa`. */
+  config?: Partial<SpaConfig>;
 }
 
 export interface RenderedPage {
@@ -79,6 +81,7 @@ export async function renderPage(element: ReactNode, options: RenderOptions = {}
     basename: '',
     echo: null,
     rum: { enabled: false, endpoint: '', script: '', sample_rate: 1 },
+    ...options.config,
   };
 
   const api = stubApi(options.routes ?? {});

@@ -1,22 +1,20 @@
-import { ErrorState } from '@/components/common/ErrorState';
 import { useState } from 'react';
-import { CheckIcon, CircleCheckIcon, ClipboardIcon, ClockIcon, EyeIcon, Icon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
+import { CheckIcon, ClipboardIcon, EyeIcon, Icon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { SearchInput } from '@/components/common/SearchInput';
 import { Switch } from '@/components/common/Switch';
-import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Pagination } from '@/components/common/Pagination';
-import { StatCard, StatGrid } from '@/components/common/StatCard';
-import { Toolbar } from '@/components/common/layout/Toolbar';
+import { FilterBar } from '@/components/common/FilterBar';
+import { IdentityCell } from '@/components/common/IdentityCell';
+import { ListRow } from '@/components/common/List';
+import { RowActions } from '@/components/common/RowActions';
+import { SummaryStrip } from '@/components/common/SummaryStrip';
 import { useDeleteTherapist, useSetTherapistActive, useTherapists, type TherapistFilters, type TherapistRow } from '../../lib/api/admin/therapists';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { TherapistCreateModal, useTherapistCreateForm } from './TherapistCreateModal';
 import { t } from '@/lib/i18n/t';
@@ -27,12 +25,14 @@ const EMPTY: TherapistFilters = { search: '', status: 'all', planId: '', ending:
 export function TherapistsPage() {
   usePageMeta({ title: t('admin.therapists.therapists'), breadcrumbs: [{ url: null, label: t('admin.therapists.therapists') }] });
 
-  const [draft, setDraft] = useState(EMPTY);
+  // Every filter applies at once, and a new filter starts again at page one.
   const [applied, setApplied] = useState(EMPTY);
+  const change = (patch: Partial<TherapistFilters>) => setApplied((current) => ({ ...current, ...patch, page: 1 }));
   const [copied, setCopied] = useState('');
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
+  const filtered = applied.search.trim() !== '' || applied.status !== 'all' || applied.planId !== '' || applied.ending !== 'all';
 
-  const list = useTherapists(applied);
+  const list = useTherapists({ ...applied, search: applied.search.trim() });
   const create = useTherapistCreateForm(() => setApplied((current) => ({ ...current, page: 1 })));
 
   const toggle = useSetTherapistActive();
@@ -53,22 +53,21 @@ export function TherapistsPage() {
     }
   };
 
+  const viewUrl = (row: TherapistRow) => `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`;
+
+  const actionsFor = (row: TherapistRow) => (
+    <RowActions
+      label={row.name}
+      primary={{ label: t('admin.therapists.view'), icon: <Icon icon={EyeIcon} />, to: viewUrl(row) }}
+      items={[{ label: t('admin.therapists.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setPendingDelete({ id: row.id, name: row.name }) }]}
+    />
+  );
+
   const columns: DataTableColumn<TherapistRow>[] = [
     {
       key: 'name',
       header: t('admin.therapists.therapist_name'),
-      render: (row) => {
-        const href = `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`;
-        return (
-          <span className="flex items-center gap-3">
-            <Avatar alt={row.name} fallback={row.initials} />
-            <span className="flex min-w-0 flex-col gap-1">
-              <PanelLink to={href}>{row.name}</PanelLink>
-              <span>{row.type}</span>
-            </span>
-          </span>
-        );
-      },
+      render: (row) => <IdentityCell name={row.name} subtitle={row.type} initials={row.initials} to={viewUrl(row)} />,
     },
     { key: 'phone_display', header: t('admin.therapists.phone_number') },
     {
@@ -104,107 +103,80 @@ export function TherapistsPage() {
     },
     {
       key: 'actions',
-      header: t('admin.therapists.actions'),
-      render: (row) => {
-        const href = `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`;
-        return (
-          <span className="flex items-center gap-2">
-            <PanelLink to={href} aria-label={t('admin.therapists.view')}>
-              <Icon icon={EyeIcon} size="md" />
-            </PanelLink>
-            <Button type="button" variant="danger" size="sm" iconOnly aria-label={t('admin.therapists.delete')} icon={<Icon icon={Trash2Icon} size="md" />} onClick={() => setPendingDelete({ id: row.id, name: row.name })} />
-          </span>
-        );
-      },
+      header: <span className="sr-only">{t('admin.therapists.actions')}</span>,
+      align: 'end',
+      render: actionsFor,
     },
   ];
 
   return (
     <Page>
-      <PageHeader title={t('admin.therapists.therapists')} subtitle={t('admin.therapists.manage_therapist_accounts_subscriptions_and_platform_access')} />
+      <PageHeader
+        title={t('admin.therapists.therapists')}
+        subtitle={t('admin.therapists.manage_therapist_accounts_subscriptions_and_platform_access')}
+        actions={<Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.therapists.add_therapist')}</Button>}
+      />
 
-      <StatGrid>
-        <StatCard loading={list.isPending} label={t('admin.therapists.total_therapists')} value={(stats?.total ?? 0).toLocaleString()} delta={t('admin.therapists.all_therapists_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard loading={list.isPending} label={t('admin.therapists.active_therapists')} value={(stats?.active ?? 0).toLocaleString()} delta={t('admin.therapists.accounts_currently_active')} tone="success" icon={<Icon icon={CircleCheckIcon} size="md" />} />
-        <StatCard loading={list.isPending} label={t('admin.therapists.expiring_soon')} value={(stats?.expiring_soon ?? 0).toLocaleString()} delta={t('admin.therapists.subscriptions_expiring_within_30_days')} tone="warning" icon={<Icon icon={ClockIcon} size="md" />} />
-      </StatGrid>
+      <SummaryStrip
+        label={t('admin.therapists.therapists')}
+        loading={list.isPending}
+        items={[
+          { label: t('admin.therapists.total_therapists'), value: (stats?.total ?? 0).toLocaleString() },
+          { label: t('admin.therapists.active_therapists'), value: (stats?.active ?? 0).toLocaleString() },
+          { label: `${t('admin.therapists.expiring_soon')} (${t('admin.therapists.subscriptions_expiring_within_30_days')})`, value: (stats?.expiring_soon ?? 0).toLocaleString() },
+        ]}
+      />
 
-      <Toolbar
-        search={
-          <SearchInput
-            value={draft.search}
-            placeholder={t('admin.therapists.search_by_name_or_email')}
-            onChange={(value) => setDraft((current) => ({ ...current, search: value }))}
-            onSubmit={() => setApplied({ ...draft, page: 1 })}
-          />
-        }
+      <FilterBar
+        search={{ value: applied.search, onChange: (value) => change({ search: value }), placeholder: t('admin.therapists.search_by_name_or_email'), debounceMs: 300 }}
         filters={
           <>
             <FilterSelect
-              value={draft.status}
+              label={t('admin.therapists.filter_status')}
+              value={applied.status}
               options={[
                 { value: 'all', label: t('admin.therapists.all_account_statuses') },
                 { value: 'active', label: t('admin.therapists.active') },
                 { value: 'suspended', label: t('admin.therapists.suspended') },
               ]}
-              onChange={(value) => setDraft((current) => ({ ...current, status: value }))}
+              onChange={(value) => change({ status: value })}
             />
             <FilterSelect
-              value={draft.planId}
+              label={t('admin.therapists.filter_plan')}
+              value={applied.planId}
               options={[{ value: '', label: t('admin.therapists.all_plans') }, ...(list.data?.plans ?? []).map((plan) => ({ value: plan.id, label: plan.name }))]}
-              onChange={(value) => setDraft((current) => ({ ...current, planId: value }))}
+              onChange={(value) => change({ planId: value })}
             />
             <FilterSelect
-              value={draft.ending}
+              label={t('admin.therapists.filter_ending')}
+              value={applied.ending}
               options={[
                 { value: 'all', label: t('admin.therapists.any_time') },
                 { value: 'today', label: t('admin.therapists.ends_today') },
                 { value: 'week', label: t('admin.therapists.ends_this_week') },
                 { value: 'month', label: t('admin.therapists.ends_this_month') },
               ]}
-              onChange={(value) => setDraft((current) => ({ ...current, ending: value }))}
+              onChange={(value) => change({ ending: value })}
             />
-            <Button type="button" variant="secondary" onClick={() => setApplied({ ...draft, page: 1 })}>{t('admin.therapists.apply')}</Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                setDraft(EMPTY);
-                setApplied(EMPTY);
-              }}
-            >{t('admin.therapists.clear')}</Button>
           </>
         }
-        actions={
-          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.therapists.add_therapist')}</Button>
-        }
+        active={filtered}
+        onClear={() => setApplied(EMPTY)}
+        busy={list.isFetching}
       />
 
-      {list.isError && list.data === undefined ? (
-        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={rows}
-          loading={list.isFetching || toggle.isPending}
-          empty={<EmptyState size="compact" icon={UsersIcon} title={t('admin.therapists.no_therapists_found')} description={t('admin.therapists.try_adjusting_your_filters_or_add_a_new')} />}
-          rowKey={(row) => row.id}
-        />
-      )}
-
-      {meta !== undefined ? (
-        <Pagination
-          variant="footer"
-          total={meta.total}
-          perPage={meta.per_page}
-          currentPage={meta.current_page}
-          hasMore={meta.current_page < meta.last_page}
-          hasPrev={meta.current_page > 1}
-          label={t('admin.therapists.therapists_2')}
-          onNext={() => setApplied((current) => ({ ...current, page: current.page + 1 }))}
-          onPrev={() => setApplied((current) => ({ ...current, page: Math.max(1, current.page - 1) }))}
-        />
-      ) : null}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={list.isPending}
+        refetching={(list.isFetching && !list.isPending) || toggle.isPending}
+        error={list.isError && list.data === undefined}
+        onRetry={() => void list.refetch()}
+        mobile={(row) => <ListRow title={row.name} meta={`${row.type} · ${row.subscription.label}`} actions={actionsFor(row)} />}
+        pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setApplied((current) => ({ ...current, page: Math.max(1, current.page - 1) })), onNext: () => setApplied((current) => ({ ...current, page: current.page + 1 })), label: t('admin.therapists.therapists_2') } : undefined}
+        empty={<EmptyState size="compact" icon={UsersIcon} title={t('admin.therapists.no_therapists_found')} description={t('admin.therapists.try_adjusting_your_filters_or_add_a_new')} />}
+      />
 
       <TherapistCreateModal form={create} countries={list.data?.phone_countries ?? []} />
 

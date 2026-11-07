@@ -410,3 +410,182 @@ One record per page rated **High** complexity in the plan's inventory (20 pages)
 - **Conditional UI:** `turnstileEnabled`×6 (first LoginPage.tsx:91)
 - **DOM hooks (ids, data-*):** `data-turnstile-state` (LoginPage.tsx:305), `#loginForm` (LoginPage.tsx:305), `#email` (LoginPage.tsx:306), `#password` (LoginPage.tsx:322), `#passwordToggle` (LoginPage.tsx:342), `data-sitekey` (LoginPage.tsx:358), `#turnstile-status` (LoginPage.tsx:360), `#loginBtn` (LoginPage.tsx:367)
 - **Keyboard:** `form submit (Enter in a field submits)` (LoginPage.tsx:305)
+
+---
+
+# Phase 6 pilots
+
+The five pages redesigned first, one per template. Each was pinned by a test **before** it was changed, then redesigned with the same tests; the lines under *Changed by the redesign* are the only differences, and each is intended. Phase 7 pages follow the same pattern.
+
+## Pilot (List) · Admin · Leads
+
+**Route:** `/admin-dashboard/leads` · **Source:** [Leads.tsx](../../../resources/js/spa/pages/admin/Leads.tsx) · **Status:** ✅ Verified by [Leads.test.tsx](../../../resources/js/spa/pages/admin/Leads.test.tsx) (12 tests)
+
+- **Reads:** `GET /admin/leads` with `search`, `status`, `source`, `overdue` (0 or 1) and `page`.
+- **Writes:** `POST /admin/leads`, `PUT /admin/leads/:id`, `DELETE /admin/leads/:id`. The body is `name`, `phone`, `status`, and `source`, `follow_up_date`, `notes` as `null` when empty.
+- **Filters, sort, pagination:** search, status, source, overdue-only; page number with previous / next and a "showing x–y of z" summary. A new filter returns to page one.
+- **Modals:** `create-lead-modal` and `edit-lead-modal` (`FormModal`), `delete-lead-modal` (`ConfirmModal`). Delete always asks first.
+- **Conditional UI:** different empty copy for no leads and for no matches; "Add your first lead" only when nothing is filtered. The create form takes the phone through `PhoneCountryInput` (sent on blur); the edit form uses a plain tel box with an E.164 pattern.
+- **DOM hooks:** `#leads-overdue`, the three dialog ids.
+- **Keyboard:** Enter in the search box searches at once (covered by the `FilterBar` tests, not by a Leads test).
+- **Changed by the redesign:**
+  - Filters apply at once (decision 2): the Apply button is gone and search waits for a pause in typing. One Clear shows only when something is set, and it also drops unsent typed text.
+  - Delete moved into the row's ⋯ menu; Edit is the one inline action. The confirmation is unchanged.
+  - Rows stay on screen, dimmed, while a new filter or page loads (the hook keeps the previous data). Before, they vanished.
+  - The totals are a one-line summary; the identity cell, a phone list layout and form sections were added.
+
+## Pilot (Detail) · Admin · Patient detail
+
+**Route:** `/admin-dashboard/patient-detail?patient=<id>` (`&edit=identity` opens the form) · **Source:** [PatientDetail.tsx](../../../resources/js/spa/pages/admin/PatientDetail.tsx) · **Status:** ✅ Verified by [PatientDetail.test.tsx](../../../resources/js/spa/pages/admin/PatientDetail.test.tsx) (17 tests)
+
+- **Reads:** `GET /admin/patients/:id`.
+- **Writes:** `PATCH …/active` `{is_active}`; `POST …/activation` `{phone}`; `PUT /admin/patients/:id` (identity, with `password` and `password_confirmation` empty unless typed); `PUT …/guardians/:id`; `DELETE …/guardians/:id`.
+- **Modals:** `edit-guardian` (`FormModal`), `remove-guardian` (`ConfirmModal`, asks first).
+- **Conditional UI:** the activation button only when `portal.can_send`; the therapist is a link only when it has an id; no id in the URL shows "Patient not found" and asks nothing.
+- **DOM hooks:** **`#linked-clinicians`**: the patients list links to it ("+N more"), so it must stay.
+- **Changed by the redesign:**
+  - A back link to the patients list; a skeleton while loading instead of an empty page with a "?" avatar.
+  - Guardians are a list; Edit is the inline action and Remove is in the ⋯ menu (still confirmed).
+  - The identity form is grouped into Identity, Contact and Password; the password fields use `PasswordInput`.
+
+## Pilot (Form page) · Admin · Blog category form
+
+**Route:** `/admin-dashboard/blog-categories/create` and `/:categoryId/edit` · **Source:** `BlogCategoryFormPage` in [BlogCategories.tsx](../../../resources/js/spa/pages/admin/BlogCategories.tsx) · **Status:** ✅ Verified by [BlogCategoryForm.test.tsx](../../../resources/js/spa/pages/admin/BlogCategoryForm.test.tsx) (14 tests)
+
+- **Reads:** create asks `GET /admin/blog-categories` (for whether the blog is bilingual); edit asks `GET /admin/blog-categories/:id`.
+- **Writes:** `POST /admin/blog-categories` or `PUT …/:id` with `name_en`, `name_ar`, `description_en`, `description_ar`, `is_active`, `sort_order`. On success, back to the list.
+- **Conditional UI:** the Arabic name is required only when the blog is bilingual. The browser's validity check stops a save while a required field is empty.
+- **Keyboard:** Enter in a field submits the form (it is a real `<form>`; no test covers the key).
+- **Changed by the redesign:**
+  - A back link; three visible sections (Names, Descriptions, Settings) in place of fields hidden behind "More options".
+  - Save and Cancel are one sticky bar tied to the form. Cancel is a button that navigates, not a link.
+  - A form skeleton while the record loads.
+
+## Pilot (Settings) · Admin · System settings
+
+**Route:** `/admin-dashboard/settings` · **Source:** [SystemSettings.tsx](../../../resources/js/spa/pages/admin/SystemSettings.tsx) · **Status:** ✅ Verified by [SystemSettings.test.tsx](../../../resources/js/spa/pages/admin/SystemSettings.test.tsx) (15 tests)
+
+- **Reads:** `GET /admin/settings`.
+- **Writes (each behind its own confirmation):** `PUT …/general` `{formGeneral}`, `…/notifications` `{formNotifications}`, `…/profile` `{formProfile}`, `…/activation-limits` `{formActivationLimits}`, `…/password` `{formPassword}`, and `POST …/database-backup`. Each save answers the stored values, which replace the form.
+- **Modals:** a shared "Save changes?" confirmation naming the section, "Change password?", and "Download database backup?".
+- **Conditional UI:** payment reminders and verification updates are disabled ("Coming soon"); only expiry reminders can change. A form the browser rejects never reaches the confirmation. The password fields stay `required`, at least 8 characters, `new-password`.
+- **Changed by the redesign:**
+  - One column of sections instead of two columns of cramped three-column sections, each with a short description; the password form is its own section.
+  - The password fields have real labels (they had none) and a show button each; the page's own copy of that control was deleted.
+  - A form skeleton while the settings load.
+
+## Pilot (Overview) · Physio · Dashboard
+
+**Route:** `/physio-dashboard` · **Source:** [DashboardPage.tsx](../../../resources/js/spa/pages/physio/DashboardPage.tsx) · **Status:** ✅ Verified by [DashboardPage.test.tsx](../../../resources/js/spa/pages/physio/DashboardPage.test.tsx) (12 tests)
+
+- **Reads:** `GET /physio/dashboard` (greeting, three stats, today's schedule, follow-ups, recent patients).
+- **Conditional UI:** "View all" on the schedule and on recent patients only when the server says there are more; "done for today" and "no appointments today" are different messages; a follow-up with no session shows "Never"; each follow-up links to its case with both ids encoded.
+- **Changed by the redesign:**
+  - The captions under the numbers are muted hints, not coloured "changes".
+  - "View all" sits beside the card title. Each recent patient has a named "View: <name>" action instead of a repeated "View".
+  - The three cards show quiet placeholders while loading instead of staying blank.
+
+## Batch 7A (List) · Admin simple lists
+
+Nine lists moved onto the List template. Each was pinned by tests on the unchanged page first, and the same tests pass after. Writes, payloads, confirmations and routes did not change on any page. Sources are in `resources/js/spa/pages/admin/`. The test counts below are the tests added for that page.
+
+| Page | Tests | What the page does (kept) | Changed by the redesign |
+|---|---|---|---|
+| **Storage** | 6 | Search, page, per-therapist usage, link to the therapist | Search applies after a pause, no Clear button before; usage is a real progress bar (it was a hand-drawn bar with inline styles); View is a named icon action; totals are one summary line, with the "above 80%" and "above 95%" notes in the labels |
+| **System errors** | 10 | Search, paging, details dialog, delete with confirmation, "Clear all" with confirmation, the page follows the page the server says it is on | View is the inline action and Delete is in the ⋯ menu; the rows stay (dimmed) while a new page loads, and the "follow the server's page" rule ignores that old data |
+| **Blog posts** | 10 | Status, language (only when Arabic is on) and category filters; Edit, View on site (not for a draft) and Preview links | Edit is the inline action, the two outside links are in the ⋯ menu and still open in a new tab; "View blog" is a real link styled as a button (it was a button inside a link); the Language and Category filters no longer vanish while the list reloads; a Clear button |
+| **Blog categories (list)** | 8 | Search, active switch, Up / Down order buttons (hidden while searching), delete with the "used by N posts" warning | Edit inline, Delete in the ⋯ menu; no other change. The form page is unchanged (see the pilot record) |
+| **AI brief limits** | 9 | Status and search filters, add access (default limit prefilled), edit limit (lowest = requests used), switch on / off with confirmation | **Filters apply at once** (there was an Apply button); one Clear; the count is a summary line; Edit inline, Activate / Deactivate in the ⋯ menu |
+| **Billing** | 8 | Search, status, plan and order filters that return to page one, edit amount (sent as typed), link to the therapist only when there is one | Filters apply at once; the four stat cards and the count line are one summary line; the amount is plain text with "Edit amount" as the inline action; the invoice has its own column; the therapist name and email show in full (the server cut them) |
+| **Contact submissions** | 9 | Search, enquiry type, date presets and custom range, details dialog (opening marks it viewed), delete with confirmation, CSV export with the current filters | Filters apply at once; the date range is the shared `DateRangeFilter`: a wrong range now keeps Apply off and says why, where it used to show an error toast after pressing Apply; View details is a named icon action |
+| **Admins** | 10 | Page in the address, create (phone in international form, names capitalised on leaving the field), edit (empty password keeps the current one), delete always disabled | Edit inline, the disabled Delete sits in the ⋯ menu with its "not available yet" reason; the forms use `FormSection` and `PasswordInput` (labelled show / hide) |
+| **Company expenses** | 16 | Category and date filters, record / edit / delete expense, inactive category stays selectable on an expense that uses it, category manager (add, rename, deactivate, reactivate) | **Filters apply at once**; the date range is `DateRangeFilter`; a custom range filters only once both dates are set; the expense form is a titled section with a full-width description; Edit inline, Delete in the ⋯ menu |
+
+**Not covered by a test (stated, not hidden).** Picking a calendar date through the popover (the create expense form and a custom date range) is not driven in jsdom; `DateRangeFilter` has its own test for Apply and ordering, and edit starts from a saved date. Nobody has looked at these pages in a browser.
+
+## Batch 7B (List) · Admin complex lists
+
+All four lists are done. Admin Exercises is the shared page used by both the admin and physio panels, so it was migrated with physio Exercises in 7E (see Batch 7E). Tests were written on the unchanged pages first; writes, payloads, confirmations and routes did not change.
+
+| Page | Tests | What the page does (kept) | Changed by the redesign |
+|---|---|---|---|
+| **Therapists** | 10 (1 already existed) | Search, account status, plan and ending filters; the active switch (PATCH `is_active`); copy email; delete with confirmation naming the therapist; add therapist dialog; links with the id encoded | **Filters apply at once** (there was an Apply button); the three filter selects now have names (they had none); the three stat cards are one summary line (the 30-day note stays in the label); "Add therapist" moved to the page header; View inline, Delete in the ⋯ menu; the name is a link inside the identity cell. The active switch and the copy button stay in their cells |
+| **Patients** | 11 | Search plus therapist search, case and account status filters; patient, therapist and "+N more" links (the last one to `#linked-clinicians`); no actions for a person with no relationship left; unlink and permanent delete, each blocked until DELETE is typed, the delete listing what goes and asking a guardian to acknowledge; export with the current filters; add patient search step | **Filters apply at once**, the therapist box after a pause; four stat cards are one summary line; View inline, then Edit, Unlink and Delete account in the ⋯ menu (the two destructive ones last, each still behind its typed confirmation); the add-patient dialog is two titled sections |
+| **System activity** | 10 | Search, panel, actor, action-type, entity and date filters; cursor paging with running row numbers ("Showing 101 to 200"); a stale cursor falls back to page one; per-page choice; details dialog with changes and developer details | **The filters stay on screen while a new answer loads** (the whole toolbar was replaced by a spinner, so typing in the search box lost focus after each pause); the table dims instead; the date range is `DateRangeFilter` (a wrong range keeps Apply off with a message, no error toast); View details is a named icon action; the actor is an identity cell |
+
+**Deliberate limits (stated, not hidden).**
+- System activity keeps all six filters inline, above the "up to three" guideline. The extra three are searchable pickers; putting them in the "More filters" popover would nest a picker's popup inside a popup, which I did not want to risk in a behaviour-preserving step.
+- System activity keeps its own previous / next bar with the "Showing X to Y" text. The kit's pager needs a total, and this feed has none (it only knows whether there is more). **Kit gap:** a pager without a total.
+- Picking a calendar date through the popover is not driven in jsdom, so a custom date range on System activity has no behavioural test (`DateRangeFilter` has its own).
+
+## Batch 7C (Detail) · Admin details
+
+All five pages are done. Admin Exercise details is the shared page used by both panels, so it was migrated with the physio side in 7E (see Batch 7E). Plan details and Therapist details already had full tests; Subscription plans and View mode got new ones first. Writes, payloads, confirmations and routes did not change.
+
+| Page | Tests | What the page does (kept) | Changed by the redesign |
+|---|---|---|---|
+| **Plan details** | 11 (9 already existed) | Plan summary, subscriptions with paging, discounts with type and status filters, edit plan, add discount, activate / deactivate behind a confirmation that blocks a second active or an expired discount, delete only when no subscription uses it, "not found" for a 404 and a retryable error otherwise | A back link and an entity header with an Active / Inactive badge; a skeleton while loading (it showed a bare header); the two "view details" eyes are named actions; the discount filters apply at once with one Clear; the rows stay while a filter or page loads, and never another plan's rows; the edit and discount dialogs are titled sections |
+| **Subscription plans** | 11 (3 already existed) | Plan cards with a link to the details, status and billing filters (shown only when some plan exists), add and edit plan payloads, add-on price edit, view-mode link | A skeleton while loading; one Clear button; the cards keep showing while a filter loads; the plan dialog is three titled sections |
+| **View mode** | 4 (3 already existed) | The yearly / monthly price preview, discounts, plans not offered | A back link; a skeleton while loading |
+| **Therapist details** | 17 (15 already existed) | Header rules, resend activation, the active switch, export with confirmation and progress, edit, and four tabs that each load their data only when opened | **Split by tab with no change first** (one file per tab under `therapistDetails/`, 15 tests unchanged), **then** redesigned: back link and entity header; a skeleton while loading; the two totals are one summary line; the history filters apply at once with one Clear and keep their rows while loading; the quota remove is a named action; the activity date range is the shared control; the edit dialog is three titled sections with show / hide password buttons |
+
+**Not covered by a test (stated, not hidden).** Picking a custom date range on the activity tab goes through the calendar popover, which jsdom cannot drive.
+
+## Batch 7D (Overview and form) · Admin overview and tools
+
+Seven pages moved onto the Overview, Detail, Settings and Form page templates. Every page already had a test file; each was run on the unchanged page first and passes after. Writes, payloads, confirmations and routes did not change. Admin Templates is not here: it is one page shared with physio, so it moves with physio Templates in 7E. Sources are in `resources/js/spa/pages/admin/`. The test counts are the tests on the page now (added in brackets).
+
+| Page | Tests | What the page does (kept) | Changed by the redesign |
+|---|---|---|---|
+| **Seeds** | 6 (+2) | The catalog list from the server, run with a confirmation that names what the seeder does, the confirmation closes even when the run fails, retry on a failed load | A list with one named run action per seeder (it was a card per seeder with a filled button); a skeleton while loading instead of a "Loading seeds…" overlay |
+| **Whish Pay** | 7 (+2) | `?external_id` selects an intent, the newest is shown without it; the $1 test checkout goes to Whish's page, a failed one shows why and falls back to the newest intent; Check status on the selected intent, off when none is selected; flash and error alerts | "Pay $1 (test)" is the page's action in the header, Check status sits beside the follow-up detail; the intents and the detail come first and the configuration below them; Enabled and Credentials ready are badges; a skeleton while loading (it showed dashes), and a failed load keeps the header and the test checkout |
+| **Library import** | 7 (+1) | Import all, import a range of Excel ids, attach missing images, delete one exercise by name, wipe all or wipe the filtered set after a preview count, every action held while a job runs | The running job has a real progress bar under its text; "Delete by name" has its own section, so the last section holds only the two wipe actions and their filters |
+| **Dashboard** | 6 (+2) | Key metrics, live presence counts, the online accounts drawer (asks for the ids in presence), what needs attention, recent activity, quick links, the empty states | Every card shows a skeleton while loading (the page showed a "Loading dashboard…" overlay and nothing else); captions are muted hints and only the revenue change is a coloured change value; the four attention cards are stat cards with their urgency badge, and their copy is translated; quick actions are a list of links; the drawer's rows dim while it refreshes (they were replaced by "Loading…") and a failed load retries in place |
+| **AI usage** | 9 (+2, 1 rewritten) | Period presets, custom range, request and status filters that return to page one, the summary, three charts, the request table with paging, fresh install vs filtered empty copy | The filter card is gone: the shared date range control and the two filters sit in one row with one Clear; a wrong or half range keeps Apply off and says why (there was an error toast); the cache age sits beside "Usage summary"; captions are hints; charts show a quiet placeholder (it was "Loading chart…"); the rows stay, dimmed, while a new page or filter loads; the pager is the table's own |
+| **Blog post form** | 12 (+3) | The publish checklist and its "Still needed" hint, save draft, publish and unpublish behind a confirmation, delete behind a confirmation, cover replace and remove, alt text that follows the title until it is edited, inline images with Copy Markdown, FAQ entries, Markdown import that keeps the alt text, the `data.*` error keys, the slug lock | A back link (it was a "Back to posts" button); the article in a main column and publish, category and search in a side column; **nothing is hidden behind "More options"** (the "· N filled" count is gone); Save draft / Update in a bar pinned to the bottom that submits the form, like Enter; Publish is a secondary button in the publish card, so the page has one primary; the categories are radio cards (they were pressed buttons) and the category error shows under them; the image pickers have visible labels; a form skeleton while loading, with the header and back link |
+| **Analytics** | 11 (+4, 1 rewritten) | Metadata first, then each section it lists (four at a time, aborted on a filter change), preset periods that apply at once, the export with its own key names, the 422 message in place of the error screen, the section nav and every `aa-*` id and `data-card` | **Plan, therapist and comparison apply at once** (there was an Apply button); one Clear back to the last 30 days; **Custom only opens the range** and asks for nothing until it is applied (it used to request a custom period with no dates); the summary and cache age are a caption and a load error is an alert (both were inside a filter card); section titles and notes have their own styles; the status legend uses the kit's toggle row, so the chosen slice is visibly pressed and a second press still clears it; captions are hints; the plan choices stay while the metadata reloads |
+
+**Not covered by a test (stated, not hidden).** Picking dates in Analytics' custom range (the popover; AI usage drives the same control), picking an inline image file on the post form, and Copy Markdown (clipboard). Nobody has looked at these pages in a browser.
+
+## Batch 7E · Physio lists and overview, with the shared Exercises, Notifications and Templates pages
+
+Every page here already had tests (Notifications' came from another agent); the same tests pass after, with the lookups noted below changed. Writes, payloads and routes did not change.
+
+Income statement and Analysis:; the same tests pass after, with two lookups changed (see below). Writes, payloads and routes did not change.
+
+| Page | Tests | What the page does (kept) | Changed by the redesign |
+|---|---|---|---|
+| **Income statement** | 8 (all existed) | Sessions / Accounting / Analytics views, period presets remembered per user, a custom range that waits for Apply, currency change (PUT), PDF export with the period and currency, totals and margin, cursor paging, retryable error | The period and custom range use the shared `DateRangeFilter` (Apply stays off until both dates are set and in order, with a message); the currency choice is a switch that shows the current one (two buttons showed none); the margin note is a muted hint; rows keep showing while a period loads; a phone layout for the transactions |
+| **Analysis** | 6 (all existed) | Period and custom range, remembered period, stat cards with trends, key insight, flagged patients table, locked insights per plan, PDF and Excel exports | The same date-range control; the export button of the flagged-patients card sits beside its title, and the patient is an identity cell with a link; the data stays while a period loads |
+
+Test lookups that changed: the two date buttons are now named "Pick a date" until a date is chosen (they were named "From date" and "To date"), and the currency choice is a radio, not a button.
+
+| Page | Tests | What the page does (kept) | Changed by the redesign |
+|---|---|---|---|
+| **Physio Patients** | 11 (all existed) | Filters live in the address (`?q=&case=&account=&practice=`); a row opens the profile with the encrypted id; pin without opening, blocked at the limit; drag a pinned row to reorder; cursor paging; add patient (search first, link an existing record or create) | **Filters apply at once** (there was Apply and Clear), search after a pause; the caseload numbers are one summary line; the name is an identity cell; the table has a skeleton, its own error and retry, a phone layout and a pager; the rows stay while a filter loads; the add-patient dialog is titled sections |
+| **Notifications** (all three panels) | 10 (all existed) | Pinned security alerts, grouped by day, select rows or all, mark read, delete after confirming, mark all read after confirming, a two-character search rule that warns at once, type and date filters, paging, Broadcast for admins only | The filter panel is the shared "More filters" popover (it was hand-built with its own click-away and Escape code), with a count on the button and one Clear; a skeleton while the first load runs; the rows stay while a filter loads |
+| **Exercises** (admin and physio) | 24 with details | Source tabs, body area, muscle, difficulty, status and sort filters, grid or table, load more, select mode with bulk activate / deactivate behind a counted confirmation, pins, create and edit | The six admin stat cards are one summary line; the search and filter row is the shared filter bar with one Clear; a skeleton replaces the loading overlay. **Left as it was:** the card grid, the per-card actions, and the accumulated "load more" rows (see the plan) |
+| **Exercise details** | (in the 24) | Classification, instructions, attachments, session usage filtered by therapist (admin) or patient, case and date (physio), edit and delete rules | A back link and an entity header; a skeleton while loading (it showed a blank page); the usage numbers are one summary line; the usage filters are the shared filter bar with one Clear; the usage rows stay while a filter loads, and never another exercise's |
+| **Templates** (admin and physio) | 7 (all existed) | Card library, search, create and edit (admin), editor and menu action (physio) | The search row is the shared filter bar with one Clear; a skeleton while loading. The rest was already on kit pieces |
+
+Test lookups that changed: Clear is now one button named "Clear" (it was "Clear filters" on Exercises and "Reset filters" on Exercise details) and waits while a list is fetching; the Notifications filter button is "More filters".
+
+## Batch 7F (Settings) · Physio settings and subscription
+
+Every panel and the Subscription page already had a test file; each passed on the unchanged page first and passes after. Writes, payloads, confirmations and routes did not change. Sources are in `resources/js/spa/pages/physio/` and `pages/physio/settings/`. The test counts are the tests on the page now (added in brackets).
+
+| Page | Tests | What the page does (kept) | Changed by the redesign |
+|---|---|---|---|
+| **Settings** (the page) | 5 (+1) | Tabs from the server, `?section=` with old names mapped (`account` → Profile, `locations` and `appointment` → Practice), a tab that is not offered falls back, `data-tab` on the panel, retry on a failed load | A form skeleton under the title while it loads (the page showed only the title) |
+| **Profile** | 5 (+1) | Save the profile (422 under its field), upload a photo as soon as it is picked, remove it after confirming | The fields are two titled sections, two columns from small screens (they were bare boxes under a `<p>` heading); the photo is an avatar beside a labelled file field with its hint |
+| **Security** | 6 | Change password (cleared on success, kept on a 422), show / hide each field, the match note, sign out another device after confirming | The match note is coloured (green or red) and announced as a status; Log out is a secondary button (it was red on every row) |
+| **Reminders**, **Practice** | (as before) | Reminder time mode, fixed time, display name; currency rate, time zone, storage | No change: already on kit pieces |
+| **Locations** | 6 (+1) | Add (the first one is the default), edit, set default, delete after confirming, the map pin read from the maps link, 422 keeps the form open | Each location's actions are Edit plus a ⋯ menu (Set default, then Delete last); they were three buttons in the card footer, one red. With no location there is one "Add location" button, in the empty state (there were two) |
+| **Online booking** | 11 (+2) | Page status with its link, accept bookings, copy, open, reset the link after confirming, QR image; the seven booking rules; per location: offered, capacity, opening hours, copy to all days, weekdays 9 to 5; time off with a preview of what it runs into, reject the waiting requests with it, remove after confirming; one save for the form, the locations and the hours | Titled sections: booking page, booking rules (two columns), one per location, time off. **Every rule and every hours box has a name** (they had none). The time off is a list with the note under its dates, and "No time off planned." when empty. Save is in a bar pinned to the bottom (`#booking-savebar`, the link in the unsaved alert still lands on it), with an unsaved-changes note |
+| **Exercises** | 2 | Turn the default library on or off, link to the library | A real switch with its label (it was a checkbox dressed as a switch), the help below it; the link is a button |
+| **Categories** | 4 | Income / expense, custom first then four system ones and the rest on request, add, rename, delete a custom one after confirming, system ones locked | Edit inline and Delete in the ⋯ menu (two buttons before, one red); the actions column title is for screen readers only |
+| **Subscription** | 13 (+3) | Current plan, time left, usage, change plan with billing period, renewal lock pointing to cancel, checkout (thank-you or the Whish redirect), cancel from Manage after confirming, history on its tab with filters for long histories, bonus-day notes | "Change plan" is the page's primary button; a skeleton while the account loads (the tab was empty); the history filters are the shared filter bar with one Clear that shows only when a filter is set; the rows stay, dimmed, while another page or filter loads; the pager is the table's own |
+
+Test lookups that changed: on Categories and Locations, Delete (and Set default) are now items in the row's ⋯ menu, opened with "More actions for <name>"; a time-off row shows its dates and its note as two lines.
+
+**Not covered by a test (stated, not hidden).** Picking a time-off date through the calendar popover, and the photo upload's progress. Nobody has looked at these pages in a browser.
