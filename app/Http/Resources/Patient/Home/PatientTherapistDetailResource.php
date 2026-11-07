@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Patient\Home;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
@@ -52,10 +53,10 @@ final class PatientTherapistDetailResource extends JsonResource
                     'encryptedId' => EncryptedId::encode((int) $injury->id),
                     'title' => $injury->title ?: 'Untitled case',
                     'status' => $injury->status === 'active' ? 'active' : 'closed',
-                    'injuryDate' => $injury->injury_date?->format('M d, Y'),
-                    'endDate' => $injury->end_date?->format('M d, Y'),
+                    'injuryDate' => $injury->injury_date?->format(DisplayDate::FORMAT),
+                    'endDate' => $injury->end_date?->format(DisplayDate::FORMAT),
                     'sessionCount' => (int) ($injury->workout_sessions_count ?? 0),
-                    'latestSessionDate' => $latest !== null ? Carbon::parse($latest)->format('M j, Y') : null,
+                    'latestSessionDate' => $latest !== null ? Carbon::parse($latest)->format(DisplayDate::FORMAT) : null,
                 ];
             })->all(),
         ];

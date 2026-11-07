@@ -16,6 +16,8 @@ import { useT } from '@/lib/i18n/I18nProvider';
  * Unsaved changes: once the user edits a text field, textarea or select inside the modal, `requestClose`
  * asks before discarding. Pages whose edits the modal can't see (pickers, canvases), or that save
  * without closing, pass `dirty` instead.
+ * A page with its own `<form id onSubmit>` passes that id as `formId`: the footer submit button then submits
+ * the form (`type="submit" form={formId}`), so a click and Enter in a field take the same path; `onSubmit` is unused.
  */
 /**
  * The modal body owns the layout of what a page puts in it:
@@ -45,6 +47,7 @@ export interface FormModalProps {
   cancelLabel?: ReactNode;
   busyLabel?: ReactNode;
   onSubmit?: () => void;
+  formId?: string;
   beforeClose?: (close: () => void) => void;
   size?: 'md' | 'wide' | 'narrow';
   dirtyKey?: string;
@@ -83,6 +86,7 @@ export function FormModal({
   cancelLabel,
   busyLabel,
   onSubmit,
+  formId,
   beforeClose,
   size = 'md',
   dirtyKey,
@@ -195,9 +199,15 @@ export function FormModal({
               <Button variant="secondary" disabled={pending} onClick={requestClose}>
                 {cancelLabel}
               </Button>
-              <Button variant="primary" busy={pending} busyLabel={busyLabel} onClick={onSubmit}>
-                {submitLabel}
-              </Button>
+              {formId !== undefined ? (
+                <Button variant="primary" type="submit" form={formId} busy={pending} busyLabel={busyLabel}>
+                  {submitLabel}
+                </Button>
+              ) : (
+                <Button variant="primary" busy={pending} busyLabel={busyLabel} onClick={onSubmit}>
+                  {submitLabel}
+                </Button>
+              )}
             </div>
           )}
         </DialogContent>

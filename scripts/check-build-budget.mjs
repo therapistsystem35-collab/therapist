@@ -31,7 +31,10 @@ const BUDGETS = {
   // After Track F (5,474 KB measured): raised to the measured size plus ~14 KB, so trim before the next raise.
   // Audit section A (5,523 KB measured mid-way): the restored parity features (appointment status, strikes,
   // case brief history, booking blocks) need room until they all land. Trim before raising again.
-  viteTotalBytes: 5_840_000,
+  // UI standardization Phase 4 (5,707 KB measured): 14 new kit components and the shared booking fields, which no
+  // page uses yet. What grew is their copy (kit, dev and physio, en and ar) and their classes in the six portal
+  // sheets. Raised to the measured size plus ~16 KB, so trim before the next raise.
+  viteTotalBytes: 5_860_000,
   viteSingleFileBytes: 1_750_000,
   // Every page is a lazy route (shadcn plan Phase 1: main was 635 KB). The shell's Radix overlays
   // (tooltip, menu, sheet, dialog), sonner (Phase 5) and the sidebar (Phase 8) took it to 777.5 KB.

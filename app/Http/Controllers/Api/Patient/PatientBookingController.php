@@ -18,6 +18,7 @@ use App\Domains\Booking\Requests\PatientBookingRules;
 use App\Domains\Booking\Services\BookingPortalService;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Patient\Support\PatientRecords;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\Patient\Booking\BookingDaysResource;
 use App\Http\Resources\Patient\Booking\BookingOptionsResource;
@@ -35,14 +36,14 @@ use Illuminate\Http\Request;
  */
 final class PatientBookingController
 {
-    public function options(Request $request, BookingPortalService $portal): JsonResponse
+    public function options(BookingPortalService $portal): JsonResponse
     {
-        return (new BookingOptionsResource($portal->bookableTherapists($this->viewer($request))))->response();
+        return (new BookingOptionsResource($portal->bookableTherapists(PatientRecords::viewer())))->response();
     }
 
     public function days(Request $request, BookingPortalService $portal, IAvailabilityService $availability, AppointmentClock $clock): JsonResponse
     {
-        $viewer = $this->viewer($request);
+        $viewer = PatientRecords::viewer();
         $validated = $request->validate(PatientBookingRules::days());
         $therapistId = EncryptedId::decode($validated['therapistId']);
         $locationId = EncryptedId::decode($validated['locationId']);
@@ -64,7 +65,7 @@ final class PatientBookingController
 
     public function slots(Request $request, BookingPortalService $portal, IAvailabilityService $availability): JsonResponse
     {
-        $viewer = $this->viewer($request);
+        $viewer = PatientRecords::viewer();
         $validated = $request->validate(PatientBookingRules::slots());
         $therapistId = EncryptedId::decode($validated['therapistId']);
         $locationId = EncryptedId::decode($validated['locationId']);
@@ -81,7 +82,7 @@ final class PatientBookingController
     /** Answers the outcome (`status` ok / warn / error, `message`) and which inputs the page clears. */
     public function store(Request $request, CreateBookingRequestAction $bookings): JsonResponse
     {
-        $viewer = $this->viewer($request);
+        $viewer = PatientRecords::viewer();
         $validated = $request->validate(PatientBookingRules::store());
 
         $result = $bookings->executeForPortal(new CreateBookingRequestData(
@@ -103,35 +104,27 @@ final class PatientBookingController
         return MutationResultResource::of(BookingPortalCopy::outcome($result));
     }
 
-    public function mine(Request $request, BookingPortalService $portal): JsonResponse
+    public function mine(BookingPortalService $portal): JsonResponse
     {
-        $viewer = $this->viewer($request);
+        $viewer = PatientRecords::viewer();
 
         return (new BookingRowsResource($portal->requestsFor($viewer), $viewer->fullName()))->response();
     }
 
     /** Answers the toast (`title`, `status` success / warning). */
-    public function cancelRequest(Request $request, string $bookingRequest, CancelBookingRequestByPatientAction $cancel): JsonResponse
+    public function cancelRequest(string $bookingRequest, CancelBookingRequestByPatientAction $cancel): JsonResponse
     {
-        $viewer = $this->viewer($request);
+        $viewer = PatientRecords::viewer();
 
         return MutationResultResource::of(BookingPortalCopy::cancelToast($cancel->executeForPortal(EncryptedId::decode($bookingRequest), $viewer)));
     }
 
     /** Answers the toast (`title`, `status` success / warning). */
-    public function cancelAppointment(Request $request, string $bookingRequest, CancelAppointmentByPatientAction $cancel): JsonResponse
+    public function cancelAppointment(string $bookingRequest, CancelAppointmentByPatientAction $cancel): JsonResponse
     {
-        $viewer = $this->viewer($request);
+        $viewer = PatientRecords::viewer();
 
         return MutationResultResource::of(BookingPortalCopy::cancelToast($cancel->executeForPortal(EncryptedId::decode($bookingRequest), $viewer)));
-    }
-
-    private function viewer(Request $request): User
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPatient(), 403);
-
-        return $user;
     }
 
     private function mayLookUp(Request $request, BookingPortalService $portal, User $viewer, int $therapistId, int $locationId): bool

@@ -109,6 +109,25 @@ describe('useFormModal', () => {
     expect(form.errors).toEqual({});
   });
 
+  it('runs the callbacks of one submitWith attempt', async () => {
+    const failed = vi.fn();
+    const succeeded = vi.fn();
+    send.mockRejectedValueOnce(invalid()).mockResolvedValueOnce('ok');
+    await run(() => form.openWith());
+    await run(() => form.submitWith({ onSuccess: succeeded, onError: failed }));
+
+    expect(failed).toHaveBeenCalledTimes(1);
+    expect(succeeded).not.toHaveBeenCalled();
+    expect(form.open).toBe(true);
+
+    await run(() => form.submitWith({ onSuccess: succeeded, onError: failed }));
+
+    expect(succeeded).toHaveBeenCalledTimes(1);
+    expect(failed).toHaveBeenCalledTimes(1);
+    expect(form.open).toBe(false);
+    expect(saved).toHaveBeenCalledWith('ok');
+  });
+
   it('stays open while a save is running', async () => {
     send.mockReturnValue(new Promise<string>(() => {}));
     await run(() => form.openWith());

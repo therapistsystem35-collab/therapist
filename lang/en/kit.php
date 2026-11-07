@@ -56,6 +56,10 @@ return [
         'go_next' => 'Go to next page',
         'no_label_found' => 'No :label found',
     ],
+    'data_table' => [
+        'select_all' => 'Select all rows',
+        'select_row' => 'Select :name',
+    ],
     'calendar' => [
         'previous_month' => 'Previous month',
         'next_month' => 'Next month',
@@ -542,5 +546,36 @@ return [
     ],
     'lib_realtime_use_realtime' => [
         'new_notification' => 'New notification',
+    ],
+    'filter_bar' => [
+        'apply' => 'Apply',
+        'clear' => 'Clear',
+        'more_filters' => 'More filters',
+        'filters' => 'Filters',
+    ],
+    'date_range' => [
+        'from' => 'From',
+        'to' => 'To',
+        'apply' => 'Apply',
+        'clear' => 'Clear dates',
+        'order' => 'The start date is after the end date.',
+    ],
+    'row_actions' => [
+        'more_for' => 'More actions for :name',
+        'more' => 'More actions',
+    ],
+    'password' => [
+        'show' => 'Show password',
+        'hide' => 'Hide password',
+    ],
+    'time_field' => [
+        'hour' => 'Hour',
+        'minute' => 'Minute',
+        'am_or_pm' => 'AM or PM',
+    ],
+    'sticky_save_bar' => [
+        'label' => 'Save changes',
+        'save' => 'Save',
+        'unsaved' => 'You have unsaved changes',
     ],
 ];

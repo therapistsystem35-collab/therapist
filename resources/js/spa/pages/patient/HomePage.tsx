@@ -123,7 +123,7 @@ export function HomePage() {
           title={t('patient.home_page.no_reports_yet')}
           description={t('patient.home_page.your_therapist_hasn_t_shared_any_reports')}
           icon={FileTextIcon}
-          actions={<Badge tone="warning">{t('patient.home_page.waiting_for_therapist')}</Badge>}
+          action={<Badge tone="warning">{t('patient.home_page.waiting_for_therapist')}</Badge>}
         />
       ) : null}
     </Page>

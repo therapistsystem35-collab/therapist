@@ -34,7 +34,7 @@ import { useClickOutside, useEscapeKey } from '../../lib/overlay';
 import { openExportDownloadUrl } from '../../lib/realtime/useRealtime';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { spaConfig } from '../../lib/spaConfig';
-import { BroadcastModal } from '../admin/BroadcastModal';
+import { BroadcastModal, useBroadcastForm } from '../admin/BroadcastModal';
 import { DatePicker } from '@/components/common/DatePicker';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
@@ -90,7 +90,7 @@ export function NotificationsPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const [selectAll, setSelectAll] = useState(false);
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [broadcastOpen, setBroadcastOpen] = useState(false);
+  const broadcast = useBroadcastForm();
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [markAllOpen, setMarkAllOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -204,12 +204,12 @@ export function NotificationsPage() {
         subtitle={SUBTITLES[panel]}
         actions={
           panel === 'admin' ? (
-            <Button variant="secondary" type="button" data-panel-broadcast onClick={() => setBroadcastOpen(true)}>
+            <Button variant="secondary" type="button" data-panel-broadcast onClick={() => broadcast.openWith()}>
               <Icon icon={MegaphoneIcon} />{t('portal.pages_shared_notifications_page.broadcast')}</Button>
           ) : undefined
         }
       />
-      {panel === 'admin' ? <BroadcastModal open={broadcastOpen} onClose={() => setBroadcastOpen(false)} /> : null}
+      {panel === 'admin' ? <BroadcastModal form={broadcast} /> : null}
 
       <Card>
         <Toolbar

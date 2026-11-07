@@ -4,11 +4,14 @@ const TONE = {
   default: 'text-foreground',
   muted: 'text-muted-foreground',
   primary: 'text-primary',
+  success: 'text-success',
+  warning: 'text-warning',
   danger: 'text-destructive',
   inherit: '',
 } as const;
 
 const SIZE = {
+  caption: 'text-xs',
   label: 'text-label',
   sm: 'text-sm',
   base: 'text-base',

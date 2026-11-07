@@ -201,7 +201,7 @@ export function LeadsPage() {
               description={filtered
                 ? t('admin.leads.try_adjusting_your_filters_or_clear_them_to')
                 : t('admin.leads.add_therapists_you_have_talked_to_or_have')}
-              actions={filtered ? undefined : (
+              action={filtered ? undefined : (
                 <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.leads.add_your_first_lead')}</Button>
               )}
             />

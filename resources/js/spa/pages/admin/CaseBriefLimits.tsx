@@ -141,7 +141,7 @@ export function CaseBriefLimitsPage() {
               title={filtered ? t('admin.case_brief_limits.no_therapists_match_your_filters') : t('admin.case_brief_limits.no_case_brief_access_yet')}
               description={filtered ? t('admin.case_brief_limits.try_a_different_name_or_clear_the_status') : t('admin.case_brief_limits.add_a_therapist_to_give_them_the_sidebar')}
               icon={SparklesIcon}
-              actions={filtered ? undefined : (
+              action={filtered ? undefined : (
                 <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.case_brief_limits.add_access')}</Button>
               )}
             />

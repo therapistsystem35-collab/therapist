@@ -26,8 +26,7 @@ final class PatientExportsController
     public function caseReport(string $injury): JsonResponse
     {
         $viewer = PatientRecords::viewer();
-        [$record] = $this->records->case($viewer, $injury);
-        abort_unless($record->status === 'closed', 403);
+        [$record] = $this->records->case($viewer, $injury, closedOnly: true);
 
         return $this->queue(PatientExportType::CaseReportPdf, (int) $viewer->id, ['injury_id' => (int) $record->id]);
     }

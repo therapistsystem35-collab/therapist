@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Admin\Analytics;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
@@ -56,7 +57,7 @@ final class AnalyticsMetaResource extends JsonResource
     private function summary(): string
     {
         $period = $this->period;
-        $format = static fn (CarbonInterface $date): string => $date->format('M j, Y');
+        $format = static fn (CarbonInterface $date): string => $date->format(DisplayDate::FORMAT);
         $last = $period->effectiveTo()->equalTo($period->to) ? $period->to->copy()->subDay() : $period->now;
         $text = $format($period->from).' to '.$format($last);
 

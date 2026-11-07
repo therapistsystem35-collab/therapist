@@ -7,6 +7,7 @@ namespace App\Domains\Subscriptions\Presenters;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\PlatformMoney;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 
 /**
@@ -16,7 +17,7 @@ final class SubscriptionPlanLabels
 {
     public static function money(float $amount): string
     {
-        return SubscriptionPlanPricing::formatMoney($amount);
+        return PlatformMoney::format($amount);
     }
 
     public static function storage(int $mb): string

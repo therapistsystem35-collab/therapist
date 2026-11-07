@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Physio\Cases;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
+use App\Domains\Injuries\Enums\CaseSeverity;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\Patients\Models\Patient;
@@ -51,7 +53,7 @@ final class CaseDetailResource extends JsonResource
         $patient = $case->patient;
         $patientId = $patient !== null ? EncryptedId::encode((int) $patient->id) : '';
         $caseId = EncryptedId::encode((int) $case->id);
-        $severityKey = filled($case->severity) ? strtolower(trim((string) $case->severity)) : null;
+        $severity = CaseSeverity::tryFromLoose($case->severity);
 
         return [
             'patient_id' => $patientId,
@@ -69,18 +71,13 @@ final class CaseDetailResource extends JsonResource
             'injury_type' => $case->injury_type,
             'cause' => $case->cause,
             'diagnose' => $case->diagnose,
-            'severity' => $severityKey,
-            'severity_label' => match ($severityKey) {
-                'severe' => 'Severe',
-                'moderate' => 'Moderate',
-                'mild' => 'Mild',
-                default => null,
-            },
+            'severity' => $severity?->value,
+            'severity_label' => $severity?->label(),
             'body_area' => $case->body_area,
             'injury_date' => $case->injury_date?->format('Y-m-d'),
-            'injury_date_label' => $case->injury_date?->format('M d, Y'),
+            'injury_date_label' => $case->injury_date?->format(DisplayDate::FORMAT),
             'end_date' => $case->end_date?->format('Y-m-d'),
-            'end_date_label' => $case->end_date?->format('M d, Y'),
+            'end_date_label' => $case->end_date?->format(DisplayDate::FORMAT),
             'notes' => $case->notes,
             'discharge_summary' => $case->discharge_summary,
             'assessment_completed' => PhysicalExamSystemTemplates::isCompleted($this->entries),
@@ -116,7 +113,7 @@ final class CaseDetailResource extends JsonResource
             'sessions' => $this->sessions->map(static fn (WorkoutSession $session): array => [
                 'id' => EncryptedId::encode((int) $session->id),
                 'date' => $session->session_date?->format('Y-m-d'),
-                'date_label' => $session->session_date?->format('M d, Y') ?? '—',
+                'date_label' => $session->session_date?->format(DisplayDate::FORMAT) ?? '—',
                 'duration' => $session->duration_minutes,
                 'pain_before' => $session->pain_level_before,
                 'pain_after' => $session->pain_level_after,
@@ -147,7 +144,7 @@ final class CaseDetailResource extends JsonResource
 
         return collect([
             ['label' => 'Referred by Dr.', 'value' => $patient->reffered_by],
-            ['label' => 'Date of referral', 'value' => $patient->referred_date?->format('M d, Y')],
+            ['label' => 'Date of referral', 'value' => $patient->referred_date?->format(DisplayDate::FORMAT)],
             ['label' => 'Chief Complaint', 'value' => $patient->note],
             ['label' => 'Past Medical History', 'value' => $patient->pmh],
             ['label' => 'Family History', 'value' => $patient->family_history],

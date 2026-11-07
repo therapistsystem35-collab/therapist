@@ -7,6 +7,7 @@ namespace App\Domains\Subscriptions\Services;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
+use App\Domains\Subscriptions\Support\PlatformMoney;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Subscriptions\Support\SubscriptionTableRowFormatter;
 use App\Domains\Users\Models\User;
@@ -99,7 +100,7 @@ final class TherapistSubscriptionAccountService
             'plan_name' => $planName !== '—' ? $planName : 'Current plan',
             'duration_months' => $subscription->duration !== null ? (int) $subscription->duration : null,
             'duration_label' => SubscriptionTableRowFormatter::formatDuration($subscription->duration),
-            'total_price_label' => SubscriptionTableRowFormatter::formatMoney($subscription->total_price),
+            'total_price_label' => PlatformMoney::format($subscription->total_price),
             'display_price_label' => $this->formatSubscriptionDisplayPrice($subscription),
             'supporting_price_label' => $this->formatSubscriptionSupportingPrice($subscription),
             'status_label' => $statusLabel,
@@ -137,18 +138,18 @@ final class TherapistSubscriptionAccountService
         $total = (float) $subscription->total_price;
 
         if ($duration === 12) {
-            return SubscriptionPlanPricing::formatMoney(
+            return PlatformMoney::format(
                 SubscriptionPlanPricing::monthlyEquivalent($total, $duration),
             );
         }
 
-        return SubscriptionTableRowFormatter::formatMoney($total);
+        return PlatformMoney::format($total);
     }
 
     private function formatSubscriptionSupportingPrice(Subscription $subscription): string
     {
         $duration = (int) ($subscription->duration ?? 0);
-        $total = SubscriptionTableRowFormatter::formatMoney($subscription->total_price);
+        $total = PlatformMoney::format($subscription->total_price);
 
         return $duration === 12
             ? 'billed annually · '.$total

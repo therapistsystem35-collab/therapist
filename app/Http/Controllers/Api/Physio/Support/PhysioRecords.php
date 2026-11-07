@@ -8,11 +8,13 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
+use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Users\Models\User;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Resolves the `{patient}`, `{case}` and `{session}` route ids of the physio API within the acting
@@ -21,6 +23,8 @@ use App\Domains\Users\Models\User;
  */
 final class PhysioRecords
 {
+    public const CLOSED = 'This case is closed. Reopen the case to make changes.';
+
     public function __construct(
         private readonly PatientService $patients,
         private readonly InjuryService $injuries,
@@ -68,6 +72,23 @@ final class PhysioRecords
         $injury->setRelation('patient', $owner);
 
         return $injury;
+    }
+
+    /** `case()` for a write: a closed case is a 422 on `case` with `$message`. */
+    public function openCase(string $patient, string $case, string $message = self::CLOSED): Injury
+    {
+        $injury = $this->case($patient, $case, 'update');
+        self::assertOpen($injury, $message);
+
+        return $injury;
+    }
+
+    /** The 422 of `openCase()` for a case resolved another way (a document's case, a form field). */
+    public static function assertOpen(Injury $case, string $message = self::CLOSED): void
+    {
+        if (CaseMutationGuard::isClosed($case)) {
+            throw ValidationException::withMessages(['case' => $message]);
+        }
     }
 
     /** A session of `$case`, already resolved through `case()`; 404 when it belongs to another case. */

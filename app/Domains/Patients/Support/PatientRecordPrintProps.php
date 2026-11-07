@@ -6,10 +6,12 @@ namespace App\Domains\Patients\Support;
 
 use App\Core\Export\ExportLogoHelper;
 use App\Core\Export\PrintText;
+use App\Domains\Injuries\Enums\CaseSeverity;
 use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
+use App\Domains\Users\Enums\Gender;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -52,7 +54,7 @@ final class PatientRecordPrintProps
                 'name' => trim(implode(' ', array_filter([$user?->first_name, $user?->middle_name, $user?->last_name]))),
                 'fileNo' => $text($patient->file_no),
                 'age' => $user?->date_of_birth ? Carbon::parse($user->date_of_birth)->age : null,
-                'gender' => in_array($user?->gender, ['male', 'female'], true) ? $user->gender : null,
+                'gender' => Gender::tryFromLoose($user?->gender)?->value,
                 'phone' => $phone($user?->phone),
                 'bloodType' => $text($user?->blood_type),
             ],
@@ -144,7 +146,7 @@ final class PatientRecordPrintProps
                 default => 'neutral',
             },
             'bodyArea' => $text($case->body_area),
-            'severity' => $case->severity ? ucfirst((string) $case->severity) : null,
+            'severity' => CaseSeverity::tryFromLoose($case->severity)?->label(),
             'start' => PrintText::date($case->injury_date),
             'closed' => PrintText::date($case->end_date),
             'type' => $text($case->injury_type),

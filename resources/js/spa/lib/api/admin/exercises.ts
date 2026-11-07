@@ -6,13 +6,21 @@ import { axiosFieldErrors } from '../errors';
 import { mutationFailure, useApiMutation, type FieldErrors } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { Created, Deleted, LabeledOption, NamedOption, NumberedPageMeta, Updated } from '../types';
-import type { ExerciseAttachment, ExerciseCardBase, ExerciseDetailValues, ExerciseUsagePagination } from '../shared/exercises';
+import type { Created, LabeledOption, NamedOption, NumberedPageMeta, Updated } from '../types';
+import type {
+  ExerciseAttachment,
+  ExerciseCardBase,
+  ExerciseChoiceOptions,
+  ExerciseDetailValues,
+  ExerciseOption,
+  ExerciseUsagePagination,
+} from '../shared/exercises';
 
 /**
- * Admin exercise library, details and session usage (/api/admin/exercises; AdminExerciseController) and the
- * library import page (/api/admin/exercise-library-import; AdminExerciseLibraryImportController). Resources in
- * app/Http/Resources/Admin/Exercises and app/Http/Resources/Exercises. Every write refreshes the whole area.
+ * Admin exercise library and form (/api/admin/exercises; AdminExerciseController) and the library import
+ * page (/api/admin/exercise-library-import; AdminExerciseLibraryImportController). One exercise, its usage
+ * and delete are in lib/api/shared/exercises.ts. Resources in app/Http/Resources/Admin/Exercises and
+ * app/Http/Resources/Exercises. Every write refreshes the whole area.
  */
 
 export type AdminExerciseCard = ExerciseCardBase & {
@@ -35,17 +43,18 @@ export type AdminExerciseList = {
   data: AdminExerciseCard[];
   meta: NumberedPageMeta & { has_more: boolean };
   stats?: AdminExerciseStats;
+  filterOptions?: ExerciseChoiceOptions;
+};
+
+type AdminExerciseListAnswer = Omit<AdminExerciseList, 'filterOptions'> & {
   filterOptions?: { body_areas: string[]; difficulties: string[]; target_muscles: string[] };
 };
 
 export type AdminExerciseFilters = { search: string; bodyArea: string; difficulty: string; activeStatus: string; defaultFilter: string; page: number };
 
 /** AdminExerciseOptionsResource: the pickers of the exercise form. */
-export type AdminExerciseOptions = {
+export type AdminExerciseOptions = ExerciseChoiceOptions & {
   therapists: LabeledOption[];
-  body_areas: string[];
-  difficulties: string[];
-  target_muscles: string[];
   not_specified: string;
 };
 
@@ -100,25 +109,33 @@ const IMPORT = '/admin/exercise-library-import';
 const exerciseUrl = (id: string) => apiUrl(EXERCISES, id);
 const refreshArea = [queryKeys.admin.exercisesRoot] as const;
 
-const exerciseQuery = (id: string) => ({
-  queryKey: queryKeys.admin.exercise(id),
-  queryFn: async () => (await api.get<{ data: AdminExerciseDetail }>(exerciseUrl(id))).data.data,
-});
+/** The list filters come as the stored values (ListExerciseLibraryAction), which are also their labels. */
+const valueOptions = (values: string[]): ExerciseOption[] => values.map((value) => ({ value, label: value }));
 
 export function useAdminExercises(filters: AdminExerciseFilters, enabled = true) {
   return useQuery({
     queryKey: queryKeys.admin.exercises(filters),
     enabled,
-    queryFn: async () => (await api.get<AdminExerciseList>(EXERCISES, {
-      params: {
-        page: filters.page,
-        search: filters.search,
-        body_area: filters.bodyArea,
-        difficulty: filters.difficulty,
-        active_status: filters.activeStatus,
-        default_filter: filters.defaultFilter,
-      },
-    })).data,
+    queryFn: async (): Promise<AdminExerciseList> => {
+      const { filterOptions, ...list } = (await api.get<AdminExerciseListAnswer>(EXERCISES, {
+        params: {
+          page: filters.page,
+          search: filters.search,
+          body_area: filters.bodyArea,
+          difficulty: filters.difficulty,
+          active_status: filters.activeStatus,
+          default_filter: filters.defaultFilter,
+        },
+      })).data;
+      return filterOptions === undefined ? list : {
+        ...list,
+        filterOptions: {
+          body_areas: valueOptions(filterOptions.body_areas),
+          difficulties: valueOptions(filterOptions.difficulties),
+          target_muscles: valueOptions(filterOptions.target_muscles),
+        },
+      };
+    },
   });
 }
 
@@ -127,26 +144,6 @@ export function useAdminExerciseOptions(enabled = true) {
     queryKey: queryKeys.admin.exerciseOptions,
     enabled,
     queryFn: async () => (await api.get<{ data: AdminExerciseOptions }>(`${EXERCISES}/options`)).data.data,
-  });
-}
-
-export function useAdminExercise(id: string, enabled = true) {
-  return useQuery({ ...exerciseQuery(id), enabled: enabled && id !== '' });
-}
-
-/** Loads one exercise for the edit form of a list row (cached like `useAdminExercise`). */
-export function useFetchAdminExercise() {
-  const queryClient = useQueryClient();
-  return (id: string) => queryClient.fetchQuery(exerciseQuery(id));
-}
-
-export function useAdminExerciseUsage(id: string, filters: AdminExerciseUsageFilters, enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.admin.exerciseUsage(id, filters),
-    enabled: enabled && id !== '',
-    queryFn: async () => (await api.get<{ data: AdminExerciseUsage }>(`${exerciseUrl(id)}/usage`, {
-      params: { page: filters.page, search: filters.search, therapist_id: filters.therapist },
-    })).data.data,
   });
 }
 
@@ -167,16 +164,6 @@ export function useUpdateAdminExercise() {
     success: t('admin.exercises.exercise_updated_successfully'),
     failure: t('admin.exercises.something_went_wrong_please_try_again'),
     form: true,
-  });
-}
-
-/** An exercise used in a workout session cannot be deleted (422 on `exercise`). */
-export function useDeleteAdminExercise() {
-  return useApiMutation({
-    mutationFn: async (id: string) => (await api.delete<Deleted>(exerciseUrl(id))).data,
-    invalidates: refreshArea,
-    success: t('admin.exercise_details.exercise_deleted'),
-    failure: t('admin.exercise_details.cannot_delete_exercise'),
   });
 }
 

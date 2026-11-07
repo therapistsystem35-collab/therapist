@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Requests;
 
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\PhoneNumberRules;
+use Illuminate\Validation\Rule;
 
 /**
  * Admin patients API: the directory query, the add-patient search and create, the account toggle,
@@ -59,27 +60,34 @@ final class AdminPatientRules
     }
 
     /**
+     * The add-patient rules of the physio modal with the admin differences: phone and guardian are
+     * optional (the action needs one of them), and the admin form sends no password confirmation.
+     *
      * @return array<string, mixed>
      */
-    public static function store(): array
+    public static function store(bool $linkingExistingUser = false): array
     {
         return [
-            'first_name' => PersonNameRules::required(),
-            'last_name' => PersonNameRules::required(),
-            'middle_name' => PersonNameRules::optional(),
-            'date_of_birth' => ['required', 'date', 'before:today'],
-            'gender' => ['required', 'in:male,female'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'phone' => PhoneNumberRules::optional(),
+            ...StorePhysioPatientRules::rules(
+                linkingExistingUser: $linkingExistingUser,
+                phoneRequired: false,
+                withGuardian: true,
+                withPassword: true,
+                withPracticeFlags: true,
+                guardianRequired: false,
+                passwordConfirmed: false,
+                fields: StorePhysioPatientRules::ADMIN_FIELDS,
+            ),
             'therapist_id' => ['required', 'string'],
-            'is_clinic_patient' => ['sometimes', 'boolean'],
-            'is_private_patient' => ['sometimes', 'boolean'],
-            'guardian_first_name' => PersonNameRules::optional(),
-            'guardian_last_name' => PersonNameRules::optional(),
-            'guardian_phone' => PhoneNumberRules::optional(),
-            'guardian_relationship' => ['nullable', 'string', 'max:100'],
-            'password' => ['nullable', 'string', 'min:8'],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function storeMessages(): array
+    {
+        return StorePhysioPatientRules::messages(StorePhysioPatientRules::ADMIN_FIELDS);
     }
 
     /**
@@ -126,7 +134,7 @@ final class AdminPatientRules
             'first_name' => PersonNameRules::required(),
             'last_name' => PersonNameRules::required(),
             'phone' => PhoneNumberRules::required(),
-            'relationship' => ['required', 'string', 'max:100'],
+            'relationship' => ['required', 'string', Rule::in(StorePhysioPatientRules::GUARDIAN_RELATIONSHIPS)],
         ];
     }
 
@@ -135,6 +143,9 @@ final class AdminPatientRules
      */
     public static function guardianMessages(): array
     {
-        return ['phone.regex' => PhoneNumberRules::invalidMessage()];
+        return [
+            'phone.regex' => PhoneNumberRules::invalidMessage(),
+            'relationship.in' => 'Please select a valid guardian relationship.',
+        ];
     }
 }

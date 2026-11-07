@@ -39,7 +39,7 @@ final class SubscriptionTableRowFormatter
             'sort_at' => $subscription->created_at?->getTimestamp() ?? 0,
             'plan_name' => self::truncate($planName, self::PLAN_NAME_LIMIT),
             'duration' => self::formatDuration($subscription->duration),
-            'total_price' => self::formatMoney($subscription->total_price),
+            'total_price' => PlatformMoney::format($subscription->total_price),
             'discount' => self::truncate(self::formatDiscountSnapshot($subscription->discount_json), self::DISCOUNT_LIMIT),
             'cancelled_at' => $subscription->cancelled_at?->format('Y-m-d H:i') ?? '—',
             'notes' => self::truncate($notes, self::NOTES_LIMIT),
@@ -88,14 +88,7 @@ final class SubscriptionTableRowFormatter
             return rtrim(rtrim(number_format($value, 2), '0'), '.').'%';
         }
 
-        return '$'.(($value === floor($value)) ? number_format($value, 0) : number_format($value, 2));
-    }
-
-    public static function formatMoney(mixed $amount): string
-    {
-        $value = (float) $amount;
-
-        return '$'.(($value === floor($value)) ? number_format($value, 0) : number_format($value, 2));
+        return PlatformMoney::format($value);
     }
 
     /**

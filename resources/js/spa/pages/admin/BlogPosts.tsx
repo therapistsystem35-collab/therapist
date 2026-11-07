@@ -128,7 +128,7 @@ export function BlogPostsPage() {
               icon={NewspaperIcon}
               title={filtered ? t('admin.blog_posts.no_matching_blog_posts') : t('admin.blog_posts.no_blog_posts_yet')}
               description={filtered ? t('admin.blog_posts.try_a_different_search_or_filter') : t('admin.blog_posts.posts_appear_on_the_public_blog_at_en')}
-              actions={filtered ? undefined : <ButtonLink to="/admin-dashboard/blog-posts/create" variant="primary">{t('admin.blog_posts.write_your_first_post')}</ButtonLink>}
+              action={filtered ? undefined : <ButtonLink to="/admin-dashboard/blog-posts/create" variant="primary">{t('admin.blog_posts.write_your_first_post')}</ButtonLink>}
             />
           }
         />

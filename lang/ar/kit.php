@@ -56,6 +56,10 @@ return [
         'go_next' => 'الانتقال إلى الصفحة التالية',
         'no_label_found' => 'No :label found',
     ],
+    'data_table' => [
+        'select_all' => 'تحديد كل الصفوف',
+        'select_row' => 'تحديد :name',
+    ],
     'calendar' => [
         'previous_month' => 'الشهر السابق',
         'next_month' => 'الشهر التالي',
@@ -542,5 +546,36 @@ return [
     ],
     'lib_realtime_use_realtime' => [
         'new_notification' => 'New notification',
+    ],
+    'filter_bar' => [
+        'apply' => 'تطبيق',
+        'clear' => 'مسح',
+        'more_filters' => 'مزيد من المرشحات',
+        'filters' => 'المرشحات',
+    ],
+    'date_range' => [
+        'from' => 'من',
+        'to' => 'إلى',
+        'apply' => 'تطبيق',
+        'clear' => 'مسح التواريخ',
+        'order' => 'تاريخ البداية بعد تاريخ النهاية.',
+    ],
+    'row_actions' => [
+        'more_for' => 'مزيد من الإجراءات لـ :name',
+        'more' => 'مزيد من الإجراءات',
+    ],
+    'password' => [
+        'show' => 'إظهار كلمة المرور',
+        'hide' => 'إخفاء كلمة المرور',
+    ],
+    'time_field' => [
+        'hour' => 'الساعة',
+        'minute' => 'الدقيقة',
+        'am_or_pm' => 'صباحًا أو مساءً',
+    ],
+    'sticky_save_bar' => [
+        'label' => 'حفظ التغييرات',
+        'save' => 'حفظ',
+        'unsaved' => 'لديك تغييرات غير محفوظة',
     ],
 ];

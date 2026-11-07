@@ -4,7 +4,8 @@ import { Skeleton as UiSkeleton } from '@/components/ui/skeleton';
 
 /**
  * KPI tile and the grid that holds it, on shadcn's Card and Skeleton.
- * Props: label, value, delta, tone, icon, loading.
+ * Props: label, value, delta, hint, tone, icon, loading.
+ * `delta` is a change value and takes the tone's color; `hint` is a muted caption ("All therapists on the platform").
  * The loading state is the one stat placeholder (StatCardSkeleton renders it too),
  * so a tile keeps its frame and size when the data arrives.
  */
@@ -30,13 +31,15 @@ export interface StatCardProps {
   label: ReactNode;
   value: ReactNode;
   delta?: ReactNode;
+  hint?: ReactNode;
   tone?: StatTone;
   icon?: ReactNode;
   loading?: boolean;
 }
 
-export function StatCard({ label, value, delta, tone = 'neutral', icon, loading = false }: StatCardProps) {
+export function StatCard({ label, value, delta, hint, tone = 'neutral', icon, loading = false }: StatCardProps) {
   const showDelta = delta !== undefined && delta !== null && delta !== '';
+  const showHint = hint !== undefined && hint !== null && hint !== '';
 
   return (
     <UiCard className="gap-0 p-4" aria-busy={loading ? true : undefined}>
@@ -58,6 +61,7 @@ export function StatCard({ label, value, delta, tone = 'neutral', icon, loading 
             <p className="text-label text-muted-foreground">{label}</p>
             <p className="text-2xl font-semibold tracking-tight">{value}</p>
             {showDelta ? <p className={`text-sm font-medium ${DELTA_TONE[tone]}`}>{delta}</p> : null}
+            {showHint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
           </div>
           {icon !== undefined && icon !== null ? (
             <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-md [&_svg:not([class*='size-'])]:size-5 ${ICON_TONE[tone]}`} aria-hidden="true">

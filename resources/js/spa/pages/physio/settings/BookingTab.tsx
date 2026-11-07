@@ -24,6 +24,7 @@ import { Field } from './fields';
 import { WEEKDAYS } from './types';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
+import { useFormModal } from '@/lib/hooks/useFormModal';
 import { Alert } from '@/components/common/Alert';
 import { InlineLink } from '@/components/common/InlineLink';
 import { Cluster } from '@/components/common/layout/layout';
@@ -47,11 +48,9 @@ function blockStartKey(kind: string): string {
 export function BookingPanel() {
   const booking = useBookingSettings();
   const [form, setForm] = useState<BookingSettingsPayload | null>(null);
-  const [blockOpen, setBlockOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [removingBlock, setRemovingBlock] = useState<BookingBlock | null>(null);
   const [copied, setCopied] = useState(false);
-  const [blockForm, setBlockForm] = useState<BookingBlockFields>(BLANK_BLOCK);
   const [blockPreview, setBlockPreview] = useState<BookingBlockPreview | null>(null);
   const [formSource, setFormSource] = useState<BookingSettingsPayload | undefined>(undefined);
   if (booking.data !== formSource) {
@@ -60,16 +59,17 @@ export function BookingPanel() {
   }
   const save = useSaveBookingSettings();
   const reset = useResetBookingLink();
-  const addBlock = useAddBookingBlock();
+  const block = useFormModal(useAddBookingBlock(), { empty: () => BLANK_BLOCK, variables: (fields) => fields });
+  const blockForm = block.fields;
+  const setBlockForm = block.set;
   const previewBlock = usePreviewBookingBlock();
   const rejectAll = useAddBlockAndRejectRequests();
   const removeBlock = useRemoveBookingBlock();
-  const closeBlock = () => {
-    setBlockOpen(false);
+  const openBlock = () => {
     setBlockPreview(null);
-    setBlockForm(BLANK_BLOCK);
+    block.openWith();
   };
-  const saveBlock = () => addBlock.mutate(blockForm, { onSuccess: closeBlock });
+  const saveBlock = () => block.submit();
   const checkBlock = () => previewBlock.mutate(blockForm, {
     onSuccess: (preview) => {
       if (preview.appointments.length === 0 && preview.requests.length === 0) {
@@ -84,7 +84,7 @@ export function BookingPanel() {
 
   const dirty = JSON.stringify({ form: form.form, locations: form.locations, hours: form.hours })
     !== JSON.stringify({ form: booking.data?.form, locations: booking.data?.locations, hours: booking.data?.hours });
-  const blockBusy = previewBlock.isPending || addBlock.isPending || rejectAll.isPending;
+  const blockBusy = previewBlock.isPending || block.pending || rejectAll.isPending;
   const statusLink = form.page_status.state === 'live' ? form.link.url : STATUS_LINKS[form.page_status.state] ?? null;
 
   return (
@@ -163,7 +163,7 @@ export function BookingPanel() {
         </section>
       ))}
       <div>
-        <Button variant="secondary" type="button" onClick={() => setBlockOpen(true)}><span>{t('physio.settings_booking_tab.add_time_off')}</span></Button>
+        <Button variant="secondary" type="button" onClick={openBlock}><span>{t('physio.settings_booking_tab.add_time_off')}</span></Button>
         <ul>
           {form.blocks.map((block) => (
             <li key={block.id}>
@@ -196,7 +196,7 @@ export function BookingPanel() {
       >
         <p>{t('physio.settings_booking_tab.remove_time_off_body', { period: removingBlock ? [removingBlock.start_date, removingBlock.end_date].filter(Boolean).join(' – ') : '' })}</p>
       </ConfirmModal>
-      <FormModal title={t('physio.settings_booking_tab.add_time_off')} subtitle={t('physio.booking_block.block_subtitle')} dialogId="booking-block" open={blockOpen} locked={blockBusy} onClose={() => { if (!blockBusy) closeBlock(); }}>
+      <FormModal title={t('physio.settings_booking_tab.add_time_off')} subtitle={t('physio.booking_block.block_subtitle')} dialogId="booking-block" {...block.modal} locked={blockBusy}>
         <form onSubmit={(event) => {
           event.preventDefault();
           if (!event.currentTarget.reportValidity()) return;
@@ -256,9 +256,9 @@ export function BookingPanel() {
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="secondary" type="button" disabled={blockBusy} onClick={() => setBlockPreview(null)}>{t('physio.booking_block.go_back')}</Button>
                 {blockPreview.requests.length > 0 ? (
-                  <Button variant="danger" type="button" disabled={blockBusy} busy={rejectAll.isPending} onClick={() => rejectAll.mutate(blockForm, { onSuccess: closeBlock })}>{t('physio.booking_block.reject_all')}</Button>
+                  <Button variant="danger" type="button" disabled={blockBusy} busy={rejectAll.isPending} onClick={() => rejectAll.mutate(blockForm, { onSuccess: block.close })}>{t('physio.booking_block.reject_all')}</Button>
                 ) : null}
-                <Button variant="primary" type="button" disabled={blockBusy} busy={addBlock.isPending} onClick={saveBlock}>{t(blockPreview.requests.length > 0 ? 'physio.booking_block.keep_and_add' : 'physio.booking_block.add_anyway')}</Button>
+                <Button variant="primary" type="button" disabled={blockBusy} busy={block.pending} onClick={saveBlock}>{t(blockPreview.requests.length > 0 ? 'physio.booking_block.keep_and_add' : 'physio.booking_block.add_anyway')}</Button>
               </div>
             </div>
           ) : (

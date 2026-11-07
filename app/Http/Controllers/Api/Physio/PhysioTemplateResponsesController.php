@@ -10,10 +10,9 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Presenters\TemplateResponsePresenter;
 use App\Domains\Templates\Services\TemplateResponseService;
 use App\Domains\Templates\Services\TemplateService;
-use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Resources\Physio\Templates\TemplateResponsesResource;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -28,9 +27,9 @@ final class PhysioTemplateResponsesController
         private readonly TemplateResponsePresenter $presenter,
     ) {}
 
-    public function overview(Request $request, string $template): JsonResponse
+    public function overview(string $template): JsonResponse
     {
-        $therapistId = $this->therapistId($request);
+        $therapistId = (int) PhysioRecords::therapist()->id;
         $record = $this->template($template, $therapistId);
 
         if (! $this->collecting($record)) {
@@ -45,9 +44,9 @@ final class PhysioTemplateResponsesController
         )))->response();
     }
 
-    public function show(Request $request, string $template, string $entry): JsonResponse
+    public function show(string $template, string $entry): JsonResponse
     {
-        $therapistId = $this->therapistId($request);
+        $therapistId = (int) PhysioRecords::therapist()->id;
         $record = $this->template($template, $therapistId);
         abort_unless($this->collecting($record), 404);
 
@@ -75,13 +74,5 @@ final class PhysioTemplateResponsesController
         Gate::authorize('view', $record);
 
         return $record;
-    }
-
-    private function therapistId(Request $request): int
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPhysioTherapist(), 403);
-
-        return (int) $user->id;
     }
 }

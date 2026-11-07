@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin\Billing;
 
+use App\Domains\Subscriptions\Support\PlatformMoney;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -26,7 +27,7 @@ final class WhishIntentRowResource extends JsonResource
 
         return [
             'external_id' => (string) $intent->external_id,
-            'summary' => $intent->purpose->value.' · $'.number_format((float) $intent->amount, 2).' · '.$intent->status->value,
+            'summary' => $intent->purpose->value.' · '.PlatformMoney::format($intent->amount, $intent->currency).' · '.$intent->status->value,
             'last_error' => filled($intent->last_error) ? Str::limit((string) $intent->last_error, 120) : '',
         ];
     }

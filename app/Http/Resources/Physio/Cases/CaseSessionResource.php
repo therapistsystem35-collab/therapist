@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Physio\Cases;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
-use App\Domains\Finance\Support\CurrencyHelper;
+use App\Domains\Finance\Support\CurrencyFormatter;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Models\FormEntry;
@@ -24,7 +25,7 @@ final class CaseSessionResource extends JsonResource
     /**
      * @param  Collection<int, SessionExercise>  $exercises
      * @param  Collection<int, FormEntry>  $templates
-     * @param  array{total: float, count: int}  $payments
+     * @param  array{total: float, count: int}  $payments  stored (USD) amounts, shown in the therapist's currency
      */
     public function __construct(
         WorkoutSession $session,
@@ -32,6 +33,8 @@ final class CaseSessionResource extends JsonResource
         private readonly Collection $exercises,
         private readonly Collection $templates,
         private readonly array $payments,
+        private readonly string $currency,
+        private readonly float $lbpRate,
     ) {
         parent::__construct($session);
     }
@@ -47,7 +50,7 @@ final class CaseSessionResource extends JsonResource
         return [
             'id' => EncryptedId::encode((int) $session->id),
             'date' => $session->session_date->format('Y-m-d'),
-            'date_label' => $session->session_date->format('M d, Y'),
+            'date_label' => $session->session_date->format(DisplayDate::FORMAT),
             'duration' => $session->duration_minutes,
             'pain_before' => $session->pain_level_before,
             'pain_after' => $session->pain_level_after,
@@ -66,7 +69,7 @@ final class CaseSessionResource extends JsonResource
             ])->values()->all(),
             'templates' => CaseTemplateEntryRows::of($this->templates),
             'payment' => [
-                'total' => CurrencyHelper::symbol('USD').number_format((float) $this->payments['total'], 2, '.', ','),
+                'total' => CurrencyFormatter::format((float) $this->payments['total'], $this->currency, $this->lbpRate),
                 'count' => (int) $this->payments['count'],
             ],
         ];

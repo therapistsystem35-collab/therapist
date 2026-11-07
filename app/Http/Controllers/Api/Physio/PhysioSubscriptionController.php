@@ -30,10 +30,11 @@ use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Physio subscription page. Checkout answers `{data: {redirect}}` when Whish takes over, else the
- * thank-you sheet; a refused checkout or cancel is a 422 with a message.
+ * thank-you sheet; a refused checkout or cancel is a 422 on `subscription`.
  */
 final class PhysioSubscriptionController
 {
@@ -108,11 +109,17 @@ final class PhysioSubscriptionController
         $user = PhysioRecords::therapist(requireActive: true);
         Gate::authorize('subscribe', SubscriptionModel::class);
 
-        abort_unless($settings->isPlansPurchaseEnabled(), 422, 'Plan changes are unavailable right now.');
-        abort_if($renewalGate->isLocked($user), 422, $renewalGate->lockedMessage($user));
+        if (! $settings->isPlansPurchaseEnabled()) {
+            throw ValidationException::withMessages(['subscription' => 'Plan changes are unavailable right now.']);
+        }
+        if ($renewalGate->isLocked($user)) {
+            throw ValidationException::withMessages(['subscription' => $renewalGate->lockedMessage($user)]);
+        }
 
         $profile = $user->therapistProfile;
-        abort_if($profile === null, 422, 'Therapist profile not found.');
+        if ($profile === null) {
+            throw ValidationException::withMessages(['subscription' => 'Therapist profile not found.']);
+        }
 
         $validated = $request->validate(PhysioSubscriptionRules::subscribeRules(), PhysioSubscriptionRules::subscribeMessages());
 
@@ -124,7 +131,7 @@ final class PhysioSubscriptionController
                 durationMonths: (int) $validated['duration_months'],
             ));
         } catch (DomainException $exception) {
-            abort(422, $exception->getMessage());
+            throw ValidationException::withMessages(['subscription' => $exception->getMessage()]);
         }
 
         if ($result->redirectToWhish && filled($result->collectUrl)) {
@@ -132,7 +139,9 @@ final class PhysioSubscriptionController
         }
 
         $subscription = $result->subscription;
-        abort_if($subscription === null, 422, 'Checkout did not return a subscription.');
+        if ($subscription === null) {
+            throw ValidationException::withMessages(['subscription' => 'Checkout did not return a subscription.']);
+        }
 
         $subscription->loadMissing('plan');
         $profile->refresh();
@@ -144,14 +153,16 @@ final class PhysioSubscriptionController
     {
         $user = PhysioRecords::therapist(requireActive: true);
         $subscription = $subscriptions->findLatestCancellablePlanSubscriptionForTherapist((int) $user->id);
-        abort_if($subscription === null, 422, 'No active plan subscription was found.');
+        if ($subscription === null) {
+            throw ValidationException::withMessages(['subscription' => 'No active plan subscription was found.']);
+        }
 
         Gate::authorize('cancel', $subscription);
 
         try {
             $newEndsAt = $action->cancelForTherapist(new CancelTherapistSubscriptionData((int) $user->id));
         } catch (DomainException $exception) {
-            abort(422, $exception->getMessage());
+            throw ValidationException::withMessages(['subscription' => $exception->getMessage()]);
         }
 
         return MutationResultResource::of(['ends_at_label' => $newEndsAt->format('M j, Y')]);

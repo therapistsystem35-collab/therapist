@@ -18,9 +18,8 @@ import { FormModal } from '@/components/common/modal/FormModal';
 import { SearchInput } from '@/components/common/SearchInput';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
-import { useAdminExerciseOptions, useAdminExercises, useFetchAdminExercise, type AdminExerciseCard } from '@/lib/api/admin/exercises';
+import { useAdminExerciseOptions, useAdminExercises, type AdminExerciseCard } from '@/lib/api/admin/exercises';
 import {
-  useFetchPhysioExercise,
   usePhysioExercises,
   usePreviewPhysioExercisesActive,
   useSetMatchingPhysioExercisesActive,
@@ -28,18 +27,18 @@ import {
   useTogglePhysioExercisePin,
   type PhysioExerciseCard,
 } from '@/lib/api/physio/exercises';
-import type { ExerciseOption, ExercisePanel } from '@/lib/api/shared/exercises';
+import { useFetchExercise, type ExerciseOption, type ExercisePanel } from '@/lib/api/shared/exercises';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { t } from '@/lib/i18n/t';
 import { PanelLink } from '@/lib/navigation/PanelLink';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 import { toast } from '@/lib/toast/toast';
-import { valueOptions } from './ExerciseDetailFields';
 import {
   ExerciseFormFields,
   adminFormTarget,
   blankExerciseForm,
+  exerciseFormTarget,
   exerciseFormValues,
   physioFormTarget,
   useCreateExercise,
@@ -129,13 +128,11 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
   const adminStats = adminList.data?.stats;
   const physioStats = physioList.data?.stats;
   const catalog = physioList.data?.catalog ?? NO_CHOICES;
-  const adminFilters = adminList.data?.filterOptions;
-  const bodyAreas = admin ? valueOptions(adminFilters?.body_areas ?? []) : catalog.body_areas;
-  const difficulties = admin ? valueOptions(adminFilters?.difficulties ?? []) : catalog.difficulties;
+  const choices = (admin ? adminList.data?.filterOptions : physioList.data?.catalog) ?? NO_CHOICES;
   const grouped = physioList.data?.filterOptions?.target_muscles_by_body_area?.[bodyArea];
   const muscles = useMemo(
-    () => (bodyArea && grouped ? catalog.target_muscles.filter((option) => grouped.includes(option.value)) : catalog.target_muscles),
-    [bodyArea, grouped, catalog.target_muscles],
+    () => (bodyArea && grouped ? choices.target_muscles.filter((option) => grouped.includes(option.value)) : choices.target_muscles),
+    [bodyArea, grouped, choices.target_muscles],
   );
   const libraryTotal = (admin ? adminStats?.total : physioStats?.total) ?? 0;
   const pinsAtLimit = (physioList.data?.pinned_count ?? 0) >= MAX_PINS;
@@ -167,14 +164,11 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
     create.openWith(blankExerciseForm(target.notSpecified), target);
   };
 
-  const fetchAdmin = useFetchAdminExercise();
-  const fetchPhysio = useFetchPhysioExercise();
+  const fetchExercise = useFetchExercise(panel);
   const openEdit = (id: string) => {
     setLoadingEdit(id);
-    const opened = admin
-      ? fetchAdmin(id).then((detail) => edit.openWith(exerciseFormValues(detail.edit), adminFormTarget(id, detail.options)))
-      : fetchPhysio(id).then((detail) => edit.openWith(exerciseFormValues(detail.edit), physioFormTarget(id, detail.catalog, detail.legacy)));
-    void opened
+    void fetchExercise(id)
+      .then((detail) => edit.openWith(exerciseFormValues(detail.edit), exerciseFormTarget(id, detail)))
       .catch(() => toast({ title: t('kit.request_failed.load'), status: 'danger' }))
       .finally(() => setLoadingEdit(null));
   };
@@ -269,11 +263,10 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
     );
   }
 
-  const choiceLabel = (options: ExerciseOption[], value: string) => (admin ? value : labelOf(options, value));
   const classification = (row: Row) => [
-    row.target_munscle ? choiceLabel(catalog.target_muscles, row.target_munscle) : null,
-    row.body_area ? choiceLabel(bodyAreas, row.body_area) : null,
-    row.difficulety_klevel ? choiceLabel(difficulties, row.difficulety_klevel) : null,
+    row.target_munscle ? labelOf(choices.target_muscles, row.target_munscle) : null,
+    row.body_area ? labelOf(choices.body_areas, row.body_area) : null,
+    row.difficulety_klevel ? labelOf(choices.difficulties, row.difficulety_klevel) : null,
   ].filter(Boolean).join(' · ');
 
   const columns: DataTableColumn<Row>[] = [
@@ -283,10 +276,10 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
       key: 'target_munscle',
       header: t('physio.exercises.target_muscle'),
       render: (row) => (row.target_munscle
-        ? <Button variant="secondary" size="sm" type="button" onClick={() => setMuscle(row.target_munscle)}>{labelOf(catalog.target_muscles, row.target_munscle)}</Button>
+        ? <Button variant="secondary" size="sm" type="button" onClick={() => setMuscle(row.target_munscle)}>{labelOf(choices.target_muscles, row.target_munscle)}</Button>
         : '—'),
     },
-    { key: 'difficulety_klevel', header: t('physio.exercises.difficulty'), render: (row) => (row.difficulety_klevel ? labelOf(catalog.difficulties, row.difficulety_klevel) : '—') },
+    { key: 'difficulety_klevel', header: t('physio.exercises.difficulty'), render: (row) => (row.difficulety_klevel ? labelOf(choices.difficulties, row.difficulety_klevel) : '—') },
     {
       key: 'status',
       header: t('physio.exercises.status'),
@@ -358,7 +351,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
               label={admin ? t('admin.exercises.body_area') : t('physio.exercises.body_area')}
               value={bodyArea}
               onChange={(value) => { setBodyArea(value); setMuscle(''); }}
-              options={[{ value: '', label: admin ? t('admin.exercises.all_areas') : t('physio.exercises.body_area') }, ...bodyAreas]}
+              options={[{ value: '', label: admin ? t('admin.exercises.all_areas') : t('physio.exercises.body_area') }, ...choices.body_areas]}
             />
             {!admin ? (
               <FilterSelect
@@ -372,7 +365,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
               label={admin ? t('admin.exercises.difficulty') : t('physio.exercises.difficulty')}
               value={difficulty}
               onChange={setDifficulty}
-              options={[{ value: '', label: admin ? t('admin.exercises.all_levels') : t('physio.exercises.difficulty') }, ...difficulties]}
+              options={[{ value: '', label: admin ? t('admin.exercises.all_levels') : t('physio.exercises.difficulty') }, ...choices.difficulties]}
             />
             <FilterSelect label={admin ? t('admin.exercises.status') : t('physio.exercises.status')} value={status} onChange={setStatus} options={statusOptions} />
             {admin ? (
@@ -590,7 +583,7 @@ function LibraryEmpty({ admin, filtered, onReset }: { admin: boolean; filtered: 
       icon={ListIcon}
       title={t('physio.exercises.no_exercises_found')}
       description={filtered ? t('physio.exercises.try_changing_your_search_or_filters_to_see') : t('physio.exercises.create_your_first_exercise_using_the_new')}
-      actions={onReset ? <Button variant="secondary" type="button" onClick={onReset}>{t('physio.exercises.reset_filters')}</Button> : undefined}
+      action={onReset ? <Button variant="secondary" type="button" onClick={onReset}>{t('physio.exercises.reset_filters')}</Button> : undefined}
     />
   );
 }

@@ -8,10 +8,12 @@ use App\Core\Export\ExportLogoHelper;
 use App\Core\Export\PrintText;
 use App\Core\Pdf\PdfRenderer;
 use App\Domains\Exports\Support\CaseReportExportLimits;
+use App\Domains\Injuries\Enums\CaseSeverity;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Users\Enums\Gender;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
@@ -66,7 +68,7 @@ class ExportCaseReportAction
                 'name' => trim(implode(' ', array_filter([$user?->first_name, $user?->middle_name, $user?->last_name]))),
                 'fileNo' => PrintText::text($patient->file_no),
                 'age' => $user?->date_of_birth ? Carbon::parse($user->date_of_birth)->age : null,
-                'gender' => in_array($user?->gender, ['male', 'female'], true) ? $user->gender : null,
+                'gender' => Gender::tryFromLoose($user?->gender)?->value,
                 'phone' => $phone !== '' ? $phone : null,
             ],
             'case' => [
@@ -82,7 +84,7 @@ class ExportCaseReportAction
             ],
             'info' => [
                 'bodyArea' => PrintText::text($case->body_area),
-                'severity' => in_array($case->severity, ['severe', 'moderate', 'mild'], true) ? $case->severity : null,
+                'severity' => CaseSeverity::tryFromLoose($case->severity)?->value,
                 'type' => PrintText::text($case->injury_type),
                 'cause' => PrintText::text($case->cause),
                 'diagnosis' => PrintText::text($case->diagnose),

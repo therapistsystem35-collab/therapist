@@ -16,11 +16,17 @@ import {
   type PhysioExerciseCatalog,
   type PhysioExerciseFields,
 } from '@/lib/api/physio/exercises';
-import type { ExerciseChoiceOptions, ExerciseLegacyChoices, ExercisePanel } from '@/lib/api/shared/exercises';
+import {
+  isAdminExercise,
+  type ExerciseChoiceOptions,
+  type ExerciseDetail,
+  type ExerciseLegacyChoices,
+  type ExercisePanel,
+} from '@/lib/api/shared/exercises';
 import type { LabeledOption } from '@/lib/api/types';
 import type { FormMutation } from '@/lib/hooks/useFormModal';
 import { t } from '@/lib/i18n/t';
-import { ExerciseDetailFields, NOT_SPECIFIED, blankExerciseDetails, valueOptions } from './ExerciseDetailFields';
+import { ExerciseDetailFields, NOT_SPECIFIED, blankExerciseDetails } from './ExerciseDetailFields';
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp';
 
@@ -50,7 +56,7 @@ export const exerciseFormValues = (edit: AdminExerciseFields | PhysioExerciseFie
 
 export const adminFormTarget = (id: string | null, options: AdminExerciseOptions): ExerciseFormTarget => ({
   id,
-  choices: { body_areas: valueOptions(options.body_areas), target_muscles: valueOptions(options.target_muscles), difficulties: valueOptions(options.difficulties) },
+  choices: { body_areas: options.body_areas, target_muscles: options.target_muscles, difficulties: options.difficulties },
   legacy: {},
   notSpecified: options.not_specified,
   therapists: options.therapists,
@@ -63,6 +69,11 @@ export const physioFormTarget = (id: string | null, catalog: PhysioExerciseCatal
   notSpecified: catalog.not_specified,
   therapists: [],
 });
+
+/** The edit form of a loaded exercise of either panel. */
+export const exerciseFormTarget = (id: string, detail: ExerciseDetail): ExerciseFormTarget => (isAdminExercise(detail)
+  ? adminFormTarget(id, detail.options)
+  : physioFormTarget(id, detail.catalog, detail.legacy));
 
 const physioFields = (values: ExerciseFormValues): PhysioExerciseFields => ({
   name: values.name,

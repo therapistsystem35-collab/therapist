@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Physio\Income;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Finance\DTO\IncomeStatementData;
 use App\Domains\Finance\DTO\IncomeStatementPeriodRange;
@@ -93,7 +94,7 @@ final class IncomeStatementResource extends JsonResource
             'type' => $type,
             'description' => $description !== '' ? $description : (string) ($transaction->category?->name ?? '—'),
             'category' => $description !== '' ? $transaction->category?->name : null,
-            'date' => $date->format('M d, Y'),
+            'date' => $date->format(DisplayDate::FORMAT),
             'amount' => $this->money((float) $transaction->amount),
         ];
     }
@@ -106,13 +107,13 @@ final class IncomeStatementResource extends JsonResource
     private function periodLabel(Carbon $from, Carbon $to): string
     {
         if ($from->isSameDay($to)) {
-            return $from->format('M j, Y');
+            return $from->format(DisplayDate::FORMAT);
         }
 
         if ($from->year === $to->year) {
-            return $from->format('M j').' – '.$to->format('M j, Y');
+            return $from->format('M j').' – '.$to->format(DisplayDate::FORMAT);
         }
 
-        return $from->format('M j, Y').' – '.$to->format('M j, Y');
+        return $from->format(DisplayDate::FORMAT).' – '.$to->format(DisplayDate::FORMAT);
     }
 }

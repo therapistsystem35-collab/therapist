@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Core\Auth\Actions\AdminResetUserPasswordAction;
+use App\Core\Support\BlankToNull;
 use App\Core\Support\EncryptedId;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
@@ -63,8 +64,8 @@ final class AdminPatientController
 
         $validated = $request->validate(AdminPatientRules::list());
 
-        $search = $this->text($validated['search'] ?? null);
-        $therapistSearch = $this->text($validated['therapist_search'] ?? null);
+        $search = BlankToNull::string($validated['search'] ?? null);
+        $therapistSearch = BlankToNull::string($validated['therapist_search'] ?? null);
 
         if (($search !== null || $therapistSearch !== null) && ! AdminPatientSearchRateLimiter::attempt()) {
             abort(429, self::SEARCH_THROTTLED);
@@ -130,7 +131,7 @@ final class AdminPatientController
 
         Gate::authorize($existing !== null ? 'link' : 'create', Patient::class);
 
-        $validated = $request->validate(AdminPatientRules::store());
+        $validated = $request->validate(AdminPatientRules::store(linkingExistingUser: $existing !== null), AdminPatientRules::storeMessages());
 
         $clinic = (bool) ($validated['is_clinic_patient'] ?? true);
         $private = (bool) ($validated['is_private_patient'] ?? false);
@@ -308,7 +309,10 @@ final class AdminPatientController
         $record = $this->patient($patient);
         Gate::authorize('update', $record);
         $phone = app(PhoneE164Normalizer::class)->format((string) $request->input('phone', '')) ?? '';
-        $validated = $request->merge(['phone' => $phone])->validate(AdminPatientRules::guardian(), AdminPatientRules::guardianMessages());
+        $validated = $request->merge([
+            'phone' => $phone,
+            'relationship' => strtolower(trim((string) $request->input('relationship', ''))),
+        ])->validate(AdminPatientRules::guardian(), AdminPatientRules::guardianMessages());
 
         try {
             $action->execute(new AdminUpdateGuardianContactData(
@@ -343,12 +347,5 @@ final class AdminPatientController
         abort_if($record === null, 404);
 
         return $record;
-    }
-
-    private function text(mixed $value): ?string
-    {
-        $text = trim((string) $value);
-
-        return $text === '' ? null : $text;
     }
 }

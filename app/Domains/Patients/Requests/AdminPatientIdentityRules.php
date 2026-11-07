@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Requests;
 
 use App\Domains\Patients\Enums\BloodType;
 use App\Domains\Patients\Support\NationalityHelper;
+use App\Domains\Users\Enums\Gender;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\PhoneNumberRules;
 use Illuminate\Validation\Rule;
@@ -70,7 +71,7 @@ final class AdminPatientIdentityRules
             $lastName => PersonNameRules::required(),
             $middleName => PersonNameRules::optional(),
             $dateOfBirth => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
-            $gender => ['nullable', 'in:male,female'],
+            $gender => ['nullable', Rule::in(Gender::values())],
             $email => ['nullable', 'email', 'max:255'],
             $phone => PhoneNumberRules::optional(),
             $nationality => ['nullable', 'string', NationalityHelper::validationRule()],

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Physio;
 
 use App\Core\Spa\DocumentFileUsageGuard;
+use App\Core\Support\BlankToNull;
 use App\Core\Support\EncryptedId;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Injuries\Actions\CreateCaseAction;
@@ -21,7 +22,6 @@ use App\Domains\Injuries\Requests\StoreCaseRules;
 use App\Domains\Injuries\Requests\UpdateCaseRules;
 use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\Services\InjuryService;
-use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\DeletePatientDocumentAction;
@@ -53,10 +53,12 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Physio patient profile (F8): header, cases, reminders, activation, unlink, and global files.
- * Case fields stay caseForm.* so a 422 matches the React modals.
+ * Case fields stay caseForm.* so a 422 matches the React modals. A write to a closed case is a 422 on `case`.
  */
 final class PhysioPatientProfileController
 {
+    private const CLOSED_DOCUMENTS = 'Cannot modify documents on a closed case.';
+
     public function __construct(
         private readonly PatientService $patients,
         private readonly PhysioRecords $records,
@@ -173,13 +175,13 @@ final class PhysioPatientProfileController
             patientUserId: (int) $record->user_id,
             therapistUserId: (int) auth()->id(),
             title: trim((string) ($form['title'] ?? '')),
-            diagnose: $this->blank($form['diagnose'] ?? null),
-            injuryType: $this->blank($form['injury_type'] ?? null),
-            bodyArea: $this->blank($form['body_area'] ?? null),
-            severity: $this->blank($form['severity'] ?? null),
-            cause: $this->blank($form['cause'] ?? null),
-            injuryDate: $this->blank($form['injury_date'] ?? null),
-            notes: $this->blank($form['notes'] ?? null),
+            diagnose: BlankToNull::string($form['diagnose'] ?? null),
+            injuryType: BlankToNull::string($form['injury_type'] ?? null),
+            bodyArea: BlankToNull::string($form['body_area'] ?? null),
+            severity: BlankToNull::string($form['severity'] ?? null),
+            cause: BlankToNull::string($form['cause'] ?? null),
+            injuryDate: BlankToNull::string($form['injury_date'] ?? null),
+            notes: BlankToNull::string($form['notes'] ?? null),
             status: 'active',
         ));
 
@@ -188,12 +190,7 @@ final class PhysioPatientProfileController
 
     public function updateCase(Request $request, string $patient, string $case): JsonResponse
     {
-        $injury = $this->records->case($patient, $case, 'update');
-
-        if (CaseMutationGuard::isClosed($injury)) {
-            throw ValidationException::withMessages(['case' => 'This case is closed. Reopen the case to make changes.']);
-        }
-
+        $injury = $this->records->openCase($patient, $case);
         $this->normalizeCaseForm($request, creating: false);
         $request->validate(UpdateCaseRules::rules());
         $form = (array) $request->input('caseForm', []);
@@ -201,16 +198,16 @@ final class PhysioPatientProfileController
 
         $this->injuries->updateCase($injury, new UpdateCaseData(
             title: trim((string) ($form['title'] ?? '')),
-            diagnose: $this->blank($form['diagnose'] ?? null),
-            injuryType: $this->blank($form['injury_type'] ?? null),
-            bodyArea: $this->blank($form['body_area'] ?? null),
-            severity: $this->blank($form['severity'] ?? null),
-            cause: $this->blank($form['cause'] ?? null),
-            injuryDate: $this->blank($form['injury_date'] ?? null),
-            notes: $this->blank($form['notes'] ?? null),
+            diagnose: BlankToNull::string($form['diagnose'] ?? null),
+            injuryType: BlankToNull::string($form['injury_type'] ?? null),
+            bodyArea: BlankToNull::string($form['body_area'] ?? null),
+            severity: BlankToNull::string($form['severity'] ?? null),
+            cause: BlankToNull::string($form['cause'] ?? null),
+            injuryDate: BlankToNull::string($form['injury_date'] ?? null),
+            notes: BlankToNull::string($form['notes'] ?? null),
             status: $status,
-            endDate: $status === 'closed' ? $this->blank($form['end_date'] ?? null) : null,
-            dischargeSummary: $this->blank($form['discharge_summary'] ?? null),
+            endDate: $status === 'closed' ? BlankToNull::string($form['end_date'] ?? null) : null,
+            dischargeSummary: BlankToNull::string($form['discharge_summary'] ?? null),
         ));
 
         return MutationResultResource::updated();
@@ -234,13 +231,10 @@ final class PhysioPatientProfileController
 
         $validated = $request->validate(PatientGlobalDocumentUploadRules::rules(), PatientGlobalDocumentUploadRules::messages());
         $group = (string) $validated['group'];
-        $case = $group === 'general' ? null : $this->records->case($patient, $group, 'update');
+        $case = $group === 'general' ? null : $this->records->openCase($patient, $group, self::CLOSED_DOCUMENTS);
         $saved = 0;
 
         try {
-            if ($case !== null) {
-                CaseMutationGuard::assertOpen($case, 'Cannot modify documents on a closed case.');
-            }
             foreach ($request->file('files', []) as $file) {
                 if (! $file instanceof UploadedFile) {
                     continue;
@@ -263,7 +257,9 @@ final class PhysioPatientProfileController
                 }
                 $saved++;
             }
-        } catch (InvalidCaseStateException|StorageQuotaExceededException|UploadRateLimitException $exception) {
+        } catch (InvalidCaseStateException $exception) {
+            throw ValidationException::withMessages(['case' => $exception->getMessage()]);
+        } catch (StorageQuotaExceededException|UploadRateLimitException $exception) {
             throw ValidationException::withMessages(['files' => $exception->getMessage()]);
         }
 
@@ -316,11 +312,7 @@ final class PhysioPatientProfileController
         );
         abort_if($case === null, 403);
         Gate::authorize('update', $case);
-        try {
-            CaseMutationGuard::assertOpen($case, 'Cannot modify documents on a closed case.');
-        } catch (InvalidCaseStateException $exception) {
-            throw ValidationException::withMessages(['document' => $exception->getMessage()]);
-        }
+        PhysioRecords::assertOpen($case, self::CLOSED_DOCUMENTS);
         DocumentFileUsageGuard::authorizeDeleteIfPresent(
             (string) $file->file_path,
             static fn (string $ability, mixed $model): mixed => Gate::authorize($ability, $model),
@@ -362,10 +354,7 @@ final class PhysioPatientProfileController
 
     private function normalizeCaseForm(Request $request, bool $creating): void
     {
-        $form = (array) $request->input('caseForm', []);
-        if (($form['severity'] ?? null) === '') {
-            $form['severity'] = null;
-        }
+        $form = BlankToNull::keys((array) $request->input('caseForm', []), ['severity']);
         if ($creating) {
             $form['status'] = 'active';
             $form['end_date'] = null;
@@ -373,20 +362,10 @@ final class PhysioPatientProfileController
             $status = (string) ($form['status'] ?? 'active');
             if ($status !== 'closed') {
                 $form['end_date'] = null;
-            } elseif ($this->blank($form['end_date'] ?? null) === null) {
+            } elseif (BlankToNull::string($form['end_date'] ?? null) === null) {
                 $form['end_date'] = now()->format('Y-m-d');
             }
         }
         $request->merge(['caseForm' => $form]);
-    }
-
-    private function blank(mixed $value): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-        $trimmed = trim((string) $value);
-
-        return $trimmed === '' ? null : $trimmed;
     }
 }

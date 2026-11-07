@@ -51,6 +51,7 @@ import { Skeleton } from '@/components/common/Skeleton';
 import { Page } from '@/components/common/layout/Page';
 import { StageTwoKit } from './StageTwoKit';
 import { SiteKit } from './SiteKit';
+import { PatternKit } from './PatternKit';
 import { TemplateGallery } from './TemplateGallery';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { Calendar } from '@/components/common/canvas/calendar/Calendar';
@@ -224,7 +225,7 @@ function DesignContract() {
           </Field>
         </ContractRow>
 
-        <ContractRow name="FormModal" allowed="open, title, subtitle, busy, onClose, children">
+        <ContractRow name="FormModal" allowed="open, title, subtitle, busy, onClose, submitLabel, onSubmit or formId (the page's own form), children">
           <Button type="button" onClick={() => setOpen(true)}>{t('dev.components_showcase.open_form')}</Button>
           <FormModal title={t('dev.components_showcase.add_patient')} subtitle={t('dev.components_showcase.fill_the_required_fields')} open={open} busy={false} onClose={() => setOpen(false)} submitLabel={t('dev.components_showcase.save_changes')} onSubmit={() => setOpen(false)}>
             <Field id="contract-modal-name" label={t('dev.components_showcase.full_name')} error={name ? null : undefined}>
@@ -244,8 +245,12 @@ function DesignContract() {
           <PageHeader title={t('dev.components_showcase.patients')} subtitle={t('dev.components_showcase.active_cases')} actions={<Button type="button">{t('dev.components_showcase.add_patient')}</Button>} />
         </ContractRow>
 
-        <ContractRow name="Card" allowed="title, actions, children">
-          <Card title={t('dev.components_showcase.patient')} actions={<Button type="button" variant="ghost">{t('dev.components_showcase.edit')}</Button>}>{t('dev.components_showcase.elias_saad')}</Card>
+        <ContractRow name="Card" allowed="title, subtitle, headerActions, actions, children">
+          <Card
+            title={t('dev.components_showcase.patient')}
+            headerActions={<Button type="button" variant="ghost" size="sm">{t('dev.components_showcase.edit')}</Button>}
+            actions={<Button type="button" variant="secondary">{t('dev.components_showcase.delete')}</Button>}
+          >{t('dev.components_showcase.elias_saad')}</Card>
         </ContractRow>
 
         <ContractRow name="Table" allowed="columns, rows, empty">
@@ -382,6 +387,7 @@ export function ComponentsShowcase() {
       <DesignContract />
       <StageTwoKit />
       <SiteKit />
+      <PatternKit />
       <TemplateGallery />
 
       <Section title={t('dev.components_showcase.modals_pattern_a')}>
@@ -491,7 +497,7 @@ export function ComponentsShowcase() {
         <EmptyState
           title={t('dev.components_showcase.no_patients_yet')}
           description={t('dev.components_showcase.add_your_first_patient_to_get_started')}
-          actions={
+          action={
             <Button type="button" variant="primary">{t('dev.components_showcase.add_first')}</Button>
           }
         />

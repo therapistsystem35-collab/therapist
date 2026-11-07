@@ -43,12 +43,38 @@ import {
   type QuotaRow,
   type SubscriptionHistoryRow,
   type TherapistDetail,
+  type UpdateTherapistFields,
 } from '../../lib/api/admin/therapists';
+import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
 type Tab = 'profile' | 'subscription' | 'quota' | 'activity';
+
+type FormParts<TFields> = Pick<FormModalState<TFields, unknown>, 'open' | 'fields' | 'set' | 'errors' | 'modal'>;
+type PlanFields = { plan_id: string; duration_months: string; extra_days: string };
+type DaysFields = { days: string; notes: string };
+type GiftFields = { notes: string };
+type QuotaFields = { nb: string; note: string };
+
+const blankEdit = (): UpdateTherapistFields => ({
+  first_name: '',
+  middle_name: '',
+  last_name: '',
+  email: '',
+  phone: '',
+  date_of_birth: '',
+  type: '',
+  license_nb: '',
+  clinic_address: '',
+  password: '',
+  password_confirmation: '',
+});
+const blankPlan = (): PlanFields => ({ plan_id: '', duration_months: '', extra_days: '' });
+const blankDays = (): DaysFields => ({ days: '', notes: '' });
+const blankGift = (): GiftFields => ({ notes: '' });
+const blankQuota = (): QuotaFields => ({ nb: '', note: '' });
 
 function textOf(value: unknown): string {
   if (value && typeof value === 'object' && 'text' in value) return String((value as { text: string }).text);
@@ -65,10 +91,10 @@ export function TherapistDetailsPage() {
   const [params] = useSearchParams();
   const id = params.get('therapist_id') ?? '';
   const [tab, setTab] = useState<Tab>('profile');
-  const [editOpen, setEditOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
   const detail = useTherapist(id);
+  const edit = useFormModal(useUpdateTherapist(id), { empty: blankEdit, variables: (fields) => fields });
 
   const row = detail.data;
   usePageMeta({
@@ -107,7 +133,7 @@ export function TherapistDetailsPage() {
         ) : null}
         actions={row ? (
           <span className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditOpen(true)}>{t('admin.therapist_details.edit_therapist')}</Button>
+            <Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => edit.openWith({ ...row.edit, password: '', password_confirmation: '' })}>{t('admin.therapist_details.edit_therapist')}</Button>
             {row.can_resend_activation ? (
               <Button variant="secondary" disabled={resend.isPending} busy={resend.isPending} busyLabel={t('admin.therapist_details.sending')} onClick={() => resend.mutate()}>{t('admin.therapist_details.resend_activation_link')}</Button>
             ) : null}
@@ -156,7 +182,7 @@ export function TherapistDetailsPage() {
         </>
       )}
 
-      {row ? <EditModal id={id} row={row} open={editOpen} onClose={() => setEditOpen(false)} /> : null}
+      <EditModal form={edit} />
 
       <ConfirmModal
         title={t('admin.therapist_details.export_therapist_data')}
@@ -206,9 +232,9 @@ function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetail }) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
-  const [planOpen, setPlanOpen] = useState(false);
-  const [daysOpen, setDaysOpen] = useState(false);
-  const [giftOpen, setGiftOpen] = useState(false);
+  const plan = useFormModal(useAssignTherapistPlan(id), { empty: blankPlan, variables: (fields) => fields });
+  const days = useFormModal(useAddTherapistDays(id), { empty: blankDays, variables: (fields) => fields });
+  const gift = useFormModal(useSendReferralGift(id), { empty: blankGift, variables: (fields) => fields });
 
   const query = useTherapistSubscriptions(id, { page, search, status });
 
@@ -240,9 +266,9 @@ function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetail }) {
       </Card>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="primary" onClick={() => setPlanOpen(true)}>{t('admin.therapist_details.assign_plan')}</Button>
-        <Button type="button" variant="secondary" onClick={() => setDaysOpen(true)}>{t('admin.therapist_details.add_days')}</Button>
-        <Button type="button" variant="secondary" onClick={() => setGiftOpen(true)}>{t('admin.therapist_details.referral_gift')}</Button>
+        <Button type="button" variant="primary" onClick={() => plan.openWith()}>{t('admin.therapist_details.assign_plan')}</Button>
+        <Button type="button" variant="secondary" onClick={() => days.openWith()}>{t('admin.therapist_details.add_days')}</Button>
+        <Button type="button" variant="secondary" onClick={() => gift.openWith()}>{t('admin.therapist_details.referral_gift')}</Button>
       </div>
 
       <Card title={t('admin.therapist_details.history')}>
@@ -284,18 +310,18 @@ function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetail }) {
         </div>
       </Card>
 
-      <PlanModal id={id} open={planOpen} onClose={() => setPlanOpen(false)} />
-      <DaysModal id={id} open={daysOpen} onClose={() => setDaysOpen(false)} />
-      <GiftModal id={id} open={giftOpen} onClose={() => setGiftOpen(false)} />
+      <PlanModal form={plan} />
+      <DaysModal form={days} />
+      <GiftModal form={gift} />
     </div>
   );
 }
 
 function QuotaPanel({ id, row }: { id: string; row: TherapistDetail }) {
   const [page, setPage] = useState(1);
-  const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<{ id: string; label: string } | null>(null);
   const query = useTherapistQuota(id, page);
+  const quota = useFormModal(useAddQuotaIncrease(id), { empty: blankQuota, variables: (fields) => fields });
   const remove = useRemoveQuotaIncrease(id);
 
   const rows = query.data?.limits.data ?? [];
@@ -322,7 +348,7 @@ function QuotaPanel({ id, row }: { id: string; row: TherapistDetail }) {
       <Card
         title={t('admin.therapist_details.patient_quota')}
         subtitle={t('admin.therapist_details.manually_increase_the_therapist_s_patient_limit_each')}
-        actions={<Button type="button" variant="secondary" onClick={() => setOpen(true)}>{t('admin.therapist_details.add_patients')}</Button>}
+        actions={<Button type="button" variant="secondary" onClick={() => quota.openWith()}>{t('admin.therapist_details.add_patients')}</Button>}
       >
         <div className="flex flex-col gap-3">
           <StatCard label={t('admin.therapist_details.patient_limit')} value={row.patient_limit_breakdown} />
@@ -347,7 +373,7 @@ function QuotaPanel({ id, row }: { id: string; row: TherapistDetail }) {
         </div>
       </Card>
 
-      <QuotaModal id={id} open={open} onClose={() => setOpen(false)} />
+      <QuotaModal form={quota} />
       <ConfirmModal
         title={t('admin.therapist_details.remove_quota_increase')}
         dialogId="remove-quota-increase"
@@ -430,155 +456,127 @@ function ActivityPanel({ id, row }: { id: string; row: TherapistDetail }) {
   );
 }
 
-function EditModal({ id, row, open, onClose }: { id: string; row: TherapistDetail; open: boolean; onClose: () => void }) {
-  const [fields, setFields] = useState({ ...row.edit, password: '', password_confirmation: '' });
-  const [synced, setSynced] = useState<{ open: boolean; row: TherapistDetail } | null>(null);
-  if (synced === null || synced.open !== open || synced.row !== row) {
-    setSynced({ open, row });
-    if (open) setFields({ ...row.edit, password: '', password_confirmation: '' });
-  }
-  const options = useTherapistFormOptions(open);
-  const save = useUpdateTherapist(id);
-  const errors = save.fieldErrors;
-  const close = () => {
-    save.reset();
-    onClose();
-  };
+function EditModal({ form }: { form: FormParts<UpdateTherapistFields> }) {
+  const { fields, set, errors } = form;
+  const options = useTherapistFormOptions(form.open);
 
   return (
     <FormModal
       title={t('admin.therapist_details.edit_therapist')}
       dialogId="edit-clinician-modal"
-      open={open}
-      locked={save.isPending}
-      busy={save.isPending}
       busyLabel={t('admin.therapist_details.saving')}
       submitLabel={t('admin.therapist_details.save_changes')}
-      onClose={close}
-      onSubmit={() => save.mutate(fields, { onSuccess: onClose })}
+      {...form.modal}
     >
       <div className="grid gap-3 md:grid-cols-2">
         <Field id="et-first-name" label={t('admin.therapist_details.first_name')} required error={errors.first_name}>
-          <Input id="et-first-name" required value={fields.first_name} onChange={(event) => setFields({ ...fields, first_name: event.target.value })} />
+          <Input id="et-first-name" required value={fields.first_name} onChange={(event) => set({ first_name: event.target.value })} />
         </Field>
-        <Field id="et-last-name" label={t('admin.therapist_details.last_name')} required>
-          <Input id="et-last-name" required value={fields.last_name} onChange={(event) => setFields({ ...fields, last_name: event.target.value })} />
+        <Field id="et-last-name" label={t('admin.therapist_details.last_name')} required error={errors.last_name}>
+          <Input id="et-last-name" required value={fields.last_name} onChange={(event) => set({ last_name: event.target.value })} />
         </Field>
         <Field id="et-email" label={t('admin.therapist_details.email')} error={errors.email}>
-          <Input id="et-email" type="email" value={fields.email} onChange={(event) => setFields({ ...fields, email: event.target.value })} />
+          <Input id="et-email" type="email" value={fields.email} onChange={(event) => set({ email: event.target.value })} />
         </Field>
         {options.isError && options.data === undefined ? (
           <ErrorState size="compact" onRetry={() => void options.refetch()} retrying={options.isFetching} />
         ) : (
           <Field id="et-phone" label={t('admin.therapist_details.phone')} required error={errors.phone}>
-            <PhoneCountryInput id="et-phone" options={options.data?.phone_countries ?? []} value={fields.phone} onChange={(phone) => setFields({ ...fields, phone })} blurSync error={errors.phone} />
+            <PhoneCountryInput id="et-phone" options={options.data?.phone_countries ?? []} value={fields.phone} onChange={(phone) => set({ phone })} blurSync error={errors.phone} />
           </Field>
         )}
-        <Field id="et-license" label={t('admin.therapist_details.license_number')}>
-          <Input id="et-license" value={fields.license_nb} onChange={(event) => setFields({ ...fields, license_nb: event.target.value })} />
+        <Field id="et-license" label={t('admin.therapist_details.license_number')} error={errors.license_nb}>
+          <Input id="et-license" value={fields.license_nb} onChange={(event) => set({ license_nb: event.target.value })} />
         </Field>
-        <Field id="et-clinic" label={t('admin.therapist_details.clinic_address')}>
-          <Input id="et-clinic" value={fields.clinic_address} onChange={(event) => setFields({ ...fields, clinic_address: event.target.value })} />
+        <Field id="et-clinic" label={t('admin.therapist_details.clinic_address')} error={errors.clinic_address}>
+          <Input id="et-clinic" value={fields.clinic_address} onChange={(event) => set({ clinic_address: event.target.value })} />
         </Field>
         <Field id="et-password" label={t('admin.therapist_details.new_password')} error={errors.password}>
-          <Input id="et-password" type="password" value={fields.password} onChange={(event) => setFields({ ...fields, password: event.target.value })} />
+          <Input id="et-password" type="password" value={fields.password} onChange={(event) => set({ password: event.target.value })} />
         </Field>
-        <Field id="et-password-confirmation" label={t('admin.therapist_details.confirm_password')}>
-          <Input id="et-password-confirmation" type="password" value={fields.password_confirmation} onChange={(event) => setFields({ ...fields, password_confirmation: event.target.value })} />
+        <Field id="et-password-confirmation" label={t('admin.therapist_details.confirm_password')} error={errors.password_confirmation}>
+          <Input id="et-password-confirmation" type="password" value={fields.password_confirmation} onChange={(event) => set({ password_confirmation: event.target.value })} />
         </Field>
       </div>
     </FormModal>
   );
 }
 
-function PlanModal({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
-  const [tierId, setTierId] = useState('');
-  const [duration, setDuration] = useState('');
-  const [extra, setExtra] = useState('');
-  const options = useTherapistFormOptions(open);
-  const save = useAssignTherapistPlan(id);
-  const submit = () => save.mutate({ plan_id: tierId, duration_months: duration, extra_days: extra }, { onSuccess: onClose });
-  const tier = options.data?.plans.find((item) => item.id === tierId);
+function PlanModal({ form }: { form: FormParts<PlanFields> }) {
+  const { fields, set, errors } = form;
+  const options = useTherapistFormOptions(form.open);
+  const tier = options.data?.plans.find((item) => item.id === fields.plan_id);
 
   return (
     <FormModal
       title={t('admin.therapist_details.assign_plan')}
       dialogId="assign-tier-modal"
-      open={open}
-      locked={save.isPending}
-      busy={save.isPending}
       submitLabel={t('admin.therapist_details.assign_plan')}
-      onClose={onClose}
-      onSubmit={submit}
+      {...form.modal}
     >
       <div className="flex flex-col gap-3">
         {options.isError && options.data === undefined ? (
           <ErrorState size="compact" onRetry={() => void options.refetch()} retrying={options.isFetching} />
         ) : (
-          <Field id="assign-tier-id" label={t('admin.therapist_details.plan')} required>
-            <Select id="assign-tier-id" required value={tierId} onChange={(event) => setTierId(event.target.value)}>
+          <Field id="assign-tier-id" label={t('admin.therapist_details.plan')} required error={errors.plan_id}>
+            <Select id="assign-tier-id" required invalid={errors.plan_id !== undefined} value={fields.plan_id} onChange={(event) => set({ plan_id: event.target.value })}>
               <option value="">{t('admin.therapist_details.select_a_plan')}</option>
               {(options.data?.plans ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </Select>
           </Field>
         )}
-        <Field id="assign-duration" label={t('admin.therapist_details.duration')} required>
-          <Select id="assign-duration" required value={duration} onChange={(event) => setDuration(event.target.value)}>
+        <Field id="assign-duration" label={t('admin.therapist_details.duration')} required error={errors.duration_months}>
+          <Select id="assign-duration" required invalid={errors.duration_months !== undefined} value={fields.duration_months} onChange={(event) => set({ duration_months: event.target.value })}>
             <option value="">{t('admin.therapist_details.select_a_duration')}</option>
             {(tier?.durations ?? []).map((months) => <option key={months} value={String(months)}>{months}{t('admin.therapist_details.months')}</option>)}
             {tier?.duration_days ? <option value={`d:${tier.duration_days}`}>{tier.duration_days}{t('admin.therapist_details.days')}</option> : null}
           </Select>
         </Field>
-        <Field id="assign-extra" label={t('admin.therapist_details.extra_days')}>
-          <Input id="assign-extra" inputMode="numeric" value={extra} onChange={(event) => setExtra(event.target.value)} />
+        <Field id="assign-extra" label={t('admin.therapist_details.extra_days')} error={errors.extra_days}>
+          <Input id="assign-extra" inputMode="numeric" invalid={errors.extra_days !== undefined} value={fields.extra_days} onChange={(event) => set({ extra_days: event.target.value })} />
         </Field>
       </div>
     </FormModal>
   );
 }
 
-function DaysModal({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
-  const [days, setDays] = useState('');
-  const [notes, setNotes] = useState('');
-  const save = useAddTherapistDays(id);
+function DaysModal({ form }: { form: FormParts<DaysFields> }) {
+  const { fields, set, errors } = form;
   return (
-    <FormModal title={t('admin.therapist_details.add_days')} dialogId="add-sub-days" open={open} locked={save.isPending} busy={save.isPending} submitLabel={t('admin.therapist_details.add_days')} onClose={onClose} onSubmit={() => save.mutate({ days, notes }, { onSuccess: onClose })}>
+    <FormModal title={t('admin.therapist_details.add_days')} dialogId="add-sub-days" submitLabel={t('admin.therapist_details.add_days')} {...form.modal}>
       <div className="flex flex-col gap-3">
-        <Field id="manual-days" label={t('admin.therapist_details.days_2')} required>
-          <Input id="manual-days" required value={days} onChange={(event) => setDays(event.target.value)} />
+        <Field id="manual-days" label={t('admin.therapist_details.days_2')} required error={errors.days}>
+          <Input id="manual-days" required invalid={errors.days !== undefined} value={fields.days} onChange={(event) => set({ days: event.target.value })} />
         </Field>
-        <Field id="manual-notes" label={t('admin.therapist_details.notes')}>
-          <Textarea id="manual-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
+        <Field id="manual-notes" label={t('admin.therapist_details.notes')} error={errors.notes}>
+          <Textarea id="manual-notes" rows={3} invalid={errors.notes !== undefined} value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
         </Field>
       </div>
     </FormModal>
   );
 }
 
-function GiftModal({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
-  const [notes, setNotes] = useState('');
-  const save = useSendReferralGift(id);
+function GiftModal({ form }: { form: FormParts<GiftFields> }) {
+  const { fields, set, errors } = form;
   return (
-    <FormModal title={t('admin.therapist_details.referral_gift')} dialogId="referral-gift" open={open} locked={save.isPending} busy={save.isPending} submitLabel={t('admin.therapist_details.send_gift')} onClose={onClose} onSubmit={() => save.mutate({ notes }, { onSuccess: onClose })}>
-      <Field id="gift-notes" label={t('admin.therapist_details.notes')}>
-        <Textarea id="gift-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
+    <FormModal title={t('admin.therapist_details.referral_gift')} dialogId="referral-gift" submitLabel={t('admin.therapist_details.send_gift')} {...form.modal}>
+      <Field id="gift-notes" label={t('admin.therapist_details.notes')} error={errors.notes}>
+        <Textarea id="gift-notes" rows={3} invalid={errors.notes !== undefined} value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
       </Field>
     </FormModal>
   );
 }
 
-function QuotaModal({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
-  const [nb, setNb] = useState('');
-  const [note, setNote] = useState('');
-  const save = useAddQuotaIncrease(id);
+function QuotaModal({ form }: { form: FormParts<QuotaFields> }) {
+  const { fields, set, errors } = form;
   return (
-    <FormModal title={t('admin.therapist_details.add_patients')} dialogId="add-quota" open={open} locked={save.isPending} busy={save.isPending} submitLabel={t('admin.therapist_details.add_patients')} onClose={onClose} onSubmit={() => save.mutate({ nb, note }, { onSuccess: onClose })}>
+    <FormModal title={t('admin.therapist_details.add_patients')} dialogId="add-quota" submitLabel={t('admin.therapist_details.add_patients')} {...form.modal}>
       <div className="flex flex-col gap-3">
-        <Field id="quota-nb" label={t('admin.therapist_details.patients')} required>
-          <Input id="quota-nb" required value={nb} onChange={(event) => setNb(event.target.value)} />
+        <Field id="quota-nb" label={t('admin.therapist_details.patients')} required error={errors.nb}>
+          <Input id="quota-nb" required invalid={errors.nb !== undefined} value={fields.nb} onChange={(event) => set({ nb: event.target.value })} />
         </Field>
-        <Field id="quota-note" label={t('admin.therapist_details.note')}>
-          <Textarea id="quota-note" rows={3} value={note} onChange={(event) => setNote(event.target.value)} />
+        <Field id="quota-note" label={t('admin.therapist_details.note')} error={errors.note}>
+          <Textarea id="quota-note" rows={3} invalid={errors.note !== undefined} value={fields.note} onChange={(event) => set({ note: event.target.value })} />
         </Field>
       </div>
     </FormModal>

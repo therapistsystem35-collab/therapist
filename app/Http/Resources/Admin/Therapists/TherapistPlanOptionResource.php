@@ -9,6 +9,7 @@ use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionPlan as SubscriptionPlanName;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\PlatformMoney;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -66,7 +67,7 @@ final class TherapistPlanOptionResource extends JsonResource
         $value = (float) $discount->discount_value;
         $label = $isPercentage
             ? rtrim(rtrim(number_format($value, 2), '0'), '.').'%'
-            : '$'.(($value === floor($value)) ? number_format($value, 0) : number_format($value, 2));
+            : PlatformMoney::format($value);
 
         return [
             'type' => $isPercentage ? 'percentage' : 'fixed',

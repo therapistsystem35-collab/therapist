@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
+use App\Core\Support\BlankToNull;
 use App\Core\Support\EncryptedId;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateCustomTemplateData;
@@ -12,7 +13,7 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Presenters\TemplateEditorPresenter;
 use App\Domains\Templates\Requests\SaveCustomTemplateRules;
 use App\Domains\Templates\Services\TemplateService;
-use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Resources\Physio\Templates\TemplateEditorResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,8 @@ use Throwable;
 
 /**
  * Physio template editor (F20). The designer is the custom field builder; SurveyJS renders the preview.
- * Field names stay newTemplate_* so a 422 matches the React editor. A save answers
+ * Field names stay newTemplate_* so a 422 matches the React editor; a template that cannot be edited or
+ * saved is a 422 on `template`. A save answers
  * `{data: {message, template}}` (201 for a new template).
  */
 final class PhysioTemplateEditorController
@@ -34,7 +36,7 @@ final class PhysioTemplateEditorController
 
     public function show(Request $request): JsonResponse
     {
-        $userId = $this->therapistId($request);
+        $userId = (int) PhysioRecords::therapist()->id;
         $encoded = $request->query('template_id');
         if (! is_string($encoded) || $encoded === '') {
             Gate::authorize('create', Template::class);
@@ -51,13 +53,15 @@ final class PhysioTemplateEditorController
 
     public function store(Request $request): JsonResponse
     {
-        $userId = $this->therapistId($request);
+        $userId = (int) PhysioRecords::therapist()->id;
         $encoded = $request->input('template_id');
         $existing = null;
         if (is_string($encoded) && $encoded !== '') {
             $existing = $this->templates->findVisibleToTherapist(EncryptedId::decode($encoded), $userId);
             abort_if($existing === null, 404);
-            abort_unless($this->templates->canEditCustomTemplateMetadata($existing, $userId), 422, 'This template cannot be edited.');
+            if (! $this->templates->canEditCustomTemplateMetadata($existing, $userId)) {
+                throw ValidationException::withMessages(['template' => 'This template cannot be edited.']);
+            }
             Gate::authorize('update', $existing);
         } else {
             Gate::authorize('create', Template::class);
@@ -76,7 +80,7 @@ final class PhysioTemplateEditorController
         );
 
         $fields = $this->templates->normalizeCustomTemplateFields($request->input('newTemplate_fields', []));
-        $description = $this->blank($validated['newTemplate_desc'] ?? null);
+        $description = BlankToNull::string($validated['newTemplate_desc'] ?? null);
 
         try {
             $template = $existing === null
@@ -106,26 +110,11 @@ final class PhysioTemplateEditorController
         } catch (Throwable $throwable) {
             report($throwable);
             $message = trim($throwable->getMessage());
-            abort(422, $message !== '' ? $message : 'Template could not be saved.');
+            throw ValidationException::withMessages(['template' => $message !== '' ? $message : 'Template could not be saved.']);
         }
 
         return (new TemplateEditorResource($this->editor->draft($template, $userId)))
             ->response()
             ->setStatusCode($existing === null ? 201 : 200);
-    }
-
-    private function therapistId(Request $request): int
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPhysioTherapist(), 403);
-
-        return (int) $user->id;
-    }
-
-    private function blank(mixed $value): ?string
-    {
-        $trimmed = trim((string) ($value ?? ''));
-
-        return $trimmed === '' ? null : $trimmed;
     }
 }

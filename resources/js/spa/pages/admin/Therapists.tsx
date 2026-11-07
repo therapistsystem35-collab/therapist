@@ -18,7 +18,7 @@ import { Toolbar } from '@/components/common/layout/Toolbar';
 import { useDeleteTherapist, useSetTherapistActive, useTherapists, type TherapistFilters, type TherapistRow } from '../../lib/api/admin/therapists';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { TherapistCreateModal } from './TherapistCreateModal';
+import { TherapistCreateModal, useTherapistCreateForm } from './TherapistCreateModal';
 import { t } from '@/lib/i18n/t';
 
 
@@ -30,10 +30,10 @@ export function TherapistsPage() {
   const [draft, setDraft] = useState(EMPTY);
   const [applied, setApplied] = useState(EMPTY);
   const [copied, setCopied] = useState('');
-  const [createOpen, setCreateOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
 
   const list = useTherapists(applied);
+  const create = useTherapistCreateForm(() => setApplied((current) => ({ ...current, page: 1 })));
 
   const toggle = useSetTherapistActive();
 
@@ -176,7 +176,7 @@ export function TherapistsPage() {
           </>
         }
         actions={
-          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => setCreateOpen(true)}>{t('admin.therapists.add_therapist')}</Button>
+          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.therapists.add_therapist')}</Button>
         }
       />
 
@@ -206,15 +206,7 @@ export function TherapistsPage() {
         />
       ) : null}
 
-      <TherapistCreateModal
-        open={createOpen}
-        countries={list.data?.phone_countries ?? []}
-        onClose={() => setCreateOpen(false)}
-        onCreated={() => {
-          setCreateOpen(false);
-          setApplied((current) => ({ ...current, page: 1 }));
-        }}
-      />
+      <TherapistCreateModal form={create} countries={list.data?.phone_countries ?? []} />
 
       <ConfirmModal
         title={t('admin.therapists.delete_therapist')}

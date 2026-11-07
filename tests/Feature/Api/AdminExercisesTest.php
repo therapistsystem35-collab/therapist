@@ -66,11 +66,38 @@ it('answers the form options', function (): void {
     $response = $this->actingAs($admin)
         ->getJson('/api/admin/exercises/options')
         ->assertOk()
-        ->assertJsonStructure(['data' => ['therapists', 'body_areas', 'difficulties', 'target_muscles', 'not_specified']])
+        ->assertJsonStructure(['data' => [
+            'therapists',
+            'body_areas' => [['value', 'label']],
+            'difficulties' => [['value', 'label']],
+            'target_muscles' => [['value', 'label']],
+            'not_specified',
+        ]])
         ->assertJsonPath('data.not_specified', 'Not specified');
 
     $ids = collect($response->json('data.therapists'))->pluck('id')->map(fn (string $id): int => EncryptedId::decode($id));
-    expect($ids)->toContain((int) $therapist->id);
+    expect($ids)->toContain((int) $therapist->id)
+        ->and($response->json('data.body_areas'))->toContain(['value' => 'upper_back', 'label' => 'Upper Back'])
+        ->and($response->json('data.body_areas'))->toContain(['value' => 'jaw_tmj', 'label' => 'Jaw / TMJ']);
+});
+
+it('keeps a stored off-catalog choice selectable under its own text', function (): void {
+    $admin = User::factory()->admin()->create();
+    $exercise = Exercise::query()->create([
+        'user_id' => $admin->id,
+        'name' => 'Legacy area',
+        'body_area' => 'Desk corner',
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    $response = $this->actingAs($admin)
+        ->getJson('/api/admin/exercises/'.rawurlencode(EncryptedId::encode((int) $exercise->id)))
+        ->assertOk()
+        ->assertJsonPath('data.edit.body_area', 'Desk corner');
+
+    expect($response->json('data.options.body_areas'))->toContain(['value' => 'Desk corner', 'label' => 'Desk corner'])
+        ->and($response->json('data.options.target_muscles'))->not->toContain(['value' => 'Desk corner', 'label' => 'Desk corner']);
 });
 
 it('refuses the exercise library to a therapist', function (): void {

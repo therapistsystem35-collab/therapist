@@ -16,13 +16,14 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
 /**
  * Physio template library (F6). List and the one contextual action
  * (activate, deactivate, hide, restore, or delete) use TemplateService.
- * The action answers `{data: {message}}`; a refused one is a 422 with the reason.
+ * The action answers `{data: {message}}`; a refused one is a 422 on `template` with the reason.
  */
 final class PhysioTemplateController
 {
@@ -78,7 +79,7 @@ final class PhysioTemplateController
             throw $exception;
         } catch (Throwable $throwable) {
             $text = trim($throwable->getMessage());
-            abort(422, $text !== '' ? $text : 'Template action could not be completed.');
+            throw ValidationException::withMessages(['template' => $text !== '' ? $text : 'Template action could not be completed.']);
         }
 
         return MutationResultResource::updated();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
+use App\Core\Support\BlankToNull;
 use App\Core\Support\EncodedCursor;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Patient\CheckPatientPhoneDuplicateAction;
@@ -49,7 +50,8 @@ use Throwable;
 /**
  * Physio patients list and the add-patient modal (F7).
  * Filter names stay q / case / account / practice. Form fields stay addForm_*.
- * Create and link answer `{data: {id, message}}` (201); a full caseload is a 422 with a message.
+ * Create and link answer `{data: {id, message}}` (201); a full caseload is a 422 on `patient`,
+ * the pin limit a 422 on `pin`, a refused pin order a 422 on `ids`.
  */
 final class PhysioPatientsController
 {
@@ -138,7 +140,7 @@ final class PhysioPatientsController
         } catch (PatientPracticeSettingRequiredException $exception) {
             throw ValidationException::withMessages(['addForm_isClinicPatient' => $exception->getMessage()]);
         } catch (PatientLimitExceededException $exception) {
-            abort(422, $exception->getMessage());
+            throw ValidationException::withMessages(['patient' => $exception->getMessage()]);
         }
 
         return MutationResultResource::created((int) $patient->id);
@@ -163,7 +165,7 @@ final class PhysioPatientsController
                 ));
             }
         } catch (PatientPinLimitExceededException $exception) {
-            abort(422, $exception->getMessage());
+            throw ValidationException::withMessages(['pin' => $exception->getMessage()]);
         }
 
         return MutationResultResource::of(['pinned' => ! (bool) $record->is_pinned]);
@@ -186,12 +188,12 @@ final class PhysioPatientsController
                 orderedPatientIds: $ordered,
             ));
         } catch (InvalidPinnedPatientOrderException $exception) {
-            abort(422, $exception->getMessage());
+            throw ValidationException::withMessages(['ids' => $exception->getMessage()]);
         } catch (AuthorizationException|HttpException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
             report($exception);
-            abort(422, 'Could not save pinned order. Refreshing the list.');
+            throw ValidationException::withMessages(['ids' => 'Could not save pinned order. Refreshing the list.']);
         }
 
         return MutationResultResource::of(['saved' => true]);
@@ -235,16 +237,16 @@ final class PhysioPatientsController
             $patient = $this->createPatient->execute(new CreatePatientData(
                 therapistUserId: (int) $user->id,
                 firstName: trim((string) $validated['addForm_firstName']),
-                middleName: $this->blank($validated['addForm_middleName'] ?? null),
+                middleName: BlankToNull::string($validated['addForm_middleName'] ?? null),
                 lastName: trim((string) $validated['addForm_lastName']),
                 dateOfBirth: trim((string) ($validated['addForm_dob'] ?? '')),
                 gender: trim((string) ($validated['addForm_gender'] ?? '')),
                 phone: $phone !== '' ? $phone : null,
-                email: $this->blank($validated['addForm_email'] ?? null),
-                guardianFirstName: $hasGuardian ? $this->blank($validated['addForm_guardianFirstName'] ?? null) : null,
-                guardianLastName: $hasGuardian ? $this->blank($validated['addForm_guardianLastName'] ?? null) : null,
-                guardianPhone: $hasGuardian ? $this->blank($validated['addForm_guardianPhone'] ?? null) : null,
-                guardianRelationship: $hasGuardian ? $this->blank($validated['addForm_guardianRelationship'] ?? null) : null,
+                email: BlankToNull::string($validated['addForm_email'] ?? null),
+                guardianFirstName: $hasGuardian ? BlankToNull::string($validated['addForm_guardianFirstName'] ?? null) : null,
+                guardianLastName: $hasGuardian ? BlankToNull::string($validated['addForm_guardianLastName'] ?? null) : null,
+                guardianPhone: $hasGuardian ? BlankToNull::string($validated['addForm_guardianPhone'] ?? null) : null,
+                guardianRelationship: $hasGuardian ? BlankToNull::string($validated['addForm_guardianRelationship'] ?? null) : null,
                 isClinicPatient: $clinic,
                 isPrivatePatient: $private,
             ), (int) $user->id, $linkingUserId);
@@ -255,7 +257,7 @@ final class PhysioPatientsController
                 'addForm_phone' => 'Add the patient\'s phone number, or check Guardian and fill in their contact details.',
             ]);
         } catch (PatientLimitExceededException $exception) {
-            abort(422, $exception->getMessage());
+            throw ValidationException::withMessages(['patient' => $exception->getMessage()]);
         } catch (RuntimeException $exception) {
             throw match ($exception->getMessage()) {
                 'This email address is already registered.' => ValidationException::withMessages(['addForm_email' => $exception->getMessage()]),
@@ -294,12 +296,5 @@ final class PhysioPatientsController
         }
 
         return $patient;
-    }
-
-    private function blank(mixed $value): ?string
-    {
-        $trimmed = trim((string) ($value ?? ''));
-
-        return $trimmed === '' ? null : $trimmed;
     }
 }

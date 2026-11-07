@@ -13,11 +13,9 @@ export interface EmptyStateProps {
   icon?: IconComponent;
   iconSlot?: ReactNode;
   action?: ReactNode;
-  actions?: ReactNode;
 }
 
-export function EmptyState({ title, description, size = 'default', icon: IconComponent, iconSlot, action, actions }: EmptyStateProps) {
-  const actionSlot = action ?? actions;
+export function EmptyState({ title, description, size = 'default', icon: IconComponent, iconSlot, action }: EmptyStateProps) {
   const hasDescription = description !== undefined && description !== null && description !== '';
 
   return (
@@ -39,7 +37,7 @@ export function EmptyState({ title, description, size = 'default', icon: IconCom
         </EmptyTitle>
         {hasDescription && <EmptyDescription>{description}</EmptyDescription>}
       </EmptyHeader>
-      {actionSlot !== undefined && actionSlot !== null && <EmptyContent>{actionSlot}</EmptyContent>}
+      {action !== undefined && action !== null && <EmptyContent>{action}</EmptyContent>}
     </Empty>
   );
 }

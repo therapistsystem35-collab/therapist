@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Blog;
 
+use App\Core\Support\DisplayDate;
 use App\Domains\Blog\Models\BlogPost;
 use Carbon\CarbonInterface;
 
@@ -35,6 +36,6 @@ final class BlogCardResource
      */
     public static function date(CarbonInterface $date, string $locale): array
     {
-        return ['iso' => $date->toAtomString(), 'label' => $date->locale($locale)->translatedFormat('M j, Y')];
+        return ['iso' => $date->toAtomString(), 'label' => $date->locale($locale)->translatedFormat(DisplayDate::FORMAT)];
     }
 }

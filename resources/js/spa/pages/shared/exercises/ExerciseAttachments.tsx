@@ -13,6 +13,7 @@ import {
   type ExerciseAttachment,
   type ExercisePanel,
 } from '@/lib/api/shared/exercises';
+import { useFormModal } from '@/lib/hooks/useFormModal';
 import { t } from '@/lib/i18n/t';
 
 /** The server keeps at most this many attachments per exercise. */
@@ -32,17 +33,12 @@ export function ExerciseAttachments({
   documents: ExerciseAttachment[];
   canEdit: boolean;
 }) {
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
   const [removing, setRemoving] = useState<ExerciseAttachment | null>(null);
-  const upload = useUploadExerciseAttachment(panel, exerciseId);
+  const upload = useFormModal(useUploadExerciseAttachment(panel, exerciseId), {
+    empty: (): { file: File | null } => ({ file: null }),
+    variables: (fields) => fields,
+  });
   const remove = useRemoveExerciseAttachment(panel, exerciseId);
-
-  const closeUpload = () => {
-    if (upload.isPending) return;
-    setUploadOpen(false);
-    setFile(null);
-  };
 
   return (
     <>
@@ -50,7 +46,7 @@ export function ExerciseAttachments({
         title={t('portal.pages_shared_exercises_exercise_attachments.title')}
         subtitle={t('portal.pages_shared_exercises_exercise_attachments.subtitle', { max: MAX_ATTACHMENTS })}
         actions={canEdit && documents.length < MAX_ATTACHMENTS ? (
-          <Button type="button" variant="secondary" onClick={() => setUploadOpen(true)}>{t('portal.pages_shared_exercises_exercise_attachments.upload')}</Button>
+          <Button type="button" variant="secondary" onClick={() => upload.openWith()}>{t('portal.pages_shared_exercises_exercise_attachments.upload')}</Button>
         ) : undefined}
       >
         {documents.length === 0 ? (
@@ -72,18 +68,25 @@ export function ExerciseAttachments({
         title={t('portal.pages_shared_exercises_exercise_attachments.upload')}
         subtitle={t('portal.pages_shared_exercises_exercise_attachments.upload_subtitle')}
         dialogId={`${panel}-attachment-upload`}
-        open={uploadOpen}
-        locked={upload.isPending}
-        busy={upload.isPending}
         busyLabel={t('portal.pages_shared_exercises_exercise_attachments.uploading')}
         submitLabel={t('portal.pages_shared_exercises_exercise_attachments.upload_submit')}
-        onClose={closeUpload}
-        onSubmit={() => {
-          if (file && !upload.isPending) upload.mutate(file, { onSuccess: () => { setUploadOpen(false); setFile(null); } });
-        }}
+        {...upload.modal}
       >
-        <Field id={`${panel}-attachment-file`} label={t('portal.pages_shared_exercises_exercise_attachments.file')} required hint={t('portal.pages_shared_exercises_exercise_attachments.file_hint')}>
-          <Input id={`${panel}-attachment-file`} type="file" required accept={ACCEPT} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        <Field
+          id={`${panel}-attachment-file`}
+          label={t('portal.pages_shared_exercises_exercise_attachments.file')}
+          required
+          hint={t('portal.pages_shared_exercises_exercise_attachments.file_hint')}
+          error={upload.errors.file}
+        >
+          <Input
+            id={`${panel}-attachment-file`}
+            type="file"
+            required
+            accept={ACCEPT}
+            invalid={upload.errors.file !== undefined}
+            onChange={(event) => upload.set({ file: event.target.files?.[0] ?? null })}
+          />
         </Field>
       </FormModal>
 

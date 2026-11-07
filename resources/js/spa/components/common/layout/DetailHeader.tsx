@@ -19,7 +19,7 @@ export function DetailHeader({
       {avatar !== undefined && avatar !== null ? <div className="shrink-0">{avatar}</div> : null}
       <div className="grid min-w-0 flex-1 gap-2">
         <h1 className="text-page-title font-semibold">{title}</h1>
-        {meta !== undefined && meta !== null && meta !== '' ? <p className="text-sm text-muted-foreground">{meta}</p> : null}
+        {meta !== undefined && meta !== null && meta !== '' ? <div className="text-sm text-muted-foreground">{meta}</div> : null}
         {badges !== undefined && badges !== null ? <div className="flex flex-wrap items-center gap-2">{badges}</div> : null}
       </div>
       {actions !== undefined && actions !== null ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

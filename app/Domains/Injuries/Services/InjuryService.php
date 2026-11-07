@@ -8,6 +8,7 @@ use App\Core\Support\RequestMemo;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
+use App\Domains\Injuries\Enums\CaseSeverity;
 use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Models\Injury;
@@ -28,9 +29,6 @@ use Illuminate\Support\Facades\Cache;
 
 class InjuryService
 {
-    /** @var list<string> */
-    private const SEVERITIES = ['mild', 'moderate', 'severe'];
-
     /** @var list<string> */
     private const STATUSES = ['active', 'on_hold', 'closed'];
 
@@ -329,13 +327,13 @@ class InjuryService
             return null;
         }
 
-        $normalized = strtolower(trim($severity));
+        $normalized = CaseSeverity::tryFromLoose($severity);
 
-        if (! in_array($normalized, self::SEVERITIES, true)) {
+        if ($normalized === null) {
             throw new InvalidCaseStateException('Severity must be mild, moderate, or severe.');
         }
 
-        return $normalized;
+        return $normalized->value;
     }
 
     private function assertStatus(?string $status): void

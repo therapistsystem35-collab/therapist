@@ -3,6 +3,7 @@ import { t } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
+import { axiosFieldErrors } from '../errors';
 import { mutationFailure, useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { useQueuePanelExport } from '../queuePanelExport';
@@ -163,14 +164,16 @@ export function useAdminPatient(id: string) {
 
 /** The add-patient lookup: nothing is saved, so only a failure toasts. Too little to search on answers 422 on `phone`. */
 export function useSearchPatientsForCreate() {
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: async (criteria: AdminPatientSearchCriteria) =>
       (await api.post<{ data: AdminPatientSearchResult }>(`${PATIENTS}/search`, criteria)).data.data,
     onError: (error) => {
-      const shown = mutationFailure(error, t('admin.patients.search_failed'), false);
+      const shown = mutationFailure(error, t('admin.patients.search_failed'), true);
       if (shown !== null) toast({ ...shown, status: 'danger' });
     },
   });
+
+  return { ...mutation, fieldErrors: axiosFieldErrors(mutation.error) };
 }
 
 export function useCreateAdminPatient() {

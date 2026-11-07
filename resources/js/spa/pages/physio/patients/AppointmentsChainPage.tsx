@@ -244,7 +244,7 @@ export function AppointmentsChainPage(): ReactNode {
             title={t('physio.patients_appointments_chain_page.no_appointments_yet')}
             description={t('physio.patients_appointments_chain_page.scheduled_visits_for_this_patient_will')}
             icon={CalendarDaysIcon}
-            actions={(
+            action={(
               <Button variant="primary" type="button" onClick={openBooking}>
                 <Icon icon={CalendarDaysIcon} />{t('physio.patients_appointments_chain_page.schedule_first_visit')}</Button>
             )}

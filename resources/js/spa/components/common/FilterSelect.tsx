@@ -9,17 +9,22 @@ export interface FilterOption {
   label: string;
 }
 
-/** Native select. Props: value, options, onChange. `label` names the control. */
+/**
+ * Native select. Props: value, options, onChange, compact. `label` names the control.
+ * `compact` keeps the label for screen readers only and narrows the select, for a dense toolbar.
+ */
 export function FilterSelect({
   value,
   options,
   onChange,
   label,
+  compact = false,
 }: {
   value: string;
   options: FilterOption[];
   onChange: (value: string) => void;
   label?: string;
+  compact?: boolean;
 }) {
   const id = useId();
   const { t } = useT();
@@ -28,7 +33,7 @@ export function FilterSelect({
   return (
     <div className="grid gap-1">
       {label !== undefined ? (
-        <label htmlFor={id} className="text-label text-muted-foreground">
+        <label htmlFor={id} className={compact ? 'sr-only' : 'text-label text-muted-foreground'}>
           {label}
         </label>
       ) : null}
@@ -37,7 +42,7 @@ export function FilterSelect({
         value={value}
         aria-label={label === undefined ? accessibleName : undefined}
         onChange={(event) => onChange(event.target.value)}
-        className="min-w-44"
+        className={compact ? 'min-w-32' : 'min-w-44'}
       >
         {options.map((option) => (
           <NativeSelectOption key={option.value} value={option.value}>

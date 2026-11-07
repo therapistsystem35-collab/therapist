@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Requests;
 
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
+use App\Domains\Users\Enums\Gender;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -14,7 +15,8 @@ use Illuminate\Validation\Rule;
 /**
  * Rule bag for Admin / Physio "Add Patient" modals (not an HTTP FormRequest).
  *
- * Wire paths use `addForm_*` to match the React form fields.
+ * Field names come from `$fields`: the physio modal sends `addForm_*` ({@see PHYSIO_FIELDS}),
+ * the admin API plain names ({@see ADMIN_FIELDS}).
  * Panel differences are parameters — not copy-pasted rule arrays.
  */
 final class StorePhysioPatientRules
@@ -29,8 +31,45 @@ final class StorePhysioPatientRules
         'other',
     ];
 
+    /** @var array<string, string> */
+    public const PHYSIO_FIELDS = [
+        'phone' => 'addForm_phone',
+        'first_name' => 'addForm_firstName',
+        'last_name' => 'addForm_lastName',
+        'middle_name' => 'addForm_middleName',
+        'date_of_birth' => 'addForm_dob',
+        'gender' => 'addForm_gender',
+        'email' => 'addForm_email',
+        'password' => 'addForm_password',
+        'is_clinic_patient' => 'addForm_isClinicPatient',
+        'is_private_patient' => 'addForm_isPrivatePatient',
+        'guardian_first_name' => 'addForm_guardianFirstName',
+        'guardian_last_name' => 'addForm_guardianLastName',
+        'guardian_phone' => 'addForm_guardianPhone',
+        'guardian_relationship' => 'addForm_guardianRelationship',
+    ];
+
+    /** @var array<string, string> */
+    public const ADMIN_FIELDS = [
+        'phone' => 'phone',
+        'first_name' => 'first_name',
+        'last_name' => 'last_name',
+        'middle_name' => 'middle_name',
+        'date_of_birth' => 'date_of_birth',
+        'gender' => 'gender',
+        'email' => 'email',
+        'password' => 'password',
+        'is_clinic_patient' => 'is_clinic_patient',
+        'is_private_patient' => 'is_private_patient',
+        'guardian_first_name' => 'guardian_first_name',
+        'guardian_last_name' => 'guardian_last_name',
+        'guardian_phone' => 'guardian_phone',
+        'guardian_relationship' => 'guardian_relationship',
+    ];
+
     /**
      * @param  list<string>  $guardianRelationships
+     * @param  array<string, string>  $fields
      * @return array<string, mixed>
      */
     public static function rules(
@@ -44,6 +83,9 @@ final class StorePhysioPatientRules
         bool $isClinicPatient = false,
         bool $isPrivatePatient = false,
         array $guardianRelationships = self::GUARDIAN_RELATIONSHIPS,
+        bool $guardianRequired = true,
+        bool $passwordConfirmed = true,
+        array $fields = self::PHYSIO_FIELDS,
     ): array {
         $emailRules = ['nullable', 'email', 'max:255'];
 
@@ -52,28 +94,24 @@ final class StorePhysioPatientRules
         }
 
         $rules = [
-            'addForm_phone' => $phoneRequired
+            $fields['phone'] => $phoneRequired
                 ? PhoneNumberRules::required()
                 : PhoneNumberRules::optional(),
-            'addForm_firstName' => PersonNameRules::required(),
-            'addForm_lastName' => PersonNameRules::required(),
-            'addForm_middleName' => PersonNameRules::optional(),
-            'addForm_dob' => $requireDobGender
-                ? ['required', 'date', 'before:today', 'after:1900-01-01']
-                : ['nullable', 'date', 'before:today', 'after:1900-01-01'],
-            'addForm_gender' => $requireDobGender
-                ? ['required', 'string', 'in:male,female']
-                : ['nullable', 'string', 'in:male,female'],
-            'addForm_email' => $emailRules,
+            $fields['first_name'] => PersonNameRules::required(),
+            $fields['last_name'] => PersonNameRules::required(),
+            $fields['middle_name'] => PersonNameRules::optional(),
+            $fields['date_of_birth'] => [$requireDobGender ? 'required' : 'nullable', 'date', 'before:today', 'after:1900-01-01'],
+            $fields['gender'] => [$requireDobGender ? 'required' : 'nullable', 'string', Rule::in(Gender::values())],
+            $fields['email'] => $emailRules,
         ];
 
         if ($withPassword) {
-            $rules['addForm_password'] = ['nullable', 'string', 'min:8', 'confirmed'];
+            $rules[$fields['password']] = ['nullable', 'string', 'min:8', ...($passwordConfirmed ? ['confirmed'] : [])];
         }
 
         if ($withPracticeFlags) {
-            $rules['addForm_isClinicPatient'] = ['boolean'];
-            $rules['addForm_isPrivatePatient'] = $requirePracticeSelection
+            $rules[$fields['is_clinic_patient']] = ['boolean'];
+            $rules[$fields['is_private_patient']] = $requirePracticeSelection
                 ? [
                     'boolean',
                     static function (string $attribute, mixed $value, Closure $fail) use ($isClinicPatient, $isPrivatePatient): void {
@@ -86,11 +124,11 @@ final class StorePhysioPatientRules
         }
 
         if ($withGuardian) {
-            $rules['addForm_guardianFirstName'] = PersonNameRules::required();
-            $rules['addForm_guardianLastName'] = PersonNameRules::required();
-            $rules['addForm_guardianPhone'] = PhoneNumberRules::required();
-            $rules['addForm_guardianRelationship'] = [
-                'required',
+            $rules[$fields['guardian_first_name']] = $guardianRequired ? PersonNameRules::required() : PersonNameRules::optional();
+            $rules[$fields['guardian_last_name']] = $guardianRequired ? PersonNameRules::required() : PersonNameRules::optional();
+            $rules[$fields['guardian_phone']] = $guardianRequired ? PhoneNumberRules::required() : PhoneNumberRules::optional();
+            $rules[$fields['guardian_relationship']] = [
+                $guardianRequired ? 'required' : 'nullable',
                 'string',
                 Rule::in($guardianRelationships),
             ];
@@ -100,36 +138,39 @@ final class StorePhysioPatientRules
     }
 
     /**
+     * @param  array<string, string>  $fields
      * @return array<string, string>
      */
-    public static function messages(): array
+    public static function messages(array $fields = self::PHYSIO_FIELDS): array
     {
+        $nameRegex = static fn (string $label): string => PersonNameRules::messages($label)['regex'];
+
         return [
-            'addForm_phone.required' => 'Phone number is required.',
-            'addForm_phone.regex' => PhoneNumberRules::invalidMessage(),
-            'addForm_firstName.required' => 'First name is required.',
-            'addForm_firstName.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_lastName.required' => 'Last name is required.',
-            'addForm_lastName.regex' => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_middleName.regex' => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_dob.required' => 'Date of birth is required.',
-            'addForm_dob.before' => 'Date of birth must be in the past.',
-            'addForm_dob.after' => 'Date of birth must be after 1900-01-01.',
-            'addForm_gender.required' => 'Gender is required.',
-            'addForm_gender.in' => 'Gender must be either male or female.',
-            'addForm_email.email' => 'Please enter a valid email address.',
-            'addForm_email.unique' => 'This email address is already registered.',
-            'addForm_guardianFirstName.required' => 'Guardian first name is required.',
-            'addForm_guardianFirstName.regex' => 'Guardian first name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_guardianLastName.required' => 'Guardian last name is required.',
-            'addForm_guardianLastName.regex' => 'Guardian last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_guardianPhone.required' => 'Guardian phone is required.',
-            'addForm_guardianPhone.regex' => PhoneNumberRules::invalidMessage(),
-            'addForm_guardianRelationship.required' => 'Guardian relationship is required.',
-            'addForm_guardianRelationship.in' => 'Please select a valid guardian relationship.',
-            'addForm_password.min' => 'Password must be at least 8 characters.',
-            'addForm_password.confirmed' => 'Password confirmation does not match.',
-            'addForm_isPrivatePatient' => PatientPracticeSettingGuard::requiredMessage(),
+            $fields['phone'].'.required' => 'Phone number is required.',
+            $fields['phone'].'.regex' => PhoneNumberRules::invalidMessage(),
+            $fields['first_name'].'.required' => 'First name is required.',
+            $fields['first_name'].'.regex' => $nameRegex('First name'),
+            $fields['last_name'].'.required' => 'Last name is required.',
+            $fields['last_name'].'.regex' => $nameRegex('Last name'),
+            $fields['middle_name'].'.regex' => $nameRegex('Middle name'),
+            $fields['date_of_birth'].'.required' => 'Date of birth is required.',
+            $fields['date_of_birth'].'.before' => 'Date of birth must be in the past.',
+            $fields['date_of_birth'].'.after' => 'Date of birth must be after 1900-01-01.',
+            $fields['gender'].'.required' => 'Gender is required.',
+            $fields['gender'].'.in' => 'Gender must be either male or female.',
+            $fields['email'].'.email' => 'Please enter a valid email address.',
+            $fields['email'].'.unique' => 'This email address is already registered.',
+            $fields['guardian_first_name'].'.required' => 'Guardian first name is required.',
+            $fields['guardian_first_name'].'.regex' => $nameRegex('Guardian first name'),
+            $fields['guardian_last_name'].'.required' => 'Guardian last name is required.',
+            $fields['guardian_last_name'].'.regex' => $nameRegex('Guardian last name'),
+            $fields['guardian_phone'].'.required' => 'Guardian phone is required.',
+            $fields['guardian_phone'].'.regex' => PhoneNumberRules::invalidMessage(),
+            $fields['guardian_relationship'].'.required' => 'Guardian relationship is required.',
+            $fields['guardian_relationship'].'.in' => 'Please select a valid guardian relationship.',
+            $fields['password'].'.min' => 'Password must be at least 8 characters.',
+            $fields['password'].'.confirmed' => 'Password confirmation does not match.',
+            $fields['is_private_patient'] => PatientPracticeSettingGuard::requiredMessage(),
         ];
     }
 }

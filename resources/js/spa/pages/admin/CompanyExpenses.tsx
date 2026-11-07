@@ -208,7 +208,7 @@ export function CompanyExpensesPage() {
               title={filtered ? t('admin.company_expenses.no_expenses_match_these_filters') : t('admin.company_expenses.no_expenses_yet')}
               description={filtered ? t('admin.company_expenses.try_a_different_category_or_date_range') : t('admin.company_expenses.record_your_first_operating_expense_to_start_tracking')}
               icon={ReceiptTextIcon}
-              actions={filtered ? undefined : (
+              action={filtered ? undefined : (
                 <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.company_expenses.record_expense')}</Button>
               )}
             />

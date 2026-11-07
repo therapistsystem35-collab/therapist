@@ -11,13 +11,14 @@ import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { ChartCard } from '@/components/common/ChartCard';
-import { DataTable } from '@/components/common/DataTable';
+import { DataTable, type DataTableKey } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { DetailHeader } from '@/components/common/layout/DetailHeader';
 import { Drawer } from '@/components/common/Drawer';
 import { FileList } from '@/components/common/FileList';
 import { List, ListRow } from '@/components/common/List';
 import { MediaCard } from '@/components/common/MediaCard';
+import { Meter } from '@/components/common/Meter';
 import { PricingCard } from '@/components/common/PricingCard';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { SettingsSection } from '@/components/common/SettingsSection';
@@ -51,6 +52,8 @@ export function StageTwoKit() {
   const [page, setPage] = useState(1);
   const [picked, setPicked] = useState('Nour Haddad');
   const [drawer, setDrawer] = useState(false);
+  const [refetching, setRefetching] = useState(false);
+  const [selected, setSelected] = useState<DataTableKey[]>([]);
   const [files, setFiles] = useState([
     { id: 'report', name: 'Intake report.pdf', meta: t('dev.stage_two_kit.1_2_mb'), href: '#' },
   ]);
@@ -74,8 +77,15 @@ export function StageTwoKit() {
       <StatGrid>
         <StatCard label={t('dev.stage_two_kit.active_patients')} value="128" delta={t('dev.stage_two_kit.12_this_month')} tone="success" icon={<UsersIcon  />} />
         <StatCard label={t('dev.stage_two_kit.sessions')} value="46" delta={t('dev.stage_two_kit.4_fewer')} tone="warning" icon={<UsersIcon  />} />
+        <StatCard label={t('dev.stage_two_kit.patient')} value="212" hint={t('dev.stage_two_kit.all_patients_on_your_list')} />
         <StatCard label={t('dev.stage_two_kit.loading')} value="—" loading />
       </StatGrid>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        <Meter value={42} label={t('dev.stage_two_kit.storage_used')} tone="success" />
+        <Meter value={78} label={t('dev.stage_two_kit.patient_capacity')} tone="warning" />
+        <Meter value={97} label={t('dev.stage_two_kit.ai_briefs')} tone="danger" size="sm" />
+      </div>
 
       <Toolbar
         search={<SearchInput value={query} placeholder={t('dev.stage_two_kit.search_patients')} onChange={setQuery} onSubmit={() => undefined} />}
@@ -107,8 +117,12 @@ export function StageTwoKit() {
         emphasized={(row) => row.id === '1'}
         empty="No patients match that search."
         pagination={{ page, lastPage: 3, onPage: setPage }}
+        refetching={refetching}
+        selection={{ selected, onChange: setSelected, rowLabel: (row) => row.name }}
+        mobile={(row) => <ListRow title={row.name} meta={row.email} trailing={row.status} onClick={() => setPicked(row.name)} />}
       />
-      <p >{t('dev.stage_two_kit.selected')}{picked}</p>
+      <p >{t('dev.stage_two_kit.selected')}{picked} · {t('dev.stage_two_kit.selected_count', { count: selected.length })}</p>
+      <Button type="button" variant="secondary" onClick={() => setRefetching((value) => !value)}>{t('dev.stage_two_kit.simulate_refetch')}</Button>
 
       <PeriodPicker
         value={period}
@@ -151,7 +165,7 @@ export function StageTwoKit() {
       />
 
       <List label={t('dev.stage_two_kit.notifications')}>
-        <ListRow title={t('dev.stage_two_kit.appointment_confirmed')} meta={t('dev.stage_two_kit.today_10_00')} trailing="Now" unread onClick={() => undefined} />
+        <ListRow title={t('dev.stage_two_kit.appointment_confirmed')} meta={t('dev.stage_two_kit.today_10_00')} trailing="Now" unread onClick={() => undefined} actions={<Button type="button" size="sm" variant="secondary">{t('dev.stage_two_kit.pin')}</Button>} />
         <ListRow title={t('dev.stage_two_kit.invoice_paid')} meta={t('dev.stage_two_kit.yesterday')} trailing="Read" />
       </List>
 
@@ -182,7 +196,19 @@ export function StageTwoKit() {
         <Input id="kit-practice" placeholder={t('dev.stage_two_kit.clinic_name')} defaultValue="Cedar Physio" />
       </SettingsSection>
 
-      <Drawer open={drawer} title={t('dev.stage_two_kit.filters')} onClose={() => setDrawer(false)}>
+      <Drawer
+        open={drawer}
+        title={t('dev.stage_two_kit.filters')}
+        subtitle={t('dev.stage_two_kit.narrow_the_patient_list')}
+        size="lg"
+        onClose={() => setDrawer(false)}
+        footer={(
+          <>
+            <Button type="button" variant="secondary" onClick={() => setDrawer(false)}>{t('dev.stage_two_kit.cancel')}</Button>
+            <Button type="button" onClick={() => setDrawer(false)}>{t('dev.stage_two_kit.apply')}</Button>
+          </>
+        )}
+      >
         <FilterChips label={t('dev.stage_two_kit.visit')} value={chip} options={[{ value: 'clinic', label: t('dev.stage_two_kit.clinic') }, { value: 'home', label: t('dev.stage_two_kit.home') }]} onChange={setChip} />
       </Drawer>
     </section>

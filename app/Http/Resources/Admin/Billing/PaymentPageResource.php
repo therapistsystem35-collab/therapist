@@ -6,7 +6,7 @@ namespace App\Http\Resources\Admin\Billing;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
+use App\Domains\Subscriptions\Support\PlatformMoney;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
@@ -41,7 +41,7 @@ final class PaymentPageResource extends ResourceCollection
     {
         return [
             'stats' => [
-                'total_paid_formatted' => PaymentTableRowFormatter::formatMoney((float) $this->stats['total_paid']),
+                'total_paid_formatted' => PlatformMoney::format((float) $this->stats['total_paid'], 'USD'),
                 'paid_count' => (int) $this->stats['paid_count'],
                 'failed_count' => (int) $this->stats['failed_count'],
                 'outstanding_count' => (int) $this->stats['outstanding_count'],

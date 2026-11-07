@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { t, tChoice } from '../../i18n/t';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
@@ -17,8 +17,9 @@ import type {
 } from '../shared/exercises';
 
 /**
- * Physio exercise library, details, session usage, pins and visibility (/api/physio/exercises;
- * PhysioExerciseController). Resources in app/Http/Resources/Physio/Exercises and app/Http/Resources/Exercises.
+ * Physio exercise library, form, pins and visibility (/api/physio/exercises; PhysioExerciseController). One
+ * exercise, its usage and delete are in lib/api/shared/exercises.ts. Resources in
+ * app/Http/Resources/Physio/Exercises and app/Http/Resources/Exercises.
  * Every write refreshes the whole area. A refused pin or visibility change fails with the reason as `message`.
  */
 
@@ -109,45 +110,11 @@ const EXERCISES = '/physio/exercises';
 const exerciseUrl = (id: string) => apiUrl(EXERCISES, id);
 const refreshArea = [queryKeys.physio.exercisesRoot] as const;
 
-const exerciseQuery = (id: string) => ({
-  queryKey: queryKeys.physio.exercise(id),
-  queryFn: async () => (await api.get<{ data: PhysioExerciseDetail }>(exerciseUrl(id))).data.data,
-});
-
 export function usePhysioExercises(filters: PhysioExerciseFilters, enabled = true) {
   return useQuery({
     queryKey: queryKeys.physio.exercises(filters),
     enabled,
     queryFn: async () => (await api.get<PhysioExerciseList>(EXERCISES, { params: filters })).data,
-  });
-}
-
-/** Another therapist's own exercise is a 404. */
-export function usePhysioExercise(id: string, enabled = true) {
-  return useQuery({ ...exerciseQuery(id), enabled: enabled && id !== '' });
-}
-
-/** Loads one exercise for the edit form of a list row (cached like `usePhysioExercise`). */
-export function useFetchPhysioExercise() {
-  const queryClient = useQueryClient();
-  return (id: string) => queryClient.fetchQuery(exerciseQuery(id));
-}
-
-export function usePhysioExerciseUsage(id: string, filters: PhysioExerciseUsageFilters, enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.physio.exerciseUsage(id, filters),
-    enabled: enabled && id !== '',
-    queryFn: async () => (await api.get<{ data: PhysioExerciseUsage }>(`${exerciseUrl(id)}/usage`, {
-      params: {
-        page: filters.page,
-        search: filters.search,
-        patient_id: filters.patientId,
-        injury_id: filters.injuryId,
-        date_preset: filters.preset,
-        date_from: filters.from,
-        date_to: filters.to,
-      },
-    })).data.data,
   });
 }
 
@@ -179,17 +146,6 @@ export function useUpdatePhysioExercise() {
     success: ({ name }) => t('physio.exercises.name_was_saved', { name: name.trim() }),
     failure: t('physio.exercises.unable_to_save_exercise'),
     form: true,
-  });
-}
-
-/** `name` is only for the toast. An exercise used in a session cannot be deleted (422 on `exercise`). */
-export function useDeletePhysioExercise() {
-  return useApiMutation({
-    mutationFn: async ({ id }: { id: string; name: string }) =>
-      (await api.delete<{ data: { deleted: true; name: string } }>(exerciseUrl(id))).data,
-    invalidates: refreshArea,
-    success: ({ name }) => t('physio.exercise_details.name_removed_from_library', { name }),
-    failure: t('physio.exercise_details.could_not_delete_exercise'),
   });
 }
 

@@ -46,6 +46,21 @@ function componentKitStage2bNames(): array
         'Drawer',
         'SettingsSection',
         'MediaCard',
+        // UI standardization, Phase 4.
+        'FilterBar',
+        'DateRangeFilter',
+        'RowActions',
+        'IdentityCell',
+        'SummaryStrip',
+        'EntityHeader',
+        'FormSection',
+        'StickySaveBar',
+        'PasswordInput',
+        'FileField',
+        'TimeField',
+        'ChoiceGroup',
+        'QueryBoundary',
+        'PageSkeleton',
     ];
 }
 
@@ -126,6 +141,21 @@ function componentKitRequiredNames(): array
         'MediaCard',
         // React-only frontend plan S3.2: the site's plan comparison.
         'ComparisonTable',
+        // UI standardization, Phase 4.
+        'FilterBar',
+        'DateRangeFilter',
+        'RowActions',
+        'IdentityCell',
+        'SummaryStrip',
+        'EntityHeader',
+        'FormSection',
+        'StickySaveBar',
+        'PasswordInput',
+        'FileField',
+        'TimeField',
+        'ChoiceGroup',
+        'QueryBoundary',
+        'PageSkeleton',
     ];
 }
 

@@ -1,14 +1,21 @@
-import type { DragEvent, HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import { Fragment, type DragEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/cn';
+import { useIsMobile } from '@/lib/hooks/use-mobile';
+import { Checkbox } from './Checkbox';
+import { ErrorState } from './ErrorState';
+import { List } from './List';
+import { TableOverlay } from './loading/TableOverlay';
 import { Pagination } from './Pagination';
 import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
- * List table. Props: columns, rows, loading, empty, onRowClick, pagination,
- * rowKey, rowProps, emphasized.
+ * List table. Props: columns, rows, loading, refetching, error, onRetry, empty, onRowClick, pagination,
+ * rowKey, rowProps, emphasized, mobile, selection.
  * A column reads `row[key]` unless it supplies `render`.
+ * `loading` is the first load (skeleton while there are no rows); `refetching` dims the rows already shown
+ * while a filter, search or page change loads. `mobile` renders each row as a ListRow below `md` instead of the table.
  */
 export interface DataTableColumn<Row> {
   key: string;
@@ -18,10 +25,36 @@ export interface DataTableColumn<Row> {
   hideBelow?: 'lg' | 'xl';
 }
 
-export interface DataTablePagination {
+/** Page numbers (the default mode). */
+export interface DataTablePagePagination {
+  mode?: 'page';
   page: number;
   lastPage: number;
   onPage: (page: number) => void;
+}
+
+/** Previous / next over a cursor, with the "showing x–y of z" summary. */
+export interface DataTableCursorPagination {
+  mode: 'cursor';
+  currentPage: number;
+  perPage: number;
+  total: number;
+  hasMore: boolean;
+  hasPrev: boolean;
+  onNext: () => void;
+  onPrev: () => void;
+  label?: string;
+}
+
+export type DataTablePagination = DataTablePagePagination | DataTableCursorPagination;
+
+export type DataTableKey = string | number;
+
+/** Row checkboxes. Needs `rowKey`; `rowLabel` names each checkbox for screen readers. */
+export interface DataTableSelection<Row> {
+  selected: DataTableKey[];
+  onChange: (keys: DataTableKey[]) => void;
+  rowLabel: (row: Row) => string;
 }
 
 /** Drag / a11y handlers only — no className or style. */
@@ -37,12 +70,17 @@ export interface DataTableProps<Row> {
   columns: DataTableColumn<Row>[];
   rows: Row[];
   loading?: boolean;
+  refetching?: boolean;
+  error?: boolean;
+  onRetry?: () => void;
   empty?: ReactNode;
   onRowClick?: (row: Row) => void;
   pagination?: DataTablePagination;
-  rowKey?: (row: Row, index: number) => string | number;
+  rowKey?: (row: Row, index: number) => DataTableKey;
   rowProps?: (row: Row) => DataTableRowProps | undefined;
   emphasized?: (row: Row) => boolean;
+  mobile?: (row: Row) => ReactNode;
+  selection?: DataTableSelection<Row>;
 }
 
 function cellValue<Row>(column: DataTableColumn<Row>, row: Row): ReactNode {
@@ -82,21 +120,65 @@ function columnClass<Row>(column: DataTableColumn<Row>): string {
   return cn(column.align === 'end' ? 'text-end' : 'text-start', hideBelowClass(column.hideBelow));
 }
 
+function Pager({ pagination, busy }: { pagination: DataTablePagination; busy: boolean }) {
+  if (pagination.mode === 'cursor') {
+    return (
+      <Pagination
+        variant="footer"
+        total={pagination.total}
+        perPage={pagination.perPage}
+        currentPage={pagination.currentPage}
+        hasMore={pagination.hasMore}
+        hasPrev={pagination.hasPrev}
+        onNext={pagination.onNext}
+        onPrev={pagination.onPrev}
+        label={pagination.label}
+        busy={busy}
+      />
+    );
+  }
+
+  return <Pagination page={pagination.page} lastPage={pagination.lastPage} onPage={pagination.onPage} busy={busy} />;
+}
+
 export function DataTable<Row>({
   columns,
   rows,
   loading = false,
+  refetching = false,
+  error = false,
+  onRetry,
   empty,
   onRowClick,
   pagination,
   rowKey,
   rowProps,
   emphasized,
+  mobile,
+  selection,
 }: DataTableProps<Row>) {
   const { t } = useT();
-  const showSkeleton = loading && rows.length === 0;
+  const isMobile = useIsMobile();
+  const showError = error && rows.length === 0;
+  const showSkeleton = !showError && loading && rows.length === 0;
   const showTable = showSkeleton || rows.length > 0;
-  const skeletonColumns = columns.length > 0 ? columns : [{ key: 'loading', header: null } as DataTableColumn<Row>];
+  const showList = mobile !== undefined && isMobile && rows.length > 0;
+  const keyOf = (row: Row, index: number): DataTableKey => (rowKey ? rowKey(row, index) : index);
+  const selectable = selection !== undefined && rowKey !== undefined;
+  const selected = new Set(selection?.selected ?? []);
+  const allKeys = rows.map(keyOf);
+  const allSelected = selectable && allKeys.length > 0 && allKeys.every((key) => selected.has(key));
+  const baseColumns = columns.length > 0 ? columns : [{ key: 'loading', header: null } as DataTableColumn<Row>];
+  const skeletonColumns = selectable ? [{ key: '__select', header: null } as DataTableColumn<Row>, ...baseColumns] : baseColumns;
+
+  const toggleRow = (key: DataTableKey, checked: boolean) => {
+    const others = (selection?.selected ?? []).filter((item) => item !== key);
+    selection?.onChange(checked ? [...others, key] : others);
+  };
+
+  const toggleAll = (checked: boolean) => {
+    selection?.onChange(checked ? allKeys : []);
+  };
 
   const onClick = (row: Row) => (event: MouseEvent<HTMLTableRowElement>) => {
     if (onRowClick === undefined || interactiveTarget(event.target)) {
@@ -113,64 +195,90 @@ export function DataTable<Row>({
     onRowClick(row);
   };
 
-  return (
-    <div className="grid gap-3" aria-busy={loading ? true : undefined}>
-      <div className="overflow-hidden rounded-md border">
-        {showTable ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {columns.map((column) => (
-                  <TableHead key={column.key} scope="col" className={columnClass(column)}>
-                    {column.header}
-                  </TableHead>
+  const body = showError ? (
+    <ErrorState size="compact" onRetry={onRetry} retrying={loading || refetching} />
+  ) : showList ? (
+    <List>
+      {rows.map((row, index) => (
+        <Fragment key={keyOf(row, index)}>{mobile(row)}</Fragment>
+      ))}
+    </List>
+  ) : showTable ? (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          {selectable ? (
+            <TableHead scope="col" className="w-10">
+              <Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label={t('kit.data_table.select_all')} />
+            </TableHead>
+          ) : null}
+          {columns.map((column) => (
+            <TableHead key={column.key} scope="col" className={columnClass(column)}>
+              {column.header}
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {showSkeleton
+          ? Array.from({ length: 4 }, (_, rowIndex) => (
+              <TableRow key={rowIndex}>
+                {skeletonColumns.map((column) => (
+                  <TableCell key={column.key} className={hideBelowClass(column.hideBelow)}>
+                    <Skeleton className="h-4 w-full" />
+                  </TableCell>
                 ))}
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {showSkeleton
-                ? Array.from({ length: 4 }, (_, rowIndex) => (
-                    <TableRow key={rowIndex}>
-                      {skeletonColumns.map((column) => (
-                        <TableCell key={column.key} className={hideBelowClass(column.hideBelow)}>
-                          <Skeleton className="h-4 w-full" />
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                : rows.map((row, index) => {
-                    const extra = rowProps?.(row);
+            ))
+          : rows.map((row, index) => {
+              const extra = rowProps?.(row);
+              const key = keyOf(row, index);
 
-                    return (
-                      <TableRow
-                        key={rowKey ? rowKey(row, index) : index}
-                        className={onRowClick ? 'cursor-pointer outline-none focus-visible:bg-muted' : undefined}
-                        data-state={emphasized?.(row) === true ? 'selected' : undefined}
-                        onClick={onRowClick ? onClick(row) : undefined}
-                        onKeyDown={onRowClick ? onKeyDown(row) : undefined}
-                        tabIndex={onRowClick ? 0 : undefined}
-                        role={extra?.role ?? (onRowClick ? 'link' : undefined)}
-                        aria-label={extra?.['aria-label']}
-                        draggable={extra?.draggable}
-                        onDragStart={extra?.onDragStart as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
-                        onDragOver={extra?.onDragOver as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
-                        onDrop={extra?.onDrop as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
-                      >
-                        {columns.map((column) => (
-                          <TableCell key={column.key} className={columnClass(column)}>
-                            {cellValue(column, row)}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    );
-                  })}
-            </TableBody>
-          </Table>
-        ) : (
-          <div className="px-4 py-6">{empty ?? <p className="text-center text-sm text-muted-foreground">{t('kit.nothing_to_show')}</p>}</div>
-        )}
+              return (
+                <TableRow
+                  key={key}
+                  className={onRowClick ? 'cursor-pointer outline-none focus-visible:bg-muted' : undefined}
+                  data-state={emphasized?.(row) === true || (selectable && selected.has(key)) ? 'selected' : undefined}
+                  onClick={onRowClick ? onClick(row) : undefined}
+                  onKeyDown={onRowClick ? onKeyDown(row) : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  role={extra?.role ?? (onRowClick ? 'link' : undefined)}
+                  aria-label={extra?.['aria-label']}
+                  draggable={extra?.draggable}
+                  onDragStart={extra?.onDragStart as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
+                  onDragOver={extra?.onDragOver as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
+                  onDrop={extra?.onDrop as ((event: DragEvent<HTMLTableRowElement>) => void) | undefined}
+                >
+                  {selectable ? (
+                    <TableCell className="w-10">
+                      <Checkbox
+                        checked={selected.has(key)}
+                        onCheckedChange={(checked) => toggleRow(key, checked)}
+                        aria-label={t('kit.data_table.select_row', { name: selection?.rowLabel(row) ?? '' })}
+                      />
+                    </TableCell>
+                  ) : null}
+                  {columns.map((column) => (
+                    <TableCell key={column.key} className={columnClass(column)}>
+                      {cellValue(column, row)}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              );
+            })}
+      </TableBody>
+    </Table>
+  ) : (
+    <div className="px-4 py-6">{empty ?? <p className="text-center text-sm text-muted-foreground">{t('kit.nothing_to_show')}</p>}</div>
+  );
+
+  return (
+    <div className="grid gap-3" aria-busy={loading || refetching ? true : undefined}>
+      <div className={cn('relative', showList ? undefined : 'overflow-hidden rounded-md border')}>
+        {body}
+        <TableOverlay show={refetching && rows.length > 0} />
       </div>
-      {pagination !== undefined ? <Pagination page={pagination.page} lastPage={pagination.lastPage} onPage={pagination.onPage} /> : null}
+      {pagination !== undefined ? <Pager pagination={pagination} busy={refetching} /> : null}
     </div>
   );
 }

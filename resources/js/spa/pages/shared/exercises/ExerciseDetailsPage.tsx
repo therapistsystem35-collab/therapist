@@ -21,20 +21,17 @@ import { FormModal } from '@/components/common/modal/FormModal';
 import { Pagination } from '@/components/common/Pagination';
 import { SearchInput } from '@/components/common/SearchInput';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
-import {
-  useAdminExercise,
-  useAdminExerciseUsage,
-  useDeleteAdminExercise,
-  type AdminExerciseUsageRow,
-} from '@/lib/api/admin/exercises';
+import type { AdminExerciseUsage, AdminExerciseUsageRow } from '@/lib/api/admin/exercises';
 import { isNotFound } from '@/lib/api/errors';
+import type { PhysioExerciseUsage, PhysioExerciseUsageRow } from '@/lib/api/physio/exercises';
 import {
-  useDeletePhysioExercise,
-  usePhysioExercise,
-  usePhysioExerciseUsage,
-  type PhysioExerciseUsageRow,
-} from '@/lib/api/physio/exercises';
-import type { ExercisePanel } from '@/lib/api/shared/exercises';
+  isAdminExercise,
+  useDeleteExercise,
+  useExercise,
+  useExerciseUsage,
+  type ExercisePanel,
+  type ExerciseUsage,
+} from '@/lib/api/shared/exercises';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { t } from '@/lib/i18n/t';
@@ -42,16 +39,17 @@ import { usePageMeta } from '@/lib/shell/pageMeta';
 import { ExerciseAttachments } from './ExerciseAttachments';
 import {
   ExerciseFormFields,
-  adminFormTarget,
   blankExerciseForm,
+  exerciseFormTarget,
   exerciseFormValues,
-  physioFormTarget,
   useUpdateExercise,
   type ExerciseFormTarget,
   type ExerciseFormValues,
 } from './ExerciseFormFields';
 
 const dash = '—';
+
+const isAdminUsage = (usage: ExerciseUsage): usage is AdminExerciseUsage => 'therapist_filter_options' in usage;
 
 /**
  * One exercise: classification, instructions, attachments and where it is used. The admin page adds the
@@ -75,13 +73,13 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
 
-  const adminDetail = useAdminExercise(id, admin);
-  const physioDetail = usePhysioExercise(id, !admin);
-  const detail = admin ? adminDetail : physioDetail;
-  const adminUsage = useAdminExerciseUsage(id, { page, search: debounced, therapist }, admin);
-  const physioUsage = usePhysioExerciseUsage(id, { page, search: debounced, patientId, injuryId, preset, from, to }, !admin);
-  const usage = admin ? adminUsage : physioUsage;
+  const detail = useExercise(panel, id);
+  const usage = useExerciseUsage(panel, id, admin ? { page, search: debounced, therapist } : { page, search: debounced, patientId, injuryId, preset, from, to });
   const data = detail.data;
+  const adminData = data && isAdminExercise(data) ? data : undefined;
+  const physioData = data && !isAdminExercise(data) ? data : undefined;
+  const adminUsage: AdminExerciseUsage | undefined = usage.data && isAdminUsage(usage.data) ? usage.data : undefined;
+  const physioUsage: PhysioExerciseUsage | undefined = usage.data && !isAdminUsage(usage.data) ? usage.data : undefined;
 
   usePageMeta({
     title: data?.name || (admin ? t('admin.exercise_details.exercise_details') : t('physio.exercise_details.exercise')),
@@ -91,22 +89,16 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
     ],
   });
 
-  const removeAdmin = useDeleteAdminExercise();
-  const removePhysio = useDeletePhysioExercise();
-  const removing = admin ? removeAdmin.isPending : removePhysio.isPending;
-  const remove = () => {
-    const back = () => void navigate(listUrl);
-    if (admin) removeAdmin.mutate(id, { onSuccess: back });
-    else removePhysio.mutate({ id, name: data?.name ?? '' }, { onSuccess: back });
-  };
+  const deletion = useDeleteExercise(panel);
+  const removing = deletion.isPending;
+  const remove = () => deletion.mutate({ id, name: data?.name ?? '' }, { onSuccess: () => void navigate(listUrl) });
 
   const edit = useFormModal<ExerciseFormValues, { id: string; values: ExerciseFormValues }, unknown, ExerciseFormTarget>(useUpdateExercise(panel), {
     empty: () => blankExerciseForm(),
     variables: (values, target) => ({ id: target?.id ?? '', values }),
   });
   const openEdit = () => {
-    if (adminDetail.data) edit.openWith(exerciseFormValues(adminDetail.data.edit), adminFormTarget(id, adminDetail.data.options));
-    else if (physioDetail.data) edit.openWith(exerciseFormValues(physioDetail.data.edit), physioFormTarget(id, physioDetail.data.catalog, physioDetail.data.legacy));
+    if (data) edit.openWith(exerciseFormValues(data.edit), exerciseFormTarget(id, data));
   };
 
   if (id !== '' && detail.isError && !isNotFound(detail.error)) {
@@ -122,7 +114,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
   }
   if (!data) return null;
 
-  const canEdit = adminDetail.data !== undefined || physioDetail.data?.can_edit === true;
+  const canEdit = adminData !== undefined || physioData?.can_edit === true;
   const usageFiltered = debounced !== '' || therapist !== '' || patientId !== '' || injuryId !== '' || preset !== 'all';
   const resetUsage = () => {
     setSearch('');
@@ -139,9 +131,9 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
     setPage(1);
   };
 
-  const classification = adminDetail.data
-    ? [adminDetail.data.body_area, adminDetail.data.difficulety_klevel, adminDetail.data.target_munscle]
-    : [physioDetail.data?.body_area_label, physioDetail.data?.difficulty_label, physioDetail.data?.target_muscle_label];
+  const classification = adminData
+    ? [adminData.body_area, adminData.difficulety_klevel, adminData.target_munscle]
+    : [physioData?.body_area_label, physioData?.difficulty_label, physioData?.target_muscle_label];
 
   const adminColumns: DataTableColumn<AdminExerciseUsageRow>[] = [
     { key: 'therapist', header: t('admin.exercise_details.therapist'), render: (row) => row.therapist_name },
@@ -245,22 +237,22 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
           </div>
         </Card>
 
-        {adminDetail.data ? (
+        {adminData ? (
           <div className="grid gap-4 md:grid-cols-2">
             <Card title={t('admin.exercise_details.library_status')}>
               <DescriptionList
                 items={[
-                  { label: t('admin.exercise_details.status'), value: adminDetail.data.is_active ? t('admin.exercise_details.status_active_value') : t('admin.exercise_details.status_inactive_value') },
-                  { label: t('admin.exercise_details.library_type'), value: adminDetail.data.is_default ? t('admin.exercise_details.type_default_value') : t('admin.exercise_details.type_custom_value') },
-                  { label: t('admin.exercise_details.attachments'), value: String(adminDetail.data.documents_count) },
+                  { label: t('admin.exercise_details.status'), value: adminData.is_active ? t('admin.exercise_details.status_active_value') : t('admin.exercise_details.status_inactive_value') },
+                  { label: t('admin.exercise_details.library_type'), value: adminData.is_default ? t('admin.exercise_details.type_default_value') : t('admin.exercise_details.type_custom_value') },
+                  { label: t('admin.exercise_details.attachments'), value: String(adminData.documents_count) },
                 ]}
               />
             </Card>
             <Card title={t('admin.exercise_details.audit')}>
               <DescriptionList
                 items={[
-                  { label: t('admin.exercise_details.created'), value: formatStamp(adminDetail.data.created_at) },
-                  { label: t('admin.exercise_details.last_updated'), value: formatStamp(adminDetail.data.updated_at) },
+                  { label: t('admin.exercise_details.created'), value: formatStamp(adminData.created_at) },
+                  { label: t('admin.exercise_details.last_updated'), value: formatStamp(adminData.updated_at) },
                 ]}
               />
             </Card>
@@ -276,12 +268,12 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
           <div className="flex flex-col gap-4">
             {admin ? (
               <StatGrid>
-                <StatCard loading={adminUsage.isPending} label={t('admin.exercise_details.matching_records')} value={adminUsage.data?.stats.total ?? 0} />
+                <StatCard loading={usage.isPending} label={t('admin.exercise_details.matching_records')} value={usage.data?.stats.total ?? 0} />
                 <StatCard
-                  loading={adminUsage.isPending}
+                  loading={usage.isPending}
                   label={t('admin.exercise_details.unique_sessions')}
-                  value={adminUsage.data?.stats.unique_sessions ?? 0}
-                  delta={t('admin.exercise_details.across_value_patient_accounts', { value: adminUsage.data?.stats.unique_patients ?? 0 })}
+                  value={usage.data?.stats.unique_sessions ?? 0}
+                  delta={t('admin.exercise_details.across_value_patient_accounts', { value: usage.data?.stats.unique_patients ?? 0 })}
                 />
               </StatGrid>
             ) : null}
@@ -298,7 +290,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
                   label={t('admin.exercise_details.therapist')}
                   value={therapist}
                   onChange={filterTo(setTherapist)}
-                  options={[{ value: '', label: t('admin.exercise_details.all_therapists') }, ...(adminUsage.data?.therapist_filter_options ?? []).map((option) => ({ value: option.id, label: option.label }))]}
+                  options={[{ value: '', label: t('admin.exercise_details.all_therapists') }, ...(adminUsage?.therapist_filter_options ?? []).map((option) => ({ value: option.id, label: option.label }))]}
                 />
               ) : (
                 <>
@@ -306,13 +298,13 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
                     label={t('physio.exercise_details.patient')}
                     value={patientId}
                     onChange={filterTo(setPatientId)}
-                    options={[{ value: '', label: t('physio.exercise_details.all_patients') }, ...(physioUsage.data?.patient_filter_options ?? []).map((option) => ({ value: option.id, label: option.label }))]}
+                    options={[{ value: '', label: t('physio.exercise_details.all_patients') }, ...(physioUsage?.patient_filter_options ?? []).map((option) => ({ value: option.id, label: option.label }))]}
                   />
                   <FilterSelect
                     label={t('physio.exercise_details.case')}
                     value={injuryId}
                     onChange={filterTo(setInjuryId)}
-                    options={[{ value: '', label: t('physio.exercise_details.all_cases') }, ...(physioUsage.data?.injury_filter_options ?? []).map((option) => ({ value: option.id, label: option.label }))]}
+                    options={[{ value: '', label: t('physio.exercise_details.all_cases') }, ...(physioUsage?.injury_filter_options ?? []).map((option) => ({ value: option.id, label: option.label }))]}
                   />
                   <FilterSelect
                     label={t('physio.exercise_details.date')}
@@ -346,9 +338,9 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
               {usage.isError && usage.data === undefined ? (
                 <ErrorState size="compact" onRetry={() => void usage.refetch()} retrying={usage.isFetching} />
               ) : admin ? (
-                <DataTable columns={adminColumns} rows={adminUsage.data?.rows ?? []} rowKey={(row, index) => `${row.therapist_name}-${row.date}-${index}`} loading={adminUsage.isLoading} empty={usageEmpty} />
+                <DataTable columns={adminColumns} rows={adminUsage?.rows ?? []} rowKey={(row, index) => `${row.therapist_name}-${row.date}-${index}`} loading={usage.isLoading} empty={usageEmpty} />
               ) : (
-                <DataTable columns={physioColumns} rows={physioUsage.data?.rows ?? []} rowKey={(row) => row.id} loading={physioUsage.isLoading} empty={usageEmpty} />
+                <DataTable columns={physioColumns} rows={physioUsage?.rows ?? []} rowKey={(row) => row.id} loading={usage.isLoading} empty={usageEmpty} />
               )}
               {pagination && pagination.last_page > 1 ? (
                 <Pagination

@@ -6,10 +6,9 @@ namespace App\Http\Controllers\Api\Physio;
 
 use App\Domains\Therapists\Actions\GetDailyBriefingAction;
 use App\Domains\Therapists\Services\DailyBriefingSeenStore;
-use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Resources\Physio\Shell\DailyBriefingResource;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 /**
  * POST /api/physio/daily-briefing — opens the daily briefing sheet: loads GetDailyBriefingAction and marks it
@@ -18,10 +17,9 @@ use Illuminate\Http\Request;
  */
 final class DailyBriefingController
 {
-    public function __invoke(Request $request, GetDailyBriefingAction $action, DailyBriefingSeenStore $seenStore): JsonResponse
+    public function __invoke(GetDailyBriefingAction $action, DailyBriefingSeenStore $seenStore): JsonResponse
     {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPhysioTherapist(), 403);
+        $user = PhysioRecords::therapist();
 
         $data = $action->execute($user->loadMissing('therapistProfile'));
         $seenStore->markSeenToday((int) $user->id);

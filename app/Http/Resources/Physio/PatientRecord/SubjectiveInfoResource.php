@@ -13,6 +13,7 @@ use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PhoneCountryHelper;
+use App\Domains\Users\Enums\Gender;
 use BackedEnum;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -70,11 +71,7 @@ final class SubjectiveInfoResource extends JsonResource
                 $user?->last_name,
             ], static fn (?string $part): bool => filled($part)))),
             'age' => $user?->date_of_birth && $age > 0 ? $age.' yrs' : null,
-            'gender' => match ($user?->gender) {
-                'male' => 'Male',
-                'female' => 'Female',
-                default => null,
-            },
+            'gender' => Gender::tryFromLoose($user?->gender)?->label(),
             'nationality' => NationalityPreset::displayFor($user?->nationality),
             'active_cases' => $this->cases->filter(static function (mixed $case): bool {
                 $status = $case->status ?? null;
@@ -96,7 +93,7 @@ final class SubjectiveInfoResource extends JsonResource
                 'middle_name' => (string) ($user?->middle_name ?? ''),
                 'last_name' => (string) ($user?->last_name ?? ''),
                 'date_of_birth' => $user?->date_of_birth?->format('Y-m-d') ?? '',
-                'gender' => (string) ($user?->gender ?? ''),
+                'gender' => Gender::tryFromLoose($user?->gender)?->value ?? '',
                 'phone' => (string) ($user?->phone ?? ''),
                 'email' => (string) ($user?->email ?? ''),
                 'nationality' => (string) ($user?->nationality ?? ''),

@@ -11,6 +11,7 @@ use App\Domains\Therapists\Devices\DTO\DeviceSessionData;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Support\LbpRate;
+use App\Domains\Users\Enums\Gender;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -51,7 +52,6 @@ final class PhysioSettingsResource extends JsonResource
         /** @var User $user */
         $user = $this->resource;
         $profile = $user->therapistProfile;
-        $gender = strtolower((string) ($user->gender ?? ''));
 
         return [
             'section' => $this->section(),
@@ -62,7 +62,7 @@ final class PhysioSettingsResource extends JsonResource
                 'last_name' => (string) $user->last_name,
                 'email' => (string) $user->email,
                 'phone' => (string) ($user->phone ?? ''),
-                'gender' => in_array($gender, ['male', 'female'], true) ? $gender : '',
+                'gender' => Gender::tryFromLoose($user->gender)?->value ?? '',
             ],
             'photo_url' => $this->photoUrl,
             'initials' => $user->initials(),

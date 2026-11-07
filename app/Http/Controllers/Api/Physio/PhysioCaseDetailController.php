@@ -13,13 +13,13 @@ use App\Core\AgenticAi\Models\CaseAgentBrief;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRepository;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
 use App\Core\AgenticAi\Services\CaseAgentBriefSheetQuery;
+use App\Core\Support\BlankToNull;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Actions\SavePainMapAction;
 use App\Domains\Injuries\Actions\UpdateCaseReferralBackgroundAction;
 use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
-use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Requests\UpdateCaseRules;
@@ -51,8 +51,6 @@ use Illuminate\Validation\ValidationException;
  */
 final class PhysioCaseDetailController
 {
-    private const CLOSED = 'This case is closed. Reopen the case to make changes.';
-
     public function __construct(
         private readonly PhysioRecords $records,
         private readonly InjuryService $injuries,
@@ -89,7 +87,7 @@ final class PhysioCaseDetailController
 
     public function updateInfo(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         $validated = $request->validate(UpdateCaseRules::detailEditRules('caseEdit'));
         $this->injuries->updateCase($record, CaseUpdateDataBuilder::fromInjury($record, [
             'diagnose' => $validated['caseEdit_diagnose'] ?? null,
@@ -107,10 +105,10 @@ final class PhysioCaseDetailController
 
     public function updateNotes(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         $validated = $request->validate(UpdateCaseRules::detailNotesRules(), UpdateCaseRules::detailNotesMessages());
         $this->injuries->updateCase($record, CaseUpdateDataBuilder::fromInjury($record, [
-            'notes' => $this->blank($validated['caseFieldEdit_notes'] ?? null),
+            'notes' => BlankToNull::string($validated['caseFieldEdit_notes'] ?? null),
         ]));
 
         return MutationResultResource::updated();
@@ -118,7 +116,7 @@ final class PhysioCaseDetailController
 
     public function updateReferral(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         $owner = $record->patient;
         abort_if($owner === null, 404);
         Gate::authorize('update', $owner);
@@ -127,14 +125,14 @@ final class PhysioCaseDetailController
             UpdatePhysioPatientProfileRules::messages(),
         );
         $this->profileDetails->executeAttributes($owner, PatientProfileSectionAttributes::onlyAllowed([
-            'reffered_by' => $this->blank($validated['caseReferralEdit_reffered_by'] ?? null),
-            'referred_date' => $this->blank($validated['caseReferralEdit_referred_date'] ?? null),
-            'note' => $this->blank($validated['caseReferralEdit_note'] ?? null),
-            'pmh' => $this->blank($validated['caseReferralEdit_pmh'] ?? null),
-            'family_history' => $this->blank($validated['caseReferralEdit_family_history'] ?? null),
-            'general_health_status' => $this->blank($validated['caseReferralEdit_general_health_status'] ?? null),
-            'referral_medication' => $this->blank($validated['caseReferralEdit_referral_medication'] ?? null),
-            'diagnosis' => $this->blank($validated['caseReferralEdit_diagnosis'] ?? null),
+            'reffered_by' => BlankToNull::string($validated['caseReferralEdit_reffered_by'] ?? null),
+            'referred_date' => BlankToNull::string($validated['caseReferralEdit_referred_date'] ?? null),
+            'note' => BlankToNull::string($validated['caseReferralEdit_note'] ?? null),
+            'pmh' => BlankToNull::string($validated['caseReferralEdit_pmh'] ?? null),
+            'family_history' => BlankToNull::string($validated['caseReferralEdit_family_history'] ?? null),
+            'general_health_status' => BlankToNull::string($validated['caseReferralEdit_general_health_status'] ?? null),
+            'referral_medication' => BlankToNull::string($validated['caseReferralEdit_referral_medication'] ?? null),
+            'diagnosis' => BlankToNull::string($validated['caseReferralEdit_diagnosis'] ?? null),
         ]));
 
         return MutationResultResource::updated();
@@ -142,7 +140,7 @@ final class PhysioCaseDetailController
 
     public function updateActivities(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         $validated = $request->validate(
             UpdatePhysioPatientProfileRules::caseDetailActivitiesRules(),
             UpdatePhysioPatientProfileRules::messages(),
@@ -164,10 +162,10 @@ final class PhysioCaseDetailController
 
     public function updateDischarge(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         $validated = $request->validate(UpdateCaseRules::detailDischargeRules(), UpdateCaseRules::detailDischargeMessages());
         $this->injuries->updateCase($record, CaseUpdateDataBuilder::fromInjury($record, [
-            'dischargeSummary' => $this->blank($validated['caseFieldEdit_discharge_summary'] ?? null),
+            'dischargeSummary' => BlankToNull::string($validated['caseFieldEdit_discharge_summary'] ?? null),
         ]));
 
         return MutationResultResource::updated();
@@ -175,7 +173,7 @@ final class PhysioCaseDetailController
 
     public function close(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         Gate::authorize('close', $record);
         $validated = $request->validate(UpdateCaseRules::closeRules($record), UpdateCaseRules::closeMessages());
         $this->injuries->updateCase($record, CaseUpdateDataBuilder::fromInjury($record, [
@@ -201,7 +199,7 @@ final class PhysioCaseDetailController
     /** Answers where to go next: the patient profile, cases section. */
     public function destroy(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         if ((string) $request->input('confirm') !== 'DELETE') {
             throw ValidationException::withMessages(['confirm' => 'Type DELETE to confirm.']);
         }
@@ -217,7 +215,7 @@ final class PhysioCaseDetailController
 
     public function savePainMap(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->open($patient, $case, 'Cannot modify the pain map on a closed case.');
+        $record = $this->records->openCase($patient, $case, 'Cannot modify the pain map on a closed case.');
         $owner = $record->patient;
         abort_if($owner === null, 404);
         $validated = $request->validate(UpdateCaseRules::painMapRules());
@@ -243,7 +241,7 @@ final class PhysioCaseDetailController
 
     public function assignTemplate(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         $validated = $request->validate(AssignTemplateRules::rules());
         $template = $this->templates->findVisibleToTherapist(
             EncryptedId::decode($validated['template_id']),
@@ -269,11 +267,10 @@ final class PhysioCaseDetailController
         return $this->briefSheet($this->records->case($patient, $case))->response();
     }
 
-    /** Answers the brief sheet with the queued brief. A closed case or a used-up quota is a 422. */
+    /** Answers the brief sheet with the queued brief. A closed case is a 422 on `case`, a used-up quota on `brief`. */
     public function startBrief(string $patient, string $case): JsonResponse
     {
-        $record = $this->records->case($patient, $case, 'update');
-        abort_if($this->guard->isCaseClosed($record), 422, 'This case is closed.');
+        $record = $this->records->openCase($patient, $case, 'This case is closed.');
 
         $existing = $this->briefs->findOwnedIdentity((int) $record->id, (int) auth()->id());
         if ($existing instanceof CaseAgentBrief) {
@@ -292,7 +289,7 @@ final class PhysioCaseDetailController
                 actingTherapistId: (int) auth()->id(),
             ));
         } catch (CaseAgentBriefLimitReachedException|CaseAgentBriefCannotGenerateException|CaseAgentBriefNotEnabledException $exception) {
-            abort(422, $exception->getMessage());
+            throw ValidationException::withMessages(['brief' => $exception->getMessage()]);
         }
 
         return $this->briefSheet($record)->response();
@@ -323,24 +320,5 @@ final class PhysioCaseDetailController
     private function usage(): CaseBriefUsageResource
     {
         return new CaseBriefUsageResource($this->briefUsage->snapshot((int) auth()->id()));
-    }
-
-    private function open(string $patient, string $case, string $message): Injury
-    {
-        $record = $this->records->case($patient, $case, 'update');
-        try {
-            $this->guard->assertCaseOpen($record, $message);
-        } catch (InvalidCaseStateException $exception) {
-            throw ValidationException::withMessages(['case' => $exception->getMessage()]);
-        }
-
-        return $record;
-    }
-
-    private function blank(mixed $value): ?string
-    {
-        $trimmed = trim((string) ($value ?? ''));
-
-        return $trimmed === '' ? null : $trimmed;
     }
 }

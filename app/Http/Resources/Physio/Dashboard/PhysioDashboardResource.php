@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Physio\Dashboard;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -75,7 +76,7 @@ final class PhysioDashboardResource extends JsonResource
                 'patient_name' => $followUp->patientName,
                 'initials' => $followUp->patientInitials,
                 'case_title' => $followUp->caseTitle !== '' ? $followUp->caseTitle : 'Untitled case',
-                'last_session_date' => $followUp->lastSessionDate?->format('M j, Y'),
+                'last_session_date' => $followUp->lastSessionDate?->format(DisplayDate::FORMAT),
                 'days_since_last_session' => $followUp->daysSinceLastSession,
             ])->values()->all(),
             'recent_patients' => [

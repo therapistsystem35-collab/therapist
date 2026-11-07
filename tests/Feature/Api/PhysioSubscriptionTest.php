@@ -68,5 +68,6 @@ it('rejects a checkout without a plan or with an unknown period, and a cancel wi
 
     $this->postJson('/api/physio/subscription/cancel')
         ->assertUnprocessable()
-        ->assertJsonPath('message', 'No active plan subscription was found.');
+        ->assertJsonPath('message', 'No active plan subscription was found.')
+        ->assertJsonValidationErrors(['subscription' => 'No active plan subscription was found.']);
 });

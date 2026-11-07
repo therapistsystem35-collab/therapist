@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Physio\PatientProfile;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Injuries\Enums\CaseSeverity;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
@@ -37,7 +38,7 @@ final class PatientProfileCaseResource extends JsonResource
             'title' => $case->title ?? '',
             'cause' => $case->cause,
             'body_area' => $case->body_area,
-            'severity' => $case->severity,
+            'severity' => CaseSeverity::tryFromLoose($case->severity)?->value,
             'status' => (string) ($case->status ?? 'active'),
             'injury_date' => $case->injury_date?->format('Y-m-d'),
             'end_date' => $case->end_date?->format('Y-m-d'),

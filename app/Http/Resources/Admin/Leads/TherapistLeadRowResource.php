@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin\Leads;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
@@ -39,7 +40,7 @@ final class TherapistLeadRowResource extends JsonResource
             'source' => $lead->source?->value ?? '',
             'source_label' => $lead->source?->label(),
             'follow_up_date' => $lead->follow_up_date?->format('Y-m-d') ?? '',
-            'follow_up_label' => $lead->follow_up_date?->format('M j, Y'),
+            'follow_up_label' => $lead->follow_up_date?->format(DisplayDate::FORMAT),
             'overdue' => $lead->follow_up_date !== null
                 && $lead->follow_up_date->isPast()
                 && ! $lead->status->isTerminal(),

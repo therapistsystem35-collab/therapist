@@ -363,7 +363,7 @@ export function PhysioPatientsPage() {
                   leading={<Avatar fallback={row.initials} alt="" />}
                   title={row.name}
                   meta={row.phone}
-                  trailing={pinButton(row)}
+                  actions={pinButton(row)}
                   onClick={() => openProfile(row.id)}
                 />
               ))}

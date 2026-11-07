@@ -275,6 +275,7 @@ export function useAssignTherapistPlan(id: string) {
       ? { title: t('admin.therapist_details.subscription_assigned_but_extra_days_failed'), status: 'warning' }
       : t('admin.therapist_details.subscription_assigned_successfully')),
     failure: t('admin.therapist_details.could_not_assign_the_subscription'),
+    form: true,
   });
 }
 
@@ -284,6 +285,7 @@ export function useAddTherapistDays(id: string) {
     invalidates: refreshArea,
     success: t('admin.therapist_details.subscription_days_added_successfully'),
     failure: t('admin.therapist_details.could_not_add_subscription_days'),
+    form: true,
   });
 }
 
@@ -293,6 +295,7 @@ export function useSendReferralGift(id: string) {
     invalidates: refreshArea,
     success: t('admin.therapist_details.referral_gift_sent_successfully'),
     failure: t('admin.therapist_details.could_not_send_the_referral_gift'),
+    form: true,
   });
 }
 
@@ -302,6 +305,7 @@ export function useAddQuotaIncrease(id: string) {
     invalidates: refreshArea,
     success: t('admin.therapist_details.quota_increase_recorded'),
     failure: t('admin.therapist_details.could_not_add_the_quota_increase'),
+    form: true,
   });
 }
 

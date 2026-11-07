@@ -34,7 +34,7 @@ final class PhysioProfileSettingsController
             ]);
         }
 
-        $data = $request->validate(UpdateOwnProfileRules::rules((int) $user->id));
+        $data = $request->validate(UpdateOwnProfileRules::rules((int) $user->id), UpdateOwnProfileRules::messages());
         $action->execute($user, UpdateAuthenticatedUserProfileDTO::fromArray($data));
 
         return MutationResultResource::of(['saved' => true]);

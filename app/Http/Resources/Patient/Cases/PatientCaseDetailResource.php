@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Patient\Cases;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Support\PortalCaseDetailLimits;
@@ -53,8 +54,8 @@ final class PatientCaseDetailResource extends JsonResource
                 'pageTitle' => $case->title ?: 'Case',
                 'status' => $active ? 'active' : 'closed',
                 'subtitle' => $active
-                    ? 'Active since '.($case->injury_date?->format('M d, Y') ?? '—')
-                    : 'Closed '.($case->end_date?->format('M d, Y') ?? '—'),
+                    ? 'Active since '.($case->injury_date?->format(DisplayDate::FORMAT) ?? '—')
+                    : 'Closed '.($case->end_date?->format(DisplayDate::FORMAT) ?? '—'),
             ],
             'therapist' => [
                 'name' => $therapistName !== '' ? $therapistName : 'Therapist',
@@ -63,7 +64,7 @@ final class PatientCaseDetailResource extends JsonResource
             'totalSessions' => $total,
             'shownSessions' => $sessions->count(),
             'capped' => $total > PortalCaseDetailLimits::MAX_SESSIONS,
-            'latestSession' => $sessions->first()?->session_date?->format('M j, Y') ?? 'No sessions yet',
+            'latestSession' => $sessions->first()?->session_date?->format(DisplayDate::FORMAT) ?? 'No sessions yet',
             'sessions' => $sessions->map(static function (WorkoutSession $session, int $index) use ($paid, $total): array {
                 $dateKey = $session->session_date?->format('Y-m-d');
                 $after = $session->pain_level_after;
@@ -71,7 +72,7 @@ final class PatientCaseDetailResource extends JsonResource
                 return [
                     'encryptedId' => EncryptedId::encode((int) $session->id),
                     'ordinal' => (int) ($session->getAttribute('case_ordinal') ?? ($total - $index)),
-                    'date' => $session->session_date?->format('M d, Y') ?? '—',
+                    'date' => $session->session_date?->format(DisplayDate::FORMAT) ?? '—',
                     'durationMinutes' => $session->duration_minutes,
                     'exercises' => $session->sessionExercises
                         ->map(static fn ($row): ?string => $row->exercise?->name)

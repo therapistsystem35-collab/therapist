@@ -32,7 +32,9 @@ import {
   type AdminPatientFilters,
   type AdminPatientRow,
   type AdminPatientSearchResult,
+  type CreateAdminPatientFields,
 } from '../../lib/api/admin/patients';
+import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
@@ -40,14 +42,56 @@ import { t } from '@/lib/i18n/t';
 
 type Row = AdminPatientRow;
 
+/** `lookup` and `matches` hold the answer of the search step, so each opening starts from the search again. */
+type AddPatientFields = {
+  phone: string;
+  first_name: string;
+  last_name: string;
+  date_of_birth: string;
+  email: string;
+  gender: string;
+  therapist_query: string;
+  therapist_id: string;
+  existing_user_id: string;
+  lookup: 'idle' | AdminPatientSearchResult['state'];
+  matches: AdminPatientSearchResult['results'];
+};
+
 const EMPTY: AdminPatientFilters = { search: '', therapist: '', caseStatus: 'all', accountStatus: 'all', page: 1 };
+
+const blankAddPatient = (): AddPatientFields => ({
+  phone: '',
+  first_name: '',
+  last_name: '',
+  date_of_birth: '',
+  email: '',
+  gender: 'male',
+  therapist_query: '',
+  therapist_id: '',
+  existing_user_id: '',
+  lookup: 'idle',
+  matches: [],
+});
+
+const toCreatePatient = (fields: AddPatientFields): CreateAdminPatientFields => ({
+  first_name: fields.first_name,
+  last_name: fields.last_name,
+  date_of_birth: fields.date_of_birth,
+  gender: fields.gender,
+  email: fields.email,
+  phone: fields.phone,
+  therapist_id: fields.therapist_id,
+  existing_user_id: fields.existing_user_id || null,
+  is_clinic_patient: true,
+  is_private_patient: false,
+});
 
 export function PatientsPage() {
   usePageMeta({ title: t('admin.patients.patients'), breadcrumbs: [{ url: null, label: t('admin.patients.patients') }] });
 
   const [draft, setDraft] = useState(EMPTY);
   const [applied, setApplied] = useState(EMPTY);
-  const [addOpen, setAddOpen] = useState(false);
+  const add = useFormModal(useCreateAdminPatient(), { empty: blankAddPatient, variables: toCreatePatient });
   const [unlink, setUnlink] = useState<Row | null>(null);
   const [unlinkText, setUnlinkText] = useState('');
   const [hard, setHard] = useState<Row | null>(null);
@@ -159,7 +203,7 @@ export function PatientsPage() {
               <Button variant="secondary" type="button" busy={exporter.isPending} onClick={() => exporter.mutate(applied)}>{t('admin.patients.export_excel')}</Button>
               {filtered ? <span>{t('admin.patients.exporting_filtered_results')}</span> : null}
             </span>
-            <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{t('admin.patients.add_patient')}</Button>
+            <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={() => add.openWith()}>{t('admin.patients.add_patient')}</Button>
           </span>
         }
       />
@@ -249,7 +293,7 @@ export function PatientsPage() {
         />
       ) : null}
 
-      <AddPatientModal open={addOpen} onClose={() => setAddOpen(false)} />
+      <AddPatientModal form={add} />
 
       <ConfirmModal
         title={t('admin.patients.unlink_patient')}
@@ -298,94 +342,82 @@ export function PatientsPage() {
   );
 }
 
-function AddPatientModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [phone, setPhone] = useState('');
-  const [first, setFirst] = useState('');
-  const [last, setLast] = useState('');
-  const [dob, setDob] = useState('');
-  const [email, setEmail] = useState('');
-  const [gender, setGender] = useState('male');
-  const [therapistQuery, setTherapistQuery] = useState('');
-  const [therapistId, setTherapistId] = useState('');
-  const [existingId, setExistingId] = useState('');
-  const [results, setResults] = useState<AdminPatientSearchResult['results']>([]);
-  const [state, setState] = useState<'idle' | 'results' | 'notfound'>('idle');
-
-  const suggestions = useAdminPatientTherapists(therapistQuery, open);
+function AddPatientModal({ form }: { form: FormModalState<AddPatientFields, never> }) {
+  const { fields, set } = form;
+  const suggestions = useAdminPatientTherapists(fields.therapist_query, form.open);
   const search = useSearchPatientsForCreate();
-  const create = useCreateAdminPatient();
-  const errors = create.fieldErrors;
+  const errors = { ...search.fieldErrors, ...form.errors };
 
-  const runSearch = () => search.mutate({ phone, first_name: first, last_name: last, date_of_birth: dob, email }, {
-    onSuccess: (data) => { setState(data.state); setResults(data.results); setExistingId(''); },
+  const runSearch = () => search.mutate({ phone: fields.phone, first_name: fields.first_name, last_name: fields.last_name, date_of_birth: fields.date_of_birth, email: fields.email }, {
+    onSuccess: (data) => set({ lookup: data.state, matches: data.results, existing_user_id: '' }),
   });
-  const runCreate = () => create.mutate({
-    first_name: first, last_name: last, date_of_birth: dob, gender, email, phone, therapist_id: therapistId, existing_user_id: existingId || null, is_clinic_patient: true, is_private_patient: false,
-  }, { onSuccess: onClose });
 
-  const busy = search.isPending || create.isPending;
-  const submitLabel = state === 'idle' ? 'Search' : existingId ? 'Link patient' : 'Create patient';
-  const busyLabel = state === 'idle' ? 'Searching…' : 'Saving…';
-  const canSubmit = state === 'idle' ? true : therapistId !== '';
+  const busy = search.isPending || form.pending;
+  const submitLabel = fields.lookup === 'idle' ? 'Search' : fields.existing_user_id ? 'Link patient' : 'Create patient';
+  const busyLabel = fields.lookup === 'idle' ? 'Searching…' : 'Saving…';
+  const canSubmit = fields.lookup === 'idle' ? true : fields.therapist_id !== '';
 
   return (
     <FormModal
       title={t('admin.patients.add_patient')}
       subtitle={t('admin.patients.search_first_then_link_an_existing_person_or')}
       dialogId="add-patient"
-      open={open}
-      locked={busy}
-      busy={busy}
       busyLabel={busyLabel}
       submitLabel={submitLabel}
-      onClose={onClose}
+      {...form.modal}
+      locked={busy}
+      busy={busy}
+      onClose={() => {
+        search.reset();
+        form.close();
+      }}
       onSubmit={() => {
         if (!canSubmit) return;
-        if (state === 'idle') runSearch();
-        else runCreate();
+        if (fields.lookup === 'idle') runSearch();
+        else form.submit();
       }}
     >
       <div className="flex flex-col gap-3">
-        <Field id="add-phone" label={t('admin.patients.phone')} error={errors.phone}><Input id="add-phone" value={phone} onChange={(event) => setPhone(event.target.value)} /></Field>
-        <Field id="add-first" label={t('admin.patients.first_name')} error={errors.first_name}><Input id="add-first" value={first} onChange={(event) => setFirst(event.target.value)} /></Field>
-        <Field id="add-last" label={t('admin.patients.last_name')} error={errors.last_name}><Input id="add-last" value={last} onChange={(event) => setLast(event.target.value)} /></Field>
-        <Field id="add-dob" label={t('admin.patients.date_of_birth')} error={errors.date_of_birth}><DatePicker id="add-dob" value={dob} onChange={(value) => setDob(value)} /></Field>
-        <Field id="add-email" label={t('admin.patients.email')} error={errors.email}><Input id="add-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></Field>
+        <Field id="add-phone" label={t('admin.patients.phone')} error={errors.phone}><Input id="add-phone" value={fields.phone} onChange={(event) => set({ phone: event.target.value })} /></Field>
+        <Field id="add-first" label={t('admin.patients.first_name')} error={errors.first_name}><Input id="add-first" value={fields.first_name} onChange={(event) => set({ first_name: event.target.value })} /></Field>
+        <Field id="add-last" label={t('admin.patients.last_name')} error={errors.last_name}><Input id="add-last" value={fields.last_name} onChange={(event) => set({ last_name: event.target.value })} /></Field>
+        <Field id="add-dob" label={t('admin.patients.date_of_birth')} error={errors.date_of_birth}><DatePicker id="add-dob" value={fields.date_of_birth} onChange={(value) => set({ date_of_birth: value })} /></Field>
+        <Field id="add-email" label={t('admin.patients.email')} error={errors.email}><Input id="add-email" type="email" value={fields.email} onChange={(event) => set({ email: event.target.value })} /></Field>
         <Field id="add-gender" label={t('admin.patients.gender')} error={errors.gender}>
-          <Select id="add-gender" value={gender} onChange={(event) => setGender(event.target.value)}>
+          <Select id="add-gender" value={fields.gender} onChange={(event) => set({ gender: event.target.value })}>
             <option value="male">{t('admin.patients.male')}</option>
             <option value="female">{t('admin.patients.female')}</option>
           </Select>
         </Field>
         <Field id="add-therapist" label={t('admin.patients.therapist')} error={errors.therapist_id}>
-          <Input id="add-therapist" value={therapistQuery} onChange={(event) => { setTherapistQuery(event.target.value); setTherapistId(''); }} placeholder={t('admin.patients.search_by_name')} />
+          <Input id="add-therapist" value={fields.therapist_query} onChange={(event) => set({ therapist_query: event.target.value, therapist_id: '' })} placeholder={t('admin.patients.search_by_name')} />
         </Field>
-        {suggestions.isError && suggestions.data === undefined && therapistId === '' ? (
+        {suggestions.isError && suggestions.data === undefined && fields.therapist_id === '' ? (
           <ErrorState size="compact" onRetry={() => void suggestions.refetch()} retrying={suggestions.isFetching} />
         ) : null}
-        {(suggestions.data ?? []).length > 0 && therapistId === '' ? (
+        {(suggestions.data ?? []).length > 0 && fields.therapist_id === '' ? (
           <ul className="flex flex-col gap-1">
             {(suggestions.data ?? []).map((item) => (
               <li key={item.id}>
-                <Button variant="secondary" type="button" onClick={() => { setTherapistId(item.id); setTherapistQuery(item.name); }}>
+                <Button variant="secondary" type="button" onClick={() => set({ therapist_id: item.id, therapist_query: item.name })}>
                   {item.name}{item.type ? ` · ${item.type}` : ''}
                 </Button>
               </li>
             ))}
           </ul>
         ) : null}
-        {state === 'results' ? (
+        {fields.lookup === 'results' ? (
           <RadioGroup
             name="existing"
-            value={existingId}
+            value={fields.existing_user_id}
             options={[
-              ...results.map((item) => ({ value: item.id, label: `${item.name} ${item.phone ?? item.email ?? ''}` })),
+              ...fields.matches.map((item) => ({ value: item.id, label: `${item.name} ${item.phone ?? item.email ?? ''}` })),
               { value: '', label: t('admin.patients.create_a_new_patient') },
             ]}
-            onChange={setExistingId}
+            onChange={(existing_user_id) => set({ existing_user_id })}
           />
         ) : null}
-        {state === 'notfound' ? <p>{t('admin.patients.no_matching_person_creating_a_new_patient')}</p> : null}
+        {fields.lookup === 'notfound' ? <p>{t('admin.patients.no_matching_person_creating_a_new_patient')}</p> : null}
       </div>
     </FormModal>
   );

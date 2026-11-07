@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Physio;
 
 use App\Domains\Therapists\Requests\TherapistPanelThemeRules;
 use App\Domains\Therapists\Services\TherapistUiPreferenceService;
-use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,8 +18,7 @@ final class PanelThemeController
 {
     public function __invoke(Request $request, TherapistUiPreferenceService $preferences): JsonResponse
     {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPhysioTherapist(), 403);
+        $user = PhysioRecords::therapist();
 
         $validated = $request->validate(TherapistPanelThemeRules::rules());
 

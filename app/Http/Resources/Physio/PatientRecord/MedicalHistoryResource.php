@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Physio\PatientRecord;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\MedicalHistory;
 use App\Domains\Patients\Models\MedicationHistory;
@@ -97,7 +98,7 @@ final class MedicalHistoryResource extends JsonResource
                 'category' => $row->category,
                 'file_type' => $row->file_type,
                 'size' => $row->displayFileSize(),
-                'date' => $row->created_at?->format('M d, Y'),
+                'date' => $row->created_at?->format(DisplayDate::FORMAT),
             ])->values()->all(),
         ];
     }
@@ -123,6 +124,6 @@ final class MedicalHistoryResource extends JsonResource
 
     private function label(mixed $value): ?string
     {
-        return $value instanceof CarbonInterface ? $value->format('M d, Y') : null;
+        return $value instanceof CarbonInterface ? $value->format(DisplayDate::FORMAT) : null;
     }
 }

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Physio\Subscription;
 
+use App\Core\Support\DisplayDate;
 use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Support\PlatformMoney;
+use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -29,14 +32,13 @@ final class SubscriptionCheckoutResource extends JsonResource
         /** @var Subscription $subscription */
         $subscription = $this->resource;
         $durationMonths = (int) $subscription->duration;
-        $amount = (float) $subscription->total_price;
 
         return [
             'thank_you' => [
                 'planName' => (string) ($subscription->plan?->name ?? 'your plan'),
-                'periodLabel' => $durationMonths === 1 ? '1 month' : $durationMonths.' months',
-                'totalLabel' => '$'.($amount === floor($amount) ? number_format($amount, 0) : number_format($amount, 2)),
-                'endsAtLabel' => $this->profile->subscription_ends_at?->format('M j, Y') ?? '',
+                'periodLabel' => SubscriptionPlanPricing::periodLabel($durationMonths),
+                'totalLabel' => PlatformMoney::format($subscription->total_price),
+                'endsAtLabel' => $this->profile->subscription_ends_at?->format(DisplayDate::FORMAT) ?? '',
             ],
         ];
     }

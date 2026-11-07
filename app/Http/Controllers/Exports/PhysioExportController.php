@@ -143,7 +143,7 @@ final class PhysioExportController extends Controller
         $currency = (string) $request->input('currency', 'USD');
 
         if (! in_array($currency, ['USD', 'LBP'], true)) {
-            abort(422);
+            throw ValidationException::withMessages(['currency' => 'Choose USD or LBP.']);
         }
 
         return $this->queueExport(PhysioExportType::IncomeStatementPdf, [

@@ -20,6 +20,7 @@ import {
 } from '../../lib/api/admin/broadcast';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
+import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import { t } from '@/lib/i18n/t';
 
 /**
@@ -38,60 +39,63 @@ const AUDIENCES: { value: Audience; label: string }[] = [
   { value: 'specific_user', get label() { return t('admin.broadcast_modal.specific_user'); } },
 ];
 
+type BroadcastFields = { audience: Audience; title: string; message: string; planId: string; selected: SelectedUser[] };
+
+export type BroadcastForm = FormModalState<BroadcastFields, never>;
+
 const EMPTY_ERRORS: Record<string, string> = {};
 
-export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [audience, setAudience] = useState<Audience>('all_users');
-  const [title, setTitle] = useState('');
-  const [message, setMessage] = useState('');
-  const [planId, setPlanId] = useState('');
+const blankBroadcast = (): BroadcastFields => ({ audience: 'all_users', title: '', message: '', planId: '', selected: [] });
+
+/** The broadcast form; the notifications page opens it with `openWith()`. */
+export function useBroadcastForm(): BroadcastForm {
+  return useFormModal(useSendBroadcast(), {
+    empty: blankBroadcast,
+    variables: ({ selected, ...fields }) => ({ ...fields, userIds: selected.map((user) => user.id) }),
+  });
+}
+
+export function BroadcastModal({ form }: { form: BroadcastForm }) {
+  const { fields, set } = form;
+  const { audience, title, message, planId, selected } = fields;
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useDebouncedValue(search);
-  const [selected, setSelected] = useState<SelectedUser[]>([]);
   const [localErrors, setLocalErrors] = useState<Record<string, string>>(EMPTY_ERRORS);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const plans = useBroadcastPlans(open);
+  const plans = useBroadcastPlans(form.open);
   const userIds = selected.map((user) => user.id);
-  const preview = useBroadcastPreview(audience, planId, userIds, open);
-  const suggestions = useBroadcastUsers(debouncedSearch, userIds, open && audience === 'specific_user');
-  const send = useSendBroadcast();
-  const errors = { ...send.fieldErrors, ...localErrors };
+  const preview = useBroadcastPreview(audience, planId, userIds, form.open);
+  const suggestions = useBroadcastUsers(debouncedSearch, userIds, form.open && audience === 'specific_user');
+  // The local check runs before every send, so its messages replace the server's from an earlier one.
+  const errors = Object.keys(localErrors).length > 0 ? localErrors : form.errors;
 
-  const sendNow = () => send.mutate({ audience, title, message, planId, userIds }, {
-    onSuccess: () => { reset(); onClose(); },
-    onError: () => setConfirmOpen(false),
-  });
-
-  const reset = () => {
-    setAudience('all_users');
-    setTitle('');
-    setMessage('');
-    setPlanId('');
+  const resetLocal = () => {
     setSearch('');
     setDebouncedSearch('');
-    setSelected([]);
     setLocalErrors(EMPTY_ERRORS);
-    send.reset();
     setConfirmOpen(false);
   };
 
+  const sendNow = () => form.submitWith({ onSuccess: resetLocal, onError: () => setConfirmOpen(false) });
+
   const closeAll = () => {
-    if (send.isPending || confirmOpen) return;
-    reset();
-    onClose();
+    if (form.pending || confirmOpen) return;
+    resetLocal();
+    form.close();
   };
 
   const changeAudience = (next: Audience) => {
-    setAudience(next);
     setLocalErrors(EMPTY_ERRORS);
-    send.reset();
     if (next !== 'specific_user') {
       setSearch('');
       setDebouncedSearch('');
-      setSelected([]);
     }
-    if (next !== 'therapists_by_plan') setPlanId('');
+    set({
+      audience: next,
+      ...(next !== 'specific_user' ? { selected: [] } : {}),
+      ...(next !== 'therapists_by_plan' ? { planId: '' } : {}),
+    });
   };
 
   const submit = () => {
@@ -101,7 +105,6 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
     if (audience === 'specific_user' && selected.length === 0) next.user_ids = 'Select at least one user.';
     if (audience === 'therapists_by_plan' && planId === '') next.plan_id = 'Select a subscription plan.';
     setLocalErrors(next);
-    send.reset();
     if (Object.keys(next).length > 0) return;
     if (audience === 'specific_user') {
       sendNow();
@@ -112,7 +115,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
 
   const count = preview.data ?? 0;
   const planName = plans.data?.find((plan) => plan.id === planId)?.name ?? null;
-  const locked = send.isPending || confirmOpen;
+  const locked = form.pending || confirmOpen;
 
   return (
     <>
@@ -120,11 +123,11 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
         title={t('admin.broadcast_modal.broadcast_notification')}
         subtitle={t('admin.broadcast_modal.send_an_in_app_notification_to_the_selected')}
         dialogId="spa-broadcast"
-        open={open}
-        locked={locked}
-        busy={send.isPending && audience === 'specific_user'}
         busyLabel={t('admin.broadcast_modal.sending')}
         submitLabel={audience === 'specific_user' ? t('admin.broadcast_modal.send_notification') : t('admin.broadcast_modal.review_send')}
+        {...form.modal}
+        locked={locked}
+        busy={form.pending && audience === 'specific_user'}
         onClose={closeAll}
         onSubmit={submit}
       >
@@ -143,7 +146,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                 <ErrorState size="compact" onRetry={() => void plans.refetch()} retrying={plans.isFetching} />
               ) : audience === 'therapists_by_plan' ? (
                 <Field id="spa-broadcast-plan" label={t('admin.broadcast_modal.subscription_plan')} required hint={t('admin.broadcast_modal.targets_active_therapists_whose_current_subscription_matches_the')} error={errors.plan_id}>
-                  <Select id="spa-broadcast-plan" invalid={errors.plan_id !== undefined} value={planId} onChange={(event) => setPlanId(event.target.value)}>
+                  <Select id="spa-broadcast-plan" invalid={errors.plan_id !== undefined} value={planId} onChange={(event) => set({ planId: event.target.value })}>
                     <option value="">{t('admin.broadcast_modal.select_a_plan')}</option>
                     {(plans.data ?? []).map((plan) => (
                       <option key={plan.id} value={plan.id}>{plan.name}</option>
@@ -173,7 +176,7 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                           iconOnly
                           aria-label={t('admin.broadcast_modal.remove_name', { name: user.name })}
                           icon={<Icon icon={XIcon} />}
-                          onClick={() => setSelected((current) => current.filter((item) => item.id !== user.id))}
+                          onClick={() => set({ selected: selected.filter((item) => item.id !== user.id) })}
                         />
                       </li>
                     ))}
@@ -187,11 +190,9 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
                     getKey={(suggestion) => String(suggestion.id)}
                     value=""
                     onChange={(suggestion) => {
-                      setSelected((current) =>
-                        current.some((item) => item.id === suggestion.id)
-                          ? current
-                          : [...current, { id: suggestion.id, name: suggestion.name, role: suggestion.role }],
-                      );
+                      if (!selected.some((item) => item.id === suggestion.id)) {
+                        set({ selected: [...selected, { id: suggestion.id, name: suggestion.name, role: suggestion.role }] });
+                      }
                       setSearch('');
                       setDebouncedSearch('');
                     }}
@@ -214,10 +215,10 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
           <SettingsSection title={t('admin.broadcast_modal.message')}>
             <div className="flex flex-col gap-3">
               <Field id="spa-broadcast-title" label={t('admin.broadcast_modal.title')} required error={errors.title}>
-                <Input id="spa-broadcast-title" type="text" maxLength={200} invalid={errors.title !== undefined} value={title} onChange={(event) => setTitle(event.target.value)} />
+                <Input id="spa-broadcast-title" type="text" maxLength={200} invalid={errors.title !== undefined} value={title} onChange={(event) => set({ title: event.target.value })} />
               </Field>
               <Field id="spa-broadcast-message" label={t('admin.broadcast_modal.message')} required error={errors.message}>
-                <Textarea id="spa-broadcast-message" rows={6} maxLength={5000} invalid={errors.message !== undefined} value={message} onChange={(event) => setMessage(event.target.value)} />
+                <Textarea id="spa-broadcast-message" rows={6} maxLength={5000} invalid={errors.message !== undefined} value={message} onChange={(event) => set({ message: event.target.value })} />
               </Field>
             </div>
           </SettingsSection>
@@ -243,15 +244,15 @@ export function BroadcastModal({ open, onClose }: { open: boolean; onClose: () =
         subtitle={t('admin.broadcast_modal.this_cannot_be_undone_recipients_will_see_this')}
         dialogId="spa-broadcast-confirm"
         open={confirmOpen}
-        locked={send.isPending}
+        locked={form.pending}
         onClose={() => {
-          if (!send.isPending) setConfirmOpen(false);
+          if (!form.pending) setConfirmOpen(false);
         }}
         onConfirm={sendNow}
         confirmLabel={t('admin.broadcast_modal.send_broadcast_2')}
-        busy={send.isPending}
+        busy={form.pending}
         busyLabel={t('admin.broadcast_modal.sending')}
-        confirmDisabled={send.isPending}
+        confirmDisabled={form.pending}
       >
         <p>{t('admin.broadcast_modal.send')}<strong>{title.trim() !== '' ? title.trim() : t('admin.broadcast_modal.this_notification')}</strong>{t('admin.broadcast_modal.to')}{' '}
           {audience === 'therapists_by_plan' && planName !== null ? (

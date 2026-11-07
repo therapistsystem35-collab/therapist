@@ -118,7 +118,7 @@ export function BlogCategoriesPage() {
               icon={TagIcon}
               title={filtered ? t('admin.blog_categories.no_matching_categories') : t('admin.blog_categories.no_categories_yet')}
               description={filtered ? t('admin.blog_categories.try_a_different_search') : t('admin.blog_categories.categories_group_your_posts_on_the_blog_so')}
-              actions={filtered ? undefined : <ButtonLink to="/admin-dashboard/blog-categories/create" variant="primary">{t('admin.blog_categories.create_category')}</ButtonLink>}
+              action={filtered ? undefined : <ButtonLink to="/admin-dashboard/blog-categories/create" variant="primary">{t('admin.blog_categories.create_category')}</ButtonLink>}
             />
           }
         />

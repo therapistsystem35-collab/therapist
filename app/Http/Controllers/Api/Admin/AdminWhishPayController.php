@@ -9,13 +9,12 @@ use App\Domains\Subscriptions\Whish\DTO\StartWhishCheckoutData;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Repositories\WhishPaymentIntentRepository;
 use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
-use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Admin\Support\AdminRecords;
 use App\Http\Resources\Admin\Billing\WhishPayPageResource;
 use App\Http\Resources\MutationResultResource;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -29,7 +28,7 @@ final class AdminWhishPayController
 
     public function show(Request $request, WhishPaymentIntentRepository $intents): JsonResponse
     {
-        $this->authorizeAdmin();
+        AdminRecords::admin();
         $validated = $request->validate(AdminWhishPayRules::show());
 
         $flash = $this->pullFlash();
@@ -48,7 +47,7 @@ final class AdminWhishPayController
      */
     public function testCheckout(WhishCheckoutService $checkout): JsonResponse
     {
-        $admin = $this->authorizeAdmin();
+        $admin = AdminRecords::admin();
 
         try {
             $result = $checkout->startCheckout(new StartWhishCheckoutData(
@@ -75,7 +74,7 @@ final class AdminWhishPayController
 
     public function refresh(string $externalId, WhishCheckoutService $checkout): JsonResponse
     {
-        $this->authorizeAdmin();
+        AdminRecords::admin();
         $externalId = trim($externalId);
 
         if ($externalId === '') {
@@ -94,14 +93,6 @@ final class AdminWhishPayController
             'external_id' => (string) $intent->external_id,
             'status' => $intent->status->value,
         ]);
-    }
-
-    private function authorizeAdmin(): User
-    {
-        $user = Auth::user();
-        abort_unless($user instanceof User && $user->isAdmin(), 403);
-
-        return $user;
     }
 
     /**

@@ -26,9 +26,6 @@ export const blankExerciseDetails = (notSpecified = NOT_SPECIFIED): ExerciseDeta
   equipment_needed: '',
 });
 
-/** A plain list of stored values as select options. */
-export const valueOptions = (values: string[]): ExerciseOption[] => values.map((value) => ({ value, label: value }));
-
 /**
  * The details section of the admin and physio exercise forms. `legacy` keeps a stored value that
  * is no longer in the catalog selectable; `notSpecified` is the value of the empty choice.

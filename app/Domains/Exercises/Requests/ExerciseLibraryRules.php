@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Requests;
 
+use App\Core\Storage\DocumentUploadRules;
 use App\Domains\Exercises\Support\AdminExerciseCreater;
 use App\Domains\Exercises\Support\ExerciseDocumentCap;
 
@@ -13,10 +14,6 @@ use App\Domains\Exercises\Support\ExerciseDocumentCap;
  */
 final class ExerciseLibraryRules
 {
-    private const string ATTACHMENT_MIMES = 'mimes:pdf,jpg,jpeg,png,webp';
-
-    private const string ATTACHMENT_MAX_KB = 'max:20480';
-
     /**
      * @return array<string, list<string>>
      */
@@ -55,7 +52,7 @@ final class ExerciseLibraryRules
     {
         return array_merge(ExerciseFormRules::physioPayloadRules(), [
             'documents' => ['nullable', 'array', 'max:'.ExerciseDocumentCap::MAX_FILES_PER_EXERCISE],
-            'documents.*' => ['file', self::ATTACHMENT_MIMES, self::ATTACHMENT_MAX_KB],
+            'documents.*' => DocumentUploadRules::file(required: false),
         ]);
     }
 
@@ -80,10 +77,8 @@ final class ExerciseLibraryRules
         }
 
         $messages['documents.max'] = 'You can attach at most '.ExerciseDocumentCap::MAX_FILES_PER_EXERCISE.' files.';
-        $messages['documents.*.mimes'] = 'Only PDF, JPEG, PNG, and WebP files are allowed.';
-        $messages['documents.*.max'] = 'Each attachment may not exceed 20 MB.';
 
-        return $messages;
+        return [...$messages, ...DocumentUploadRules::fileMessages('documents.*')];
     }
 
     /**
@@ -91,23 +86,15 @@ final class ExerciseLibraryRules
      */
     public static function document(): array
     {
-        return [
-            'file' => ['required', 'file', self::ATTACHMENT_MIMES, self::ATTACHMENT_MAX_KB],
-        ];
+        return ['file' => DocumentUploadRules::file()];
     }
 
     /**
-     * The physio attachment messages (the admin upload keeps Laravel's defaults).
-     *
      * @return array<string, string>
      */
     public static function documentMessages(): array
     {
-        return [
-            'file.required' => 'Please choose a file to upload.',
-            'file.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',
-            'file.max' => 'File size may not exceed 20MB.',
-        ];
+        return DocumentUploadRules::fileMessages('file');
     }
 
     /**

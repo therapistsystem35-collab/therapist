@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Physio;
 
 use App\Core\Spa\DocumentFileUsageGuard;
+use App\Core\Support\BlankToNull;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
 use App\Domains\Injuries\Actions\UploadInjuryDocumentFileAction;
@@ -22,6 +23,7 @@ use App\Http\Resources\Physio\Cases\CaseDocumentsResource;
 use App\Http\Resources\Physio\Cases\DocumentUrlResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -46,18 +48,17 @@ final class PhysioCaseDocumentsController
 
     public function store(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->records->case($patient, $case, 'update');
-        $this->assertOpen($record);
+        $record = $this->records->openCase($patient, $case);
         abort_unless(auth()->user()?->can('create', FileUsage::class) ?? false, 403);
 
-        if ($request->input('caseUploadCategory') === '') {
-            $request->merge(['caseUploadCategory' => null]);
-        }
+        $request->merge(BlankToNull::keys($request->only('caseUploadCategory'), ['caseUploadCategory']));
 
-        $request->validate(UpdateCaseRules::documentUploadRules());
+        $request->validate(UpdateCaseRules::documentUploadRules(), UpdateCaseRules::documentUploadMessages());
 
         $file = $request->file('caseUploadFile');
-        abort_if($file === null, 422);
+        if (! $file instanceof UploadedFile) {
+            throw ValidationException::withMessages(['caseUploadFile' => 'Choose one file to upload.']);
+        }
 
         $this->upload->execute(new UploadInjuryDocumentFileData(
             injuryId: (int) $record->id,
@@ -73,8 +74,7 @@ final class PhysioCaseDocumentsController
 
     public function destroy(string $patient, string $case, string $document): JsonResponse
     {
-        $record = $this->records->case($patient, $case, 'update');
-        $this->assertOpen($record);
+        $record = $this->records->openCase($patient, $case);
         $row = $this->document($record, $document);
 
         DocumentFileUsageGuard::authorizeDeleteIfPresent(
@@ -126,14 +126,5 @@ final class PhysioCaseDocumentsController
         abort_unless((int) $document->injury_id === (int) $case->id, 403);
 
         return $document;
-    }
-
-    private function assertOpen(Injury $case): void
-    {
-        try {
-            $this->guard->assertCaseOpen($case);
-        } catch (InvalidCaseStateException $exception) {
-            throw ValidationException::withMessages(['case' => $exception->getMessage()]);
-        }
     }
 }

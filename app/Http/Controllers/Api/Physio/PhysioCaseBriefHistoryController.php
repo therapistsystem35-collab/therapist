@@ -19,10 +19,12 @@ use App\Http\Resources\Physio\Cases\CaseBriefDiffResource;
 use App\Http\Resources\Physio\Cases\CaseBriefHistoryEntryResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The brief sheet's History and "What changed" tabs: read an older brief, remove an archived one
- * (the request count is unchanged), and compare the case today with the current brief's snapshot.
+ * (the request count is unchanged), and compare the case today with the current brief's snapshot
+ * (a case that can't be loaded for it is a 422 on `brief`).
  */
 final class PhysioCaseBriefHistoryController
 {
@@ -76,7 +78,7 @@ final class PhysioCaseBriefHistoryController
                 actingTherapistId: $therapistId,
             ), $snapshot);
         } catch (CaseAgentBriefCannotGenerateException) {
-            abort(422, 'The case could not be loaded for comparison.');
+            throw ValidationException::withMessages(['brief' => 'The case could not be loaded for comparison.']);
         }
 
         return (new CaseBriefDiffResource($result->hasSnapshot, $result->groups))->response();

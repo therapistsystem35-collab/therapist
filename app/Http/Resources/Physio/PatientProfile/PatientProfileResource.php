@@ -12,6 +12,7 @@ use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\PatientPortal\DTO\PatientActivationFlagsData;
 use App\Domains\Patients\Actions\Patient\SetPatientAppointmentRemindersAction;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Enums\Gender;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -66,11 +67,7 @@ final class PatientProfileResource extends JsonResource
                 'phone' => $this->activation->phone,
             ],
             'age' => $account?->date_of_birth !== null && $age > 0 ? $age.' yrs' : null,
-            'gender' => match ($account?->gender) {
-                'male' => 'Male',
-                'female' => 'Female',
-                default => null,
-            },
+            'gender' => Gender::tryFromLoose($account?->gender)?->label(),
             'phone' => $account?->phone,
             'email' => filled($account?->email) ? (string) $account->email : null,
             'active_cases' => collect($cases)->where('status', 'active')->count(),

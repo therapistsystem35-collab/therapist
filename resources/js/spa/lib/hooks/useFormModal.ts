@@ -3,7 +3,7 @@ import type { FieldErrors } from '../api/mutation';
 
 /** The part of a `useApiMutation({ form: true })` result a form modal drives. */
 export interface FormMutation<TVariables, TData> {
-  mutate: (variables: TVariables, options?: { onSuccess?: (data: TData) => void }) => void;
+  mutate: (variables: TVariables, options?: { onSuccess?: (data: TData) => void; onError?: () => void }) => void;
   reset: () => void;
   isPending: boolean;
   fieldErrors: FieldErrors;
@@ -23,6 +23,8 @@ export interface FormModalState<TFields, TTarget> {
   /** Ignored while a save is running. */
   close: () => void;
   submit: () => void;
+  /** `submit` with callbacks for this attempt only, e.g. closing a confirm step on top of the modal. */
+  submitWith: (after: { onSuccess?: () => void; onError?: () => void }) => void;
   /** Spread onto `<FormModal>`. */
   modal: { open: boolean; onClose: () => void; onSubmit: () => void; busy: boolean; locked: boolean };
 }
@@ -71,7 +73,7 @@ export function useFormModal<TFields extends object, TVariables, TData = unknown
     setOpen(false);
   };
 
-  const submit = () => {
+  const submitWith = (after: { onSuccess?: () => void; onError?: () => void }) => {
     if (pending) {
       return;
     }
@@ -79,10 +81,13 @@ export function useFormModal<TFields extends object, TVariables, TData = unknown
       onSuccess: (data) => {
         mutation.reset();
         setOpen(false);
+        after.onSuccess?.();
         onSaved?.(data);
       },
+      onError: () => after.onError?.(),
     });
   };
+  const submit = () => submitWith({});
 
   return {
     open,
@@ -94,6 +99,7 @@ export function useFormModal<TFields extends object, TVariables, TData = unknown
     openWith,
     close,
     submit,
+    submitWith,
     modal: { open, onClose: close, onSubmit: submit, busy: pending, locked: pending },
   };
 }

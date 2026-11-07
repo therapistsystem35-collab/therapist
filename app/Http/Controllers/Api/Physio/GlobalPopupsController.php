@@ -7,11 +7,10 @@ namespace App\Http\Controllers\Api\Physio;
 use App\Domains\Subscriptions\DTO\ExpiryNoticeData;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionPopupService;
 use App\Domains\Therapists\Services\DailyBriefingSeenStore;
-use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\Physio\Shell\PhysioPopupsResource;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 /**
  * The Physio global popups shown on every page: the referral gift, the expiry notice,
@@ -27,9 +26,9 @@ final class GlobalPopupsController
     ) {}
 
     /** GET /api/physio/popups */
-    public function show(Request $request, DailyBriefingSeenStore $seenStore): JsonResponse
+    public function show(DailyBriefingSeenStore $seenStore): JsonResponse
     {
-        $user = $this->physio($request);
+        $user = PhysioRecords::therapist();
 
         return (new PhysioPopupsResource([
             'referral_gift' => $this->popups->shouldShowReferralGift($user),
@@ -39,17 +38,17 @@ final class GlobalPopupsController
     }
 
     /** POST /api/physio/popups/referral-gift/dismiss — PhysioReferralGiftModal::dismiss(). */
-    public function dismissReferralGift(Request $request): JsonResponse
+    public function dismissReferralGift(): JsonResponse
     {
-        $this->popups->acknowledgeReferralGift($this->physio($request));
+        $this->popups->acknowledgeReferralGift(PhysioRecords::therapist());
 
         return MutationResultResource::updated();
     }
 
     /** POST /api/physio/popups/expiry-notice/dismiss — PhysioExpiryNoticeModal::dismiss(). */
-    public function dismissExpiryNotice(Request $request): JsonResponse
+    public function dismissExpiryNotice(): JsonResponse
     {
-        $user = $this->physio($request);
+        $user = PhysioRecords::therapist();
         $notice = $this->popups->resolveExpiryNotice($user);
 
         if ($notice instanceof ExpiryNoticeData && $notice->showPlanGrace) {
@@ -57,13 +56,5 @@ final class GlobalPopupsController
         }
 
         return MutationResultResource::updated();
-    }
-
-    private function physio(Request $request): User
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isPhysioTherapist(), 403);
-
-        return $user;
     }
 }

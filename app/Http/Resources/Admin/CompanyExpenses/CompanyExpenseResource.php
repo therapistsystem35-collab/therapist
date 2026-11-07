@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin\CompanyExpenses;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\CompanyExpenses\Models\CompanyExpense;
 use App\Domains\Finance\Support\CurrencyFormatter;
@@ -37,7 +38,7 @@ final class CompanyExpenseResource extends JsonResource
             'amount' => number_format((float) $expense->amount, 2, '.', ''),
             'amount_label' => CurrencyFormatter::format((float) $expense->amount, 'USD'),
             'paid_at' => $expense->paid_at?->toDateString() ?? '',
-            'paid_at_label' => $expense->paid_at?->format('M j, Y') ?? '—',
+            'paid_at_label' => $expense->paid_at?->format(DisplayDate::FORMAT) ?? '—',
         ];
     }
 }

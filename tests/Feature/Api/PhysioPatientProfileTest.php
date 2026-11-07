@@ -7,6 +7,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Http\UploadedFile;
 
 /**
  * @return array{0: User, 1: Patient, 2: string}
@@ -144,4 +145,16 @@ it('lists the global documents under data, validates an upload and hides another
         ->assertJsonValidationErrors(['group' => 'Pick a group, then add files.', 'files' => 'Please choose a file to upload.']);
 
     $this->getJson($url.'/documents/general/'.rawurlencode(EncryptedId::encode(999999)).'/url')->assertNotFound();
+});
+
+it('refuses an upload to a closed case on `case`', function (): void {
+    [$owner, $patient, $url] = profileSetUp();
+    $closed = Injury::factory()->forPatient($patient)->create(['status' => 'closed']);
+
+    $this->actingAs($owner)->post($url.'/documents', [
+        'group' => EncryptedId::encode((int) $closed->id),
+        'files' => [UploadedFile::fake()->create('scan.pdf', 10, 'application/pdf')],
+    ], ['Accept' => 'application/json'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['case' => 'Cannot modify documents on a closed case.']);
 });

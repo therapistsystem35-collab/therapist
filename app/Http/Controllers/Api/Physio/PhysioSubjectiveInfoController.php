@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
+use App\Core\Support\BlankToNull;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Patients\Actions\Patient\SavePatientPortalIdentityWithHandoffAction;
@@ -120,13 +121,12 @@ final class PhysioSubjectiveInfoController
         );
 
         $form = (array) $request->input('profileForm', []);
-        $children = $form['nb_children'] ?? null;
 
         $this->profileDetails->executeAttributes($record, PatientProfileSectionAttributes::onlyAllowed([
             'profession' => $form['profession'] ?? null,
             'educational_level' => $form['educational_level'] ?? null,
             'marital_status' => $form['marital_status'] ?? null,
-            'nb_children' => $children === null || $children === '' ? null : (int) $children,
+            'nb_children' => BlankToNull::int($form['nb_children'] ?? null),
             'mother_name' => $form['mother_name'] ?? null,
             'father_name' => $form['father_name'] ?? null,
             'first_visit_date' => $form['first_visit_date'] ?? null,
@@ -162,19 +162,10 @@ final class PhysioSubjectiveInfoController
      */
     private function blankToNull(Request $request, array $keys): void
     {
-        $form = (array) $request->input('profileForm', []);
-
-        foreach ($keys as $key) {
-            if (($form[$key] ?? null) === '') {
-                $form[$key] = null;
-            }
-        }
-
-        if ($request->input('form_blood_type') === '') {
-            $request->merge(['form_blood_type' => null]);
-        }
-
-        $request->merge(['profileForm' => $form]);
+        $request->merge([
+            ...BlankToNull::keys($request->only('form_blood_type'), ['form_blood_type']),
+            'profileForm' => BlankToNull::keys((array) $request->input('profileForm', []), $keys),
+        ]);
     }
 
     /**

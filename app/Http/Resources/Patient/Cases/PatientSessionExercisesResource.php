@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Patient\Cases;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Illuminate\Http\Request;
@@ -31,7 +32,7 @@ final class PatientSessionExercisesResource extends JsonResource
         $session = $this->resource;
 
         return [
-            'date' => $session->session_date?->format('M d, Y') ?? '',
+            'date' => $session->session_date?->format(DisplayDate::FORMAT) ?? '',
             'notes' => filled($session->notes) ? (string) $session->notes : null,
             'feedback' => filled($session->feedback) ? (string) $session->feedback : null,
             'treatment' => filled($session->treatment) ? (string) $session->treatment : null,

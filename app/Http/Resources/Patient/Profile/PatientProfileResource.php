@@ -11,6 +11,7 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PhoneCountryHelper;
+use App\Domains\Users\Enums\Gender;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use Illuminate\Database\Eloquent\Collection;
@@ -123,14 +124,12 @@ final class PatientProfileResource extends JsonResource
             ];
         }
 
-        $gender = strtolower((string) ($user->gender ?? ''));
-
         return [
             'firstName' => (string) ($user->first_name ?? ''),
             'lastName' => (string) ($user->last_name ?? ''),
             'middleName' => (string) ($user->middle_name ?? ''),
             'dateOfBirth' => $user->date_of_birth?->format('Y-m-d') ?? '',
-            'gender' => in_array($gender, ['male', 'female'], true) ? $gender : '',
+            'gender' => Gender::tryFromLoose($user->gender)?->value ?? '',
             'phone' => (string) ($user->phone ?? ''),
             'email' => (string) ($user->email ?? ''),
             'nationality' => self::nationality($user->nationality),

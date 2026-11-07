@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Checkbox } from '@/components/common/Checkbox';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Field } from '@/components/common/Field';
@@ -9,6 +8,7 @@ import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { Select } from '@/components/common/Select';
 import { Grid, Stack } from '@/components/common/layout/layout';
 import { useCreateTherapist, useTherapistFormOptions } from '../../lib/api/admin/therapists';
+import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
@@ -31,7 +31,7 @@ type Fields = {
   include_discount: string;
 };
 
-const BLANK: Fields = {
+const blank = (): Fields => ({
   first_name: '',
   middle_name: '',
   last_name: '',
@@ -47,63 +47,41 @@ const BLANK: Fields = {
   duration_months: '',
   custom_discount_percent: '',
   include_discount: '0',
-};
+});
 
-export function TherapistCreateModal({
-  open,
-  countries,
-  onClose,
-  onCreated,
-}: {
-  open: boolean;
-  countries: PhoneCountryOption[];
-  onClose: () => void;
-  onCreated: () => void;
-}) {
-  const [fields, setFields] = useState(BLANK);
+export type TherapistCreateForm = FormModalState<Fields, never>;
 
-  const options = useTherapistFormOptions(open);
+/** The add-therapist form; the page opens it with `openWith()`. A custom discount is sent only with a custom duration. */
+export function useTherapistCreateForm(onCreated: () => void): TherapistCreateForm {
+  return useFormModal(useCreateTherapist(), {
+    empty: blank,
+    variables: (fields) => ({ ...fields, custom_discount_percent: fields.duration_months.startsWith('c:') ? fields.custom_discount_percent : null }),
+    onSaved: onCreated,
+  });
+}
+
+export function TherapistCreateModal({ form, countries }: { form: TherapistCreateForm; countries: PhoneCountryOption[] }) {
+  const { fields, errors } = form;
+  const options = useTherapistFormOptions(form.open);
 
   const plans = options.data?.plans ?? [];
   const plan = plans.find((item) => item.id === fields.plan_id) ?? null;
   const phoneCountries = countries.length > 0 ? countries : (options.data?.phone_countries ?? []);
   const optionsFailed = options.isError && options.data === undefined;
 
-  const create = useCreateTherapist();
-  const errors = create.fieldErrors;
-  const submit = () => {
-    create.mutate(
-      { ...fields, custom_discount_percent: fields.duration_months.startsWith('c:') ? fields.custom_discount_percent : null },
-      {
-        onSuccess: () => {
-          setFields(BLANK);
-          onCreated();
-        },
-      },
-    );
-  };
-
-  const set = (key: keyof Fields, value: string) => setFields((current) => ({ ...current, [key]: value }));
+  const set = (key: keyof Fields, value: string) => form.set({ [key]: value });
 
   return (
     <FormModal
       title={t('admin.therapist_create_modal.add_therapist')}
       subtitle={t('admin.therapist_create_modal.create_a_therapist_account_and_starting_subscription')}
       dialogId="at"
-      open={open}
-      locked={create.isPending}
-      busy={create.isPending}
       submitLabel={t('admin.therapist_create_modal.create_therapist')}
       busyLabel={t('admin.therapist_create_modal.saving')}
+      {...form.modal}
       onSubmit={() => {
         if (optionsFailed) return;
-        submit();
-      }}
-      onClose={() => {
-        if (create.isPending) return;
-        setFields(BLANK);
-        create.reset();
-        onClose();
+        form.submit();
       }}
     >
       <Stack gap="3">
@@ -158,7 +136,7 @@ export function TherapistCreateModal({
               required
               invalid={errors.plan_id !== undefined}
               value={fields.plan_id}
-              onChange={(event) => setFields((current) => ({ ...current, plan_id: event.target.value, duration_months: '' }))}
+              onChange={(event) => form.set({ plan_id: event.target.value, duration_months: '' })}
             >
               <option value="">{t('admin.therapist_create_modal.select_a_plan')}</option>
               {plans.map((item) => (

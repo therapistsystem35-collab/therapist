@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
@@ -5,11 +6,14 @@ import { toFormData } from '../formData';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { Deleted, Option } from '../types';
+import type { AdminExerciseDetail, AdminExerciseUsage, AdminExerciseUsageFilters } from '../admin/exercises';
+import type { PhysioExerciseDetail, PhysioExerciseUsage, PhysioExerciseUsageFilters } from '../physio/exercises';
 
 /**
  * What the admin and physio exercise areas share (lib/api/admin/exercises.ts, lib/api/physio/exercises.ts):
- * the card and form shapes, and the attachments of one exercise (/api/{panel}/exercises/{exercise}/documents;
- * ExerciseDocumentResource). Attachment writes refresh the panel's whole exercise area.
+ * the card and form shapes, one exercise with its session usage and delete (/api/{panel}/exercises/{exercise}),
+ * and its attachments (/api/{panel}/exercises/{exercise}/documents; ExerciseDocumentResource). Every write
+ * refreshes the panel's whole exercise area.
  */
 
 export type ExercisePanel = 'admin' | 'physio';
@@ -73,19 +77,91 @@ export type ExerciseUsagePagination = {
   full_total: number;
 };
 
+type PanelShapes = {
+  admin: { detail: AdminExerciseDetail; usage: AdminExerciseUsage; usageFilters: AdminExerciseUsageFilters };
+  physio: { detail: PhysioExerciseDetail; usage: PhysioExerciseUsage; usageFilters: PhysioExerciseUsageFilters };
+};
+
+/** One exercise as the panel's details page and edit form get it; with a union panel, either shape. */
+export type ExerciseDetail<P extends ExercisePanel = ExercisePanel> = PanelShapes[P]['detail'];
+export type ExerciseUsage<P extends ExercisePanel = ExercisePanel> = PanelShapes[P]['usage'];
+export type ExerciseUsageFilters<P extends ExercisePanel = ExercisePanel> = PanelShapes[P]['usageFilters'];
+
+/** The admin detail carries the form `options`; the physio one its `catalog`. */
+export const isAdminExercise = (detail: ExerciseDetail): detail is AdminExerciseDetail => 'options' in detail;
+
 export const exercisesRoot = (panel: ExercisePanel) => (panel === 'admin' ? queryKeys.admin.exercisesRoot : queryKeys.physio.exercisesRoot);
 
-const documentsUrl = (panel: ExercisePanel, exerciseId: string) => apiUrl(`/${panel}/exercises`, exerciseId, 'documents');
+const exerciseUrl = (panel: ExercisePanel, id: string) => apiUrl(`/${panel}/exercises`, id);
 
-/** A refused file (type, size, storage quota, upload rate) fails with the reason. */
+const exerciseKey = (panel: ExercisePanel, id: string) => (panel === 'admin' ? queryKeys.admin.exercise(id) : queryKeys.physio.exercise(id));
+
+const usageRequest: { [P in ExercisePanel]: (id: string, filters: ExerciseUsageFilters<P>) => { queryKey: QueryKey; params: Record<string, string | number> } } = {
+  admin: (id, filters) => ({
+    queryKey: queryKeys.admin.exerciseUsage(id, filters),
+    params: { page: filters.page, search: filters.search, therapist_id: filters.therapist },
+  }),
+  physio: (id, filters) => ({
+    queryKey: queryKeys.physio.exerciseUsage(id, filters),
+    params: {
+      page: filters.page,
+      search: filters.search,
+      patient_id: filters.patientId,
+      injury_id: filters.injuryId,
+      date_preset: filters.preset,
+      date_from: filters.from,
+      date_to: filters.to,
+    },
+  }),
+};
+
+const exerciseQuery = <P extends ExercisePanel>(panel: P, id: string) => ({
+  queryKey: exerciseKey(panel, id),
+  queryFn: async () => (await api.get<{ data: ExerciseDetail<P> }>(exerciseUrl(panel, id))).data.data,
+});
+
+/** A physio asking for another therapist's own exercise gets a 404. */
+export function useExercise<P extends ExercisePanel>(panel: P, id: string) {
+  return useQuery({ ...exerciseQuery(panel, id), enabled: id !== '' });
+}
+
+/** Loads one exercise for the edit form of a list row (cached like `useExercise`). */
+export function useFetchExercise<P extends ExercisePanel>(panel: P) {
+  const queryClient = useQueryClient();
+  return (id: string) => queryClient.fetchQuery(exerciseQuery(panel, id));
+}
+
+/** Admin filters by therapist; physio by patient, case and date. */
+export function useExerciseUsage<P extends ExercisePanel>(panel: P, id: string, filters: ExerciseUsageFilters<P>) {
+  const { queryKey, params } = usageRequest[panel](id, filters);
+  return useQuery({
+    queryKey,
+    enabled: id !== '',
+    queryFn: async () => (await api.get<{ data: ExerciseUsage<P> }>(`${exerciseUrl(panel, id)}/usage`, { params })).data.data,
+  });
+}
+
+/** `name` is only for the physio toast. An exercise used in a workout session cannot be deleted (422 on `exercise`). */
+export function useDeleteExercise(panel: ExercisePanel) {
+  return useApiMutation({
+    mutationFn: async ({ id }: { id: string; name: string }) => (await api.delete<Deleted>(exerciseUrl(panel, id))).data,
+    invalidates: [exercisesRoot(panel)],
+    success: ({ name }) => (panel === 'admin' ? t('admin.exercise_details.exercise_deleted') : t('physio.exercise_details.name_removed_from_library', { name })),
+    failure: panel === 'admin' ? t('admin.exercise_details.cannot_delete_exercise') : t('physio.exercise_details.could_not_delete_exercise'),
+  });
+}
+
+const documentsUrl = (panel: ExercisePanel, exerciseId: string) => apiUrl(exerciseUrl(panel, exerciseId), 'documents');
+
+/** A missing or refused file (type, size, storage quota, upload rate) is a 422 on `file`. */
 export function useUploadExerciseAttachment(panel: ExercisePanel, exerciseId: string) {
   return useApiMutation({
-    mutationFn: async (file: File) => {
-      return (await api.post<{ data: { uploaded: true } }>(documentsUrl(panel, exerciseId), toFormData({ file }))).data;
-    },
+    mutationFn: async ({ file }: { file: File | null }) =>
+      (await api.post<{ data: { uploaded: true } }>(documentsUrl(panel, exerciseId), toFormData({ file }))).data,
     invalidates: [exercisesRoot(panel)],
     success: t('portal.pages_shared_exercises_exercise_attachments.uploaded'),
     failure: t('portal.pages_shared_exercises_exercise_attachments.upload_failed'),
+    form: true,
   });
 }
 

@@ -219,6 +219,57 @@ describe('admin therapist details: tabs', () => {
     expect(page.api.last('POST /admin/therapists/:id/referral-gift')?.data).toEqual({ notes: 'Referred Sam' });
   });
 
+  it('opens the days and plan modals empty again after a successful save', async () => {
+    const page = await open({}, {
+      'POST /admin/therapists/:id/subscription-days': {},
+      'POST /admin/therapists/:id/subscriptions': { data: { assigned: true, extra_days_failed: false } },
+    });
+    await press(byRole(page.root, 'tab', 'Subscription'));
+
+    await press(await waitFor(() => byRole(page.root, 'button', 'Add days')));
+    let days = await modal(page, 'Add days');
+    await typeInto(byLabel(days, /^Days/), '14');
+    await typeInto(byLabel(days, 'Notes'), 'Goodwill');
+    await press(byRole(days, 'button', 'Add days'));
+    await waitFor(() => byRole(page.root, 'dialog', 'Add days') === null, 'the days modal to close');
+
+    await press(byRole(page.root, 'button', 'Add days'));
+    days = await modal(page, 'Add days');
+    expect((byLabel(days, /^Days/) as HTMLInputElement).value).toBe('');
+    expect((byLabel(days, 'Notes') as HTMLTextAreaElement).value).toBe('');
+    await press(byRole(days, 'button', 'Cancel'));
+    await waitFor(() => byRole(page.root, 'dialog', 'Add days') === null, 'the days modal to close');
+
+    await press(byRole(page.root, 'button', 'Assign plan'));
+    let plan = await modal(page, 'Assign plan');
+    await waitFor(() => allByRole(plan, 'option', 'Pro')[0] ?? null, 'the plan options');
+    await choose(byLabel(plan, /^Plan/), 'pl1');
+    await choose(byLabel(plan, /^Duration/), '12');
+    await typeInto(byLabel(plan, 'Extra days'), '7');
+    await press(byRole(plan, 'button', 'Assign plan'));
+    await waitFor(() => byRole(page.root, 'dialog', 'Assign plan') === null, 'the plan modal to close');
+
+    await press(byRole(page.root, 'button', 'Assign plan'));
+    plan = await modal(page, 'Assign plan');
+    expect((byLabel(plan, /^Plan/) as HTMLSelectElement).value).toBe('');
+    expect((byLabel(plan, /^Duration/) as HTMLSelectElement).value).toBe('');
+    expect((byLabel(plan, 'Extra days') as HTMLInputElement).value).toBe('');
+  });
+
+  it('keeps the days modal open with the 422 message under the field', async () => {
+    const page = await open({}, { 'POST /admin/therapists/:id/subscription-days': invalid({ days: ['The days must be at least 1.'] }) });
+    await press(byRole(page.root, 'tab', 'Subscription'));
+
+    await press(await waitFor(() => byRole(page.root, 'button', 'Add days')));
+    const days = await modal(page, 'Add days');
+    await typeInto(byLabel(days, /^Days/), '0');
+    await press(byRole(days, 'button', 'Add days'));
+
+    await waitFor(() => hasText(days, 'The days must be at least 1.'), 'the days error');
+    expect(byRole(page.root, 'dialog', 'Add days')).not.toBeNull();
+    expect((byLabel(days, /^Days/) as HTMLInputElement).value).toBe('0');
+  });
+
   it('adds patient quota as type=patients, and removes an increase only after a confirmation', async () => {
     const page = await open({}, { 'POST /admin/therapists/:id/quota': {}, 'DELETE /admin/therapists/:id/quota/:limit': {} });
     await press(byRole(page.root, 'tab', 'Quota'));

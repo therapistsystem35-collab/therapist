@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
+use App\Core\Support\BlankToNull;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Exceptions\DuplicatePaymentMutationException;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
@@ -12,8 +13,6 @@ use App\Domains\Finance\DTO\RecordSessionPaymentData;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Support\CurrencyHelper;
-use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
-use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\DTO\CreateSessionData;
@@ -43,8 +42,6 @@ use Illuminate\Validation\ValidationException;
  */
 final class PhysioCaseSessionController
 {
-    private const CLOSED = 'This case is closed. Reopen the case to make changes.';
-
     public function __construct(
         private readonly PhysioRecords $records,
         private readonly PhysioCaseSessionGuard $guard,
@@ -62,6 +59,7 @@ final class PhysioCaseSessionController
         $record = $this->records->case($patient, $case);
         $row = $this->records->session($record, $session);
         $owner = $record->patient;
+        $profile = auth()->user()?->therapistProfile;
 
         return (new CaseSessionResource(
             $row,
@@ -71,12 +69,14 @@ final class PhysioCaseSessionController
             payments: $owner === null
                 ? ['total' => 0.0, 'count' => 0]
                 : $this->transactions->sumSessionPayments((int) auth()->id(), (int) $owner->id, $row->session_date->format('Y-m-d')),
+            currency: (string) ($profile?->currency ?? 'USD'),
+            lbpRate: (float) ($profile?->lbp_rate ?? 90000.0),
         ))->response();
     }
 
     public function store(Request $request, string $patient, string $case): JsonResponse
     {
-        $record = $this->open($patient, $case, 'Cannot add sessions to a closed case.');
+        $record = $this->records->openCase($patient, $case, 'Cannot add sessions to a closed case.');
         Gate::authorize('create', WorkoutSession::class);
         $this->zeroDurationToNull($request, 'sessionForm_duration');
         $validated = $request->validate(
@@ -88,12 +88,12 @@ final class PhysioCaseSessionController
             injuryId: (int) $record->id,
             therapistId: (int) auth()->id(),
             sessionDate: (string) $validated['sessionForm_date'],
-            durationMinutes: $this->intOrNull($validated['sessionForm_duration'] ?? null),
-            painLevelBefore: $this->intOrNull($validated['sessionForm_pain_before'] ?? null),
-            painLevelAfter: $this->intOrNull($validated['sessionForm_pain_after'] ?? null),
-            progressionEvaluation: $this->blank($validated['sessionForm_progression'] ?? null),
-            notes: $this->blank($validated['sessionForm_notes'] ?? null),
-            feedback: $this->blank($validated['sessionForm_feedback'] ?? null),
+            durationMinutes: BlankToNull::int($validated['sessionForm_duration'] ?? null),
+            painLevelBefore: BlankToNull::int($validated['sessionForm_pain_before'] ?? null),
+            painLevelAfter: BlankToNull::int($validated['sessionForm_pain_after'] ?? null),
+            progressionEvaluation: BlankToNull::string($validated['sessionForm_progression'] ?? null),
+            notes: BlankToNull::string($validated['sessionForm_notes'] ?? null),
+            feedback: BlankToNull::string($validated['sessionForm_feedback'] ?? null),
         ));
 
         return MutationResultResource::created((int) $session->id);
@@ -101,23 +101,23 @@ final class PhysioCaseSessionController
 
     public function update(Request $request, string $patient, string $case, string $session): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         $row = $this->records->session($record, $session, 'update');
         $this->zeroDurationToNull($request, 'sessionEdit_duration');
         $validated = $request->validate(
-            SessionFormRules::caseSessionUpdateRules($record, $this->blank($request->input('sessionEdit_progression'))),
+            SessionFormRules::caseSessionUpdateRules($record, BlankToNull::string($request->input('sessionEdit_progression'))),
             SessionFormRules::sharedSessionFieldMessages('sessionEdit'),
         );
 
         $this->sessions->updateSession($row, new UpdateSessionData(
             sessionDate: (string) $validated['sessionEdit_date'],
-            durationMinutes: $this->intOrNull($validated['sessionEdit_duration'] ?? null),
-            painLevelBefore: $this->intOrNull($validated['sessionEdit_pain_before'] ?? null),
-            painLevelAfter: $this->intOrNull($validated['sessionEdit_pain_after'] ?? null),
-            progressionEvaluation: $this->blank($validated['sessionEdit_progression'] ?? null),
-            notes: $this->blank($validated['sessionEdit_notes'] ?? null),
-            feedback: $this->blank($validated['sessionEdit_feedback'] ?? null),
-            treatment: $this->blank($validated['sessionEdit_treatment'] ?? null),
+            durationMinutes: BlankToNull::int($validated['sessionEdit_duration'] ?? null),
+            painLevelBefore: BlankToNull::int($validated['sessionEdit_pain_before'] ?? null),
+            painLevelAfter: BlankToNull::int($validated['sessionEdit_pain_after'] ?? null),
+            progressionEvaluation: BlankToNull::string($validated['sessionEdit_progression'] ?? null),
+            notes: BlankToNull::string($validated['sessionEdit_notes'] ?? null),
+            feedback: BlankToNull::string($validated['sessionEdit_feedback'] ?? null),
+            treatment: BlankToNull::string($validated['sessionEdit_treatment'] ?? null),
         ));
 
         return MutationResultResource::updated();
@@ -125,7 +125,7 @@ final class PhysioCaseSessionController
 
     public function destroy(Request $request, string $patient, string $case, string $session): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         $row = $this->records->session($record, $session, 'update');
         if ((string) $request->input('confirm') !== 'DELETE') {
             throw ValidationException::withMessages(['confirm' => 'Type DELETE to confirm.']);
@@ -139,7 +139,7 @@ final class PhysioCaseSessionController
 
     public function saveTreatment(Request $request, string $patient, string $case, string $session): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         $row = $this->records->session($record, $session, 'update');
         $validated = $request->validate(SessionFormRules::caseSessionTreatmentRules());
         $this->sessions->updateSession($row, new UpdateSessionData(
@@ -150,7 +150,7 @@ final class PhysioCaseSessionController
             progressionEvaluation: $row->progression_evaluation,
             notes: $row->notes,
             feedback: $row->feedback,
-            treatment: $this->blank($validated['sessionTreatmentDraft'] ?? null),
+            treatment: BlankToNull::string($validated['sessionTreatmentDraft'] ?? null),
         ));
 
         return MutationResultResource::updated();
@@ -158,7 +158,7 @@ final class PhysioCaseSessionController
 
     public function storeExercise(Request $request, string $patient, string $case, string $session): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         $row = $this->records->session($record, $session, 'update');
         $validated = $request->validate(
             SessionFormRules::caseSessionExerciseRules(),
@@ -170,15 +170,15 @@ final class PhysioCaseSessionController
             $added = $this->exercises->add(new AddExerciseToSessionData(
                 sessionId: (int) $row->id,
                 exerciseId: $exerciseId,
-                sets: $this->intOrNull($validated['exerciseForm_sets'] ?? null),
-                reps: $this->intOrNull($validated['exerciseForm_reps'] ?? null),
+                sets: BlankToNull::int($validated['exerciseForm_sets'] ?? null),
+                reps: BlankToNull::int($validated['exerciseForm_reps'] ?? null),
                 weight: isset($validated['exerciseForm_weight']) ? (float) $validated['exerciseForm_weight'] : null,
-                durationSeconds: $this->intOrNull($validated['exerciseForm_duration_seconds'] ?? null),
-                equipment: $this->blank($validated['exerciseForm_equipment'] ?? null),
-                notes: $this->blank($validated['exerciseForm_notes'] ?? null),
-                timesPerDay: $this->intOrNull($validated['exerciseForm_times_per_day'] ?? null),
-                daysPerWeek: $this->intOrNull($validated['exerciseForm_days_per_week'] ?? null),
-                side: $this->blank($validated['exerciseForm_side'] ?? null),
+                durationSeconds: BlankToNull::int($validated['exerciseForm_duration_seconds'] ?? null),
+                equipment: BlankToNull::string($validated['exerciseForm_equipment'] ?? null),
+                notes: BlankToNull::string($validated['exerciseForm_notes'] ?? null),
+                timesPerDay: BlankToNull::int($validated['exerciseForm_times_per_day'] ?? null),
+                daysPerWeek: BlankToNull::int($validated['exerciseForm_days_per_week'] ?? null),
+                side: BlankToNull::string($validated['exerciseForm_side'] ?? null),
             ));
         } catch (InvalidSessionExerciseException $exception) {
             throw ValidationException::withMessages([
@@ -191,7 +191,7 @@ final class PhysioCaseSessionController
 
     public function storePayment(Request $request, string $patient, string $case, string $session): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         $row = $this->records->session($record, $session, 'update');
         Gate::authorize('create', Transaction::class);
         $owner = $record->patient;
@@ -217,7 +217,7 @@ final class PhysioCaseSessionController
                 therapistId: (int) auth()->id(),
             ));
         } catch (DuplicatePaymentMutationException $exception) {
-            abort(422, $exception->getMessage());
+            throw ValidationException::withMessages(['payment' => $exception->getMessage()]);
         }
 
         return MutationResultResource::of(['recorded' => true], 201);
@@ -225,7 +225,7 @@ final class PhysioCaseSessionController
 
     public function assignTemplate(Request $request, string $patient, string $case, string $session): JsonResponse
     {
-        $record = $this->open($patient, $case, self::CLOSED);
+        $record = $this->records->openCase($patient, $case);
         $row = $this->records->session($record, $session, 'update');
         $validated = $request->validate(AssignTemplateRules::rules());
         $template = $this->templates->findVisibleToTherapist(
@@ -247,18 +247,6 @@ final class PhysioCaseSessionController
         return MutationResultResource::updated();
     }
 
-    private function open(string $patient, string $case, string $message): Injury
-    {
-        $record = $this->records->case($patient, $case, 'update');
-        try {
-            $this->guard->assertCaseOpen($record, $message);
-        } catch (InvalidCaseStateException $exception) {
-            throw ValidationException::withMessages(['case' => $exception->getMessage()]);
-        }
-
-        return $record;
-    }
-
     private function exerciseId(string $value): int
     {
         $id = ctype_digit($value) ? (int) $value : EncryptedId::decode($value);
@@ -276,21 +264,5 @@ final class PhysioCaseSessionController
         if ($request->input($field) === 0 || $request->input($field) === '0') {
             $request->merge([$field => null]);
         }
-    }
-
-    private function intOrNull(mixed $value): ?int
-    {
-        if ($value === null || $value === '') {
-            return null;
-        }
-
-        return (int) $value;
-    }
-
-    private function blank(mixed $value): ?string
-    {
-        $trimmed = trim((string) ($value ?? ''));
-
-        return $trimmed === '' ? null : $trimmed;
     }
 }

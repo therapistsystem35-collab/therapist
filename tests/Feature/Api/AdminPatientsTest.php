@@ -92,6 +92,47 @@ it('rejects a patient create with no therapist', function (): void {
         ->assertJsonValidationErrors(['therapist_id']);
 });
 
+it('rejects on admin add-patient what the physio add-patient rules reject', function (): void {
+    $admin = User::factory()->admin()->create();
+    User::factory()->create(['email' => 'taken@example.com']);
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/patients', [
+            'first_name' => 'Nora',
+            'last_name' => 'Haddad',
+            'date_of_birth' => '1890-01-01',
+            'gender' => 'female',
+            'email' => 'taken@example.com',
+            'therapist_id' => 'x',
+            'guardian_relationship' => 'uncle',
+            'password' => 'short',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.date_of_birth.0', 'Date of birth must be after 1900-01-01.')
+        ->assertJsonPath('errors.email.0', 'This email address is already registered.')
+        ->assertJsonPath('errors.guardian_relationship.0', 'Please select a valid guardian relationship.')
+        ->assertJsonPath('errors.password.0', 'Password must be at least 8 characters.');
+});
+
+it('accepts the email of the existing user an admin links', function (): void {
+    $admin = User::factory()->admin()->create();
+    $existing = User::factory()->create(['email' => 'taken@example.com']);
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/patients', [
+            'existing_user_id' => EncryptedId::encode((int) $existing->id),
+            'first_name' => '',
+            'last_name' => 'Haddad',
+            'date_of_birth' => '1990-01-01',
+            'gender' => 'female',
+            'email' => 'taken@example.com',
+            'therapist_id' => 'x',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['first_name'])
+        ->assertJsonMissingValidationErrors(['email']);
+});
+
 it('redirects the patients page to the react preview', function (): void {
     config(['theralink.react_preview' => true]);
     $admin = User::factory()->admin()->create();

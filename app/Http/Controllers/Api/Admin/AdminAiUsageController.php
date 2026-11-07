@@ -8,6 +8,7 @@ use App\Core\AgenticAi\Models\CaseAgentBriefRequest;
 use App\Core\AgenticAi\Services\AiUsageAdminService;
 use App\Core\Support\CustomDateRange;
 use App\Core\Support\CustomDateRangeException;
+use App\Http\Controllers\Api\Admin\Support\AdminRecords;
 use App\Http\Resources\Admin\AiUsage\AiUsageResource;
 use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
@@ -25,7 +26,7 @@ final class AdminAiUsageController
 
     public function index(Request $request): JsonResponse
     {
-        abort_unless($request->user()?->isAdmin(), 403);
+        AdminRecords::admin();
         Gate::authorize('viewAny', CaseAgentBriefRequest::class);
 
         $period = (string) $request->query('period', 'monthly');

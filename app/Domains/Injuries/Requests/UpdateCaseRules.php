@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Requests;
 
+use App\Core\Storage\DocumentUploadRules;
+use App\Domains\Injuries\Enums\CaseSeverity;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseBodyAreas;
 use Illuminate\Validation\Rule;
@@ -124,15 +126,26 @@ final class UpdateCaseRules
     }
 
     /**
-     * Case documents upload (max 20 MB).
+     * Case documents upload.
      *
      * @return array<string, mixed>
      */
     public static function documentUploadRules(): array
     {
         return [
-            'caseUploadFile' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
-            'caseUploadCategory' => ['nullable', 'string', 'max:100'],
+            'caseUploadFile' => DocumentUploadRules::file(),
+            'caseUploadCategory' => DocumentUploadRules::category(),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function documentUploadMessages(): array
+    {
+        return [
+            ...DocumentUploadRules::fileMessages('caseUploadFile'),
+            ...DocumentUploadRules::categoryMessages('caseUploadCategory'),
         ];
     }
 
@@ -150,7 +163,7 @@ final class UpdateCaseRules
             "{$prefix}_notes" => ['nullable', 'string', 'max:5000'],
             "{$prefix}_discharge_summary" => ['nullable', 'string', 'max:5000'],
             "{$prefix}_status" => ['required', 'string', Rule::in(['active', 'on_hold'])],
-            "{$prefix}_severity" => ['nullable', 'string', Rule::in(['mild', 'moderate', 'severe'])],
+            "{$prefix}_severity" => ['nullable', 'string', Rule::in(CaseSeverity::values())],
             "{$prefix}_body_area" => ['required', 'string', 'max:100', Rule::in(CaseBodyAreas::values())],
         ];
     }

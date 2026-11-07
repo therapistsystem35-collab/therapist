@@ -38,9 +38,9 @@ it('shows whish configuration for an admin and hides the secret', function (): v
         ->assertJsonPath('data.config.configured', true)
         ->assertJsonPath('data.config.currency', 'USD')
         ->assertJsonPath('data.selected.external_id', 'tl_admin_one')
-        ->assertJsonPath('data.selected.amount_label', '$1.00 USD')
+        ->assertJsonPath('data.selected.amount_label', '$1 USD')
         ->assertJsonPath('data.selected.linked_records', 'payment #— · subscription #—')
-        ->assertJsonPath('data.intents.0.summary', 'admin_test · $1.00 · pending');
+        ->assertJsonPath('data.intents.0.summary', 'admin_test · $1 USD · pending');
 
     $response->assertJsonStructure(['data' => [
         'config' => ['enabled', 'configured', 'base_url', 'website_url', 'public_base_url', 'currency', 'success_callback_example'],

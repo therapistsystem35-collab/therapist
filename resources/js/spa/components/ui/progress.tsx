@@ -10,7 +10,9 @@ function Progress({
   ...props
 }: React.ComponentProps<typeof ProgressPrimitive.Root>) {
   return (
+    // app: pass value to the root too, so Radix sets aria-valuenow (stock shadcn only draws it)
     <ProgressPrimitive.Root
+      value={value}
       data-slot="progress"
       className={cn(
         "relative h-2 w-full overflow-hidden rounded-full bg-primary/20",

@@ -1582,4 +1582,16 @@ return [
         'revenue' => 'Revenue',
         'expenses' => 'Expenses',
     ],
+    'booking_fields' => [
+        'date' => 'Date',
+        'time' => 'Time',
+        'duration' => 'Duration',
+        'location' => 'Location',
+        'clinic' => 'Clinic',
+        'private' => 'Private',
+        'clinic_location' => 'Clinic location',
+        'select' => 'Select',
+        'appointment_type' => 'Appointment type',
+        'notes' => 'Notes',
+    ],
 ];

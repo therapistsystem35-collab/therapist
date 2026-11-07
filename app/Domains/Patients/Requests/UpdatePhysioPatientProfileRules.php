@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Requests;
 
 use App\Domains\Patients\Enums\BloodType;
 use App\Domains\Patients\Support\NationalityHelper;
+use App\Domains\Users\Enums\Gender;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\PhoneNumberRules;
 use Illuminate\Validation\Rule;
@@ -97,7 +98,7 @@ final class UpdatePhysioPatientProfileRules
             'lastName' => PersonNameRules::required(),
             'middleName' => PersonNameRules::optional(),
             'dateOfBirth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
-            'gender' => ['required', 'string', 'in:male,female'],
+            'gender' => ['required', 'string', Rule::in(Gender::values())],
             'phone' => $phoneRules,
             'email' => [
                 'nullable',
@@ -149,7 +150,7 @@ final class UpdatePhysioPatientProfileRules
     {
         return [
             'profileForm.date_of_birth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
-            'profileForm.gender' => ['required', 'string', 'in:male,female'],
+            'profileForm.gender' => ['required', 'string', Rule::in(Gender::values())],
             'profileForm.phone' => $phoneRequired ? PhoneNumberRules::required() : PhoneNumberRules::optional(),
         ];
     }

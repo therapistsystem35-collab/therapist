@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin\Blog;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Blog\Enums\BlogPostStatus;
 use App\Domains\Blog\Models\BlogPost;
@@ -34,7 +35,7 @@ final class BlogPostRowResource extends JsonResource
             'locale' => strtoupper((string) $post->locale),
             'category' => $post->category?->name_en ?? 'Uncategorized',
             'status' => $published ? 'Published' : 'Draft',
-            'published_at' => $post->published_at?->format('M j, Y'),
+            'published_at' => $post->published_at?->format(DisplayDate::FORMAT),
             'updated_at' => $post->updated_at?->diffForHumans(),
             'updated_exact' => $post->updated_at?->format('M j, Y H:i'),
             'thumbnail' => $featured !== null ? app(BlogContentRenderer::class)->imageUrl($featured->setRelation('post', $post), 'card') : null,

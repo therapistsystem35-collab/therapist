@@ -164,7 +164,7 @@ final class AdminExerciseController
         Gate::authorize('update', $record);
         $this->guardRate('uploadExerciseDocument');
 
-        $validated = $request->validate(ExerciseLibraryRules::document());
+        $validated = $request->validate(ExerciseLibraryRules::document(), ExerciseLibraryRules::documentMessages());
         /** @var UploadedFile $file */
         $file = $validated['file'];
 

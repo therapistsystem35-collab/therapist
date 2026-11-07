@@ -10,6 +10,7 @@ use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
 use App\Domains\PublicIntake\Submissions\Requests\ContactSubmissionAdminRules;
 use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
 use App\Domains\Users\Models\User;
+use App\Http\Controllers\Api\Admin\Support\AdminRecords;
 use App\Http\Resources\Admin\ContactSubmissions\ContactSubmissionDetailResource;
 use App\Http\Resources\Admin\ContactSubmissions\ContactSubmissionRowResource;
 use App\Http\Resources\MutationResultResource;
@@ -32,7 +33,7 @@ final class AdminContactSubmissionController
 
     public function index(Request $request, ContactSubmissionAdminService $submissions): JsonResponse
     {
-        $this->ensureAdmin($request);
+        AdminRecords::admin();
 
         $validated = $request->validate(ContactSubmissionAdminRules::list());
 
@@ -71,7 +72,7 @@ final class AdminContactSubmissionController
 
     public function show(Request $request, string $submission, ContactSubmissionAdminService $submissions): JsonResponse
     {
-        $this->ensureAdmin($request);
+        AdminRecords::admin();
 
         $model = $submissions->find(EncryptedId::decode($submission));
         abort_if($model === null, 404);
@@ -86,7 +87,7 @@ final class AdminContactSubmissionController
 
     public function destroy(Request $request, string $submission, ContactSubmissionAdminService $submissions): JsonResponse
     {
-        $this->ensureAdmin($request);
+        AdminRecords::admin();
 
         $id = EncryptedId::decode($submission);
         $model = $submissions->find($id);
@@ -96,12 +97,6 @@ final class AdminContactSubmissionController
         $submissions->delete($id);
 
         return MutationResultResource::deleted();
-    }
-
-    private function ensureAdmin(Request $request): void
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->isAdmin(), 403);
     }
 
     private function authorizeView(Request $request, ContactSubmission $model): void

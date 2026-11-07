@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChartJs } from './ChartJs';
 
 const TOKENS: Record<string, Record<string, string>> = {
-  colored: { '--chart-tick': '#64748b', '--chart-grid': 'light-grid' },
-  dark: { '--chart-tick': '#94a3b8', '--chart-grid': 'dark-grid' },
+  colored: { '--chart-tick': 'light-tick', '--chart-grid': 'light-grid' },
+  dark: { '--chart-tick': 'dark-tick', '--chart-grid': 'dark-grid' },
 };
 
 const built: { color: string; borderColor: string }[] = [];
@@ -61,7 +61,7 @@ describe('ChartJs', () => {
 
     await act(async () => root.render(<ChartJs config={config} />));
     await settle();
-    expect(built).toEqual([{ color: '#64748b', borderColor: 'light-grid' }]);
+    expect(built).toEqual([{ color: 'light-tick', borderColor: 'light-grid' }]);
 
     document.documentElement.setAttribute('data-theme', 'dark');
     await settle();
@@ -69,8 +69,8 @@ describe('ChartJs', () => {
 
     expect(destroyed).toBe(1);
     expect(built).toEqual([
-      { color: '#64748b', borderColor: 'light-grid' },
-      { color: '#94a3b8', borderColor: 'dark-grid' },
+      { color: 'light-tick', borderColor: 'light-grid' },
+      { color: 'dark-tick', borderColor: 'dark-grid' },
     ]);
   });
 });

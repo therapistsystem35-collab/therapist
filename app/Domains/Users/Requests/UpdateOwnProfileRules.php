@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Users\Requests;
 
+use App\Domains\Users\Enums\Gender;
+use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\PhoneNumberRules;
+use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Validation\Rule;
 
 /**
@@ -19,12 +22,26 @@ final class UpdateOwnProfileRules
     public static function rules(int $userId): array
     {
         return [
-            'first_name' => ['required', 'string', 'max:100'],
-            'middle_name' => ['nullable', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
-            'phone' => array_merge(PhoneNumberRules::required(), ['max:20', Rule::unique('users', 'phone')->ignore($userId)]),
-            'gender' => ['required', 'string', Rule::in(['male', 'female'])],
+            'first_name' => PersonNameRules::required(),
+            'middle_name' => PersonNameRules::optional(),
+            'last_name' => PersonNameRules::required(),
+            'email' => ['required', 'email', 'max:255', UserCredentialGuard::uniqueEmailRule($userId)],
+            'phone' => array_merge(PhoneNumberRules::required(), ['max:20', UserCredentialGuard::uniquePhoneRule($userId)]),
+            'gender' => ['required', 'string', Rule::in(Gender::values())],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function messages(): array
+    {
+        $messages = [];
+
+        foreach (['first_name' => 'First name', 'middle_name' => 'Middle name', 'last_name' => 'Last name'] as $field => $label) {
+            $messages[$field.'.regex'] = PersonNameRules::messages($label)['regex'];
+        }
+
+        return $messages;
     }
 }

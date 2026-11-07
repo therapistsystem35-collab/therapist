@@ -64,7 +64,7 @@ use InvalidArgumentException;
 
 /**
  * Physio exercise library and exercise details.
- * A refused pin or visibility change is a 422 with the reason as `message` (no field).
+ * A refused pin is a 422 on `pin`, a refused visibility change or delete a 422 on `exercise`.
  */
 final class PhysioExerciseController
 {
@@ -177,7 +177,7 @@ final class PhysioExerciseController
                 $pin->execute(new PinExerciseData(exerciseId: (int) $record->id, therapistUserId: (int) $user->id));
             }
         } catch (ExercisePinLimitExceededException $exception) {
-            abort(422, $exception->getMessage());
+            throw ValidationException::withMessages(['pin' => $exception->getMessage()]);
         }
 
         return MutationResultResource::of([
@@ -349,7 +349,7 @@ final class PhysioExerciseController
         try {
             $change = $write();
         } catch (AuthorizationException|InvalidArgumentException $exception) {
-            abort(422, $exception->getMessage());
+            throw ValidationException::withMessages(['exercise' => $exception->getMessage()]);
         }
 
         return MutationResultResource::of($change->toArray());

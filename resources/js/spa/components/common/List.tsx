@@ -19,12 +19,17 @@ export function List({ children, label }: { children?: ReactNode; label?: string
   );
 }
 
-/** One row. Props: leading, title, meta, trailing, unread, onClick. */
+/**
+ * One row. Props: leading, title, meta, trailing, actions, unread, onClick.
+ * `trailing` is read-only content inside the row (a date, a badge). `actions` are controls (Pin, a menu):
+ * they sit beside the row, never inside its button, so a clickable row keeps one tab stop and valid HTML.
+ */
 export function ListRow({
   leading,
   title,
   meta,
   trailing,
+  actions,
   unread = false,
   onClick,
 }: {
@@ -32,6 +37,7 @@ export function ListRow({
   title: ReactNode;
   meta?: ReactNode;
   trailing?: ReactNode;
+  actions?: ReactNode;
   unread?: boolean;
   onClick?: () => void;
 }) {
@@ -50,10 +56,11 @@ export function ListRow({
       {trailing !== undefined && trailing !== null ? <ItemActions className="text-muted-foreground">{trailing}</ItemActions> : null}
     </>
   );
-  const rowClass = cn('rounded-none', unread && 'bg-primary/5');
+  const hasActions = actions !== undefined && actions !== null;
+  const rowClass = cn('rounded-none', hasActions && 'min-w-0 flex-1');
 
   return (
-    <div role="listitem">
+    <div role="listitem" className={cn(hasActions && 'flex items-center', unread && 'bg-primary/5')}>
       {onClick !== undefined ? (
         <Item asChild size="sm" className={cn(rowClass, 'w-full text-start hover:bg-accent/50')}>
           <button type="button" onClick={onClick}>
@@ -65,6 +72,7 @@ export function ListRow({
           {body}
         </Item>
       )}
+      {hasActions ? <div className="flex shrink-0 items-center gap-2 pe-3">{actions}</div> : null}
     </div>
   );
 }

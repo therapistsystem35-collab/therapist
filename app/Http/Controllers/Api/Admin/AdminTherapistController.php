@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Core\Auth\Actions\AdminResetUserPasswordAction;
+use App\Core\Support\BlankToNull;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Exports\Actions\RequestTherapistExportAction;
 use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
@@ -70,7 +71,7 @@ final class AdminTherapistController
             : null;
 
         $page = $therapists->getFilteredTherapists(new FilterTherapistsDTO(
-            search: $this->search($validated['search'] ?? null),
+            search: BlankToNull::string($validated['search'] ?? null),
             status: in_array($status, ['active', 'suspended'], true) ? $status : null,
             planId: $planId,
             endingWithin: in_array($ending, ['today', 'week', 'month'], true) ? $ending : null,
@@ -232,7 +233,9 @@ final class AdminTherapistController
         $profile = $locator->profile($therapist);
         $detail = $details->execute((int) $profile->id);
         abort_if($detail === null, 404);
-        abort_unless($detail->canResendActivationLink, 422, 'This therapist cannot receive an activation link.');
+        if (! $detail->canResendActivationLink) {
+            throw ValidationException::withMessages(['activation' => 'This therapist cannot receive an activation link.']);
+        }
         Gate::authorize('create', AccountActivationToken::class);
 
         try {
@@ -272,13 +275,6 @@ final class AdminTherapistController
         }
 
         return (new TherapistExportStatusResource($status->execute($detail->therapistUserId)))->response()->setStatusCode(202);
-    }
-
-    private function search(mixed $value): ?string
-    {
-        $text = trim((string) $value);
-
-        return $text === '' ? null : $text;
     }
 
     private function detailResponse(TherapistAdminDetailData $detail, TherapistExportStatusService $exports, StorageService $storage): JsonResponse

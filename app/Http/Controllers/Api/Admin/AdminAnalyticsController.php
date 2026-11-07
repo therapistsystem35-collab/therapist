@@ -8,6 +8,7 @@ use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Support\EncryptedId;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
+use App\Http\Controllers\Api\Admin\Support\AdminRecords;
 use App\Http\Resources\Admin\Analytics\AnalyticsMetaResource;
 use App\Http\Resources\Admin\Analytics\AnalyticsSectionResource;
 use App\Http\Resources\Admin\Analytics\AnalyticsTherapistOptionResource;
@@ -25,7 +26,7 @@ final class AdminAnalyticsController extends Controller
 
     public function show(Request $request): JsonResponse
     {
-        abort_unless($request->user()?->isAdmin(), 403);
+        AdminRecords::admin();
 
         $period = $this->period($request);
 
@@ -41,7 +42,7 @@ final class AdminAnalyticsController extends Controller
 
     public function section(Request $request, string $section): JsonResponse
     {
-        abort_unless($request->user()?->isAdmin(), 403);
+        AdminRecords::admin();
         abort_unless(in_array($section, AdminAnalyticsService::SECTIONS, true), 404);
 
         return (new AnalyticsSectionResource($this->analytics->section($section, $this->period($request))['view']))->response();
@@ -49,7 +50,7 @@ final class AdminAnalyticsController extends Controller
 
     public function suggestTherapists(Request $request): JsonResponse
     {
-        abort_unless($request->user()?->isAdmin(), 403);
+        AdminRecords::admin();
 
         $rows = collect($this->therapists->suggestTherapistsForAdminFilter(trim((string) $request->query('q', ''))))
             ->filter(static fn (array $row): bool => (int) ($row['user_id'] ?? 0) > 0)

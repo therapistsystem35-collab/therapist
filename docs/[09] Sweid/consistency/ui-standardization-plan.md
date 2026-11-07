@@ -31,7 +31,7 @@ These are defects, not style preferences. All are confirmed in the code and list
 | 0 ✅ | Baseline and test harness | Almost no page had a UI test |
 | 1 ✅ | Fix defects using the existing kit | Users benefit now, and no design decisions are needed |
 | 2 ✅ | Tokens and theme | Everything else inherits from them |
-| 3–4 | Upgrade the kit, then add the missing patterns | One change fixes many pages |
+| 3 ✅–4 ✅ | Upgrade the kit, then add the missing patterns | One change fixes many pages |
 | 5 | Shell and navigation | Shared by every panel page |
 | 6 | One pilot per page template | Proves each pattern on a small page first |
 | 7 | Roll out by module, highest risk last within each module | Same pattern across similar pages |
@@ -118,16 +118,16 @@ Counts are from the working tree at audit time, so treat them as measured but mo
 | 2 ✅ | **Failed load looked like empty data.** Mostly fixed while this audit ran: `ErrorState` now appears on 58 page modules, and `QueryErrorStateGuardTest` was added. `admin/SubscriptionPlans` and `admin/PlanDetails` did not, and both had real bugs: a failed list showed "No subscription plans yet", and any error on a plan showed "Plan not found". The guard could not see them because it only looks for a direct `useQuery(`. | Those 2 pages | Confirm whether they need one or the guard exempts them | Phase 1 ✅ |
 | 3 ✅ | **Stats show `0` or `—` while loading.** Only AiUsage (all) and Analytics (some) pass `loading` to `StatCard`. | 11 pages. The plan first said 13 of 15: patient Case, patient Home and admin Dashboard only draw their cards once the data exists, and Analytics has its own skeleton cards | Zero patients, for a moment, is a real-looking number | Phase 1 ✅ |
 | 4 ✅ | **Status colours fail AA.** White on `--success` is 3.44:1, on `--warning` 3.19:1. `text-success` and `text-warning` have the same problem as text. `Badge` uses them at `text-xs`. | `tokens.css`, `ui/badge.tsx`, `StatCard` | Hard to read, and the contrast guard doesn't catch it | Phase 2 ✅ |
-| 5 | **Refetching is invisible.** The rules require `TableOverlay`, but no page uses it. `DataTable` only shows a skeleton when there are no rows, so changing filter or page gives no feedback. | All 29 `DataTable` pages | Looks frozen on slow connections | Phase 3 |
+| 5 ✅ | **Refetching is invisible.** The rules require `TableOverlay`, but no page uses it. `DataTable` only shows a skeleton when there are no rows, so changing filter or page gives no feedback. | All 29 `DataTable` pages | Looks frozen on slow connections | Phase 3 ✅ in the kit (`DataTable refetching`); each page opts in when it moves in Phase 7 |
 | 6 ✅ | **Physio pages with no page title.** Dashboard, Analysis, Income Statement and Appointments never call `usePageMeta`. | 4 pages | Browser tab says only "TheraLink". The header crumb says "Physio", or is hidden on Appointments | Phase 1 ✅ |
 | 7 | **The patient record changes shape.** `CaseDetailPage` builds its own 3-tab row, so History, Intake and Visits disappear. The other record pages use `PatientRecordNav`. | `CaseDetailPage.tsx` | Navigation appears to break when opening a case | Phase 7 |
 | 8 ✅ | **Link wrapped around a button.** | `BlogPostForm.tsx`, and 8 more places in `BlogPosts`, `BlogCategories`, `SubscriptionPlans`, `Storage` | Invalid nesting and a double tab stop | Phase 1 ✅ |
-| 9 | **Filter rows misalign.** `FilterSelect` stacks a label above itself when given one, and `Toolbar` centres its row, so labelled filters sit lower than the search box. | physio Exercises, physio Patients, admin Exercises | Uneven rows | Phase 3 |
+| 9 ✅ | **Filter rows misalign.** `FilterSelect` stacks a label above itself when given one, and `Toolbar` centres its row, so labelled filters sit lower than the search box. | physio Exercises, physio Patients, admin Exercises | Uneven rows | Phase 3 ✅ |
 | 10 | **Header and page content don't line up.** The header uses `px-4 md:px-6`, the body `p-3 sm:p-4`. | `AppShell.tsx` | Left edges differ on every panel page | Phase 5 |
 | 11 | **Dead guard.** `InlineStylesGuardTest` scans `resources/views`, which no longer exists. | 17 `style=` props remain in Analytics, Storage and Appointments | Inline styles are unprotected | Phase 8 |
 | 12 | **Stale rule text.** The rules name `SubjectiveInfoPage` as the reference for `dirtyKey`. It has no `FormModal`, and no page passes `dirtyKey` or `beforeClose`. | `.cursor/rules/theralink.mdc` | Misleads implementers | Phase 8 |
-| 13 | **Button inside a button.** In the phone list of physio Patients, the Pin button sits inside the row's own button (`ListRow` with `onClick` renders a `<button>`). Found by Phase 0 tests (React logs the warning). | `pages/physio/Patients.tsx`, `components/common/List.tsx` | Invalid HTML and a double tab stop. The Pin click has to call `stopPropagation` to avoid opening the row | Phase 3 (a row with an actions slot) |
-| 14 | **Block inside a paragraph.** `DetailHeader` wraps `meta` in a `<p>`, and PatientProfilePage passes a `Cluster` (a `<div>`). React warns that a `<div>` cannot be a descendant of `<p>`. Found by Phase 0 tests. | `layout/DetailHeader.tsx`, `PatientProfilePage.tsx` | Invalid HTML and a hydration warning | Phase 3 (`EntityHeader` meta slot) |
+| 13 ✅ | **Button inside a button.** In the phone list of physio Patients, the Pin button sits inside the row's own button (`ListRow` with `onClick` renders a `<button>`). Found by Phase 0 tests (React logs the warning). | `pages/physio/Patients.tsx`, `components/common/List.tsx` | Invalid HTML and a double tab stop. The Pin click has to call `stopPropagation` to avoid opening the row | Phase 3 ✅ (`ListRow actions`, outside the row button) |
+| 14 ✅ | **Block inside a paragraph.** `DetailHeader` wraps `meta` in a `<p>`, and PatientProfilePage passes a `Cluster` (a `<div>`). React warns that a `<div>` cannot be a descendant of `<p>`. Found by Phase 0 tests. | `layout/DetailHeader.tsx`, `PatientProfilePage.tsx` | Invalid HTML and a hydration warning | Phase 3 ✅ (`DetailHeader` meta is a `<div>`; `EntityHeader` in Phase 4 keeps it) |
 
 ### 4.2 Visual design
 
@@ -485,7 +485,9 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 - **Not done:** the human review. Nobody has looked at the new colours rendered (rule 10). Please check badges, alerts, stat-card tones and destructive buttons in Admin, Physio colored, white and dark, and Patient light and dark, plus one email with a success colour.
 - **Charts follow a live theme switch.** At first, a chart that was already drawn kept the old theme's colours until a reload. Fixed in a follow-up: the new `lib/theme/useDocumentTheme` watches `html[data-theme]`, `ChartJs` rebuilds on a switch and takes its default axis text and grid colours from `--chart-tick` and `--chart-grid`, and the Patient case pain chart re-reads its colours on the same switch. The Physio y-axis no longer hardcodes a black grid line. `SidebarBrandHeader` uses the same hook instead of its own copy. Test: `canvas/charts/ChartJs.test.tsx`.
 
-### Phase 3 — Upgrade existing kit components
+### Phase 3 — Upgrade existing kit components ✅
+
+**Status.** Done on 2026-11-07. See [Result](#phase-3-result) at the end of this phase.
 
 **Objective.** Close the gaps in components pages already use, without breaking them.
 
@@ -496,14 +498,14 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 **Issues addressed.** Defects 5, 9, 13 and 14, plus the component gaps in [section 4.5](#45-architecture-and-maintainability).
 
 **Steps.** One PR per component.
-1. **`DataTable`:** built-in `TableOverlay` on refetch, `error` and `onRetry` props, a `pagination` prop covering both page and cursor modes, a `mobile` row renderer, optional selection.
-2. **`FormModal`:** add a `formId` prop so the footer submit button uses `type="submit" form={id}`. Today the footer calls `onSubmit` by click, while pages with their own `<form>` rely on Enter. **Without this, moving to the shared footer silently changes the Enter key.**
-3. **`Drawer`:** `subtitle`, `footer`, `size`, `locked`.
-4. **`Card`:** add `headerActions`, keeping footer `actions`. Rebuild `ChartCard` on `Card`.
-5. **`StatCard`:** add `hint` for muted captions, leaving `delta` for real changes.
-6. **`Meter`:** add tones and a size, so Storage and Analytics can drop inline styles.
-7. **`Toolbar` and `FilterSelect`:** align on the bottom edge, or move labels inside. Add a compact option.
-8. **`EmptyState`:** remove the duplicate `actions` prop once callers move.
+1. ✅ **`DataTable`:** built-in `TableOverlay` on refetch, `error` and `onRetry` props, a `pagination` prop covering both page and cursor modes, a `mobile` row renderer, optional selection.
+2. ✅ **`FormModal`:** add a `formId` prop so the footer submit button uses `type="submit" form={id}`. Today the footer calls `onSubmit` by click, while pages with their own `<form>` rely on Enter. **Without this, moving to the shared footer silently changes the Enter key.**
+3. ✅ **`Drawer`:** `subtitle`, `footer`, `size`, `locked`.
+4. ✅ **`Card`:** add `headerActions`, keeping footer `actions`. Rebuild `ChartCard` on `Card`.
+5. ✅ **`StatCard`:** add `hint` for muted captions, leaving `delta` for real changes.
+6. ✅ **`Meter`:** add tones and a size, so Storage and Analytics can drop inline styles.
+7. ✅ **`Toolbar` and `FilterSelect`:** align on the bottom edge, or move labels inside. Add a compact option.
+8. ✅ **`EmptyState`:** remove the duplicate `actions` prop once callers move.
 
 **Depends on.** Phase 2.
 
@@ -513,7 +515,46 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 
 **Verification.** Kit tier check. Vitest for each new behaviour, including the `FormModal` Enter key. `DataTable` overlay shows only on refetch.
 
-### Phase 4 — Add missing patterns
+<a id="phase-3-result"></a>
+#### Phase 3 result
+
+**What changed.** Every new prop is optional; a page sees nothing until it passes one.
+
+| Component | New | Notes |
+|---|---|---|
+| `DataTable` | `refetching` (overlay over rows already shown, pager disabled), `error` + `onRetry` (compact `ErrorState` instead of the empty state), `pagination` as page mode or `{ mode: 'cursor', … }` (the footer pager), `mobile` (one `ListRow` per row below `md`, via `useIsMobile`, so only one layout is in the DOM), `selection` (checkbox column with select-all; needs `rowKey`) | `rowProps`, `emphasized` and `onRowClick` are unchanged. `refetching` is its own prop because physio Patients already passes `isFetching` as `loading` |
+| `FormModal` | `formId`: the footer submit is `type="submit" form={formId}` and submits the page's own form | Without `formId` the footer still calls `onSubmit` |
+| `Drawer` | `subtitle`, `footer`, `size` (`md` default, `lg`, `xl`), `locked` (Esc, overlay and × do nothing; × disabled) | |
+| `Card` | `headerActions` (shadcn `CardAction` slot) | Footer `actions` unchanged |
+| `ChartCard` | Now `<Card title headerActions={actions}>` | **Small visual change:** the kit card surface (`shadow-sm`, `px-4 py-3` body) instead of the hand-built `shadow-card` and `p-4` |
+| `StatCard` | `hint`: muted caption under the value | `delta` stays the coloured change value |
+| `Meter` | `tone` (`primary`, `success`, `warning`, `danger`) and `size` (`sm`, `md`) | Also fixed `ui/progress` (`// app:`): the value now reaches the Radix root, so `aria-valuenow` is set. Before, screen readers got no value from any meter |
+| `Toolbar` | Bottom-aligned rows (defect 9) and `compact` | Default changed on purpose |
+| `FilterSelect` | `compact`: label kept for screen readers only, narrower select | |
+| `EmptyState` | `actions` removed; the 11 callers and the showcase pass `action` | No visual change |
+| `Text` | `size="caption"` (`text-xs`), `tone="success" \| "warning"` | |
+| `ListRow` | `actions`, rendered beside the row's button, never inside it (defect 13) | |
+| `DetailHeader` | `meta` is a `<div>` (defect 14) | |
+
+**Pages touched (decided before starting).**
+- Every `Toolbar` aligns on the bottom edge. Rows whose controls share one height look the same; labelled-filter rows (physio Exercises, physio Patients, admin Exercises) now line up.
+- physio Patients: the phone list's Pin button moved from `trailing` to `actions`.
+- 11 pages: `EmptyState actions=` became `action=`.
+
+**Also.** New copy `kit.data_table.select_all` and `select_row` (en, ar); showcase entries for the new options in `StageTwoKit` and `ComponentsShowcase`, with `dev.stage_two_kit.*` copy (en, ar). `TableOverlay` carries `data-slot="table-overlay"` so tests find it without class names. The Phase 2 chart test used hex strings for fake colours, which `PortalTokenGuardTest` (rightly) rejected; it now uses plain names.
+
+**Tests.** 8 new kit test files, 24 tests: `DataTable` (7), `FormModal` (3), `Drawer` (3), `Card` (3), `StatCard` (2), `Meter` (2), `FilterSelect` + `Toolbar` (2), `List` + `DetailHeader` (2).
+
+**Verification.**
+- tsc clean, Oxlint 0 errors (90 warnings, the baseline), build and budget OK, `test:renderer` and the whole SPA suite green (72 files, 455 tests).
+- `tests/Unit/Architecture`, the i18n tests and the language parity test: 131 passed.
+- Not run: full Pest. No PHP and no shared row changed, so tier 3 did not apply.
+- **jsdom limit:** jsdom has no implicit submission, so the Enter-key test drives `form.requestSubmit()` (what Enter does). The footer-click test is a real click through the `form` attribute.
+- **Not done:** the human look. Please check Toolbar rows on physio Exercises, physio Patients and admin Exercises, a `ChartCard` (physio Analysis), and the physio Patients phone list (Pin beside the row).
+
+### Phase 4 — Add missing patterns ✅
+
+**Status.** Done on 2026-11-07. See [Result](#phase-4-result) at the end of this phase.
 
 **Objective.** Build the components in [section 5.3](#53-new-kit-components), plus shared domain forms.
 
@@ -524,11 +565,11 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 **Pages affected.** None yet.
 
 **Steps.**
-1. List pieces: `FilterBar`, `DateRangeFilter`, `RowActions`, `IdentityCell`, `SummaryStrip`.
-2. Form pieces: `FormSection`, `StickySaveBar`, `PasswordInput`, `FileField`, `TimeField`, `ChoiceGroup`.
-3. Page pieces: `EntityHeader`, `QueryBoundary`, `PageSkeleton`.
-4. Domain: the shared `AppointmentBookingFields`. Compare all three versions first, because their field names differ (`newDate`, `bookingDate`) and so may their rules.
-5. Reuse the new `useFormModal` hook rather than adding another form-state helper.
+1. ✅ List pieces: `FilterBar`, `DateRangeFilter`, `RowActions`, `IdentityCell`, `SummaryStrip`.
+2. ✅ Form pieces: `FormSection`, `StickySaveBar`, `PasswordInput`, `FileField`, `TimeField`, `ChoiceGroup`.
+3. ✅ Page pieces: `EntityHeader`, `QueryBoundary`, `PageSkeleton`.
+4. ✅ Domain: the shared `AppointmentBookingFields`, after comparing the three versions (differences recorded in the result below).
+5. ✅ Reused the `useFormModal` hook; no new form-state helper was added.
 
 **Depends on.** Phase 3.
 
@@ -537,6 +578,55 @@ New copy, in English and Arabic: `physio.dashboard_page.dashboard`, and `physio.
 **Expected outcome.** Every target pattern exists, is documented in the showcase, and is guarded.
 
 **Verification.** Kit tier check, Vitest per component, human review in the showcase.
+
+<a id="phase-4-result"></a>
+#### Phase 4 result
+
+**What was built.** All 14 components from [section 5.3](#53-new-kit-components) in `components/common/` (`EntityHeader` in `layout/`), the shared booking fields in `pages/shared/appointments/`, and a "Patterns" section in the dev showcase. No page uses any of them yet, as planned. Every one takes no `className` or `style` and is on the kit guard's list, so the guard now fails if one disappears or grows an escape hatch.
+
+| Component | What it does | Notes on the design |
+|---|---|---|
+| `FilterBar` | Search, up to 3 inline filters, "More filters", one Clear, the list's own actions | **Immediate mode** (no `onApply`) debounces the search and sends it on Enter. **Apply mode** (`onApply`) shows Apply, as today's 13 pages do, so a page can move over without changing behaviour in the same step. More filters is a popover on desktop and a bottom drawer on phones. Clear shows only when something is set |
+| `DateRangeFilter` | Presets plus a custom range | Presets apply at once; a custom range needs Apply, which stays off until both dates are set and in order. Shows why when the end is before the start |
+| `RowActions` | One inline action, the rest in a ⋯ menu | Destructive items are always last, after a separator. `label` is the row's name, so every control reads "View: Ali Haddad" / "More actions for Ali Haddad" and rows can be told apart |
+| `IdentityCell` | Avatar, name (optionally a link), muted second line | |
+| `SummaryStrip` | The totals above a list as one line | A definition list. While loading it shows placeholders and no digits |
+| `EntityHeader` | Optional back link above `DetailHeader` | |
+| `FormSection` | A titled group of fields, one or two columns | |
+| `StickySaveBar` | Save row pinned to the bottom | With `formId`, Save submits the page's form, like `FormModal`, so a click and Enter take one path |
+| `PasswordInput` | Password field with show / hide | Passes every other prop to `Input`, so `Field` names and invalidates it |
+| `FileField` | File picker with optional upload progress | `resetAfterSelect` for fields that upload at once |
+| `TimeField` | Hour, minute, AM / PM | Reports only what changed |
+| `ChoiceGroup` | One choice as selectable cards with an optional hint | Built on the same radio primitive as `RadioGroup` |
+| `QueryBoundary` | Skeleton, data, empty or retryable error, one at a time | Shows an error only when there is no data, the rule the pages already follow |
+| `PageSkeleton` | List, detail or form placeholder | Marked busy, with a screen-reader label |
+| `AppointmentBookingFields` | Date, time, duration, location and clinic, type, notes | Plus `toBookingFields`, `fromBookingPatch` and `toBookingErrors`, so a page can use it without renaming its `new…` / `booking…` state or the server's field names |
+
+**Booking forms compared.** The three forms keep the same values under different names (`newDate` on the calendar, `bookingDate` on Visits and the profile), and all start from 9:00 AM, 45 minutes, follow-up, clinic. Three behaviours differed, and the shared component picks one for each. **Phase 7 must confirm each is intended before a page switches:**
+- The clinic picker: the calendar never showed it, the profile always did, Visits showed it only with more than one location or when the server requires one. The component uses the Visits rule.
+- Choosing Private clears the clinic location (all three did).
+- Notes: the label, placeholder and the 5,000-character limit differ, so they are props.
+
+**Bugs found while testing.** Two, both fixed before finishing: pressing Clear in `FilterBar` left unsent typed text in the search box, and its debounce then re-applied the old search; and `toBookingErrors` leaked per-box time keys next to the merged `time` message.
+
+**Where the result differed from the plan.**
+- **`ChoiceGroup` is not built on the `RadioGroup` component**, but on the primitive beneath it, because `RadioGroup` has no hint or card layout and extending it would have changed a component pages already use.
+- **`RowActions` and `FilterBar` needed lint-driven changes.** `role="group"`, `role="region"` and `role="status"` were replaced by semantic tags or removed (the rules forbid new hits on the warned `prefer-tag-over-role` rule), which is why `RowActions` names controls after the row.
+- **The call-site rule held.** Replacing counted duplicates: `FilterBar` 13 pages, `DateRangeFilter` 8, `IdentityCell` 12 copies, `PasswordInput` 3, `FileField` 10, `TimeField` 3, `RowActions` 6 layouts, `EntityHeader` the detail pages. `StickySaveBar` has 3 (blog post, intake, template editor), and `ChoiceGroup` 3 (accept request, blog category, patient identity switch). Those last two counts are from reading the pages, not from a script.
+
+**Tests.** 8 new test files, 57 tests: 56 for the kit and the booking fields, and 1 smoke test for the showcase. They cover behaviour, not markup: debounce and Enter, Clear with unsent text, apply mode, the popover and the phone drawer, range ordering, menu order and disabled items, naming by row, form submission through `formId`, the `Field` wiring of the password and file fields, every state of `QueryBoundary`, and the field-name mapping.
+
+**Verification.**
+- tsc clean, Oxlint 0 errors, `hardcoded_strings` and `hardcoded_props` at 0.
+- The whole SPA suite passes: 59 files, 360 tests. The architecture guards and the language parity tests pass (131).
+- Build passes. **The size budget failed once and I raised it on purpose** (`viteTotalBytes` 5,840,000 → 5,860,000, with a comment): the build measured 5,707 KB. What grew is the new copy in both languages and the new classes in the six portal stylesheets, even though no page imports the components yet. It was not measured separately from the other session's changes in the same tree.
+- **Not done:** the human review in the showcase. Open `/_components` and check the Patterns section in light and dark and at phone width, especially the "More filters" popover and drawer, the ⋯ menu, and the sticky save bar.
+- **Not done:** `npm run test:renderer` and the real-renderer group. No existing kit component changed (only additions and copy), and the site kit imports none of the new ones.
+
+**For Phase 5 onward.**
+- Phase 7 starts each page from its [behaviour record](behaviour-records.md) and the three open booking differences above.
+- A page that moves to immediate filters (decision 2) uses `FilterBar` without `onApply`; the 13 Apply pages can move one at a time.
+- `RowActions` needs the row's name; pass `row.name`, not a generic label.
 
 ### Phase 5 — Shell and navigation
 

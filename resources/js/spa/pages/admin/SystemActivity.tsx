@@ -305,7 +305,7 @@ export function SystemActivityPage() {
               loading={list.isFetching}
               empty={
                 active ? (
-                  <EmptyState title={t('admin.system_activity.no_activity_matches_your_filters')} description={t('admin.system_activity.try_another_search_or_clear_your_filters_to')} icon={ClipboardListIcon} actions={<Button type="button" variant="secondary" onClick={clearFilters}>{t('admin.system_activity.clear_filters')}</Button>} />
+                  <EmptyState title={t('admin.system_activity.no_activity_matches_your_filters')} description={t('admin.system_activity.try_another_search_or_clear_your_filters_to')} icon={ClipboardListIcon} action={<Button type="button" variant="secondary" onClick={clearFilters}>{t('admin.system_activity.clear_filters')}</Button>} />
                 ) : (
                   <EmptyState title={t('admin.system_activity.no_activity_recorded_yet')} description={t('admin.system_activity.events_will_appear_here_as_people_use_the')} icon={ClipboardListIcon} />
                 )

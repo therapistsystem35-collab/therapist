@@ -11,6 +11,7 @@ use App\Domains\Exports\Enums\AdminExportType;
 use App\Domains\Exports\Exceptions\AdminExportAlreadyInProgressException;
 use App\Domains\Exports\Models\AdminExportRequest;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
+use App\Http\Controllers\Api\Admin\Support\AdminRecords;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -120,7 +121,7 @@ final class AdminExportController extends Controller
      */
     private function queueExport(AdminExportType $type, array $payload): RedirectResponse|JsonResponse
     {
-        abort_unless(auth()->user()?->isAdmin(), 403);
+        AdminRecords::admin();
 
         $this->authorize('create', AdminExportRequest::class);
 

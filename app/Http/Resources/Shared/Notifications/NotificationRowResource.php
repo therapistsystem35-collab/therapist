@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Shared\Notifications;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
@@ -32,10 +33,10 @@ final class NotificationRowResource extends JsonResource
             $dateLabel = $created->format('g:i A');
             $group = 'TODAY';
         } elseif ($created->isCurrentWeek()) {
-            $dateLabel = $created->isCurrentYear() ? $created->format('M j') : $created->format('M j, Y');
+            $dateLabel = $created->isCurrentYear() ? $created->format('M j') : $created->format(DisplayDate::FORMAT);
             $group = 'THIS WEEK';
         } else {
-            $dateLabel = $created->isCurrentYear() ? $created->format('M j') : $created->format('M j, Y');
+            $dateLabel = $created->isCurrentYear() ? $created->format('M j') : $created->format(DisplayDate::FORMAT);
             $group = 'EARLIER';
         }
 

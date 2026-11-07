@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Physio\Cases;
 
 use App\Core\Spa\DocumentTablePreview;
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
@@ -51,7 +52,7 @@ final class CaseDocumentsResource extends JsonResource
                     'category_truncated' => DocumentTablePreview::isCategoryTruncated(is_string($category) ? $category : null),
                     'file_type' => $extension !== '' ? strtoupper($extension) : '—',
                     'size' => $document->displayFileSize(),
-                    'date' => $document->created_at?->format('M d, Y') ?? '',
+                    'date' => $document->created_at?->format(DisplayDate::FORMAT) ?? '',
                 ];
             })->values()->all(),
         ];
