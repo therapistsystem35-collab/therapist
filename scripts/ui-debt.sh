@@ -16,9 +16,9 @@
 # A token inside a URL (/admin-dashboard/…) is not a class. Tailwind spacing
 # (pt-4, pt-px) is not the patient pt- prefix.
 #
-# React-only frontend counters. These are not
-# held at 0 yet: BladeFreeGuardTest and TranslationSourceGuardTest compare them
-# with tests/Unit/Architecture/react-only-ceilings.php, computed the same way in
+# React-only frontend counters, all held at 0 so nothing comes back:
+# BladeFreeGuardTest and TranslationSourceGuardTest compare them with
+# tests/Unit/Architecture/react-only-ceilings.php, computed the same way in
 # tests/Support/ReactOnlyDebt.php.
 #
 # blade_views        *.blade.php files under resources/views

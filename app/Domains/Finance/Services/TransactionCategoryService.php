@@ -24,7 +24,7 @@ class TransactionCategoryService
     }
 
     /**
-     * Compact id/name options for income-statement forms and Alpine category pickers.
+     * Compact id/name options for income-statement forms and category pickers.
      *
      * @return array{income: list<array{id: int, name: string}>, expense: list<array{id: int, name: string}>}
      */

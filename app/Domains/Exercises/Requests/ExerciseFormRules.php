@@ -176,7 +176,7 @@ final class ExerciseFormRules
     }
 
     /**
-     * HTML5 / Blade form limits shared by admin (and physio) exercise forms.
+     * HTML5 input limits shared by the admin and physio exercise forms.
      *
      * @return array{
      *     nameMax: int,

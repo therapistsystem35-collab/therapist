@@ -23,8 +23,8 @@ declare(strict_types=1);
 | is Tailwind spacing, not the patient pt- prefix.
 |
 | The script also prints the React-only counts (blade_views, view_calls,
-| site_css_lines, dompdf_refs, hardcoded_strings). They are not 0 yet;
-| BladeFreeGuardTest and TranslationSourceGuardTest hold them to ceilings.
+| site_css_lines, dompdf_refs, hardcoded_strings). They are all 0;
+| BladeFreeGuardTest and TranslationSourceGuardTest keep them there.
 |
 */
 

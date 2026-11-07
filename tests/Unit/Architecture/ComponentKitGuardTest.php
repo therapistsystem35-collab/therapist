@@ -109,7 +109,6 @@ function componentKitRequiredNames(): array
         'Page',
         'Toaster',
         'Skeleton',
-        'StatCardSkeleton',
         'TableOverlay',
         'SectionOverlay',
         'UploadProgress',

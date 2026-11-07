@@ -8,7 +8,7 @@ use App\Domains\Users\Models\User;
 
 /**
  * Case, account, and contact labels for one admin patient-list row.
- * The Blade table and the JSON index both read this.
+ * The admin patients JSON index reads this.
  */
 final readonly class AdminPatientListStatus
 {

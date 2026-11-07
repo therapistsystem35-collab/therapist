@@ -38,9 +38,6 @@ return [
         'use_an_authentication_code' => 'Use an authentication code',
         'use_a_recovery_code' => 'Use a recovery code',
     ],
-    'auth_screen' => [
-
-    ],
     'login_page' => [
         'therapist_management_system' => 'Therapist Management System',
         'back_to_home' => 'Back to home',

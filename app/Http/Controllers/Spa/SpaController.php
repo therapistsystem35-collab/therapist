@@ -146,7 +146,7 @@ final class SpaController
         ]));
     }
 
-    /** Guest auth screens (X1). A signed-in user goes to their panel, matching the Blade guest routes. */
+    /** Guest auth screens (X1). A signed-in user goes to their panel, like Laravel's guest middleware. */
     public function guestAuth(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
@@ -293,7 +293,7 @@ final class SpaController
     }
 
     /**
-     * Same flash and lockout the Blade login reads while rendering.
+     * The session flash and lockout state the React login page starts from.
      *
      * @return array{email: string, error: ?string, status: ?string, lockout: ?array{blocked: bool, seconds_remaining: int, message: string}}
      */

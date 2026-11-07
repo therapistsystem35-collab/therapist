@@ -8,7 +8,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 
 /**
  * Subscription pill for one admin therapist-list row.
- * The Blade table and the JSON index both read this.
+ * The admin therapists JSON index reads this.
  */
 final class AdminTherapistSubscriptionBadge
 {

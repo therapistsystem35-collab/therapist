@@ -13,7 +13,7 @@ use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 
 /**
- * JSON form of PatientExportController. The Blade routes stay GET redirects.
+ * JSON form of PatientExportController, which keeps the plain GET redirect routes.
  * Queued answers 202 with the toast copy (`title`, `message`); an export already running is a 409.
  */
 final class PatientExportsController

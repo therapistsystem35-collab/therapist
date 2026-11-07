@@ -588,7 +588,7 @@ export function ComponentsShowcase() {
           </Button>
         ))}
         <Button size="sm" variant="secondary">{t('dev.components_showcase.small')}</Button>
-        <Button size="sm" iconOnly variant="secondary" aria-label={t('dev.components_showcase.toolbar_icon')} icon={<span aria-hidden="true">+</span>}>{t('dev.components_showcase.add')}</Button>
+        <Button size="sm" iconOnly variant="ghost" aria-label={t('dev.components_showcase.toolbar_icon')} icon={<span aria-hidden="true">+</span>}>{t('dev.components_showcase.add')}</Button>
         <DropdownMenu align="end" trigger={<Button variant="secondary">{t('dev.components_showcase.account')}</Button>}>
           <DropdownMenuItem>{t('dev.components_showcase.sign_out')}</DropdownMenuItem>
         </DropdownMenu>

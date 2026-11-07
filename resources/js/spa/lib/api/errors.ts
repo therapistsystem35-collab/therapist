@@ -30,11 +30,6 @@ export function axiosFieldErrors(error: unknown): Record<string, string> {
   return out;
 }
 
-/** The first validation message for one field. Empty when it has none. */
-export function axiosFieldError(error: unknown, field: string): string {
-  return axiosFieldErrors(error)[field] ?? '';
-}
-
 /** The record is gone or not this user's: say so instead of offering a retry. Any other failure can be retried. */
 export function isNotFound(error: unknown): boolean {
   return isAxiosError(error) && (error.response?.status === 404 || error.response?.status === 403);

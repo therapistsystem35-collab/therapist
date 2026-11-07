@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 
 /**
  * JSON body for POST /login when the client expects JSON (the React login page).
- * Blade keeps the redirect responses; this only shapes the same outcomes.
+ * Other clients keep the redirect responses; this only shapes the same outcomes.
  */
 final class LoginSpaResponse
 {

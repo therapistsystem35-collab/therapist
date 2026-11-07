@@ -1,3 +1,4 @@
+import { Button } from './Button';
 import { FileIcon, XIcon } from './icons';
 import type { ReactNode } from 'react';
 import { useT } from '@/lib/i18n/I18nProvider';
@@ -35,14 +36,9 @@ export function FileList({ files }: { files: FileListItem[] }) {
             {file.meta !== undefined && file.meta !== null && file.meta !== '' ? <p className="truncate text-sm text-muted-foreground">{file.meta}</p> : null}
           </div>
           {file.onRemove !== undefined ? (
-            <button
-              type="button"
-              onClick={file.onRemove}
-              aria-label={t('kit.file_list.remove_name', { name: file.name })}
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:shadow-focus"
-            >
-              <XIcon className="size-5" aria-hidden="true" />
-            </button>
+            <Button variant="ghost" iconOnly onClick={file.onRemove} icon={<XIcon aria-hidden="true" />}>
+              {t('kit.file_list.remove_name', { name: file.name })}
+            </Button>
           ) : null}
         </li>
       ))}

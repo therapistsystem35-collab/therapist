@@ -173,7 +173,7 @@ export function FormModal({
                     onClick={() => setHelpOpen((value) => !value)}
                     aria-expanded={helpOpen ? 'true' : 'false'}
                     aria-controls={helpId}
-                    icon={<Icon icon={CircleHelpIcon} size="sm" />}
+                    icon={<Icon icon={CircleHelpIcon} />}
                   >{t('kit.app.common_modal_form_modal.about_this_form')}</Button>
                 )}
               </div>
@@ -187,7 +187,7 @@ export function FormModal({
             </div>
             <div className="flex items-center gap-2">
               {headerTrailing}
-              <Button variant="ghost" size="sm" iconOnly disabled={pending} onClick={requestClose} icon={<XIcon size={18} aria-hidden="true" />}>
+              <Button variant="ghost" size="sm" iconOnly disabled={pending} onClick={requestClose} icon={<XIcon aria-hidden="true" />}>
                 {t('kit.close')}
               </Button>
             </div>

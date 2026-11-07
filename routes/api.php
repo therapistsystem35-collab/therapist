@@ -8,7 +8,7 @@ declare(strict_types=1);
 |--------------------------------------------------------------------------
 |
 | Prefix /api, middleware group `api` (bootstrap/app.php: Sanctum stateful + no-store + last seen).
-| Auth is the normal web session (Sanctum stateful, same domain), so the Blade login works here.
+| Auth is the normal web session (Sanctum stateful, same domain), so the React login session works here.
 |
 | Conventions:
 | - Each panel group uses the same role middleware as its web panel. Physio also enforces the

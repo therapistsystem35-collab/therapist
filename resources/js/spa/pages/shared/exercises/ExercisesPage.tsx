@@ -221,7 +221,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
           <DropdownMenu
             align="end"
             trigger={(
-              <Button variant="secondary" size="sm" iconOnly type="button" aria-label={t('physio.exercises.exercise_actions')} icon={<EllipsisVerticalIcon aria-hidden="true" />}>{t('physio.exercises.exercise_actions')}</Button>
+              <Button variant="ghost" size="sm" iconOnly type="button" aria-label={t('physio.exercises.exercise_actions')} icon={<EllipsisVerticalIcon aria-hidden="true" />}>{t('physio.exercises.exercise_actions')}</Button>
             )}
           >
             {own.can_pin ? (
@@ -288,7 +288,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
             <DropdownMenu
               align="end"
               trigger={(
-                <Button variant="secondary" size="sm" iconOnly type="button" aria-label={t('physio.exercises.exercise_actions')} icon={<EllipsisVerticalIcon aria-hidden="true" />}>{t('physio.exercises.exercise_actions')}</Button>
+                <Button variant="ghost" size="sm" iconOnly type="button" aria-label={t('physio.exercises.exercise_actions')} icon={<EllipsisVerticalIcon aria-hidden="true" />}>{t('physio.exercises.exercise_actions')}</Button>
               )}
             >
               <DropdownMenuLinkItem>

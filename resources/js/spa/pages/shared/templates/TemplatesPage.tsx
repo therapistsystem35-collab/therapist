@@ -234,7 +234,7 @@ function PhysioTemplates() {
       <>
         <ButtonLink
           to={`${EDITOR}?template_id=${encodeURIComponent(template.id)}`}
-          variant="secondary"
+          variant="ghost"
           size="sm"
           iconOnly
           aria-label={t('physio.templates.view_template')}
@@ -244,7 +244,7 @@ function PhysioTemplates() {
         <DropdownMenu
           align="end"
           trigger={(
-            <Button variant="secondary" size="sm" iconOnly type="button" aria-label={t('physio.templates.more_actions')} icon={<Icon icon={EllipsisIcon} />}>{t('physio.templates.more_actions')}</Button>
+            <Button variant="ghost" size="sm" iconOnly type="button" aria-label={t('physio.templates.more_actions')} icon={<Icon icon={EllipsisIcon} />}>{t('physio.templates.more_actions')}</Button>
           )}
         >
           <DropdownMenuItem

@@ -111,7 +111,7 @@ class PhysioPatientListRepository
      *     (2 queries total) instead of folding the join into the
      *     hydration step. This is what kills the previous N+1: every
      *     row no longer triggers a per-patient SELECT on users for
-     *     name/phone/email display in the blade.
+     *     name/phone/email in the list response.
      *
      *  2. Narrow `select(LIST_COLUMNS)` is mandatory whenever we join `users`.
      *     Without a patients-prefixed select, `users.id` overwrites `patients.id`
@@ -258,7 +258,7 @@ class PhysioPatientListRepository
      *
      * Powers the dashboard "Recent Patients" panel. Always bounded by
      * `$limit`, never paginated — the dashboard never needs more than
-     * a handful. Eager loads `user` to keep the blade free of N+1.
+     * a handful. Eager loads `user` so the response has no N+1.
      */
     public function recentForTherapist(int $therapistUserId, int $limit = 5): Collection
     {

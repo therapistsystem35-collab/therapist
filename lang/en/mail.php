@@ -37,13 +37,6 @@ return [
         'contains' => 'It contains :count case with no session activity for more than 30 days, including open cases that have never had a session.|It contains :count cases with no session activity for more than 30 days, including open cases that have never had a session.',
         'confidential' => 'Please handle the attachment as confidential patient information.',
     ],
-    'contact_submission' => [
-        'subject' => 'New TheraLink website contact submission',
-        'title' => 'New website contact submission',
-        'name' => 'Name',
-        'email' => 'Email',
-        'message' => 'Message',
-    ],
     'contact_received' => [
         'subject' => '[TheraLink Contact] :type — :subject',
         'title' => 'TheraLink contact enquiry',

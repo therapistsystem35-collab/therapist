@@ -10,7 +10,7 @@ use Carbon\CarbonInterface;
 
 /**
  * One post in a blog grid (resources/js/site/components/content/BlogCard, BlogCardPost), with the
- * author for the featured post. Dates are formatted here, in the page locale, as the Blade card did.
+ * author for the featured post. Dates are formatted here, in the page locale.
  */
 final class BlogCardResource
 {

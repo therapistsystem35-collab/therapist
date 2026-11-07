@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Props of the `blog.index` page: /{locale}/blog and /{locale}/blog/category/{slug}, with the
- * same head, JSON-LD (CollectionPage) and content rules as public/blog/index.blade.php had.
+ * same head, JSON-LD (CollectionPage) and content rules for the blog index page.
  */
 final class BlogIndexResource
 {

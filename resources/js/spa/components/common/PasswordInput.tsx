@@ -17,7 +17,7 @@ export function PasswordInput(props: PasswordInputProps) {
   return (
     <div className="flex min-w-0 gap-2">
       <Input {...props} type={shown ? 'text' : 'password'} />
-      <Button variant="secondary" iconOnly aria-pressed={shown} icon={<Icon icon={shown ? EyeOffIcon : EyeIcon} size="md" />} onClick={() => setShown((current) => !current)}>
+      <Button variant="ghost" iconOnly aria-pressed={shown} icon={<Icon icon={shown ? EyeOffIcon : EyeIcon} />} onClick={() => setShown((current) => !current)}>
         {shown ? t('kit.password.hide') : t('kit.password.show')}
       </Button>
     </div>

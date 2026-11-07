@@ -244,7 +244,7 @@ export function PatientProfilePage() {
               <DropdownMenu
                 align="end"
                 trigger={(
-                  <Button variant="secondary" size="sm" iconOnly type="button" aria-label={t('physio.patients_patient_profile_page.more_actions')} icon={<Icon icon={EllipsisVerticalIcon} />}>{t('physio.patients_patient_profile_page.more_actions')}</Button>
+                  <Button variant="ghost" size="sm" iconOnly type="button" aria-label={t('physio.patients_patient_profile_page.more_actions')} icon={<Icon icon={EllipsisVerticalIcon} />}>{t('physio.patients_patient_profile_page.more_actions')}</Button>
                 )}
               >
                 <DropdownMenuLinkItem>

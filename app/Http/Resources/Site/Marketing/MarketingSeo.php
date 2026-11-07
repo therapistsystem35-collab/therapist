@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\Site\Marketing;
 
 /**
- * The `seo` props of a marketing page: the URLs and config values of the head the Blade pages
- * printed (canonical, hreflang, Open Graph image, Organization JSON-LD, site verification,
+ * The `seo` props of a marketing page: the URLs and config values the page head
+ * needs (canonical, hreflang, Open Graph image, Organization JSON-LD, site verification,
  * font preloads). The copy (titles, descriptions, FAQ) is read with t() on the React side.
  */
 final class MarketingSeo

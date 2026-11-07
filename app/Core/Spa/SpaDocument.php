@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
- * Serves a React host document without Blade.
+ * Serves the React host document (resources/js/documents/document.html).
  *
  * Every host uses one template, resources/js/documents/document.html; `npm run build` (and `vite dev`)
  * writes it with boot.ts inlined to bootstrap/ssr/documents/. This class only fills its placeholders with

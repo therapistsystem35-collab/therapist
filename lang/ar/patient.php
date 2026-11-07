@@ -122,7 +122,6 @@ return [
         '1_case_on_record' => '1 case on record',
     ],
     'profile_page' => [
-        'toggle_visibility' => 'Toggle visibility',
         'editing' => 'Editing:',
         's_profile' => '’s profile',
         'profile' => 'Profile',
@@ -162,7 +161,6 @@ return [
         'transfer_portal_login' => 'Transfer portal login?',
         'are_you_sure_you_want_to_add_this_phone' => 'Are you sure you want to add this phone number? This will move portal login to ',
         'and_you_will_no_longer_be_able_to_log_in' => ' and you will no longer be able to log in with',
-        'hide' => 'Hide',
         'show' => 'Show',
         'no_changes_to_save' => 'No changes to save.',
         'profile_updated' => 'Profile updated',

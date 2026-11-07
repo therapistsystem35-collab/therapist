@@ -106,7 +106,7 @@ export function SiteNav({ links, current }: Pick<SiteChrome, 'links' | 'current'
             iconOnly
             aria-expanded={open}
             aria-controls="site-mobile-menu"
-            icon={<Icon icon={open ? XIcon : MenuIcon} size="md" />}
+            icon={<Icon icon={open ? XIcon : MenuIcon} />}
             onClick={() => setOpen((value) => !value)}
           >
             {open ? t('site.nav.close_navigation') : t('site.nav.open_navigation')}

@@ -54,6 +54,25 @@ describe('Button', () => {
     expect(byRole(page.root, 'button', 'Delete')).not.toBeNull();
     expect(byRole(page.root, 'button', 'Deleting…')).not.toBeNull();
   });
+  it('draws every icon-only action the same bare way, whatever the variant', async () => {
+    const page = await renderPage(
+      <>
+        <Button iconOnly variant="secondary" icon={<Icon icon={Trash2Icon} />}>Outlined</Button>
+        <Button iconOnly variant="primary" icon={<Icon icon={Trash2Icon} />}>Filled</Button>
+        <Button iconOnly variant="ghost" icon={<Icon icon={Trash2Icon} />}>Ghost</Button>
+      </>,
+    );
+
+    for (const name of ['Outlined', 'Filled', 'Ghost']) {
+      const classes = byRole(page.root, 'button', name)?.className.split(/\s+/) ?? [];
+      expect(classes).toContain('bg-transparent');
+      expect(classes).toContain('border-0');
+      expect(classes).toContain('shadow-none');
+      expect(classes).toContain('[&_svg]:stroke-[1.5]');
+      expect(classes).not.toContain('bg-primary');
+      expect(classes).not.toContain('bg-background');
+    }
+  });
 });
 
 describe('ButtonLink and ButtonAnchor', () => {

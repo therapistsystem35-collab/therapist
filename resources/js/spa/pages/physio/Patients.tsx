@@ -159,7 +159,7 @@ export function PhysioPatientsPage() {
     const pinDisabled = !row.is_pinned && pinnedCount >= pinLimit;
     return (
       <Button
-        variant="secondary"
+        variant="ghost"
         size="sm"
         iconOnly
         type="button"

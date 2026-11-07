@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Props of the `blog.article` page: /{locale}/blog/{slug} and the admin preview, with the same head,
- * JSON-LD (BlogPosting, BreadcrumbList, FAQPage) and content as public/blog/show.blade.php had.
+ * JSON-LD (BlogPosting, BreadcrumbList, FAQPage) and content for the blog article page.
  * `bodyHtml` is BlogContentRenderer::renderWithToc() output (markdown with raw HTML stripped).
  */
 final class BlogArticleResource

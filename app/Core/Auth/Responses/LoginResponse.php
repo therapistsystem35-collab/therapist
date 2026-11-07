@@ -172,7 +172,7 @@ class LoginResponse implements LoginResponseContract
     }
 
     /**
-     * Blade keeps the redirect. A JSON client (the React login page) gets the same outcome in the body:
+     * A plain form post keeps the redirect. A JSON client (the React login page) gets the same outcome in the body:
      * `{redirect}` on success, or 422 `{message, lockout?}` for the session-error cases.
      *
      * @param  array<string, mixed>|null  $lockoutFlash

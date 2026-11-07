@@ -66,7 +66,7 @@ export function Drawer({
             <SheetTitle className="text-base font-semibold">{title}</SheetTitle>
             {hasSubtitle ? <SheetDescription>{subtitle}</SheetDescription> : null}
           </div>
-          <Button variant="ghost" iconOnly disabled={locked} onClick={requestClose} icon={<XIcon className="size-5" aria-hidden="true" />}>
+          <Button variant="ghost" iconOnly disabled={locked} onClick={requestClose} icon={<XIcon aria-hidden="true" />}>
             {t('kit.close')}
           </Button>
         </SheetHeader>

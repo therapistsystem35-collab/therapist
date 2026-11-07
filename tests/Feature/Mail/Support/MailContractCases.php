@@ -8,8 +8,6 @@ use App\Core\Render\Testing\FakeRenderer;
 use App\Domains\Booking\Mail\BookingCancelledByPatientMail;
 use App\Domains\Booking\Mail\BookingConfirmedMail;
 use App\Domains\Booking\Mail\BookingRequestMail;
-use App\Domains\Contact\DTO\ContactSubmissionData as ContactMessageData;
-use App\Domains\Contact\Mail\ContactSubmissionMail;
 use App\Domains\PatientPortal\Mail\PatientCaseReportMail;
 use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
 use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionData;
@@ -71,13 +69,6 @@ if (! function_exists('mailContractCases')) {
             'booking-confirmed.ar' => $booking(BookingConfirmedMail::class, 'ar'),
             'booking-cancelled-by-patient.en' => $booking(BookingCancelledByPatientMail::class, 'en'),
             'booking-cancelled-by-patient.ar' => $booking(BookingCancelledByPatientMail::class, 'ar'),
-            'contact-submission' => static function (): void {
-                Mail::to(MAIL_CONTRACT_RECIPIENT)->send(new ContactSubmissionMail(new ContactMessageData(
-                    name: 'Lina Saad',
-                    email: 'lina@example.test',
-                    message: "I would like to know more about the clinic plan.\nCan you call me?",
-                )));
-            },
             'contact-form-received' => static function (): void {
                 Mail::to(MAIL_CONTRACT_RECIPIENT)->send(new ContactFormReceived(new ContactSubmissionData(
                     name: 'Lina Saad',
@@ -123,7 +114,6 @@ if (! function_exists('mailContractCases')) {
             'booking-request' => BookingRequestMail::class,
             'booking-confirmed' => BookingConfirmedMail::class,
             'booking-cancelled-by-patient' => BookingCancelledByPatientMail::class,
-            'contact-submission' => ContactSubmissionMail::class,
             'contact-form-received' => ContactFormReceived::class,
             'patient-case-report' => PatientCaseReportMail::class,
             'monthly-neglected-cases-report' => MonthlyNeglectedCasesReportMail::class,

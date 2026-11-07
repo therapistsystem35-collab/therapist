@@ -65,7 +65,7 @@ export function TemplateResponsesPanel({ templateId }: { templateId: string }) {
     <Stack gap="4">
       <Cluster>
         <Button
-          variant="secondary"
+          variant="ghost"
           size="sm"
           iconOnly
           type="button"
@@ -80,7 +80,7 @@ export function TemplateResponsesPanel({ templateId }: { templateId: string }) {
             : t('physio.template_responses.overview')}
         </Text>
         <Button
-          variant="secondary"
+          variant="ghost"
           size="sm"
           iconOnly
           type="button"

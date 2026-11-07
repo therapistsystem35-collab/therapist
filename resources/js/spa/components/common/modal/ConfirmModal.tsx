@@ -95,7 +95,7 @@ export function ConfirmModal({
               {hasSubtitle && <AlertDialogDescription className="mt-1 text-sm">{subtitle}</AlertDialogDescription>}
             </div>
           </div>
-          <Button variant="ghost" size="sm" iconOnly disabled={pending} onClick={requestClose} icon={<XIcon size={18} aria-hidden="true" />}>
+          <Button variant="ghost" size="sm" iconOnly disabled={pending} onClick={requestClose} icon={<XIcon aria-hidden="true" />}>
             {t('kit.close')}
           </Button>
         </div>

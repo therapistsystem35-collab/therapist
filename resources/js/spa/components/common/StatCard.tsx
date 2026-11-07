@@ -6,8 +6,7 @@ import { Skeleton as UiSkeleton } from '@/components/ui/skeleton';
  * KPI tile and the grid that holds it, on shadcn's Card and Skeleton.
  * Props: label, value, delta, hint, tone, icon, loading.
  * `delta` is a change value and takes the tone's color; `hint` is a muted caption ("All therapists on the platform").
- * The loading state is the one stat placeholder (StatCardSkeleton renders it too),
- * so a tile keeps its frame and size when the data arrives.
+ * The loading state is the one stat placeholder, so a tile keeps its frame and size when the data arrives.
  */
 export type StatTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 
