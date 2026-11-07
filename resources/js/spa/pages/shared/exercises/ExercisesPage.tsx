@@ -425,12 +425,13 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
         {list.isPending ? <PageSkeleton variant="list" /> : null}
 
         {(admin || view === 'grid') && rows.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {rows.map((row) => {
               const own = physioRow(row);
               return (
                 <div key={row.id} className="flex flex-col gap-2">
                   <MediaCard
+                    size="sm"
                     title={row.name}
                     image={row.cover_url ?? undefined}
                     badges={own ? (

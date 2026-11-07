@@ -12,8 +12,11 @@
     --appt-fc-muted: #6b7280;
     --appt-fc-text: #0f172a;
     --appt-fc-surface: #ffffff;
-    --appt-fc-header-bg: #f9fafb;
-    --appt-fc-header-height: 2.75rem;
+    --appt-fc-header-bg: #ffffff;
+    --appt-fc-header-height: 3.75rem;
+    --appt-fc-slot-height: 2.25rem;
+    --appt-fc-hover: #f8fafc;
+    --appt-now: #e11d48;
     --appt-fc-today: color-mix(in srgb, var(--brand) 8%, transparent);
 
     /* ── Status theme (fill / text / accent) ── */
@@ -53,7 +56,9 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
     --appt-fc-muted: #94a3b8;
     --appt-fc-text: #f8fafc;
     --appt-fc-surface: #0f172a;
-    --appt-fc-header-bg: rgba(148, 163, 184, 0.06);
+    --appt-fc-header-bg: transparent;
+    --appt-fc-hover: rgba(148, 163, 184, 0.06);
+    --appt-now: #fb7185;
     --appt-fc-today: color-mix(in srgb, var(--brand) 18%, transparent);
 
     --appt-status-scheduled-bg: rgba(56, 189, 248, 0.18);
@@ -84,13 +89,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
     --fc-today-bg-color: var(--appt-fc-today);
     --fc-page-bg-color: var(--appt-fc-surface);
     --fc-neutral-bg-color: transparent;
-    --fc-now-indicator-color: var(--appt-fc-brand-teal);
-}
-
-@media (min-width: 768px) {
-    .appointments-page .appt-fc-root {
-        min-height: 520px;
-    }
+    --fc-now-indicator-color: var(--appt-now);
 }
 
 .appointments-page .appt-fc-root .fc {
@@ -186,12 +185,13 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
     border-style: solid;
     border-width: 0 0 0 3px;
     border-right-width: 0;
-    border-radius: 6px;
+    border-radius: 8px;
     font-size: 12px;
     font-weight: 500;
-    padding: 2px 6px;
-    cursor: grab;
-    box-shadow: none;
+    padding: 4px 8px;
+    cursor: pointer;
+    box-shadow: 0 0 0 1px var(--appt-fc-surface);
+    transition: box-shadow 120ms ease, transform 120ms ease;
     /* Default = scheduled; status classes override */
     background-color: var(--appt-status-scheduled-bg);
     border-color: transparent;
@@ -269,12 +269,24 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
 }
 
 .appointments-page .appt-fc-root .fc-timegrid-now-indicator-line {
-    border-color: var(--appt-fc-brand-teal);
+    border-color: var(--appt-now);
+    border-top-width: 2px;
+}
+
+/* A dot where the now line meets the day, as in a desktop calendar; the axis arrow is not needed. */
+.appointments-page .appt-fc-root .fc-timegrid-now-indicator-line::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    inset-inline-start: -5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--appt-now);
 }
 
 .appointments-page .appt-fc-root .fc-timegrid-now-indicator-arrow {
-    border-top-color: var(--appt-fc-brand-teal);
-    border-bottom-color: var(--appt-fc-brand-teal);
+    display: none;
 }
 
 .appointments-page .appt-fc-root .fc-scrollgrid,
@@ -293,7 +305,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
 }
 
 .appointments-page .appt-fc-root .fc-timegrid-slot {
-    height: 3rem;
+    height: var(--appt-fc-slot-height);
 }
 
 /* Keep short end-of-day blocks readable (e.g. 11:55 PM) */
@@ -302,9 +314,8 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
 }
 
 .appointments-page .appt-fc-root .fc-timegrid-event .fc-event-main {
-    min-height: 1.5rem;
-    display: flex;
-    align-items: center;
+    min-height: 1.25rem;
+    overflow: hidden;
 }
 
 /* Month view — never let a single-day event bleed into the next column */
@@ -494,3 +505,186 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
     border-color: var(--appt-pending-border);
 }
 
+
+/* ── Layout v2: the calendar sits inside CalendarFrame (the card), so the grid drops its outer frame ── */
+.appointments-page .appt-fc-root .fc .fc-scrollgrid {
+    border-width: 0;
+}
+
+.appointments-page .appt-fc-root .fc .fc-scrollgrid-section > td,
+.appointments-page .appt-fc-root .fc .fc-scrollgrid-section > th {
+    border-inline-end-width: 0;
+}
+
+.appointments-page .appt-fc-root .fc-scroller {
+    scrollbar-width: thin;
+    scrollbar-color: var(--appt-fc-border) transparent;
+}
+
+/* Day headers: weekday over the day number; today's number in a brand circle. */
+.appointments-page .appt-fc-root .fc-col-header-cell {
+    border-inline-width: 0;
+}
+
+.appointments-page .appt-fc-root .appt-day-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 0;
+}
+
+.appointments-page .appt-fc-root .appt-day-head__weekday {
+    color: var(--appt-fc-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.appointments-page .appt-fc-root .appt-day-head__number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    color: var(--appt-fc-text);
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.appointments-page .appt-fc-root .fc-day-today .appt-day-head__weekday {
+    color: var(--appt-fc-brand-blue);
+}
+
+.appointments-page .appt-fc-root .fc-day-today .appt-day-head__number {
+    background: var(--appt-fc-brand-blue);
+    color: #ffffff;
+}
+
+.appointments-page .appt-fc-root .fc-col-header-cell.fc-day-today {
+    background: transparent;
+}
+
+/* One day on screen: tinting "today" says nothing, so only week and month tint it. */
+.appointments-page .appt-fc-root .fc-timeGridDay-view .fc-timegrid-col.fc-day-today {
+    background: transparent;
+}
+
+/* Time axis: hour labels sit on their line, half hours are a soft dashed rule. */
+.appointments-page .appt-fc-root .fc-timegrid-axis,
+.appointments-page .appt-fc-root .fc-timegrid-slot-label {
+    background: transparent;
+    border-color: transparent;
+    vertical-align: top;
+}
+
+.appointments-page .appt-fc-root .fc-timegrid-slot-label-cushion {
+    display: inline-block;
+    padding-inline-end: 10px;
+    transform: translateY(-50%);
+    font-size: 11px;
+}
+
+.appointments-page .appt-fc-root .fc-timegrid-slot-minor {
+    border-top-style: dashed;
+}
+
+.appointments-page .appt-fc-root .fc-timegrid-col.fc-day-past {
+    background-image: linear-gradient(var(--appt-fc-hover), var(--appt-fc-hover));
+}
+
+/* Event card: patient first, then time and type; short events keep the name only. */
+.appointments-page .appt-fc-root .appt-ev {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    overflow: hidden;
+    line-height: 1.25;
+}
+
+.appointments-page .appt-fc-root .appt-ev__title {
+    overflow: hidden;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.appointments-page .appt-fc-root .appt-ev__time,
+.appointments-page .appt-fc-root .appt-ev__meta {
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 500;
+    opacity: 0.85;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.appointments-page .appt-fc-root .appt-ev__meta {
+    opacity: 0.75;
+}
+
+.appointments-page .appt-fc-root .fc-event:hover {
+    box-shadow: 0 0 0 1px var(--appt-fc-surface), 0 4px 12px rgb(15 23 42 / 12%);
+}
+
+.appointments-page .appt-fc-root .fc-event.fc-event-dragging,
+.appointments-page .appt-fc-root .fc-event.fc-event-resizing {
+    cursor: grabbing;
+}
+
+/* Month: a compact one-line card, time before the name. */
+.appointments-page .appt-fc-root .fc-daygrid-event .appt-ev {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.appointments-page .appt-fc-root .fc-daygrid-event {
+    margin-top: 2px;
+    padding: 2px 6px;
+}
+
+.appointments-page .appt-fc-root .fc-daygrid-day-top {
+    flex-direction: row;
+}
+
+.appointments-page .appt-fc-root .fc-daygrid-day:hover {
+    background-color: var(--appt-fc-hover);
+}
+
+.appointments-page .appt-fc-root .fc-day-other .fc-daygrid-day-number {
+    color: var(--appt-fc-muted);
+    font-weight: 500;
+}
+
+.appointments-page .appt-fc-root .fc-popover {
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgb(15 23 42 / 16%);
+}
+
+.appointments-page .appt-fc-root .fc-popover-header {
+    background: var(--appt-fc-header-bg);
+    font-weight: 600;
+}
+
+.appointments-page .appt-fc-root .fc-highlight {
+    background: color-mix(in srgb, var(--brand) 12%, transparent);
+}
+
+/* The time never gives way to a long name in a month cell; the name truncates instead. */
+.appointments-page .appt-fc-root .fc-daygrid-event .appt-ev__time {
+    flex-shrink: 0;
+    overflow: visible;
+}
+
+.appointments-page .appt-fc-root .fc-daygrid-event .appt-ev__title {
+    min-width: 0;
+}

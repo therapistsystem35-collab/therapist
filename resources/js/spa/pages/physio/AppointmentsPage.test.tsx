@@ -81,6 +81,15 @@ describe('physio appointments: calendar feed', () => {
     expect(page.root.querySelector('[aria-label="Appointment summary"]')?.textContent).toMatch(/3.*7.*1/);
   });
 
+  it('asks for the visible range once, not again on every render', async () => {
+    const page = await open();
+    await flush(20);
+
+    // An inline event source made FullCalendar refetch after each answer: events never settled, and the burst hit the rate limit.
+    expect(page.api.calls(FEED)).toHaveLength(1);
+    expect(page.root.querySelectorAll('.fc-event')).toHaveLength(1);
+  });
+
   it('tells the server which view was chosen, and moves the calendar to it', async () => {
     const page = await open();
 

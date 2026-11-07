@@ -9,12 +9,14 @@ import { Button } from '@/components/common/Button';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Field } from '@/components/common/Field';
 import { Fieldset } from '@/components/common/Fieldset';
-import { useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { EventClickArg, EventDropArg } from '@fullcalendar/core';
+import type { EventClickArg, EventDropArg, EventSourceFuncArg, EventInput } from '@fullcalendar/core';
 import type { DateClickArg, EventResizeDoneArg } from '@fullcalendar/interaction';
-import { Building2Icon, ChevronLeftIcon, ChevronRightIcon, HouseIcon, Icon, InboxIcon, InfoIcon } from '@/components/common/icons';
+import { Building2Icon, HouseIcon, Icon, InboxIcon, InfoIcon, PlusIcon } from '@/components/common/icons';
 import { Calendar } from '@/components/common/canvas/calendar/Calendar';
+import { CalendarFrame } from '@/components/common/canvas/calendar/CalendarFrame';
+import { Badge } from '@/components/common/Badge';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Alert } from '@/components/common/Alert';
@@ -96,6 +98,7 @@ export function AppointmentsPage(): ReactNode {
   const [title, setTitle] = useState('');
   const [meta, setMeta] = useState<CalendarFeed | null>(null);
   const [feedFailed, setFeedFailed] = useState(false);
+  const [loadingRange, setLoadingRange] = useState(false);
   const [term, setTerm] = useState('');
   const [picked, setPicked] = useState('');
   const [detail, setDetail] = useState<CalendarAppointmentDetail | null>(null);
@@ -107,12 +110,39 @@ export function AppointmentsPage(): ReactNode {
 
   filters.current = filter;
 
-  const refetch = (): void => {
+  const refetch = useCallback((): void => {
     calendarRef.current?.getApi().refetchEvents();
-  };
+  }, []);
+
+  /*
+   * The event source. It must keep one identity for the page's life: FullCalendar treats a new function
+   * as a new source, drops the events it has and fetches again, and storing the answer re-renders the
+   * page, so an inline function looped (events never settled, and the burst hit the rate limit). The
+   * filters are read from a ref; a filter change asks for a refetch below.
+   */
+  const loadEvents = useCallback((info: EventSourceFuncArg, success: (events: EventInput[]) => void, failure: (error: Error) => void): void => {
+    fetchCalendarFeed({ start: info.startStr, end: info.endStr }, filters.current).then((feed) => {
+      setMeta(feed);
+      setFeedFailed(false);
+      success(feed.events);
+    }).catch((reason: unknown) => {
+      setFeedFailed(true);
+      failure(reason instanceof Error ? reason : new Error(String(reason)));
+    });
+  }, []);
+
+  const filtersChanged = useRef(false);
+  useEffect(() => {
+    if (!filtersChanged.current) {
+      filtersChanged.current = true;
+      return;
+    }
+    refetch();
+  }, [filter, refetch]);
 
   const search = useCalendarPatientSearch(term);
-  const requests = useBookingRequests(sheetOpen && meta?.booking_enabled === true);
+  // Loaded whenever online booking is on, so the header button can count what is waiting.
+  const requests = useBookingRequests(meta?.booking_enabled === true);
   const createAppointment = useCreateCalendarAppointment();
   const move = useMoveCalendarAppointment();
   const remove = useDeleteCalendarAppointment();
@@ -191,7 +221,17 @@ export function AppointmentsPage(): ReactNode {
       <PageHeader
         title={t('physio.appointments_page.appointments')}
         subtitle={t('physio.appointments_page.calendar_and_booking_requests')}
-        actions={<Button variant="primary" type="button" onClick={openNewAppointment}>{t('physio.appointments_page.new_appointment')}</Button>}
+        actions={(
+          <>
+            {meta?.booking_enabled ? (
+              <Button variant="secondary" type="button" icon={<Icon icon={InboxIcon} />} onClick={() => setSheetOpen(true)}>
+                {t('physio.appointments_page.booking_requests')}
+                {(requests.data?.rows.length ?? 0) > 0 ? <Badge tone="warning">{requests.data?.rows.length}</Badge> : null}
+              </Button>
+            ) : null}
+            <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openNewAppointment}>{t('physio.appointments_page.new_appointment')}</Button>
+          </>
+        )}
       />
 
       <SummaryStrip
@@ -204,163 +244,155 @@ export function AppointmentsPage(): ReactNode {
         ]}
       />
 
-      <FilterBar
-        filters={(
-          <Combobox
-            width="md"
-            options={term.trim().length >= 2 ? (search.data ?? []) : []}
-            getKey={(hit) => hit.key}
-            value={picked === '' ? '' : `picked:${picked}`}
-            valueLabel={picked}
-            onChange={(hit) => {
-              setPicked(hit.name);
-              setTerm('');
-              setFilter({ ...filter, patient: hit.kind === 'patient' ? hit.id : '', guest: hit.kind === 'guest' ? hit.name : '' });
-            }}
-            onQueryChange={setTerm}
-            loading={search.isFetching}
-            renderValue={(hit) => hit.name}
-            renderOption={(hit) => <ComboboxOption title={hit.name} meta={hit.kind === 'guest' ? t('physio.appointments_page.walk_in') : hit.phone} />}
-            placeholder={t('physio.appointments_page.search_patients')}
-            searchPlaceholder="Name or phone…"
-            emptyText={term.trim().length < 2 ? t('physio.appointments_page.type_at_least_2_characters') : t('physio.appointments_page.no_patients_found')}
-            aria-label={t('physio.appointments_page.search_patients')}
+      <CalendarFrame
+        title={title}
+        navigationLabel={t('physio.appointments_page.calendar_navigation')}
+        todayLabel={t('physio.appointments_page.today')}
+        previousLabel={t('physio.appointments_page.previous')}
+        nextLabel={t('physio.appointments_page.next')}
+        onToday={() => calendarRef.current?.getApi().today()}
+        onPrevious={() => calendarRef.current?.getApi().prev()}
+        onNext={() => calendarRef.current?.getApi().next()}
+        busy={loadingRange}
+        views={(
+          <SegmentedControl
+            label={t('physio.appointments_page.calendar_view')}
+            value={view}
+            onChange={(next) => changeView(next as CalendarView)}
+            options={[
+              { value: 'month', label: t('physio.appointments_page.month') },
+              { value: 'week', label: t('physio.appointments_page.week') },
+              { value: 'day', label: t('physio.appointments_page.day') },
+            ]}
           />
         )}
-        more={(
-          <Stack gap="3">
-            <FilterSelect
-              label={t('physio.appointments_page.filter_by_status')}
-              value={filter.status}
-              onChange={(status) => setFilter({ ...filter, status })}
-              options={[
-                { value: 'all', label: t('physio.appointments_page.all_statuses') },
-                { value: 'scheduled', label: t('physio.appointments_page.scheduled') },
-                { value: 'completed', label: t('physio.appointments_page.completed') },
-                { value: 'cancelled', label: t('physio.appointments_page.cancelled') },
-                { value: 'missed', label: t('physio.appointments_page.missed') },
-              ]}
-            />
-            <FilterSelect
-              label={t('physio.appointments_page.filter_by_location')}
-              value={filter.location}
-              onChange={(location) => setFilter({ ...filter, location })}
-              options={[
-                { value: 'all', label: t('physio.appointments_page.all_locations') },
-                { value: 'clinic', label: t('physio.appointments_page.clinic') },
-                { value: 'private', label: t('physio.appointments_page.private') },
-              ]}
-            />
-            {meta?.booking_enabled ? (
-              <FilterSelect
-                label={t('physio.appointments_page.source')}
-                value={filter.source}
-                onChange={(source) => setFilter({ ...filter, source })}
-                options={[
-                  { value: 'all', label: t('physio.appointments_page.all_sources') },
-                  { value: 'online', label: t('physio.appointments_page.online_booked') },
-                ]}
+        tools={(
+          <FilterBar
+            filters={(
+              <Combobox
+                width="md"
+                options={term.trim().length >= 2 ? (search.data ?? []) : []}
+                getKey={(hit) => hit.key}
+                value={picked === '' ? '' : `picked:${picked}`}
+                valueLabel={picked}
+                onChange={(hit) => {
+                  setPicked(hit.name);
+                  setTerm('');
+                  setFilter({ ...filter, patient: hit.kind === 'patient' ? hit.id : '', guest: hit.kind === 'guest' ? hit.name : '' });
+                }}
+                onQueryChange={setTerm}
+                loading={search.isFetching}
+                renderValue={(hit) => hit.name}
+                renderOption={(hit) => <ComboboxOption title={hit.name} meta={hit.kind === 'guest' ? t('physio.appointments_page.walk_in') : hit.phone} />}
+                placeholder={t('physio.appointments_page.search_patients')}
+                searchPlaceholder="Name or phone…"
+                emptyText={term.trim().length < 2 ? t('physio.appointments_page.type_at_least_2_characters') : t('physio.appointments_page.no_patients_found')}
+                aria-label={t('physio.appointments_page.search_patients')}
               />
-            ) : null}
-          </Stack>
-        )}
-        moreCount={moreCount}
-        active={moreCount > 0 || picked !== ''}
-        onClear={clearAll}
-        actions={(
-          <>
-            {meta?.booking_enabled ? (
-              <Button variant="secondary" type="button" aria-label={t('physio.appointments_page.booking_requests')} onClick={() => setSheetOpen(true)}>
-                <InboxIcon aria-hidden="true" />
-                <span>{t('physio.appointments_page.requests')}</span>
-                {(requests.data?.rows.length ?? 0) > 0 ? <span>{requests.data?.rows.length}</span> : null}
-              </Button>
-            ) : null}
-            <Popover
-              id="appointments-legend-panel"
-              align="end"
-              width="sm"
-              label={t('physio.appointments_page.view_legends')}
-              trigger={(
-                <Button variant="secondary" type="button" aria-label={t('physio.appointments_page.view_legends')} title={t('physio.appointments_page.view_legends')}>
-                  <InfoIcon aria-hidden="true" />
-                </Button>
-              )}
-            >
+            )}
+            more={(
               <Stack gap="3">
-                <LegendGroup
-                  title={t('physio.appointments_page.status')}
-                  items={['scheduled', 'completed', 'cancelled', 'missed'].map((key) => ({ key, label: t(`physio.appointments_page.${key}`) }))}
-                />
-                <LegendGroup
-                  title={t('physio.appointments_page.location')}
-                  items={[
-                    { key: 'clinic', label: <><Icon icon={Building2Icon} />{t('physio.appointments_page.clinic')}</> },
-                    { key: 'private', label: <><Icon icon={HouseIcon} />{t('physio.appointments_page.private')}</> },
+                <FilterSelect
+                  label={t('physio.appointments_page.filter_by_status')}
+                  value={filter.status}
+                  onChange={(status) => setFilter({ ...filter, status })}
+                  options={[
+                    { value: 'all', label: t('physio.appointments_page.all_statuses') },
+                    { value: 'scheduled', label: t('physio.appointments_page.scheduled') },
+                    { value: 'completed', label: t('physio.appointments_page.completed') },
+                    { value: 'cancelled', label: t('physio.appointments_page.cancelled') },
+                    { value: 'missed', label: t('physio.appointments_page.missed') },
                   ]}
                 />
+                <FilterSelect
+                  label={t('physio.appointments_page.filter_by_location')}
+                  value={filter.location}
+                  onChange={(location) => setFilter({ ...filter, location })}
+                  options={[
+                    { value: 'all', label: t('physio.appointments_page.all_locations') },
+                    { value: 'clinic', label: t('physio.appointments_page.clinic') },
+                    { value: 'private', label: t('physio.appointments_page.private') },
+                  ]}
+                />
+                {meta?.booking_enabled ? (
+                  <FilterSelect
+                    label={t('physio.appointments_page.source')}
+                    value={filter.source}
+                    onChange={(source) => setFilter({ ...filter, source })}
+                    options={[
+                      { value: 'all', label: t('physio.appointments_page.all_sources') },
+                      { value: 'online', label: t('physio.appointments_page.online_booked') },
+                    ]}
+                  />
+                ) : null}
               </Stack>
-            </Popover>
-          </>
+            )}
+            moreCount={moreCount}
+            active={moreCount > 0 || picked !== ''}
+            onClear={clearAll}
+            actions={(
+              <>
+                <Popover
+                  id="appointments-legend-panel"
+                  align="end"
+                  width="sm"
+                  label={t('physio.appointments_page.view_legends')}
+                  trigger={(
+                    <Button variant="ghost" type="button" iconOnly icon={<Icon icon={InfoIcon} />} title={t('physio.appointments_page.view_legends')}>
+                      {t('physio.appointments_page.view_legends')}
+                    </Button>
+                  )}
+                >
+                  <Stack gap="3">
+                    <LegendGroup
+                      title={t('physio.appointments_page.status')}
+                      items={['scheduled', 'completed', 'cancelled', 'missed'].map((key) => ({ key, label: t(`physio.appointments_page.${key}`) }))}
+                    />
+                    <LegendGroup
+                      title={t('physio.appointments_page.location')}
+                      items={[
+                        { key: 'clinic', label: <><Icon icon={Building2Icon} />{t('physio.appointments_page.clinic')}</> },
+                        { key: 'private', label: <><Icon icon={HouseIcon} />{t('physio.appointments_page.private')}</> },
+                      ]}
+                    />
+                  </Stack>
+                </Popover>
+              </>
+            )}
+          />
         )}
-      />
+      >
+        {feedFailed ? <ErrorState size="compact" onRetry={refetch} /> : null}
 
-      <div role="group" aria-label={t('physio.appointments_page.calendar_navigation')}>
-        <Button variant="secondary" type="button" aria-label={t('physio.appointments_page.previous')} onClick={() => calendarRef.current?.getApi().prev()}><ChevronLeftIcon aria-hidden="true" /></Button>
-        <Button variant="secondary" type="button" aria-label={t('physio.appointments_page.next')} onClick={() => calendarRef.current?.getApi().next()}><ChevronRightIcon aria-hidden="true" /></Button>
-        <Button variant="secondary" type="button" onClick={() => calendarRef.current?.getApi().today()}>{t('physio.appointments_page.today')}</Button>
-        <span>{title}</span>
-      </div>
-      <SegmentedControl
-        label={t('physio.appointments_page.calendar_view')}
-        value={view}
-        onChange={(next) => changeView(next as CalendarView)}
-        options={[
-          { value: 'month', label: t('physio.appointments_page.month') },
-          { value: 'week', label: t('physio.appointments_page.week') },
-          { value: 'day', label: t('physio.appointments_page.day') },
-        ]}
-      />
-
-      {feedFailed ? <ErrorState size="compact" onRetry={refetch} /> : null}
-
-      <div id="appointments-calendar">
-        <Calendar
-          ref={calendarRef}
-          onlineLabel={t('physio.appointments_page.online_booked')}
-          initialView={VIEWS[view]}
-          initialDate={params.get('date') ?? undefined}
-          now={meta?.now}
-          height={640}
-          datesSet={(arg) => setTitle(arg.view.title)}
-          events={(info, success, failure) => {
-            fetchCalendarFeed({ start: info.startStr, end: info.endStr }, filters.current).then((feed) => {
-              setMeta(feed);
-              setFeedFailed(false);
-              success(feed.events);
-            }).catch((reason: unknown) => {
-              setFeedFailed(true);
-              failure(reason as Error);
-            });
-          }}
-          eventClick={(info: EventClickArg) => {
-            if (info.event.extendedProps.pending_request) {
-              setSheetOpen(true);
-              return;
-            }
-            const payload = info.event.extendedProps.detail as CalendarAppointmentDetail | undefined;
-            if (payload) setDetail(payload);
-          }}
-          dateClick={(info: DateClickArg) => openBooking(wall(info.date).date)}
-          eventDrop={(info) => onMove(info, null)}
-          eventResize={(info) => {
-            const start = info.event.start;
-            const end = info.event.end;
-            const duration = start && end ? Math.max(1, Math.round((end.getTime() - start.getTime()) / 60000)) : null;
-            onMove(info, duration);
-          }}
-        />
-      </div>
+        <div id="appointments-calendar">
+          <Calendar
+            ref={calendarRef}
+            onlineLabel={t('physio.appointments_page.online_booked')}
+            initialView={VIEWS[view]}
+            initialDate={params.get('date') ?? undefined}
+            now={meta?.now}
+            datesSet={(arg) => setTitle(arg.view.title)}
+            loading={setLoadingRange}
+            events={loadEvents}
+            eventClick={(info: EventClickArg) => {
+              if (info.event.extendedProps.pending_request) {
+                setSheetOpen(true);
+                return;
+              }
+              const payload = info.event.extendedProps.detail as CalendarAppointmentDetail | undefined;
+              if (payload) setDetail(payload);
+            }}
+            dateClick={(info: DateClickArg) => openBooking(wall(info.date).date)}
+            eventDrop={(info) => onMove(info, null)}
+            eventResize={(info) => {
+              const start = info.event.start;
+              const end = info.event.end;
+              const duration = start && end ? Math.max(1, Math.round((end.getTime() - start.getTime()) / 60000)) : null;
+              onMove(info, duration);
+            }}
+          />
+        </div>
+      </CalendarFrame>
 
       <FormModal
         title={t('physio.appointments_page.new_appointment')}
