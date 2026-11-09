@@ -11,13 +11,13 @@ export function LibraryPanel({ enabled }: { enabled: boolean }) {
 
   return (
     <>
-      <SettingsSection title={t('physio.settings_exercises_tab.exercise_library')} description={t('physio.settings_exercises_tab.choose_which_exercises_appear_when_you')}>
+      <SettingsSection stacked title={t('physio.settings_exercises_tab.exercise_library')} description={t('physio.settings_exercises_tab.choose_which_exercises_appear_when_you')}>
         <Stack gap="2">
           <Switch id="default-library" label={t('physio.settings_exercises_tab.use_the_default_exercise_library')} checked={enabled} disabled={toggle.isPending} onChange={(checked) => toggle.mutate(checked)} />
           <Text tone="muted">{t('physio.settings_exercises_tab.show_the_built_in_exercises_alongside_your')}</Text>
         </Stack>
       </SettingsSection>
-      <SettingsSection title={t('physio.settings_exercises_tab.how_it_works')} description={t('physio.settings_exercises_tab.what_the_switch_changes_and_what_it_never')}>
+      <SettingsSection stacked title={t('physio.settings_exercises_tab.how_it_works')} description={t('physio.settings_exercises_tab.what_the_switch_changes_and_what_it_never')}>
         <ul className="flex flex-col gap-2">
           <li><Text as="strong" weight="semibold">{t('physio.settings_exercises_tab.switched_off')}</Text>{t('physio.settings_exercises_tab.default_exercises_are_hidden_from_your')}</li>
           <li><Text as="strong" weight="semibold">{t('physio.settings_exercises_tab.never_affected')}</Text>{t('physio.settings_exercises_tab.your_own_exercises_and_existing_patient')}</li>

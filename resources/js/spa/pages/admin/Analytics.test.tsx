@@ -58,30 +58,32 @@ async function open(routes: Record<string, unknown> = {}) {
 const base = { period: '30_days', date_from: '', date_to: '', compare: 1, plan: undefined, therapist: undefined };
 
 describe('admin analytics: loading', () => {
-  it('asks for the metadata with the default filters, then each section the metadata lists', async () => {
+  it('asks for the metadata with the default filters, then only the sections of the open tab', async () => {
     const page = await open();
 
     expect(page.api.calls(META)).toHaveLength(1);
     expect(page.api.last(META)?.params).toEqual(base);
-    await waitFor(() => page.api.calls(SECTION).length === 3, 'all three sections');
+    await waitFor(() => page.api.calls(SECTION).length === 2, 'the overview sections');
     expect(page.api.calls(SECTION).map((request) => request.url).sort()).toEqual([
       '/admin/analytics/sections/kpi_primary',
       '/admin/analytics/sections/kpi_secondary',
-      '/admin/analytics/sections/revenue',
     ]);
     expect(page.api.calls(SECTION).every((request) => JSON.stringify(request.params) === JSON.stringify(base))).toBe(true);
     expect(page.meta().title).toBe('Analytics');
+
+    await press(byRole(page.root, 'tab', 'Revenue'));
+    await waitFor(() => page.api.calls(SECTION).length === 3, 'the revenue section');
+    expect(page.api.last(SECTION)?.url).toBe('/admin/analytics/sections/revenue');
+    expect(page.location().search).toBe('?tab=revenue');
   });
 
-  it('shows the summary and cache age from the metadata, and a link for every section', async () => {
+  it('shows the summary and cache age from the metadata, and a tab for every group', async () => {
     const page = await open();
 
     await waitFor(() => hasText(page.root, 'Last 30 days · Updated 2 min ago'));
-    const nav = byRole(page.root, 'navigation', 'Analytics sections');
-    expect(nav).not.toBeNull();
-    expect(allByRole(nav as HTMLElement, 'link').map((link) => link.getAttribute('href'))).toEqual([
-      '#aa-overview', '#aa-revenue', '#aa-growth', '#aa-engagement', '#aa-sessions', '#aa-channels', '#aa-therapists',
-    ]);
+    const tabs = allByRole(page.root, 'tab').map((tab) => tab.textContent);
+    expect(tabs).toEqual(['Overview', 'Revenue', 'Growth & engagement', 'Usage', 'Therapists']);
+    expect(byRole(page.root, 'tab', 'Overview')?.getAttribute('aria-selected')).toBe('true');
   });
 
   it('shows a retryable error when the metadata fails, and loads again on retry', async () => {
@@ -105,13 +107,13 @@ describe('admin analytics: loading', () => {
 describe('admin analytics: filters', () => {
   it('applies a preset period at once and reloads every section for it', async () => {
     const page = await open();
-    await waitFor(() => page.api.calls(SECTION).length === 3);
+    await waitFor(() => page.api.calls(SECTION).length === 2);
 
     await press(byRole(page.root, 'radio', '7 days'));
 
     await waitFor(() => page.api.calls(META).length === 2, 'a second metadata request');
     expect(page.api.last(META)?.params).toEqual({ ...base, period: '7_days' });
-    await waitFor(() => page.api.calls(SECTION).length === 6, 'the sections again');
+    await waitFor(() => page.api.calls(SECTION).length === 4, 'the open tab again');
   });
 
   it('applies the plan and comparison choices at once, with no Apply button', async () => {
@@ -128,7 +130,7 @@ describe('admin analytics: filters', () => {
 
   it('opens the custom range without asking for anything until the range is applied', async () => {
     const page = await open();
-    await waitFor(() => page.api.calls(SECTION).length === 3);
+    await waitFor(() => page.api.calls(SECTION).length === 2);
 
     await press(byRole(page.root, 'radio', 'Custom'));
 
@@ -180,6 +182,7 @@ describe('admin analytics: subscription status', () => {
       [META]: meta({ sections: ['kpi_primary', 'growth'] }),
       [SECTION]: (request: { url: string }) => (request.url.endsWith('/growth') ? growth : sectionAnswer(request)),
     });
+    await press(byRole(page.root, 'tab', 'Growth & engagement'));
     const slice = await waitFor(() => byRole(page.root, 'button', /^Active/), 'the status legend');
 
     expect(slice.getAttribute('aria-pressed')).toBeNull();
@@ -188,6 +191,18 @@ describe('admin analytics: subscription status', () => {
     await press(byRole(page.root, 'button', /^Active/));
     expect(byRole(page.root, 'button', /^Active/)?.getAttribute('aria-pressed')).toBeNull();
     expect(hasText(page.root, '2 cancelled in this period')).toBe(true);
+  });
+
+  it('offers to show the filtered therapists, which opens that tab', async () => {
+    const page = await open({
+      [META]: meta({ sections: ['kpi_primary', 'growth', 'attention'] }),
+      [SECTION]: (request: { url: string }) => (request.url.endsWith('/growth') ? growth : sectionAnswer(request)),
+    });
+    await press(byRole(page.root, 'tab', 'Growth & engagement'));
+    await press(await waitFor(() => byRole(page.root, 'button', /^Active/), 'the status legend'));
+
+    await press(byRole(page.root, 'button', 'Show in Therapists'));
+    expect(byRole(page.root, 'tab', 'Therapists')?.getAttribute('aria-selected')).toBe('true');
   });
 });
 

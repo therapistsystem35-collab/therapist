@@ -1,5 +1,6 @@
 import { axiosMessageOr } from '@/lib/api/errors';
-import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { ChartFrame, ChartSwatch, HeatCell, HeatDayLabel, HeatHourLabel, cohortFill, type ChartHeight } from '@/components/common/canvas/charts/parts';
 import {
@@ -30,6 +31,7 @@ import { Text } from '@/components/common/Text';
 import { Stack } from '@/components/common/layout/layout';
 import { Badge } from '@/components/common/Badge';
 import { TableFrame } from '@/components/common/TableFrame';
+import { Tabs } from '@/components/common/Tabs';
 import { Button } from '@/components/common/Button';
 import { Meter } from '@/components/common/Meter';
 import { Card } from '@/components/common/Card';
@@ -73,14 +75,13 @@ const TOP_OPTIONS: Array<[string, string]> = [
   ['active_days', 'Active days'],
   ['active_hours', 'Active hours'],
 ];
-const NAV = [
-  ['aa-overview', 'Overview'],
-  ['aa-revenue', 'Revenue'],
-  ['aa-growth', 'Growth'],
-  ['aa-engagement', 'Engagement'],
-  ['aa-sessions', 'Sessions'],
-  ['aa-channels', 'Messaging & AI'],
-  ['aa-therapists', 'Therapists'],
+/** The page's groups. Only the open group's sections are requested; the others load when their tab opens. */
+const TABS = [
+  { id: 'overview', label: () => t('admin.analytics.overview'), keys: ['kpi_primary', 'kpi_secondary'] },
+  { id: 'revenue', label: () => t('admin.analytics.tab_revenue'), keys: ['revenue'] },
+  { id: 'audience', label: () => t('admin.analytics.tab_audience'), keys: ['growth', 'engagement', 'distributions'] },
+  { id: 'usage', label: () => t('admin.analytics.tab_usage'), keys: ['therapist_usage', 'sessions', 'sessions_heatmap', 'usage'] },
+  { id: 'therapists', label: () => t('admin.analytics.therapists'), keys: ['top', 'attention'] },
 ] as const;
 
 const ATTENTION_PREVIEW = 8;
@@ -107,7 +108,7 @@ function AnalyticsChart<Data>({ build, data, label, height }: { build: (data: Da
 function Sparkline({ card, label }: { card: Payload.SparkCard; label: string }) {
   return card.spark
     ? <AnalyticsChart build={sparkChart} data={{ ...card, spark: card.spark }} label={t('admin.analytics_charts.trend', { label })} height="spark" />
-    : <div aria-hidden="true" />;
+    : null;
 }
 
 function PanelChart({
@@ -168,29 +169,6 @@ function Switcher({ label, value, options, onChange }: { label: string; value: s
   );
 }
 
-/** The section in view, for the section nav. */
-function useActiveSection(): string {
-  const [active, setActive] = useState('');
-
-  useEffect(() => {
-    const bar = document.querySelector('header.sticky, [data-sidebar-header]');
-    const top = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0;
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.find((entry) => entry.isIntersecting);
-      if (visible) setActive(visible.target.id);
-    }, { rootMargin: `-${top + 60}px 0px -60% 0px` });
-
-    NAV.forEach(([id]) => {
-      const section = document.getElementById(id);
-      if (section) observer.observe(section);
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
-  return active;
-}
-
 export function AnalyticsPage() {
   usePageMeta({ title: t('admin.analytics.analytics'), breadcrumbs: [{ url: null, label: t('admin.analytics.analytics') }] });
   const [applied, setApplied] = useState<AnalyticsFilters>(initialFilters);
@@ -200,6 +178,16 @@ export function AnalyticsPage() {
   const [term] = useDebouncedValue(query.trim());
   const [therapistName, setTherapistName] = useState('');
   const exporter = useAnalyticsExport();
+  const [params, setParams] = useSearchParams();
+  const requestedTab = params.get('tab');
+  const tab: (typeof TABS)[number] = TABS.find((item) => item.id === requestedTab) ?? TABS[0];
+  const openTab = useCallback((id: string) => {
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('tab', id);
+      return next;
+    }, { replace: true });
+  }, [setParams]);
   const metaQuery = useAnalyticsMeta(applied);
   const meta = metaQuery.data ?? null;
   // The plan choices come with the metadata, which reloads on every filter change: keep the last list meanwhile.
@@ -207,11 +195,11 @@ export function AnalyticsPage() {
   if (meta !== null && meta.plans !== plans) {
     setPlans(meta.plans);
   }
-  const { sections, error: sectionError } = useAnalyticsSections(applied, meta?.sections ?? NO_SECTIONS);
+  const wantedKeys = useMemo(() => (meta?.sections ?? NO_SECTIONS).filter((key) => (tab.keys as readonly string[]).includes(key)), [meta, tab]);
+  const { sections, error: sectionError } = useAnalyticsSections(applied, wantedKeys);
   const loadError = errorText(metaQuery.error ?? sectionError);
   const therapists = useAnalyticsTherapists(term);
   const visibleSuggestions = query.trim() === '' ? [] : therapists.data ?? [];
-  const activeSection = useActiveSection();
   const toggleSlice = useCallback((next: Payload.Slice) => setSlice((current) => (current?.key === next.key ? null : next)), []);
 
   /** A preset applies at once. Custom only opens the range; nothing is asked for until the range is applied. */
@@ -299,24 +287,42 @@ export function AnalyticsPage() {
 
         {metaQuery.isError && meta === null ? <ErrorState onRetry={() => void metaQuery.refetch()} retrying={metaQuery.isFetching} /> : null}
 
-        <nav className="flex flex-wrap gap-2" aria-label={t('admin.analytics.analytics_sections')}>
-          {NAV.map(([anchor, text]) => (
-            <a key={anchor} href={`#${anchor}`} aria-current={activeSection === anchor ? 'true' : undefined}>{text}</a>
-          ))}
-        </nav>
-
-        <section className="flex flex-col gap-4" id="aa-overview" aria-labelledby="aa-overview-title">
-          <SectionHeading id="aa-overview-title" title={t('admin.analytics.overview')} description={t('admin.analytics.the_platform_at_a_glance_for_the_selected')} />
-          <KpiRow label={t('admin.analytics.key_metrics')} data={sections.kpi_primary} />
-          <KpiRow label={t('admin.analytics.more_key_metrics')} data={sections.kpi_secondary} compact />
-        </section>
-
-        <RevenueSection data={sections.revenue} />
-        <GrowthSection data={sections.growth} selected={slice} onSlice={toggleSlice} />
-        <EngagementSection data={sections.engagement} usage={sections.therapist_usage} distributions={sections.distributions} />
-        <SessionsSection sessions={sections.sessions} heat={sections.sessions_heatmap} />
-        <ChannelsSection data={sections.usage} />
-        <TherapistsSection top={sections.top} attention={sections.attention} therapistFiltered={applied.therapist !== ''} slice={slice} onClearSlice={() => setSlice(null)} />
+        <Tabs
+          label={t('admin.analytics.analytics_sections')}
+          value={tab.id}
+          onChange={openTab}
+          tabs={TABS.map((item) => ({ id: item.id, label: item.label() }))}
+        >
+          <div className="flex flex-col gap-8" data-tab={tab.id}>
+            {tab.id === 'overview' ? (
+              <section className="flex flex-col gap-6" aria-labelledby="aa-overview-title">
+                <SectionHeading id="aa-overview-title" title={t('admin.analytics.overview')} description={t('admin.analytics.the_platform_at_a_glance_for_the_selected')} />
+                <KpiRow label={t('admin.analytics.key_metrics')} data={sections.kpi_primary} />
+                <div className="flex flex-col gap-3">
+                  <Text as="h3" size="base" weight="semibold">{t('admin.analytics.more_key_metrics')}</Text>
+                  <KpiRow label={t('admin.analytics.more_key_metrics')} data={sections.kpi_secondary} compact />
+                </div>
+              </section>
+            ) : null}
+            {tab.id === 'revenue' ? <RevenueSection data={sections.revenue} /> : null}
+            {tab.id === 'audience' ? (
+              <>
+                <GrowthSection data={sections.growth} selected={slice} onSlice={toggleSlice} onShowTherapists={() => openTab('therapists')} />
+                <EngagementSection data={sections.engagement} distributions={sections.distributions} />
+              </>
+            ) : null}
+            {tab.id === 'usage' ? (
+              <>
+                <ActivitySection usage={sections.therapist_usage} />
+                <SessionsSection sessions={sections.sessions} heat={sections.sessions_heatmap} />
+                <ChannelsSection data={sections.usage} />
+              </>
+            ) : null}
+            {tab.id === 'therapists' ? (
+              <TherapistsSection top={sections.top} attention={sections.attention} therapistFiltered={applied.therapist !== ''} slice={slice} onClearSlice={() => setSlice(null)} />
+            ) : null}
+          </div>
+        </Tabs>
       </div>
     </Page>
   );
@@ -324,7 +330,7 @@ export function AnalyticsPage() {
 
 const KpiRow = memo(function KpiRow({ label, data, compact = false }: { label: string; data: Payload.KpiSection | undefined; compact?: boolean }) {
   return (
-    <section className="flex flex-col gap-3" aria-label={label}>
+    <section aria-label={label}>
       <StatGrid>
         {data
           ? data.cards.map((card) => {
@@ -334,20 +340,23 @@ const KpiRow = memo(function KpiRow({ label, data, compact = false }: { label: s
                   ? 'No history yet'
                   : card.note ?? undefined;
               const tone = card.change?.direction === 'up' ? 'success' : card.change?.direction === 'down' ? 'danger' : 'neutral';
+              const showSpark = !compact && Boolean(card.spark);
               return (
-                <div key={card.key} className="flex flex-col gap-2" data-card={card.key}>
+                <div key={card.key} className="contents" data-card={card.key}>
                   <StatCard
+                    accent
                     label={card.label}
                     value={`${formatCount(Number(card.value), Number.isInteger(Number(card.value)) ? 0 : 1)}${card.suffix ?? ''}`}
                     delta={change}
                     tone={tone}
-                  />
-                  {!compact && <Sparkline card={card} label={card.label} />}
-                  {card.secondary ? <Badge tone={card.secondary.tone === 'negative' ? 'danger' : 'neutral'}>{card.secondary.text}</Badge> : null}
+                  >
+                    {showSpark ? <Sparkline card={card} label={card.label} /> : null}
+                    {card.secondary ? <Badge tone={card.secondary.tone === 'negative' ? 'danger' : 'neutral'}>{card.secondary.text}</Badge> : null}
+                  </StatCard>
                 </div>
               );
             })
-          : Array.from({ length: 6 }, (_, index) => <StatCard key={index} label={t('admin.analytics.loading')} value="—" loading />)}
+          : Array.from({ length: compact ? 4 : 6 }, (_, index) => <StatCard key={index} label={t('admin.analytics.loading')} value="—" loading />)}
       </StatGrid>
     </section>
   );
@@ -356,7 +365,7 @@ const KpiRow = memo(function KpiRow({ label, data, compact = false }: { label: s
 const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.RevenueSection | undefined }) {
   const currency = data?.currency ?? 'USD';
   return (
-    <section className="flex flex-col gap-4" id="aa-revenue" aria-labelledby="aa-revenue-title">
+    <section className="flex flex-col gap-4" aria-labelledby="aa-revenue-title">
       <SectionHeading
         id="aa-revenue-title"
         title={t('admin.analytics.revenue_retention')}
@@ -375,14 +384,16 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
                 ? `${card.change.direction === 'up' ? '↑ ' : card.change.direction === 'down' ? '↓ ' : ''}${card.format === 'money' && card.signed ? formatMoney(card.change.absolute, currency, true) : card.change.label}`
                 : formatPrevious(card, currency) || (card.value === null ? 'Not enough data' : undefined);
               return (
-                <div key={card.key} className="flex flex-col gap-2" data-card={card.key}>
+                <div key={card.key} className="contents" data-card={card.key}>
                   <StatCard
+                    accent
                     label={card.label}
                     value={formatRevenueCard(card, currency)}
                     delta={change}
                     tone={card.change?.tone === 'bad' || card.change?.direction === 'down' ? 'danger' : card.change?.direction === 'up' ? 'success' : 'neutral'}
-                  />
-                  {index < 4 && <Sparkline card={card} label={card.label} />}
+                  >
+                    {index < 4 && card.spark ? <Sparkline card={card} label={card.label} /> : null}
+                  </StatCard>
                 </div>
               );
             })}
@@ -473,10 +484,10 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
   );
 });
 
-const GrowthSection = memo(function GrowthSection({ data, selected, onSlice }: { data: Payload.GrowthSection | undefined; selected: Payload.Slice | null; onSlice: (slice: Payload.Slice) => void }) {
+const GrowthSection = memo(function GrowthSection({ data, selected, onSlice, onShowTherapists }: { data: Payload.GrowthSection | undefined; selected: Payload.Slice | null; onSlice: (slice: Payload.Slice) => void; onShowTherapists: () => void }) {
   const statusBuilder = useCallback((status: Payload.GrowthSection['status']) => statusChart(status, onSlice), [onSlice]);
   return (
-    <section className="flex flex-col gap-4" id="aa-growth" aria-labelledby="aa-growth-title">
+    <section className="flex flex-col gap-4" aria-labelledby="aa-growth-title">
       <SectionHeading id="aa-growth-title" title={t('admin.analytics.growth_subscriptions')} description={t('admin.analytics.how_the_therapist_and_patient_base_is')} />
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
@@ -502,6 +513,12 @@ const GrowthSection = memo(function GrowthSection({ data, selected, onSlice }: {
                 ))}
               </ul>
               <Text tone="muted">{formatCount(data.status.cancelled)}{t('admin.analytics.cancelled_in_this_period')}</Text>
+              {selected ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Text tone="muted" size="caption">{t('admin.analytics.filtering_attention_list', { label: selected.label })}</Text>
+                  <Button type="button" variant="secondary" size="sm" onClick={onShowTherapists}>{t('admin.analytics.show_in_therapists')}</Button>
+                </div>
+              ) : null}
             </div>
           )}
         </PanelChart>
@@ -510,9 +527,9 @@ const GrowthSection = memo(function GrowthSection({ data, selected, onSlice }: {
   );
 });
 
-const EngagementSection = memo(function EngagementSection({ data, usage, distributions }: { data: Payload.EngagementSection | undefined; usage: Payload.UsageSection | undefined; distributions: Payload.DistributionsSection | undefined }) {
+const EngagementSection = memo(function EngagementSection({ data, distributions }: { data: Payload.EngagementSection | undefined; distributions: Payload.DistributionsSection | undefined }) {
   return (
-    <section className="flex flex-col gap-4" id="aa-engagement" aria-labelledby="aa-engagement-title">
+    <section className="flex flex-col gap-4" aria-labelledby="aa-engagement-title">
       <SectionHeading id="aa-engagement-title" title={t('admin.analytics.activation_engagement')} description={t('admin.analytics.whether_new_therapists_get_started_how_often')} />
       <div className="grid gap-4 lg:grid-cols-2">
         <PanelChart title={t('admin.analytics.therapist_funnel')} description={t('admin.analytics.leads_and_therapists_created_in_this_period')} ready={data != null} empty={data?.funnel?.empty} emptyTitle={t('admin.analytics.no_funnel_data')} emptyText={t('admin.analytics.no_leads_or_sign_ups_were_created_in')} icon={FunnelIcon}>
@@ -545,6 +562,22 @@ const EngagementSection = memo(function EngagementSection({ data, usage, distrib
         </PanelChart>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
+        <PanelChart title={t('admin.analytics.patients_per_therapist')} description={t('admin.analytics.subscribed_therapists_grouped_by_how_many')} ready={distributions != null} empty={distributions?.patients?.total === 0} emptyTitle={t('admin.analytics.no_subscribed_therapists')} emptyText={t('admin.analytics.no_subscribed_therapist_matches_these_filters')} icon={UsersIcon}>
+          {distributions?.patients ? <AnalyticsChart build={histogramChart} data={distributions.patients} label={t('admin.analytics.histogram_of_patients_per_therapist')} /> : null}
+        </PanelChart>
+        <PanelChart title={t('admin.analytics.sessions_per_therapist')} description={t('admin.analytics.subscribed_therapists_grouped_by_completed')} ready={distributions != null} empty={distributions?.sessions?.total === 0} emptyTitle={t('admin.analytics.no_subscribed_therapists')} emptyText={t('admin.analytics.no_subscribed_therapist_matches_these_filters')} icon={CalendarDaysIcon}>
+          {distributions?.sessions ? <AnalyticsChart build={histogramChart} data={distributions.sessions} label={t('admin.analytics.histogram_of_sessions_per_therapist')} /> : null}
+        </PanelChart>
+      </div>
+    </section>
+  );
+});
+
+const ActivitySection = memo(function ActivitySection({ usage }: { usage: Payload.UsageSection | undefined }) {
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="aa-activity-title">
+      <SectionHeading id="aa-activity-title" title={t('admin.analytics.activity_heading')} description={t('admin.analytics.therapist_activity_by_weekday_and_hour_in')} />
+      <div className="grid gap-4 lg:grid-cols-2">
         {usage?.empty ? (
           <div className="flex flex-col gap-4">
             <PanelChart title={usage.title ?? t('admin.analytics.when_therapists_use_thera_link')} description={t('admin.analytics.therapist_activity_by_weekday_and_hour_in')} ready empty emptyTitle={t('admin.analytics.no_activity_recorded_in_this_period')} emptyText={t('admin.analytics.activity_is_recorded_from_the_first_visit_after')} icon={ClockIcon} />
@@ -568,21 +601,13 @@ const EngagementSection = memo(function EngagementSection({ data, usage, distrib
         )}
       </div>
       {usage && !usage.empty ? <Text tone="muted" size="caption">{usage.summary}{usage.tracking_started_on ? t('admin.analytics.tracking_started_on_tracking_started_on', { tracking_started_on: usage.tracking_started_on }) : ''}</Text> : null}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <PanelChart title={t('admin.analytics.patients_per_therapist')} description={t('admin.analytics.subscribed_therapists_grouped_by_how_many')} ready={distributions != null} empty={distributions?.patients?.total === 0} emptyTitle={t('admin.analytics.no_subscribed_therapists')} emptyText={t('admin.analytics.no_subscribed_therapist_matches_these_filters')} icon={UsersIcon}>
-          {distributions?.patients ? <AnalyticsChart build={histogramChart} data={distributions.patients} label={t('admin.analytics.histogram_of_patients_per_therapist')} /> : null}
-        </PanelChart>
-        <PanelChart title={t('admin.analytics.sessions_per_therapist')} description={t('admin.analytics.subscribed_therapists_grouped_by_completed')} ready={distributions != null} empty={distributions?.sessions?.total === 0} emptyTitle={t('admin.analytics.no_subscribed_therapists')} emptyText={t('admin.analytics.no_subscribed_therapist_matches_these_filters')} icon={CalendarDaysIcon}>
-          {distributions?.sessions ? <AnalyticsChart build={histogramChart} data={distributions.sessions} label={t('admin.analytics.histogram_of_sessions_per_therapist')} /> : null}
-        </PanelChart>
-      </div>
     </section>
   );
 });
 
 const SessionsSection = memo(function SessionsSection({ sessions, heat }: { sessions: Payload.SessionsSection | undefined; heat: Payload.SessionsHeatmapSection | undefined }) {
   return (
-    <section className="flex flex-col gap-4" id="aa-sessions" aria-labelledby="aa-sessions-title">
+    <section className="flex flex-col gap-4" aria-labelledby="aa-sessions-title">
       <SectionHeading id="aa-sessions-title" title={t('admin.analytics.sessions')} description={t('admin.analytics.appointments_run_through_theralink_and_when')} />
       <div className="grid gap-4 lg:grid-cols-2">
         <PanelChart title={t('admin.analytics.sessions')} description={t('admin.analytics.appointments_by_date_confirmed_by_the')} ready={sessions != null} empty={sessions?.series?.empty} emptyTitle={t('admin.analytics.no_sessions')} emptyText={t('admin.analytics.no_appointments_fall_in_this_period')} icon={CalendarDaysIcon}>
@@ -605,7 +630,7 @@ const ChannelsSection = memo(function ChannelsSection({ data }: { data: Payload.
   const [group, setGroup] = useState('all');
   const whatsappBuilder = useCallback((whatsapp: Payload.WhatsAppSeries) => whatsappChart(whatsapp, group), [group]);
   return (
-    <section className="flex flex-col gap-4" id="aa-channels" aria-labelledby="aa-channels-title">
+    <section className="flex flex-col gap-4" aria-labelledby="aa-channels-title">
       <SectionHeading id="aa-channels-title" title={t('admin.analytics.messaging_ai')} description={t('admin.analytics.whatsapp_messages_and_ai_requests_which_are')} />
       <div className="grid gap-4 lg:grid-cols-2">
         <PanelChart title={t('admin.analytics.whatsapp_messages')} description={t('admin.analytics.messages_handed_to_whatsapp_delivered_and')} ready={data != null} empty={data?.whatsapp?.empty} emptyTitle={t('admin.analytics.no_messages')} emptyText={t('admin.analytics.no_whats_app_message_was_sent_in_this')} icon={MessagesSquareIcon} actions={<Switcher label={t('admin.analytics.template_group')} value={group} options={WHATSAPP_OPTIONS} onChange={setGroup} />}>
@@ -649,7 +674,7 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
   const hidden = therapistFiltered || top?.hidden;
   const emptyTop = top != null && Object.values(top.metrics ?? {}).every((metric) => metric.rows.length === 0);
   return (
-    <section className="flex flex-col gap-4" id="aa-therapists" aria-labelledby="aa-therapists-title">
+    <section className="flex flex-col gap-4" aria-labelledby="aa-therapists-title">
       <SectionHeading id="aa-therapists-title" title={t('admin.analytics.therapists')} description={t('admin.analytics.who_drives_usage_and_who_needs_a_follow_up')} />
       {!hidden && (
         <PanelChart title={t('admin.analytics.top_therapists')} description={t('admin.analytics.the_ten_therapists_with_the_highest_value')} ready={top != null} empty={emptyTop} emptyTitle={t('admin.analytics.no_activity')} emptyText={t('admin.analytics.no_therapist_has_activity_in_this_period')} icon={TrophyIcon} actions={<Switcher label={t('admin.analytics.measure')} value={measure} options={TOP_OPTIONS} onChange={setMeasure} />}>

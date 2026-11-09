@@ -57,7 +57,7 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
   };
 
   return (
-    <SettingsSection title={t('physio.settings_locations_panel.clinic_locations')} description={reminders ? t('physio.settings_locations_panel.the_default_location_s_address_phone_and_map') : undefined}>
+    <SettingsSection stacked title={t('physio.settings_locations_panel.clinic_locations')} description={reminders ? t('physio.settings_locations_panel.the_default_location_s_address_phone_and_map') : undefined}>
       <Stack gap="4">
         {locations.length === 0 ? (
           <EmptyState title={t('physio.settings_locations_panel.no_clinic_locations_yet')} icon={MapPinIcon} action={<Button variant="primary" type="button" onClick={() => form.openWith()}>{t('physio.settings_locations_panel.add_location')}</Button>} />

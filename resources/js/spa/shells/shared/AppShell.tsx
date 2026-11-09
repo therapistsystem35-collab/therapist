@@ -42,8 +42,8 @@ type ShellWidth = keyof typeof BODY_WIDTH;
  * Shared panel chrome: sidebar, top bar, and the page column.
  * Each portal passes its nav (via shell data), brand, and the extras that belong only to that portal.
  * The header and the page body use the same side gutter, so their left edges line up.
- * `header="compact"` is for workspace pages that need every pixel: no breadcrumb or search, but the sidebar
- * toggle and the account menu stay reachable. `header="none"` drops the bar: the page starts at the top, the collapse
+ * `header="compact"` is for workspace pages that need every pixel: no search, and the breadcrumb only on a nested
+ * page (a trail of two or more), but the sidebar toggle and the account menu stay reachable. `header="none"` drops the bar: the page starts at the top, the collapse
  * button moves to the sidebar's brand row, nested pages show their trail above the page (PageBreadcrumb), and the sidebar footer (account, sign out) and the mobile nav carry the rest.
  */
 export function AppShell({
@@ -135,19 +135,36 @@ function AppShellLayout(props: {
         <SidebarInset patientFlow={patientFlow}>
           {header === 'none' ? null : header === 'compact' ? (
             <header data-shell-header className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-page-gutter py-1.5">
-              <SidebarTrigger />
+              <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+                <SidebarTrigger />
+                {crumbs.length > 1 ? (
+                  <>
+                    <Separator orientation="vertical" />
+                    <HeaderBreadcrumb crumbs={crumbs} relabel={relabel} />
+                  </>
+                ) : null}
+              </div>
               <AccountMenu name={shell.user.name} avatarUrl={shell.user.avatar_url} logoutUrl={shell.urls.logout} before={accountBefore} />
             </header>
           ) : (
-            <header data-shell-header className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-page-gutter py-3">
+            // With search: three columns on desktop (trail | search | actions), the outer two equal so the search sits
+            // in the true center of the bar. Phones keep one row, search just before the actions.
+            <header
+              data-shell-header
+              className={`flex shrink-0 items-center gap-2 border-b border-border bg-background px-page-gutter py-3 ${showSearch ? 'md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4' : ''}`}
+            >
               <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                 <SidebarTrigger />
                 <Separator orientation="vertical" />
                 {headerStart}
                 <HeaderBreadcrumb crumbs={crumbs} relabel={relabel} />
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {showSearch ? <PanelPageSearch shell={shell} /> : null}
+              {showSearch ? (
+                <div data-shell-search className="flex shrink-0 justify-center">
+                  <PanelPageSearch shell={shell} />
+                </div>
+              ) : null}
+              <div className="flex shrink-0 items-center justify-end gap-2">
                 {headerEnd}
                 <AccountMenu name={shell.user.name} avatarUrl={shell.user.avatar_url} logoutUrl={shell.urls.logout} before={accountBefore} />
               </div>

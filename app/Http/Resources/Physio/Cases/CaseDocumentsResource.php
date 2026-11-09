@@ -34,6 +34,7 @@ final class CaseDocumentsResource extends JsonResource
 
         return [
             'patient_id' => EncryptedId::encode((int) $case->patient?->id),
+            'patient_name' => $case->patient?->fullName() ?? '',
             'case_id' => EncryptedId::encode((int) $case->id),
             'title' => (string) ($case->title ?? ''),
             'closed' => $this->closed,

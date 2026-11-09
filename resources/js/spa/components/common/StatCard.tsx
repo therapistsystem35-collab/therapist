@@ -44,9 +44,11 @@ export interface StatCardProps {
   loading?: boolean;
   /** Draws a thick start-side border in the tone's color. */
   accent?: boolean;
+  /** Extra content inside the card under the numbers (a sparkline, a badge). */
+  children?: ReactNode;
 }
 
-export function StatCard({ label, value, delta, hint, tone = 'neutral', icon, loading = false, accent = false }: StatCardProps) {
+export function StatCard({ label, value, delta, hint, tone = 'neutral', icon, loading = false, accent = false, children }: StatCardProps) {
   const showDelta = delta !== undefined && delta !== null && delta !== '';
   const showHint = hint !== undefined && hint !== null && hint !== '';
 
@@ -79,6 +81,7 @@ export function StatCard({ label, value, delta, hint, tone = 'neutral', icon, lo
           ) : null}
         </div>
       )}
+      {!loading && children !== undefined && children !== null && children !== false ? <div className="mt-3 grid gap-2">{children}</div> : null}
     </UiCard>
   );
 }

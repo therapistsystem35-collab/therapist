@@ -91,6 +91,7 @@ describe('AppointmentsChainPage', () => {
     const page = await loaded();
 
     expect(page.meta().title).toBe('Appointments');
+    expect(page.meta().breadcrumbs?.[1]).toEqual({ url: '/physio-dashboard/patients/profile?patient_id=p1', label: 'Rana Haddad' });
     expect(hasText(page.root, '2 visits · File No F-102')).toBe(true);
     expect(hasText(page.root, 'Mon, Nov 9')).toBe(true);
     expect(hasText(page.root, 'Upcoming')).toBe(true);

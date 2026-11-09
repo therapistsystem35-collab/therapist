@@ -73,6 +73,7 @@ export {
   NewspaperIcon,
   PanelLeftIcon,
   PaperclipIcon,
+  PinIcon,
   PartyPopperIcon,
   PencilIcon,
   PhoneIcon,
@@ -107,7 +108,7 @@ export {
   WrenchIcon,
   XIcon,
 } from 'lucide-react';
-export { BookmarkSolidIcon, MapPinSolidIcon } from './solid';
+export { BookmarkSolidIcon, MapPinSolidIcon, PinSolidIcon } from './solid';
 
 export { ICON_NAMES, OUTLINE_ICONS, SOLID_ICONS, resolveIcon } from './registry';
 export type { IconComponent, IconName } from './registry';

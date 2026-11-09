@@ -142,12 +142,12 @@ export function SystemSettingsPage() {
       {loading ? (
         <PageSkeleton variant="form" />
       ) : (
-        <div className="grid items-start gap-6 md:grid-cols-[14rem_minmax(0,42rem)]">
+        <div className="grid items-start gap-6 md:grid-cols-[16rem_minmax(0,42rem)]">
           <SectionNav
             label={t('admin.system_settings.settings_sections')}
             value={section}
             onChange={openSection}
-            items={SECTIONS.map((item) => ({ id: item.id, label: item.label(), icon: <Icon icon={item.icon} /> }))}
+            items={SECTIONS.map((item) => ({ id: item.id, label: item.label(), icon: <Icon icon={item.icon} size="md" /> }))}
           />
           <div className="min-w-0 max-w-2xl">
             {section === 'general' ? (

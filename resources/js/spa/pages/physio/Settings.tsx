@@ -2,8 +2,8 @@ import { useSearchParams } from 'react-router-dom';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
 import { Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
-import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Tabs } from '@/components/common/Tabs';
+import { SectionNav } from '@/components/common/SectionNav';
+import { BellIcon, CalendarDaysIcon, CircleUserIcon, Icon, LayersIcon, LockIcon, SlidersHorizontalIcon, TagIcon } from '@/components/common/icons';
 import { useSettings, type SettingsPayload } from '../../lib/api/physio/settings';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { BookingPanel } from './settings/BookingTab';
@@ -23,13 +23,22 @@ export function SettingsPage() {
 
   return (
     <Page>
-      <PageHeader title={t('physio.settings.settings')} subtitle={t('physio.settings.manage_your_profile_appointments_exercise_library_categories_and')} />
       <QueryBoundary query={settings} variant="form">
         {(payload) => <SettingsBody payload={payload} />}
       </QueryBoundary>
     </Page>
   );
 }
+
+const TAB_ICON: Record<string, typeof LockIcon> = {
+  profile: CircleUserIcon,
+  security: LockIcon,
+  reminders: BellIcon,
+  practice: SlidersHorizontalIcon,
+  booking: CalendarDaysIcon,
+  exercises: LayersIcon,
+  categories: TagIcon,
+};
 
 function SettingsBody({ payload }: { payload: SettingsPayload }) {
   const [params, setParams] = useSearchParams();
@@ -42,13 +51,18 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
   }
 
   return (
-    <Tabs
-      label={t('physio.settings.settings_sections')}
-      value={active}
-      onChange={setTab}
-      tabs={payload.tabs.map((tab) => ({ id: tab.key, label: tab.label, hint: tab.hint }))}
-    >
-      <div data-tab={active}>
+    <div className="grid items-start gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
+      <SectionNav
+        label={t('physio.settings.settings_sections')}
+        value={active}
+        onChange={setTab}
+        items={payload.tabs.map((tab) => ({
+          id: tab.key,
+          label: tab.label,
+          icon: TAB_ICON[tab.key] ? <Icon icon={TAB_ICON[tab.key]} size="md" /> : undefined,
+        }))}
+      />
+      <div className="min-w-0 max-w-4xl" data-tab={active}>
         {active === 'security' && (
           <Stack gap="6">
             <PasswordForm />
@@ -67,6 +81,6 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
         {active === 'exercises' && <LibraryPanel enabled={payload.library_enabled} />}
         {active === 'categories' && <CategoriesPanel />}
       </div>
-    </Tabs>
+    </div>
   );
 }

@@ -23,7 +23,7 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
 
   return (
     <>
-      <SettingsSection title={t('physio.settings_practice_tab.currency')} description={t('physio.settings_practice_tab.used_to_convert_usd_amounts_to_lebanese')}>
+      <SettingsSection stacked title={t('physio.settings_practice_tab.currency')} description={t('physio.settings_practice_tab.used_to_convert_usd_amounts_to_lebanese')}>
         <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveRate.mutate(rate); }}>
           <KitField
             id="settings-lbp-rate"
@@ -39,7 +39,7 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
           </Cluster>
         </form>
       </SettingsSection>
-      <SettingsSection title={t('physio.settings_practice_tab.time_zone')} description={t('physio.settings_practice_tab.sets_when_reminders_are_sent')}>
+      <SettingsSection stacked title={t('physio.settings_practice_tab.time_zone')} description={t('physio.settings_practice_tab.sets_when_reminders_are_sent')}>
         <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveZone.mutate(timezone); }}>
           <KitField
             id="settings-timezone"
@@ -58,7 +58,7 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
         </form>
       </SettingsSection>
       {storage && (
-        <SettingsSection title={t('physio.settings_practice_tab.storage')} description={t('physio.settings_practice_tab.patient_files_and_documents_uploaded_to_your')}>
+        <SettingsSection stacked title={t('physio.settings_practice_tab.storage')} description={t('physio.settings_practice_tab.patient_files_and_documents_uploaded_to_your')}>
           <Stack gap="3">
             <Cluster>
               <Text weight="medium">{storage.used_label}</Text>

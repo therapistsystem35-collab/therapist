@@ -6,7 +6,6 @@ import { Input } from '@/components/common/Input';
 import { Select } from '@/components/common/Select';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { Button } from '@/components/common/Button';
-import { SettingsSection } from '@/components/common/SettingsSection';
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { useRemovePhoto, useSaveProfile, useUploadPhoto, type SettingsPayload } from '../../../lib/api/physio/settings';
@@ -28,7 +27,7 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
   }
 
   return (
-    <SettingsSection title={t('physio.settings_profile_tab.profile')} description={t('physio.settings_profile_tab.name_and_contact_details_used_on_patient')}>
+    <>
       <Stack gap="6">
         <FormSection title={t('physio.settings_profile_tab.photo')}>
           <div className="flex items-center gap-4">
@@ -95,6 +94,6 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
       >
         <p>{t('physio.settings_profile_tab.remove_photo_body')}</p>
       </ConfirmModal>
-    </SettingsSection>
+    </>
   );
 }

@@ -5,7 +5,7 @@ export function SettingsSection({ title, description, children, stacked = false 
   const showDescription = description !== undefined && description !== null && description !== '';
 
   return (
-    <section className={stacked ? 'grid gap-5' : 'grid gap-4 border-b border-border py-6 md:grid-cols-3 md:gap-6'}>
+    <section className={stacked ? 'grid gap-5 border-b border-border pb-8 last:border-b-0 last:pb-0' : 'grid gap-4 border-b border-border py-6 md:grid-cols-3 md:gap-6'}>
       <div className="grid content-start gap-1">
         <h2 className="text-section-title font-semibold">{title}</h2>
         {showDescription ? <p className="text-sm text-muted-foreground">{description}</p> : null}

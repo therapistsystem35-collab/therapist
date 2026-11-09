@@ -26,7 +26,7 @@ export function PasswordForm() {
   const match = password.length > 0 && confirmation.length > 0;
 
   return (
-    <SettingsSection title={t('physio.settings_security_tab.change_password')} description={t('physio.settings_security_tab.update_your_password_to_keep_your_account')}>
+    <SettingsSection stacked title={t('physio.settings_security_tab.change_password')} description={t('physio.settings_security_tab.update_your_password_to_keep_your_account')}>
       <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) submit(); }}>
         <PasswordField id="current-password" label={t('physio.settings_security_tab.current_password')} autoComplete="current-password" value={current} error={errors.current_password ?? ''} onChange={setCurrent} />
         <PasswordField id="new-password" label={t('physio.settings_security_tab.new_password')} autoComplete="new-password" value={password} minLength={8} hint={t('physio.settings_security_tab.at_least_8_characters')} error={errors.password ?? ''} onChange={setPassword} />
@@ -45,7 +45,7 @@ export function DevicesPanel({ devices }: { devices: SettingsDevice[] }) {
   const revoke = useRevokeDevice();
 
   return (
-    <SettingsSection title={t('physio.settings_security_tab.devices')} description={devices.length > 0 ? t('physio.settings_security_tab.length_active_value_sign_out_devices_you_no', { length: devices.length, value: devices.length === 1 ? 'device' : 'devices' }) : t('physio.settings_security_tab.browsers_and_devices_currently_signed_in_to_your')}>
+    <SettingsSection stacked title={t('physio.settings_security_tab.devices')} description={devices.length > 0 ? t('physio.settings_security_tab.length_active_value_sign_out_devices_you_no', { length: devices.length, value: devices.length === 1 ? 'device' : 'devices' }) : t('physio.settings_security_tab.browsers_and_devices_currently_signed_in_to_your')}>
       {devices.length === 0 ? <Text tone="muted">{t('physio.settings_security_tab.no_active_devices')}</Text> : (
         <BoxList>
           {devices.map((device) => (

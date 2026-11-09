@@ -41,7 +41,8 @@ it('lists uploads and deletes a case document', function (): void {
 
     $this->actingAs($owner)->getJson($url)
         ->assertOk()
-        ->assertJsonStructure(['data' => ['patient_id', 'case_id', 'title', 'closed', 'documents']])
+        ->assertJsonStructure(['data' => ['patient_id', 'patient_name', 'case_id', 'title', 'closed', 'documents']])
+        ->assertJsonPath('data.patient_name', $patient->fullName())
         ->assertJsonPath('data.title', 'Right shoulder')
         ->assertJsonPath('data.closed', false)
         ->assertJsonPath('data.documents', []);

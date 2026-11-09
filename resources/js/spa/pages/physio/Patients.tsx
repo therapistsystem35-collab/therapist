@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { MapPinIcon, MapPinSolidIcon, PlusIcon, UsersIcon } from '@/components/common/icons';
+import { PinIcon, PinSolidIcon, PlusIcon, UsersIcon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
@@ -167,7 +167,7 @@ export function PhysioPatientsPage() {
         title={pinDisabled ? t('physio.patients.maximum_10_pinned_patients') : row.is_pinned ? t('physio.patients.unpin_patient') : t('physio.patients.pin_patient')}
         aria-label={row.is_pinned ? t('physio.patients.unpin_patient') : t('physio.patients.pin_patient')}
         aria-pressed={row.is_pinned}
-        icon={row.is_pinned ? <MapPinSolidIcon aria-hidden="true" /> : <MapPinIcon aria-hidden="true" />}
+        icon={row.is_pinned ? <PinSolidIcon aria-hidden="true" /> : <PinIcon aria-hidden="true" />}
         onClick={(event) => {
           event.stopPropagation();
           pin.mutate(row);

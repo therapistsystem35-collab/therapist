@@ -17,7 +17,7 @@ export function RemindersForm({ reminders }: { reminders: SettingsReminders }) {
   const submit = () => save.mutate({ formReminderMode: mode, formReminderTime: mode === 'fixed_time' ? time : null, formReminderDisplayName: name });
 
   return (
-    <SettingsSection title={t('physio.settings_reminders_tab.whatsapp_reminders')}>
+    <SettingsSection stacked title={t('physio.settings_reminders_tab.whatsapp_reminders')}>
       <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) submit(); }}>
         <Stack gap="2">
           <Text weight="medium">{t('physio.settings_reminders_tab.when_to_send')}</Text>

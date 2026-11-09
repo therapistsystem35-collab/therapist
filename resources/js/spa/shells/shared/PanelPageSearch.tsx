@@ -58,7 +58,7 @@ export function PanelPageSearch({ shell }: { shell: ShellData }) {
   };
 
   return (
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0 md:w-72 lg:w-80 [&>button]:w-full [&>button]:justify-start">
       <Button variant="secondary" icon={<SearchIcon aria-hidden="true" />} aria-keyshortcuts="Control+K Meta+K" onClick={() => setOpen(true)}>{t('portal.shells_shared_panel_page_search.search_pages')}</Button>
       <CommandPalette open={open} onOpenChange={setOpen} items={items} onSelect={go} title={t('portal.shells_shared_panel_page_search.search_pages_2')} placeholder={t('portal.shells_shared_panel_page_search.search_pages')} emptyText={t('portal.shared_panel_page_search.no_pages_match_try_a_different_search_term')} />
     </div>

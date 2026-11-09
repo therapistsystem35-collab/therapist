@@ -50,7 +50,7 @@ export function CaseDocumentsPage(): ReactNode {
     title: query.data?.title ? t('physio.patients_case_documents_page.title_documents', { title: query.data.title }) : t('physio.patients_case_documents_page.documents'),
     breadcrumbs: [
       { url: '/physio-dashboard/patients', label: t('physio.patients_case_documents_page.patients') },
-      { url: patientId === '' ? null : `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`, label: t('physio.patients_case_documents_page.patient') },
+      { url: patientId === '' ? null : `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`, label: query.data?.patient_name || t('physio.patients_case_documents_page.patient') },
       { url: patientId === '' || caseId === '' ? null : `/physio-dashboard/patients/case?patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}`, label: query.data?.title || t('physio.patients_case_documents_page.case') },
       { url: null, label: t('physio.patients_case_documents_page.documents') },
     ],

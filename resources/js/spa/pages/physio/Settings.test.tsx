@@ -11,33 +11,42 @@ const open = (search = '', routes: Record<string, Handler> = { 'GET /physio/sett
   renderPage(<SettingsPage />, { path: `/physio-dashboard/settings${search}`, routes });
 
 describe('SettingsPage', () => {
-  it('opens on the profile tab and titles the page', async () => {
+  it('opens on the profile section and titles the page', async () => {
     const page = await open();
-    await waitFor(() => byRole(page.root, 'tablist', 'Settings sections'));
+    await waitFor(() => byRole(page.root, 'navigation', 'Settings sections'));
 
     expect(page.meta().title).toBe('Settings');
-    expect(byRole(page.root, 'tab', 'Profile')?.getAttribute('aria-selected')).toBe('true');
+    expect(byRole(page.root, 'button', 'Profile')?.getAttribute('aria-current')).toBe('page');
     expect(hasText(page.root, 'Personal details')).toBe(true);
   });
 
-  it('opens the section in the URL, old section names included, and puts the picked tab in the URL', async () => {
+  it('opens the section in the URL, old section names included, and puts the picked section in the URL', async () => {
     const page = await open('?section=locations');
     await waitFor(() => hasText(page.root, 'Clinic locations'));
-    expect(byRole(page.root, 'tab', 'Practice')?.getAttribute('aria-selected')).toBe('true');
+    expect(byRole(page.root, 'button', 'Practice')?.getAttribute('aria-current')).toBe('page');
 
-    await press(byRole(page.root, 'tab', 'Security'));
+    await press(byRole(page.root, 'button', 'Security'));
     expect(page.location().search).toBe('?section=security');
     expect(hasText(page.root, 'Change password')).toBe(true);
   });
 
-  it('shows a busy form skeleton under the title, not a blank page, while the settings load', async () => {
+  it('lists the sections in a sidebar, one entry each, and shows only the open one', async () => {
+    const page = await open();
+    await waitFor(() => byRole(page.root, 'navigation', 'Settings sections'));
+
+    const entries = Array.from(page.root.querySelectorAll('nav[aria-label="Settings sections"] button')).map((button) => button.textContent);
+    expect(entries).toEqual(['Profile', 'Security', 'Reminders', 'Practice', 'Online booking', 'Exercises', 'Categories']);
+    expect(byRole(page.root, 'tab', 'Profile')).toBeNull();
+    expect(hasText(page.root, 'Change password')).toBe(false);
+  });
+
+  it('shows a busy form skeleton, not a blank page, while the settings load', async () => {
     let release: (value: unknown) => void = () => undefined;
     const page = await open('', { 'GET /physio/settings': () => new Promise((resolve) => { release = resolve; }) });
 
-    expect(byRole(page.root, 'heading', 'Settings')).not.toBeNull();
     expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
     release({ data: settingsPayload() });
-    await waitFor(() => byRole(page.root, 'tablist', 'Settings sections'));
+    await waitFor(() => byRole(page.root, 'navigation', 'Settings sections'));
     expect(page.root.querySelector('[aria-busy="true"]')).toBeNull();
   });
 
@@ -47,7 +56,7 @@ describe('SettingsPage', () => {
 
     page.api.on('GET /physio/settings', { data: settingsPayload() });
     await press(byRole(page.root, 'button', 'Try again'));
-    await waitFor(() => byRole(page.root, 'tablist', 'Settings sections'));
+    await waitFor(() => byRole(page.root, 'navigation', 'Settings sections'));
   });
 });
 

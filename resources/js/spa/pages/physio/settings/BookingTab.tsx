@@ -108,7 +108,7 @@ export function BookingPanel() {
   const statusLink = form.page_status.state === 'live' ? form.link.url : STATUS_LINKS[form.page_status.state] ?? null;
 
   return (
-    <SettingsSection title={t('physio.settings_booking_tab.online_appointments')}>
+    <SettingsSection stacked title={t('physio.settings_booking_tab.online_appointments')}>
       <Stack gap="6">
         {dirty ? (
           <Alert tone="warning" title={t('physio.booking_block.page_label')}>

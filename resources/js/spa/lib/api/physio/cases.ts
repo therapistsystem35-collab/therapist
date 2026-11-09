@@ -122,7 +122,7 @@ export type CaseDocument = {
 };
 
 /** CaseDocumentsResource. */
-export type CaseDocuments = { patient_id: string; case_id: string; title: string; closed: boolean; documents: CaseDocument[] };
+export type CaseDocuments = { patient_id: string; patient_name: string; case_id: string; title: string; closed: boolean; documents: CaseDocument[] };
 
 /** The case info modal. */
 export type CaseInfoFields = {

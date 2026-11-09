@@ -78,15 +78,15 @@ const blankBooking = (today: string, locationId: string): PatientBookingFields =
 export function AppointmentsChainPage(): ReactNode {
   const [params] = useSearchParams();
   const patientId = params.get('patient_id') ?? '';
+  const query = usePatientAppointments(patientId);
   usePageMeta({
     title: t('physio.patients_appointments_chain_page.appointments'),
     breadcrumbs: [
       { url: '/physio-dashboard/patients', label: t('physio.patients_appointments_chain_page.patients') },
-      { url: patientId === '' ? null : `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`, label: t('physio.patients_appointments_chain_page.patient') },
+      { url: patientId === '' ? null : `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`, label: query.data?.name || t('physio.patients_appointments_chain_page.patient') },
       { url: null, label: t('physio.patients_appointments_chain_page.appointments') },
     ],
   });
-  const query = usePatientAppointments(patientId);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterDate, setFilterDate] = useState<string | null>(null);
   const [cal, setCal] = useState<{ year: number; month: number } | null>(null);

@@ -108,6 +108,12 @@ return [
         'case_brief_open_ai_calls_will_appear_here' => 'Case brief OpenAI calls will appear here after a generate.',
     ],
     'analytics' => [
+        'tab_revenue' => 'Revenue',
+        'tab_audience' => 'Growth & engagement',
+        'tab_usage' => 'Usage',
+        'activity_heading' => 'Therapist activity',
+        'filtering_attention_list' => 'Filtering the needs-attention list by: :label',
+        'show_in_therapists' => 'Show in Therapists',
         'analytics' => 'Analytics',
         'export' => 'Export',
         'filters' => 'Filters',

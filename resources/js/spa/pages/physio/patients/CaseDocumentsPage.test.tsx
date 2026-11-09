@@ -22,7 +22,7 @@ const document_ = (id: string, name: string): CaseDocument => ({
   date: 'Nov 2, 2026',
 });
 
-const list = (documents: CaseDocument[], extra: Partial<CaseDocuments> = {}) => ({ data: { patient_id: 'p1', case_id: 'c1', title: 'Knee pain', closed: false, documents, ...extra } });
+const list = (documents: CaseDocument[], extra: Partial<CaseDocuments> = {}) => ({ data: { patient_id: 'p1', patient_name: 'Rana Haddad', case_id: 'c1', title: 'Knee pain', closed: false, documents, ...extra } });
 
 const open = (search = '?patient_id=p1&case_id=c1', routes: Record<string, Handler> = { [`GET ${DOCS}`]: list([document_('d1', 'knee-xray.pdf')]) }) =>
   renderPage(<CaseDocumentsPage />, { path: `/physio-dashboard/patients/case-documents${search}`, routes });
@@ -42,6 +42,7 @@ describe('CaseDocumentsPage', () => {
     expect(hasText(page.root, 'knee-xray.pdf')).toBe(true);
     expect(hasText(page.root, 'Files attached to Knee pain')).toBe(true);
     expect(page.meta().title).toBe('Knee pain · Documents');
+    expect(page.meta().breadcrumbs?.[1]).toEqual({ url: '/physio-dashboard/patients/profile?patient_id=p1', label: 'Rana Haddad' });
     expect(page.meta().breadcrumbs?.[2]).toEqual({ url: '/physio-dashboard/patients/case?patient_id=p1&case_id=c1', label: 'Knee pain' });
     expect(byRole(page.root, 'link', 'Files')?.getAttribute('aria-current')).toBe('page');
   });
