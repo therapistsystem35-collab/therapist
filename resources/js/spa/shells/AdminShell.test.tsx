@@ -6,6 +6,7 @@ import { meData, navGroup, navItem, shellData } from '@/test/shell';
 import { AdminShell } from './AdminShell';
 
 const shell = shellData('admin', {
+  brand: { logo: '/white-logo.png', logo_light: '/dark-logo.webp', icon: '/white-icon.png', icon_light: '/black-icon.png' },
   navigation: [navGroup(null, [navItem('Dashboard', '/admin-dashboard'), navItem('Contact submissions', '/admin-dashboard/contact-submissions', { badge: 'contact-submissions' })])],
   badges: { notifications: null, contact_submissions: 3 },
 });
@@ -23,12 +24,43 @@ const open = (unviewed: number) =>
   });
 
 describe('AdminShell', () => {
-  it('shows the page search and the unviewed contact submissions count', async () => {
+  it('has no top bar, and shows the unviewed contact submissions count', async () => {
     const page = await open(3);
     await waitFor(() => byRole(page.root, 'link', /^Contact submissions/));
 
-    expect(byRole(page.root, 'button', 'Search pages…')).not.toBeNull();
+    expect(page.root.querySelector('[data-shell-header]')).toBeNull();
+    expect(byRole(page.root, 'button', 'Search pages…')).toBeNull();
     expect(byRole(page.root, 'link', 'Contact submissions3')).not.toBeNull();
+  });
+
+  it('keeps the collapse button in the sidebar, next to the logo', async () => {
+    const page = await open(0);
+    await waitFor(() => byRole(page.root, 'link', /^Contact submissions/));
+
+    const toggle = byRole(page.root, 'button', 'Toggle sidebar');
+    expect(toggle?.closest('[data-shell-sidebar]')).not.toBeNull();
+  });
+
+  it('paints the shell in the stored admin theme', async () => {
+    window.theralinkAdminTheme = { getTheme: () => 'dark', setTheme: (theme: string) => theme };
+    const page = await open(0);
+    await waitFor(() => byRole(page.root, 'link', /^Contact submissions/));
+
+    expect(page.root.querySelector('[data-shell]')?.getAttribute('data-theme')).toBe('dark');
+    delete window.theralinkAdminTheme;
+  });
+
+  it.each([
+    ['colored', '/white-logo.png'],
+    ['dark', '/white-logo.png'],
+    ['white', '/dark-logo.webp'],
+  ])('shows the matching logo on the %s theme', async (theme, logo) => {
+    document.documentElement.setAttribute('data-theme', theme);
+    const page = await open(0);
+    await waitFor(() => byRole(page.root, 'link', /^Contact submissions/));
+
+    expect(page.root.querySelector('[data-shell-sidebar] img[alt="TheraLink"]')?.getAttribute('src')).toBe(logo);
+    document.documentElement.removeAttribute('data-theme');
   });
 
   it('shows no count once everything was viewed', async () => {

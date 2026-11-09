@@ -22,7 +22,6 @@ it('returns the admin dashboard payload to an admin', function (): void {
                 'monthly_revenue' => ['current_label', 'prior_label', 'has_prior_data', 'change_label', 'change_positive'],
                 'attention_stats' => ['expired_subscriptions', 'payment_alerts', 'high_storage_users', 'pending_activations'],
                 'whatsapp_stats' => ['activation', 'reminders', 'total'],
-                'recent_activity',
                 'storage_labels' => ['total', 'average'],
                 'storage_therapist_count',
             ],

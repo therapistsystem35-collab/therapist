@@ -9,7 +9,6 @@ import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EntityHeader } from '@/components/common/layout/EntityHeader';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
 import { Page } from '@/components/common/layout/Page';
 import { Tabs } from '@/components/common/Tabs';
 import {
@@ -30,7 +29,7 @@ import { QuotaPanel } from './therapistDetails/QuotaPanel';
 import { SubscriptionPanel } from './therapistDetails/SubscriptionPanel';
 import { subTone } from './therapistDetails/shared';
 
-type Tab = 'profile' | 'subscription' | 'quota' | 'activity';
+type Tab = 'profile' | 'subscription' | 'activity';
 
 
 const blankEdit = (): UpdateTherapistFields => ({
@@ -84,7 +83,7 @@ export function TherapistDetailsPage() {
           return (
             <>
               <EntityHeader
-                back={{ to: '/admin-dashboard/therapists', label: t('admin.therapist_details.back_to_therapists') }}
+                inline
                 avatar={<Avatar alt={therapist.name} fallback={therapist.initials} />}
                 title={therapist.name}
                 meta={therapist.email}
@@ -119,14 +118,6 @@ export function TherapistDetailsPage() {
                 </Card>
               ) : null}
 
-              <SummaryStrip
-                label={t('admin.therapist_details.therapist')}
-                items={[
-                  { label: t('admin.therapist_details.total_patients'), value: therapist.total_patients },
-                  { label: t('admin.therapist_details.current_plan'), value: therapist.subscription_plan || '—' },
-                ]}
-              />
-
               <Tabs
                 label={t('admin.therapist_details.therapist_detail_sections')}
                 value={tab}
@@ -134,13 +125,16 @@ export function TherapistDetailsPage() {
                 tabs={[
                   { id: 'profile', label: t('admin.therapist_details.profile') },
                   { id: 'subscription', label: t('admin.therapist_details.subscription') },
-                  { id: 'quota', label: t('admin.therapist_details.quota') },
                   { id: 'activity', label: t('admin.therapist_details.activity') },
                 ]}
               >
-                {tab === 'profile' ? <ProfilePanel row={therapist} /> : null}
+                {tab === 'profile' ? (
+                  <div className="flex flex-col gap-4">
+                    <ProfilePanel row={therapist} />
+                    <QuotaPanel id={id} row={therapist} />
+                  </div>
+                ) : null}
                 {tab === 'subscription' ? <SubscriptionPanel id={id} row={therapist} /> : null}
-                {tab === 'quota' ? <QuotaPanel id={id} row={therapist} /> : null}
                 {tab === 'activity' ? <ActivityPanel id={id} row={therapist} /> : null}
               </Tabs>
             </>

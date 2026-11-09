@@ -4,7 +4,7 @@ import { Skeleton as UiSkeleton } from '@/components/ui/skeleton';
 
 /**
  * KPI tile and the grid that holds it, on shadcn's Card and Skeleton.
- * Props: label, value, delta, hint, tone, icon, loading.
+ * Props: label, value, delta, hint, tone, icon, loading, accent.
  * `delta` is a change value and takes the tone's color; `hint` is a muted caption ("All therapists on the platform").
  * The loading state is the one stat placeholder, so a tile keeps its frame and size when the data arrives.
  */
@@ -16,6 +16,14 @@ const ICON_TONE: Record<StatTone, string> = {
   success: 'bg-success/10 text-success',
   warning: 'bg-warning/10 text-warning',
   danger: 'bg-destructive/10 text-destructive',
+};
+
+const ACCENT_TONE: Record<StatTone, string> = {
+  neutral: 'border-s-border',
+  primary: 'border-s-primary',
+  success: 'border-s-success',
+  warning: 'border-s-warning',
+  danger: 'border-s-destructive',
 };
 
 const DELTA_TONE: Record<StatTone, string> = {
@@ -34,14 +42,16 @@ export interface StatCardProps {
   tone?: StatTone;
   icon?: ReactNode;
   loading?: boolean;
+  /** Draws a thick start-side border in the tone's color. */
+  accent?: boolean;
 }
 
-export function StatCard({ label, value, delta, hint, tone = 'neutral', icon, loading = false }: StatCardProps) {
+export function StatCard({ label, value, delta, hint, tone = 'neutral', icon, loading = false, accent = false }: StatCardProps) {
   const showDelta = delta !== undefined && delta !== null && delta !== '';
   const showHint = hint !== undefined && hint !== null && hint !== '';
 
   return (
-    <UiCard className="gap-0 p-4" aria-busy={loading ? true : undefined}>
+    <UiCard className={accent ? `gap-0 border-s-4 p-4 ${ACCENT_TONE[tone]}` : 'gap-0 p-4'} aria-busy={loading ? true : undefined}>
       {loading ? (
         <>
           <span className="sr-only">{label}</span>

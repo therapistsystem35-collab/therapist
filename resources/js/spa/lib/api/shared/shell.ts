@@ -11,7 +11,7 @@ import type { Updated } from '../types';
 
 /**
  * Shell widgets: the shell payload /api/{panel}/shell (ShellController, ShellResource), the theme selectors
- * (/api/physio/panel-theme, /api/patient/theme), the contact-submission badge, and the Physio sidebar meter,
+ * (/api/physio/panel-theme, /api/admin/settings/theme, /api/patient/theme), the contact-submission badge, and the Physio sidebar meter,
  * global popups and daily briefing (Resources in app/Http/Resources/Physio/Shell).
  *
  * Theme saves, popup dismissals and the briefing are not edits the user asked to confirm: they have no success
@@ -115,6 +115,13 @@ export function useDailyBriefing() {
 export function useSavePhysioPanelTheme() {
   return useMutation({
     mutationFn: async (theme: PanelTheme) => (await api.put<{ data: { theme: PanelTheme } }>('/physio/panel-theme', { theme })).data,
+    onError: themeSaveFailed,
+  });
+}
+
+export function useSaveAdminTheme() {
+  return useMutation({
+    mutationFn: async (theme: PanelTheme) => (await api.put<{ data: { theme: PanelTheme } }>('/admin/settings/theme', { theme })).data,
     onError: themeSaveFailed,
   });
 }

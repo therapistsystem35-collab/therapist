@@ -1,5 +1,6 @@
-/* Physio's and Patient's dark surfaces. Each portal sheet sets its own --primary on top. */
+/* Physio, Admin and Patient dark surfaces. Each portal sheet sets its own --primary on top. */
 [data-portal="physio"][data-theme="dark"],
+[data-portal="admin"][data-theme="dark"],
 [data-portal="patient"][data-theme="dark"] {
     color-scheme: dark;
     --background: var(--dark-page);

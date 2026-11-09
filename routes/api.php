@@ -244,6 +244,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::put('/settings/notifications', [AdminSystemSettingsController::class, 'updateNotifications'])->name('settings.notifications');
             Route::put('/settings/profile', [AdminSystemSettingsController::class, 'updateProfile'])->name('settings.profile');
             Route::put('/settings/activation-limits', [AdminSystemSettingsController::class, 'updateActivationLimits'])->name('settings.activation-limits');
+            Route::put('/settings/theme', [AdminSystemSettingsController::class, 'updateTheme'])->name('settings.theme');
             Route::put('/settings/password', [AdminSystemSettingsController::class, 'updatePassword'])->name('settings.password');
             Route::post('/settings/database-backup', [AdminSystemSettingsController::class, 'downloadDatabaseBackup'])->name('settings.database-backup');
             Route::get('/seeds', [AdminSeedsController::class, 'index'])->name('seeds.index');

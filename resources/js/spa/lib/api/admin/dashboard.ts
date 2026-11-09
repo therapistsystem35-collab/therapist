@@ -24,7 +24,6 @@ export type DashboardAttention = {
   pending_activations: number;
 };
 export type DashboardWhatsapp = { activation: number; reminders: number; total: number };
-export type DashboardActivity = { text: string; meta: string; time: string; badge_label: string; badge_variant: string };
 
 export type AdminDashboard = {
   therapist_stats: DashboardTherapistStats;
@@ -33,7 +32,6 @@ export type AdminDashboard = {
   monthly_revenue: DashboardRevenue;
   attention_stats: DashboardAttention;
   whatsapp_stats: DashboardWhatsapp;
-  recent_activity: DashboardActivity[];
   storage_labels: { total: string; average: string };
   storage_therapist_count: number;
 };

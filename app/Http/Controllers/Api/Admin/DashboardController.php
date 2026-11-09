@@ -31,7 +31,6 @@ final class DashboardController
             'monthly_revenue' => $data->monthlyRevenue,
             'attention_stats' => $data->attentionStats,
             'whatsapp_stats' => $data->whatsappStats,
-            'recent_activity' => $data->recentActivity,
             'storage_labels' => $data->storageLabels,
             'storage_therapist_count' => $data->storageTherapistCount,
         ]);

@@ -110,6 +110,16 @@ it('lists billing payments for an admin and hides numeric ids', function (): voi
         ->and($response->json('data.0'))->not->toHaveKey('therapist_profile_id');
 });
 
+it('loads the billing table with the empty search the page sends on first load', function (): void {
+    $admin = User::factory()->admin()->create();
+    Payment::factory()->create();
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/billing?page=1&search=&status=all&plan=all&order=newest')
+        ->assertOk()
+        ->assertJsonPath('meta.total', 1);
+});
+
 it('answers the billing table in the shape the page reads', function (): void {
     $admin = User::factory()->admin()->create();
     Payment::factory()->create();

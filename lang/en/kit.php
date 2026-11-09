@@ -229,6 +229,7 @@ return [
     'password' => [
         'show' => 'Show password',
         'hide' => 'Hide password',
+        'generate' => 'Generate password',
     ],
     'time_field' => [
         'hour' => 'Hour',

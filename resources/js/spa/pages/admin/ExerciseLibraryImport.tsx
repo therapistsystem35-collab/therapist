@@ -26,7 +26,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
 export function ExerciseLibraryImportPage() {
-  usePageMeta({ title: t('admin.exercise_library_import.exercise_library_import'), breadcrumbs: [{ url: null, label: t('admin.exercise_library_import.library_import') }] });
+  usePageMeta({ title: t('admin.exercise_library_import.exercise_library_import'), breadcrumbs: [{ url: '/admin-dashboard/exercises', label: t('admin.exercise_library_import.exercises') }, { url: null, label: t('admin.exercise_library_import.library_import') }] });
 
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');

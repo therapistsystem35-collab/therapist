@@ -58,6 +58,7 @@ export function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetai
     <div className="flex flex-col gap-4">
       <Card title={t('admin.therapist_details.subscription')}>
         <DescriptionList
+          columns={4}
           items={[
             { label: t('admin.therapist_details.current_plan'), value: row.subscription_plan || '—' },
             { label: t('admin.therapist_details.renewal_date'), value: row.renewal_date || '—' },

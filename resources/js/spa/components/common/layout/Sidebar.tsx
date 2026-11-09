@@ -204,8 +204,16 @@ export function SidebarMenuButton(props: SidebarMenuButtonProps) {
   );
 }
 
-/** Header button: opens the sheet on phones, collapses the rail on desktop. Ctrl/Cmd+B does the same. */
-export function SidebarTrigger() {
+/**
+ * Opens the sheet on phones, collapses the rail on desktop. Ctrl/Cmd+B does the same.
+ * `inSidebar` is the copy that sits on the rail itself: it takes the sidebar's colors, not the page's.
+ */
+export function SidebarTrigger({ inSidebar = false }: { inSidebar?: boolean }) {
   const { t } = useT();
-  return <SidebarTriggerPrimitive aria-label={t('kit.toggle_sidebar')} />;
+  return (
+    <SidebarTriggerPrimitive
+      aria-label={t('kit.toggle_sidebar')}
+      className={inSidebar ? 'shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' : undefined}
+    />
+  );
 }

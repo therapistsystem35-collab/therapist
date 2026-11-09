@@ -150,6 +150,18 @@ describe('admin therapists: row actions', () => {
     expect(page.api.last('DELETE /admin/therapists/:id')?.url).toBe('/admin/therapists/t1');
   });
 
+  it('opens the therapist when a row is clicked, but not from its action menu', async () => {
+    const page = await open([therapist('t1', 'Dr. Rana Aoun')], { 'DELETE /admin/therapists/:id': {} });
+
+    await actDelete(page, 'Dr. Rana Aoun');
+    expect(page.location().pathname).toBe('/admin-dashboard/therapists');
+
+    await press(byRole(page.root, 'button', 'Cancel'));
+    await press(page.root.querySelector('tbody tr') as HTMLElement);
+    await waitFor(() => page.location().pathname === '/admin-dashboard/therapist-details', 'the details page');
+    expect(page.location().search).toBe('?therapist_id=t1');
+  });
+
   it('opens the add therapist dialog', async () => {
     const page = await open();
 

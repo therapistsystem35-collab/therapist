@@ -43,9 +43,9 @@ if (data.document?.loopbackRedirect && location.hostname === '127.0.0.1') {
     location.replace(location.href.replace('//127.0.0.1', '//localhost'));
 }
 
-if (portal === 'physio') {
+if (portal === 'physio' || portal === 'admin') {
     appendStyle(paletteCss + physioThemeCss);
-    bootPhysioTheme();
+    bootPanelTheme(portal);
 } else if (portal === 'patient') {
     bootPatientTheme();
 }
@@ -106,10 +106,15 @@ function paintTheme(theme: string): void {
         shell.setAttribute('data-theme', theme);
     });
 
-    applyFavicon(theme === 'white' ? favicons.light : favicons.dark);
+    const favicon = theme === 'white' ? favicons.light : favicons.dark;
+
+    if (favicon !== '') {
+        applyFavicon(favicon);
+    }
 }
 
-function bootPhysioTheme(): void {
+/** Physio and Admin: colored | white | dark, exposed as window.theralinkPhysioTheme / window.theralinkAdminTheme. */
+function bootPanelTheme(panel: 'physio' | 'admin'): void {
     const allowedThemes = ['colored', 'white', 'dark'];
 
     function normalizeTheme(theme: unknown): string {
@@ -127,7 +132,7 @@ function bootPhysioTheme(): void {
 
         paintTheme(normalized);
 
-        document.dispatchEvent(new CustomEvent('physio-theme-applied', {
+        document.dispatchEvent(new CustomEvent(`${panel}-theme-applied`, {
             detail: { theme: normalized },
         }));
 
@@ -150,7 +155,11 @@ function bootPhysioTheme(): void {
         },
     };
 
-    window.theralinkPhysioTheme = manager;
+    if (panel === 'admin') {
+        window.theralinkAdminTheme = manager;
+    } else {
+        window.theralinkPhysioTheme = manager;
+    }
 
     applyTheme(initialTheme);
 }

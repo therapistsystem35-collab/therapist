@@ -17,7 +17,6 @@ final readonly class AdminDashboardHomeData
      * @param  array<string, mixed>  $monthlyRevenue
      * @param  array<string, mixed>  $attentionStats
      * @param  array<string, mixed>  $whatsappStats
-     * @param  list<array<string, mixed>>  $recentActivity
      * @param  array{total: string, average: string}  $storageLabels
      */
     public function __construct(
@@ -28,7 +27,6 @@ final readonly class AdminDashboardHomeData
         public array $monthlyRevenue,
         public array $attentionStats,
         public array $whatsappStats,
-        public array $recentActivity,
         public array $storageLabels,
         public int $storageTherapistCount,
     ) {}

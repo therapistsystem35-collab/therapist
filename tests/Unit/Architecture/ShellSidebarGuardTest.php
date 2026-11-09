@@ -54,8 +54,8 @@ test('the wrapper persists each panel under its own key', function (): void {
     }
 });
 
-test('the Physio theme paints the shadcn sidebar panel', function (): void {
-    $css = shellSidebarSource('resources/js/spa/styles/physio.css');
+test('the Physio and Admin themes paint the shadcn sidebar panel', function (): void {
+    $css = shellSidebarSource('resources/js/spa/styles/panel-theme.css');
     $bootstrap = shellSidebarSource('resources/js/documents/critical/physio-theme.css');
 
     expect($css)->toContain('[data-theme="colored"] [data-sidebar="sidebar"]')

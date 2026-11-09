@@ -63,18 +63,19 @@ final class MeResource extends JsonResource
     }
 
     /**
-     * colored | white | dark for Physio and Patient (same stored values the theme-bootstrap views read).
+     * colored | white | dark for Physio, Admin and Patient (same stored values the theme-bootstrap views read).
      */
     private static function themeFor(User $user, ?string $panel): ?string
     {
         $stored = match ($panel) {
             'physio' => $user->therapistProfile?->panel_theme,
             'patient' => $user->patient?->panel_theme,
+            'admin' => $user->admin_panel_theme,
             default => null,
         };
 
         if ($stored === null) {
-            return $panel === 'physio' || $panel === 'patient' ? 'colored' : null;
+            return in_array($panel, ['physio', 'patient', 'admin'], true) ? 'colored' : null;
         }
 
         $theme = strtolower(trim((string) $stored));

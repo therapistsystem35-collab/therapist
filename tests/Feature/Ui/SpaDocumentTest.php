@@ -172,7 +172,7 @@ test('spa host documents carry no filament document debt', function (): void {
                 $problems[] = "{$document} html is missing data-portal=\"{$document}\"";
             }
 
-            $theme = $document === 'admin' ? 'light' : 'colored';
+            $theme = 'colored';
             if (preg_match('/\bdata-theme\s*=\s*"'.preg_quote($theme, '/').'"/', $attributes) !== 1) {
                 $problems[] = "{$document} html is missing data-theme=\"{$theme}\"";
             }

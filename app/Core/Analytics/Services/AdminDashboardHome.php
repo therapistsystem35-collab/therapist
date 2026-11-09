@@ -39,7 +39,6 @@ final class AdminDashboardHome
             monthlyRevenue: $this->billing->monthlyRevenueDashboardStats(),
             attentionStats: $this->dashboard->attentionStats(),
             whatsappStats: $this->dashboard->whatsappMessagesLast24h(),
-            recentActivity: $this->dashboard->recentActivity(),
             storageLabels: [
                 'total' => AdminDashboardMetricFormatter::formatStorage($totalUsedBytes),
                 'average' => AdminDashboardMetricFormatter::formatAverageStoragePerTherapist(

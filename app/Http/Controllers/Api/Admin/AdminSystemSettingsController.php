@@ -92,6 +92,20 @@ final class AdminSystemSettingsController
         return MutationResultResource::of(AdminSystemSettingsResource::activationLimits($saved));
     }
 
+    /**
+     * PUT /api/admin/settings/theme — the signed-in admin's portal theme. Applied on the page already; answers the saved theme.
+     */
+    public function updateTheme(Request $request): JsonResponse
+    {
+        $user = $this->admin();
+        Gate::authorize('update', $user);
+
+        $validated = $request->validate(AdminSystemSettingsRules::theme());
+        $user->forceFill(['admin_panel_theme' => $validated['theme']])->save();
+
+        return MutationResultResource::of(['theme' => (string) $user->admin_panel_theme]);
+    }
+
     public function updatePassword(Request $request, UserService $users): JsonResponse
     {
         $user = $this->admin();

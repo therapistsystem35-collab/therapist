@@ -106,7 +106,9 @@ it('marks admin groups collapsible with the laralcn persist key', function (): v
         ->and($people['persist_key'])->toBe('laralcn.navGroup.admin.'.md5('People'));
 
     $response->assertJsonPath('data.urls.settings', '/admin-dashboard/settings')
-        ->assertJsonPath('data.badges.contact_submissions', 0);
+        ->assertJsonPath('data.badges.contact_submissions', 0)
+        ->assertJsonPath('data.brand.logo', fn (string $url): bool => str_starts_with($url, '/Images/white-logo-dashbaord.png'))
+        ->assertJsonPath('data.brand.logo_light', fn (string $url): bool => str_starts_with($url, '/Images/Logo-dashboards.webp'));
 });
 
 it('serves the shell (but not the briefing or badge refresh) to a locked-out physio', function (): void {

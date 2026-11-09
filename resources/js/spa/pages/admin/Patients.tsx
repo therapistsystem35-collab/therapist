@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CircleXIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, UnlinkIcon, UsersIcon } from '@/components/common/icons';
+import { ArchiveIcon, CircleCheckIcon, CircleXIcon, ClipboardListIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, UnlinkIcon, UsersIcon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -21,7 +21,7 @@ import { FormSection } from '@/components/common/FormSection';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
+import { StatCard, StatGrid } from '@/components/common/StatCard';
 import {
   useAdminPatientDeletion,
   useAdminPatients,
@@ -210,16 +210,12 @@ export function PatientsPage() {
         }
       />
 
-      <SummaryStrip
-        label={t('admin.patients.patients')}
-        loading={list.isPending}
-        items={[
-          { label: t('admin.patients.total_patients'), value: (stats?.total ?? 0).toLocaleString() },
-          { label: t('admin.patients.active_accounts'), value: (stats?.active ?? 0).toLocaleString() },
-          { label: t('admin.patients.open_cases'), value: (stats?.open ?? 0).toLocaleString() },
-          { label: t('admin.patients.closed_cases'), value: (stats?.closed ?? 0).toLocaleString() },
-        ]}
-      />
+      <StatGrid>
+        <StatCard loading={list.isPending} label={t('admin.patients.total_patients')} value={(stats?.total ?? 0).toLocaleString()} icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.patients.active_accounts')} value={(stats?.active ?? 0).toLocaleString()} icon={<Icon icon={CircleCheckIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.patients.open_cases')} value={(stats?.open ?? 0).toLocaleString()} icon={<Icon icon={ClipboardListIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.patients.closed_cases')} value={(stats?.closed ?? 0).toLocaleString()} icon={<Icon icon={ArchiveIcon} size="md" />} />
+      </StatGrid>
 
       <FilterBar
         search={{ value: applied.search, onChange: (value) => change({ search: value }), placeholder: t('admin.patients.name_email_or_phone'), debounceMs: 300 }}
@@ -228,6 +224,7 @@ export function PatientsPage() {
             <SearchInput value={therapistText} placeholder={t('admin.patients.therapist_name_phone_or_email')} onChange={setTherapistText} />
             <FilterSelect
               label={t('admin.patients.case_status')}
+              compact
               value={applied.caseStatus}
               options={[
                 { value: 'all', label: t('admin.patients.all_cases') },
@@ -238,6 +235,7 @@ export function PatientsPage() {
             />
             <FilterSelect
               label={t('admin.patients.account_status')}
+              compact
               value={applied.accountStatus}
               options={[
                 { value: 'all', label: t('admin.patients.all_accounts') },

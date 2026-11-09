@@ -1,8 +1,12 @@
 import { ErrorState } from '@/components/common/ErrorState';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { BellIcon, CircleUserIcon, DatabaseIcon, Icon, LockIcon, SendIcon, SettingsIcon, SlidersHorizontalIcon } from '@/components/common/icons';
+import { SectionNav } from '@/components/common/SectionNav';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Switch } from '@/components/common/Switch';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { SettingsSaveConfirmModal } from '@/components/common/modal/SettingsSaveConfirmModal';
@@ -11,7 +15,6 @@ import { PasswordInput } from '@/components/common/PasswordInput';
 import { Grid, Stack } from '@/components/common/layout/layout';
 import { Button } from '@/components/common/Button';
 import { Page } from '@/components/common/layout/Page';
-import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SettingsSection } from '@/components/common/SettingsSection';
 import {
   useChangeAdminPassword,
@@ -24,13 +27,27 @@ import {
   type GeneralSettings,
   type NotificationSettings,
 } from '../../lib/api/admin/systemSettings';
+import { useSaveAdminTheme } from '../../lib/api/shared/shell';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { PANEL_THEMES, useTheme, type PanelTheme } from '../../lib/theme/useTheme';
 import { t } from '@/lib/i18n/t';
 
 type GeneralForm = GeneralSettings;
 type NotificationsForm = NotificationSettings;
 
 type SaveTarget = 'general' | 'notifications' | 'profile' | 'activation';
+
+type SectionId = 'general' | 'appearance' | 'notifications' | 'activation' | 'profile' | 'password' | 'data';
+
+const SECTIONS: { id: SectionId; icon: typeof SettingsIcon; label: () => string }[] = [
+  { id: 'general', icon: SettingsIcon, label: () => t('admin.system_settings.general_settings') },
+  { id: 'appearance', icon: SlidersHorizontalIcon, label: () => t('admin.system_settings.appearance') },
+  { id: 'notifications', icon: BellIcon, label: () => t('admin.system_settings.notifications') },
+  { id: 'activation', icon: SendIcon, label: () => t('admin.system_settings.activation_limits') },
+  { id: 'profile', icon: CircleUserIcon, label: () => t('admin.system_settings.profile') },
+  { id: 'password', icon: LockIcon, label: () => t('admin.system_settings.password') },
+  { id: 'data', icon: DatabaseIcon, label: () => t('admin.system_settings.data_export') },
+];
 
 const SECTION_LABEL: Record<SaveTarget, string> = {
   general: 'General Settings',
@@ -46,6 +63,14 @@ export function SystemSettingsPage() {
   usePageMeta({ title: t('admin.system_settings.settings'), breadcrumbs: [{ url: null, label: t('admin.system_settings.settings') }] });
 
   const settings = useSystemSettings();
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('section');
+  const section: SectionId = SECTIONS.some((item) => item.id === requested) ? (requested as SectionId) : 'general';
+  const openSection = (id: string) => {
+    const next = new URLSearchParams(params);
+    next.set('section', id);
+    setParams(next, { replace: true });
+  };
 
   const loaded = useRef(false);
   const [general, setGeneral] = useState<GeneralForm | null>(null);
@@ -114,95 +139,121 @@ export function SystemSettingsPage() {
 
   return (
     <Page>
-      <PageHeader title={t('admin.system_settings.settings')} subtitle={t('admin.system_settings.system_level_configuration_notifications_and_account_security_for')} />
-
       {loading ? (
         <PageSkeleton variant="form" />
       ) : (
-        <>
-          <SettingsSection title={t('admin.system_settings.general_settings')} description={t('admin.system_settings.general_help')}>
-            <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'general')}>
-              <Stack gap="3">
-                <Field id="maintenance-mode" label={t('admin.system_settings.maintenance_mode')}>
-                  <Switch id="maintenance-mode" checked={general.maintenance_mode} label={onOff(general.maintenance_mode)} onChange={(checked) => setGeneral({ ...general, maintenance_mode: checked })} />
-                </Field>
-                <Field id="tier-purchase-enabled" label={t('admin.system_settings.plans_purchasing')}>
-                  <Switch id="tier-purchase-enabled" checked={general.plans_purchase_enabled} label={onOff(general.plans_purchase_enabled)} onChange={(checked) => setGeneral({ ...general, plans_purchase_enabled: checked })} />
-                </Field>
-                <Field id="waiting-list-enabled" label={t('admin.system_settings.show_waiting_list_on_homepage')}>
-                  <Switch id="waiting-list-enabled" checked={general.waiting_list_enabled} label={onOff(general.waiting_list_enabled)} onChange={(checked) => setGeneral({ ...general, waiting_list_enabled: checked })} />
-                </Field>
-                <Field id="whatsapp-reminders-enabled" label={t('admin.system_settings.whatsapp_reminders_activation_messages')}>
-                  <Switch id="whatsapp-reminders-enabled" checked={general.whatsapp_reminders_enabled} label={onOff(general.whatsapp_reminders_enabled)} onChange={(checked) => setGeneral({ ...general, whatsapp_reminders_enabled: checked })} />
-                </Field>
-              </Stack>
-              <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
-            </form>
-          </SettingsSection>
+        <div className="grid items-start gap-6 md:grid-cols-[14rem_minmax(0,42rem)]">
+          <SectionNav
+            label={t('admin.system_settings.settings_sections')}
+            value={section}
+            onChange={openSection}
+            items={SECTIONS.map((item) => ({ id: item.id, label: item.label(), icon: <Icon icon={item.icon} /> }))}
+          />
+          <div className="min-w-0 max-w-2xl">
+            {section === 'general' ? (
+  <SettingsSection stacked title={t('admin.system_settings.general_settings')} description={t('admin.system_settings.general_help')}>
+              <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'general')}>
+                <Stack gap="3">
+                  <Field id="maintenance-mode" label={t('admin.system_settings.maintenance_mode')}>
+                    <Switch id="maintenance-mode" checked={general.maintenance_mode} label={onOff(general.maintenance_mode)} onChange={(checked) => setGeneral({ ...general, maintenance_mode: checked })} />
+                  </Field>
+                  <Field id="tier-purchase-enabled" label={t('admin.system_settings.plans_purchasing')}>
+                    <Switch id="tier-purchase-enabled" checked={general.plans_purchase_enabled} label={onOff(general.plans_purchase_enabled)} onChange={(checked) => setGeneral({ ...general, plans_purchase_enabled: checked })} />
+                  </Field>
+                  <Field id="waiting-list-enabled" label={t('admin.system_settings.show_waiting_list_on_homepage')}>
+                    <Switch id="waiting-list-enabled" checked={general.waiting_list_enabled} label={onOff(general.waiting_list_enabled)} onChange={(checked) => setGeneral({ ...general, waiting_list_enabled: checked })} />
+                  </Field>
+                  <Field id="whatsapp-reminders-enabled" label={t('admin.system_settings.whatsapp_reminders_activation_messages')}>
+                    <Switch id="whatsapp-reminders-enabled" checked={general.whatsapp_reminders_enabled} label={onOff(general.whatsapp_reminders_enabled)} onChange={(checked) => setGeneral({ ...general, whatsapp_reminders_enabled: checked })} />
+                  </Field>
+                </Stack>
+                <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
+              </form>
+            </SettingsSection>
+            ) : null}
 
-          <SettingsSection title={t('admin.system_settings.notifications')} description={t('admin.system_settings.notifications_help')}>
-            <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'notifications')}>
-              <Stack gap="3">
-                <Field id="notice-payment" label={t('admin.system_settings.payment_reminders')}>
-                  <Switch id="notice-payment" checked={notifications.payment_reminder} disabled label={t('admin.system_settings.coming_soon')} onChange={() => undefined} />
-                </Field>
-                <Field id="notice-expiry" label={t('admin.system_settings.expiry_reminders')} error={errors['formNotifications.expiry_reminders']}>
-                  <Switch id="notice-expiry" checked={notifications.expiry_reminders} label={onOff(notifications.expiry_reminders)} onChange={(checked) => setNotifications({ ...notifications, expiry_reminders: checked })} />
-                </Field>
-                <Field id="notice-verification" label={t('admin.system_settings.verification_updates')}>
-                  <Switch id="notice-verification" checked={false} disabled label={t('admin.system_settings.coming_soon')} onChange={() => undefined} />
-                </Field>
-              </Stack>
-              <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
-            </form>
-          </SettingsSection>
+            {section === 'appearance' ? (
+  <SettingsSection stacked title={t('admin.system_settings.appearance')} description={t('admin.system_settings.appearance_help')}>
+              <Field id="ops-theme" label={t('admin.system_settings.theme')}>
+                <ThemeToggle />
+              </Field>
+            </SettingsSection>
+            ) : null}
 
-          <SettingsSection title={t('admin.system_settings.activation_limits')} description={t('admin.system_settings.activation_limits_help')}>
-            <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'activation')}>
-              <Grid>
-                <Field id="activation-sender-limit" label={t('admin.system_settings.per_therapist_per_hour')} required error={errors['formActivationLimits.activation_sends_per_therapist_per_hour']}>
-                  <Input id="activation-sender-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_therapist_per_hour'])} value={limits.activation_sends_per_therapist_per_hour} onChange={(event) => setLimits({ ...limits, activation_sends_per_therapist_per_hour: Number(event.target.value) })} />
-                </Field>
-                <Field id="activation-patient-limit" label={t('admin.system_settings.per_patient_per_15_minutes')} required error={errors['formActivationLimits.activation_sends_per_patient_per_15min']}>
-                  <Input id="activation-patient-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_patient_per_15min'])} value={limits.activation_sends_per_patient_per_15min} onChange={(event) => setLimits({ ...limits, activation_sends_per_patient_per_15min: Number(event.target.value) })} />
-                </Field>
-              </Grid>
-              <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
-            </form>
-          </SettingsSection>
+            {section === 'notifications' ? (
+  <SettingsSection stacked title={t('admin.system_settings.notifications')} description={t('admin.system_settings.notifications_help')}>
+              <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'notifications')}>
+                <Stack gap="3">
+                  <Field id="notice-payment" label={t('admin.system_settings.payment_reminders')}>
+                    <Switch id="notice-payment" checked={notifications.payment_reminder} disabled label={t('admin.system_settings.coming_soon')} onChange={() => undefined} />
+                  </Field>
+                  <Field id="notice-expiry" label={t('admin.system_settings.expiry_reminders')} error={errors['formNotifications.expiry_reminders']}>
+                    <Switch id="notice-expiry" checked={notifications.expiry_reminders} label={onOff(notifications.expiry_reminders)} onChange={(checked) => setNotifications({ ...notifications, expiry_reminders: checked })} />
+                  </Field>
+                  <Field id="notice-verification" label={t('admin.system_settings.verification_updates')}>
+                    <Switch id="notice-verification" checked={false} disabled label={t('admin.system_settings.coming_soon')} onChange={() => undefined} />
+                  </Field>
+                </Stack>
+                <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
+              </form>
+            </SettingsSection>
+            ) : null}
 
-          <SettingsSection title={t('admin.system_settings.profile')} description={t('admin.system_settings.profile_help')}>
-            <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'profile')}>
-              <Grid>
-                <Field id="ops-profile-email" label={t('admin.system_settings.email')} required error={errors['formProfile.email']}>
-                  <Input id="ops-profile-email" type="email" required maxLength={255} autoComplete="email" invalid={Boolean(errors['formProfile.email'])} value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
-                </Field>
-                <Field id="ops-profile-phone" label={t('admin.system_settings.phone_number')} required error={errors['formProfile.phone']}>
-                  <PhoneCountryInput id="ops-profile-phone" name="phone" options={countries} value={profile.phone} blurSync errorKey="formProfile.phone" error={errors['formProfile.phone']} onChange={(phone) => setProfile((current) => ({ ...current, phone }))} />
-                </Field>
-              </Grid>
-              <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
-            </form>
-          </SettingsSection>
+            {section === 'activation' ? (
+  <SettingsSection stacked title={t('admin.system_settings.activation_limits')} description={t('admin.system_settings.activation_limits_help')}>
+              <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'activation')}>
+                <Grid>
+                  <Field id="activation-sender-limit" label={t('admin.system_settings.per_therapist_per_hour')} required error={errors['formActivationLimits.activation_sends_per_therapist_per_hour']}>
+                    <Input id="activation-sender-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_therapist_per_hour'])} value={limits.activation_sends_per_therapist_per_hour} onChange={(event) => setLimits({ ...limits, activation_sends_per_therapist_per_hour: Number(event.target.value) })} />
+                  </Field>
+                  <Field id="activation-patient-limit" label={t('admin.system_settings.per_patient_per_15_minutes')} required error={errors['formActivationLimits.activation_sends_per_patient_per_15min']}>
+                    <Input id="activation-patient-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_patient_per_15min'])} value={limits.activation_sends_per_patient_per_15min} onChange={(event) => setLimits({ ...limits, activation_sends_per_patient_per_15min: Number(event.target.value) })} />
+                  </Field>
+                </Grid>
+                <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
+              </form>
+            </SettingsSection>
+            ) : null}
 
-          <SettingsSection title={t('admin.system_settings.password')} description={t('admin.system_settings.password_help')}>
-            <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) setPasswordOpen(true); }}>
-              <Grid>
-                <Field id="ops-new-password" label={t('admin.system_settings.new_password')} required error={errors['formPassword.password']}>
-                  <PasswordInput id="ops-new-password" required minLength={8} autoComplete="new-password" invalid={Boolean(errors['formPassword.password'])} value={password} onChange={(event) => setPassword(event.target.value)} />
-                </Field>
-                <Field id="ops-confirm-password" label={t('admin.system_settings.confirm_password')} required error={errors['formPassword.confirm_password']}>
-                  <PasswordInput id="ops-confirm-password" required minLength={8} autoComplete="new-password" invalid={Boolean(errors['formPassword.confirm_password'])} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
-                </Field>
-              </Grid>
-              <Button type="submit" variant="primary">{t('admin.system_settings.change_password')}</Button>
-            </form>
-          </SettingsSection>
+            {section === 'profile' ? (
+  <SettingsSection stacked title={t('admin.system_settings.profile')} description={t('admin.system_settings.profile_help')}>
+              <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'profile')}>
+                <Grid>
+                  <Field id="ops-profile-email" label={t('admin.system_settings.email')} required error={errors['formProfile.email']}>
+                    <Input id="ops-profile-email" type="email" required maxLength={255} autoComplete="email" invalid={Boolean(errors['formProfile.email'])} value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
+                  </Field>
+                  <Field id="ops-profile-phone" label={t('admin.system_settings.phone_number')} required error={errors['formProfile.phone']}>
+                    <PhoneCountryInput id="ops-profile-phone" name="phone" options={countries} value={profile.phone} blurSync errorKey="formProfile.phone" error={errors['formProfile.phone']} onChange={(phone) => setProfile((current) => ({ ...current, phone }))} />
+                  </Field>
+                </Grid>
+                <Button type="submit" variant="primary">{t('admin.system_settings.save')}</Button>
+              </form>
+            </SettingsSection>
+            ) : null}
 
-          <SettingsSection title={t('admin.system_settings.data_export')} description={t('admin.system_settings.download_an_encrypted_postgresql_backup_to')}>
-            <Button type="button" variant="primary" disabled={backup.isPending} onClick={() => setBackupOpen(true)}>{t('admin.system_settings.download_database_backup')}</Button>
-          </SettingsSection>
-        </>
+            {section === 'password' ? (
+  <SettingsSection stacked title={t('admin.system_settings.password')} description={t('admin.system_settings.password_help')}>
+              <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) setPasswordOpen(true); }}>
+                <Grid>
+                  <Field id="ops-new-password" label={t('admin.system_settings.new_password')} required error={errors['formPassword.password']}>
+                    <PasswordInput id="ops-new-password" required minLength={8} autoComplete="new-password" invalid={Boolean(errors['formPassword.password'])} value={password} onChange={(event) => setPassword(event.target.value)} />
+                  </Field>
+                  <Field id="ops-confirm-password" label={t('admin.system_settings.confirm_password')} required error={errors['formPassword.confirm_password']}>
+                    <PasswordInput id="ops-confirm-password" required minLength={8} autoComplete="new-password" invalid={Boolean(errors['formPassword.confirm_password'])} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+                  </Field>
+                </Grid>
+                <Button type="submit" variant="primary">{t('admin.system_settings.change_password')}</Button>
+              </form>
+            </SettingsSection>
+            ) : null}
+
+            {section === 'data' ? (
+  <SettingsSection stacked title={t('admin.system_settings.data_export')} description={t('admin.system_settings.download_an_encrypted_postgresql_backup_to')}>
+              <Button type="button" variant="primary" disabled={backup.isPending} onClick={() => setBackupOpen(true)}>{t('admin.system_settings.download_database_backup')}</Button>
+            </SettingsSection>
+            ) : null}
+          </div>
+        </div>
       )}
 
       <SettingsSaveConfirmModal
@@ -251,6 +302,37 @@ export function SystemSettingsPage() {
         <p>{t('admin.system_settings.the_file_is_not_stored_on_the_server_or')}</p>
       </ConfirmModal>
     </Page>
+  );
+}
+
+const THEME_LABEL: Record<PanelTheme, () => string> = {
+  colored: () => t('admin.system_settings.theme_colored'),
+  white: () => t('admin.system_settings.theme_white'),
+  dark: () => t('admin.system_settings.theme_dark'),
+};
+
+/** Colored / White / Dark for the admin shell: paints at once, saves in the background, reverts if the save fails. */
+function ThemeToggle() {
+  const { theme, setTheme } = useTheme('admin');
+  const save = useSaveAdminTheme();
+
+  const apply = (value: string) => {
+    const next = value as PanelTheme;
+    const previous = theme;
+    if (next === previous) {
+      return;
+    }
+    setTheme(next);
+    save.mutate(next, { onError: () => setTheme(previous) });
+  };
+
+  return (
+    <SegmentedControl
+      label={t('admin.system_settings.theme')}
+      value={theme}
+      onChange={apply}
+      options={PANEL_THEMES.map((value) => ({ value, label: THEME_LABEL[value]() }))}
+    />
   );
 }
 

@@ -2,41 +2,31 @@ import { useState, useSyncExternalStore } from 'react';
 import {
   BanknoteIcon,
   CircleCheckIcon,
-  ClipboardListIcon,
   ClockIcon,
-  FileTextIcon,
   HeartIcon,
   Icon,
   type IconComponent,
   MessagesSquareIcon,
   ServerIcon,
-  SettingsIcon,
   SignalIcon,
   TriangleAlertIcon,
   UserPlusIcon,
   UsersIcon,
-  UsersRoundIcon,
 } from '@/components/common/icons';
 import { Page } from '@/components/common/layout/Page';
-import { Stack } from '@/components/common/layout/layout';
 import { Button } from '@/components/common/Button';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
-import { Card } from '@/components/common/Card';
 import { DataTable } from '@/components/common/DataTable';
 import { Drawer } from '@/components/common/Drawer';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
-import { List, ListRow } from '@/components/common/List';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Skeleton } from '@/components/common/Skeleton';
 import { StatCard, StatGrid, type StatTone } from '@/components/common/StatCard';
 import { Text } from '@/components/common/Text';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import {
   useAdminDashboard,
   useOnlineAccounts,
   type AdminDashboard as DashboardPayload,
-  type DashboardActivity as Activity,
   type DashboardAttention as Attention,
   type OnlineAccount,
 } from '../../lib/api/admin/dashboard';
@@ -53,14 +43,8 @@ type Presence = {
   adminIds: number[];
 };
 
-const BADGES = new Set(['success', 'danger', 'warning', 'neutral']);
-
 function formatNumber(value: number): string {
   return new Intl.NumberFormat('en-US').format(value);
-}
-
-function badgeTone(variant: string): BadgeTone {
-  return BADGES.has(variant) ? (variant as BadgeTone) : 'neutral';
 }
 
 function subscribePresence(onChange: () => void): () => void {
@@ -74,18 +58,6 @@ function readPresence(): Presence | null {
 
 function usePresence(): Presence | null {
   return useSyncExternalStore(subscribePresence, readPresence, () => null);
-}
-
-/** What a card holds while the dashboard loads: two quiet bars, nothing a person could read as a result. */
-function CardPlaceholder() {
-  return (
-    <div aria-hidden="true">
-      <Stack gap="2">
-        <Skeleton width="lg" />
-        <Skeleton width="lg" />
-      </Stack>
-    </div>
-  );
 }
 
 function SectionTitle({ id, children }: { id: string; children: string }) {
@@ -139,7 +111,6 @@ export function AdminDashboard() {
 
       <Metrics data={data} loading={loading} online={online} connected={connected} onViewOnline={() => setSheetOpen(true)} />
       <AttentionBlock stats={data?.attention_stats} loading={loading} />
-      <Lower activity={data?.recent_activity} loading={loading} />
 
       <Drawer open={sheetOpen} title={t('admin.dashboard.online_accounts')} subtitle={t('admin.dashboard.admins_and_therapists_connected_now')} onClose={() => setSheetOpen(false)}>
         <DataTable
@@ -300,56 +271,5 @@ function AttentionBlock({ stats, loading }: { stats: Attention | undefined; load
         ))}
       </StatGrid>
     </section>
-  );
-}
-
-const QUICK: Array<{ to: string; label: string; icon: IconComponent }> = [
-  { to: '/admin-dashboard/therapists', get label() { return t('admin.dashboard.review_therapists'); }, icon: UsersRoundIcon },
-  { to: '/admin-dashboard/billing', get label() { return t('admin.dashboard.view_billing'); }, icon: BanknoteIcon },
-  { to: '/admin-dashboard/system-errors', get label() { return t('admin.dashboard.system_errors'); }, icon: TriangleAlertIcon },
-  { to: '/admin-dashboard/system-activity', get label() { return t('admin.dashboard.system_activity'); }, icon: FileTextIcon },
-  { to: '/admin-dashboard/settings', get label() { return t('admin.dashboard.open_settings'); }, icon: SettingsIcon },
-];
-
-function Lower({ activity, loading }: { activity: Activity[] | undefined; loading: boolean }) {
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card title={t('admin.dashboard.recent_activity')}>
-        {loading || activity === undefined ? (
-          <CardPlaceholder />
-        ) : activity.length === 0 ? (
-          <EmptyState
-            title={t('admin.dashboard.no_activity_yet')}
-            description={t('admin.dashboard.audit_events_will_appear_here_as_admins_and')}
-            icon={ClipboardListIcon}
-            size="compact"
-          />
-        ) : (
-          <List label={t('admin.dashboard.recent_activity')}>
-            {activity.map((item, index) => (
-              <ListRow
-                key={`${item.time}-${index}`}
-                title={item.text}
-                meta={item.meta}
-                trailing={
-                  <span className="flex flex-col items-end gap-1">
-                    <span>{item.time}</span>
-                    <Badge tone={badgeTone(item.badge_variant)}>{item.badge_label}</Badge>
-                  </span>
-                }
-              />
-            ))}
-          </List>
-        )}
-      </Card>
-
-      <Card title={t('admin.dashboard.quick_actions')}>
-        <List label={t('admin.dashboard.quick_actions')}>
-          {QUICK.map((link) => (
-            <ListRow key={link.to} leading={<Icon icon={link.icon} size="md" />} title={<PanelLink to={link.to}>{link.label}</PanelLink>} />
-          ))}
-        </List>
-      </Card>
-    </div>
   );
 }

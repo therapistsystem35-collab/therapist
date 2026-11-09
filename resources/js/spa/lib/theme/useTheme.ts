@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 
 /**
- * useTheme() — colored | white | dark for Physio and Patient (shells.md §3, §4).
+ * useTheme() — colored | white | dark for Physio, Admin and Patient (shells.md §3, §4).
  *
  * The host document's inline boot script (resources/js/documents/boot.ts) applies the
- * stored theme before first paint and exposes window.theralinkPhysioTheme / window.theralinkPatientTheme
+ * stored theme before first paint and exposes window.theralinkPhysioTheme / theralinkAdminTheme / theralinkPatientTheme
  * ({ setTheme, getTheme }): html[data-theme], color-scheme, the shell's [data-theme] attribute, the favicon
  * swap and the `{panel}-theme-applied` DOM event. This hook drives that API and mirrors the value into
  * React state.
  */
 export type PanelTheme = 'colored' | 'white' | 'dark';
-export type ThemedPanel = 'physio' | 'patient';
+export type ThemedPanel = 'physio' | 'admin' | 'patient';
 
 export const PANEL_THEMES: PanelTheme[] = ['colored', 'white', 'dark'];
 
@@ -19,12 +19,16 @@ type ThemeManager = { setTheme: (theme: string) => string; getTheme: () => strin
 declare global {
   interface Window {
     theralinkPhysioTheme?: ThemeManager;
+    theralinkAdminTheme?: ThemeManager;
     theralinkPatientTheme?: ThemeManager;
   }
 }
 
 function manager(panel: ThemedPanel): ThemeManager | undefined {
-  return panel === 'physio' ? window.theralinkPhysioTheme : window.theralinkPatientTheme;
+  if (panel === 'physio') {
+    return window.theralinkPhysioTheme;
+  }
+  return panel === 'admin' ? window.theralinkAdminTheme : window.theralinkPatientTheme;
 }
 
 export function normalizeTheme(value: unknown): PanelTheme {

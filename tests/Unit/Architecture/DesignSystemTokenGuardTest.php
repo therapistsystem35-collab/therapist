@@ -432,17 +432,25 @@ test('each portal sets only its primary color, and physio themes swap surfaces',
 
     $physio = (string) file_get_contents($root.'/physio.css');
     expect($physio)->toContain('--primary: var(--brand);')
-        ->and($physio)->toContain('[data-theme="colored"]')
-        ->and($physio)->toContain('[data-theme="white"]')
-        ->and($physio)->toContain('[data-theme="dark"]')
         ->and($physio)->toContain('--primary: var(--dark-primary-physio);')
-        ->and($physio)->toContain('--background: #ffffff;')
-        ->and($physio)->toContain("@import './dark-theme.css';")
-        ->and($physio)->toContain('--border:')
-        ->and($physio)->toContain('--muted-foreground:')
+        ->and($physio)->toContain("@import './panel-theme.css';")
         ->and($physio)->not->toMatch($oldName)
         ->and($physio)->not->toContain('--radius-')
         ->and($physio)->not->toContain('--spacing-');
+
+    expect($admin)->toContain("@import './panel-theme.css';");
+
+    $panel = (string) file_get_contents($root.'/panel-theme.css');
+    expect($panel)->toContain('[data-theme="colored"]')
+        ->and($panel)->toContain('[data-theme="white"]')
+        ->and($panel)->toContain('[data-theme="dark"]')
+        ->and($panel)->toContain('--background: #ffffff;')
+        ->and($panel)->toContain("@import './dark-theme.css';")
+        ->and($panel)->toContain('--border:')
+        ->and($panel)->toContain('--muted-foreground:')
+        ->and($panel)->not->toMatch($oldName)
+        ->and($panel)->not->toContain('--radius-')
+        ->and($panel)->not->toContain('--spacing-');
 });
 
 test('code uses the shadcn token names, not the pre-shadcn ones', function (): void {
@@ -562,6 +570,8 @@ test('text on the primary color meets WCAG AA in every portal and theme (Q6)', f
         ['physio', 'physio', '[data-portal="physio"]', null],
         ['physio dark', 'physio', '[data-portal="physio"][data-theme="dark"]', null],
         ['physio colored rail', 'physio', '[data-portal="physio"][data-theme="colored"] [data-sidebar="sidebar"]', '[data-portal="physio"][data-theme="colored"] [data-sidebar="sidebar"]'],
+        ['admin dark', 'admin', '[data-portal="admin"][data-theme="dark"]', null],
+        ['admin colored rail', 'admin', '[data-portal="admin"][data-theme="colored"] [data-sidebar="sidebar"]', '[data-portal="admin"][data-theme="colored"] [data-sidebar="sidebar"]'],
     ];
 
     $failures = [];
@@ -583,11 +593,11 @@ test('text on the primary color meets WCAG AA in every portal and theme (Q6)', f
         }
     }
 
-    // Q6 decision: text on primary stays white; the accents are deepened instead. Only the Physio
-    // colored rail (where --primary is white) sets its own --primary-foreground.
-    foreach (['patient', 'physio'] as $sheet) {
+    // Q6 decision: text on primary stays white; the accents are deepened instead. Only the Physio and
+    // Admin colored rails (where --primary is white) set their own --primary-foreground.
+    foreach (['patient', 'physio', 'admin', 'panel-theme'] as $sheet) {
         $overrides = preg_match_all('/--primary-foreground:/', $css($sheet));
-        expect($overrides)->toBe($sheet === 'physio' ? 1 : 0);
+        expect($overrides)->toBe(in_array($sheet, ['physio', 'admin'], true) ? 1 : 0);
     }
 
     expect($failures)->toBe([]);
@@ -601,8 +611,8 @@ test('status and muted colors meet WCAG AA in every theme, as fills and as text'
     // [sheet, selector] blocks, most specific first. Dark has no fallback: it must declare every color it uses.
     $themes = [
         'light' => [$light],
-        'physio colored' => [['physio', '[data-portal="physio"][data-theme="colored"]'], $light],
-        'physio white' => [['physio', '[data-portal="physio"][data-theme="white"]'], $light],
+        'physio / admin colored' => [['panel-theme', ':is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"]'], $light],
+        'physio / admin white' => [['panel-theme', ':is([data-portal="physio"], [data-portal="admin"])[data-theme="white"]'], $light],
         'dark' => [['dark-theme', '[data-portal="patient"][data-theme="dark"]']],
     ];
 

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { byLabel, byRole, press } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
-import { PasswordInput } from './PasswordInput';
+import { generatePassword, PasswordInput } from './PasswordInput';
 
 describe('PasswordInput', () => {
   it('hides the password until asked, then shows it and offers to hide it again', async () => {
@@ -17,5 +17,16 @@ describe('PasswordInput', () => {
     await press(byRole(page.root, 'button', 'Hide password'));
     expect(field.type).toBe('password');
     expect(field.value).toBe('s3cret');
+  });
+
+  it('generates a strong random password and reveals the field', async () => {
+    const onGenerate = vi.fn();
+    const page = await renderPage(<PasswordInput aria-label="Password" defaultValue="" onGenerate={onGenerate} />);
+
+    await press(byRole(page.root, 'button', 'Generate password'));
+    expect(onGenerate).toHaveBeenCalledOnce();
+    expect(onGenerate.mock.calls[0][0]).toMatch(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{16}$/);
+    expect((byLabel(page.root, 'Password') as HTMLInputElement).type).toBe('text');
+    expect(generatePassword()).not.toBe(generatePassword());
   });
 });

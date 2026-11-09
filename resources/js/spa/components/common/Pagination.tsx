@@ -119,7 +119,7 @@ function NumberedPager({
   const summary = showSummary ?? variant === 'numbered';
 
   return (
-    <PaginationNav className="flex-wrap items-center justify-between gap-3">
+    <PaginationNav className={summary ? 'flex-wrap items-center justify-between gap-3' : 'flex-wrap items-center justify-center gap-3'}>
       {summary && (
         <p className="text-sm text-muted-foreground">
           {!known ? <PageOf current={current} last={last} /> : count === 0 ? t('kit.pagination.no_label_found', { label }) : <Summary from={from} to={to} total={count} label={label} />}

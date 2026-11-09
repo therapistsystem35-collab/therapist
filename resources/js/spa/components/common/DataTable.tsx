@@ -185,14 +185,16 @@ export function DataTable<Row>({
   };
 
   const onClick = (row: Row) => (event: MouseEvent<HTMLTableRowElement>) => {
-    if (onRowClick === undefined || interactiveTarget(event.target)) {
+    // React bubbles clicks from portals (a row's action menu, a dialog it opens) up to the row; only clicks inside the row count.
+    if (onRowClick === undefined || interactiveTarget(event.target) || !(event.target instanceof Node && event.currentTarget.contains(event.target))) {
       return;
     }
     onRowClick(row);
   };
 
   const onKeyDown = (row: Row) => (event: KeyboardEvent<HTMLTableRowElement>) => {
-    if (onRowClick === undefined || (event.key !== 'Enter' && event.key !== ' ')) {
+    // Only the focused row itself, not a control inside it or a menu it portals out.
+    if (onRowClick === undefined || event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) {
       return;
     }
     event.preventDefault();

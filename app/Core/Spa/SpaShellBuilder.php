@@ -24,11 +24,12 @@ final class SpaShellBuilder
 
     /** @var array<string, array{logo: string, logo_light: string|null, icon: string, icon_light: string|null}> */
     private const array BRAND_ASSETS = [
+        // logo / icon: the white artwork for the colored and dark themes; *_light: the dark artwork for the white theme.
         'admin' => [
-            'logo' => 'Images/Logo-dashboards.webp',
-            'logo_light' => null,
-            'icon' => 'Images/icon.png',
-            'icon_light' => null,
+            'logo' => 'Images/white-logo-dashbaord.png',
+            'logo_light' => 'Images/Logo-dashboards.webp',
+            'icon' => 'Images/white icon.png',
+            'icon_light' => 'Images/black icon.png',
         ],
         'physio' => [
             'logo' => 'Images/white-logo-dashbaord.png',

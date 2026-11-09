@@ -11,6 +11,7 @@ export interface EntityHeaderProps {
   meta?: ReactNode;
   badges?: ReactNode;
   actions?: ReactNode;
+  inline?: boolean;
 }
 
 /**

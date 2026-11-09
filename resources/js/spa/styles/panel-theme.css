@@ -1,0 +1,105 @@
+/*
+ * The Colored / White / Dark shell themes shared by Physio and Admin. Each portal sheet imports this,
+ * sets its own --primary, and sets the colored rail's --primary / --primary-foreground pair.
+ */
+@import './dark-theme.css';
+
+:is([data-portal="physio"], [data-portal="admin"]) {
+    --sidebar: #ffffff;
+    --sidebar-border: #e5e7eb;
+    --sidebar-foreground: #0f172a;
+    --tl-panel-frame-gradient: #ffffff;
+    --tl-panel-sidebar-bg: #ffffff;
+}
+
+/* Colored: brand gradient on the sidebar only; the body stays white. */
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] {
+    --background: #ffffff;
+    --foreground: #0f172a;
+    --border: #e5e7eb;
+    --muted-foreground: #667085;
+    --sidebar: var(--brand-rail);
+    --sidebar-border: rgba(255, 255, 255, 0.18);
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #ffffff;
+    /* Declared on the portal root, so it resolves to the portal accent, not the rail's white --primary. */
+    --sidebar-primary-foreground: var(--primary);
+    --sidebar-accent: rgba(255, 255, 255, 0.12);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-ring: #ffffff;
+    --tl-panel-frame-gradient: linear-gradient(
+        to bottom left,
+        var(--brand-rail-accent) 0%,
+        color-mix(in srgb, var(--brand-rail) 50%, var(--brand-rail-accent)) 52%,
+        var(--brand-rail) 100%
+    );
+    --tl-panel-sidebar-bg: var(--brand-rail);
+}
+
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="white"] {
+    --background: #ffffff;
+    --foreground: #0f172a;
+    --border: #e5e7eb;
+    --muted-foreground: #667085;
+    --sidebar: #ffffff;
+    --sidebar-border: #e5e7eb;
+    --sidebar-foreground: #0f172a;
+    --tl-panel-frame-gradient: #ffffff;
+    --tl-panel-sidebar-bg: #ffffff;
+}
+
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="dark"] {
+    --tl-panel-frame-gradient: var(--dark-rail);
+    --tl-panel-sidebar-bg: var(--dark-rail);
+}
+
+/* Shell: surface fills the frame; sidebar uses its own tokens. */
+:is([data-portal="physio"], [data-portal="admin"]) [data-shell] {
+    background: var(--background);
+}
+
+/*
+ * [data-sidebar="sidebar"] is the painted panel: the inner div on desktop and the sheet on mobile,
+ * which is portaled into <body>, outside [data-shell].
+ */
+:is([data-portal="physio"], [data-portal="admin"]) [data-sidebar="sidebar"] {
+    background-color: var(--sidebar);
+    background-image: none;
+    color: var(--sidebar-foreground);
+    border-color: var(--sidebar-border);
+}
+
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-sidebar="sidebar"] {
+    background-image: var(--tl-panel-frame-gradient);
+    /* Remap kit text tokens so kit parts in the header and footer stay readable on the brand fill. */
+    --foreground: #ffffff;
+    --background: var(--brand-rail);
+    --muted-foreground: rgba(255, 255, 255, 0.85);
+    --border: rgba(255, 255, 255, 0.18);
+}
+
+/* Selected nav row on the colored rail: the sidebar-primary tokens give the white pill; this lifts it. */
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-sidebar="menu-button"][data-active="true"] {
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+/*
+ * Count badges (notifications, contact submissions) on the colored rail: a red pill clashes with the brand
+ * gradient, so they are white with the portal accent as text. On the selected row (already a white pill)
+ * they flip to an accent fill with white text so they stay visible.
+ */
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-sidebar="menu-button"] [data-slot="badge"] {
+    background-color: var(--sidebar-primary);
+    border-color: transparent;
+    color: var(--sidebar-primary-foreground);
+}
+
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-sidebar="menu-button"][data-active="true"] [data-slot="badge"] {
+    background-color: var(--sidebar-primary-foreground);
+    color: var(--sidebar-primary);
+}
+
+:is([data-portal="physio"], [data-portal="admin"]) :is([data-shell-main], [data-shell-header], [data-shell-body]) {
+    background: var(--background);
+}

@@ -76,7 +76,7 @@ async function open(extra: Record<string, unknown> = {}, routes: Record<string, 
 const modal = (page: Awaited<ReturnType<typeof open>>, title: string) => waitFor(() => byRole(page.root, 'dialog', title) ?? byRole(page.root, 'alertdialog', title), `the "${title}" dialog`);
 
 describe('admin therapist details: loading and header', () => {
-  it('reads the therapist from ?therapist_id and loads only the profile data first', async () => {
+  it('reads the therapist from ?therapist_id, then the quota shown in the profile tab', async () => {
     const page = await open();
 
     expect(page.api.last(DETAIL)?.url).toBe(BASE);
@@ -85,7 +85,8 @@ describe('admin therapist details: loading and header', () => {
       { url: '/admin-dashboard/therapists', label: 'Therapists' },
       { url: null, label: 'Dr. Maya Saab' },
     ]);
-    expect(page.api.requests.map((r) => r.url)).toEqual([BASE]);
+    await waitFor(() => page.api.last('GET /admin/therapists/:id/quota'), 'the quota');
+    expect(page.api.requests.map((r) => r.url)).toEqual([BASE, `${BASE}/quota`]);
   });
 
   it('says the therapist is not found, and sends nothing, without an id', async () => {
@@ -167,10 +168,17 @@ describe('admin therapist details: edit', () => {
 });
 
 describe('admin therapist details: tabs', () => {
-  it('loads subscription history only when its tab opens, with the paging and filter params', async () => {
+  it('opens on the profile tab with the quota in it, and has no quota tab', async () => {
     const page = await open();
+    expect(byRole(page.root, 'tab', 'Quota')).toBeNull();
+    expect(byRole(page.root, 'tab', 'Profile')?.getAttribute('aria-selected')).toBe('true');
+    expect(hasText(page.root, 'Information')).toBe(true);
+    await waitFor(() => hasText(page.root, '50 plan + 10 extra'), 'the quota');
     expect(page.api.calls('GET /admin/therapists/:id/subscriptions')).toHaveLength(0);
+  });
 
+  it('loads subscription history when its tab opens, with the paging and filter params', async () => {
+    const page = await open();
     await press(byRole(page.root, 'tab', 'Subscription'));
     await waitFor(() => hasText(page.root, '$120'));
     expect(page.api.last('GET /admin/therapists/:id/subscriptions')?.params).toEqual({ page: 1, search: '', status: 'all' });
@@ -272,7 +280,6 @@ describe('admin therapist details: tabs', () => {
 
   it('adds patient quota as type=patients, and removes an increase only after a confirmation', async () => {
     const page = await open({}, { 'POST /admin/therapists/:id/quota': {}, 'DELETE /admin/therapists/:id/quota/:limit': {} });
-    await press(byRole(page.root, 'tab', 'Quota'));
     await waitFor(() => hasText(page.root, '+10'));
     expect(hasText(page.root, '50 plan + 10 extra')).toBe(true);
 
@@ -305,12 +312,13 @@ describe('admin therapist details: tabs', () => {
 });
 
 describe('admin therapist details: redesign', () => {
-  it('links back to the therapists, and shows the totals as one summary line', async () => {
+  it('leads back through the breadcrumbs, with no back button or totals line in the header', async () => {
     const page = await open();
 
-    expect(byRole(page.root, 'link', 'Therapists')?.getAttribute('href')).toBe('/admin-dashboard/therapists');
-    expect(hasText(page.root, 'Total patients')).toBe(true);
-    expect(hasText(page.root, '12')).toBe(true);
+    await waitFor(() => page.meta()?.breadcrumbs?.[1]?.url === null && page.meta()?.breadcrumbs?.[1]?.label !== 'Therapist', 'the named crumb');
+    expect(page.meta()?.breadcrumbs?.[0]).toEqual({ url: '/admin-dashboard/therapists', label: 'Therapists' });
+    expect(byRole(page.root, 'link', 'Therapists')).toBeNull();
+    expect(hasText(page.root, 'Total patients')).toBe(false);
   });
 
   it('clears the subscription history filters with one button, shown only while one is set', async () => {

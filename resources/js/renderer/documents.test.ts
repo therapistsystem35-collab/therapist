@@ -17,6 +17,7 @@ type Boot = {
 type ThemeWindow = Window & {
     __theralinkSpa?: Record<string, unknown>;
     theralinkPhysioTheme?: { setTheme: (theme: string) => string; getTheme: () => string };
+    theralinkAdminTheme?: { setTheme: (theme: string) => string; getTheme: () => string };
     theralinkPatientTheme?: { setTheme: (theme: string) => string; getTheme: () => string; getPreference: () => string };
 };
 
@@ -93,11 +94,17 @@ describe('host documents', () => {
         expect(window.theralinkPhysioTheme).toBeUndefined();
     });
 
-    it('boots the admin panel with the css gate only', () => {
-        const window = load({ spa: { panel: 'admin' }, document: { portal: 'admin', theme: 'light' } });
+    it('boots the admin theme without touching the favicon', () => {
+        const window = load({ spa: { panel: 'admin' }, document: { portal: 'admin', theme: 'dark' } });
+        const root = window.document.documentElement;
+        const favicon = window.document.querySelector('link[rel="icon"]')?.getAttribute('href') ?? null;
 
-        expect(window.document.documentElement.getAttribute('data-theme')).toBe('light');
-        expect(window.document.documentElement.classList.contains('tl-css-pending')).toBe(true);
+        expect(root.getAttribute('data-theme')).toBe('dark');
+        expect(root.classList.contains('tl-css-pending')).toBe(true);
+        expect(styles(window)).toContain('--tl-panel-frame-gradient');
+        expect(window.theralinkAdminTheme?.setTheme('colored')).toBe('colored');
+        expect(root.getAttribute('data-theme')).toBe('colored');
+        expect(window.document.querySelector('link[rel="icon"]')?.getAttribute('href') ?? null).toBe(favicon);
         expect(window.theralinkPhysioTheme).toBeUndefined();
         expect(window.theralinkPatientTheme).toBeUndefined();
     });

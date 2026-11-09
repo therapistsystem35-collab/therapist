@@ -8,19 +8,20 @@ use App\Domains\Users\Models\User;
 
 /**
  * The stored panel theme a host document starts with (html[data-theme]) and the favicons
- * boot.ts swaps per theme. Physio and Patient read the user's saved theme; Admin is always light.
+ * boot.ts swaps per theme. Each panel reads the user's saved theme (Admin: users.admin_panel_theme).
  */
 final class PortalTheme
 {
-    private const array PHYSIO_THEMES = ['colored', 'white', 'dark'];
+    public const array PANEL_THEMES = ['colored', 'white', 'dark'];
 
     private const array PATIENT_THEMES = ['colored', 'white', 'dark', 'system', 'light'];
 
     public static function for(string $panel, ?User $user): string
     {
         return match ($panel) {
-            'physio' => self::allowed($user?->therapistProfile?->panel_theme, self::PHYSIO_THEMES),
+            'physio' => self::allowed($user?->therapistProfile?->panel_theme, self::PANEL_THEMES),
             'patient' => self::allowed($user?->patient?->panel_theme, self::PATIENT_THEMES),
+            'admin' => self::allowed($user?->admin_panel_theme, self::PANEL_THEMES),
             default => 'light',
         };
     }

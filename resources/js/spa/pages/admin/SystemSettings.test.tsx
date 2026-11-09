@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
-import { invalid, reply } from '@/test/api';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bodyOf, invalid, reply } from '@/test/api';
 import { byLabel, byRole, flush, hasText, key, press, typeInto, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { SystemSettingsPage } from './SystemSettings';
@@ -24,14 +24,31 @@ const settings = () => ({
   },
 });
 
-async function open(routes: Record<string, unknown> = {}) {
-  const page = await renderPage(<SystemSettingsPage />, { path: URL, panel: 'admin', routes: { [SETTINGS]: settings(), ...routes } as never });
-  await waitFor(() => byRole(page.root, 'heading', 'General Settings'), 'the settings sections');
+/** The sidebar entries in order: their `?section=` id and their title. Only the chosen section is on the page. */
+const SECTIONS = [
+  ['general', 'General Settings'],
+  ['appearance', 'Appearance'],
+  ['notifications', 'Notifications'],
+  ['activation', 'Activation limits'],
+  ['profile', 'Profile'],
+  ['password', 'Password'],
+  ['data', 'Data export'],
+] as const;
+const TITLE = Object.fromEntries(SECTIONS) as Record<string, string>;
+
+async function open(routes: Record<string, unknown> = {}, start = 'general') {
+  const page = await renderPage(<SystemSettingsPage />, { path: `${URL}?section=${start}`, panel: 'admin', routes: { [SETTINGS]: settings(), ...routes } as never });
+  await waitFor(() => byRole(page.root, 'heading', TITLE[start]), 'the settings section');
   await flush();
   return page;
 }
 
 const section = (page: { root: HTMLElement }, title: string) => byRole(page.root, 'heading', title)?.closest('section') as HTMLElement;
+/** Opens another section from the sidebar. */
+async function goTo(page: { root: HTMLElement }, title: string) {
+  await press(byRole(page.root, 'button', title));
+  await waitFor(() => byRole(page.root, 'heading', title), `the ${title} section`);
+}
 /** Where the password form is: its own section. */
 const passwordSection = (page: { root: HTMLElement }) => section(page, 'Password');
 /** The two password boxes, new then confirm (today they have no accessible label, so they are found by type). */
@@ -50,7 +67,9 @@ describe('admin system settings: loading', () => {
 
     expect(page.meta().title).toBe('Settings');
     expect(byRole(section(page, 'General Settings'), 'switch', 'Off')).not.toBeNull();
+    await goTo(page, 'Profile');
     expect((byLabel(section(page, 'Profile'), /^Email/) as HTMLInputElement).value).toBe('admin@example.test');
+    await goTo(page, 'Activation limits');
     expect((byLabel(section(page, 'Activation limits'), /^Per therapist per hour/) as HTMLInputElement).value).toBe('30');
   });
 
@@ -89,7 +108,7 @@ describe('admin system settings: general and notifications', () => {
   });
 
   it('lets only expiry reminders be changed, and marks the other two as coming soon', async () => {
-    const page = await open({ 'PUT /admin/settings/notifications': { data: { payment_reminder: false, expiry_reminders: false } } });
+    const page = await open({ 'PUT /admin/settings/notifications': { data: { payment_reminder: false, expiry_reminders: false } } }, 'notifications');
     const notifications = section(page, 'Notifications');
 
     const switches = Array.from(notifications.querySelectorAll('[role="switch"]'));
@@ -106,7 +125,7 @@ describe('admin system settings: general and notifications', () => {
 
 describe('admin system settings: profile and limits', () => {
   it('saves the profile after a confirmation, and shows a server message on its field', async () => {
-    const page = await open({ 'PUT /admin/settings/profile': invalid({ 'formProfile.email': ['That email is already used.'] }) });
+    const page = await open({ 'PUT /admin/settings/profile': invalid({ 'formProfile.email': ['That email is already used.'] }) }, 'profile');
 
     await typeInto(byLabel(section(page, 'Profile'), /^Email/), 'new@example.test');
     const ask = await save(page, 'Profile');
@@ -118,7 +137,7 @@ describe('admin system settings: profile and limits', () => {
   });
 
   it('does not open the confirmation for an invalid form', async () => {
-    const page = await open({ 'PUT /admin/settings/profile': {} });
+    const page = await open({ 'PUT /admin/settings/profile': {} }, 'profile');
 
     await typeInto(byLabel(section(page, 'Profile'), /^Email/), 'not-an-email');
     const ask = await save(page, 'Profile');
@@ -128,7 +147,7 @@ describe('admin system settings: profile and limits', () => {
   });
 
   it('saves the activation limits as numbers', async () => {
-    const page = await open({ 'PUT /admin/settings/activation-limits': { data: { activation_sends_per_therapist_per_hour: 10, activation_sends_per_patient_per_15min: 3 } } });
+    const page = await open({ 'PUT /admin/settings/activation-limits': { data: { activation_sends_per_therapist_per_hour: 10, activation_sends_per_patient_per_15min: 3 } } }, 'activation');
 
     await typeInto(byLabel(section(page, 'Activation limits'), /^Per therapist per hour/), '10');
     const ask = await save(page, 'Activation limits');
@@ -141,7 +160,7 @@ describe('admin system settings: profile and limits', () => {
 
 describe('admin system settings: password and backup', () => {
   it('changes the password only after a confirmation, then clears the fields', async () => {
-    const page = await open({ 'PUT /admin/settings/password': {} });
+    const page = await open({ 'PUT /admin/settings/password': {} }, 'password');
     const form = passwordSection(page);
 
     await typeInto(passwordBoxes(form)[0], 'new-secret-1');
@@ -157,7 +176,7 @@ describe('admin system settings: password and backup', () => {
   });
 
   it('requires both password fields and at least eight characters (the browser enforces it before the confirmation opens)', async () => {
-    const page = await open();
+    const page = await open({}, 'password');
 
     for (const box of passwordBoxes(passwordSection(page))) {
       expect(box.required).toBe(true);
@@ -167,13 +186,13 @@ describe('admin system settings: password and backup', () => {
   });
 
   it('offers a show button on each password field', async () => {
-    const page = await open();
+    const page = await open({}, 'password');
 
     expect(byRole(passwordSection(page), 'button', 'Show password')).not.toBeNull();
   });
 
   it('downloads a backup only after a confirmation', async () => {
-    const page = await open({ 'POST /admin/settings/database-backup': new Blob(['x']) });
+    const page = await open({ 'POST /admin/settings/database-backup': new Blob(['x']) }, 'data');
 
     await press(byRole(page.root, 'button', 'Download database backup'));
     const ask = await waitFor(() => byRole(page.root, 'alertdialog', 'Download database backup?'), 'the backup confirmation');
@@ -191,16 +210,31 @@ describe('admin system settings: password and backup', () => {
 });
 
 describe('admin system settings: frame', () => {
-  it('lists the sections one under another, each with a title and a short description', async () => {
+  it('lists every section in a sidebar and shows one at a time, with its title and a short description', async () => {
     const page = await open();
 
-    const titles = Array.from(page.root.querySelectorAll('section h2')).map((heading) => heading.textContent);
-    expect(titles).toEqual(['General Settings', 'Notifications', 'Activation limits', 'Profile', 'Password', 'Data export']);
+    const entries = Array.from(page.root.querySelectorAll('nav[aria-label="Settings sections"] button')).map((button) => button.textContent);
+    expect(entries).toEqual(['General Settings', 'Appearance', 'Notifications', 'Activation limits', 'Profile', 'Password', 'Data export']);
+    expect(byRole(page.root, 'button', 'General Settings')?.getAttribute('aria-current')).toBe('page');
+    expect(Array.from(page.root.querySelectorAll('section h2')).map((heading) => heading.textContent)).toEqual(['General Settings']);
+
+    await goTo(page, 'Notifications');
+    expect(Array.from(page.root.querySelectorAll('section h2')).map((heading) => heading.textContent)).toEqual(['Notifications']);
     expect(hasText(section(page, 'Notifications'), 'Only expiry reminders can be changed for now.')).toBe(true);
+    expect(page.location().search).toBe('?section=notifications');
+  });
+
+  it('keeps what was typed in one section while another is open, and opens the section named in the address', async () => {
+    const page = await open({}, 'profile');
+
+    await typeInto(byLabel(section(page, 'Profile'), /^Email/), 'kept@example.test');
+    await goTo(page, 'Password');
+    await goTo(page, 'Profile');
+    expect((byLabel(section(page, 'Profile'), /^Email/) as HTMLInputElement).value).toBe('kept@example.test');
   });
 
   it('gives the password fields real labels, and one show button each', async () => {
-    const page = await open();
+    const page = await open({}, 'password');
     const form = passwordSection(page);
 
     expect(byLabel(form, /^New password/)).not.toBeNull();
@@ -216,5 +250,35 @@ describe('admin system settings: frame', () => {
     expect(byRole(page.root, 'heading', 'General Settings')).toBeNull();
     release(settings());
     await waitFor(() => byRole(page.root, 'heading', 'General Settings'));
+  });
+});
+
+describe('admin system settings: theme', () => {
+  afterEach(() => {
+    delete window.theralinkAdminTheme;
+  });
+
+  it('applies the picked theme at once and saves it to the account', async () => {
+    const setTheme = vi.fn((theme: string) => theme);
+    window.theralinkAdminTheme = { getTheme: () => 'colored', setTheme };
+    const page = await open({ 'PUT /admin/settings/theme': { data: { theme: 'dark' } } }, 'appearance');
+
+    await press(byRole(section(page, 'Appearance'), 'radio', 'Dark'));
+    await waitFor(() => page.api.last('PUT /admin/settings/theme'));
+
+    expect(setTheme).toHaveBeenCalledWith('dark');
+    expect(bodyOf(page.api.last('PUT /admin/settings/theme'))).toEqual({ theme: 'dark' });
+    expect(byRole(page.root, 'alertdialog')).toBeNull();
+  });
+
+  it('puts the theme back when the save fails', async () => {
+    const setTheme = vi.fn((theme: string) => theme);
+    window.theralinkAdminTheme = { getTheme: () => 'white', setTheme };
+    const page = await open({ 'PUT /admin/settings/theme': reply(500, {}) }, 'appearance');
+
+    await press(byRole(section(page, 'Appearance'), 'radio', 'Dark'));
+    await waitFor(() => setTheme.mock.calls.length === 2 || null, 'the theme to revert');
+
+    expect(setTheme.mock.calls.map(([theme]) => theme)).toEqual(['dark', 'white']);
   });
 });

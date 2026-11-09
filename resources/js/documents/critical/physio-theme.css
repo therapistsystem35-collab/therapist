@@ -1,5 +1,5 @@
     /*
-     * Critical Physio theme tokens, ahead of the Vite CSS. boot.ts inlines styles/palette.css first.
+     * Critical Physio / Admin theme tokens, ahead of the Vite CSS. boot.ts inlines styles/palette.css first.
      * Colored: only the sidebar takes the brand gradient; header and body stay white.
      * White / dark: sidebar, header and body share the surface.
      * Attribute selectors, so a runtime theme switch updates them.
@@ -48,12 +48,14 @@
     }
 
     html[data-portal="physio"],
+    html[data-portal="admin"],
     body {
         background-color: var(--background, #ffffff);
         color-scheme: light;
     }
 
     html[data-portal="physio"][data-theme='dark'],
+    html[data-portal="admin"][data-theme='dark'],
     html[data-theme='dark'] body {
         color-scheme: dark;
     }

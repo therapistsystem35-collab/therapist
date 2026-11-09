@@ -16,7 +16,6 @@ function dashboard(extra: Partial<Payload> = {}): { data: Payload } {
       monthly_revenue: { current_label: '$4,200', prior_label: '$3,900', has_prior_data: true, change_label: '+7.7%', change_positive: true },
       attention_stats: { expired_subscriptions: 2, payment_alerts: 1, high_storage_users: 5, pending_activations: 3 },
       whatsapp_stats: { activation: 12, reminders: 340, total: 352 },
-      recent_activity: [{ text: 'Dr. Maya Saab added a patient', meta: 'Physio', time: '10:02', badge_label: 'Created', badge_variant: 'success' }],
       storage_labels: { total: '120 GB', average: '2.9 GB' },
       storage_therapist_count: 42,
       ...extra,
@@ -52,8 +51,8 @@ describe('AdminDashboard', () => {
     expect(hasText(page.root, '+7.7%')).toBe(true);
     expect(hasText(page.root, '2.9 GB avg · Across 42 therapists')).toBe(true);
     expect(hasText(page.root, 'High storage users')).toBe(true);
-    expect(hasText(page.root, 'Dr. Maya Saab added a patient')).toBe(true);
-    expect(byRole(page.root, 'link', /Review therapists/)?.getAttribute('href')).toBe('/admin-dashboard/therapists');
+    expect(hasText(page.root, 'Recent activity')).toBe(false);
+    expect(hasText(page.root, 'Quick actions')).toBe(false);
   });
 
   it('counts who is online live, and names the admins and therapists on request', async () => {
@@ -70,12 +69,11 @@ describe('AdminDashboard', () => {
   });
 
   it('says when the platform is empty and when no one is connected', async () => {
-    const page = await loaded({ 'GET /admin/dashboard': dashboard({ therapist_stats: { total: 0, active: 0, expiring_soon: 0 }, patient_stats: { total: 0, active: 0, disabled: 0 }, recent_activity: [], monthly_revenue: { current_label: '$0', prior_label: '$0', has_prior_data: false, change_label: null, change_positive: false } }) });
+    const page = await loaded({ 'GET /admin/dashboard': dashboard({ therapist_stats: { total: 0, active: 0, expiring_soon: 0 }, patient_stats: { total: 0, active: 0, disabled: 0 }, monthly_revenue: { current_label: '$0', prior_label: '$0', has_prior_data: false, change_label: null, change_positive: false } }) });
 
     expect(hasText(page.root, 'No therapists yet')).toBe(true);
     expect(hasText(page.root, 'No patients yet')).toBe(true);
     expect(hasText(page.root, 'No prior-month data yet')).toBe(true);
-    expect(hasText(page.root, 'No activity yet')).toBe(true);
 
     await act(async () => presence({ total: 0, therapists: 0, patients: 0, admins: 0, therapistIds: [], adminIds: [] }));
     expect(hasText(page.root, 'No one connected')).toBe(true);
@@ -85,10 +83,8 @@ describe('AdminDashboard', () => {
     let release: (value: unknown) => void = () => undefined;
     const page = await open({ 'GET /admin/dashboard': () => new Promise((resolve) => { release = resolve; }) });
 
-    expect(page.root.querySelectorAll('[aria-busy="true"]').length).toBeGreaterThanOrEqual(10);
+    expect(page.root.querySelectorAll('[aria-busy="true"]').length).toBeGreaterThanOrEqual(8);
     expect(hasText(page.root, 'No therapists yet')).toBe(false);
-    expect(hasText(page.root, 'No activity yet')).toBe(false);
-    expect(byRole(page.root, 'link', /Review therapists/)).not.toBeNull();
     release(dashboard());
     await waitFor(() => hasText(page.root, 'Total patients1,250'));
   });

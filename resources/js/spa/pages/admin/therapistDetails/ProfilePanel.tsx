@@ -7,13 +7,14 @@ export function ProfilePanel({ row }: { row: TherapistDetail }) {
   return (
     <Card title={t('admin.therapist_details.information')}>
       <DescriptionList
+        columns={6}
         items={[
           {
             label: t('admin.therapist_details.contact_info'),
             value: (
               <span className="flex flex-col gap-1">
-                <span>{row.email}</span>
-                <span>{t('admin.therapist_details.official_email_for_account_and_verification')}</span>
+                <span className="break-all">{row.email}</span>
+                <span className="text-xs font-normal text-muted-foreground">{t('admin.therapist_details.official_email_for_account_and_verification')}</span>
               </span>
             ),
           },

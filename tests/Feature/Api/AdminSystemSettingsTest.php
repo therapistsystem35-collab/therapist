@@ -191,3 +191,32 @@ it('redirects the settings page to the react preview', function (): void {
         ->get('/admin-dashboard/settings')
         ->assertOk()->assertSee('id="root"', false);
 });
+
+it('saves the admin portal theme on the signed-in admin and serves it with the next page', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->putJson('/api/admin/settings/theme', ['theme' => 'dark'])
+        ->assertOk()
+        ->assertJsonPath('data.theme', 'dark');
+
+    expect($admin->refresh()->admin_panel_theme)->toBe('dark');
+
+    $this->actingAs($admin)
+        ->get('/admin-dashboard')
+        ->assertOk()
+        ->assertSee('data-theme="dark"', false);
+});
+
+it('refuses an unknown admin theme and keeps the admin theme to admins', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->putJson('/api/admin/settings/theme', ['theme' => 'neon'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('theme');
+
+    $this->actingAs(User::factory()->therapist()->create())
+        ->putJson('/api/admin/settings/theme', ['theme' => 'dark'])
+        ->assertForbidden();
+});

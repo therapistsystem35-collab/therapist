@@ -1,5 +1,5 @@
 @import './app.css';
-@import './dark-theme.css';
+@import './panel-theme.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */
 @source not '../../site';
@@ -7,93 +7,18 @@
 @source not '../../print';
 @source not '../../renderer';
 
+/* Themes (colored, white, dark) live in panel-theme.css, shared with Admin. */
 [data-portal="physio"] {
     --primary: var(--brand);
-    --sidebar: #ffffff;
-    --sidebar-border: #e5e7eb;
-    --sidebar-foreground: #0f172a;
-    --tl-panel-frame-gradient: #ffffff;
-    --tl-panel-sidebar-bg: #ffffff;
-}
-
-/* Colored: brand gradient on the sidebar only; header + body stay white. */
-[data-portal="physio"][data-theme="colored"] {
-    --background: #ffffff;
-    --foreground: #0f172a;
-    --border: #e5e7eb;
-    --muted-foreground: #667085;
-    --sidebar: var(--brand-rail);
-    --sidebar-border: rgba(255, 255, 255, 0.18);
-    --sidebar-foreground: #ffffff;
-    --sidebar-primary: #ffffff;
-    --sidebar-primary-foreground: var(--brand);
-    --sidebar-accent: rgba(255, 255, 255, 0.12);
-    --sidebar-accent-foreground: #ffffff;
-    --sidebar-ring: #ffffff;
-    --tl-panel-frame-gradient: linear-gradient(
-        to bottom left,
-        var(--brand-rail-accent) 0%,
-        color-mix(in srgb, var(--brand-rail) 50%, var(--brand-rail-accent)) 52%,
-        var(--brand-rail) 100%
-    );
-    --tl-panel-sidebar-bg: var(--brand-rail);
-}
-
-[data-portal="physio"][data-theme="white"] {
-    --background: #ffffff;
-    --foreground: #0f172a;
-    --border: #e5e7eb;
-    --muted-foreground: #667085;
-    --sidebar: #ffffff;
-    --sidebar-border: #e5e7eb;
-    --sidebar-foreground: #0f172a;
-    --tl-panel-frame-gradient: #ffffff;
-    --tl-panel-sidebar-bg: #ffffff;
 }
 
 [data-portal="physio"][data-theme="dark"] {
     /* white text on it 4.52:1 (#5ba4e0 was 2.7:1); as text on the dark page 3.95:1 (no blue reaches 4.5 on both). */
     --primary: var(--dark-primary-physio);
-    --tl-panel-frame-gradient: var(--dark-rail);
-    --tl-panel-sidebar-bg: var(--dark-rail);
 }
 
-/* Shell: surface fills the frame; sidebar uses its own tokens. */
-[data-portal="physio"] [data-shell] {
-    background: var(--background);
-}
-
-/*
- * [data-sidebar="sidebar"] is the painted panel: the inner div on desktop and the sheet on mobile,
- * which is portaled into <body>, outside [data-shell].
- */
-[data-portal="physio"] [data-sidebar="sidebar"] {
-    background-color: var(--sidebar);
-    background-image: none;
-    color: var(--sidebar-foreground);
-    border-color: var(--sidebar-border);
-}
-
+/* On the colored rail a primary fill is white, so its text is the brand blue, not the default white. */
 [data-portal="physio"][data-theme="colored"] [data-sidebar="sidebar"] {
-    background-image: var(--tl-panel-frame-gradient);
-    /* Remap kit text tokens so kit parts in the header and footer stay readable on the brand fill. */
     --primary: #ffffff;
-    /* A primary fill on the rail is white, so its text is the brand blue, not the default white. */
     --primary-foreground: var(--brand);
-    --foreground: #ffffff;
-    --background: var(--brand-rail);
-    --muted-foreground: rgba(255, 255, 255, 0.85);
-    --border: rgba(255, 255, 255, 0.18);
-}
-
-/* Selected nav row on the colored rail: the sidebar-primary tokens give the white pill; this lifts it. */
-[data-portal="physio"][data-theme="colored"] [data-sidebar="menu-button"][data-active="true"] {
-    font-weight: 600;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
-}
-
-[data-portal="physio"] [data-shell-main],
-[data-portal="physio"] [data-shell-header],
-[data-portal="physio"] [data-shell-body] {
-    background: var(--background);
 }

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Settings\Requests;
 
+use App\Core\Spa\PortalTheme;
+use Illuminate\Validation\Rule;
+
 /**
- * Admin system settings: the general toggles and the activation-link limits. Field names keep the
+ * Admin system settings: the general toggles, the activation-link limits and the admin's portal theme. Field names keep the
  * page's form prefixes (`formGeneral.*`, `formActivationLimits.*`). Notifications use UpdateNotificationSettingsRules.
  */
 final class AdminSystemSettingsRules
@@ -55,6 +58,18 @@ final class AdminSystemSettingsRules
         return [
             'formActivationLimits.activation_sends_per_therapist_per_hour' => 'activation sends per therapist per hour',
             'formActivationLimits.activation_sends_per_patient_per_15min' => 'activation sends per patient per 15 minutes',
+        ];
+    }
+
+    /**
+     * The signed-in admin's portal theme (colored | white | dark).
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function theme(): array
+    {
+        return [
+            'theme' => ['required', 'string', Rule::in(PortalTheme::PANEL_THEMES)],
         ];
     }
 }

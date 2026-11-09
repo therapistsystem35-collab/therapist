@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { CheckIcon, ClipboardIcon, EyeIcon, Icon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
+import { useNavigate } from 'react-router-dom';
+import { BanIcon, CheckIcon, CircleCheckIcon, ClipboardIcon, ClockIcon, EyeIcon, Icon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { Switch } from '@/components/common/Switch';
@@ -8,12 +9,11 @@ import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Page } from '@/components/common/layout/Page';
-import { PageHeader } from '@/components/common/layout/PageHeader';
 import { FilterBar } from '@/components/common/FilterBar';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
+import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { useDeleteTherapist, useSetTherapistActive, useTherapists, type TherapistFilters, type TherapistRow } from '../../lib/api/admin/therapists';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { TherapistCreateModal, useTherapistCreateForm } from './TherapistCreateModal';
@@ -28,6 +28,7 @@ export function TherapistsPage() {
   // Every filter applies at once, and a new filter starts again at page one.
   const [applied, setApplied] = useState(EMPTY);
   const change = (patch: Partial<TherapistFilters>) => setApplied((current) => ({ ...current, ...patch, page: 1 }));
+  const navigate = useNavigate();
   const [copied, setCopied] = useState('');
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   const filtered = applied.search.trim() !== '' || applied.status !== 'all' || applied.planId !== '' || applied.ending !== 'all';
@@ -111,21 +112,12 @@ export function TherapistsPage() {
 
   return (
     <Page>
-      <PageHeader
-        title={t('admin.therapists.therapists')}
-        subtitle={t('admin.therapists.manage_therapist_accounts_subscriptions_and_platform_access')}
-        actions={<Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.therapists.add_therapist')}</Button>}
-      />
-
-      <SummaryStrip
-        label={t('admin.therapists.therapists')}
-        loading={list.isPending}
-        items={[
-          { label: t('admin.therapists.total_therapists'), value: (stats?.total ?? 0).toLocaleString() },
-          { label: t('admin.therapists.active_therapists'), value: (stats?.active ?? 0).toLocaleString() },
-          { label: `${t('admin.therapists.expiring_soon')} (${t('admin.therapists.subscriptions_expiring_within_30_days')})`, value: (stats?.expiring_soon ?? 0).toLocaleString() },
-        ]}
-      />
+      <StatGrid>
+        <StatCard accent tone="primary" loading={list.isPending} label={t('admin.therapists.total_therapists')} value={(stats?.total ?? 0).toLocaleString()} icon={<Icon icon={UsersIcon} />} />
+        <StatCard accent tone="success" loading={list.isPending} label={t('admin.therapists.active_therapists')} value={(stats?.active ?? 0).toLocaleString()} icon={<Icon icon={CircleCheckIcon} />} />
+        <StatCard accent tone="danger" loading={list.isPending} label={t('admin.therapists.suspended')} value={Math.max(0, (stats?.total ?? 0) - (stats?.active ?? 0)).toLocaleString()} icon={<Icon icon={BanIcon} />} />
+        <StatCard accent tone="warning" loading={list.isPending} label={t('admin.therapists.expiring_soon')} value={(stats?.expiring_soon ?? 0).toLocaleString()} hint={t('admin.therapists.subscriptions_expiring_within_30_days')} icon={<Icon icon={ClockIcon} />} />
+      </StatGrid>
 
       <FilterBar
         search={{ value: applied.search, onChange: (value) => change({ search: value }), placeholder: t('admin.therapists.search_by_name_or_email'), debounceMs: 300 }}
@@ -163,18 +155,20 @@ export function TherapistsPage() {
         active={filtered}
         onClear={() => setApplied(EMPTY)}
         busy={list.isFetching}
+        actions={<Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.therapists.add_therapist')}</Button>}
       />
 
       <DataTable
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
+        onRowClick={(row) => navigate(viewUrl(row))}
         loading={list.isPending}
         refetching={(list.isFetching && !list.isPending) || toggle.isPending}
         error={list.isError && list.data === undefined}
         onRetry={() => void list.refetch()}
-        mobile={(row) => <ListRow title={row.name} meta={`${row.type} · ${row.subscription.label}`} actions={actionsFor(row)} />}
-        pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setApplied((current) => ({ ...current, page: Math.max(1, current.page - 1) })), onNext: () => setApplied((current) => ({ ...current, page: current.page + 1 })), label: t('admin.therapists.therapists_2') } : undefined}
+        mobile={(row) => <ListRow title={row.name} meta={`${row.type} · ${row.subscription.label}`} actions={actionsFor(row)} onClick={() => navigate(viewUrl(row))} />}
+        pagination={meta && meta.last_page > 1 ? { page: meta.current_page, lastPage: meta.last_page, onPage: (page) => setApplied((current) => ({ ...current, page })) } : undefined}
         empty={<EmptyState size="compact" icon={UsersIcon} title={t('admin.therapists.no_therapists_found')} description={t('admin.therapists.try_adjusting_your_filters_or_add_a_new')} />}
       />
 

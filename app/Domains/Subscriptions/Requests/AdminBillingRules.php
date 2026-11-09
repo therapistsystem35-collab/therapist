@@ -15,7 +15,7 @@ final class AdminBillingRules
     public static function list(): array
     {
         return [
-            'search' => ['sometimes', 'string', 'max:200'],
+            'search' => ['sometimes', 'nullable', 'string', 'max:200'],
             'status' => ['sometimes', 'string', 'in:all,paid,failed,pending,overdue,refunded'],
             'plan' => ['sometimes', 'string'],
             'order' => ['sometimes', 'string', 'in:newest,oldest'],

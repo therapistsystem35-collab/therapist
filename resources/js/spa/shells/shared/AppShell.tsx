@@ -18,6 +18,7 @@ import type { Panel } from '../../lib/spaConfig';
 import { AccountMenu } from './AccountMenu';
 import { HeaderBreadcrumb } from './HeaderBreadcrumb';
 import { MobileNav } from './MobileNav';
+import { PageBreadcrumb } from './PageBreadcrumb';
 import { PanelPageSearch } from './PanelPageSearch';
 import { SidebarAccountFooter } from './SidebarAccountFooter';
 import { SidebarBrandHeader } from './SidebarBrandHeader';
@@ -42,7 +43,8 @@ type ShellWidth = keyof typeof BODY_WIDTH;
  * Each portal passes its nav (via shell data), brand, and the extras that belong only to that portal.
  * The header and the page body use the same side gutter, so their left edges line up.
  * `header="compact"` is for workspace pages that need every pixel: no breadcrumb or search, but the sidebar
- * toggle and the account menu stay reachable.
+ * toggle and the account menu stay reachable. `header="none"` drops the bar: the page starts at the top, the collapse
+ * button moves to the sidebar's brand row, nested pages show their trail above the page (PageBreadcrumb), and the sidebar footer (account, sign out) and the mobile nav carry the rest.
  */
 export function AppShell({
   shell,
@@ -63,7 +65,7 @@ export function AppShell({
   shell: ShellData;
   width?: ShellWidth;
   showSearch?: boolean;
-  header?: 'full' | 'compact';
+  header?: 'full' | 'compact' | 'none';
   sidebarExtra?: ReactNode;
   headerStart?: ReactNode;
   headerEnd?: ReactNode;
@@ -100,7 +102,7 @@ function AppShellLayout(props: {
   shell: ShellData;
   width: ShellWidth;
   showSearch: boolean;
-  header: 'full' | 'compact';
+  header: 'full' | 'compact' | 'none';
   sidebarExtra?: ReactNode;
   headerStart?: ReactNode;
   headerEnd?: ReactNode;
@@ -119,7 +121,7 @@ function AppShellLayout(props: {
     <>
         <Sidebar>
           <SidebarHeader>
-            <SidebarBrandHeader shell={shell} />
+            <SidebarBrandHeader shell={shell} toggle={header === 'none'} />
           </SidebarHeader>
           <SidebarContent>
             <SidebarNavGroups shell={shell} />
@@ -131,7 +133,7 @@ function AppShellLayout(props: {
         </Sidebar>
 
         <SidebarInset patientFlow={patientFlow}>
-          {header === 'compact' ? (
+          {header === 'none' ? null : header === 'compact' ? (
             <header data-shell-header className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-page-gutter py-1.5">
               <SidebarTrigger />
               <AccountMenu name={shell.user.name} avatarUrl={shell.user.avatar_url} logoutUrl={shell.urls.logout} before={accountBefore} />
@@ -155,6 +157,7 @@ function AppShellLayout(props: {
           <div className="relative flex min-h-0 flex-1 flex-col">
             <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background pb-16 md:pb-0 ${BODY_WIDTH[width]}`}>
               <div className="box-border w-full min-w-0 px-page-gutter py-4">
+                {header === 'none' ? <PageBreadcrumb /> : null}
                 <Outlet />
               </div>
             </div>

@@ -115,6 +115,8 @@ function portalTokenIsAllowedPrimaryFile(string $path): bool
         'resources/js/spa/styles/tokens.css',
         'resources/js/spa/styles/admin.css',
         'resources/js/spa/styles/physio.css',
+        // The Colored / White / Dark shell surfaces Physio and Admin share.
+        'resources/js/spa/styles/panel-theme.css',
         'resources/js/spa/styles/patient.css',
         'resources/js/spa/styles/auth.css',
         'resources/js/spa/styles/booking.css',

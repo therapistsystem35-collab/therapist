@@ -1,14 +1,18 @@
-import { useSidebarCollapsed } from '@/components/common/layout/Sidebar';
+import { SidebarTrigger, useSidebarCollapsed } from '@/components/common/layout/Sidebar';
 import { useDocumentTheme } from '@/lib/theme/useDocumentTheme';
 import type { ShellData } from '../../lib/shell/types';
 import { ShellLink } from './ShellLink';
 import { t } from '@/lib/i18n/t';
 
-/** Full logo when the sidebar is expanded, square icon when it is collapsed. Light artwork when the theme is white. */
+/**
+ * Full logo when the sidebar is expanded, square icon when it is collapsed. The white artwork on the colored and
+ * dark themes, the dark artwork (`*_light`) on the white theme. `toggle` puts the collapse button here, for shells
+ * with no top bar to hold it.
+ */
 const LOGO_WIDTH = 703;
 const LOGO_HEIGHT = 497;
 
-export function SidebarBrandHeader({ shell }: { shell: ShellData }) {
+export function SidebarBrandHeader({ shell, toggle = false }: { shell: ShellData; toggle?: boolean }) {
   const collapsed = useSidebarCollapsed();
   const theme = useDocumentTheme();
   const { brand } = shell;
@@ -25,6 +29,7 @@ export function SidebarBrandHeader({ shell }: { shell: ShellData }) {
           <img src={logo} alt={t('portal.shells_shared_sidebar_brand_header.theralink')} className="h-8 w-auto max-w-full object-contain" width={LOGO_WIDTH} height={LOGO_HEIGHT} />
         )}
       </ShellLink>
+      {toggle ? <SidebarTrigger inSidebar /> : null}
     </div>
   );
 }

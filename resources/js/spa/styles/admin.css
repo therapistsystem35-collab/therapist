@@ -1,4 +1,5 @@
 @import './app.css';
+@import './panel-theme.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */
 @source not '../../site';
@@ -6,6 +7,18 @@
 @source not '../../print';
 @source not '../../renderer';
 
+/* Themes (colored, white, dark) live in panel-theme.css, shared with Physio. */
 [data-portal="admin"] {
     --primary: var(--brand-admin);
+}
+
+[data-portal="admin"][data-theme="dark"] {
+    /* The Physio dark accent: white text on it 4.52:1, and it reads as text on the dark page. */
+    --primary: var(--dark-primary-physio);
+}
+
+/* On the colored rail a primary fill is white, so its text is the admin blue, not the default white. */
+[data-portal="admin"][data-theme="colored"] [data-sidebar="sidebar"] {
+    --primary: #ffffff;
+    --primary-foreground: var(--brand-admin);
 }
