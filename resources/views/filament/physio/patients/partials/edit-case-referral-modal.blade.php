@@ -1,6 +1,6 @@
 <x-form-modal
     title="Edit Referral"
-    subtitle="Referral and reason for referral apply to this patient across all cases."
+    subtitle="Referral and reason for referral apply to this case only."
     alpine-show="editCaseReferralModalOpen"
     alpine-close-method="editReferralDraftAccidentalClose($wire)"
     lock-when="editCaseReferralSubmitting"

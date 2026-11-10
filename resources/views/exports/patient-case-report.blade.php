@@ -112,7 +112,7 @@
                 </td>
                 <td>
                     <div class="lbl">Referred by</div>
-                    <div class="val">{{ $patient->reffered_by ?: '—' }}</div>
+                    <div class="val">{{ $case->referred_by_dr ?: '—' }}</div>
                 </td>
             </tr>
         </table>
@@ -120,33 +120,33 @@
 
     <div class="section">
         <div class="section-title">Referral &amp; background</div>
-        @if ($patient->referred_date)
+        @if ($case->date_of_referral)
             <div class="summary-box" style="margin-bottom: 10px;">
-                <strong>Date of referral:</strong> {{ Carbon::parse($patient->referred_date)->format('M d, Y') }}
+                <strong>Date of referral:</strong> {{ Carbon::parse($case->date_of_referral)->format('M d, Y') }}
             </div>
         @endif
-        @if ($patient->note)
+        @if ($case->chief_complaint)
             <div class="summary-box" style="margin-bottom: 10px;">
                 <strong>Chief Complaint</strong><br>
-                {{ $patient->note }}
+                {{ $case->chief_complaint }}
             </div>
         @endif
-        @if ($patient->pmh)
+        @if ($case->past_medical_history)
             <div class="summary-box" style="margin-bottom: 10px;">
                 <strong>Past Medical History</strong><br>
-                {{ $patient->pmh }}
+                {{ $case->past_medical_history }}
             </div>
         @endif
-        @if ($patient->general_health_status)
+        @if ($case->general_health_status)
             <div class="summary-box" style="margin-bottom: 10px;">
                 <strong>General Health Status</strong><br>
-                {{ $patient->general_health_status }}
+                {{ $case->general_health_status }}
             </div>
         @endif
-        @if ($patient->referral_medication)
+        @if ($case->referral_medication)
             <div class="summary-box" style="margin-bottom: 10px;">
                 <strong>Medication</strong><br>
-                {{ $patient->referral_medication }}
+                {{ $case->referral_medication }}
             </div>
         @endif
         @if ($case->activities_personal || $case->activities_work || $case->activities_devices)
@@ -157,7 +157,7 @@
                 @if ($case->activities_devices)Assistive / Adaptive Devices: {{ $case->activities_devices }}@endif
             </div>
         @endif
-        @if (! $patient->referred_date && ! $patient->note && ! $patient->pmh && ! $patient->general_health_status && ! $patient->referral_medication && ! $case->activities_personal && ! $case->activities_work && ! $case->activities_devices)
+        @if (! $case->date_of_referral && ! $case->chief_complaint && ! $case->past_medical_history && ! $case->general_health_status && ! $case->referral_medication && ! $case->activities_personal && ! $case->activities_work && ! $case->activities_devices)
             <div class="empty">No referral or activity background recorded for this case.</div>
         @endif
     </div>
