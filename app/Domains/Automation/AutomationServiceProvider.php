@@ -53,6 +53,11 @@ final class AutomationServiceProvider extends ServiceProvider
             return;
         }
 
+        // Image builds run `artisan package:discover` with no env vars; skip the guard there only.
+        if ($this->app->runningInConsole() && in_array('package:discover', $_SERVER['argv'] ?? [], true)) {
+            return;
+        }
+
         $missing = array_keys(array_filter([
             'META_WA_ACCESS_TOKEN' => config('services.meta_whatsapp.access_token'),
             'META_WA_PHONE_NUMBER_ID' => config('services.meta_whatsapp.phone_number_id'),
