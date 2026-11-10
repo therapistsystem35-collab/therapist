@@ -9,9 +9,9 @@ use App\Domains\Automation\DTO\MessageData;
 
 /**
  * Removes the parameters of a WhatsApp send from any text bound for a log, a system_errors row, an
- * audit payload or a failed job: Meta body and button parameters and Twilio content variables. A
- * provider error can echo what it was sent, and those values are codes (booking and password reset
- * OTPs), names, dates and links. Phones, emails and manage link tokens are masked as well.
+ * audit payload or a failed job: the Meta body and button parameters. A provider error can echo
+ * what it was sent, and those values are codes (booking and password reset OTPs), names, dates and
+ * links. Phones, emails and manage link tokens are masked as well.
  *
  * Values shorter than MIN_LENGTH are left alone: they carry nothing and would garble the error
  * text (a "1" would hit every digit of a Graph error code).
@@ -28,17 +28,15 @@ final class WhatsAppParameterRedactor
     private const int MIN_LENGTH = 3;
 
     /**
-     * Every parameter value of the message, both providers.
+     * Every parameter value of the message.
      *
      * @return list<string>
      */
     public static function parametersOf(MessageData $data): array
     {
-        $values = array_values($data->variables);
-
-        if ($data->template !== null) {
-            $values = [...$values, ...array_values($data->template->bodyParameters), ...array_values($data->template->buttonParameters)];
-        }
+        $values = $data->template !== null
+            ? [...array_values($data->template->bodyParameters), ...array_values($data->template->buttonParameters)]
+            : [];
 
         $values = array_map(static fn (mixed $value): string => is_scalar($value) ? trim((string) $value) : '', $values);
 

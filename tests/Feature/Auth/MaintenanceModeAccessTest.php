@@ -183,10 +183,6 @@ describe('maintenance mode on', function (): void {
         $this->get(route('whish.redirect.success', ['externalId' => 'missing']))->assertRedirect();
     });
 
-    it('keeps the Twilio status callback out of maintenance', function (): void {
-        expect($this->post(route('webhooks.twilio.status'))->status())->not->toBe(503);
-    });
-
     it('keeps appointment map and contact links out of maintenance', function (string $routeName): void {
         expect($this->get(route($routeName, ['code' => 'unknown-code']))->status())->not->toBe(503);
     })->with(['appointment-links.map', 'appointment-links.contact']);

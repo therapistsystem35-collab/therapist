@@ -61,8 +61,6 @@ final class SendTherapistActivationMessageAction
         $outcome = $this->messageChannel->sendOrQueue(new MessageData(
             to: $phone,
             body: $body,
-            variables: ActivationWhatsAppVariables::fromToken($activationLink->token),
-            contentSid: ActivationWhatsAppVariables::activationTemplateSid(),
             therapistId: (int) $user->id,
             userId: (int) $user->id,
             template: ActivationWhatsAppVariables::metaMessage($activationLink->token),

@@ -48,7 +48,7 @@ final class ScriptedWhatsAppChannel implements IMessageChannel
 
 /**
  * Binds the shared send budget around a scripted provider channel, the way the provider binds it
- * around Twilio or Meta.
+ * around Meta.
  */
 function waSafetyGuard(?ScriptedWhatsAppChannel $inner = null): ScriptedWhatsAppChannel
 {

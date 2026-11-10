@@ -29,7 +29,6 @@ beforeEach(function (): void {
 
 it('skips patient login ready messages when whatsapp reminders are disabled', function (): void {
     config([
-        'services.twilio.whatsapp_login_ready_template' => 'HX_LOGIN_READY_TEMPLATE',
         'app.url' => 'https://theralink.test',
     ]);
 
@@ -54,7 +53,6 @@ it('skips patient login ready messages when whatsapp reminders are disabled', fu
 
 it('skips therapist login ready messages when whatsapp reminders are disabled', function (): void {
     config([
-        'services.twilio.whatsapp_login_ready_template' => 'HX_LOGIN_READY_TEMPLATE',
         'app.url' => 'https://theralink.test',
     ]);
 

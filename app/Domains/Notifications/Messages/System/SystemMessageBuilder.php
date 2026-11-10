@@ -164,7 +164,7 @@ final class SystemMessageBuilder
             SystemNotificationType::THERAPIST_ACTIVATION_MESSAGE_FAILED => match ($recipientRole) {
                 'admin' => [
                     'title' => 'Therapist Activation WhatsApp Failed',
-                    'message' => "The account for {$therapistName} was created, but the activation WhatsApp could not be sent. Resend the activation link from Therapist Details after checking Twilio configuration.",
+                    'message' => "The account for {$therapistName} was created, but the activation WhatsApp could not be sent. Resend the activation link from Therapist Details after checking the Meta WhatsApp configuration.",
                 ],
                 default => throw new InvalidArgumentException('THERAPIST_ACTIVATION_MESSAGE_FAILED is admin-only.'),
             },

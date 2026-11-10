@@ -92,11 +92,6 @@ final class AppointmentReminderMessageRepository implements IAppointmentReminder
             ->update(['raw' => null, 'updated_at' => now()]);
     }
 
-    public function deleteMessagesBefore(CarbonInterface $cutoff): int
-    {
-        return AppointmentReminderMessage::query()->where('occurred_at', '<', $cutoff)->delete();
-    }
-
     /**
      * @template T
      *

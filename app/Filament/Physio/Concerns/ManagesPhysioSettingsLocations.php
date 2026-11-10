@@ -297,13 +297,6 @@ trait ManagesPhysioSettingsLocations
         ];
     }
 
-    public function reminderLocationLineForUi(TherapistLocation $location): string
-    {
-        $line = $location->formattedReminderLocationLine();
-
-        return $line === 'Clinic location' ? 'Not set' : $line;
-    }
-
     public function reminderPhoneLineForUi(TherapistLocation $location): string
     {
         $phone = trim((string) ($location->phone ?? ''));

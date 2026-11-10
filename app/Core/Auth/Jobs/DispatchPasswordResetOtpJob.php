@@ -6,6 +6,7 @@ namespace App\Core\Auth\Jobs;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Enums\WhatsAppSendClass;
@@ -68,6 +69,10 @@ final class DispatchPasswordResetOtpJob implements ShouldBeEncrypted, ShouldQueu
         if ($this->wasDeferred() && ! $this->codeStillValid($user)) {
             Log::info('OTP: deferred code dropped, expired or replaced', ['user_id' => (int) $user->id]);
 
+            if ($this->channel === 'whatsapp') {
+                $this->recordDroppedWhatsAppSend($this->whatsAppMessage($user, trim((string) ($this->phone ?? $user->phone ?? ''))));
+            }
+
             return;
         }
 
@@ -81,14 +86,7 @@ final class DispatchPasswordResetOtpJob implements ShouldBeEncrypted, ShouldQueu
                     return;
                 }
 
-                $channel->send(new MessageData(
-                    to: 'whatsapp:'.$phone,
-                    body: '',
-                    variables: ['1' => $this->plainOtp],
-                    contentSid: (string) config('services.twilio.whatsapp_otp_template'),
-                    // verification_code is approved in English only.
-                    template: WhatsAppTemplateMessage::verificationCode($this->plainOtp),
-                ));
+                $channel->send($this->whatsAppMessage($user, $phone));
             } else {
                 $user->notify(new ResetPasswordNotification($this->plainOtp));
             }
@@ -127,6 +125,18 @@ final class DispatchPasswordResetOtpJob implements ShouldBeEncrypted, ShouldQueu
                 'user_id' => (int) $user->id,
                 'channel' => $this->channel,
             ],
+        );
+    }
+
+    private function whatsAppMessage(User $user, string $phone): MessageData
+    {
+        return new MessageData(
+            to: $phone,
+            body: '',
+            userId: (int) $user->id,
+            // verification_code is approved in English only.
+            template: WhatsAppTemplateMessage::verificationCode($this->plainOtp),
+            context: new MessageContext(MessageContext::USER, (int) $user->id),
         );
     }
 

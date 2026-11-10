@@ -77,8 +77,6 @@ class NotificationDispatcher
             $outcome = $this->sendOrQueue->sendOrQueue(new MessageData(
                 to: $phone,
                 body: $body,
-                variables: ActivationWhatsAppVariables::fromToken($activationToken),
-                contentSid: ActivationWhatsAppVariables::activationTemplateSid(),
                 template: ActivationWhatsAppVariables::metaMessage($activationToken),
                 context: new MessageContext(MessageContext::USER, (int) $patient->id),
             ), $sentAudit);

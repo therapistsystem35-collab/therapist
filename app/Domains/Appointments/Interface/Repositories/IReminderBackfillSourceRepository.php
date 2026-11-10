@@ -15,7 +15,7 @@ use Carbon\CarbonInterface;
 interface IReminderBackfillSourceRepository
 {
     /**
-     * Reminder rows of the outbound log, oldest first.
+     * Meta reminder rows of the outbound log logged at send time (not backfilled), oldest first.
      *
      * @return iterable<int, OutboundMessage>
      */
@@ -30,7 +30,4 @@ interface IReminderBackfillSourceRepository
 
     /** The reminder.sent audit row for this appointment closest to $at, within $seconds. */
     public function sentAuditNear(int $appointmentId, CarbonInterface $at, int $seconds): ?AuditLog;
-
-    /** A Twilio reminder row of this therapist and template within $seconds of $at. */
-    public function twilioOutboundNear(int $therapistId, string $templateKey, CarbonInterface $at, int $seconds): ?OutboundMessage;
 }

@@ -7,6 +7,7 @@ namespace App\Domains\Automation\Actions;
 use App\Domains\Automation\Events\WhatsAppMessageFailed;
 use App\Domains\Automation\Events\WhatsAppStatusReceived;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
+use App\Domains\Automation\Interface\Repositories\IWhatsAppOrphanEventRepository;
 use App\Domains\Automation\Models\OutboundMessage;
 use App\Domains\Automation\Support\WhatsAppTemplateKey;
 use Carbon\CarbonImmutable;
@@ -19,7 +20,10 @@ use Carbon\CarbonImmutable;
  */
 final class ProcessWhatsAppStatusAction
 {
-    public function __construct(private readonly IOutboundMessageRepository $messages) {}
+    public function __construct(
+        private readonly IOutboundMessageRepository $messages,
+        private readonly IWhatsAppOrphanEventRepository $orphans,
+    ) {}
 
     /**
      * @param  array{error_message?: ?string, error_details?: ?string, pricing?: ?array{billable: ?bool, pricing_model: ?string, category: ?string, type: ?string}, conversation_origin?: ?string, raw?: array<string, mixed>}  $details
@@ -29,7 +33,15 @@ final class ProcessWhatsAppStatusAction
         $at = $timestamp > 0
             ? CarbonImmutable::createFromTimestamp($timestamp)->setTimezone((string) config('app.timezone'))
             : CarbonImmutable::now();
-        $message = $this->messages->applyStatus($providerMessageId, $status, $at, $errorCode, $errorTitle);
+        $message = $this->messages->applyStatus($providerMessageId, $status, $at, $errorCode, $errorTitle, [
+            'error_message' => $details['error_message'] ?? null,
+            'error_details' => $details['error_details'] ?? null,
+            'pricing' => $details['pricing'] ?? null,
+        ]);
+
+        if ($message === null && ! $this->messages->existsForProviderSid($providerMessageId)) {
+            $this->keepOrphan($providerMessageId, $status, $at, $errorCode, $errorTitle, $details);
+        }
 
         WhatsAppStatusReceived::dispatch(
             $providerMessageId,
@@ -61,5 +73,26 @@ final class ProcessWhatsAppStatusAction
             $errorCode,
             $errorTitle,
         );
+    }
+
+    /**
+     * No row has this wamid yet: the status beat the insert, or the insert failed. Kept so the row
+     * takes it when it is inserted. If the row appeared meanwhile, it takes it now.
+     *
+     * @param  array{error_message?: ?string, error_details?: ?string, pricing?: ?array{billable: ?bool, pricing_model: ?string, category: ?string, type: ?string}, conversation_origin?: ?string, raw?: array<string, mixed>}  $details
+     */
+    private function keepOrphan(string $wamid, string $status, CarbonImmutable $at, ?string $errorCode, ?string $errorTitle, array $details): void
+    {
+        $this->orphans->store($wamid, strtolower($status), $at, hash('sha256', implode('|', [$wamid, strtolower($status), $at->getTimestamp(), $errorCode ?? ''])), [
+            'error_code' => $errorCode,
+            'error_title' => $errorTitle,
+            'error_message' => $details['error_message'] ?? null,
+            'error_details' => $details['error_details'] ?? null,
+            'pricing_category' => $details['pricing']['category'] ?? null,
+            'billable' => $details['pricing']['billable'] ?? null,
+            'raw' => $details['raw'] ?? [],
+        ]);
+
+        $this->messages->applyOrphanEvents($wamid);
     }
 }

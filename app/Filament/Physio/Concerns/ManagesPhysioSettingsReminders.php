@@ -9,7 +9,6 @@ use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\LevantineArabicDate;
 use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderDisplayNameAction;
@@ -468,8 +467,6 @@ trait ManagesPhysioSettingsReminders
             'previewSampleAppointmentTime' => $previewSampleStart->format('g:i A'),
             'previewSampleAppointmentDateAr' => LevantineArabicDate::date($previewSampleStart),
             'previewSampleAppointmentTimeAr' => LevantineArabicDate::time($previewSampleStart),
-            // The preview shows the message the bound provider sends (Twilio until the Meta cutover).
-            'metaReminderPreview' => WhatsAppProvider::isMeta(),
             'reminderTherapistName' => $this->reminderTherapistName(),
             'appointmentRemindersEnabled' => $this->appointmentRemindersEnabled(),
             'upcomingScheduledAppointmentCount' => $this->upcomingScheduledAppointmentCount(),
@@ -576,30 +573,23 @@ trait ManagesPhysioSettingsReminders
     }
 
     /**
-     * Twilio: "address — map URL", as the Content Template sends it. Meta: the address text only;
-     * the map link is the message's map button.
+     * The address text only; the map link is the message's map button.
      */
     private function formatReminderLocationLineForPreview(TherapistLocation $location): string
     {
-        if (WhatsAppProvider::isMeta()) {
-            $address = trim((string) ($location->address ?? ''));
+        $address = trim((string) ($location->address ?? ''));
 
-            return $address !== '' ? $address : 'Not set';
-        }
-
-        $line = $location->formattedReminderLocationLine();
-
-        return $line === 'Clinic location' ? 'Not set' : $line;
+        return $address !== '' ? $address : 'Not set';
     }
 
     /**
-     * Meta follows the message order: the location phone, then the therapist's own phone.
+     * The message order: the location phone, then the therapist's own phone.
      */
     private function formatReminderPhoneLineForPreview(TherapistLocation $location): string
     {
         $phone = trim((string) ($location->phone ?? ''));
 
-        if ($phone === '' && WhatsAppProvider::isMeta()) {
+        if ($phone === '') {
             $phone = trim((string) (Auth::user()?->phone ?? ''));
         }
 

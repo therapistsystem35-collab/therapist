@@ -38,8 +38,6 @@ beforeEach(function (): void {
     Carbon::setTestNow(Carbon::create(2026, 7, 22, 10, 0, 0, 'Asia/Beirut'));
     config([
         'app.timezone' => 'Asia/Beirut',
-        'services.twilio.whatsapp_appointment_reminder_template' => 'HXfea8bae2f376b88e6c789c5d7b207e7a',
-        'services.twilio.whatsapp_subscription_expiry_template' => 'HX3714384b3731ffa26888e4694293d62a',
     ]);
 });
 

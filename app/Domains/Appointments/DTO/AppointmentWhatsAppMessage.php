@@ -7,8 +7,7 @@ namespace App\Domains\Appointments\DTO;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 
 /**
- * One appointment WhatsApp message in both provider shapes: the Twilio Content Variables map
- * (unchanged since before Meta) and the Meta template with its Arabic half and button codes.
+ * One appointment WhatsApp message: the Meta template with its Arabic half and button codes.
  */
 final readonly class AppointmentWhatsAppMessage
 {
@@ -25,11 +24,9 @@ final readonly class AppointmentWhatsAppMessage
     public const string SLOT_PHONE = 'phone';
 
     /**
-     * @param  array<string, string>  $variables  Twilio {{n}} map
      * @param  list<string>  $metaSlots  what each Meta body parameter holds, in order (for audit redaction)
      */
     public function __construct(
-        public array $variables,
         public WhatsAppTemplateMessage $meta,
         public array $metaSlots,
     ) {}

@@ -30,7 +30,6 @@ const LOG_PHONE_NUMBER_ID = '1448175831706017';
 beforeEach(function (): void {
     config([
         'app.timezone' => 'Asia/Beirut',
-        'services.whatsapp_provider' => 'meta',
         'services.meta_whatsapp.access_token' => 'test-token',
         'services.meta_whatsapp.phone_number_id' => LOG_PHONE_NUMBER_ID,
         'services.meta_whatsapp.app_secret' => 'app-secret',

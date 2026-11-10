@@ -2,20 +2,21 @@
 
 /*
 |--------------------------------------------------------------------------
-| WhatsApp reminder log (Admin → System → WhatsApp Reminders)
+| WhatsApp message log (Admin → System → WhatsApp Messages)
 |--------------------------------------------------------------------------
 |
-| Every appointment reminder sent through Meta, with its timeline. Rows and link clicks are deleted
-| after retention_days. The raw Meta payloads on the timeline are cleared sooner, after
-| raw_payload_retention_days, while the rest of the row stays.
+| Every message sent through Meta is in outbound_messages; reminders also keep their timeline in
+| appointment_reminder_messages. Rows are never deleted. The raw Meta payloads on reminder
+| timelines and on orphan webhook events are cleared after raw_payload_retention_days, link clicks
+| deleted after click_retention_days.
 |
 */
 
 return [
 
-    'retention_days' => 180, // days a reminder message, its timeline and its link clicks are kept
+    'click_retention_days' => 180, // days a map or contact link click is kept
 
-    'raw_payload_retention_days' => 30, // days the raw Meta webhook objects are kept on the timeline
+    'raw_payload_retention_days' => 30, // days the raw Meta webhook objects are kept
 
     'per_page_options' => [50, 100, 200], // rows per page the admin can pick
 

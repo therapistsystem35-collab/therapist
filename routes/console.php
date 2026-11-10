@@ -113,7 +113,7 @@ Schedule::command('theralink:sweep-overdue-appointments')
 // Delete WhatsApp map and contact link codes 7 days after their appointment.
 Schedule::command('theralink:prune-appointment-link-codes')->dailyAt('03:30');
 
-// WhatsApp Reminders log: clear raw Meta payloads after 30 days, delete rows and link clicks after 180 (config/whatsapp_reminder_log.php).
+// WhatsApp message log: clear raw Meta payloads after 30 days and link clicks after 180; rows are kept (config/whatsapp_reminder_log.php).
 Schedule::command('theralink:prune-whatsapp-reminder-log')
     ->dailyAt('03:45')
     ->name('prune-whatsapp-reminder-log')

@@ -23,12 +23,15 @@ use App\Domains\Appointments\Support\AppointmentWhatsAppMessageBuilder;
 use App\Domains\Appointments\Support\ReminderMessageStatusResolver;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppFailedSend;
+use App\Domains\Automation\Events\WhatsAppSendDropped;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
 use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Support\UnicodeIsolate;
 use App\Domains\Automation\Support\WhatsAppProvider;
+use App\Domains\Automation\Support\WhatsAppTemplateKey;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Enums\ReminderMode;
@@ -354,6 +357,7 @@ class AppointmentReminderService
         if ($deferred && $this->clock->startAt($appointment)->isPast()) {
             $this->repository->clearJobIdIfMatches($appointmentId, $jobId);
             $this->closeOpenReminderMessage($appointmentId, $jobId, 'past_start');
+            $this->recordDroppedReminder($appointment, $appointmentId);
             $this->auditLogService->log(
                 'reminder.skipped_deferred_past_start',
                 $appointment,
@@ -409,18 +413,13 @@ class AppointmentReminderService
             return;
         }
 
-        // Meta sends only: the WhatsApp Reminders log has no place for Twilio. Best effort, so a
-        // null id just means this send is not logged.
-        $correlationId = WhatsAppProvider::isMeta()
-            ? $this->recordQueuedMessage->execute($appointment, $recipient, $message->meta, $this->resolveClinicLocation($appointment), $jobId, $attempt)
-            : null;
+        // Best effort, so a null id just means this send has no reminder log row.
+        $correlationId = $this->recordQueuedMessage->execute($appointment, $recipient, $message->meta, $this->resolveClinicLocation($appointment), $jobId, $attempt);
 
         try {
             $this->messageChannel->send(new MessageData(
                 to: $recipient->phone,
                 body: '',
-                variables: $message->variables,
-                contentSid: $template->contentSid,
                 therapistId: (int) $appointment->therapist_id,
                 template: $message->meta,
                 context: new MessageContext(MessageContext::APPOINTMENT, $appointmentId),
@@ -440,7 +439,6 @@ class AppointmentReminderService
             $attempt,
             $recipient->recipientKind,
             $template->templateName,
-            $template->contentSid,
             $message,
         );
     }
@@ -457,7 +455,7 @@ class AppointmentReminderService
             return;
         }
 
-        $metadata = $this->templateResolver->resolveMetadata($appointment->location_type);
+        $metadata = $this->templateResolver->resolve($appointment->location_type);
 
         $this->auditLogService->log(
             'reminder.failed_final',
@@ -471,7 +469,6 @@ class AppointmentReminderService
                 'error' => LogRedactor::maskSensitiveSubstrings($failure->getMessage()),
                 'location_type' => $appointment->location_type->value,
                 'template' => $metadata->templateName,
-                'content_sid' => $metadata->contentSid !== '' && ! WhatsAppProvider::isMeta() ? $metadata->contentSid : null,
                 'failure_reason' => $this->classifyFailureReason($failure),
                 'channel' => 'whatsapp',
             ],
@@ -498,9 +495,24 @@ class AppointmentReminderService
 
     private function closeOpenReminderMessage(int $appointmentId, string $jobId, string $reason): void
     {
-        if (WhatsAppProvider::isMeta()) {
-            $this->closeMessage->execute($appointmentId, $jobId, $reason);
-        }
+        $this->closeMessage->execute($appointmentId, $jobId, $reason);
+    }
+
+    /**
+     * A deferred reminder dropped because the appointment started: Automation writes one failed
+     * outbound row, so the message log shows it.
+     */
+    private function recordDroppedReminder(AppointmentSchedule $appointment, int $appointmentId): void
+    {
+        WhatsAppSendDropped::dispatch(new WhatsAppFailedSend(
+            templateKey: WhatsAppTemplateKey::fromMetaTemplate($this->templateResolver->resolve($appointment->location_type)->metaTemplate),
+            therapistId: (int) $appointment->therapist_id,
+            userId: null,
+            errorCode: WhatsAppFailedSend::DEFERRAL_EXPIRED,
+            provider: WhatsAppProvider::META,
+            context: new MessageContext(MessageContext::APPOINTMENT, $appointmentId),
+            recipientHash: null,
+        ));
     }
 
     private function graphErrorOf(Throwable $failure): ?MetaWhatsAppApiException
@@ -569,7 +581,6 @@ class AppointmentReminderService
             $attempt,
             $recipient->recipientKind,
             $template->templateName,
-            $template->contentSid,
             $message,
             recoveredFromPersistFailure: true,
         );
@@ -583,7 +594,6 @@ class AppointmentReminderService
         int $attempt,
         string $recipientKind,
         string $templateName,
-        string $contentSid,
         AppointmentWhatsAppMessage $message,
         bool $recoveredFromPersistFailure = false,
     ): void {
@@ -594,7 +604,6 @@ class AppointmentReminderService
                 $recipientKind,
                 $attempt,
                 $templateName,
-                $contentSid,
                 $message,
                 $recoveredFromPersistFailure,
             );
@@ -617,13 +626,9 @@ class AppointmentReminderService
         string $recipientKind,
         int $attempt,
         string $templateName,
-        string $contentSid,
         AppointmentWhatsAppMessage $message,
         bool $recoveredFromPersistFailure = false,
     ): void {
-        $variables = $message->variables;
-        $meta = WhatsAppProvider::isMeta();
-
         $appointment->forceFill([
             'reminder_job_id' => null,
             'reminder_sent_at' => $this->clock->storageNow(),
@@ -635,15 +640,12 @@ class AppointmentReminderService
             'recipient_kind' => $recipientKind,
             'attempt' => $attempt,
             'template' => $templateName,
-            'content_sid' => $meta ? null : $contentSid,
             'location_type' => $appointment->location_type->value,
             'appointment_start' => $this->clock->startAt($appointment)->toIso8601String(),
-            'content_variable_2' => $variables['2'],
-            // What was actually sent: the Twilio map, or the Meta body (English then Arabic half).
-            // Button codes are never stored.
-            'content_variables' => $meta
-                ? $this->auditMetaBodyParameters($message)
-                : $this->auditReminderContentVariables($variables),
+            'content_variable_2' => $message->meta->bodyParameters[1] ?? '',
+            // What was actually sent: the Meta body, English then Arabic half. Button codes are
+            // never stored.
+            'content_variables' => $this->auditMetaBodyParameters($message),
         ];
 
         if ($recoveredFromPersistFailure) {
@@ -879,8 +881,8 @@ class AppointmentReminderService
     }
 
     /**
-     * Redacted copy of the Meta body parameters for durable audit storage, keyed "1" onwards like
-     * the Twilio map. Each slot gets the same mask as its Twilio counterpart.
+     * Redacted copy of the Meta body parameters for durable audit storage, keyed "1" onwards. Each
+     * slot is masked by what it holds.
      *
      * @return array<string, string>
      */
@@ -895,30 +897,6 @@ class AppointmentReminderService
                 AppointmentWhatsAppMessage::SLOT_DATE, AppointmentWhatsAppMessage::SLOT_TIME => $value,
                 AppointmentWhatsAppMessage::SLOT_NAME => LogRedactor::maskContact($value) ?? '***',
                 AppointmentWhatsAppMessage::SLOT_LOCATION, AppointmentWhatsAppMessage::SLOT_PHONE => $this->auditReminderContactOrLocationVariable($value),
-                default => LogRedactor::maskSensitiveSubstrings($value),
-            };
-        }
-
-        return $redacted;
-    }
-
-    /**
-     * Redacted copy of Twilio content variables for durable audit storage.
-     *
-     * @param  array<string, string>  $variables
-     * @return array<string, string>
-     */
-    private function auditReminderContentVariables(array $variables): array
-    {
-        $redacted = [];
-
-        foreach ($variables as $key => $value) {
-            $key = (string) $key;
-
-            $redacted[$key] = match ($key) {
-                '2', '3' => $value,
-                '1' => LogRedactor::maskContact($value) ?? '***',
-                '5', '6' => $this->auditReminderContactOrLocationVariable($value),
                 default => LogRedactor::maskSensitiveSubstrings($value),
             };
         }
@@ -943,7 +921,7 @@ class AppointmentReminderService
 
     private function buildReminderMessage(AppointmentSchedule $appointment, string $recipientName): AppointmentWhatsAppMessage
     {
-        $template = $this->templateResolver->resolveMetadata($appointment->location_type);
+        $template = $this->templateResolver->resolve($appointment->location_type);
 
         return $this->messageBuilder->build(
             $appointment,

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Automation\Support;
 
 use App\Domains\Automation\DTO\WhatsAppErrorExplanationData;
+use App\Domains\Automation\DTO\WhatsAppFailedSend;
 
 /**
- * Meta WhatsApp Cloud API error codes in plain language, for the admin WhatsApp Reminders page.
- * Copy, not settings. Meta's own reference: META_REFERENCE_URL. An unknown code gets a generic
- * explanation that still shows the code.
+ * Meta WhatsApp Cloud API error codes in plain language, for the admin WhatsApp Messages page,
+ * plus the app's own codes for a message that never reached Meta (WhatsAppFailedSend). Copy, not
+ * settings. Meta's own reference: META_REFERENCE_URL. An unknown code gets a generic explanation
+ * that still shows the code.
  */
 final class WhatsAppErrorExplanation
 {
@@ -51,6 +53,9 @@ final class WhatsAppErrorExplanation
         '190' => ['access_token', 'Access token expired', 'The token TheraLink uses to send WhatsApp messages has expired or is not valid.', 'A developer must create a new system user token and update the server settings.'],
         '368' => ['policy_block', 'Blocked for a policy issue', 'Meta temporarily blocked sending for a policy issue.', 'Open Meta Business settings and follow the instructions there.'],
         '100' => ['bad_request', 'Request not accepted', 'WhatsApp did not accept the request as sent.', 'Report it with the details below.'],
+        WhatsAppFailedSend::DEFERRAL_EXPIRED => ['deferral_expired', 'Held back too long', 'The message waited for the send limits and was dropped at its deadline: the code expired, the appointment started, or the notice was no longer useful.', 'No action is needed. If this happens often, check the send limits and Meta quality rating.'],
+        WhatsAppFailedSend::INVALID_NUMBER => ['invalid_number', 'Phone number not valid', 'The phone number on file is not a valid international number, so nothing was sent.', 'Correct the phone number on the profile.'],
+        WhatsAppFailedSend::NO_TEMPLATE => ['no_template', 'No template for this message', 'The app had no approved WhatsApp template for this message, so nothing was sent.', 'Report it: this is a bug in the app.'],
     ];
 
     public static function for(?string $code): WhatsAppErrorExplanationData
@@ -61,8 +66,8 @@ final class WhatsAppErrorExplanation
             return new WhatsAppErrorExplanationData(
                 'not_sent_by_app',
                 'Could not be sent',
-                'The reminder could not be handed to WhatsApp, for example because the phone number is not valid.',
-                'Check the patient’s phone number. The details below say more.',
+                'The message could not be handed to WhatsApp, and no reason was recorded.',
+                'Check the phone number on the profile. The details below say more.',
             );
         }
 

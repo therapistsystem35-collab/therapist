@@ -25,8 +25,6 @@ beforeEach(function (): void {
     Carbon::setTestNow(Carbon::create(2026, 7, 22, 10, 0, 0, 'Asia/Beirut'));
     config([
         'app.timezone' => 'Asia/Beirut',
-        'services.twilio.whatsapp_appointment_reminder_template' => 'HXfea8bae2f376b88e6c789c5d7b207e7a',
-        'services.twilio.whatsapp_appointment_reminder_private_template' => 'HX9d4f143b8247ede750a24492396b45ab',
     ]);
     Queue::fake();
 
@@ -73,7 +71,7 @@ it('writes Arabic dates with Levantine month names and Western digits', function
 
 // ─── Builder ───────────────────────────────────────────────────────────────
 
-it('builds the clinic reminder: Twilio map unchanged, Meta body with an Arabic half and two button codes', function (): void {
+it('builds the clinic reminder: a Meta body with an Arabic half and two button codes', function (): void {
     [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
     $therapist->forceFill(['phone' => '+96170999999'])->save();
     $location = waClinicLocation((int) $profile->id);
@@ -83,15 +81,6 @@ it('builds the clinic reminder: Twilio map unchanged, Meta body with an Arabic h
     ]);
 
     $message = app(AppointmentWhatsAppMessageBuilder::class)->build($appointment->fresh(), $location, 'Rana Saleh', WhatsAppTemplate::AppointmentReminder);
-
-    expect($message->variables)->toBe([
-        '1' => 'Rana Saleh',
-        '2' => 'Aug 1, 2026',
-        '3' => '2:30 PM',
-        '4' => 'Maya Haddad',
-        '5' => 'Hamra Street, Beirut — https://maps.app.goo.gl/abc123',
-        '6' => '01 234 567',
-    ]);
 
     expect($message->meta->template)->toBe(WhatsAppTemplate::AppointmentReminder)
         ->and($message->meta->language)->toBe('en')
@@ -140,12 +129,10 @@ it('builds the private reminder with ten parameters and one contact button', fun
 
     $message = app(AppointmentWhatsAppMessageBuilder::class)->build($appointment, $location, 'Rana Saleh', WhatsAppTemplate::AppointmentReminderPrivate);
 
-    expect($message->variables['5'])->toBe('+961 70 999 999')
-        ->and($message->variables)->not->toHaveKey('6')
-        ->and($message->meta->bodyParameters)->toBe([
-            'Rana Saleh', 'Aug 1, 2026', '2:30 PM', 'Maya Haddad', '+961 70 999 999',
-            ...waIsolated(['Rana Saleh', '1 آب 2026', '2:30 مساءً', 'Maya Haddad', '+961 70 999 999']),
-        ])
+    expect($message->meta->bodyParameters)->toBe([
+        'Rana Saleh', 'Aug 1, 2026', '2:30 PM', 'Maya Haddad', '+961 70 999 999',
+        ...waIsolated(['Rana Saleh', '1 آب 2026', '2:30 مساءً', 'Maya Haddad', '+961 70 999 999']),
+    ])
         ->and(array_keys($message->meta->buttonParameters))->toBe([0])
         ->and(AppointmentLinkCode::query()->sole()->purpose)->toBe(AppointmentLinkPurpose::Contact);
 });
@@ -191,13 +178,9 @@ it('isolates every Arabic half parameter and none of the English half, for all t
     'private reminder' => [WhatsAppTemplate::AppointmentReminderPrivate, 5],
 ]);
 
-// ─── Reminder send under Meta ──────────────────────────────────────────────
+// ─── Reminder send ─────────────────────────────────────────────────────────
 
-it('sends reminders under Meta without a Twilio SID and audits the Meta body, never the codes', function (): void {
-    config([
-        'services.whatsapp_provider' => 'meta',
-        'services.twilio.whatsapp_appointment_reminder_template' => '',
-    ]);
+it('sends reminders with no configuration and audits the Meta body, never the codes', function (): void {
     [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
     $therapist->forceFill(['phone' => '+96170999999'])->save();
     $location = waClinicLocation((int) $profile->id);
@@ -221,7 +204,7 @@ it('sends reminders under Meta without a Twilio SID and audits the Meta body, ne
     $codes = array_values($sent->template->buttonParameters);
 
     expect($audit['template'])->toBe('appointment_reminder')
-        ->and($audit['content_sid'])->toBeNull()
+        ->and($audit)->not->toHaveKey('content_sid')
         ->and($audit['content_variables'])->toHaveCount(12)
         ->and($audit['content_variables']['2'])->toBe('Aug 1, 2026')
         ->and($audit['content_variables']['8'])->toBe('1 آب 2026')
@@ -230,7 +213,6 @@ it('sends reminders under Meta without a Twilio SID and audits the Meta body, ne
 });
 
 it('labels a Meta rejection as provider rejected in the final failure audit', function (): void {
-    config(['services.whatsapp_provider' => 'meta']);
     [$therapist] = reminderTherapist();
     $jobId = (string) Str::uuid();
     $appointment = reminderAppointment($therapist, reminderPatient($therapist), [
@@ -248,5 +230,5 @@ it('labels a Meta rejection as provider rejected in the final failure audit', fu
     $audit = AuditLog::query()->where('action', 'reminder.failed_final')->sole()->new_values;
     expect($audit['failure_reason'])->toBe('provider_rejected')
         ->and($audit['template'])->toBe('appointment_reminder')
-        ->and($audit['content_sid'])->toBeNull();
+        ->and($audit)->not->toHaveKey('content_sid');
 });

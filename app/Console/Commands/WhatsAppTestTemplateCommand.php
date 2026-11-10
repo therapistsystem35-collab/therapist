@@ -30,9 +30,9 @@ use Illuminate\Console\Command;
 
 /**
  * Test helper: sends one approved Meta template with sample values to a phone, so a developer can
- * see the real message. Goes through the Meta channel whatever WHATSAPP_PROVIDER says, and through
- * the shared send budget: a deferred send is printed with its reason and never queued. Button codes
- * are random and stored nowhere, so map and contact buttons open the 404 page.
+ * see the real message. Goes through the Meta channel and the shared send budget: a deferred send
+ * is printed with its reason and never queued. Button codes are random and stored nowhere, so map
+ * and contact buttons open the 404 page.
  *
  * Local and testing send to any number. Every other environment (staging, production) sends only
  * to a number listed in WHATSAPP_TEST_PHONES, which is empty by default.

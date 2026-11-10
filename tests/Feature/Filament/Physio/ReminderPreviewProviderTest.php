@@ -10,8 +10,7 @@ use App\Filament\Physio\Livewire\PhysioSettingsRemindersTab;
 use Livewire\Livewire;
 
 /**
- * The reminder preview shows what the bound provider sends: the Twilio Content Templates until the
- * Meta cutover, then the bilingual Meta template with its buttons.
+ * The reminder preview shows the bilingual Meta template patients receive, with its buttons.
  */
 function reminderPreviewTherapist(string $locationPhone = '01 234 567'): User
 {
@@ -30,20 +29,7 @@ function reminderPreviewTherapist(string $locationPhone = '01 234 567'): User
     return $user;
 }
 
-it('shows the Twilio reminder under twilio, with the map link in the location line', function (): void {
-    config(['services.whatsapp_provider' => 'twilio']);
-    $this->actingAs(reminderPreviewTherapist());
-
-    Livewire::test(PhysioSettingsRemindersTab::class)
-        ->assertOk()
-        ->assertSet('previewReminderLocationLine', 'Hamra Street, Beirut — https://maps.app.goo.gl/abc123')
-        ->assertSeeHtml("x-show=\"lang === 'en'\"")
-        ->assertDontSeeHtml('data-preview-message')
-        ->assertDontSeeHtml('data-preview-button');
-});
-
-it('shows the bilingual Meta reminder with its buttons under meta, with the address only', function (): void {
-    config(['services.whatsapp_provider' => 'meta']);
+it('shows the bilingual reminder with its buttons, with the address only', function (): void {
     $this->actingAs(reminderPreviewTherapist());
 
     Livewire::test(PhysioSettingsRemindersTab::class)
@@ -55,34 +41,22 @@ it('shows the bilingual Meta reminder with its buttons under meta, with the addr
         ->assertSeeHtml('sampleAppointmentDateAr');
 });
 
-it('falls back to the therapist phone in the Meta preview only', function (): void {
-    config(['services.whatsapp_provider' => 'twilio']);
+it('falls back to the therapist phone when the location has none', function (): void {
     $this->actingAs(reminderPreviewTherapist(locationPhone: ''));
-
-    Livewire::test(PhysioSettingsRemindersTab::class)->assertSet('previewReminderPhoneLine', 'Not set');
-
-    config(['services.whatsapp_provider' => 'meta']);
 
     Livewire::test(PhysioSettingsRemindersTab::class)->assertSet('previewReminderPhoneLine', '+961 70 999 999');
 });
 
-it('shows one bilingual bubble without the language switch under meta, and keeps the switch under twilio', function (): void {
+it('shows one bilingual bubble and no language switch', function (): void {
     $this->actingAs(reminderPreviewTherapist());
 
-    config(['services.whatsapp_provider' => 'meta']);
     Livewire::test(PhysioSettingsRemindersTab::class)
         ->assertSee('Patients receive both languages in one message.')
         ->assertDontSeeHtml('aria-label="Preview language"')
         ->assertDontSeeHtml("x-show=\"lang === 'en'\"");
-
-    config(['services.whatsapp_provider' => 'twilio']);
-    Livewire::test(PhysioSettingsRemindersTab::class)
-        ->assertSeeHtml('aria-label="Preview language"')
-        ->assertSeeHtml("x-show=\"lang === 'ar'\"");
 });
 
-it('isolates every value of the Arabic half of the Meta preview in bdi', function (): void {
-    config(['services.whatsapp_provider' => 'meta']);
+it('isolates every value of the Arabic half of the preview in bdi', function (): void {
     $this->actingAs(reminderPreviewTherapist());
 
     $html = Livewire::test(PhysioSettingsRemindersTab::class)->html();

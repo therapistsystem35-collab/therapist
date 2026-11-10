@@ -36,6 +36,9 @@ final class UpdateCaseReferralBackgroundAction
             activitiesWork: $data->activitiesWork,
             activitiesLeisure: $data->activitiesLeisure,
             activitiesDevices: $data->activitiesDevices,
+            referralDiagnosis: $data->referralDiagnosis,
+            familyHistory: $data->familyHistory,
+            referralMedication: $data->referralMedication,
         );
 
         $before = [
@@ -48,6 +51,9 @@ final class UpdateCaseReferralBackgroundAction
             'activities_work' => $injury->activities_work,
             'activities_leisure' => $injury->activities_leisure,
             'activities_devices' => $injury->activities_devices,
+            'referral_diagnosis' => $injury->referral_diagnosis,
+            'family_history' => $injury->family_history,
+            'referral_medication' => $injury->referral_medication,
         ];
 
         $updated = $this->injuryService->updateReferralBackground($injury, $data);
@@ -62,6 +68,9 @@ final class UpdateCaseReferralBackgroundAction
             'activities_work' => $updated->activities_work,
             'activities_leisure' => $updated->activities_leisure,
             'activities_devices' => $updated->activities_devices,
+            'referral_diagnosis' => $updated->referral_diagnosis,
+            'family_history' => $updated->family_history,
+            'referral_medication' => $updated->referral_medication,
         ];
 
         $changedFields = collect(array_keys($after))

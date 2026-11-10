@@ -49,22 +49,6 @@ final class PatientProfileSectionAttributes
         'referral_medication',
     ];
 
-    /**
-     * Referral source + reason for referral only (Case Details patient-level card).
-     *
-     * @var list<string>
-     */
-    public const REFERRAL_REASON = [
-        'reffered_by',
-        'referred_date',
-        'note',
-        'pmh',
-        'family_history',
-        'general_health_status',
-        'referral_medication',
-        'diagnosis',
-    ];
-
     /** @var list<string> */
     public const EMERGENCY_CONTACT = [
         'emergency_contact_name',

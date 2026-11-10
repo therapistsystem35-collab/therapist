@@ -9,6 +9,7 @@ use App\Domains\Appointments\Interface\Repositories\IReminderBackfillSourceRepos
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\Models\OutboundMessage;
+use App\Domains\Automation\Support\WhatsAppProvider;
 use Carbon\CarbonInterface;
 
 final class ReminderBackfillSourceRepository implements IReminderBackfillSourceRepository
@@ -21,7 +22,8 @@ final class ReminderBackfillSourceRepository implements IReminderBackfillSourceR
     {
         return OutboundMessage::query()
             ->whereIn('template_key', self::TEMPLATE_KEYS)
-            ->where('provider', 'meta')
+            ->where('provider', WhatsAppProvider::META)
+            ->whereNull('backfill_key')
             ->where('context_type', MessageContext::APPOINTMENT)
             ->whereNotNull('context_id')
             ->whereBetween('created_at', [$from, $to])
@@ -47,18 +49,6 @@ final class ReminderBackfillSourceRepository implements IReminderBackfillSourceR
             ->where('action', 'reminder.sent')
             ->where('entity_type', AppointmentSchedule::class)
             ->where('entity_id', $appointmentId)
-            ->whereBetween('created_at', [$at->copy()->subSeconds($seconds), $at->copy()->addSeconds($seconds)])
-            ->orderBy('id')
-            ->first();
-    }
-
-    public function twilioOutboundNear(int $therapistId, string $templateKey, CarbonInterface $at, int $seconds): ?OutboundMessage
-    {
-        /** @var OutboundMessage|null */
-        return OutboundMessage::query()
-            ->where('provider', 'twilio')
-            ->where('therapist_id', $therapistId)
-            ->where('template_key', $templateKey)
             ->whereBetween('created_at', [$at->copy()->subSeconds($seconds), $at->copy()->addSeconds($seconds)])
             ->orderBy('id')
             ->first();

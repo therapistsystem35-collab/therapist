@@ -51,6 +51,7 @@ final class SendQueuedWhatsAppJob implements ShouldBeEncrypted, ShouldQueue
 
         if ($this->whatsAppDeferralExpired()) {
             $this->report('whatsapp.queued_send_expired', 'warning', $template);
+            $this->recordDroppedWhatsAppSend($this->message);
 
             return;
         }

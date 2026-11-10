@@ -124,7 +124,7 @@ Finish these before Step 1. **Do not** inspect Traefik yet — that is **Step 10
 
 - Turnstile site + secret  
 - Whish channel + secret (staging callback URLs)  
-- Twilio / AI (optional)
+- AI (optional)
 
 ---
 

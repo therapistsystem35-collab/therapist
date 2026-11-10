@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
 use App\Domains\Automation\Channels\MetaWhatsAppChannel;
-use App\Domains\Automation\Channels\TwilioWhatsAppChannel;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
@@ -18,11 +17,9 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
-use Twilio\Exceptions\TwilioException;
 
 beforeEach(function (): void {
     config([
-        'services.whatsapp_provider' => 'meta',
         'services.meta_whatsapp.access_token' => 'test-system-user-token',
         'services.meta_whatsapp.phone_number_id' => '1448175831706017',
         'services.meta_whatsapp.base_url' => 'https://graph.facebook.com',
@@ -102,41 +99,6 @@ it('keeps a password reset code out of the log, the audit row, system_errors and
     expect($audit)->toContain('password_recovery.whatsapp_delivery_failed')->not->toContain('731905')
         ->and(systemErrorsText())->not->toContain('731905')
         ->and(implode("\n", $this->logged))->toContain('OTP: delivery failed')->not->toContain('731905');
-});
-
-it('redacts Twilio content variables before reporting', function (): void {
-    config(['services.twilio.whatsapp_from' => 'whatsapp:+96181000000']);
-    $client = new class
-    {
-        public object $messages;
-
-        public function __construct()
-        {
-            $this->messages = new class
-            {
-                public function create(string $to, array $options): never
-                {
-                    throw new TwilioException('Invalid parameter ContentVariables: '.$options['contentVariables']);
-                }
-            };
-        }
-    };
-
-    try {
-        (new TwilioWhatsAppChannel($client))->send(new MessageData(
-            to: '+96171123456',
-            body: '',
-            variables: ['1' => '482913'],
-            contentSid: 'HXpasswordresetotp00000000000000',
-        ));
-        $this->fail('Expected a delivery failure.');
-    } catch (MessageDeliveryException $e) {
-        expect($e->providerRejected())->toBeTrue()
-            ->and($e->getMessage())->toContain(WhatsAppParameterRedactor::MASK)->not->toContain('482913')
-            ->and($e->getPrevious()?->getMessage())->not->toContain('482913')
-            ->and(systemErrorsText())->toContain('whatsapp.send_failed')->not->toContain('482913')
-            ->and(implode("\n", $this->logged))->not->toContain('482913');
-    }
 });
 
 it('leaves values too short to matter alone and catches the JSON escaped form', function (): void {

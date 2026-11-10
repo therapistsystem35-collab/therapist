@@ -21,7 +21,6 @@ use App\Http\Controllers\PublicSite\ExerciseShareController;
 use App\Http\Controllers\PublicSite\HomeController;
 use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Http\Controllers\Webhooks\MetaWhatsAppWebhookController;
-use App\Http\Controllers\Webhooks\TwilioStatusCallbackController;
 use App\Http\Controllers\Whish\WhishCallbackController;
 use App\Http\Middleware\MarkExerciseShareResponse;
 use App\Http\Middleware\PrivatePageHeaders;
@@ -90,10 +89,6 @@ Route::middleware('web')->group(function (): void {
     Route::post('/waiting-list', [WaitingListController::class, 'store'])
         ->middleware('throttle:waiting-list')
         ->name('waiting-list.store');
-
-    Route::post('/webhooks/twilio/status', TwilioStatusCallbackController::class)
-        ->middleware('throttle:120,1')
-        ->name('webhooks.twilio.status');
 
     Route::get('/whish/callback/success', [WhishCallbackController::class, 'success'])
         ->middleware('throttle:60,1')

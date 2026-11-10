@@ -35,6 +35,9 @@ it('updates case-scoped activities without changing dormant injury referral colu
             activitiesWork: 'Case-specific work activities',
             activitiesLeisure: null,
             activitiesDevices: 'Case-specific devices',
+            referralDiagnosis: $case->referral_diagnosis,
+            familyHistory: $case->family_history,
+            referralMedication: $case->referral_medication,
         ),
         actorUserId: 123,
     );
@@ -60,6 +63,9 @@ it('updates case-scoped referral and background fields without touching legacy p
         'activities_personal' => 'Legacy personal activities',
         'activities_work' => 'Legacy work activities',
         'activities_devices' => 'Legacy devices',
+        'diagnosis' => 'Legacy diagnosis',
+        'family_history' => 'Legacy family history',
+        'referral_medication' => 'Legacy medication',
     ])->save();
 
     $case = Injury::factory()->forPatient($patient)->create([
@@ -85,11 +91,17 @@ it('updates case-scoped referral and background fields without touching legacy p
             activitiesWork: 'Case-specific work activities',
             activitiesLeisure: 'Case-specific leisure activities',
             activitiesDevices: 'Case-specific devices',
+            referralDiagnosis: 'Case-specific referral diagnosis',
+            familyHistory: 'Case-specific family history',
+            referralMedication: 'Case-specific referral medication',
         ),
         actorUserId: 123,
     );
 
     expect($updated->referred_by_dr)->toBe('Dr. Case')
+        ->and($updated->referral_diagnosis)->toBe('Case-specific referral diagnosis')
+        ->and($updated->family_history)->toBe('Case-specific family history')
+        ->and($updated->referral_medication)->toBe('Case-specific referral medication')
         ->and($updated->date_of_referral?->format('Y-m-d'))->toBe('2026-08-15')
         ->and($updated->chief_complaint)->toBe('Case-specific chief complaint')
         ->and($updated->past_medical_history)->toBe('Case-specific PMH')
@@ -108,7 +120,10 @@ it('updates case-scoped referral and background fields without touching legacy p
         ->and($patient->general_health_status)->toBe('Legacy GHS')
         ->and($patient->activities_personal)->toBe('Legacy personal activities')
         ->and($patient->activities_work)->toBe('Legacy work activities')
-        ->and($patient->activities_devices)->toBe('Legacy devices');
+        ->and($patient->activities_devices)->toBe('Legacy devices')
+        ->and($patient->diagnosis)->toBe('Legacy diagnosis')
+        ->and($patient->family_history)->toBe('Legacy family history')
+        ->and($patient->referral_medication)->toBe('Legacy medication');
 
     assertRawColumnEncrypted('injuries', (int) $updated->id, 'chief_complaint', 'Case-specific chief complaint');
     assertRawColumnEncrypted('injuries', (int) $updated->id, 'past_medical_history', 'Case-specific PMH');
@@ -117,6 +132,9 @@ it('updates case-scoped referral and background fields without touching legacy p
     assertRawColumnEncrypted('injuries', (int) $updated->id, 'activities_work', 'Case-specific work activities');
     assertRawColumnEncrypted('injuries', (int) $updated->id, 'activities_leisure', 'Case-specific leisure activities');
     assertRawColumnEncrypted('injuries', (int) $updated->id, 'activities_devices', 'Case-specific devices');
+    assertRawColumnEncrypted('injuries', (int) $updated->id, 'referral_diagnosis', 'Case-specific referral diagnosis');
+    assertRawColumnEncrypted('injuries', (int) $updated->id, 'family_history', 'Case-specific family history');
+    assertRawColumnEncrypted('injuries', (int) $updated->id, 'referral_medication', 'Case-specific referral medication');
 });
 
 it('writes an audited referral background update event with redacted field summaries', function (): void {
@@ -136,6 +154,9 @@ it('writes an audited referral background update event with redacted field summa
             activitiesWork: null,
             activitiesLeisure: null,
             activitiesDevices: null,
+            referralDiagnosis: 'Referral dx',
+            familyHistory: null,
+            referralMedication: null,
         ),
         actorUserId: (int) $actor->id,
     );
@@ -150,5 +171,6 @@ it('writes an audited referral background update event with redacted field summa
         ->and($log?->entity_id)->toBe((int) $case->id)
         ->and($log?->user_id)->toBe((int) $actor->id)
         ->and($log?->new_values['changed_fields'] ?? [])->toContain('chief_complaint')
+        ->and($log?->new_values['changed_fields'] ?? [])->toContain('referral_diagnosis')
         ->and($log?->new_values['masked_summary']['chief_complaint'] ?? null)->not->toContain('+96181111222');
 });

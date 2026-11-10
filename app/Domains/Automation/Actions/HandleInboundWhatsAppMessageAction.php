@@ -16,6 +16,7 @@ use App\Domains\Automation\Interface\Support\IInboundSenderContactResolver;
 use App\Domains\Automation\Models\OutboundMessage;
 use App\Domains\Automation\Services\WhatsAppSendBudget;
 use App\Domains\Automation\Support\WhatsAppProvider;
+use App\Domains\Automation\Support\WhatsAppRecipientHash;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -72,6 +73,7 @@ final class HandleInboundWhatsAppMessageAction
         }
 
         $sender = '+'.$digits;
+        $recipientHash = WhatsAppRecipientHash::fromE164($sender);
         $therapistPhone = $this->contacts->therapistPhoneFor($sender);
 
         try {
@@ -79,6 +81,20 @@ final class HandleInboundWhatsAppMessageAction
         } catch (MetaWhatsAppApiException $e) {
             // Let the next message from this sender try again.
             Cache::forget($key);
+
+            try {
+                $this->messages->recordFailedSend(
+                    self::AUTO_REPLY_TEMPLATE,
+                    null,
+                    null,
+                    $e->graphCode !== null ? (string) $e->graphCode : null,
+                    WhatsAppProvider::META,
+                    null,
+                    $recipientHash,
+                );
+            } catch (\Throwable) {
+                // The failure is reported below either way.
+            }
 
             try {
                 SystemErrorReporter::report('whatsapp.auto_reply_failed', 'warning', [
@@ -93,7 +109,7 @@ final class HandleInboundWhatsAppMessageAction
         }
 
         // Logged for delivery status; analytics leave auto replies out of every count.
-        $this->messages->recordAccepted($wamid, self::AUTO_REPLY_TEMPLATE, null, null, 'accepted', WhatsAppProvider::META);
+        $this->messages->recordAccepted($wamid, self::AUTO_REPLY_TEMPLATE, null, null, 'accepted', WhatsAppProvider::META, null, $recipientHash);
 
         $this->auditLogService->log(
             'whatsapp.inbound_autoreplied',

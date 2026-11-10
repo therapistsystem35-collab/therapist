@@ -62,6 +62,7 @@ final class DispatchAccountLockoutNotificationJob implements ShouldQueue
 
         if ($this->whatsAppDeferralExpired()) {
             Log::info('Auth: deferred account lockout notice dropped after its deadline', ['user_id' => (int) $user->id]);
+            $this->recordDroppedWhatsAppSend($this->whatsAppMessage($user, trim((string) ($this->phone ?? $user->phone ?? ''))));
 
             return;
         }
@@ -74,14 +75,7 @@ final class DispatchAccountLockoutNotificationJob implements ShouldQueue
                     return;
                 }
 
-                $messageChannel->send(new MessageData(
-                    to: 'whatsapp:'.$phone,
-                    body: 'We noticed repeated failed login attempts on your TheraLink account. For your protection, sign-in has been temporarily locked.',
-                    variables: [],
-                    contentSid: (string) config('services.twilio.whatsapp_account_locked_template'),
-                    template: new WhatsAppTemplateMessage(WhatsAppTemplate::AccountLocked),
-                    context: new MessageContext(MessageContext::USER, (int) $user->id),
-                ));
+                $messageChannel->send($this->whatsAppMessage($user, $phone));
             } else {
                 $user->notify(new AccountLockedNotification);
             }
@@ -115,6 +109,17 @@ final class DispatchAccountLockoutNotificationJob implements ShouldQueue
                 'user_id' => (int) $user->id,
                 'channel' => $this->deliveryChannel,
             ],
+        );
+    }
+
+    private function whatsAppMessage(User $user, string $phone): MessageData
+    {
+        return new MessageData(
+            to: $phone,
+            body: 'We noticed repeated failed login attempts on your TheraLink account. For your protection, sign-in has been temporarily locked.',
+            userId: (int) $user->id,
+            template: new WhatsAppTemplateMessage(WhatsAppTemplate::AccountLocked),
+            context: new MessageContext(MessageContext::USER, (int) $user->id),
         );
     }
 

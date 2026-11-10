@@ -17,6 +17,28 @@ final class CaseReferralBackfillService
         private readonly UpdateCaseReferralBackgroundAction $updateCaseReferralBackgroundAction,
     ) {}
 
+    /**
+     * Legacy patient column => case column. Every case of the patient receives
+     * the patient value for each case column that is still blank; non-blank
+     * case values are never overwritten, so the run is idempotent.
+     *
+     * @var array<string, string>
+     */
+    private const FIELD_MAP = [
+        'referred_by_dr' => 'reffered_by',
+        'date_of_referral' => 'referred_date',
+        'chief_complaint' => 'note',
+        'past_medical_history' => 'pmh',
+        'general_health_status' => 'general_health_status',
+        'referral_diagnosis' => 'diagnosis',
+        'family_history' => 'family_history',
+        'referral_medication' => 'referral_medication',
+        'activities_personal' => 'activities_personal',
+        'activities_work' => 'activities_work',
+        'activities_leisure' => 'activities_leisure',
+        'activities_devices' => 'activities_devices',
+    ];
+
     public function run(bool $dryRun = true): array
     {
         $report = [
@@ -67,67 +89,10 @@ final class CaseReferralBackfillService
                         continue;
                     }
 
-                    if ($cases->count() > 1) {
-                        foreach ($cases->slice(1) as $case) {
-                            $report['flagged_cases']++;
-                            $report['details']['flagged_for_manual_review'][] = [
-                                'patient_id' => (int) $patient->id,
-                                'case_id' => (int) $case->id,
-                                'reason' => 'Patient has multiple cases; only newest case is eligible for automatic backfill.',
-                            ];
-                        }
+                    /** @var Injury $case */
+                    foreach ($cases as $case) {
+                        $this->backfillCase($patient, $case, $source, $dryRun, $report);
                     }
-
-                    /** @var Injury $targetCase */
-                    $targetCase = $cases->first();
-
-                    $state = $this->targetState($targetCase);
-
-                    if ($this->caseHasConflictingExistingValues($state, $source)) {
-                        $report['flagged_cases']++;
-                        $report['details']['flagged_for_manual_review'][] = [
-                            'patient_id' => (int) $patient->id,
-                            'case_id' => (int) $targetCase->id,
-                            'reason' => 'Target case already has case-scoped referral/background data.',
-                        ];
-
-                        continue;
-                    }
-
-                    if ($this->targetAlreadyMatchesSource($state, $source)) {
-                        $report['unchanged_cases']++;
-                        $report['details']['unchanged'][] = [
-                            'patient_id' => (int) $patient->id,
-                            'case_id' => (int) $targetCase->id,
-                            'reason' => 'Target case already matches patient source data.',
-                        ];
-
-                        continue;
-                    }
-
-                    if (! $dryRun) {
-                        $this->updateCaseReferralBackgroundAction->execute(
-                            $targetCase,
-                            new UpdateCaseReferralBackgroundData(
-                                referredByDr: $source['referred_by_dr'],
-                                dateOfReferral: $source['date_of_referral'],
-                                chiefComplaint: $source['chief_complaint'],
-                                pastMedicalHistory: $source['past_medical_history'],
-                                generalHealthStatus: $source['general_health_status'],
-                                activitiesPersonal: $source['activities_personal'],
-                                activitiesWork: $source['activities_work'],
-                                activitiesLeisure: $source['activities_leisure'],
-                                activitiesDevices: $source['activities_devices'],
-                            ),
-                        );
-                    }
-
-                    $report['backfilled_cases']++;
-                    $report['details']['backfilled'][] = [
-                        'patient_id' => (int) $patient->id,
-                        'case_id' => (int) $targetCase->id,
-                        'mode' => $cases->count() === 1 ? 'single_case' : 'multi_case_latest_only',
-                    ];
                 }
             });
 
@@ -137,21 +102,100 @@ final class CaseReferralBackfillService
     }
 
     /**
+     * @param  array<string, ?string>  $source
+     * @param  array<string, mixed>  $report
+     */
+    private function backfillCase(Patient $patient, Injury $case, array $source, bool $dryRun, array &$report): void
+    {
+        $state = $this->targetState($case);
+
+        $fillFields = [];
+        $conflictingFields = [];
+
+        foreach ($source as $field => $sourceValue) {
+            if ($sourceValue === null) {
+                continue;
+            }
+
+            $current = $state[$field];
+
+            if ($current === null) {
+                $fillFields[] = $field;
+
+                continue;
+            }
+
+            if (! $this->valuesMatch($field, $current, $sourceValue)) {
+                $conflictingFields[] = $field;
+            }
+        }
+
+        if ($conflictingFields !== []) {
+            $report['flagged_cases']++;
+            $report['details']['flagged_for_manual_review'][] = [
+                'patient_id' => (int) $patient->id,
+                'case_id' => (int) $case->id,
+                'conflicting_fields' => $conflictingFields,
+                'reason' => 'Case already has different case-scoped values for these fields; they were kept.',
+            ];
+        }
+
+        if ($fillFields === []) {
+            $report['unchanged_cases']++;
+            $report['details']['unchanged'][] = [
+                'patient_id' => (int) $patient->id,
+                'case_id' => (int) $case->id,
+                'reason' => 'No blank case fields to fill from patient source data.',
+            ];
+
+            return;
+        }
+
+        if (! $dryRun) {
+            $merged = $state;
+            foreach ($fillFields as $field) {
+                $merged[$field] = $source[$field];
+            }
+
+            $this->updateCaseReferralBackgroundAction->execute(
+                $case,
+                new UpdateCaseReferralBackgroundData(
+                    referredByDr: $merged['referred_by_dr'],
+                    dateOfReferral: $merged['date_of_referral'],
+                    chiefComplaint: $merged['chief_complaint'],
+                    pastMedicalHistory: $merged['past_medical_history'],
+                    generalHealthStatus: $merged['general_health_status'],
+                    activitiesPersonal: $merged['activities_personal'],
+                    activitiesWork: $merged['activities_work'],
+                    activitiesLeisure: $merged['activities_leisure'],
+                    activitiesDevices: $merged['activities_devices'],
+                    referralDiagnosis: $merged['referral_diagnosis'],
+                    familyHistory: $merged['family_history'],
+                    referralMedication: $merged['referral_medication'],
+                ),
+            );
+        }
+
+        $report['backfilled_cases']++;
+        $report['details']['backfilled'][] = [
+            'patient_id' => (int) $patient->id,
+            'case_id' => (int) $case->id,
+            'filled_fields' => $fillFields,
+        ];
+    }
+
+    /**
      * @return array<string, ?string>|null
      */
     private function sourceData(Patient $patient): ?array
     {
-        $source = [
-            'referred_by_dr' => $this->normalizeOptionalString($patient->reffered_by),
-            'date_of_referral' => $patient->referred_date?->format('Y-m-d'),
-            'chief_complaint' => $this->normalizeOptionalString($patient->note),
-            'past_medical_history' => $this->normalizeOptionalString($patient->pmh),
-            'general_health_status' => $this->normalizeOptionalString($patient->general_health_status),
-            'activities_personal' => $this->normalizeOptionalString($patient->activities_personal),
-            'activities_work' => $this->normalizeOptionalString($patient->activities_work),
-            'activities_leisure' => $this->normalizeOptionalString($patient->activities_leisure),
-            'activities_devices' => $this->normalizeOptionalString($patient->activities_devices),
-        ];
+        $source = [];
+
+        foreach (self::FIELD_MAP as $caseField => $patientField) {
+            $source[$caseField] = $patientField === 'referred_date'
+                ? $patient->referred_date?->format('Y-m-d')
+                : $this->normalizeOptionalString($patient->{$patientField});
+        }
 
         foreach ($source as $value) {
             if ($value !== null) {
@@ -167,45 +211,28 @@ final class CaseReferralBackfillService
      */
     private function targetState(Injury $case): array
     {
-        return [
-            'referred_by_dr' => $this->normalizeOptionalString($case->referred_by_dr),
-            'date_of_referral' => $case->date_of_referral?->format('Y-m-d'),
-            'chief_complaint' => $this->normalizeOptionalString($case->chief_complaint),
-            'past_medical_history' => $this->normalizeOptionalString($case->past_medical_history),
-            'general_health_status' => $this->normalizeOptionalString($case->general_health_status),
-            'activities_personal' => $this->normalizeOptionalString($case->activities_personal),
-            'activities_work' => $this->normalizeOptionalString($case->activities_work),
-            'activities_leisure' => $this->normalizeOptionalString($case->activities_leisure),
-            'activities_devices' => $this->normalizeOptionalString($case->activities_devices),
-        ];
-    }
+        $state = [];
 
-    /**
-     * @param  array<string, ?string>  $target
-     * @param  array<string, ?string>  $source
-     */
-    private function targetAlreadyMatchesSource(array $target, array $source): bool
-    {
-        return $target === $source;
-    }
-
-    /**
-     * @param  array<string, ?string>  $target
-     * @param  array<string, ?string>  $source
-     */
-    private function caseHasConflictingExistingValues(array $target, array $source): bool
-    {
-        foreach ($target as $field => $currentValue) {
-            if ($currentValue === null) {
-                continue;
-            }
-
-            if ($currentValue !== ($source[$field] ?? null)) {
-                return true;
-            }
+        foreach (array_keys(self::FIELD_MAP) as $caseField) {
+            $state[$caseField] = $caseField === 'date_of_referral'
+                ? $case->date_of_referral?->format('Y-m-d')
+                : $this->normalizeOptionalString($case->{$caseField});
         }
 
-        return false;
+        return $state;
+    }
+
+    /**
+     * The update action name-cases a changed referrer, so compare that field
+     * case-insensitively to keep re-runs from flagging their own output.
+     */
+    private function valuesMatch(string $field, string $current, string $source): bool
+    {
+        if ($field === 'referred_by_dr') {
+            return mb_strtolower($current) === mb_strtolower($source);
+        }
+
+        return $current === $source;
     }
 
     /**

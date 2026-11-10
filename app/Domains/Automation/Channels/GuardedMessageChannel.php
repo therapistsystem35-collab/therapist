@@ -12,12 +12,10 @@ use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Services\WhatsAppSendBudget;
-use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Automation\Support\WhatsAppRecipientHash;
-use App\Domains\Automation\Support\WhatsAppTemplateKey;
 
 /**
- * Every outbound WhatsApp message passes here, whichever provider is bound. The send budget is
+ * Every outbound WhatsApp message passes here on its way to Meta. The send budget is
  * asked first; over budget, nothing is sent and WhatsAppSendDeferred is thrown. A Meta throttle
  * code from the provider becomes WhatsAppSendDeferred too, and a throughput throttle starts a
  * cooldown for standard sends. Any other failure passes through unchanged.
@@ -65,15 +63,6 @@ final class GuardedMessageChannel implements IMessageChannel
     {
         $graphCode = $e->metaError()?->graphCode;
 
-        return new WhatsAppFailedSend(
-            templateKey: $data->templateKey
-                ?? ($data->template !== null ? WhatsAppTemplateKey::fromMetaTemplate($data->template->template) : WhatsAppTemplateKey::fromContentSid($data->contentSid)),
-            therapistId: $data->therapistId,
-            userId: $data->userId,
-            errorCode: $graphCode !== null ? (string) $graphCode : null,
-            provider: WhatsAppProvider::META,
-            context: $data->context,
-            recipientHash: $hash,
-        );
+        return WhatsAppFailedSend::fromMessage($data, $graphCode !== null ? (string) $graphCode : null, $hash);
     }
 }

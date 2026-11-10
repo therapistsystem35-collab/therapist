@@ -10,10 +10,8 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Requests\UpdateCaseRules;
 use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Support\CaseUpdateDataBuilder;
-use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
-use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 
 /**
  * Case detail field modals: edit case, notes, referral, activities,
@@ -87,7 +85,7 @@ trait ManagesPatientCaseFieldModals
             ? strtolower(trim((string) $case->severity))
             : null;
         $this->caseEdit_body_area = $case->body_area;
-        $this->fillCaseReferralFieldsFromPatient($this->ensurePatient());
+        $this->fillCaseReferralFields($case);
         $this->fillCaseActivitiesFields($case);
     }
 
@@ -216,8 +214,8 @@ trait ManagesPatientCaseFieldModals
             return;
         }
 
-        $this->fillCaseReferralFieldsFromPatient($this->ensurePatient());
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRules::caseDetailReferralRules()));
+        $this->fillCaseReferralFields($this->ensureCase());
+        $this->resetErrorBag(array_keys(UpdateCaseRules::detailReferralRules()));
     }
 
     public function resetEditCaseReferral(): void
@@ -230,7 +228,7 @@ trait ManagesPatientCaseFieldModals
         $this->caseReferralEdit_general_health_status = null;
         $this->caseReferralEdit_referral_medication = null;
         $this->caseReferralEdit_diagnosis = null;
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRules::caseDetailReferralRules()));
+        $this->resetErrorBag(array_keys(UpdateCaseRules::detailReferralRules()));
     }
 
     public function saveCaseReferral(): void
@@ -241,30 +239,34 @@ trait ManagesPatientCaseFieldModals
             return;
         }
 
-        $patient = $this->ensurePatient();
-        $this->authorize('update', $patient);
+        $case = $this->ensureCase();
+        $this->authorize('update', $case);
 
-        $this->validate(
-            UpdatePhysioPatientProfileRules::caseDetailReferralRules(),
-            UpdatePhysioPatientProfileRules::messages(),
+        $this->validate(UpdateCaseRules::detailReferralRules());
+
+        // Activities are edited in their own modal: carry the case's current
+        // values through so this save cannot null them.
+        app(UpdateCaseReferralBackgroundAction::class)->execute(
+            $case,
+            new UpdateCaseReferralBackgroundData(
+                referredByDr: $this->blankToNull($this->caseReferralEdit_reffered_by),
+                dateOfReferral: $this->blankToNull($this->caseReferralEdit_referred_date),
+                chiefComplaint: $this->blankToNull($this->caseReferralEdit_note),
+                pastMedicalHistory: $this->blankToNull($this->caseReferralEdit_pmh),
+                generalHealthStatus: $this->blankToNull($this->caseReferralEdit_general_health_status),
+                activitiesPersonal: $case->activities_personal,
+                activitiesWork: $case->activities_work,
+                activitiesLeisure: $case->activities_leisure,
+                activitiesDevices: $case->activities_devices,
+                referralDiagnosis: $this->blankToNull($this->caseReferralEdit_diagnosis),
+                familyHistory: $this->blankToNull($this->caseReferralEdit_family_history),
+                referralMedication: $this->blankToNull($this->caseReferralEdit_referral_medication),
+            ),
+            auth()->id() !== null ? (int) auth()->id() : null,
         );
 
-        app(UpdatePatientProfileDetailsAction::class)->executeAttributes(
-            $patient,
-            PatientProfileSectionAttributes::onlyAllowed([
-                'reffered_by' => $this->blankToNull($this->caseReferralEdit_reffered_by),
-                'referred_date' => $this->blankToNull($this->caseReferralEdit_referred_date),
-                'note' => $this->blankToNull($this->caseReferralEdit_note),
-                'pmh' => $this->blankToNull($this->caseReferralEdit_pmh),
-                'family_history' => $this->blankToNull($this->caseReferralEdit_family_history),
-                'general_health_status' => $this->blankToNull($this->caseReferralEdit_general_health_status),
-                'referral_medication' => $this->blankToNull($this->caseReferralEdit_referral_medication),
-                'diagnosis' => $this->blankToNull($this->caseReferralEdit_diagnosis),
-            ]),
-        );
-
-        unset($this->patient, $this->case);
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRules::caseDetailReferralRules()));
+        unset($this->case);
+        $this->resetErrorBag(array_keys(UpdateCaseRules::detailReferralRules()));
         $this->dispatch('close-edit-case-referral-modal');
         $this->dispatch('case-updated');
         $this->notifySuccess('Referral updated.');
@@ -319,6 +321,9 @@ trait ManagesPatientCaseFieldModals
                 activitiesWork: $this->caseActivitiesEdit_activities_work,
                 activitiesLeisure: $this->caseActivitiesEdit_activities_leisure,
                 activitiesDevices: $this->caseActivitiesEdit_activities_devices,
+                referralDiagnosis: $case->referral_diagnosis,
+                familyHistory: $case->family_history,
+                referralMedication: $case->referral_medication,
             ),
             auth()->id() !== null ? (int) auth()->id() : null,
         );
@@ -390,16 +395,16 @@ trait ManagesPatientCaseFieldModals
         return $trimmed === '' ? null : $trimmed;
     }
 
-    protected function fillCaseReferralFieldsFromPatient(Patient $patient): void
+    protected function fillCaseReferralFields(Injury $case): void
     {
-        $this->caseReferralEdit_reffered_by = $patient->reffered_by;
-        $this->caseReferralEdit_referred_date = $patient->referred_date?->format('Y-m-d');
-        $this->caseReferralEdit_note = $patient->note;
-        $this->caseReferralEdit_pmh = $patient->pmh;
-        $this->caseReferralEdit_family_history = $patient->family_history;
-        $this->caseReferralEdit_general_health_status = $patient->general_health_status;
-        $this->caseReferralEdit_referral_medication = $patient->referral_medication;
-        $this->caseReferralEdit_diagnosis = $patient->diagnosis;
+        $this->caseReferralEdit_reffered_by = $case->referred_by_dr;
+        $this->caseReferralEdit_referred_date = $case->date_of_referral?->format('Y-m-d');
+        $this->caseReferralEdit_note = $case->chief_complaint;
+        $this->caseReferralEdit_pmh = $case->past_medical_history;
+        $this->caseReferralEdit_family_history = $case->family_history;
+        $this->caseReferralEdit_general_health_status = $case->general_health_status;
+        $this->caseReferralEdit_referral_medication = $case->referral_medication;
+        $this->caseReferralEdit_diagnosis = $case->referral_diagnosis;
     }
 
     protected function fillCaseActivitiesFields(Injury $case): void

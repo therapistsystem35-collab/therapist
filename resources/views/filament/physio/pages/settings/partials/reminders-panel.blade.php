@@ -88,7 +88,6 @@
                     class="tm-settings-card appt-preview-card tm-settings-card--compact"
                     x-data="{
                         template: 'clinic',
-                        lang: 'en',
                         samplePatientName: 'Patient',
                         sampleAppointmentDate: @js($previewSampleAppointmentDate),
                         sampleAppointmentTime: @js($previewSampleAppointmentTime),
@@ -153,30 +152,6 @@
                                         Private
                                     </button>
                                 </div>
-                                {{-- Twilio only: under Meta patients get one bilingual message, so there is one bubble. --}}
-                                @unless($metaReminderPreview)
-                                <div class="appt-template-toggle appt-lang-toggle" role="group" aria-label="Preview language">
-                                    <button
-                                        type="button"
-                                        class="appt-template-toggle__btn"
-                                        x-bind:class="{ 'is-selected': lang === 'en' }"
-                                        x-bind:aria-pressed="lang === 'en'"
-                                        x-on:click="lang = 'en'"
-                                    >
-                                        English
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="appt-template-toggle__btn"
-                                        x-bind:class="{ 'is-selected': lang === 'ar' }"
-                                        x-bind:aria-pressed="lang === 'ar'"
-                                        x-on:click="lang = 'ar'"
-                                        lang="ar"
-                                    >
-                                        العربية
-                                    </button>
-                                </div>
-                                @endunless
                             @endif
                         </div>
                     @endif
@@ -191,7 +166,7 @@
                         @else
                             <div class="appt-preview-editor">
                                 <p class="tm-hint appt-preview-note">Patients receive both languages in one message.</p>
-                                <x-appointment-reminder-preview :meta="$metaReminderPreview" />
+                                <x-appointment-reminder-preview />
                             </div>
                         @endif
                     </div>

@@ -43,10 +43,6 @@ final class RecordingSubscriptionExpiryWhatsAppChannel implements IMessageChanne
 
 beforeEach(function (): void {
     Carbon::setTestNow('2026-07-22 10:15:00');
-    config()->set(
-        'services.twilio.whatsapp_subscription_expiry_template',
-        'HX3714384b3731ffa26888e4694293d62a',
-    );
 
     $this->channel = new RecordingSubscriptionExpiryWhatsAppChannel;
     $this->app->instance(IMessageChannel::class, $this->channel);
@@ -71,8 +67,7 @@ it('sends the template with the therapist name inside the true under-24-hour win
 
     expect($this->channel->sent)->toHaveCount(1)
         ->and($this->channel->sent[0]->to)->toBe('+96170123456')
-        ->and($this->channel->sent[0]->variables)->toBe(['1' => 'Maya Haddad'])
-        ->and($this->channel->sent[0]->contentSid)->toBe('HX3714384b3731ffa26888e4694293d62a');
+        ->and($this->channel->sent[0]->template?->bodyParameters)->toBe(['Maya Haddad', 'Maya Haddad']);
 
     $delivery = SubscriptionExpiryWhatsAppDelivery::query()->first();
 
@@ -86,8 +81,7 @@ it('sends the template with the therapist name inside the true under-24-hour win
             ->exists())->toBeTrue();
 });
 
-it('names the template of the provider that sent it in the audit entry', function (string $provider, string $template): void {
-    config(['services.whatsapp_provider' => $provider]);
+it('names the Meta template in the audit entry', function (): void {
     $user = User::factory()->therapist()->create(['phone' => '+96170123456']);
     assignTherapistBasicAutomationPlan($user);
     TherapistProfile::factory()->physicalTherapist()->for($user)->create([
@@ -98,11 +92,8 @@ it('names the template of the provider that sent it in the audit entry', functio
 
     expect($this->channel->sent)->toHaveCount(1)
         ->and($this->channel->sent[0]->template?->template->metaName())->toBe('subscription_expirysubscription_reminder___')
-        ->and(AuditLog::query()->where('action', 'therapist.subscription_expiry_whatsapp_sent')->sole()->new_values['template'])->toBe($template);
-})->with([
-    'twilio' => ['twilio', 'theralink_subscription_expiry'],
-    'meta' => ['meta', 'subscription_expirysubscription_reminder___'],
-]);
+        ->and(AuditLog::query()->where('action', 'therapist.subscription_expiry_whatsapp_sent')->sole()->new_values['template'])->toBe('subscription_expirysubscription_reminder___');
+});
 
 it('does not send at exactly 24 hours, in the 7-day window, or when past due', function (): void {
     $exactlyTwentyFourHours = User::factory()->therapist()->create();

@@ -40,7 +40,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'csp-violation-report',
             'whish/callback/*',
-            'webhooks/twilio/*',
             'webhooks/meta/whatsapp',
         ]);
 

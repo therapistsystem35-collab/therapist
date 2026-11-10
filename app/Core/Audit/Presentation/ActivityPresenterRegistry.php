@@ -17,7 +17,8 @@ final class ActivityPresenterRegistry
         'body', 'notification_body', 'job_id', 'armed_job_id', 'claim_token',
         'content_sid', 'template_sid', 'exception_class', 'error', 'ip_address',
         'user_agent', 'clinical_note', 'notes', 'diagnosis', 'diagnose',
-        'chief_complaint', 'sleep_pattern',
+        'chief_complaint', 'sleep_pattern', 'family_history', 'referral_medication',
+        'referral_diagnosis', 'past_medical_history',
     ];
 
     /** @var array<string, list<string>> */

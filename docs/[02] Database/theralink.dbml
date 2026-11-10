@@ -496,6 +496,9 @@ Table injuries {
   chief_complaint text
   past_medical_history text
   general_health_status text
+  referral_diagnosis text
+  family_history text
+  referral_medication text
   activities_personal text
   activities_work text
   activities_leisure text
