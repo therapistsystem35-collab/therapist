@@ -53,8 +53,8 @@ final class AutomationServiceProvider extends ServiceProvider
             return;
         }
 
-        // Image builds run `artisan package:discover` with no env vars; skip the guard there only.
-        if ($this->app->runningInConsole() && in_array('package:discover', $_SERVER['argv'] ?? [], true)) {
+        // Image builds run composer's post-autoload-dump artisan scripts with no env vars; skip the guard there only.
+        if ($this->app->runningInConsole() && array_intersect(['package:discover', 'filament:upgrade'], $_SERVER['argv'] ?? []) !== []) {
             return;
         }
 
