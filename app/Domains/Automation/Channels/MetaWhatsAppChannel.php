@@ -8,7 +8,6 @@ use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\DTO\WhatsAppFailedSend;
-use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Events\WhatsAppTemplateAccepted;
 use App\Domains\Automation\Events\WhatsAppTemplateRefused;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
@@ -21,6 +20,7 @@ use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Automation\Support\WhatsAppRecipientHash;
 use App\Domains\Automation\Support\WhatsAppRecipientNumber;
 use App\Domains\Automation\Support\WhatsAppTemplateKey;
+use App\Domains\Automation\Support\WhatsAppTemplatePayloadBuilder;
 use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
@@ -41,6 +41,7 @@ final class MetaWhatsAppChannel implements IMessageChannel
         private readonly IOutboundMessageRepository $messages,
         private readonly WhatsAppVariableSanitizer $sanitizer,
         private readonly WhatsAppRecipientNumber $recipientNumber,
+        private readonly WhatsAppTemplatePayloadBuilder $payloadBuilder,
     ) {}
 
     public function send(MessageData $data): void
@@ -79,7 +80,7 @@ final class MetaWhatsAppChannel implements IMessageChannel
             : [];
 
         try {
-            $wamid = $this->client->sendTemplate($this->payload(ltrim($e164, '+'), $message, $body));
+            $wamid = $this->client->sendTemplate($this->payloadBuilder->build(ltrim($e164, '+'), $message, $body));
         } catch (MetaWhatsAppApiException $raw) {
             // Graph may echo the parameters it was sent (an OTP code, a name). Only a redacted copy
             // goes on: to system_errors, the log, and up to the job as the previous exception.
@@ -182,53 +183,5 @@ final class MetaWhatsAppChannel implements IMessageChannel
                 // Logging must never throw.
             }
         }
-    }
-
-    /**
-     * @param  list<string>  $body  the sanitized body parameters
-     * @return array<string, mixed>
-     */
-    private function payload(string $toDigits, WhatsAppTemplateMessage $message, array $body): array
-    {
-        $components = [];
-
-        if ($body !== []) {
-            $components[] = [
-                'type' => 'body',
-                'parameters' => array_map(
-                    static fn (string $text): array => ['type' => 'text', 'text' => $text],
-                    $body,
-                ),
-            ];
-        }
-
-        $buttons = $message->buttonParameters;
-        ksort($buttons);
-
-        foreach ($buttons as $index => $suffix) {
-            $components[] = [
-                'type' => 'button',
-                'sub_type' => 'url',
-                'index' => (string) $index,
-                'parameters' => [['type' => 'text', 'text' => trim($suffix)]],
-            ];
-        }
-
-        $template = [
-            'name' => $message->template->metaName(),
-            'language' => ['code' => $message->language],
-        ];
-
-        if ($components !== []) {
-            $template['components'] = $components;
-        }
-
-        return [
-            'messaging_product' => 'whatsapp',
-            'recipient_type' => 'individual',
-            'to' => $toDigits,
-            'type' => 'template',
-            'template' => $template,
-        ];
     }
 }
