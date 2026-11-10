@@ -15,6 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
 const WEBHOOK_PHONE_NUMBER_ID = '1448175831706017';
@@ -344,4 +345,85 @@ describe('account events', function (): void {
                 'max_daily_conversations_per_business' => null,
             ]]);
     });
+});
+
+// ─── Drop logging ──────────────────────────────────────────────────────────
+
+/** Asserts a 'meta_whatsapp_webhook.dropped' warning with this reason and no sensitive strings in its context. */
+function expectDroppedLog(string $reason, ?Closure $extra = null): void
+{
+    Log::shouldHaveReceived('warning')->withArgs(function (string $message, array $context = []) use ($reason, $extra): bool {
+        if ($message !== 'meta_whatsapp_webhook.dropped' || ($context['reason'] ?? null) !== $reason) {
+            return false;
+        }
+
+        $flat = (string) json_encode($context);
+        expect($flat)->not->toContain('app-secret')->not->toContain('sha256=')->not->toContain('491701234567');
+
+        return $extra === null || $extra($context);
+    })->once();
+}
+
+it('logs missing_signature when the header is absent', function (): void {
+    Log::spy();
+
+    test()->call('POST', '/webhooks/meta/whatsapp', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{}')->assertStatus(401);
+
+    expectDroppedLog('missing_signature');
+});
+
+it('logs invalid_signature without the signature or secret', function (): void {
+    Log::spy();
+
+    webhookPost('{}', 'sha256=deadbeef')->assertStatus(401);
+
+    expectDroppedLog('invalid_signature');
+});
+
+it('logs malformed_json and still answers 200', function (): void {
+    Log::spy();
+
+    webhookPost('not json')->assertOk();
+
+    expectDroppedLog('malformed_json');
+});
+
+it('logs wrong_object', function (): void {
+    Log::spy();
+
+    webhookPost((string) json_encode(['object' => 'page', 'entry' => []]))->assertOk();
+
+    expectDroppedLog('wrong_object');
+});
+
+it('logs phone_number_id_mismatch with the received id and only the last 4 of the configured id', function (): void {
+    Log::spy();
+
+    $body = webhookBody(['messages' => [['from' => '491701234567', 'id' => 'wamid.X', 'type' => 'text', 'text' => ['body' => 'secret text']]]], '999000111222');
+    webhookPost($body)->assertOk();
+
+    expectDroppedLog('phone_number_id_mismatch', function (array $context): bool {
+        expect($context['received_phone_number_id'])->toBe('999000111222')
+            ->and($context['configured_phone_number_id_last4'])->toBe('6017')
+            ->and((string) json_encode($context))->not->toContain(WEBHOOK_PHONE_NUMBER_ID)->not->toContain('secret text');
+
+        return true;
+    });
+});
+
+it('logs empty_status_id without the recipient number', function (): void {
+    Log::spy();
+
+    webhookPost(webhookBody(['statuses' => [['id' => '', 'status' => 'delivered', 'recipient_id' => '491701234567']]]))->assertOk();
+
+    expectDroppedLog('empty_status_id');
+});
+
+it('logs one info line when a valid payload yields nothing extractable', function (): void {
+    Log::spy();
+
+    webhookPost(webhookBody(['statuses' => []]))->assertOk();
+
+    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context = []): bool => $message === 'meta_whatsapp_webhook.accepted_empty')->once();
+    Log::shouldNotHaveReceived('warning');
 });

@@ -65,7 +65,9 @@ final class MetaWhatsAppChannel implements IMessageChannel
 
             throw new MessageDeliveryException($message === null
                 ? 'WhatsApp delivery failed: Meta template is not set for this message.'
-                : 'WhatsApp delivery failed: recipient '.LogRedactor::maskPhone($data->to).' is not a valid international number.');
+                : ($this->recipientNumber->isLandline($data->to)
+                    ? 'WhatsApp delivery failed: recipient '.LogRedactor::maskPhone($data->to).' number format is valid but cannot receive WhatsApp (landline).'
+                    : 'WhatsApp delivery failed: recipient '.LogRedactor::maskPhone($data->to).' is not a valid international number.'));
         }
 
         $templateKey = $data->templateKey ?? WhatsAppTemplateKey::fromMetaTemplate($message->template);

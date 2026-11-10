@@ -54,7 +54,7 @@ final class WhatsAppErrorExplanation
         '368' => ['policy_block', 'Blocked for a policy issue', 'Meta temporarily blocked sending for a policy issue.', 'Open Meta Business settings and follow the instructions there.'],
         '100' => ['bad_request', 'Request not accepted', 'WhatsApp did not accept the request as sent.', 'Report it with the details below.'],
         WhatsAppFailedSend::DEFERRAL_EXPIRED => ['deferral_expired', 'Held back too long', 'The message waited for the send limits and was dropped at its deadline: the code expired, the appointment started, or the notice was no longer useful.', 'No action is needed. If this happens often, check the send limits and Meta quality rating.'],
-        WhatsAppFailedSend::INVALID_NUMBER => ['invalid_number', 'Phone number not valid', 'The phone number on file is not a valid international number, so nothing was sent.', 'Correct the phone number on the profile.'],
+        WhatsAppFailedSend::INVALID_NUMBER => ['invalid_number', 'Phone number not valid', 'The number on file can\'t receive WhatsApp (invalid format or landline), so nothing was sent.', 'Correct the phone number on the profile.'],
         WhatsAppFailedSend::NO_TEMPLATE => ['no_template', 'No template for this message', 'The app had no approved WhatsApp template for this message, so nothing was sent.', 'Report it: this is a bug in the app.'],
     ];
 

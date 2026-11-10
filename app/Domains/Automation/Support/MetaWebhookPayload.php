@@ -22,15 +22,18 @@ final class MetaWebhookPayload
 
     /**
      * @param  array<string, mixed>  $payload
+     * @param  list<array{reason: string, received_phone_number_id?: string}>|null  $drops  Optional: filled with why parts of the payload were skipped (reasons and the business phone_number_id only).
      * @return array{statuses: list<array{id: string, status: string, timestamp: int, error_code: ?string, error_title: ?string, error_message: ?string, error_details: ?string, pricing: ?array{billable: ?bool, pricing_model: ?string, category: ?string, type: ?string}, conversation_origin: ?string, raw: array<string, mixed>}>, inbound: list<array{from: string, id: string, type: string, timestamp: int, context_id: ?string, button_text: ?string, button_payload: ?string}>, account: list<array{field: string, event: string, current_limit: ?string, max_daily_conversations_per_business: ?string}>}
      */
-    public static function extract(array $payload, string $phoneNumberId, string $wabaId = ''): array
+    public static function extract(array $payload, string $phoneNumberId, string $wabaId = '', ?array &$drops = null): array
     {
         $statuses = [];
         $inbound = [];
         $account = [];
 
         if (($payload['object'] ?? null) !== 'whatsapp_business_account') {
+            $drops[] = ['reason' => 'wrong_object'];
+
             return ['statuses' => [], 'inbound' => [], 'account' => []];
         }
 
@@ -54,8 +57,16 @@ final class MetaWebhookPayload
                     continue;
                 }
 
-                if ($field !== 'messages'
-                    || (string) ($value['metadata']['phone_number_id'] ?? '') !== $phoneNumberId) {
+                if ($field !== 'messages') {
+                    continue;
+                }
+
+                if ((string) ($value['metadata']['phone_number_id'] ?? '') !== $phoneNumberId) {
+                    $drops[] = [
+                        'reason' => 'phone_number_id_mismatch',
+                        'received_phone_number_id' => mb_substr(preg_replace('/\D+/', '', (string) ($value['metadata']['phone_number_id'] ?? '')) ?? '', 0, 32),
+                    ];
+
                     continue;
                 }
 
@@ -63,6 +74,10 @@ final class MetaWebhookPayload
                     $id = (string) ($status['id'] ?? '');
 
                     if ($id === '' || ! is_string($status['status'] ?? null)) {
+                        if ($id === '') {
+                            $drops[] = ['reason' => 'empty_status_id'];
+                        }
+
                         continue;
                     }
 
