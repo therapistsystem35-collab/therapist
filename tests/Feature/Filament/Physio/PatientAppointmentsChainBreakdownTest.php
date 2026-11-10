@@ -76,7 +76,7 @@ function breakdownHeader(Testable $page): string
     preg_match('/<p class="pac-sub pac-stats">(.*?)<\/p>/s', $page->html(), $match);
     preg_match_all('/<(?:span class="pac-stats__name"|button)[^>]*>(.*?)<\/(?:span|button)>/s', $match[1] ?? '', $pieces);
 
-    return implode(' · ', array_map(fn (string $piece): string => trim((string) preg_replace('/\s+/', ' ', strip_tags($piece))), $pieces[1]));
+    return implode(' · ', array_map(fn (string $piece): string => trim((string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($piece), ENT_QUOTES))), $pieces[1]));
 }
 
 /**
