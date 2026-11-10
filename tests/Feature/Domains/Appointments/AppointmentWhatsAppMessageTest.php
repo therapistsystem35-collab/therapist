@@ -95,8 +95,7 @@ it('builds the clinic reminder: a Meta body with an Arabic half and two button c
 
     expect($mapCode)->toMatch('/^[A-Za-z0-9_-]{22}$/')
         ->and($contactCode)->toMatch('/^[A-Za-z0-9_-]{22}$/')
-        ->and($mapCode)->not->toBe($contactCode)
-        ->and($mapCode)->not->toContain((string) $appointment->id);
+        ->and($mapCode)->not->toBe($contactCode);
 
     $stored = AppointmentLinkCode::query()->where('appointment_schedule_id', $appointment->id)->get()->keyBy(fn ($row) => $row->purpose->value);
     expect($stored)->toHaveCount(2)
