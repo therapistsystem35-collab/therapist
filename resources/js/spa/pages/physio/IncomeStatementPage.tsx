@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { DateRangeFilter } from '@/components/common/DateRangeFilter';
+import { FunnelIcon, Icon } from '@/components/common/icons';
 import { ListRow } from '@/components/common/List';
 import { Button } from '@/components/common/Button';
 import { ChartCard } from '@/components/common/ChartCard';
@@ -9,6 +10,8 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
+import { Stack } from '@/components/common/layout/layout';
+import { Popover } from '@/components/common/Popover';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { useIncomeStatement, useRememberPeriod, useUpdateIncomeCurrency } from '@/lib/api/physio/income';
@@ -65,27 +68,47 @@ export function IncomeStatementPage() {
         subtitle={t('physio.income_statement_page.track_income_expenses_and_profitability_over_time')}
         actions={<Button variant="secondary" onClick={exportPdf} busy={exporter.isPending} busyLabel={t('physio.income_statement_page.queuing')}>{t('physio.income_statement_page.export_pdf')}</Button>}
       />
-      {/* The three filters share one row and wrap on narrow screens. Top-aligned, so opening the custom dates under the period does not push the other two down. */}
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <SegmentedControl
           label={t('physio.income_statement_page.income_statement_sections')}
           value={view}
           options={[{ value: 'sessions', label: t('physio.income_statement_page.sessions') }, { value: 'accounting', label: t('physio.income_statement_page.accounting') }, { value: 'analytics', label: t('physio.income_statement_page.analytics') }]}
           onChange={setView}
         />
-        <DateRangeFilter
-          value={custom || customOpen ? 'custom' : activePeriod}
-          onChange={(next) => next === 'custom' ? setCustomOpen(true) : choosePeriod(next)}
-          range={{ from: appliedFrom, to: appliedTo }}
-          onRange={(range) => { setAppliedFrom(range.from); setAppliedTo(range.to); setCursor(null); }}
-          onClear={() => choosePeriod('')}
-        />
-        <SegmentedControl
-          label={t('physio.income_statement_page.currency')}
-          value={data?.currency ?? 'USD'}
-          options={[{ value: 'USD', label: t('physio.income_statement_page.usd') }, { value: 'LBP', label: t('physio.income_statement_page.lbp_l_l') }]}
-          onChange={(value) => saveCurrency.mutate(value === 'LBP' ? 'LBP' : 'USD')}
-        />
+        <Popover
+          id="income-statement-filters"
+          align="start"
+          width="auto"
+          label={t('kit.filter_bar.filters')}
+          trigger={(
+            <Button
+              variant="secondary"
+              type="button"
+              iconOnly
+              icon={<Icon icon={FunnelIcon} />}
+              title={t('kit.filter_bar.filters')}
+              aria-label={t('kit.filter_bar.filters')}
+            >
+              {t('kit.filter_bar.filters')}
+            </Button>
+          )}
+        >
+          <Stack gap="4">
+            <DateRangeFilter
+              value={custom || customOpen ? 'custom' : activePeriod}
+              onChange={(next) => next === 'custom' ? setCustomOpen(true) : choosePeriod(next)}
+              range={{ from: appliedFrom, to: appliedTo }}
+              onRange={(range) => { setAppliedFrom(range.from); setAppliedTo(range.to); setCursor(null); }}
+              onClear={() => choosePeriod('')}
+            />
+            <SegmentedControl
+              label={t('physio.income_statement_page.currency')}
+              value={data?.currency ?? 'USD'}
+              options={[{ value: 'USD', label: t('physio.income_statement_page.usd') }, { value: 'LBP', label: t('physio.income_statement_page.lbp_l_l') }]}
+              onChange={(value) => saveCurrency.mutate(value === 'LBP' ? 'LBP' : 'USD')}
+            />
+          </Stack>
+        </Popover>
       </div>
       {loadFailed && view !== 'accounting' ? <ErrorState onRetry={() => void income.refetch()} retrying={income.isFetching} /> : null}
       {view === 'analytics' && !loadFailed ? (

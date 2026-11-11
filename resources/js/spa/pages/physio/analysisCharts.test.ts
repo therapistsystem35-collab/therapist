@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { peakChart, type Palette } from './analysisCharts';
+import { activityChart, peakChart, type Palette } from './analysisCharts';
 
 const palette: Palette = {
   volume: 'volume',
@@ -39,5 +39,26 @@ describe('peak appointment hours chart', () => {
 
     expect(config.type).toBe('bar');
     expect(config.plugins ?? []).toEqual([]);
+  });
+});
+
+describe('morning appointment activity chart', () => {
+  it('plots the cumulative series as a filled line and marks the peak hour', () => {
+    const config = activityChart({
+      labels: ['8am', '9am', '10am', '11am', '12pm'],
+      counts: [1, 0, 4, 2, 0],
+      cumulative: [1, 1, 5, 7, 7],
+      peak_index: 2,
+    }, palette);
+    const dataset = config.data.datasets[0] as {
+      data: number[];
+      pointBackgroundColor: string[];
+      pointRadius: number[];
+    };
+
+    expect(config.type).toBe('line');
+    expect(dataset.data).toEqual([1, 1, 5, 7, 7]);
+    expect(dataset.pointBackgroundColor).toEqual(['volume', 'transparent', 'missed', 'volume', 'transparent']);
+    expect(dataset.pointRadius).toEqual([3, 2, 5, 3, 4]);
   });
 });

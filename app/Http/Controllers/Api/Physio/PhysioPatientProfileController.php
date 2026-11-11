@@ -86,7 +86,6 @@ final class PhysioPatientProfileController
             $record,
             cases: $this->injuries->listForPatientProfile((int) $record->user_id, (int) auth()->id()),
             nextAppointment: $this->appointments->nextForPatient((int) $record->id),
-            healthRecords: $this->patients->healthProfileRecordCount($record),
             canRemove: $this->patients->canUnlinkFromTherapist((int) $record->id),
             activation: $this->portal->physioActivationFlags($record),
         ))->response();
@@ -184,7 +183,7 @@ final class PhysioPatientProfileController
             cause: BlankToNull::string($form['cause'] ?? null),
             injuryDate: BlankToNull::string($form['injury_date'] ?? null),
             notes: BlankToNull::string($form['notes'] ?? null),
-            status: 'active',
+            status: (string) ($form['status'] ?? 'active'),
         ));
 
         return MutationResultResource::created((int) $case->id);
@@ -358,7 +357,9 @@ final class PhysioPatientProfileController
     {
         $form = BlankToNull::keys((array) $request->input('caseForm', []), ['severity']);
         if ($creating) {
-            $form['status'] = 'active';
+            if (! isset($form['status']) || $form['status'] === null || $form['status'] === '') {
+                $form['status'] = 'active';
+            }
             $form['end_date'] = null;
         } else {
             $status = (string) ($form['status'] ?? 'active');

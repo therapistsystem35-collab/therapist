@@ -49,14 +49,19 @@ export interface FormModalProps {
   onSubmit?: () => void;
   formId?: string;
   beforeClose?: (close: () => void) => void;
-  size?: 'md' | 'wide' | 'narrow';
+  size?: 'md' | 'lg' | 'wide' | 'narrow';
   dirtyKey?: string;
   dirty?: boolean;
   headerTrailing?: ReactNode;
+  /**
+   * Custom footer actions (Search / Create, multi-step flows). Renders in the separated footer strip.
+   * When set, `submitLabel` / Cancel / `onSubmit` / `formId` are ignored for the footer.
+   */
+  footer?: ReactNode;
   children?: ReactNode;
 }
 
-const SIZE = { narrow: 'sm:max-w-md', md: 'sm:max-w-lg', wide: 'sm:max-w-4xl' } as const;
+const SIZE = { narrow: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-3xl', wide: 'sm:max-w-4xl' } as const;
 
 const UNTRACKED_INPUT_TYPES = new Set(['search', 'file', 'hidden']);
 
@@ -92,6 +97,7 @@ export function FormModal({
   dirtyKey,
   dirty,
   headerTrailing,
+  footer,
   children,
 }: FormModalProps) {
   const { t } = useT();
@@ -194,22 +200,28 @@ export function FormModal({
           </div>
 
           <div data-modal-body className={MODAL_BODY}>{children}</div>
-          {submitLabel !== undefined && (
-            <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
-              <Button variant="secondary" disabled={pending} onClick={requestClose}>
-                {cancelLabel}
-              </Button>
-              {formId !== undefined ? (
-                <Button variant="primary" type="submit" form={formId} busy={pending} busyLabel={busyLabel}>
-                  {submitLabel}
-                </Button>
+          {footer !== undefined || submitLabel !== undefined ? (
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4">
+              {footer !== undefined ? (
+                footer
               ) : (
-                <Button variant="primary" busy={pending} busyLabel={busyLabel} onClick={onSubmit}>
-                  {submitLabel}
-                </Button>
+                <>
+                  <Button variant="secondary" disabled={pending} onClick={requestClose}>
+                    {cancelLabel}
+                  </Button>
+                  {formId !== undefined ? (
+                    <Button variant="primary" type="submit" form={formId} busy={pending} busyLabel={busyLabel}>
+                      {submitLabel}
+                    </Button>
+                  ) : (
+                    <Button variant="primary" busy={pending} busyLabel={busyLabel} onClick={onSubmit}>
+                      {submitLabel}
+                    </Button>
+                  )}
+                </>
               )}
             </div>
-          )}
+          ) : null}
         </DialogContent>
       </Dialog>
       <ConfirmModal

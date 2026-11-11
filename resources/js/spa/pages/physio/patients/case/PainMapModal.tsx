@@ -18,7 +18,7 @@ export function PainMapModal({ data, painMap }: { data: CaseDetail; painMap: Cas
       title={t('physio.patients_case_detail_page.pain_map_2')}
       subtitle={t('physio.patients_case_detail_page.case_info_2')}
       dialogId="pain-map"
-      size="wide"
+      size="md"
       dirty={!data.closed && JSON.stringify(painMap.fields.points) !== JSON.stringify(data.pain_points)}
       {...painMap.modal}
     >

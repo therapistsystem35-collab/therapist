@@ -455,11 +455,15 @@ export function HomeClose({ homeUrl, contactUrl }: { homeUrl: string; contactUrl
   const { t } = useT();
 
   return (
-    <section id="get-started" aria-labelledby="tl-close-heading" className={`bg-background ${SECTION}`}>
+    <section
+      id="get-started"
+      aria-labelledby="tl-close-heading"
+      className={`bg-background pt-14 pb-0 max-tablet:pt-11 max-tablet-sm:pt-9 ${HP_PAD}`}
+    >
       <div className="mx-auto max-w-xl text-center">
         <h2 id="tl-close-heading" className="m-0 text-balance text-[clamp(1.75rem,4vw,2.35rem)] font-semibold leading-[1.2] tracking-tight text-primary">{t('marketing.features.close_heading')}</h2>
         <p className="mx-auto mt-3.5 mb-0 max-w-128 text-[1.025rem] leading-[1.7] text-muted-foreground">{t('marketing.features.close_lead')}</p>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3 max-sm:mx-auto max-sm:w-[min(100%,20rem)] max-sm:flex-col max-sm:items-stretch">
+        <div className="mt-6 mb-0 flex flex-wrap items-center justify-center gap-3 pb-0 max-sm:mx-auto max-sm:w-[min(100%,20rem)] max-sm:flex-col max-sm:items-stretch [&_a]:shadow-none [&_a]:hover:shadow-none">
           <CtaLink href={`${homeUrl}#waiting-list`}>{t('marketing.waitlist.join_cta')}</CtaLink>
           <CtaLink href={contactUrl} variant="outline">{t('marketing.features.contact_us')}</CtaLink>
         </div>

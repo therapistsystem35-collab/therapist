@@ -171,7 +171,7 @@ it('returns the analysis bag and rejects an incomplete date range', function ():
             'exports_enabled',
             'exports_upgrade_plan',
             'dashboard' => ['statCards', 'keyInsight'],
-            'charts' => ['appointmentsByStatus', 'locked'],
+            'charts' => ['appointmentActivity', 'appointmentsByStatus', 'locked'],
         ]]);
 });
 

@@ -25,7 +25,10 @@ export function PhysioShell() {
 function PhysioChrome({ shell }: { shell: ShellData }) {
   const path = shellPath(useLocation().pathname);
   const { theme } = useTheme('physio');
-  const immersive = pathMatches('/physio-dashboard/appointments', path) || pathMatches('/physio-dashboard/templates/create', path);
+  // Appointments and the template editor need the full-bleed column; only the editor drops to the
+  // compact header. Appointments keeps the same full shell header as every other physio page.
+  const fullBleed = pathMatches('/physio-dashboard/appointments', path) || pathMatches('/physio-dashboard/templates/create', path);
+  const compactHeader = pathMatches('/physio-dashboard/templates/create', path);
   const patientFlow = pathMatches('/physio-dashboard/patients', path) || pathMatches('/physio-dashboard/patients/*', path);
 
   useEffect(() => bindFirstLetterCapitalize(), []);
@@ -34,9 +37,10 @@ function PhysioChrome({ shell }: { shell: ShellData }) {
     <>
       <AppShell
         shell={shell}
-        width={immersive ? 'full' : 'wide'}
+        width={fullBleed ? 'full' : 'wide'}
         showSearch
-        header={immersive ? 'compact' : 'full'}
+        header={compactHeader ? 'compact' : 'full'}
+        variant="inset"
         theme={theme}
         patientFlow={patientFlow}
         sidebarExtra={<BriefUsageMeter />}

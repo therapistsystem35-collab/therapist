@@ -163,10 +163,14 @@ it('saves the physio panel theme and rejects unknown themes', function (): void 
         ->assertJsonValidationErrors(['theme']);
 });
 
-it('returns the case brief usage snapshot', function (): void {
+it('returns the sidebar usage meters for patients, storage and case briefs', function (): void {
     $this->actingAs(shellPhysio())->getJson('/api/physio/brief-usage')
         ->assertOk()
-        ->assertJsonStructure(['data' => ['enabled', 'used', 'limit', 'percent']]);
+        ->assertJsonStructure(['data' => [
+            'briefs' => ['enabled', 'used', 'limit', 'percent'],
+            'patients' => ['used', 'limit', 'percent', 'is_unlimited', 'summary_label'],
+            'storage' => ['used_label', 'limit_label', 'percent', 'is_unlimited', 'summary_label'],
+        ]]);
 });
 
 // —— Physio global popups ——————————————————————————————————————————

@@ -12,7 +12,11 @@ return [
         'how_to_do_it' => 'How to do it',
         'if_pain_gets_worse_stop_and_call_your' => 'If pain gets worse, stop and call your therapist.',
     ],
+    'pages_shared_exercises_exercise_cover' => [
+        'no_cover_image' => 'No cover image',
+    ],
     'pages_shared_exercises_exercise_attachments' => [
+
         'title' => 'Attachments',
         'subtitle' => 'Images, PDFs, and documents. Maximum :max per exercise.',
         'upload' => 'Upload attachment',

@@ -76,8 +76,21 @@ function CloseMobileOnNavigate() {
   return null;
 }
 
+export type SidebarVariant = 'sidebar' | 'inset';
+
 /** Shell root. `[data-shell]` and its `data-theme` are what the theme bootstraps look up. */
-export function SidebarProvider({ cookieName, theme, children }: { cookieName: string; theme?: string; children?: ReactNode }) {
+export function SidebarProvider({
+  cookieName,
+  theme,
+  variant = 'sidebar',
+  children,
+}: {
+  cookieName: string;
+  theme?: string;
+  /** `inset` paints the frame with the sidebar surface so the page card can float inside it. */
+  variant?: SidebarVariant;
+  children?: ReactNode;
+}) {
   const [open, setOpen] = useState(() => initialOpen(cookieName));
   const onOpenChange = useCallback(
     (value: boolean) => {
@@ -93,7 +106,12 @@ export function SidebarProvider({ cookieName, theme, children }: { cookieName: s
       onOpenChange={onOpenChange}
       data-shell=""
       data-theme={theme}
-      className="h-svh min-h-0 overflow-hidden bg-background text-foreground"
+      data-shell-variant={variant}
+      className={
+        variant === 'inset'
+          ? 'h-svh min-h-0 overflow-hidden bg-sidebar text-foreground'
+          : 'h-svh min-h-0 overflow-hidden bg-background text-foreground'
+      }
     >
       <CloseMobileOnNavigate />
       {children}
@@ -102,9 +120,9 @@ export function SidebarProvider({ cookieName, theme, children }: { cookieName: s
 }
 
 /** Left rail: 16rem open, 3rem icon rail when collapsed, an 18rem sheet below 768px. */
-export function Sidebar({ children }: { children?: ReactNode }) {
+export function Sidebar({ variant = 'sidebar', children }: { variant?: SidebarVariant; children?: ReactNode }) {
   return (
-    <SidebarRoot collapsible="icon" data-shell-sidebar="" className="border-sidebar-border">
+    <SidebarRoot collapsible="icon" variant={variant} data-shell-sidebar="" className="border-sidebar-border">
       {children}
     </SidebarRoot>
   );
@@ -122,7 +140,7 @@ export function SidebarFooter({ children }: { children?: ReactNode }) {
   return <SidebarFooterPrimitive className="gap-0 p-0">{children}</SidebarFooterPrimitive>;
 }
 
-/** The page column next to the rail. */
+/** The page column next to the rail. With `variant="inset"` it becomes the floating rounded card. */
 export function SidebarInset({ patientFlow = false, children }: { patientFlow?: boolean; children?: ReactNode }) {
   return (
     <SidebarInsetPrimitive

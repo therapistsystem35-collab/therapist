@@ -13,12 +13,13 @@ import { FilterSelect } from '@/components/common/FilterSelect';
 import { InlineLink } from '@/components/common/InlineLink';
 import { Meter } from '@/components/common/Meter';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { PlanBanner } from '@/components/common/PlanBanner';
 import { PricingCard } from '@/components/common/PricingCard';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Tabs } from '@/components/common/Tabs';
 import { Text } from '@/components/common/Text';
 import { ChevronDownIcon, LayersIcon, SearchIcon } from '@/components/common/icons';
-import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
+import { Grid, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -120,7 +121,7 @@ export function SubscriptionPage() {
       header: <span className="sr-only">{t('physio.subscription.actions')}</span>,
       align: 'end',
       render: (row) => (row.record_type === 'validity_days' && row.has_notes ? (
-        <Button variant="ghost" size="sm" type="button" aria-label={t('physio.subscription.view_bonus_days_note')} onClick={() => setNote(row.notes_full)}>{t('physio.subscription.note')}</Button>
+        <Button variant="ghost" size="sm" type="button" aria-label={t('physio.subscription.view_bonus_days_note')} onClick={() => setNote(row.notes_full)}>{t('kit.view')}</Button>
       ) : null),
     },
   ];
@@ -161,9 +162,23 @@ export function SubscriptionPage() {
         {tab === 'plan' && data ? (
           <Stack gap="6">
             {current ? (
-              <Card
+              <PlanBanner
                 title={current.plan_name}
                 subtitle={current.duration_months === 12 ? current.supporting_price_label : (current.duration_months ?? 0) > 0 ? t('physio.subscription.billed_monthly') : undefined}
+                status={<Badge tone={data.account.has_active_subscription && !data.account.is_cancelled_grace_period ? 'success' : data.account.is_cancelled_grace_period ? 'warning' : 'danger'}>{accountStatus}</Badge>}
+                price={current.display_price_label}
+                priceNote={t('physio.subscription.month')}
+                details={[
+                  { label: t('physio.subscription.access_until'), value: data.account.subscription_ends_at_label ?? '—' },
+                  ...(data.account.has_active_subscription && days !== null
+                    ? [{ label: t('physio.subscription.time_left'), value: days === 0 ? 'Ends today' : `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'}` }]
+                    : []),
+                ]}
+                meterValue={data.account.has_active_subscription && days !== null ? termUsed : undefined}
+                meterLabel={data.account.has_active_subscription && days !== null ? t('physio.subscription.subscription_term_used') : undefined}
+                alert={data.account.is_cancelled_grace_period ? (
+                  <Alert tone="warning">{t('physio.subscription.your_plan_was_cancelled_access_continues')}</Alert>
+                ) : undefined}
                 actions={data.account.can_cancel_subscription ? (
                   <DropdownMenu
                     label={t('physio.subscription.manage_subscription')}
@@ -172,27 +187,7 @@ export function SubscriptionPage() {
                     <DropdownMenuItem tone="danger" onSelect={() => setCancelOpen(true)}>{t('physio.subscription.cancel_subscription')}</DropdownMenuItem>
                   </DropdownMenu>
                 ) : undefined}
-              >
-                <Stack gap="4">
-                  <Cluster>
-                    <Badge tone={data.account.has_active_subscription && !data.account.is_cancelled_grace_period ? 'success' : data.account.is_cancelled_grace_period ? 'warning' : 'danger'}>{accountStatus}</Badge>
-                    <Text weight="semibold">{current.display_price_label} <Text as="span" tone="muted" weight="regular">{t('physio.subscription.month')}</Text></Text>
-                  </Cluster>
-                  <DescriptionList
-                    columns={2}
-                    items={[
-                      { label: t('physio.subscription.access_until'), value: data.account.subscription_ends_at_label ?? '—' },
-                      ...(data.account.has_active_subscription && days !== null
-                        ? [{ label: t('physio.subscription.time_left'), value: days === 0 ? 'Ends today' : `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'}` }]
-                        : []),
-                    ]}
-                  />
-                  {data.account.has_active_subscription && days !== null ? <Meter value={termUsed} label={t('physio.subscription.subscription_term_used')} /> : null}
-                  {data.account.is_cancelled_grace_period ? (
-                    <Alert tone="warning">{t('physio.subscription.your_plan_was_cancelled_access_continues')}</Alert>
-                  ) : null}
-                </Stack>
-              </Card>
+              />
             ) : (
               <EmptyState
                 title={t('physio.subscription.no_active_plan')}
@@ -281,7 +276,7 @@ export function SubscriptionPage() {
         ) : null}
       </Tabs>
 
-      <FormModal title={t('physio.subscription.change_plan')} subtitle={t('physio.subscription.choose_a_billing_period_then_select_a_plan')} dialogId="change-plan" size="wide" open={plansOpen} onClose={() => setPlansOpen(false)}>
+      <FormModal title={t('physio.subscription.change_plan')} subtitle={t('physio.subscription.choose_a_billing_period_then_select_a_plan')} dialogId="change-plan" size="lg" open={plansOpen} onClose={() => setPlansOpen(false)}>
         {data?.subscribe_locked ? (
           <Alert tone="warning" title={t('physio.subscription.renewal_locked')}>
             <Stack gap="2">
@@ -304,7 +299,7 @@ export function SubscriptionPage() {
         {(data?.plans.length ?? 0) === 0 ? (
           <EmptyState title={t('physio.subscription.no_plans_available')} description={t('physio.subscription.paid_subscription_plans_will_appear_here')} icon={LayersIcon} />
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-live="polite">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-live="polite">
             {data?.plans.map((plan) => {
               const period = periodOf(plan, months);
               const currentPlan = data.account.current_plan_id === plan.id;

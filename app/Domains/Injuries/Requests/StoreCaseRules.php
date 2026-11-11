@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Injuries\Requests;
 
 use App\Domains\Injuries\Enums\CaseSeverity;
+use App\Domains\Injuries\Enums\CaseStatus;
 use App\Domains\Injuries\Support\CaseBodyAreas;
 use Illuminate\Validation\Rule;
 
@@ -24,6 +25,7 @@ final class StoreCaseRules
             'caseForm.injury_date' => ['required', 'date', 'before_or_equal:today'],
             'caseForm.diagnose' => ['nullable', 'string', 'max:5000'],
             'caseForm.notes' => ['nullable', 'string', 'max:5000'],
+            'caseForm.status' => ['required', 'string', Rule::in(CaseStatus::openValues())],
         ];
     }
 }

@@ -105,7 +105,7 @@ export function ConfirmModal({
             {children}
           </div>
         )}
-        <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4">
           <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
           {onConfirm && (
             <Button variant={confirmVariant} busy={pending} busyLabel={busyLabel} disabled={confirmDisabled} onClick={onConfirm}>

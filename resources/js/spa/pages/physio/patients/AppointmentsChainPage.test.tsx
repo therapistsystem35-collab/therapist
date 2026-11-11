@@ -120,7 +120,7 @@ describe('AppointmentsChainPage', () => {
     const form = await waitFor(() => byRole(page.root, 'dialog', /New appointment/));
     expect((byLabel(form, 'Clinic location') as HTMLSelectElement).value).toBe('loc1');
     await typeInto(byLabel(form, 'Hour'), '11');
-    await press(byRole(form, 'radio', 'Initial'));
+    await choose(byLabel(form, /^Appointment type/), 'initial');
     await choose(byLabel(form, 'Clinic location'), 'loc2');
     await typeInto(byLabel(form, /^Pre-session notes/), 'First assessment');
     await press(byRole(form, 'button', 'Save appointment'));
@@ -145,7 +145,7 @@ describe('AppointmentsChainPage', () => {
 
     await press(byRole(page.root, 'button', 'Schedule'));
     const form = await waitFor(() => byRole(page.root, 'dialog', /New appointment/));
-    await press(byRole(form, 'radio', 'Private'));
+    await choose(byLabel(form, /^Location\b/), 'private');
     expect(byLabel(form, 'Clinic location')).toBeNull();
     await press(byRole(form, 'button', 'Save appointment'));
 

@@ -14,6 +14,8 @@ describe('IdentityCell', () => {
     expect(hasText(page.root, 'Sports')).toBe(true);
     expect(hasText(page.root, 'MS')).toBe(true);
     expect(byRole(page.root, 'link')).toBeNull();
+    // Letter-stable soft color (not the muted default).
+    expect(page.root.querySelector('[data-slot="avatar-fallback"]')?.className).toMatch(/bg-(?:primary|success|warning|destructive)\/(?:10|15)/);
   });
 
   it('makes the name a link to a panel page when it has one', async () => {

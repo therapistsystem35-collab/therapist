@@ -30,8 +30,8 @@ describe('AppointmentBookingFields', () => {
     expect((byLabel(page.root, 'Minute') as HTMLInputElement).value).toBe('00');
     expect(byRole(page.root, 'radio', 'AM')?.getAttribute('aria-checked')).toBe('true');
     expect((byLabel(page.root, /^Duration/) as HTMLSelectElement).value).toBe('45');
-    expect(byRole(page.root, 'radio', 'Clinic')?.getAttribute('aria-checked')).toBe('true');
-    expect(byRole(page.root, 'radio', 'Follow-up')?.getAttribute('aria-checked')).toBe('true');
+    expect((byLabel(page.root, /^Location\b/) as HTMLSelectElement).value).toBe('clinic');
+    expect((byLabel(page.root, /^Appointment type/) as HTMLSelectElement).value).toBe('followup');
   });
 
   it('reports each choice as a patch and shows it as selected', async () => {
@@ -41,12 +41,12 @@ describe('AppointmentBookingFields', () => {
     await typeInto(byLabel(page.root, 'Hour'), '11');
     await press(byRole(page.root, 'radio', 'PM'));
     await choose(byLabel(page.root, /^Duration/), '30');
-    await press(byRole(page.root, 'radio', 'Assessment'));
+    await choose(byLabel(page.root, /^Appointment type/), 'assessment');
     await typeInto(byLabel(page.root, 'Notes'), 'Bring MRI');
 
     expect(seen.current).toMatchObject({ hour: '11', period: 'PM', duration: '30', type: 'assessment', notes: 'Bring MRI' });
     expect(byRole(page.root, 'radio', 'PM')?.getAttribute('aria-checked')).toBe('true');
-    expect(byRole(page.root, 'radio', 'Assessment')?.getAttribute('aria-checked')).toBe('true');
+    expect((byLabel(page.root, /^Appointment type/) as HTMLSelectElement).value).toBe('assessment');
   });
 
   it('hides the clinic picker with one location, shows it with several, and drops it for a private visit', async () => {
@@ -61,7 +61,7 @@ describe('AppointmentBookingFields', () => {
     await choose(byLabel(several.root, 'Clinic location'), 'L2');
     expect(seen.current.locationId).toBe('L2');
 
-    await press(byRole(several.root, 'radio', 'Private'));
+    await choose(byLabel(several.root, /^Location\b/), 'private');
     expect(seen.current).toMatchObject({ locationType: 'private', locationId: '' });
     expect(byLabel(several.root, 'Clinic location')).toBeNull();
   });

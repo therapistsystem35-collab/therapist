@@ -116,6 +116,7 @@ final class PhysioAnalysisPresenter
             $empty = ['has_data' => false];
 
             return [
+                'appointmentActivity' => $empty,
                 'appointmentsByStatus' => $empty,
                 'casesOpenedVsClosed' => $empty,
                 'peakHours' => $empty,
@@ -157,6 +158,7 @@ final class PhysioAnalysisPresenter
             : null;
 
         return [
+            'appointmentActivity' => $this->analytics->getMorningAppointmentActivity($filter),
             'appointmentsByStatus' => $this->analytics->getAppointmentsByStatus($filter),
             'casesOpenedVsClosed' => $cases ?? ['has_data' => false],
             'peakHours' => $peak ?? ['has_data' => false],

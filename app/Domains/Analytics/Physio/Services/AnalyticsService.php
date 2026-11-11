@@ -512,6 +512,59 @@ class AnalyticsService
         ];
     }
 
+    /**
+     * Morning appointment activity (8am–12pm): per-hour counts plus a running cumulative total
+     * for the filtered period. Always available on the analysis page.
+     *
+     * @return array{
+     *     has_data: bool,
+     *     labels: list<string>,
+     *     counts: list<int>,
+     *     cumulative: list<int>,
+     *     total: int,
+     *     rate: float,
+     *     peak_index: int,
+     *     peak_value: int,
+     *     peak_label: string|null
+     * }
+     */
+    public function getMorningAppointmentActivity(AnalyticsFilterData $filter): array
+    {
+        $rows = collect($this->repository->getPeakHours(
+            $filter->therapistId,
+            $filter->from,
+            $filter->to,
+        ))->keyBy('hour');
+
+        $labels = [];
+        $counts = [];
+        $cumulative = [];
+        $running = 0;
+
+        for ($hour = 8; $hour <= 12; $hour++) {
+            $count = (int) ($rows->get($hour)['count'] ?? 0);
+            $running += $count;
+            $labels[] = $this->formatHourLabel($hour);
+            $counts[] = $count;
+            $cumulative[] = $running;
+        }
+
+        $total = $running;
+        $meta = $this->uniquePeakMeta($counts);
+
+        return [
+            'has_data' => $total > 0,
+            'labels' => $labels,
+            'counts' => $counts,
+            'cumulative' => $cumulative,
+            'total' => $total,
+            'rate' => round($total / max(count($counts), 1), 1),
+            'peak_index' => $meta['peak_index'],
+            'peak_value' => $meta['peak_value'],
+            'peak_label' => $meta['peak_index'] >= 0 ? $labels[$meta['peak_index']] : null,
+        ];
+    }
+
     public function getCaseCompletionRate(AnalyticsFilterData $filter): array
     {
         return $this->presentCaseCompletionRate(

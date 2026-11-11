@@ -51,7 +51,6 @@ export type PatientProfile = {
   active_cases: number;
   total_cases: number;
   next_appointment: { date: string; time: string | null } | null;
-  folders: { key: string; href: string; title: string; count: string; filled: boolean; desc: string }[];
   links: { appointments: string; patients: string };
   cases: ProfileCase[];
   body_areas: string[];

@@ -26,4 +26,17 @@ describe('StatCard', () => {
     expect(hasText(page.root, '0')).toBe(false);
     expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
   });
+
+  it('puts the label beside the icon and the caption under a footer rule in the split variant', async () => {
+    const page = await renderPage(
+      <StatCard variant="split" label="Total Runs" value="12,847" delta="+12%" hint="from last week" tone="success" icon={<span data-icon="runs" />} />,
+      { panel: null },
+    );
+
+    expect(hasText(page.root, 'Total Runs')).toBe(true);
+    expect(hasText(page.root, '12,847')).toBe(true);
+    expect(hasText(page.root, '+12%')).toBe(true);
+    expect(hasText(page.root, 'from last week')).toBe(true);
+    expect(page.root.querySelector('[data-icon="runs"]')).not.toBeNull();
+  });
 });

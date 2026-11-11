@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Field } from '@/components/common/Field';
 import { Select } from '@/components/common/Select';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { TimeField, type TimePeriod } from '@/components/common/TimeField';
 import { Textarea } from '@/components/common/Textarea';
 import { Grid } from '@/components/common/layout/layout';
@@ -99,18 +98,21 @@ export interface AppointmentBookingFieldsProps {
   notesLabel?: ReactNode;
   notesPlaceholder?: string;
   notesMaxLength?: number;
+  /**
+   * Optional first grid cell (calendar: the patient field), paired with Date on the same row.
+   * Visits / profile leave it out and keep their own patient chrome above the form.
+   */
+  leading?: ReactNode;
 }
 
-export function AppointmentBookingFields({ idPrefix, fields, onChange, options, errors = {}, disabled = false, notesLabel, notesPlaceholder, notesMaxLength }: AppointmentBookingFieldsProps) {
+export function AppointmentBookingFields({ idPrefix, fields, onChange, options, errors = {}, disabled = false, notesLabel, notesPlaceholder, notesMaxLength, leading }: AppointmentBookingFieldsProps) {
   const showClinic = fields.locationType === 'clinic' && (options.locations.length > 1 || options.requiresClinicLocation);
 
   return (
     <Grid>
-      <Field id={`${idPrefix}-date`} label={t('physio.booking_fields.date')} required error={errors.date}>
+      {leading}
+      <Field id={`${idPrefix}-date`} label={t('physio.booking_fields.date')} required full={leading === undefined} error={errors.date}>
         <DatePicker id={`${idPrefix}-date`} required disabled={disabled} value={fields.date} onChange={(date) => onChange({ date })} />
-      </Field>
-      <Field id={`${idPrefix}-time`} label={t('physio.booking_fields.time')} required error={errors.time}>
-        <TimeField id={`${idPrefix}-time`} disabled={disabled} value={{ hour: fields.hour, minute: fields.minute, period: fields.period }} onChange={(patch) => onChange(patch)} />
       </Field>
       <Field id={`${idPrefix}-duration`} label={t('physio.booking_fields.duration')} required error={errors.duration}>
         <Select id={`${idPrefix}-duration`} required disabled={disabled} value={fields.duration} onChange={(event) => onChange({ duration: event.target.value })}>
@@ -121,19 +123,35 @@ export function AppointmentBookingFields({ idPrefix, fields, onChange, options, 
           ))}
         </Select>
       </Field>
-      <Field id={`${idPrefix}-location`} label={t('physio.booking_fields.location')} required error={errors.locationType ?? errors.locationId}>
-        <SegmentedControl
-          label={t('physio.booking_fields.location')}
+      <Field id={`${idPrefix}-time`} label={t('physio.booking_fields.time')} required error={errors.time}>
+        <TimeField id={`${idPrefix}-time`} disabled={disabled} value={{ hour: fields.hour, minute: fields.minute, period: fields.period }} onChange={(patch) => onChange(patch)} />
+      </Field>
+      <Field id={`${idPrefix}-location`} label={t('physio.booking_fields.location')} required error={errors.locationType}>
+        <Select
+          id={`${idPrefix}-location`}
+          required
+          disabled={disabled}
           value={fields.locationType}
-          onChange={(next) => onChange(next === 'private' ? { locationType: 'private', locationId: '' } : { locationType: 'clinic' })}
-          options={[
-            { value: 'clinic', label: t('physio.booking_fields.clinic') },
-            { value: 'private', label: t('physio.booking_fields.private') },
-          ]}
-        />
+          onChange={(event) => {
+            const next = event.target.value === 'private' ? 'private' : 'clinic';
+            onChange(next === 'private' ? { locationType: 'private', locationId: '' } : { locationType: 'clinic' });
+          }}
+        >
+          <option value="clinic">{t('physio.booking_fields.clinic')}</option>
+          <option value="private">{t('physio.booking_fields.private')}</option>
+        </Select>
+      </Field>
+      <Field id={`${idPrefix}-type`} label={t('physio.booking_fields.appointment_type')} required error={errors.type}>
+        <Select id={`${idPrefix}-type`} required disabled={disabled} value={fields.type} onChange={(event) => onChange({ type: event.target.value })}>
+          {Object.entries(options.types).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
       </Field>
       {showClinic ? (
-        <Field id={`${idPrefix}-clinic`} label={t('physio.booking_fields.clinic_location')} required={options.requiresClinicLocation} error={errors.locationId}>
+        <Field id={`${idPrefix}-clinic`} label={t('physio.booking_fields.clinic_location')} required={options.requiresClinicLocation} full error={errors.locationId}>
           <Select id={`${idPrefix}-clinic`} disabled={disabled} value={fields.locationId} onChange={(event) => onChange({ locationId: event.target.value })}>
             <option value="">{t('physio.booking_fields.select')}</option>
             {options.locations.map((location) => (
@@ -144,14 +162,6 @@ export function AppointmentBookingFields({ idPrefix, fields, onChange, options, 
           </Select>
         </Field>
       ) : null}
-      <Field id={`${idPrefix}-type`} label={t('physio.booking_fields.appointment_type')} full error={errors.type}>
-        <SegmentedControl
-          label={t('physio.booking_fields.appointment_type')}
-          value={fields.type}
-          onChange={(type) => onChange({ type })}
-          options={Object.entries(options.types).map(([value, label]) => ({ value, label }))}
-        />
-      </Field>
       <Field id={`${idPrefix}-notes`} label={notesLabel ?? t('physio.booking_fields.notes')} full error={errors.notes}>
         <Textarea id={`${idPrefix}-notes`} rows={3} disabled={disabled} maxLength={notesMaxLength} placeholder={notesPlaceholder} value={fields.notes} onChange={(event) => onChange({ notes: event.target.value })} />
       </Field>

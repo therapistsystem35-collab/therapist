@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CalendarDaysIcon, LockIcon } from '@/components/common/icons';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
+import { ChartFrame } from '@/components/common/canvas/charts/parts';
 import { DateRangeFilter } from '@/components/common/DateRangeFilter';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { Badge } from '@/components/common/Badge';
@@ -13,11 +14,12 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
+import { Text } from '@/components/common/Text';
 import { usePhysioAnalysis } from '@/lib/api/physio/analysis';
 import { useRememberPeriod } from '@/lib/api/physio/income';
 import { useQueuePanelExport } from '../../lib/api/queuePanelExport';
 import { PanelLink } from '../../lib/navigation/PanelLink';
-import { countChart, openedClosedChart, peakChart, readPalette, remindersChart, statusChart } from './analysisCharts';
+import { activityChart, countChart, openedClosedChart, peakChart, readPalette, remindersChart, statusChart } from './analysisCharts';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
@@ -53,6 +55,8 @@ export function PhysioAnalysisPage() {
   const activePeriod = data?.period ?? 'monthly';
   const palette = useMemo(() => (data ? readPalette(document.documentElement) : null), [data]);
   const charts = data?.charts;
+  const activity = charts?.appointmentActivity;
+  const activityConfig = useMemo(() => activity?.has_data && palette ? activityChart(activity, palette) : null, [activity, palette]);
   const statusConfig = useMemo(() => charts?.appointmentsByStatus.has_data && palette ? statusChart(charts.appointmentsByStatus, palette) : null, [charts, palette]);
   const casesConfig = useMemo(() => charts?.casesOpenedVsClosed.has_data && palette ? openedClosedChart(charts.casesOpenedVsClosed, palette) : null, [charts, palette]);
   const peakConfig = useMemo(() => charts?.peakHours.has_data && palette ? peakChart(charts.peakHours, palette) : null, [charts, palette]);
@@ -99,6 +103,29 @@ export function PhysioAnalysisPage() {
         <ErrorState onRetry={() => void analysis.refetch()} retrying={analysis.isFetching} />
       ) : (
         <>
+          <Card
+            title={t('physio.analysis_page.appointment_activity')}
+            subtitle={t('physio.analysis_page.morning_hours_hint')}
+            headerActions={activity?.has_data ? (
+              <Text tone="default" weight="semibold">{t('physio.analysis_page.appointments_per_hour', { count: activity.rate ?? 0 })}</Text>
+            ) : undefined}
+            actions={activity?.has_data && activity.peak_label ? (
+              <Text tone="muted" size="caption">{t('physio.analysis_page.peak_morning_hour', { hour: activity.peak_label, count: activity.peak_value ?? 0 })}</Text>
+            ) : undefined}
+          >
+            {activityConfig ? (
+              <ChartFrame height="md">
+                <ChartJs config={activityConfig} aria-label={t('physio.analysis_page.appointment_activity')} />
+              </ChartFrame>
+            ) : (
+              <EmptyState
+                title={t('physio.analysis_page.no_morning_appointments')}
+                description={t('physio.analysis_page.try_selecting_a_wider_date_range')}
+                size="compact"
+                icon={CalendarDaysIcon}
+              />
+            )}
+          </Card>
           <StatGrid>
             <StatCard loading={analysis.isPending} label={t('physio.analysis_page.sessions_completed')} value={cards?.sessions_completed ?? 0} delta={cards?.sessions_completed_trend ?? '0'} tone={cards?.sessions_completed_trend_up ? 'success' : 'danger'} />
             <StatCard loading={analysis.isPending} label={t('physio.analysis_page.active_patients')} value={cards?.active_patients ?? 0} delta={cards?.active_patients_trend ?? '0'} tone={cards?.active_patients_trend_up ? 'success' : 'danger'} />

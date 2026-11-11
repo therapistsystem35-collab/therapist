@@ -62,4 +62,11 @@ describe('AppShell: page column', () => {
     const full = await open({ width: 'full' });
     expect(body(full).className).not.toContain('max-w-');
   });
+
+  it('marks the shell as inset when the floating page-card layout is requested', async () => {
+    const page = await open({ variant: 'inset' });
+
+    expect(page.root.querySelector('[data-shell]')?.getAttribute('data-shell-variant')).toBe('inset');
+    expect(page.root.querySelector('[data-slot="sidebar"]')?.getAttribute('data-variant')).toBe('inset');
+  });
 });

@@ -144,7 +144,7 @@ it('shows the profile to the owner and saves a case', function (): void {
     $profile = $this->actingAs($owner)->getJson('/api/physio/patients/'.$encoded.'/profile')
         ->assertOk()
         ->assertJsonPath('data.name', $patient->fullName())
-        ->assertJsonStructure(['data' => ['patient_id', 'cases', 'activation', 'folders', 'body_areas']]);
+        ->assertJsonStructure(['data' => ['patient_id', 'cases', 'activation', 'body_areas']]);
 
     expect(EncryptedId::decode((string) $profile->json('data.patient_id')))->toBe((int) $patient->id);
 

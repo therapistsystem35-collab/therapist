@@ -202,6 +202,63 @@ export function remindersChart(series: CountSeries, palette: Palette): ChartConf
   };
 }
 
+type ActivitySeries = {
+  labels?: string[];
+  counts?: number[];
+  cumulative?: number[];
+  peak_index?: number;
+};
+
+/** Cumulative morning appointments (8am–12pm), activity-timeline style. */
+export function activityChart(series: ActivitySeries, palette: Palette): ChartConfiguration {
+  const counts = numbers(series.counts);
+  const cumulative = numbers(series.cumulative);
+  const peakIndex = series.peak_index ?? -1;
+  const lastIndex = Math.max(cumulative.length - 1, 0);
+
+  return {
+    type: 'line',
+    data: {
+      labels: series.labels ?? [],
+      datasets: [{
+        label: t('physio.analysis_charts.cumulative_appointments'),
+        data: cumulative,
+        borderColor: palette.volume,
+        backgroundColor: palette.volumeFill,
+        fill: true,
+        tension: 0.35,
+        borderWidth: 2,
+        pointRadius: counts.map((count, index) => {
+          if (index === peakIndex && count > 0) return 5;
+          if (index === lastIndex && cumulative[index]! > 0) return 4;
+          return count > 0 ? 3 : 2;
+        }),
+        pointHoverRadius: 6,
+        pointBackgroundColor: counts.map((count, index) => {
+          if (index === peakIndex && count > 0) return palette.missed;
+          return count > 0 ? palette.volume : 'transparent';
+        }),
+        pointBorderColor: counts.map((count, index) => {
+          if (index === peakIndex && count > 0) return palette.missed;
+          return palette.volume;
+        }),
+        pointBorderWidth: 2,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      layout: { padding: { top: 8, right: 8 } },
+      plugins,
+      scales: {
+        x: xAxis,
+        y: { ...yAxis, ticks: { ...yAxis.ticks, precision: 0 } },
+      },
+    },
+  };
+}
+
 const INCOME_EXTRA_COLORS = ['#f59e0b', '#f97316', '#8b5cf6', '#d946ef', '#14b8a6', '#6366f1', '#0ea5e9', '#84cc16'];
 
 function incomeColors(): string[] {

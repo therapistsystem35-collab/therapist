@@ -62,6 +62,7 @@ describe('physio patients list', () => {
     await waitFor(() => hasText(page.root, 'Ali Haddad'));
 
     await typeInto(byRole(page.root, 'textbox', 'Name, phone, or email…'), 'noor');
+    await press(byRole(page.root, 'button', /^(Filters|More filters)/));
     await choose(byLabel(page.root, 'Case status'), 'closed');
     // Today Apply sends them together; on the redesigned page there is no Apply and they apply by themselves.
     const apply = byRole(page.root, 'button', 'Apply');
@@ -75,8 +76,9 @@ describe('physio patients list', () => {
     await press(await waitFor(() => { const clear = byRole(page.root, 'button', 'Clear'); return clear && !clear.hasAttribute('disabled') ? clear : null; }));
     await flush();
     expect(page.location().search).toBe('');
-    expect((byLabel(page.root, 'Case status') as HTMLSelectElement).value).toBe('all');
+    expect(page.api.last(LIST)?.params).toMatchObject({ q: '', case: 'all', account: 'all', practice: 'all' });
     expect((byLabel(page.root, 'Name, phone, or email…') as HTMLInputElement).value).toBe('');
+    expect(byRole(page.root, 'button', 'Clear')).toBeNull();
   });
 
   it('shows different empty copy for no patients and for no matches', async () => {

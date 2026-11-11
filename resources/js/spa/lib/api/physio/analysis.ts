@@ -50,6 +50,17 @@ export type Analysis = {
     keyInsight: { message?: string };
   };
   charts: {
+    appointmentActivity: {
+      has_data?: boolean;
+      labels?: string[];
+      counts?: number[];
+      cumulative?: number[];
+      total?: number;
+      rate?: number;
+      peak_index?: number;
+      peak_value?: number;
+      peak_label?: string | null;
+    };
     appointmentsByStatus: { has_data?: boolean; labels?: string[]; completed?: number[]; missed?: number[]; cancelled?: number[]; totals?: Record<string, number>; sparse?: boolean };
     casesOpenedVsClosed: { has_data?: boolean; labels?: string[]; opened?: number[]; closed?: number[]; sparse?: boolean };
     peakHours: { has_data?: boolean; labels?: string[]; counts?: number[] };

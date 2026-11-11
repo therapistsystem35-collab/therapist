@@ -2,28 +2,81 @@ import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
+import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
 import { RowButton } from '@/components/common/RowButton';
 import { Text } from '@/components/common/Text';
 import { PainMapImage } from '@/components/common/canvas/pain-map/PainMapImage';
-import { Cluster, Stack } from '@/components/common/layout/layout';
+import { ArchiveIcon, ArchiveRestoreIcon, DownloadIcon, EllipsisVerticalIcon, Icon, PencilIcon, Trash2Icon } from '@/components/common/icons';
+import { Stack } from '@/components/common/layout/layout';
 import type { CaseDetail } from '../../../../lib/api/physio/cases';
 import { t } from '@/lib/i18n/t';
 import type { CaseForms } from './caseForms';
 
-export function CaseMainTab({ data, forms, onReopen, reopening, onDelete }: {
+export function CaseMainTab({ data, forms, onReopen, reopening, onDelete, onExport, exporting }: {
   data: CaseDetail;
   forms: Pick<CaseForms, 'info' | 'notes' | 'referral' | 'activities' | 'discharge' | 'closeCase' | 'painMap'>;
   onReopen: () => void;
   reopening: boolean;
   onDelete: () => void;
+  onExport: () => void;
+  exporting: boolean;
 }) {
   const { info, notes, referral, activities, discharge, closeCase, painMap } = forms;
   const filledActivities = data.activities.filter((field) => field.value);
 
+  function openEdit() {
+    info.openWith({
+      caseEdit_diagnose: data.diagnose ?? '',
+      caseEdit_injury_type: data.injury_type ?? '',
+      caseEdit_cause: data.cause ?? '',
+      caseEdit_status: data.status === 'on_hold' ? 'on_hold' : 'active',
+      caseEdit_severity: data.severity ?? '',
+      caseEdit_body_area: data.body_area ?? '',
+      caseEdit_notes: data.notes,
+      caseEdit_discharge_summary: data.discharge_summary,
+    });
+  }
+
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <Stack gap="4">
-        <Card title={t('physio.patients_case_detail_page.case_info')}>
+        <Card
+          title={t('physio.patients_case_detail_page.case_info')}
+          headerActions={(
+            <DropdownMenu
+              align="end"
+              label={t('physio.patients_case_detail_page.more_actions')}
+              trigger={(
+                <Button variant="ghost" size="sm" iconOnly type="button" aria-label={t('physio.patients_case_detail_page.more_actions')} icon={<Icon icon={EllipsisVerticalIcon} />}>
+                  {t('physio.patients_case_detail_page.more_actions')}
+                </Button>
+              )}
+            >
+              {!data.closed ? (
+                <DropdownMenuItem icon={<Icon icon={PencilIcon} />} onSelect={openEdit}>
+                  {t('physio.patients_case_detail_page.edit_case')}
+                </DropdownMenuItem>
+              ) : null}
+              {!data.closed ? (
+                <DropdownMenuItem icon={<Icon icon={ArchiveIcon} />} onSelect={() => closeCase.openWith()}>
+                  {t('physio.patients_case_detail_page.close_case')}
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem icon={<Icon icon={ArchiveRestoreIcon} />} disabled={reopening} onSelect={onReopen}>
+                  {t('physio.patients_case_detail_page.reopen_case')}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem icon={<Icon icon={DownloadIcon} />} disabled={exporting} onSelect={onExport}>
+                {t('physio.case_export.export_case')}
+              </DropdownMenuItem>
+              {!data.closed ? (
+                <DropdownMenuItem tone="danger" icon={<Icon icon={Trash2Icon} />} onSelect={onDelete}>
+                  {t('physio.patients_case_detail_page.delete_case')}
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenu>
+          )}
+        >
           <Stack gap="3">
           <DescriptionList
             columns={2}
@@ -61,33 +114,6 @@ export function CaseMainTab({ data, forms, onReopen, reopening, onDelete }: {
             onClick={() => painMap.openWith({ points: data.pain_points })}
           />
         </Card>
-
-        <Cluster>
-          {!data.closed ? (
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={() => info.openWith({
-                caseEdit_diagnose: data.diagnose ?? '',
-                caseEdit_injury_type: data.injury_type ?? '',
-                caseEdit_cause: data.cause ?? '',
-                caseEdit_status: data.status === 'on_hold' ? 'on_hold' : 'active',
-                caseEdit_severity: data.severity ?? '',
-                caseEdit_body_area: data.body_area ?? '',
-                caseEdit_notes: data.notes,
-                caseEdit_discharge_summary: data.discharge_summary,
-              })}
-            >{t('physio.patients_case_detail_page.edit_case')}</Button>
-          ) : null}
-          {!data.closed ? (
-            <Button variant="secondary" type="button" onClick={() => closeCase.openWith()}>{t('physio.patients_case_detail_page.close_case')}</Button>
-          ) : (
-            <Button variant="secondary" type="button" disabled={reopening} busy={reopening} onClick={onReopen}>{t('physio.patients_case_detail_page.reopen_case')}</Button>
-          )}
-          {!data.closed ? (
-            <Button variant="danger" type="button" onClick={onDelete}>{t('physio.patients_case_detail_page.delete_case')}</Button>
-          ) : null}
-        </Cluster>
       </Stack>
 
       <Stack gap="4">

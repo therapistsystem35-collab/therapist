@@ -45,6 +45,8 @@ import {
   type ExerciseFormTarget,
   type ExerciseFormValues,
 } from './ExerciseFormFields';
+import { ExerciseCoverPlaceholder } from './ExerciseCoverPlaceholder';
+import { HoverPlayCover } from './HoverPlayCover';
 
 type Row = AdminExerciseCard | PhysioExerciseCard;
 
@@ -67,7 +69,7 @@ function activeTitle(row: PhysioExerciseCard): string {
 
 /**
  * The exercise library of the admin (every exercise, stats, library type, owner) and the physio panel (the
- * therapist's own exercises plus the default library: source tabs, pins, visibility, grid or table, bulk changes).
+ * therapist's own exercises plus the default library: source filter, pins, visibility, grid or table, bulk changes).
  */
 export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
   const admin = panel === 'admin';
@@ -123,7 +125,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
   );
   const libraryTotal = (admin ? adminStats?.total : physioStats?.total) ?? 0;
   const pinsAtLimit = (physioList.data?.pages[0]?.pinned_count ?? 0) >= MAX_PINS;
-  const filtered = debounced !== '' || bodyArea !== '' || muscle !== '' || difficulty !== '' || status !== defaultStatus || sort !== 'name' || (admin && library !== 'all');
+  const filtered = debounced !== '' || bodyArea !== '' || muscle !== '' || difficulty !== '' || status !== defaultStatus || sort !== 'name' || library !== 'all';
 
   const clearFilters = () => {
     setSearch('');
@@ -324,7 +326,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
         filters={(
           <>
             {!admin ? (
-              <SegmentedControl
+              <FilterSelect
                 label={t('physio.exercises.library_source')}
                 value={library}
                 onChange={setLibrary}
@@ -349,36 +351,27 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
                 options={[{ value: '', label: t('physio.exercises.target_muscle') }, ...muscles]}
               />
             ) : null}
-            <FilterSelect
-              label={admin ? t('admin.exercises.difficulty') : t('physio.exercises.difficulty')}
-              value={difficulty}
-              onChange={setDifficulty}
-              options={[{ value: '', label: admin ? t('admin.exercises.all_levels') : t('physio.exercises.difficulty') }, ...choices.difficulties]}
-            />
-            <FilterSelect label={admin ? t('admin.exercises.status') : t('physio.exercises.status')} value={status} onChange={setStatus} options={statusOptions} />
             {admin ? (
-              <FilterSelect
-                label={t('admin.exercises.library_type')}
-                value={library}
-                onChange={setLibrary}
-                options={[
-                  { value: 'all', label: t('admin.exercises.all_types') },
-                  { value: 'default', label: t('admin.exercises.default_library') },
-                  { value: 'custom', label: t('admin.exercises.non_default') },
-                ]}
-              />
-            ) : (
-              <FilterSelect
-                label={t('physio.exercises.sort')}
-                value={sort}
-                onChange={setSort}
-                options={[
-                  { value: 'name', label: t('physio.exercises.name_a_z') },
-                  { value: 'difficulty', label: t('physio.exercises.difficulty') },
-                  { value: 'recent', label: t('physio.exercises.recently_added') },
-                ]}
-              />
-            )}
+              <>
+                <FilterSelect
+                  label={t('admin.exercises.difficulty')}
+                  value={difficulty}
+                  onChange={setDifficulty}
+                  options={[{ value: '', label: t('admin.exercises.all_levels') }, ...choices.difficulties]}
+                />
+                <FilterSelect label={t('admin.exercises.status')} value={status} onChange={setStatus} options={statusOptions} />
+                <FilterSelect
+                  label={t('admin.exercises.library_type')}
+                  value={library}
+                  onChange={setLibrary}
+                  options={[
+                    { value: 'all', label: t('admin.exercises.all_types') },
+                    { value: 'default', label: t('admin.exercises.default_library') },
+                    { value: 'custom', label: t('admin.exercises.non_default') },
+                  ]}
+                />
+              </>
+            ) : null}
           </>
         )}
         actions={(
@@ -429,34 +422,32 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
             {rows.map((row) => {
               const own = physioRow(row);
               return (
-                <div key={row.id} className="flex flex-col gap-2">
-                  <MediaCard
-                    size="sm"
-                    title={row.name}
-                    image={row.cover_url ?? undefined}
-                    badges={own ? (
-                      <>
-                        {selectBox(row)}
-                        <Badge tone={own.is_default ? 'neutral' : 'success'}>{own.is_default ? t('physio.exercises.library') : t('physio.exercises.mine')}</Badge>
-                        {!own.is_active ? <Badge tone="warning">{t('physio.exercises.inactive')}</Badge> : null}
-                      </>
-                    ) : (
-                      <>
-                        <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? t('admin.exercises.active') : t('admin.exercises.inactive')}</Badge>
-                        <Badge tone="neutral">{row.is_default ? t('admin.exercises.default') : t('admin.exercises.custom')}</Badge>
-                      </>
-                    )}
-                    meta={(
-                      <span className="flex flex-col gap-1">
-                        <span>{classification(row)}</span>
-                        {admin && row.equipment_needed ? <span>{t('admin.exercises.equipment')}{row.equipment_needed}</span> : null}
-                        {'images_count' in row ? <span>{t('admin.exercises.images')}{row.images_count}</span> : null}
-                        {own && !own.cover_url ? <span>{t('physio.exercises.no_cover_image')}</span> : null}
-                      </span>
-                    )}
-                  />
-                  {rowActions(row)}
-                </div>
+                <MediaCard
+                  key={row.id}
+                  size="sm"
+                  title={row.name}
+                  image={row.cover_url ? <HoverPlayCover src={row.cover_url} /> : <ExerciseCoverPlaceholder />}
+                  badges={own ? (
+                    <>
+                      {selectBox(row)}
+                      <Badge tone={own.is_default ? 'neutral' : 'success'}>{own.is_default ? t('physio.exercises.library') : t('physio.exercises.mine')}</Badge>
+                      {!own.is_active ? <Badge tone="warning">{t('physio.exercises.inactive')}</Badge> : null}
+                    </>
+                  ) : (
+                    <>
+                      <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? t('admin.exercises.active') : t('admin.exercises.inactive')}</Badge>
+                      <Badge tone="neutral">{row.is_default ? t('admin.exercises.default') : t('admin.exercises.custom')}</Badge>
+                    </>
+                  )}
+                  meta={(
+                    <span className="flex flex-col gap-1">
+                      <span>{classification(row)}</span>
+                      {admin && row.equipment_needed ? <span>{t('admin.exercises.equipment')}{row.equipment_needed}</span> : null}
+                      {'images_count' in row ? <span>{t('admin.exercises.images')}{row.images_count}</span> : null}
+                    </span>
+                  )}
+                  actions={rowActions(row)}
+                />
               );
             })}
           </div>

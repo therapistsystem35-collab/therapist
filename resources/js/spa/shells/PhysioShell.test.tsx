@@ -23,7 +23,14 @@ function routes(extra: Record<string, Handler> = {}): Record<string, Handler> {
   return {
     'GET /me': meData('physio'),
     'GET /physio/shell': { data: shell },
-    'GET /physio/brief-usage': { data: { enabled: true, used: 3, limit: 10, percent: 30 } },
+    'GET /physio/brief-usage': {
+      data: {
+        briefs: { enabled: true, used: 3, limit: 10, percent: 30 },
+        patients: { used: 40, limit: 100, percent: 40, is_unlimited: false, summary_label: '40 / 100' },
+        storage: { used_label: '2 GB', limit_label: '10 GB', percent: 20, is_unlimited: false, summary_label: '2 GB / 10 GB' },
+      },
+    },
+
     'GET /physio/popups': { data: { referral_gift: false, expiry_notice: null, daily_briefing_seen_today: true } },
     'GET /physio/notifications/unread-count': { data: { unread_count: 2 } },
     ...extra,
@@ -62,6 +69,14 @@ describe('PhysioShell', () => {
     expect(byRole(page.root, 'link', /^Notifications2$/)).not.toBeNull();
   });
 
+  it('uses the inset shell frame so the page card floats beside the rail', async () => {
+    const page = await open();
+    await waitFor(() => byRole(page.root, 'link', 'Patients'));
+
+    expect(page.root.querySelector('[data-shell]')?.getAttribute('data-shell-variant')).toBe('inset');
+    expect(page.root.querySelector('[data-slot="sidebar"]')?.getAttribute('data-variant')).toBe('inset');
+  });
+
   it('offers a full-page retry when the shell fails to load', async () => {
     const page = await open('/physio-dashboard', { 'GET /physio/shell': reply(500, {}) });
     await waitFor(() => byRole(page.root, 'alert'));
@@ -71,14 +86,26 @@ describe('PhysioShell', () => {
     await waitFor(() => byRole(page.root, 'link', 'Patients'));
   });
 
-  it('shows the case-brief meter in the sidebar only when briefs are on', async () => {
+  it('shows patient, storage and case-brief meters in the sidebar', async () => {
     const on = await open();
     await waitFor(() => hasText(on.root, 'Case briefs'));
+    expect(hasText(on.root, '40 / 100')).toBe(true);
+    expect(hasText(on.root, '2 GB / 10 GB')).toBe(true);
     expect(hasText(on.root, '3 / 10')).toBe(true);
     on.unmount();
 
-    const off = await open('/physio-dashboard', { 'GET /physio/brief-usage': { data: { enabled: false, used: 0, limit: 0, percent: 0 } } });
+    const off = await open('/physio-dashboard', {
+      'GET /physio/brief-usage': {
+        data: {
+          briefs: { enabled: false, used: 0, limit: 0, percent: 0 },
+          patients: { used: 40, limit: 100, percent: 40, is_unlimited: false, summary_label: '40 / 100' },
+          storage: { used_label: '2 GB', limit_label: '10 GB', percent: 20, is_unlimited: false, summary_label: '2 GB / 10 GB' },
+        },
+      },
+    });
     await waitFor(() => byRole(off.root, 'link', 'Patients'));
+    expect(hasText(off.root, '40 / 100')).toBe(true);
+    expect(hasText(off.root, '2 GB / 10 GB')).toBe(true);
     expect(hasText(off.root, 'Case briefs')).toBe(false);
   });
 
@@ -91,14 +118,16 @@ describe('PhysioShell', () => {
     expect(byRole(page.root, 'dialog')).not.toBeNull();
   });
 
-  it('gives the appointments page the compact header, without the page search', async () => {
+  it('keeps the full shell header on appointments, including page search', async () => {
     const standard = await open('/physio-dashboard');
     await waitFor(() => byRole(standard.root, 'button', 'Search pages…'));
+    expect(byRole(standard.root, 'button', 'Daily briefing')).not.toBeNull();
     standard.unmount();
 
     const appointments = await open('/physio-dashboard/appointments');
     await waitFor(() => byRole(appointments.root, 'link', 'Patients'));
-    expect(byRole(appointments.root, 'button', 'Search pages…')).toBeNull();
+    expect(byRole(appointments.root, 'button', 'Search pages…')).not.toBeNull();
+    expect(byRole(appointments.root, 'button', 'Daily briefing')).not.toBeNull();
     expect(byRole(appointments.root, 'button', 'Account menu')).not.toBeNull();
   });
 

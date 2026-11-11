@@ -8,6 +8,7 @@ import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { RowButton } from '@/components/common/RowButton';
 import { Subsection } from '@/components/common/Subsection';
 import { Text } from '@/components/common/Text';
+import { Tooltip } from '@/components/common/Tooltip';
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import type { CaseDetail, CaseSession } from '../../../../lib/api/physio/cases';
 import { t } from '@/lib/i18n/t';
@@ -97,13 +98,22 @@ export function CaseSessionsTab({ data, sessionId, session, sessionLoading, sess
                   <EmptyState size="compact" title={t('physio.patients_case_detail_page.no_exercises_logged')} description={t('physio.patients_case_detail_page.add_an_exercise_to_this_session')} />
                 ) : (
                   <BoxList>
-                    {session.exercises.map((row) => (
-                      <BoxRow key={row.id}>
-                        {row.name}
-                        {row.sets ? t('physio.patients_case_detail_page.sets_sets', { sets: row.sets }) : ''}
-                        {row.reps ? t('physio.patients_case_detail_page.reps_reps', { reps: row.reps }) : ''}
-                      </BoxRow>
-                    ))}
+                    {session.exercises.map((row) => {
+                      const dose = [
+                        row.sets ? t('physio.patients_case_detail_page.sets_sets', { sets: row.sets }) : '',
+                        row.reps ? t('physio.patients_case_detail_page.reps_reps', { reps: row.reps }) : '',
+                      ].join('').trim();
+                      return (
+                        <BoxRow
+                          key={row.id}
+                          trailing={dose !== '' ? <span className="shrink-0 text-muted-foreground">{dose}</span> : undefined}
+                        >
+                          <Tooltip label={row.name}>
+                            <span className="block truncate">{row.name}</span>
+                          </Tooltip>
+                        </BoxRow>
+                      );
+                    })}
                   </BoxList>
                 )}
               </Subsection>

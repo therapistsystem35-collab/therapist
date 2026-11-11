@@ -47,7 +47,6 @@ it('answers the profile under data with its case rows, and refuses another thera
             'patient_id', 'name', 'initials', 'file_no', 'reminders_enabled', 'reminders_locked_by', 'can_remove',
             'activation' => ['can_send', 'can_resend', 'phone'],
             'age', 'gender', 'phone', 'email', 'active_cases', 'total_cases', 'next_appointment',
-            'folders' => [['key', 'href', 'title', 'count', 'filled', 'desc']],
             'links' => ['appointments', 'patients'],
             'cases' => [[
                 'id', 'title', 'cause', 'body_area', 'severity', 'status', 'injury_date', 'end_date', 'diagnose',

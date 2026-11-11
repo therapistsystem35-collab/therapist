@@ -1,17 +1,15 @@
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
-import { Button, ButtonLink } from '@/components/common/Button';
+import { Button } from '@/components/common/Button';
 import { FolderIcon } from '@/components/common/icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Badge } from '@/components/common/Badge';
-import { EntityHeader } from '@/components/common/layout/EntityHeader';
+
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { Tabs } from '@/components/common/Tabs';
 import { isNotFound } from '@/lib/api/errors';
-import { PatientRecordNav } from './PatientRecordNav';
 import {
   useAddCaseSession,
   useAddSessionExercise,
@@ -41,11 +39,28 @@ import { CaseAssessmentsTab } from './case/CaseAssessmentsTab';
 import { CaseBriefModal } from './case/CaseBriefModal';
 import { CaseConfirms, type CaseConfirm } from './case/CaseConfirms';
 import { CaseEditModals } from './case/CaseEditModals';
+import { CaseFilesTab } from './case/CaseFilesTab';
 import { CaseMainTab } from './case/CaseMainTab';
 import { CaseSessionsTab } from './case/CaseSessionsTab';
 import { PainMapModal } from './case/PainMapModal';
 import { SessionModals } from './case/SessionModals';
 import { emptyActivities, emptyInfo, emptyReferral, emptySession, today, type CaseForms, type TemplateTarget } from './case/caseForms';
+
+type CaseTab = 'main' | 'sessions' | 'assessments' | 'files';
+
+function initialTab(params: URLSearchParams): CaseTab {
+  if (params.get('session_id')) {
+    return 'sessions';
+  }
+  if (params.get('action') === 'upload') {
+    return 'files';
+  }
+  const section = params.get('section');
+  if (section === 'files' || section === 'sessions' || section === 'assessments' || section === 'main') {
+    return section;
+  }
+  return 'main';
+}
 
 export function CaseDetailPage() {
   const [params, setParams] = useSearchParams();
@@ -53,7 +68,8 @@ export function CaseDetailPage() {
   const patientId = params.get('patient_id') ?? '';
   const caseId = params.get('case_id') ?? '';
   const sessionId = params.get('session_id') ?? '';
-  const [tab, setTab] = useState<'main' | 'sessions' | 'assessments'>(() => (params.get('session_id') ? 'sessions' : 'main'));
+  const [tab, setTab] = useState<CaseTab>(() => initialTab(params));
+  const [uploadOpen, setUploadOpen] = useState(() => params.get('action') === 'upload');
   const caseExport = useQueuePanelExport('/physio-dashboard/exports/case-report');
   const programExport = useQueuePanelExport('/physio-dashboard/exports/exercise-program');
   const caseExporting = caseExport.isPending;
@@ -64,6 +80,17 @@ export function CaseDetailPage() {
 
   const detail = useCaseDetail(patientId, caseId);
   const session = useCaseSession(patientId, caseId, sessionId);
+
+  useEffect(() => {
+    if (params.get('action') !== 'upload') {
+      return;
+    }
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('action');
+      return next;
+    }, { replace: true });
+  }, [params, setParams]);
 
   const selectSessionId = (id: string | null) => setParams((current) => {
     const next = new URLSearchParams(current);
@@ -141,22 +168,16 @@ export function CaseDetailPage() {
     return <Page><EmptyState title={t('physio.patients_case_detail_page.case')} description={t('physio.patients_case_detail_page.open_a_case_from_a_patient_profile')} icon={FolderIcon} /></Page>;
   }
 
-  const ids = `patient_id=${encodeURIComponent(patientId)}&case_id=${encodeURIComponent(caseId)}`;
-  const caseUrl = `/physio-dashboard/patients/case?${ids}`;
-
   if (!data) {
     return (
       <Page>
-        <Stack gap="6">
-          <PatientRecordNav patientId={patientId} current="case" caseUrl={caseUrl} documentsUrl={`/physio-dashboard/patients/case-documents?${ids}`} />
-          {detail.isPending ? (
-            <PageSkeleton variant="detail" />
-          ) : isNotFound(detail.error) ? (
-            <EmptyState title={t('physio.patients_case_detail_page.case_not_found')} description={t('physio.patients_case_detail_page.case_not_found_hint')} icon={FolderIcon} />
-          ) : (
-            <ErrorState onRetry={() => void detail.refetch()} retrying={detail.isFetching} />
-          )}
-        </Stack>
+        {detail.isPending ? (
+          <PageSkeleton variant="detail" />
+        ) : isNotFound(detail.error) ? (
+          <EmptyState title={t('physio.patients_case_detail_page.case_not_found')} description={t('physio.patients_case_detail_page.case_not_found_hint')} icon={FolderIcon} />
+        ) : (
+          <ErrorState onRetry={() => void detail.refetch()} retrying={detail.isFetching} />
+        )}
       </Page>
     );
   }
@@ -165,42 +186,45 @@ export function CaseDetailPage() {
   return (
     <Page>
       <Stack gap="6">
-        <PatientRecordNav patientId={patientId} current="case" profileUrl={data.links.profile} caseUrl={caseUrl} documentsUrl={data.links.documents} />
-
-        <EntityHeader
-          title={data.title}
-          meta={data.patient_name}
-          badges={(
-            <Cluster>
-              <Badge tone={data.closed ? 'neutral' : data.status === 'on_hold' ? 'warning' : 'success'}>{data.status_label}</Badge>
-              {data.severity_label ? <Badge>{data.severity_label}</Badge> : null}
-              {data.body_area ? <Badge>{data.body_area}</Badge> : null}
-            </Cluster>
-          )}
+        <Tabs
+          label={t('physio.patients_case_detail_page.case_detail_sections')}
+          value={tab}
+          onChange={(id) => setTab(id as CaseTab)}
+          tabs={[
+            { id: 'main', label: t('physio.patients_case_detail_page.main') },
+            { id: 'sessions', label: t('physio.patients_case_detail_page.sessions'), hint: data.sessions.length ? String(data.sessions.length) : undefined },
+            { id: 'assessments', label: t('physio.patients_case_detail_page.assessments'), hint: data.assessments.length ? String(data.assessments.length) : undefined },
+            { id: 'files', label: t('physio.patients_case_detail_page.files') },
+          ]}
           actions={(
             <Cluster>
               <Button variant="primary" type="button" disabled={data.closed} onClick={() => addSession.openWith()}>{t('physio.patients_case_detail_page.add_session')}</Button>
-              <ButtonLink to={`${data.links.documents}${data.closed ? '' : '&action=upload'}`} variant="secondary">{t('physio.patients_case_detail_page.upload_doc')}</ButtonLink>
-              <Button variant="secondary" type="button" disabled={caseExporting} busy={caseExporting} busyLabel={t('physio.case_export.queuing')} onClick={exportCase}>{t('physio.case_export.export_case')}</Button>
+              {!data.closed ? (
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={() => {
+                    setTab('files');
+                    setUploadOpen(true);
+                  }}
+                >{t('physio.patients_case_detail_page.upload_doc')}</Button>
+              ) : null}
               {data.brief_enabled ? (
                 <Button variant="secondary" type="button" onClick={() => setBriefOpen(true)}>{t('physio.patients_case_detail_page.case_brief')}</Button>
               ) : null}
             </Cluster>
           )}
-        />
-
-        <Tabs
-          label={t('physio.patients_case_detail_page.case_detail_sections')}
-          value={tab}
-          onChange={(id) => setTab(id as 'main' | 'sessions' | 'assessments')}
-          tabs={[
-            { id: 'main', label: t('physio.patients_case_detail_page.main') },
-            { id: 'sessions', label: t('physio.patients_case_detail_page.sessions'), hint: data.sessions.length ? String(data.sessions.length) : undefined },
-            { id: 'assessments', label: t('physio.patients_case_detail_page.assessments'), hint: data.assessments.length ? String(data.assessments.length) : undefined },
-          ]}
         >
         {tab === 'main' ? (
-          <CaseMainTab data={data} forms={forms} onReopen={() => reopen.mutate()} reopening={reopen.isPending} onDelete={() => askDelete('delete')} />
+          <CaseMainTab
+            data={data}
+            forms={forms}
+            onReopen={() => reopen.mutate()}
+            reopening={reopen.isPending}
+            onDelete={() => askDelete('delete')}
+            onExport={exportCase}
+            exporting={caseExporting}
+          />
         ) : null}
 
         {tab === 'sessions' ? (
@@ -220,6 +244,15 @@ export function CaseDetailPage() {
         ) : null}
 
         {tab === 'assessments' ? <CaseAssessmentsTab data={data} template={template} /> : null}
+
+        {tab === 'files' ? (
+          <CaseFilesTab
+            patientId={patientId}
+            caseId={caseId}
+            uploadOpen={uploadOpen}
+            onUploadOpenChange={setUploadOpen}
+          />
+        ) : null}
         </Tabs>
       </Stack>
 

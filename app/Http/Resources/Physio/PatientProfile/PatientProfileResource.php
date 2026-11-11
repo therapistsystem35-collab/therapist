@@ -17,7 +17,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 
 /**
- * The physio patient profile (F8): header, information card, record folders and the case table.
+ * The physio patient profile (F8): header, information card and the case table.
+ * Intake and health profile live in the record tabs, not as cards here.
  *
  * @mixin Patient
  */
@@ -30,7 +31,6 @@ final class PatientProfileResource extends JsonResource
         Patient $patient,
         private readonly Collection $cases,
         private readonly ?AppointmentSchedule $nextAppointment,
-        private readonly int $healthRecords,
         private readonly bool $canRemove,
         private readonly PatientActivationFlagsData $activation,
     ) {
@@ -64,26 +64,6 @@ final class PatientProfileResource extends JsonResource
             ],
             'phone' => $account?->phone,
             'email' => filled($account?->email) ? (string) $account->email : null,
-            'folders' => [
-                [
-                    'key' => 'subjective',
-                    'href' => '/physio-dashboard/patients/subjective-info?patient_id='.$id,
-                    'title' => 'Subjective Info',
-                    'count' => 'Intake forms',
-                    'filled' => true,
-                    'desc' => 'Overview and dymographic',
-                ],
-                [
-                    'key' => 'medical',
-                    'href' => '/physio-dashboard/patients/medical-history?patient_id='.$id,
-                    'title' => 'Health Profile',
-                    'count' => $this->healthRecords > 0
-                        ? $this->healthRecords.' '.($this->healthRecords === 1 ? 'record' : 'records')
-                        : 'Not filled',
-                    'filled' => $this->healthRecords > 0,
-                    'desc' => 'Conditions, rehab, surgery, files',
-                ],
-            ],
             'links' => [
                 'appointments' => '/physio-dashboard/patients/appointments?patient_id='.$id,
                 'patients' => '/physio-dashboard/patients',

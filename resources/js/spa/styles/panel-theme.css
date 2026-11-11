@@ -54,8 +54,25 @@
 }
 
 /* Shell: surface fills the frame; sidebar uses its own tokens. */
-:is([data-portal="physio"], [data-portal="admin"]) [data-shell] {
+:is([data-portal="physio"], [data-portal="admin"]) [data-shell]:not([data-shell-variant="inset"]) {
     background: var(--background);
+}
+
+/*
+ * Inset shell: one full-viewport brand surface behind sidebar + page card.
+ * Colored uses the same gradient (direction + stops) the rail always used — painted once here so
+ * the sidebar is not a second, narrower gradient that looks detached.
+ */
+:is([data-portal="physio"], [data-portal="admin"]) [data-shell][data-shell-variant="inset"] {
+    background-color: var(--sidebar);
+    background-image: none;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+}
+
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-shell][data-shell-variant="inset"] {
+    background-color: var(--brand-rail);
+    background-image: var(--tl-panel-frame-gradient);
 }
 
 /*
@@ -70,12 +87,23 @@
 }
 
 :is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-sidebar="sidebar"] {
-    background-image: var(--tl-panel-frame-gradient);
     /* Remap kit text tokens so kit parts in the header and footer stay readable on the brand fill. */
     --foreground: #ffffff;
     --background: var(--brand-rail);
     --muted-foreground: rgba(255, 255, 255, 0.85);
     --border: rgba(255, 255, 255, 0.18);
+}
+
+/* Classic (non-inset) colored rail + mobile sheet: paint the gradient on the panel itself. */
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-shell]:not([data-shell-variant="inset"]) [data-sidebar="sidebar"],
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-sidebar="sidebar"][data-mobile="true"] {
+    background-image: var(--tl-panel-frame-gradient);
+}
+
+/* Inset: sidebar is chrome on the shared full-page frame — no second fill. */
+:is([data-portal="physio"], [data-portal="admin"]) [data-shell][data-shell-variant="inset"] [data-sidebar="sidebar"] {
+    background-color: transparent;
+    background-image: none;
 }
 
 /* Selected nav row on the colored rail: the sidebar-primary tokens give the white pill; this lifts it. */

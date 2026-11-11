@@ -7,7 +7,6 @@ import { SearchInput } from '@/components/common/SearchInput';
 import { Field } from '@/components/common/Field';
 import { Button, TextButton } from '@/components/common/Button';
 import { BulletList } from '@/components/common/BulletList';
-import { LinkCard } from '@/components/common/LinkCard';
 import { List, ListRow } from '@/components/common/List';
 import { Fieldset } from '@/components/common/Fieldset';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
@@ -22,7 +21,6 @@ import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
-import { EntityHeader } from '@/components/common/layout/EntityHeader';
 import { FileField } from '@/components/common/FileField';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { RowActions } from '@/components/common/RowActions';
@@ -31,7 +29,6 @@ import { DropdownMenu, DropdownMenuItem, DropdownMenuLinkItem } from '@/componen
 import { PanelLink } from '@/lib/navigation/PanelLink';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
-import { Toolbar } from '@/components/common/layout/Toolbar';
 import { useQueuePanelExport } from '@/lib/api/queuePanelExport';
 import {
   unlinkBlockedReasons,
@@ -200,155 +197,156 @@ export function PatientProfilePage() {
     },
   ];
 
+  const moreActions = (
+    <DropdownMenu
+      align="end"
+      trigger={(
+        <Button variant="ghost" size="sm" iconOnly type="button" aria-label={t('physio.patients_patient_profile_page.more_actions')} icon={<Icon icon={EllipsisVerticalIcon} />}>{t('physio.patients_patient_profile_page.more_actions')}</Button>
+      )}
+    >
+      <DropdownMenuLinkItem>
+        <PanelLink to={data.links.appointments}>
+          <Icon icon={CalendarDaysIcon} />{t('physio.patients_patient_profile_page.appointment_chain')}</PanelLink>
+      </DropdownMenuLinkItem>
+      <DropdownMenuItem onSelect={() => setDocsOpen(true)} icon={<Icon icon={FolderIcon} />}>{t('physio.patients_patient_profile_page.global_documents')}</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => setExportOpen(true)} icon={<Icon icon={DownloadIcon} />}>{t('physio.patients_patient_profile_page.export_record')}</DropdownMenuItem>
+      {data.reminders_enabled ? (
+        <DropdownMenuItem onSelect={() => { setRemindersNext(false); setRemindersOpen(true); }} icon={<Icon icon={BellOffIcon} />}>{t('physio.patients_patient_profile_page.turn_off_appointment_reminders')}</DropdownMenuItem>
+      ) : data.reminders_locked_by ? (
+        <DropdownMenuItem disabled icon={<Icon icon={BellOffIcon} />}>{t('physio.patients_patient_profile_page.turned_off_by')}{data.reminders_locked_by}
+        </DropdownMenuItem>
+      ) : (
+        <DropdownMenuItem onSelect={() => { setRemindersNext(true); setRemindersOpen(true); }} icon={<Icon icon={BellIcon} />}>{t('physio.patients_patient_profile_page.turn_on_appointment_reminders')}</DropdownMenuItem>
+      )}
+      {data.activation.can_send || data.activation.can_resend ? (
+        <DropdownMenuItem onSelect={() => setActivationOpen(true)} icon={<Icon icon={SendIcon} />}>
+          {data.activation.can_resend ? t('physio.patients_patient_profile_page.resend_activation_link') : t('physio.patients_patient_profile_page.send_activation_link')}
+        </DropdownMenuItem>
+      ) : null}
+      {data.can_remove ? (
+        <DropdownMenuItem tone="danger" onSelect={() => { setDeleteText(''); setDeleteOpen(true); }} icon={<Icon icon={UnlinkIcon} />}>{t('physio.patients_patient_profile_page.remove_from_list')}</DropdownMenuItem>
+      ) : null}
+    </DropdownMenu>
+  );
+
   return (
     <Page>
       <Stack gap="6">
 
-        <PatientRecordNav patientId={patientId} current="overview" profileUrl={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`} appointmentsUrl={data.links.appointments} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <PatientRecordNav patientId={patientId} current="overview" profileUrl={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`} appointmentsUrl={data.links.appointments} />
+          <Cluster>
+            <Button variant="secondary" type="button" onClick={() => booking.openWith()} icon={<Icon icon={CalendarDaysIcon} />}>{t('physio.patients_patient_profile_page.schedule')}</Button>
+            {moreActions}
+          </Cluster>
+        </div>
 
-        <EntityHeader
-          avatar={<Avatar alt={data.name} fallback={data.initials} />}
-          title={data.name}
-          meta={
-            data.file_no ? (
+        <Card
+          header={(
+            <Cluster>
+              <Avatar alt={data.name} fallback={data.initials} tone="auto" />
               <Cluster>
-                <Text as="span" tone="muted">{t('physio.patients_patient_profile_page.file')}</Text>
-                <Text as="span" dir="ltr">{data.file_no}</Text>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  type="button"
-                  aria-label={t('physio.patients_patient_profile_page.copy_file_number')}
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(data.file_no ?? '').then(() => {
-                      setCopied(true);
-                      window.setTimeout(() => setCopied(false), 1500);
-                    });
-                  }}
-                  icon={copied ? <Icon icon={CheckIcon} /> : <Icon icon={ClipboardCopyIcon} />}
-                >
-                  {copied ? t('physio.patients_patient_profile_page.copied') : t('physio.patients_patient_profile_page.copy')}
-                </Button>
+                <Text as="h2" weight="semibold">{data.name}</Text>
+                {data.file_no ? (
+                  <Cluster>
+                    <Text as="span" tone="muted">{t('physio.patients_patient_profile_page.file')}</Text>
+                    <Text as="span" dir="ltr">{data.file_no}</Text>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      type="button"
+                      title={copied ? t('physio.patients_patient_profile_page.copied') : t('physio.patients_patient_profile_page.copy_file_number')}
+                      aria-label={copied ? t('physio.patients_patient_profile_page.copied') : t('physio.patients_patient_profile_page.copy_file_number')}
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(data.file_no ?? '').then(() => {
+                          setCopied(true);
+                          window.setTimeout(() => setCopied(false), 1500);
+                        });
+                      }}
+                      icon={copied ? <Icon icon={CheckIcon} /> : <Icon icon={ClipboardCopyIcon} />}
+                    >
+                      {copied ? t('physio.patients_patient_profile_page.copied') : t('physio.patients_patient_profile_page.copy')}
+                    </Button>
+                  </Cluster>
+                ) : null}
               </Cluster>
-            ) : undefined
-          }
-          badges={(
+            </Cluster>
+          )}
+          headerActions={(
             <Cluster>
               <Badge tone={active ? 'success' : 'neutral'}>{active ? t('physio.patients_patient_profile_page.active') : t('physio.patients_patient_profile_page.inactive')}</Badge>
               {!data.reminders_enabled ? <Badge tone="warning">{t('physio.patients_patient_profile_page.reminders_off')}</Badge> : null}
             </Cluster>
           )}
-          actions={(
-            <Cluster>
-              <Button variant="secondary" type="button" onClick={() => booking.openWith()} icon={<Icon icon={CalendarDaysIcon} />}>{t('physio.patients_patient_profile_page.schedule')}</Button>
-              <DropdownMenu
-                align="end"
-                trigger={(
-                  <Button variant="ghost" size="sm" iconOnly type="button" aria-label={t('physio.patients_patient_profile_page.more_actions')} icon={<Icon icon={EllipsisVerticalIcon} />}>{t('physio.patients_patient_profile_page.more_actions')}</Button>
-                )}
-              >
-                <DropdownMenuLinkItem>
-                  <PanelLink to={data.links.appointments}>
-                    <Icon icon={CalendarDaysIcon} />{t('physio.patients_patient_profile_page.appointment_chain')}</PanelLink>
-                </DropdownMenuLinkItem>
-                <DropdownMenuItem onSelect={() => setDocsOpen(true)} icon={<Icon icon={FolderIcon} />}>{t('physio.patients_patient_profile_page.global_documents')}</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setExportOpen(true)} icon={<Icon icon={DownloadIcon} />}>{t('physio.patients_patient_profile_page.export_record')}</DropdownMenuItem>
-                {data.reminders_enabled ? (
-                  <DropdownMenuItem onSelect={() => { setRemindersNext(false); setRemindersOpen(true); }} icon={<Icon icon={BellOffIcon} />}>{t('physio.patients_patient_profile_page.turn_off_appointment_reminders')}</DropdownMenuItem>
-                ) : data.reminders_locked_by ? (
-                  <DropdownMenuItem disabled icon={<Icon icon={BellOffIcon} />}>{t('physio.patients_patient_profile_page.turned_off_by')}{data.reminders_locked_by}
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem onSelect={() => { setRemindersNext(true); setRemindersOpen(true); }} icon={<Icon icon={BellIcon} />}>{t('physio.patients_patient_profile_page.turn_on_appointment_reminders')}</DropdownMenuItem>
-                )}
-                {data.activation.can_send || data.activation.can_resend ? (
-                  <DropdownMenuItem onSelect={() => setActivationOpen(true)} icon={<Icon icon={SendIcon} />}>
-                    {data.activation.can_resend ? t('physio.patients_patient_profile_page.resend_activation_link') : t('physio.patients_patient_profile_page.send_activation_link')}
-                  </DropdownMenuItem>
-                ) : null}
-                {data.can_remove ? (
-                  <DropdownMenuItem tone="danger" onSelect={() => { setDeleteText(''); setDeleteOpen(true); }} icon={<Icon icon={UnlinkIcon} />}>{t('physio.patients_patient_profile_page.remove_from_list')}</DropdownMenuItem>
-                ) : null}
-              </DropdownMenu>
-            </Cluster>
-          )}
-        />
-
-        <Card title={t('physio.patients_patient_profile_page.patient_information')} subtitle={t('physio.patients_patient_profile_page.demographics_and_contact')}>
-          <Stack gap="4">
-            <DescriptionList
-              columns={2}
-              items={[
-                { label: t('physio.patients_patient_profile_page.gender_age'), value: `${data.gender ?? '—'}${data.age ? ` · ${data.age}` : ''}` },
-                { label: t('physio.patients_patient_profile_page.phone'), value: data.phone ?? '—' },
-                { label: t('physio.patients_patient_profile_page.email'), value: data.email ?? '—' },
-                { label: t('physio.patients_patient_profile_page.cases'), value: t('physio.patients_patient_profile_page.active_of_total', { active: data.active_cases, total: data.total_cases }) },
-                {
-                  label: t('physio.patients_patient_profile_page.next_visit'),
-                  value: data.next_appointment
-                    ? `${data.next_appointment.date}${data.next_appointment.time ? ` ${data.next_appointment.time}` : ''}`
-                    : t('physio.patients_patient_profile_page.no_upcoming_visit'),
-                },
-              ]}
-            />
-            {data.folders.length > 0 ? (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                {data.folders.map((folder) => (
-                  <LinkCard key={folder.key} to={folder.href} title={folder.title} badge={<Badge>{folder.count}</Badge>} description={folder.desc} />
-                ))}
-              </div>
-            ) : null}
-          </Stack>
+        >
+          <DescriptionList
+            columns={5}
+            items={[
+              { label: t('physio.patients_patient_profile_page.gender_age'), value: `${data.gender ?? '—'}${data.age ? ` · ${data.age}` : ''}` },
+              { label: t('physio.patients_patient_profile_page.phone'), value: data.phone ?? '—' },
+              { label: t('physio.patients_patient_profile_page.email'), value: data.email ?? '—' },
+              { label: t('physio.patients_patient_profile_page.cases'), value: t('physio.patients_patient_profile_page.active_of_total', { active: data.active_cases, total: data.total_cases }) },
+              {
+                label: t('physio.patients_patient_profile_page.next_visit'),
+                value: data.next_appointment
+                  ? `${data.next_appointment.date}${data.next_appointment.time ? ` ${data.next_appointment.time}` : ''}`
+                  : t('physio.patients_patient_profile_page.no_upcoming_visit'),
+              },
+            ]}
+          />
         </Card>
 
         <BookingStrikesCard patientId={patientId} />
 
         <div id="section-cases">
-          <Card title={t('physio.patients_patient_profile_page.cases')}>
-            <Stack gap="4">
-              <Toolbar
-                search={(
+          <Card
+            header={(
+              <div className="grid w-full min-w-0 grid-cols-1 items-center gap-2 md:grid-cols-3">
+                <Text as="h2" weight="semibold">{t('physio.patients_patient_profile_page.cases')}</Text>
+                <div className="min-w-0 w-full">
                   <SearchInput
                     value={caseSearch}
                     placeholder={t('physio.patients_patient_profile_page.search_by_case_title')}
                     onChange={(value) => { setCaseSearch(value); setCasePage(1); }}
                   />
-                )}
-                actions={(
+                </div>
+                <div className="flex justify-end">
                   <Button
                     variant="primary"
                     type="button"
                     onClick={() => createCase.openWith()}
                     icon={<Icon icon={PlusIcon} />}
                   >{t('physio.patients_patient_profile_page.new_case')}</Button>
-                )}
-              />
-              <DataTable
-                columns={columns}
-                rows={pageRows}
-                rowKey={(row) => row.id}
-                onRowClick={(row) => navigate(row.href)}
-                empty={
-                  data.cases.length === 0 ? (
-                    <EmptyState
-                      title={t('physio.patients_patient_profile_page.no_cases_yet')}
-                      description={t('physio.patients_patient_profile_page.open_a_new_case_to_start_tracking_this')}
-                      icon={FolderIcon}
-                      size="compact"
-                    />
-                  ) : (
-                    <EmptyState
-                      title={t('physio.patients_patient_profile_page.no_cases_match_your_search')}
-                      description={t('physio.patients_patient_profile_page.try_a_different_title_or_clear_the_search')}
-                      icon={SearchIcon}
-                      size="compact"
-                    />
-                  )
-                }
-                pagination={pageCount > 1 ? { page: Math.min(casePage, pageCount), lastPage: pageCount, onPage: setCasePage } : undefined}
-                rowProps={(row) => ({ 'aria-label': t('physio.patients_patient_profile_page.view_case_value', { value: row.title || row.id }) })}
-              />
-            </Stack>
+                </div>
+              </div>
+            )}
+          >
+            <DataTable
+              columns={columns}
+              rows={pageRows}
+              rowKey={(row) => row.id}
+              onRowClick={(row) => navigate(row.href)}
+              empty={
+                data.cases.length === 0 ? (
+                  <EmptyState
+                    title={t('physio.patients_patient_profile_page.no_cases_yet')}
+                    description={t('physio.patients_patient_profile_page.open_a_new_case_to_start_tracking_this')}
+                    icon={FolderIcon}
+                    size="compact"
+                  />
+                ) : (
+                  <EmptyState
+                    title={t('physio.patients_patient_profile_page.no_cases_match_your_search')}
+                    description={t('physio.patients_patient_profile_page.try_a_different_title_or_clear_the_search')}
+                    icon={SearchIcon}
+                    size="compact"
+                  />
+                )
+              }
+              pagination={pageCount > 1 ? { page: Math.min(casePage, pageCount), lastPage: pageCount, onPage: setCasePage } : undefined}
+              rowProps={(row) => ({ 'aria-label': t('physio.patients_patient_profile_page.view_case_value', { value: row.title || row.id }) })}
+            />
           </Card>
         </div>
       </Stack>
@@ -423,28 +421,24 @@ function CaseFormModal({ title, form, areas, editing }: {
           <Field id="case-cause" label={t('physio.patients_patient_profile_page.cause')}>
             <Input id="case-cause" placeholder={t('physio.patients_patient_profile_page.cause_placeholder')} value={fields.cause} suggestions={suggestions?.causes} onChange={(event) => set({ cause: event.target.value })} />
           </Field>
+          <Field id="case-status" label={t('physio.patients_patient_profile_page.status')}>
+            <Select id="case-status" value={fields.status} onChange={(event) => set({ status: event.target.value })}>
+              <option value="active">{t('physio.patients_patient_profile_page.active')}</option>
+              <option value="on_hold">{t('physio.patients_patient_profile_page.on_hold_2')}</option>
+              {editing ? <option value="closed">{t('physio.patients_patient_profile_page.closed')}</option> : null}
+            </Select>
+          </Field>
+          {editing && fields.status === 'closed' ? (
+            <Field id="case-end" label={t('physio.patients_patient_profile_page.end_date')}>
+              <DatePicker id="case-end" value={fields.end_date} onChange={(value) => set({ end_date: value })} />
+            </Field>
+          ) : null}
           <Field id="case-diagnose" label={t('physio.patients_patient_profile_page.diagnosis')} full>
             <Textarea id="case-diagnose" placeholder={t('physio.patients_patient_profile_page.diagnosis_placeholder')} value={fields.diagnose} onChange={(event) => set({ diagnose: event.target.value })} />
           </Field>
           <Field id="case-notes" label={t('physio.patients_patient_profile_page.notes')} full>
             <Textarea id="case-notes" placeholder={t('physio.patients_patient_profile_page.case_notes_placeholder')} value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
           </Field>
-          {editing ? (
-            <>
-              <Field id="case-status" label={t('physio.patients_patient_profile_page.status')}>
-                <Select id="case-status" value={fields.status} onChange={(event) => set({ status: event.target.value })}>
-                  <option value="active">{t('physio.patients_patient_profile_page.active')}</option>
-                  <option value="on_hold">{t('physio.patients_patient_profile_page.on_hold_2')}</option>
-                  <option value="closed">{t('physio.patients_patient_profile_page.closed')}</option>
-                </Select>
-              </Field>
-              {fields.status === 'closed' ? (
-                <Field id="case-end" label={t('physio.patients_patient_profile_page.end_date')}>
-                  <DatePicker id="case-end" value={fields.end_date} onChange={(value) => set({ end_date: value })} />
-                </Field>
-              ) : null}
-            </>
-          ) : null}
         </Grid>
       </Fieldset>
     </FormModal>

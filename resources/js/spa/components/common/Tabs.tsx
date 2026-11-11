@@ -14,33 +14,39 @@ export interface TabItem {
 /**
  * Tab row. On a narrow screen the row scrolls sideways. Pass the active panel as
  * `children` so the tabs point at it; a tab row that only filters a list below passes none.
+ * Optional `actions` sit on the same row, right-aligned (e.g. case detail tools).
  */
 export function Tabs({
   tabs,
   value,
   onChange,
   label,
+  actions,
   children,
 }: {
   tabs: TabItem[];
   value: string;
   onChange: (id: string) => void;
   label?: string;
+  actions?: ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useT();
   label ??= t('kit.sections');
   return (
     <TabsRoot value={value} onValueChange={onChange}>
-      <div className="max-w-full overflow-x-auto">
-        <TabsList aria-label={label}>
-          {tabs.map((tab) => (
-            <TabsTrigger key={tab.id} value={tab.id}>
-              {tab.label}
-              {tab.hint !== undefined && tab.hint !== null && tab.hint !== '' ? <Badge>{tab.hint}</Badge> : null}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 max-w-full overflow-x-auto overflow-y-hidden">
+          <TabsList aria-label={label}>
+            {tabs.map((tab) => (
+              <TabsTrigger key={tab.id} value={tab.id}>
+                {tab.label}
+                {tab.hint !== undefined && tab.hint !== null && tab.hint !== '' ? <Badge>{tab.hint}</Badge> : null}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        {actions !== undefined && actions !== null ? <div className="ms-auto shrink-0">{actions}</div> : null}
       </div>
       {children !== undefined && children !== null ? <TabsContent value={value}>{children}</TabsContent> : null}
     </TabsRoot>

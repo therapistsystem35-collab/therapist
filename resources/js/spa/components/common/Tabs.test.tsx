@@ -49,6 +49,15 @@ describe('Tabs', () => {
     expect(byRole(page.root, 'tablist', 'Sections')).not.toBeNull();
     expect(byRole(page.root, 'tabpanel')).toBeNull();
   });
+
+  it('places actions on the tab row', async () => {
+    const page = await renderPage(
+      <Tabs tabs={tabs} value="overview" onChange={() => undefined} actions={<button type="button">Add session</button>} />,
+    );
+
+    expect(byRole(page.root, 'button', 'Add session')).not.toBeNull();
+    expect(byRole(page.root, 'tablist', 'Sections')).not.toBeNull();
+  });
 });
 
 describe('TabLinks', () => {

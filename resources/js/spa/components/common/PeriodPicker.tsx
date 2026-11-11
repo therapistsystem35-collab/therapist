@@ -41,7 +41,7 @@ export function PeriodPicker({
   options?: PeriodOption[];
 }) {
   return (
-    <div className="grid gap-3">
+    <div className="flex flex-wrap items-end gap-3">
       <SegmentedControl label={t('kit.app.common_period_picker.period')} value={value} options={withCustom(options, custom)} onChange={onChange} />
       {value === 'custom' && custom !== undefined && custom !== null ? custom : null}
     </div>

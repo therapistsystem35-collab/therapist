@@ -2,7 +2,6 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { Textarea } from '@/components/common/Textarea';
 import { FilterBar } from '@/components/common/FilterBar';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
 import { Select } from '@/components/common/Select';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
@@ -13,17 +12,16 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom';
 import type { EventClickArg, EventDropArg, EventSourceFuncArg, EventInput } from '@fullcalendar/core';
 import type { DateClickArg, EventResizeDoneArg } from '@fullcalendar/interaction';
-import { Building2Icon, HouseIcon, Icon, InboxIcon, InfoIcon, PlusIcon } from '@/components/common/icons';
+import { Building2Icon, HouseIcon, Icon, InboxIcon, InfoIcon } from '@/components/common/icons';
 import { Calendar } from '@/components/common/canvas/calendar/Calendar';
 import { CalendarFrame } from '@/components/common/canvas/calendar/CalendarFrame';
-import { Badge } from '@/components/common/Badge';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Alert } from '@/components/common/Alert';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { Drawer } from '@/components/common/Drawer';
 import { EmptyState } from '@/components/common/EmptyState';
-import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
+import { Cluster, Stack } from '@/components/common/layout/layout';
 import {
   fetchCalendarFeed,
   useAcceptBookingRequest,
@@ -48,9 +46,8 @@ import { useFormModal } from '@/lib/hooks/useFormModal';
 import { LegendGroup } from '@/components/common/LegendGroup';
 import { Popover } from '@/components/common/Popover';
 import { Page } from '@/components/common/layout/Page';
-import { PageHeader } from '@/components/common/layout/PageHeader';
-import { DatePicker } from '@/components/common/DatePicker';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
+import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from '../shared/appointments/AppointmentBookingFields';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
@@ -107,6 +104,9 @@ export function AppointmentsPage(): ReactNode {
   const [rejecting, setRejecting] = useState<string[]>([]);
   const [reason, setReason] = useState('time_unavailable');
   const [reasonText, setReasonText] = useState('');
+  // `?book=yyyy-MM-dd` opens the new-appointment form once the feed (and its defaults) is in.
+  const bookParam = params.get('book');
+  const bookedFromUrl = useRef(false);
 
   filters.current = filter;
 
@@ -195,6 +195,14 @@ export function AppointmentsPage(): ReactNode {
     booking.openWith(blankBooking(date, meta?.default_location_id ?? ''));
   };
 
+  useEffect(() => {
+    if (bookedFromUrl.current || meta === null || bookParam === null || bookParam === '') {
+      return;
+    }
+    bookedFromUrl.current = true;
+    openBooking(bookParam);
+  }, [meta, bookParam]);
+
   const changeView = (next: CalendarView): void => {
     setView(next);
     calendarRef.current?.getApi().changeView(VIEWS[next]);
@@ -209,63 +217,17 @@ export function AppointmentsPage(): ReactNode {
     setTerm('');
     setFilter({ status: 'all', location: 'all', source: 'all', patient: '', guest: '' });
   };
-  const openNewAppointment = (): void => {
-    const today = new Date();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    openBooking(`${today.getFullYear()}-${month}-${day}`);
-  };
 
   return (
     <Page>
-      <PageHeader
-        title={t('physio.appointments_page.appointments')}
-        subtitle={t('physio.appointments_page.calendar_and_booking_requests')}
-        actions={(
-          <>
-            {meta?.booking_enabled ? (
-              <Button variant="secondary" type="button" icon={<Icon icon={InboxIcon} />} onClick={() => setSheetOpen(true)}>
-                {t('physio.appointments_page.booking_requests')}
-                {(requests.data?.rows.length ?? 0) > 0 ? <Badge tone="warning">{requests.data?.rows.length}</Badge> : null}
-              </Button>
-            ) : null}
-            <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openNewAppointment}>{t('physio.appointments_page.new_appointment')}</Button>
-          </>
-        )}
-      />
-
-      <SummaryStrip
-        label={t('physio.appointments_page.appointment_summary')}
-        loading={meta === null && !feedFailed}
-        items={[
-          { label: t('physio.appointments_page.today'), value: meta?.stats.today ?? '—' },
-          { label: `${t('physio.appointments_page.remaining')} ${t('physio.appointments_page.this_week')}`, value: meta?.stats.remaining_week ?? '—' },
-          { label: `${t('physio.appointments_page.missed')} ${t('physio.appointments_page.this_week')}`, value: meta?.stats.missed_week ?? '—' },
-        ]}
-      />
-
       <CalendarFrame
         title={title}
         navigationLabel={t('physio.appointments_page.calendar_navigation')}
-        todayLabel={t('physio.appointments_page.today')}
         previousLabel={t('physio.appointments_page.previous')}
         nextLabel={t('physio.appointments_page.next')}
-        onToday={() => calendarRef.current?.getApi().today()}
         onPrevious={() => calendarRef.current?.getApi().prev()}
         onNext={() => calendarRef.current?.getApi().next()}
         busy={loadingRange}
-        views={(
-          <SegmentedControl
-            label={t('physio.appointments_page.calendar_view')}
-            value={view}
-            onChange={(next) => changeView(next as CalendarView)}
-            options={[
-              { value: 'month', label: t('physio.appointments_page.month') },
-              { value: 'week', label: t('physio.appointments_page.week') },
-              { value: 'day', label: t('physio.appointments_page.day') },
-            ]}
-          />
-        )}
         tools={(
           <FilterBar
             filters={(
@@ -328,6 +290,7 @@ export function AppointmentsPage(): ReactNode {
               </Stack>
             )}
             moreCount={moreCount}
+            moreIconOnly
             active={moreCount > 0 || picked !== ''}
             onClear={clearAll}
             actions={(
@@ -359,6 +322,18 @@ export function AppointmentsPage(): ReactNode {
                 </Popover>
               </>
             )}
+          />
+        )}
+        views={(
+          <SegmentedControl
+            label={t('physio.appointments_page.calendar_view')}
+            value={view}
+            onChange={(next) => changeView(next as CalendarView)}
+            options={[
+              { value: 'month', label: t('physio.appointments_page.month') },
+              { value: 'week', label: t('physio.appointments_page.week') },
+              { value: 'day', label: t('physio.appointments_page.day') },
+            ]}
           />
         )}
       >
@@ -398,71 +373,64 @@ export function AppointmentsPage(): ReactNode {
         title={t('physio.appointments_page.new_appointment')}
         subtitle={t('physio.appointments_page.schedule_a_session')}
         dialogId="appointment-booking"
+        size="md"
         submitLabel={t('physio.appointments_page.save_appointment')}
         cancelLabel={t('physio.appointments_page.cancel')}
         busyLabel={t('physio.appointments_page.saving')}
         {...booking.modal}
       >
         <Fieldset disabled={booking.pending}>
-          <Stack gap="4">
-            <Field id="new-patient" label={t('physio.appointments_page.patient')} required error={errors.newPatient ?? errors.selectedPatientId}>
-              <Input id="new-patient" value={form.newPatient} placeholder={t('physio.appointments_page.walk_in_name_or_pick_a_patient_below')} onChange={(event) => booking.set({ newPatient: event.target.value, selectedPatientId: '' })} />
-            </Field>
-            <Grid>
-              <Field id="new-date" label={t('physio.appointments_page.date')} required error={errors.newDate}>
-                <DatePicker id="new-date" required value={form.newDate} onChange={(value) => booking.set({ newDate: value })} />
+          <AppointmentBookingFields
+            idPrefix="new"
+            fields={toBookingFields('new', form)}
+            onChange={(patch) => booking.set(fromBookingPatch('new', patch) as Partial<CalendarBookingFields>)}
+            errors={toBookingErrors('new', errors)}
+            options={{
+              durations: meta?.durations ?? {},
+              types: meta?.types ?? {},
+              locations: meta?.locations ?? [],
+              requiresClinicLocation: meta?.requires_clinic_location ?? false,
+            }}
+            notesPlaceholder={t('physio.appointments_page.notes_placeholder')}
+            leading={(
+              <Field id="new-patient" label={t('physio.appointments_page.patient')} required error={errors.newPatient ?? errors.selectedPatientId}>
+                <Input id="new-patient" value={form.newPatient} placeholder={t('physio.appointments_page.walk_in_name_or_pick_a_patient_below')} onChange={(event) => booking.set({ newPatient: event.target.value, selectedPatientId: '' })} />
               </Field>
-              <Field id="new-time" label={t('physio.appointments_page.time')} required error={errors.newTimeHour ?? errors.newTimeMinute ?? errors.newTimePeriod ?? errors.newTime}>
-                <Cluster>
-                  <Input aria-label={t('physio.appointments_page.hour')} placeholder={t('physio.appointments_page.hour_placeholder')} value={form.newTimeHour} onChange={(event) => booking.set({ newTimeHour: event.target.value })} />
-                  <span aria-hidden="true">:</span>
-                  <Input aria-label={t('physio.appointments_page.minute')} placeholder={t('physio.appointments_page.minute_placeholder')} value={form.newTimeMinute} onChange={(event) => booking.set({ newTimeMinute: event.target.value })} />
-                  <SegmentedControl
-                    label={t('physio.appointments_page.am_or_pm')}
-                    value={form.newTimePeriod}
-                    onChange={(period) => booking.set({ newTimePeriod: period as 'AM' | 'PM' })}
-                    options={(['AM', 'PM'] as const).map((period) => ({ value: period, label: period }))}
-                  />
-                </Cluster>
-              </Field>
-              <Field id="new-dur" label={t('physio.appointments_page.duration')} error={errors.newDuration}>
-                <Select id="new-dur" value={form.newDuration} onChange={(event) => booking.set({ newDuration: event.target.value })}>
-                  {Object.entries(meta?.durations ?? {}).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </Select>
-              </Field>
-              <Field id="new-location" label={t('physio.appointments_page.location')} error={errors.newLocationType ?? errors.newTherapistLocationId}>
-                <SegmentedControl
-                  label={t('physio.appointments_page.location')}
-                  value={form.newLocationType}
-                  onChange={(next) => booking.set(next === 'private' ? { newLocationType: 'private', newTherapistLocationId: '' } : { newLocationType: 'clinic' })}
-                  options={[
-                    { value: 'clinic', label: t('physio.appointments_page.clinic') },
-                    { value: 'private', label: t('physio.appointments_page.private') },
-                  ]}
-                />
-              </Field>
-              <Field id="new-type" label={t('physio.appointments_page.appointment_type')} full error={errors.newType}>
-                <SegmentedControl
-                  label={t('physio.appointments_page.appointment_type')}
-                  value={form.newType}
-                  onChange={(value) => booking.set({ newType: value })}
-                  options={Object.entries(meta?.types ?? {}).map(([value, label]) => ({ value, label }))}
-                />
-              </Field>
-              <Field id="new-notes" label={t('physio.appointments_page.notes')} full error={errors.newNotes}>
-                <Textarea id="new-notes" rows={3} placeholder={t('physio.appointments_page.notes_placeholder')} value={form.newNotes} onChange={(event) => booking.set({ newNotes: event.target.value })} />
-              </Field>
-            </Grid>
-          </Stack>
+            )}
+          />
         </Fieldset>
       </FormModal>
 
       <FormModal
         title={detail?.patientName || t('physio.appointments_page.appointment')}
         subtitle={detail ? t('physio.appointments_page.date_label_time_label_duration_minutes_min', { date_label: detail.dateLabel, time_label: detail.timeLabel, duration_minutes: detail.durationMinutes }) : ''}
-        dialogId="appointment-detail" size="wide"
+        dialogId="appointment-detail"
+        size="md"
         open={detail !== null}
         onClose={() => setDetail(null)}
+        footer={detail ? (
+          <Cluster>
+            {STATUS_ACTIONS
+              .filter((action) => detail.statusValue !== action.status && (action.status !== 'scheduled' || detail.canRevertToScheduled))
+              .map((action) => (
+                <Button
+                  key={action.status}
+                  variant={action.status === 'completed' ? 'primary' : 'secondary'}
+                  type="button"
+                  disabled={setStatus.isPending}
+                  busy={setStatus.isPending && setStatus.variables?.status === action.status}
+                  busyLabel={t('physio.appointment_status.updating')}
+                  onClick={() => setStatus.mutate({ id: detail.id, status: action.status }, {
+                    onSuccess: () => {
+                      setDetail(null);
+                      refetch();
+                    },
+                  })}
+                >{t(`physio.appointment_status.${action.label}`)}</Button>
+              ))}
+            <Button variant="danger" type="button" disabled={setStatus.isPending} onClick={() => setPendingDelete(detail)}>{t('physio.appointments_page.delete')}</Button>
+          </Cluster>
+        ) : null}
       >
         {detail ? (
           <Stack gap="4">
@@ -477,27 +445,6 @@ export function AppointmentsPage(): ReactNode {
               ]}
             />
             {detail.timezoneMismatchNote ? <Alert tone="warning">{detail.timezoneMismatchNote}</Alert> : null}
-            <Cluster>
-              {STATUS_ACTIONS
-                .filter((action) => detail.statusValue !== action.status && (action.status !== 'scheduled' || detail.canRevertToScheduled))
-                .map((action) => (
-                  <Button
-                    key={action.status}
-                    variant={action.status === 'completed' ? 'primary' : 'secondary'}
-                    type="button"
-                    disabled={setStatus.isPending}
-                    busy={setStatus.isPending && setStatus.variables?.status === action.status}
-                    busyLabel={t('physio.appointment_status.updating')}
-                    onClick={() => setStatus.mutate({ id: detail.id, status: action.status }, {
-                      onSuccess: () => {
-                        setDetail(null);
-                        refetch();
-                      },
-                    })}
-                  >{t(`physio.appointment_status.${action.label}`)}</Button>
-                ))}
-              <Button variant="danger" type="button" disabled={setStatus.isPending} onClick={() => setPendingDelete(detail)}>{t('physio.appointments_page.delete')}</Button>
-            </Cluster>
           </Stack>
         ) : null}
       </FormModal>

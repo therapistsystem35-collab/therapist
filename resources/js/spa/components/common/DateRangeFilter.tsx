@@ -51,20 +51,24 @@ export function DateRangeFilter({ value, onChange, options, range, onRange, onCl
       onChange={onChange}
       options={options}
       custom={
-        <div className="flex flex-wrap items-end gap-3">
-          <Field id={`${base}-from`} label={t('kit.date_range.from')} error={complete && !ordered ? t('kit.date_range.order') : null}>
-            <DatePicker id={`${base}-from`} value={draft.from} max={draft.to || undefined} onChange={(from) => setDraft({ ...draft, from })} />
-          </Field>
-          <Field id={`${base}-to`} label={t('kit.date_range.to')}>
-            <DatePicker id={`${base}-to`} value={draft.to} min={draft.from || undefined} onChange={(to) => setDraft({ ...draft, to })} />
-          </Field>
+        <>
+          <div className="w-44 min-w-0">
+            <Field id={`${base}-from`} label={t('kit.date_range.from')} error={complete && !ordered ? t('kit.date_range.order') : null}>
+              <DatePicker id={`${base}-from`} value={draft.from} max={draft.to || undefined} onChange={(from) => setDraft({ ...draft, from })} />
+            </Field>
+          </div>
+          <div className="w-44 min-w-0">
+            <Field id={`${base}-to`} label={t('kit.date_range.to')}>
+              <DatePicker id={`${base}-to`} value={draft.to} min={draft.from || undefined} onChange={(to) => setDraft({ ...draft, to })} />
+            </Field>
+          </div>
           <Button variant="secondary" disabled={!ordered} onClick={() => onRange(draft)}>
             {t('kit.date_range.apply')}
           </Button>
           <Button variant="ghost" onClick={onClear}>
             {t('kit.date_range.clear')}
           </Button>
-        </div>
+        </>
       }
     />
   );

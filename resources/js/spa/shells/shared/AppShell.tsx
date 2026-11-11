@@ -11,6 +11,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
   useSidebarCollapsed,
+  type SidebarVariant,
 } from '@/components/common/layout/Sidebar';
 import { headerCrumbs, useCurrentPageMeta } from '../../lib/shell/pageMeta';
 import type { ShellData } from '../../lib/shell/types';
@@ -51,6 +52,7 @@ export function AppShell({
   width = 'default',
   showSearch = false,
   header = 'full',
+  variant = 'sidebar',
   sidebarExtra,
   headerStart,
   headerEnd,
@@ -66,6 +68,8 @@ export function AppShell({
   width?: ShellWidth;
   showSearch?: boolean;
   header?: 'full' | 'compact' | 'none';
+  /** `inset` = floating page card inside a sidebar-colored frame (Physio). */
+  variant?: SidebarVariant;
   sidebarExtra?: ReactNode;
   headerStart?: ReactNode;
   headerEnd?: ReactNode;
@@ -78,12 +82,13 @@ export function AppShell({
   theme?: string;
 }) {
   return (
-    <SidebarProvider cookieName={COOKIE[shell.panel]} theme={theme}>
+    <SidebarProvider cookieName={COOKIE[shell.panel]} theme={theme} variant={variant}>
       <AppShellLayout
         shell={shell}
         width={width}
         showSearch={showSearch}
         header={header}
+        variant={variant}
         sidebarExtra={sidebarExtra}
         headerStart={headerStart}
         headerEnd={headerEnd}
@@ -103,6 +108,7 @@ function AppShellLayout(props: {
   width: ShellWidth;
   showSearch: boolean;
   header: 'full' | 'compact' | 'none';
+  variant: SidebarVariant;
   sidebarExtra?: ReactNode;
   headerStart?: ReactNode;
   headerEnd?: ReactNode;
@@ -113,13 +119,13 @@ function AppShellLayout(props: {
   homeLabel?: string;
   patientFlow: boolean;
 }) {
-  const { shell, width, showSearch, header, sidebarExtra, headerStart, headerEnd, accountBefore, relabel, mobile, mobilePrimary, homeLabel, patientFlow } = props;
+  const { shell, width, showSearch, header, variant, sidebarExtra, headerStart, headerEnd, accountBefore, relabel, mobile, mobilePrimary, homeLabel, patientFlow } = props;
   const collapsed = useSidebarCollapsed();
   const crumbs = headerCrumbs(useCurrentPageMeta(), shell.panel_label);
 
   return (
     <>
-        <Sidebar>
+        <Sidebar variant={variant}>
           <SidebarHeader>
             <SidebarBrandHeader shell={shell} toggle={header === 'none'} />
           </SidebarHeader>

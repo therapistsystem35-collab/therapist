@@ -22,10 +22,11 @@ const initialsFrom = (name: string) => name.split(/\s+/).filter(Boolean).slice(0
  */
 export function IdentityCell({ name, subtitle, initials, src, to, size = 'sm' }: IdentityCellProps) {
   const hasSubtitle = subtitle !== undefined && subtitle !== null && subtitle !== '';
+  const letters = initials ?? (typeof name === 'string' ? initialsFrom(name) : undefined);
 
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <Avatar src={src} fallback={initials ?? (typeof name === 'string' ? initialsFrom(name) : undefined)} size={size} />
+      <Avatar src={src} fallback={letters} seed={letters ?? (typeof name === 'string' ? name : undefined)} size={size} tone="auto" />
       <span className="grid min-w-0 gap-0.5">
         {to !== undefined ? (
           <PanelLink to={to} className="truncate font-medium text-foreground underline-offset-2 hover:underline focus-visible:shadow-focus">

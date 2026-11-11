@@ -51,7 +51,6 @@ function profile(extra: Record<string, unknown> = {}) {
     active_cases: 1,
     total_cases: 2,
     next_appointment: null,
-    folders: [],
     links: { appointments: '/physio-dashboard/patients/appointments?patient_id=p', patients: '/physio-dashboard/patients' },
     cases: [caseRow('c1', 'Knee sprain'), caseRow('c2', 'Old shoulder', { status: 'closed', closed: true })],
     body_areas: ['Knee', 'Shoulder'],
@@ -68,7 +67,7 @@ async function open(extra: Record<string, unknown> = {}, routes: Record<string, 
       ...routes,
     } as never,
   });
-  await waitFor(() => hasText(page.root, 'Patient information'));
+  await waitFor(() => hasText(page.root, 'Ali Haddad'));
   return page;
 }
 
@@ -255,7 +254,7 @@ describe('physio patient profile: schedule, export, documents', () => {
 
     await press(byRole(page.root, 'button', 'Schedule'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Schedule'));
-    await waitFor(() => byRole(dialog, 'radio', 'Follow-up'));
+    await waitFor(() => (byLabel(dialog, /^Appointment type/) as HTMLSelectElement | null)?.value === 'followup');
     expect(byLabel(dialog, /^Clinic location/)).toBeNull();
     await typeInto(byLabel(dialog, 'Notes'), 'Bring MRI');
     await press(byRole(dialog, 'button', 'Book appointment'));
@@ -289,7 +288,7 @@ describe('physio patient profile: schedule, export, documents', () => {
     const clinic = await waitFor(() => byLabel(dialog, /^Clinic location/) as HTMLSelectElement | null, 'the clinic picker');
     expect(clinic?.value).toBe('L1');
 
-    await press(byRole(dialog, 'radio', 'Private'));
+    await choose(byLabel(dialog, /^Location\b/), 'private');
     expect(byLabel(dialog, /^Clinic location/)).toBeNull();
     await press(byRole(dialog, 'button', 'Book appointment'));
 
@@ -341,7 +340,7 @@ describe('physio patient profile: while loading', () => {
     expect(byRole(page.root, 'navigation')).not.toBeNull();
     expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
     release({ data: profile() });
-    await waitFor(() => hasText(page.root, 'Patient information'));
+    await waitFor(() => hasText(page.root, 'Ali Haddad'));
     expect(page.root.querySelector('[aria-busy="true"]')).toBeNull();
   });
 });

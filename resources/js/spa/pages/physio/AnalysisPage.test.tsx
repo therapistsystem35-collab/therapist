@@ -42,6 +42,17 @@ function analysis(extra: Partial<Analysis> = {}): { data: Analysis } {
         keyInsight: { message: 'Tuesdays are your busiest day.' },
       },
       charts: {
+        appointmentActivity: {
+          has_data: true,
+          labels: ['8am', '9am', '10am', '11am', '12pm'],
+          counts: [2, 5, 8, 3, 1],
+          cumulative: [2, 7, 15, 18, 19],
+          total: 19,
+          rate: 3.8,
+          peak_index: 2,
+          peak_value: 8,
+          peak_label: '10am',
+        },
         appointmentsByStatus: { has_data: true, labels: ['Oct'], completed: [30], missed: [3], cancelled: [1] },
         casesOpenedVsClosed: { has_data: false },
         peakHours: { has_data: false },
@@ -83,6 +94,9 @@ describe('PhysioAnalysisPage', () => {
     const page = await loaded();
 
     expect(page.api.calls(LIST)[0].params).toEqual({ period: undefined, dateFrom: undefined, dateTo: undefined });
+    expect(hasText(page.root, 'Appointment activity')).toBe(true);
+    expect(hasText(page.root, '3.8 / hour')).toBe(true);
+    expect(hasText(page.root, 'Peak: 10am · 8 appointments')).toBe(true);
     expect(hasText(page.root, 'Sessions completed34+12%')).toBe(true);
     expect(hasText(page.root, '1 patients need attention')).toBe(true);
     expect(byRole(page.root, 'link', 'Rana Haddad')?.getAttribute('href')).toBe('/physio-dashboard/patients/profile?patient_id=enc%2Fp1');

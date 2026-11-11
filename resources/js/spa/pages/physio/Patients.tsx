@@ -10,7 +10,6 @@ import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { FilterBar } from '@/components/common/FilterBar';
 import { FormSection } from '@/components/common/FormSection';
 import { IdentityCell } from '@/components/common/IdentityCell';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
 import { Select } from '@/components/common/Select';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Alert } from '@/components/common/Alert';
@@ -22,7 +21,6 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Stack } from '@/components/common/layout/layout';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
-import { PageHeader } from '@/components/common/layout/PageHeader';
 import {
   useCreatePatient,
   useLinkPatient,
@@ -101,8 +99,20 @@ export function PhysioPatientsPage() {
     return { pinned: pinnedRows, ordered: [...pinnedRows, ...rest] };
   }, [list.data]);
   const filtersActive = applied.q.trim().length >= 2 || applied.case !== 'all' || applied.account !== 'all' || applied.practice !== 'all';
+  const moreCount = (applied.case !== 'all' ? 1 : 0) + (applied.account !== 'all' ? 1 : 0) + (applied.practice !== 'all' ? 1 : 0);
   const pinLimit = list.data?.stats.pin_limit ?? 10;
   const pinnedCount = list.data?.stats.pinned_count ?? 0;
+  const caseload = list.data?.stats.caseload ?? 0;
+  const openCases = list.data?.stats.open_cases ?? 0;
+  const closedCases = list.data?.stats.closed_cases ?? 0;
+
+  const openAddPatient = () => {
+    search.reset();
+    link.reset();
+    setSearchState('idle');
+    setHits([]);
+    modal.openWith();
+  };
 
   const runSearch = () => search.mutate(form, {
     onSuccess: (result) => {
@@ -187,7 +197,12 @@ export function PhysioPatientsPage() {
     },
     {
       key: 'name',
-      header: t('physio.patients.name'),
+      header: (
+        <span className="flex items-center gap-2">
+          {t('physio.patients.name')}
+          <Badge tone="neutral">{formatNumber(caseload)}</Badge>
+        </span>
+      ),
       render: (row) => (
         <IdentityCell name={row.name} initials={row.initials} />
       ),
@@ -206,7 +221,13 @@ export function PhysioPatientsPage() {
     },
     {
       key: 'case',
-      header: t('physio.patients.case'),
+      header: (
+        <span className="flex items-center gap-2">
+          {t('physio.patients.case')}
+          <Badge tone="success">{formatNumber(openCases)}</Badge>
+          <Badge tone="neutral">{formatNumber(closedCases)}</Badge>
+        </span>
+      ),
       render: (row) => <Badge tone={row.has_open_case ? 'success' : 'neutral'}>{row.has_open_case ? t('physio.patients.open') : t('physio.patients.closed')}</Badge>,
     },
     {
@@ -229,40 +250,10 @@ export function PhysioPatientsPage() {
   return (
     <Page>
       <Stack gap="6">
-        <PageHeader
-          title={t('physio.patients.patients')}
-          subtitle={t('physio.patients.search_filter_and_access_patient_records_quickly')}
-          actions={(
-            <Button
-              variant="primary"
-              type="button"
-              icon={<PlusIcon aria-hidden="true" />}
-              onClick={() => {
-                search.reset();
-                link.reset();
-                setSearchState('idle');
-                setHits([]);
-                modal.openWith();
-              }}
-            >{t('physio.patients.add_patient')}</Button>
-          )}
-        />
-
-        <SummaryStrip
-          label={t('physio.patients.caseload_summary')}
-          loading={list.isPending}
-          items={[
-            { label: t('physio.patients.patients_2'), value: formatNumber(list.data?.stats.caseload ?? 0) },
-            { label: t('physio.patients.open_cases'), value: formatNumber(list.data?.stats.open_cases ?? 0) },
-            { label: t('physio.patients.closed_cases'), value: formatNumber(list.data?.stats.closed_cases ?? 0) },
-            ...(filtersActive ? [{ label: t('physio.patients.showing'), value: formatNumber(list.data?.total ?? 0) }] : []),
-          ]}
-        />
-
         <FilterBar
           search={{ value: applied.q, onChange: (q) => update({ q }), placeholder: t('physio.patients.name_phone_or_email'), debounceMs: 300 }}
-          filters={(
-            <>
+          more={(
+            <Stack gap="3">
               <FilterSelect
                 label={t('physio.patients.case_status')}
                 value={applied.case}
@@ -294,11 +285,21 @@ export function PhysioPatientsPage() {
                   { value: 'both', label: t('physio.patients.both') },
                 ]}
               />
-            </>
+            </Stack>
           )}
+          moreCount={moreCount}
+          moreIconOnly
           active={filtersActive}
           onClear={clear}
           busy={list.isFetching}
+          actions={(
+            <Button
+              variant="primary"
+              type="button"
+              icon={<PlusIcon aria-hidden="true" />}
+              onClick={openAddPatient}
+            >{t('physio.patients.add_patient')}</Button>
+          )}
         />
 
         <DataTable
@@ -314,7 +315,7 @@ export function PhysioPatientsPage() {
           emphasized={(row) => row.is_pinned}
           mobile={(row) => (
             <ListRow
-              leading={<Avatar fallback={row.initials} alt="" />}
+              leading={<Avatar fallback={row.initials} alt="" tone="auto" />}
               title={row.name}
               meta={row.phone}
               actions={pinButton(row)}
@@ -370,134 +371,162 @@ export function PhysioPatientsPage() {
         open={modal.open}
         locked={busy}
         onClose={() => { if (!busy) modal.close(); }}
+        footer={(
+          <>
+            {searchState === 'idle' || searchState === 'toomany' ? (
+              <Button variant="primary" type="button" disabled={busy} onClick={runSearch} busy={search.isPending} busyLabel={t('physio.patients.searching')}>{t('physio.patients.search')}</Button>
+            ) : (
+              <Button
+                variant="secondary"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setSearchState('idle');
+                  setHits([]);
+                }}
+              >{t('physio.patients.search_again')}</Button>
+            )}
+            {searchState === 'notfound' ? (
+              <Button
+                variant="primary"
+                type="button"
+                disabled={busy}
+                onClick={modal.submit}
+                busy={modal.pending}
+                busyLabel={t('physio.patients.creating')}
+              >{t('physio.patients.create_new_patient')}</Button>
+            ) : null}
+          </>
+        )}
       >
         <fieldset disabled={busy}>
           <Stack gap="4">
             {errors.addForm_phone ? <Alert tone="danger">{errors.addForm_phone}</Alert> : null}
             <FormSection title={t('physio.patients.patient_information')} columns={2}>
-                <Field id="ap-phone" label={t('physio.patients.phone')} error={errors.addForm_phone}>
-                  <PhoneCountryInput
-                    id="ap-phone"
-                    options={list.data?.phone_countries ?? []}
-                    value={form.addForm_phone}
-                    placeholder="81 234 567"
-                    errorKey="addForm_phone"
-                    error={errors.addForm_phone}
-                    onChange={(phone) => setForm({ ...form, addForm_phone: phone })}
-                  />
-                </Field>
-                <Field id="ap-email" label={t('physio.patients.email')} error={errors.addForm_email}>
-                  <Input
-                    placeholder={t('physio.patients.email_placeholder')}
-                    id="ap-email"
-                    value={form.addForm_email}
-                    onChange={(event) => setForm({ ...form, addForm_email: event.target.value })}
-                  />
-                </Field>
-                <Field id="ap-first" label={t('physio.patients.first_name')} error={errors.addForm_firstName}>
-                  <Input
-                    placeholder={t('physio.patients.first_name_placeholder')}
-                    id="ap-first"
-                    value={form.addForm_firstName}
-                    onChange={(event) => setForm({ ...form, addForm_firstName: event.target.value })}
-                  />
-                </Field>
-                <Field id="ap-middle" label={t('physio.patients.middle_name')}>
-                  <Input
-                    placeholder={t('physio.patients.middle_name_placeholder')}
-                    id="ap-middle"
-                    value={form.addForm_middleName}
-                    onChange={(event) => setForm({ ...form, addForm_middleName: event.target.value })}
-                  />
-                </Field>
-                <Field id="ap-last" label={t('physio.patients.last_name')} error={errors.addForm_lastName}>
-                  <Input
-                    placeholder={t('physio.patients.last_name_placeholder')}
-                    id="ap-last"
-                    value={form.addForm_lastName}
-                    onChange={(event) => setForm({ ...form, addForm_lastName: event.target.value })}
-                  />
-                </Field>
-                <Field id="ap-dob" label={t('physio.patients.date_of_birth')}>
-                  <DatePicker id="ap-dob" value={form.addForm_dob} onChange={(value) => setForm({ ...form, addForm_dob: value })} />
-                </Field>
-                <Field id="ap-gender" label={t('physio.patients.gender')}>
-                  <Select
-                    id="ap-gender"
-                    value={form.addForm_gender}
-                    onChange={(event) => setForm({ ...form, addForm_gender: event.target.value })}
-                  >
-                    <option value="">{t('physio.patients.select')}</option>
-                    <option value="male">{t('physio.patients.male')}</option>
-                    <option value="female">{t('physio.patients.female')}</option>
-                  </Select>
-                </Field>
-                <Field id="ap-practice" label={t('physio.patients.practice_setting')} error={errors.addForm_isClinicPatient} full>
-                  <div className="flex flex-wrap items-center gap-4">
-                    <label className="flex items-center gap-2">
-                      <Checkbox
-                        checked={form.addForm_isClinicPatient}
-                        onCheckedChange={(checked) => setForm({ ...form, addForm_isClinicPatient: checked })}
-                      />{t('physio.patients.clinic')}</label>
-                    <label className="flex items-center gap-2">
-                      <Checkbox
-                        checked={form.addForm_isPrivatePatient}
-                        onCheckedChange={(checked) => setForm({ ...form, addForm_isPrivatePatient: checked })}
-                      />{t('physio.patients.private')}</label>
-                  </div>
-                  <FormFieldError field="addForm_isClinicPatient" error={errors.addForm_isClinicPatient} />
-                </Field>
-                <Field id="ap-guardian-toggle" label={t('physio.patients.guardian')} full>
+              <Field id="ap-phone" label={t('physio.patients.phone')} error={errors.addForm_phone} full>
+                <PhoneCountryInput
+                  id="ap-phone"
+                  options={list.data?.phone_countries ?? []}
+                  value={form.addForm_phone}
+                  placeholder="81 234 567"
+                  errorKey="addForm_phone"
+                  error={errors.addForm_phone}
+                  onChange={(phone) => setForm({ ...form, addForm_phone: phone })}
+                />
+              </Field>
+              <Field id="ap-email" label={t('physio.patients.email')} error={errors.addForm_email}>
+                <Input
+                  placeholder={t('physio.patients.email_placeholder')}
+                  id="ap-email"
+                  value={form.addForm_email}
+                  onChange={(event) => setForm({ ...form, addForm_email: event.target.value })}
+                />
+              </Field>
+              <Field id="ap-first" label={t('physio.patients.first_name')} error={errors.addForm_firstName}>
+                <Input
+                  placeholder={t('physio.patients.first_name_placeholder')}
+                  id="ap-first"
+                  value={form.addForm_firstName}
+                  onChange={(event) => setForm({ ...form, addForm_firstName: event.target.value })}
+                />
+              </Field>
+              <Field id="ap-middle" label={t('physio.patients.middle_name')}>
+                <Input
+                  placeholder={t('physio.patients.middle_name_placeholder')}
+                  id="ap-middle"
+                  value={form.addForm_middleName}
+                  onChange={(event) => setForm({ ...form, addForm_middleName: event.target.value })}
+                />
+              </Field>
+              <Field id="ap-last" label={t('physio.patients.last_name')} error={errors.addForm_lastName}>
+                <Input
+                  placeholder={t('physio.patients.last_name_placeholder')}
+                  id="ap-last"
+                  value={form.addForm_lastName}
+                  onChange={(event) => setForm({ ...form, addForm_lastName: event.target.value })}
+                />
+              </Field>
+              <Field id="ap-dob" label={t('physio.patients.date_of_birth')}>
+                <DatePicker id="ap-dob" value={form.addForm_dob} onChange={(value) => setForm({ ...form, addForm_dob: value })} />
+              </Field>
+              <Field id="ap-gender" label={t('physio.patients.gender')}>
+                <Select
+                  id="ap-gender"
+                  value={form.addForm_gender}
+                  onChange={(event) => setForm({ ...form, addForm_gender: event.target.value })}
+                >
+                  <option value="">{t('physio.patients.select')}</option>
+                  <option value="male">{t('physio.patients.male')}</option>
+                  <option value="female">{t('physio.patients.female')}</option>
+                </Select>
+              </Field>
+              <Field id="ap-practice" label={t('physio.patients.practice_setting')} error={errors.addForm_isClinicPatient} full>
+                <div className="flex flex-wrap items-center gap-4">
                   <label className="flex items-center gap-2">
                     <Checkbox
-                      checked={form.addForm_hasGuardian}
-                      onCheckedChange={(checked) => setForm({ ...form, addForm_hasGuardian: checked })}
-                    />{t('physio.patients.include_guardian_details')}</label>
-                </Field>
-                {form.addForm_hasGuardian ? (
-                  <>
-                    <Field id="ap-g-first" label={t('physio.patients.guardian_first_name')} error={errors.addForm_guardianFirstName}>
-                      <Input
-                        placeholder={t('physio.patients.first_name_placeholder')}
-                        id="ap-g-first"
-                        value={form.addForm_guardianFirstName}
-                        onChange={(event) => setForm({ ...form, addForm_guardianFirstName: event.target.value })}
-                      />
-                    </Field>
-                    <Field id="ap-g-last" label={t('physio.patients.guardian_last_name')} error={errors.addForm_guardianLastName}>
-                      <Input
-                        placeholder={t('physio.patients.last_name_placeholder')}
-                        id="ap-g-last"
-                        value={form.addForm_guardianLastName}
-                        onChange={(event) => setForm({ ...form, addForm_guardianLastName: event.target.value })}
-                      />
-                    </Field>
-                    <Field id="ap-g-phone" label={t('physio.patients.guardian_phone')} error={errors.addForm_guardianPhone}>
-                      <PhoneCountryInput
-                        id="ap-g-phone"
-                        options={list.data?.phone_countries ?? []}
-                        value={form.addForm_guardianPhone}
-                        blurSync
-                        errorKey="addForm_guardianPhone"
-                        error={errors.addForm_guardianPhone}
-                        onChange={(phone) => setForm({ ...form, addForm_guardianPhone: phone })}
-                      />
-                    </Field>
-                    <Field id="ap-g-rel" label={t('physio.patients.relationship')} error={errors.addForm_guardianRelationship}>
-                      <Select
-                        id="ap-g-rel"
-                        value={form.addForm_guardianRelationship}
-                        onChange={(event) => setForm({ ...form, addForm_guardianRelationship: event.target.value })}
-                      >
-                        <option value="">{t('physio.patients.select')}</option>
-                        {['mother', 'father', 'legal guardian', 'grandparent', 'sibling', 'other'].map((value) => (
-                          <option key={value} value={value}>{value}</option>
-                        ))}
-                      </Select>
-                    </Field>
-                  </>
-                ) : null}
+                      checked={form.addForm_isClinicPatient}
+                      onCheckedChange={(checked) => setForm({ ...form, addForm_isClinicPatient: checked })}
+                    />{t('physio.patients.clinic')}</label>
+                  <label className="flex items-center gap-2">
+                    <Checkbox
+                      checked={form.addForm_isPrivatePatient}
+                      onCheckedChange={(checked) => setForm({ ...form, addForm_isPrivatePatient: checked })}
+                    />{t('physio.patients.private')}</label>
+                </div>
+                <FormFieldError field="addForm_isClinicPatient" error={errors.addForm_isClinicPatient} />
+              </Field>
+              <Field id="ap-guardian-toggle" label={t('physio.patients.guardian')} full>
+                <label className="flex items-center gap-2">
+                  <Checkbox
+                    checked={form.addForm_hasGuardian}
+                    onCheckedChange={(checked) => setForm({ ...form, addForm_hasGuardian: checked })}
+                  />{t('physio.patients.include_guardian_details')}</label>
+              </Field>
             </FormSection>
+
+            {form.addForm_hasGuardian ? (
+              <FormSection title={t('physio.patients.guardian')} columns={2}>
+                <Field id="ap-g-first" label={t('physio.patients.guardian_first_name')} error={errors.addForm_guardianFirstName}>
+                  <Input
+                    placeholder={t('physio.patients.first_name_placeholder')}
+                    id="ap-g-first"
+                    value={form.addForm_guardianFirstName}
+                    onChange={(event) => setForm({ ...form, addForm_guardianFirstName: event.target.value })}
+                  />
+                </Field>
+                <Field id="ap-g-last" label={t('physio.patients.guardian_last_name')} error={errors.addForm_guardianLastName}>
+                  <Input
+                    placeholder={t('physio.patients.last_name_placeholder')}
+                    id="ap-g-last"
+                    value={form.addForm_guardianLastName}
+                    onChange={(event) => setForm({ ...form, addForm_guardianLastName: event.target.value })}
+                  />
+                </Field>
+                <Field id="ap-g-phone" label={t('physio.patients.guardian_phone')} error={errors.addForm_guardianPhone} full>
+                  <PhoneCountryInput
+                    id="ap-g-phone"
+                    options={list.data?.phone_countries ?? []}
+                    value={form.addForm_guardianPhone}
+                    blurSync
+                    errorKey="addForm_guardianPhone"
+                    error={errors.addForm_guardianPhone}
+                    onChange={(phone) => setForm({ ...form, addForm_guardianPhone: phone })}
+                  />
+                </Field>
+                <Field id="ap-g-rel" label={t('physio.patients.relationship')} error={errors.addForm_guardianRelationship}>
+                  <Select
+                    id="ap-g-rel"
+                    value={form.addForm_guardianRelationship}
+                    onChange={(event) => setForm({ ...form, addForm_guardianRelationship: event.target.value })}
+                  >
+                    <option value="">{t('physio.patients.select')}</option>
+                    {['mother', 'father', 'legal guardian', 'grandparent', 'sibling', 'other'].map((value) => (
+                      <option key={value} value={value}>{value}</option>
+                    ))}
+                  </Select>
+                </Field>
+              </FormSection>
+            ) : null}
 
             {searchState === 'results' ? (
               <FormSection title={t('physio.patients.matching_records')}>
@@ -505,7 +534,7 @@ export function PhysioPatientsPage() {
                   {hits.map((hit) => (
                     <ListRow
                       key={hit.encrypted_user_id}
-                      leading={<Avatar fallback={hit.initials} alt="" />}
+                      leading={<Avatar fallback={hit.initials} alt="" tone="auto" />}
                       title={hit.full_name}
                       meta={[hit.phone, hit.email].filter(Boolean).join(' · ')}
                       trailing={hit.already_mine ? (
@@ -527,32 +556,6 @@ export function PhysioPatientsPage() {
 
             {searchState === 'toomany' ? <Alert tone="warning">{t('physio.patients.too_many_matches_add_another_detail_and')}</Alert> : null}
             {searchState === 'notfound' ? <Alert tone="neutral">{t('physio.patients.no_matching_record_you_can_create_a_new')}</Alert> : null}
-
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {searchState === 'idle' || searchState === 'toomany' ? (
-                <Button variant="primary" type="button" disabled={busy} onClick={runSearch} busy={search.isPending} busyLabel={t('physio.patients.searching')}>{t('physio.patients.search')}</Button>
-              ) : (
-                <Button
-                  variant="secondary"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setSearchState('idle');
-                    setHits([]);
-                  }}
-                >{t('physio.patients.search_again')}</Button>
-              )}
-              {searchState === 'notfound' ? (
-                <Button
-                  variant="primary"
-                  type="button"
-                  disabled={busy}
-                  onClick={modal.submit}
-                  busy={modal.pending}
-                  busyLabel={t('physio.patients.creating')}
-                >{t('physio.patients.create_new_patient')}</Button>
-              ) : null}
-            </div>
           </Stack>
         </fieldset>
       </FormModal>

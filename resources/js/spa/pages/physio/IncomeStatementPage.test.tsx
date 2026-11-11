@@ -57,6 +57,11 @@ async function loaded(answer?: unknown) {
   return page;
 }
 
+async function openFilters(root: HTMLElement) {
+  await press(byRole(root, 'button', 'Filters'));
+  await waitFor(() => byRole(root, 'radio', 'Yearly'), 'the period filters');
+}
+
 describe('IncomeStatementPage', () => {
   it('lists the transactions as credits and debits', async () => {
     const page = await loaded();
@@ -87,6 +92,7 @@ describe('IncomeStatementPage', () => {
   it('switches the period and remembers it, and changes the currency', async () => {
     const page = await loaded();
 
+    await openFilters(page.root);
     await press(byRole(page.root, 'radio', 'Yearly'));
     await waitFor(() => page.api.calls(LIST).some((request: RecordedRequest) => request.params?.period === 'yearly'));
     expect(bodyOf(page.api.last('POST /physio/ui-prefs/period'))).toEqual({ period: 'yearly' });
@@ -101,16 +107,18 @@ describe('IncomeStatementPage', () => {
     const page = await loaded((request: RecordedRequest) => (request.params?.period === 'custom' ? invalid({ period: ['The selected period is invalid.'] }) : statement([income, expense])));
     const before = page.api.calls(LIST).length;
 
+    await openFilters(page.root);
     await press(byRole(page.root, 'radio', 'Custom'));
     expect(byRole(page.root, 'button', 'Apply')?.hasAttribute('disabled')).toBe(true);
     expect(page.api.calls(LIST)).toHaveLength(before);
 
     // The two date buttons are named by what they hold ("Pick a date" until one is chosen), so take both first.
+    // The filters Popover is also a dialog, so pick the calendar by its day buttons (names end with the year).
     const triggers = allByRole(page.root, 'button', /^(Pick a date|From date|To date)/);
     for (const [trigger, index] of [[triggers[0], 0], [triggers[1], 6]] as const) {
       await press(trigger);
-      const calendar = await waitFor(() => byRole(page.root, 'dialog'), 'the calendar');
-      await press(allByRole(calendar, 'button', /\d{4}$/)[index]);
+      const day = await waitFor(() => allByRole(page.root, 'button', /\d{4}$/)[index] ?? null, 'a calendar day');
+      await press(day);
     }
     await press(byRole(page.root, 'button', 'Apply'));
 

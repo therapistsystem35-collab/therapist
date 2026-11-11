@@ -104,10 +104,15 @@ describe('physio dashboard: content', () => {
     const page = await open();
 
     expect(byRole(page.root, 'link', 'Noor Saab')?.getAttribute('href')).toBe('/physio-dashboard/patients/case?patient_id=p%2F1&case_id=c%201');
-    expect(hasText(page.root, 'Last session 2026-05-01')).toBe(true);
+    expect(hasText(page.root, '2026-05-01')).toBe(true);
     expect(hasText(page.root, '45 days ago')).toBe(true);
     expect(hasText(page.root, 'Never')).toBe(true);
     expect(hasText(page.root, 'No sessions recorded')).toBe(true);
+    expect(hasText(page.root, 'Patient')).toBe(true);
+    expect(hasText(page.root, 'Case')).toBe(true);
+    expect(hasText(page.root, 'Last session')).toBe(true);
+    expect(hasText(page.root, 'Inactivity')).toBe(true);
+    expect(byRole(page.root, 'table')).not.toBeNull();
   });
 
   it('says there are no follow-ups when every case is recent', async () => {
@@ -119,6 +124,7 @@ describe('physio dashboard: content', () => {
   it('links the quick actions, and each recent patient to their profile', async () => {
     const page = await open();
 
+    expect(hasText(page.root, 'Care in motion')).toBe(true);
     expect(byRole(page.root, 'link', 'Add patient')?.getAttribute('href')).toBe('/physio-dashboard/patients');
     expect(byRole(page.root, 'link', 'Schedule appointment')?.getAttribute('href')).toBe('/physio-dashboard/appointments');
     expect(byRole(page.root, 'link', 'Notifications')?.getAttribute('href')).toBe('/physio-dashboard/notifications');

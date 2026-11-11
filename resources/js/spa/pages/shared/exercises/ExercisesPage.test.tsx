@@ -62,16 +62,24 @@ describe('ExercisesPage (physio)', () => {
     const page = await physio();
 
     expect(page.api.last(`GET ${PHYSIO}`)?.params).toEqual({ page: 1, q: '', library_source: 'all', body_area: '', target_muscle: '', difficulty: '', active_status: 'active', sort: 'name' });
-    expect(byRole(page.root, 'radio', 'My exercises · 1')).not.toBeNull();
+    expect((byLabel(page.root, 'Library source') as HTMLSelectElement).value).toBe('all');
     expect(hasText(page.root, 'Quadriceps · Knee · Easy')).toBe(true);
     expect(hasText(page.root, 'Mine')).toBe(true);
     expect(hasText(page.root, 'Library')).toBe(true);
   });
 
+  it('shows the skeleton cover for exercises without an image', async () => {
+    const page = await physio();
+
+    const placeholders = [...page.root.querySelectorAll<HTMLImageElement>('img[src="/Images/exercise-cover-placeholder.jpg"]')];
+    expect(placeholders).toHaveLength(2);
+    expect(placeholders.every((image) => image.alt !== '')).toBe(true);
+  });
+
   it('filters by source and body area, and clears the filters', async () => {
     const page = await physio();
 
-    await press(byRole(page.root, 'radio', 'My exercises · 1'));
+    await choose(byLabel(page.root, 'Library source'), 'mine');
     await waitFor(() => page.api.last(`GET ${PHYSIO}`)?.params?.library_source === 'mine');
     // The filter options come with the list, so they are back only once the new page has loaded.
     await waitFor(() => byLabel(page.root, 'Body area')?.querySelector('option[value="back"]'), 'the body area options');
@@ -81,7 +89,7 @@ describe('ExercisesPage (physio)', () => {
     // Clear waits while the list is fetching.
     await press(await waitFor(() => { const clear = byRole(page.root, 'button', /^Clear( filters)?$/); return clear && !clear.hasAttribute('disabled') ? clear : null; }, 'the Clear button'));
     expect((byLabel(page.root, 'Body area') as HTMLSelectElement).value).toBe('');
-    expect(byRole(page.root, 'radio', 'All · 3')?.getAttribute('aria-checked')).toBe('true');
+    expect((byLabel(page.root, 'Library source') as HTMLSelectElement).value).toBe('all');
     expect(byRole(page.root, 'button', /^Clear( filters)?$/)).toBeNull();
   });
 

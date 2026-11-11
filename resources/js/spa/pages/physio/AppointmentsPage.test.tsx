@@ -71,14 +71,13 @@ async function open(extra: Record<string, unknown> = {}, path = URL) {
 }
 
 describe('physio appointments: calendar feed', () => {
-  it('loads the visible range with the active filters, and shows the stats from the answer', async () => {
+  it('loads the visible range with the active filters', async () => {
     const page = await open();
 
     const request = page.api.last(FEED);
     expect(request?.params).toMatchObject({ status: 'all', location: 'all', source: 'all', patient: '', guest: '' });
     expect(String(request?.params?.start)).toContain('2026-06-10');
     expect(hasText(page.root, 'Ali Haddad')).toBe(true);
-    expect(page.root.querySelector('[aria-label="Appointment summary"]')?.textContent).toMatch(/3.*7.*1/);
   });
 
   it('asks for the visible range once, not again on every render', async () => {
@@ -156,9 +155,9 @@ describe('physio appointments: redesigned toolbar', () => {
 
 describe('physio appointments: new appointment', () => {
   async function openForm() {
-    const page = await open();
-    await press(byRole(page.root, 'button', 'New appointment'));
-    const dialog = await waitFor(() => byRole(page.root, 'dialog'));
+    // Deep-link the form open (`?book=`): calendar date-clicks need pointer geometry jsdom does not have.
+    const page = await open({}, `${URL}&book=2026-06-10`);
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', /New appointment/), 'the booking form');
     return { page, dialog };
   }
 
@@ -190,14 +189,17 @@ describe('physio appointments: new appointment', () => {
   it('shows which time period, location and type are selected, and sends the changed choices', async () => {
     const { page, dialog } = await openForm();
     page.api.on('POST /physio/calendar/appointments', { saved: true });
-    const checked = (name: string) => byRole(dialog, 'radio', name)?.getAttribute('aria-checked');
 
-    expect([checked('AM'), checked('PM'), checked('Clinic'), checked('Private'), checked('Follow-up'), checked('Assessment')]).toEqual(['true', 'false', 'true', 'false', 'true', 'false']);
+    expect(byRole(dialog, 'radio', 'AM')?.getAttribute('aria-checked')).toBe('true');
+    expect((byLabel(dialog, /^Location\b/) as HTMLSelectElement).value).toBe('clinic');
+    expect((byLabel(dialog, /^Appointment type/) as HTMLSelectElement).value).toBe('followup');
 
     await press(byRole(dialog, 'radio', 'PM'));
-    await press(byRole(dialog, 'radio', 'Private'));
-    await press(byRole(dialog, 'radio', 'Assessment'));
-    expect([checked('AM'), checked('PM'), checked('Clinic'), checked('Private'), checked('Follow-up'), checked('Assessment')]).toEqual(['false', 'true', 'false', 'true', 'false', 'true']);
+    await choose(byLabel(dialog, /^Location\b/), 'private');
+    await choose(byLabel(dialog, /^Appointment type/), 'assessment');
+    expect(byRole(dialog, 'radio', 'PM')?.getAttribute('aria-checked')).toBe('true');
+    expect((byLabel(dialog, /^Location\b/) as HTMLSelectElement).value).toBe('private');
+    expect((byLabel(dialog, /^Appointment type/) as HTMLSelectElement).value).toBe('assessment');
 
     await typeInto(byLabel(dialog, /^Patient/), 'Walk-in Wael');
     await press(byRole(dialog, 'button', 'Save appointment'));

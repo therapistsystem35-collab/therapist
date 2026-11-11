@@ -17,8 +17,18 @@ import type { Updated } from '../types';
  * Theme saves, popup dismissals and the briefing are not edits the user asked to confirm: they have no success
  * toast. A failed theme save toasts and the caller restores the previous theme in its own `onError`. */
 
-/** BriefUsageResource. */
-export type BriefUsage = { enabled: boolean; used: number; limit: number; percent: number };
+/** BriefUsageResource — sidebar meters. */
+export type UsageMeterSide = {
+  summary_label: string;
+  percent: number | null;
+  is_unlimited: boolean;
+};
+
+export type BriefUsage = {
+  briefs: { enabled: boolean; used: number; limit: number; percent: number };
+  patients: UsageMeterSide & { used: number; limit: number | null };
+  storage: UsageMeterSide & { used_label: string; limit_label: string };
+};
 
 /** PhysioPopupsResource. */
 export type PhysioPopups = {

@@ -11,7 +11,7 @@ return [
     // `<p>` with no props in a page: use Text, or a kit component that renders the copy.
     'bare_paragraphs' => 108,
     // `<span>` with no props in a page.
-    'bare_spans' => 64,
+    'bare_spans' => 61,
     // `<div>` with no props in a page: use Stack, Cluster or Grid.
     'classless_divs' => 8,
     // `variant={cond ? 'a' : 'b'}` on a page: name the intent in the kit instead.
