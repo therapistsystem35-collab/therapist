@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 
-const ART_SRC = '/Images/subscription-plan-banner.jpg';
+/** Product UI drawing — clinic work, not billing. */
+const ART_SRC = '/Images/spin-images/appointment.webp';
 
 /**
- * Compact art spotlight for portal sidebars. Same photo-art language as
- * PlanBanner, washed with primary so the drawing reads as brand, not content.
+ * Tall art spotlight for portal sidebars. Same photo/drawing language as
+ * PlanBanner, washed with card + a soft primary tint so it follows the portal theme.
  */
 export function ArtCard({ title, subtitle }: { title: ReactNode; subtitle?: ReactNode }) {
   return (
@@ -13,16 +14,16 @@ export function ArtCard({ title, subtitle }: { title: ReactNode; subtitle?: Reac
         src={ART_SRC}
         alt=""
         decoding="async"
-        className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-[70%_center] opacity-95 dark:opacity-50"
+        className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-top opacity-95 dark:opacity-45"
       />
       <div
-        className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-primary from-15% via-primary/80 to-primary/25 dark:from-primary dark:from-20% dark:via-primary/75 dark:to-primary/30"
+        className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-card from-30% via-card/85 to-primary/18 dark:from-card dark:from-35% dark:via-card/90 dark:to-primary/25"
         aria-hidden="true"
       />
-      <div className="relative grid min-h-28 content-end gap-1 p-4 text-primary-foreground">
-        <h2 className="text-section-title leading-snug">{title}</h2>
+      <div className="relative grid min-h-52 content-end gap-1.5 p-4 pt-16">
+        <h2 className="text-section-title leading-snug text-foreground">{title}</h2>
         {subtitle !== undefined && subtitle !== null && subtitle !== '' ? (
-          <p className="text-sm leading-snug text-primary-foreground/85">{subtitle}</p>
+          <p className="text-sm leading-snug text-muted-foreground">{subtitle}</p>
         ) : null}
       </div>
     </article>

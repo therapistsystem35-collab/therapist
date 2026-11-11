@@ -64,15 +64,17 @@ const full = {
 
 const open = async (data: unknown = full) => {
   const page = await renderPage(<PhysioDashboardPage />, { path: '/physio-dashboard', routes: { 'GET /physio/dashboard': { data } as never } });
-  await waitFor(() => hasText(page.root, 'Good morning, Maya') || hasText(page.root, 'Welcome back'));
+  await waitFor(() => hasText(page.root, '4'), 'today appointments count');
   return page;
 };
 
 describe('physio dashboard: content', () => {
-  it('shows the greeting, the three numbers and their captions', async () => {
+  it('shows the three numbers and their captions without a welcome header', async () => {
     const page = await open();
 
-    expect(byRole(page.root, 'heading', 'Good morning, Maya')).not.toBeNull();
+    expect(hasText(page.root, 'Good morning, Maya')).toBe(false);
+    expect(hasText(page.root, 'Welcome back')).toBe(false);
+    expect(hasText(page.root, 'Ready to help your patients today?')).toBe(false);
     for (const text of ['4', '9', '17', 'All statuses', 'This week', 'Under your care']) {
       expect(hasText(page.root, text)).toBe(true);
     }
@@ -84,10 +86,10 @@ describe('physio dashboard: content', () => {
     expect(hasText(page.root, '9:00 AM · Ali Haddad')).toBe(true);
     expect(hasText(page.root, 'Follow-up')).toBe(true);
     expect(hasText(page.root, 'Scheduled')).toBe(true);
-    expect(allByRole(page.root, 'link', 'View all').map((link) => link.getAttribute('href'))).toEqual(['/physio-dashboard/appointments', '/physio-dashboard/patients']);
+    expect(allByRole(page.root, 'link', 'View all').map((link) => link.getAttribute('href'))).toEqual(['/physio-dashboard/appointments']);
     page.unmount();
 
-    const few = await open({ ...full, schedule: { ...full.schedule, has_more: false }, recent_patients: { ...full.recent_patients, has_more: false } });
+    const few = await open({ ...full, schedule: { ...full.schedule, has_more: false } });
     expect(allByRole(few.root, 'link', 'View all')).toHaveLength(0);
   });
 
@@ -121,21 +123,13 @@ describe('physio dashboard: content', () => {
     expect(hasText(page.root, 'No pending follow-ups')).toBe(true);
   });
 
-  it('links the quick actions, and each recent patient to their profile', async () => {
+  it('links the quick actions', async () => {
     const page = await open();
 
     expect(hasText(page.root, 'Care in motion')).toBe(true);
     expect(byRole(page.root, 'link', 'Add patient')?.getAttribute('href')).toBe('/physio-dashboard/patients');
     expect(byRole(page.root, 'link', 'Schedule appointment')?.getAttribute('href')).toBe('/physio-dashboard/appointments');
     expect(byRole(page.root, 'link', 'Notifications')?.getAttribute('href')).toBe('/physio-dashboard/notifications');
-    expect(byRole(page.root, 'link', 'View: Rima Khoury')?.getAttribute('href')).toBe('/physio-dashboard/patients/profile?patient_id=p9');
-  });
-
-  it('invites the first patient when there are none', async () => {
-    const page = await open({ ...full, recent_patients: { has_more: false, rows: [] } });
-
-    expect(hasText(page.root, 'No patients yet')).toBe(true);
-    expect(byRole(page.root, 'link', 'Add your first patient')?.getAttribute('href')).toBe('/physio-dashboard/patients');
   });
 });
 
@@ -155,7 +149,6 @@ describe('physio dashboard: frame', () => {
     expect(page.root.querySelectorAll('[aria-hidden="true"] .animate-pulse').length).toBeGreaterThan(0);
     expect(hasText(page.root, 'No appointments today')).toBe(false);
     expect(hasText(page.root, 'No pending follow-ups')).toBe(false);
-    expect(hasText(page.root, 'No patients yet')).toBe(false);
 
     release({ data: full });
     await waitFor(() => hasText(page.root, 'Noor Saab'));

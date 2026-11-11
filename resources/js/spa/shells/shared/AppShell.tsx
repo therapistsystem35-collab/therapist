@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 import { ContentLoader } from '@/components/common/loading/ContentLoader';
 import { Separator } from '@/components/common/Separator';
+import { Text } from '@/components/common/Text';
 import {
   Sidebar,
   SidebarContent,
@@ -164,6 +165,11 @@ function AppShellLayout(props: {
                 <Separator orientation="vertical" />
                 {headerStart}
                 <HeaderBreadcrumb crumbs={crumbs} relabel={relabel} />
+                {shell.user.hello ? (
+                  <Text as="span" tone="muted" size="sm" truncate>
+                    {shell.user.hello}
+                  </Text>
+                ) : null}
               </div>
               {showSearch ? (
                 <div data-shell-search className="flex shrink-0 justify-center">

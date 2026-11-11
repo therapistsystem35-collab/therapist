@@ -56,6 +56,7 @@ it('describes the physio shell like shell-open.blade.php does', function (): voi
     $response->assertJsonPath('data.panel', 'physio')
         ->assertJsonPath('data.panel_label', 'Physio')
         ->assertJsonPath('data.user.email', $physio->email)
+        ->assertJsonPath('data.user.hello', 'Hello Dr. '.$physio->last_name)
         ->assertJsonPath('data.urls.dashboard', '/physio-dashboard')
         ->assertJsonPath('data.urls.logout', '/physio-dashboard/logout')
         ->assertJsonPath('data.urls.settings', '/physio-dashboard/settings?section=account')
@@ -65,6 +66,7 @@ it('describes the physio shell like shell-open.blade.php does', function (): voi
             'brand' => ['logo', 'logo_light', 'icon', 'icon_light'],
             'navigation' => [['label', 'collapsible', 'collapsed', 'persist_key', 'items']],
             'search' => [['label', 'url', 'group', 'icon']],
+            'user' => ['name', 'email', 'avatar_url', 'hello'],
         ]]);
 
     $navigation = $response->json('data.navigation');
@@ -93,6 +95,7 @@ it('keeps Home active on the patient therapist and case pages', function (): voi
         ->and($home['active_paths'])->toContain('/patient-dashboard/therapist/*', '/patient-dashboard/case/*');
 
     $response->assertJsonPath('data.urls.settings', '/patient-dashboard/profile')
+        ->assertJsonPath('data.user.hello', null)
         ->assertJsonPath('data.brand.logo_light', fn (string $url): bool => str_starts_with($url, '/Images/Logo-dashboards.webp'));
 });
 
@@ -106,6 +109,7 @@ it('marks admin groups collapsible with the laralcn persist key', function (): v
         ->and($people['persist_key'])->toBe('laralcn.navGroup.admin.'.md5('People'));
 
     $response->assertJsonPath('data.urls.settings', '/admin-dashboard/settings')
+        ->assertJsonPath('data.user.hello', null)
         ->assertJsonPath('data.badges.contact_submissions', 0)
         ->assertJsonPath('data.brand.logo', fn (string $url): bool => str_starts_with($url, '/Images/white-logo-dashbaord.png'))
         ->assertJsonPath('data.brand.logo_light', fn (string $url): bool => str_starts_with($url, '/Images/Logo-dashboards.webp'));
@@ -163,14 +167,10 @@ it('saves the physio panel theme and rejects unknown themes', function (): void 
         ->assertJsonValidationErrors(['theme']);
 });
 
-it('returns the sidebar usage meters for patients, storage and case briefs', function (): void {
+it('returns the case brief usage snapshot', function (): void {
     $this->actingAs(shellPhysio())->getJson('/api/physio/brief-usage')
         ->assertOk()
-        ->assertJsonStructure(['data' => [
-            'briefs' => ['enabled', 'used', 'limit', 'percent'],
-            'patients' => ['used', 'limit', 'percent', 'is_unlimited', 'summary_label'],
-            'storage' => ['used_label', 'limit_label', 'percent', 'is_unlimited', 'summary_label'],
-        ]]);
+        ->assertJsonStructure(['data' => ['enabled', 'used', 'limit', 'percent']]);
 });
 
 // —— Physio global popups ——————————————————————————————————————————

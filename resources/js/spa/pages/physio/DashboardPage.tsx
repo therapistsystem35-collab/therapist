@@ -5,13 +5,10 @@ import {
   CircleAlertIcon,
   CircleCheckIcon,
   ClockIcon,
-  EyeIcon,
-  Icon,
   UserPlusIcon,
   UsersIcon,
 } from '@/components/common/icons';
 import { ArtCard } from '@/components/common/ArtCard';
-import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
@@ -19,7 +16,6 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { List, ListRow } from '@/components/common/List';
-import { RowActions } from '@/components/common/RowActions';
 import { Skeleton } from '@/components/common/Skeleton';
 import { Text } from '@/components/common/Text';
 import { Stack } from '@/components/common/layout/layout';
@@ -28,7 +24,6 @@ import { Subsection } from '@/components/common/Subsection';
 import { usePhysioDashboard, type DashboardFollowUp } from '@/lib/api/physio/dashboard';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { Page } from '@/components/common/layout/Page';
-import { PageHeader } from '@/components/common/layout/PageHeader';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
@@ -52,7 +47,6 @@ export function PhysioDashboardPage() {
   usePageMeta({ title: t('physio.dashboard_page.dashboard') });
   const dashboard = usePhysioDashboard();
   const data = dashboard.data;
-  const header = <PageHeader title={data?.greeting ?? t('physio.dashboard_page.welcome_back')} subtitle={t('physio.dashboard_page.ready_to_help_your_patients_today')} />;
 
   const followUpColumns: DataTableColumn<DashboardFollowUp>[] = [
     {
@@ -88,7 +82,6 @@ export function PhysioDashboardPage() {
   if (dashboard.isError && data === undefined) {
     return (
       <Page>
-        {header}
         <ErrorState onRetry={() => void dashboard.refetch()} retrying={dashboard.isFetching} />
       </Page>
     );
@@ -96,7 +89,6 @@ export function PhysioDashboardPage() {
 
   return (
     <Page>
-      {header}
       <StatGrid>
         <StatCard variant="split" loading={dashboard.isPending} label={t('physio.dashboard_page.today_s_appointments')} value={(data?.stats.today ?? 0).toLocaleString()} hint={t('physio.dashboard_page.all_statuses')} icon={<CalendarDaysIcon />} />
         <StatCard variant="split" loading={dashboard.isPending} label={t('physio.dashboard_page.upcoming_sessions')} value={(data?.stats.remaining_week ?? 0).toLocaleString()} hint={t('physio.dashboard_page.this_week')} tone="success" icon={<ClockIcon />} />
@@ -153,29 +145,6 @@ export function PhysioDashboardPage() {
               <ListRow leading={<CalendarIcon />} title={<PanelLink to="/physio-dashboard/appointments">{t('physio.dashboard_page.schedule_appointment')}</PanelLink>} />
               <ListRow leading={<BellIcon />} title={<PanelLink to="/physio-dashboard/notifications">{t('physio.dashboard_page.notifications')}</PanelLink>} />
             </List>
-          </Card>
-
-          <Card
-            title={t('physio.dashboard_page.recent_patients')}
-            subtitle={t('physio.dashboard_page.patients_you_ve_seen_recently')}
-            headerActions={data?.recent_patients.has_more ? <PanelLink to="/physio-dashboard/patients">{t('physio.dashboard_page.view_all')}</PanelLink> : undefined}
-          >
-            {dashboard.isPending ? (
-              <CardPlaceholder />
-            ) : data && data.recent_patients.rows.length === 0 ? (
-              <EmptyState title={t('physio.dashboard_page.no_patients_yet')} description={t('physio.dashboard_page.add_your_first_patient_to_get_started')} size="compact" icon={UsersIcon} action={<PanelLink to="/physio-dashboard/patients">{t('physio.dashboard_page.add_your_first_patient')}</PanelLink>} />
-            ) : (
-              <List label={t('physio.dashboard_page.recent_patients')}>
-                {data?.recent_patients.rows.map((patient) => (
-                  <ListRow
-                    key={patient.id}
-                    leading={<Avatar fallback={patient.initials} />}
-                    title={patient.name}
-                    actions={<RowActions label={patient.name} primary={{ label: t('physio.dashboard_page.view'), icon: <Icon icon={EyeIcon} />, to: `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patient.id)}` }} />}
-                  />
-                ))}
-              </List>
-            )}
           </Card>
         </aside>
       </div>

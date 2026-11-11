@@ -23,13 +23,7 @@ function routes(extra: Record<string, Handler> = {}): Record<string, Handler> {
   return {
     'GET /me': meData('physio'),
     'GET /physio/shell': { data: shell },
-    'GET /physio/brief-usage': {
-      data: {
-        briefs: { enabled: true, used: 3, limit: 10, percent: 30 },
-        patients: { used: 40, limit: 100, percent: 40, is_unlimited: false, summary_label: '40 / 100' },
-        storage: { used_label: '2 GB', limit_label: '10 GB', percent: 20, is_unlimited: false, summary_label: '2 GB / 10 GB' },
-      },
-    },
+    'GET /physio/brief-usage': { data: { enabled: true, used: 3, limit: 10, percent: 30 } },
 
     'GET /physio/popups': { data: { referral_gift: false, expiry_notice: null, daily_briefing_seen_today: true } },
     'GET /physio/notifications/unread-count': { data: { unread_count: 2 } },
@@ -86,26 +80,14 @@ describe('PhysioShell', () => {
     await waitFor(() => byRole(page.root, 'link', 'Patients'));
   });
 
-  it('shows patient, storage and case-brief meters in the sidebar', async () => {
+  it('shows the case-brief meter in the sidebar only when briefs are on', async () => {
     const on = await open();
     await waitFor(() => hasText(on.root, 'Case briefs'));
-    expect(hasText(on.root, '40 / 100')).toBe(true);
-    expect(hasText(on.root, '2 GB / 10 GB')).toBe(true);
     expect(hasText(on.root, '3 / 10')).toBe(true);
     on.unmount();
 
-    const off = await open('/physio-dashboard', {
-      'GET /physio/brief-usage': {
-        data: {
-          briefs: { enabled: false, used: 0, limit: 0, percent: 0 },
-          patients: { used: 40, limit: 100, percent: 40, is_unlimited: false, summary_label: '40 / 100' },
-          storage: { used_label: '2 GB', limit_label: '10 GB', percent: 20, is_unlimited: false, summary_label: '2 GB / 10 GB' },
-        },
-      },
-    });
+    const off = await open('/physio-dashboard', { 'GET /physio/brief-usage': { data: { enabled: false, used: 0, limit: 0, percent: 0 } } });
     await waitFor(() => byRole(off.root, 'link', 'Patients'));
-    expect(hasText(off.root, '40 / 100')).toBe(true);
-    expect(hasText(off.root, '2 GB / 10 GB')).toBe(true);
     expect(hasText(off.root, 'Case briefs')).toBe(false);
   });
 

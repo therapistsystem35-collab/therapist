@@ -186,8 +186,6 @@ return [
         'add_your_first_patient_to_get_started' => 'Add your first patient to get started.',
         'add_your_first_patient' => 'Add your first patient',
         'view' => 'View',
-        'welcome_back' => 'Welcome back',
-        'ready_to_help_your_patients_today' => 'Ready to help your patients today?',
         'all_statuses' => 'All statuses',
         'this_week' => 'This week',
         'under_your_care' => 'Under your care',
@@ -196,7 +194,7 @@ return [
         'jump_to_common_tasks' => 'Jump to common tasks.',
         'patients_you_ve_seen_recently' => 'Patients you\'ve seen recently.',
         'care_in_motion' => 'Care in motion',
-        'care_in_motion_body' => 'Follow-ups, sessions, and the people under your care — in one place.',
+        'care_in_motion_body' => 'Follow-ups, sessions, and the people under your care in one place.',
     ],
     'exercise_details' => [
         'exercise' => 'Exercise',
@@ -1423,12 +1421,11 @@ return [
     ],
     'shell_physio_shell' => [
         'daily_briefing' => 'Daily briefing',
+        'hello_dr' => 'Hello Dr. :name',
+        'hello_name' => 'Hello :name',
+        'hello' => 'Hello',
     ],
     'shell_brief_usage_meter' => [
-        'patients' => 'Patients',
-        'patient_usage' => 'Patient usage',
-        'storage' => 'Storage',
-        'storage_usage' => 'Storage usage',
         'case_briefs' => 'Case briefs',
         'case_brief_usage' => 'Case brief usage',
         'used_of_limit' => ':used of :limit',
