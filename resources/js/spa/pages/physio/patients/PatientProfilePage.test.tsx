@@ -323,8 +323,9 @@ describe('physio patient profile: schedule, export, documents', () => {
     await waitFor(() => hasText(docs, 'mri.pdf'));
 
     await press(byRole(docs, 'button', /^mri\.pdf/));
-    await waitFor(() => byRole(docs, 'button', 'Delete'));
-    await press(byRole(docs, 'button', 'Delete'));
+    await waitFor(() => hasText(docs, '1 MB') || hasText(docs, 'Uploaded'));
+    const deletes = allByRole(docs, 'button', 'Delete');
+    await press(deletes[deletes.length - 1] ?? deletes[0]);
     const ask = await waitFor(() => allByRole(page.root, 'alertdialog')[0] ?? null);
     expect(page.api.calls('DELETE /physio/patients/:id/documents/:kind/:file')).toHaveLength(0);
     await press(byRole(ask, 'button', 'Delete'));

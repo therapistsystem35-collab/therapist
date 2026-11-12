@@ -12,6 +12,8 @@ return [
     'upload_hint' => 'Drop it here, or choose a file',
     'uploading' => 'Uploading…',
     'uploading_percent' => 'Uploading :percent%',
+    'choose_file' => 'Choose file',
+    'choose_files_and_upload' => 'Choose files and upload',
     'working' => 'Working…',
     'confirm' => 'Confirm',
     'close' => 'Close',

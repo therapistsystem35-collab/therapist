@@ -1038,6 +1038,8 @@ return [
         'filter_all' => 'All',
         'filter_pdf' => 'PDF',
         'filter_images' => 'Images',
+        'filter_video' => 'Video',
+        'filter_docs' => 'Docs',
         'no_files_yet' => 'No files yet',
         'no_document_groups' => 'No document groups',
         'no_document_groups_hint' => 'Open a case to upload files under it, or use General.',

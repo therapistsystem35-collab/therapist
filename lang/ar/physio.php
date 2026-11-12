@@ -1039,6 +1039,8 @@ return [
         'filter_all' => 'الكل',
         'filter_pdf' => 'PDF',
         'filter_images' => 'صور',
+        'filter_video' => 'فيديو',
+        'filter_docs' => 'مستندات',
         'no_files_yet' => 'لا ملفات بعد',
         'no_document_groups' => 'لا مجموعات مستندات',
         'no_document_groups_hint' => 'افتح حالة للرفع تحتها، أو استخدم عام.',

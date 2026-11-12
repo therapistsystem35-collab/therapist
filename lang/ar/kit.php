@@ -12,6 +12,8 @@ return [
     'upload_hint' => 'أفلته هنا، أو اختر ملفاً',
     'uploading' => 'جارٍ الرفع…',
     'uploading_percent' => 'جارٍ الرفع :percent٪',
+    'choose_file' => 'اختر ملفاً',
+    'choose_files_and_upload' => 'اختر الملفات وارفعها',
     'working' => 'جارٍ التنفيذ…',
     'confirm' => 'تأكيد',
     'close' => 'إغلاق',

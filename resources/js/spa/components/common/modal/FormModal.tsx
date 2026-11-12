@@ -49,7 +49,7 @@ export interface FormModalProps {
   onSubmit?: () => void;
   formId?: string;
   beforeClose?: (close: () => void) => void;
-  size?: 'md' | 'lg' | 'wide' | 'narrow';
+  size?: 'md' | 'lg' | 'wide' | 'xl' | 'narrow';
   dirtyKey?: string;
   dirty?: boolean;
   headerTrailing?: ReactNode;
@@ -61,7 +61,7 @@ export interface FormModalProps {
   children?: ReactNode;
 }
 
-const SIZE = { narrow: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-3xl', wide: 'sm:max-w-4xl' } as const;
+const SIZE = { narrow: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-3xl', wide: 'sm:max-w-4xl', xl: 'sm:max-w-6xl' } as const;
 
 const UNTRACKED_INPUT_TYPES = new Set(['search', 'file', 'hidden']);
 
