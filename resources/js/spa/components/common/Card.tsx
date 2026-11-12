@@ -1,10 +1,23 @@
 import type { ReactNode } from 'react';
 import { Card as UiCard, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/cn';
+
+/** Soft status surface for timeline / status-linked cards (border + light tint). */
+export type CardTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
+
+const TONE_SURFACE: Record<CardTone, string> = {
+  neutral: '',
+  primary: 'border-primary/35 bg-primary/5',
+  success: 'border-success/35 bg-success/5',
+  warning: 'border-warning/35 bg-warning/5',
+  danger: 'border-destructive/35 bg-destructive/5',
+};
 
 /**
  * Surface card, on shadcn's Card. Title, subtitle, body, and actions, with the app's dense padding.
  * `header` replaces title/subtitle when the page needs a custom identity row.
  * `headerActions` sit beside the title (a "View all" link, a period picker); `actions` sit in the footer.
+ * `tone` adds a soft status border + tint (appointment chain).
  */
 export function Card({
   title,
@@ -12,6 +25,7 @@ export function Card({
   header,
   headerActions,
   actions,
+  tone = 'neutral',
   children,
 }: {
   title?: ReactNode;
@@ -19,13 +33,14 @@ export function Card({
   header?: ReactNode;
   headerActions?: ReactNode;
   actions?: ReactNode;
+  tone?: CardTone;
   children?: ReactNode;
 }) {
   const hasHeader = header !== undefined && header !== null;
   const hasHeaderActions = headerActions !== undefined && headerActions !== null;
 
   return (
-    <UiCard className="gap-0 py-0">
+    <UiCard className={cn('gap-0 py-0', TONE_SURFACE[tone])}>
       {(hasHeader || title !== undefined || subtitle !== undefined || hasHeaderActions) && (
         <CardHeader className={`border-b px-4 py-3 ${hasHeader ? 'grid-rows-1 items-center gap-3' : 'gap-1'}`}>
           {hasHeader ? (

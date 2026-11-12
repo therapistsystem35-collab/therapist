@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Button } from '@/components/common/Button';
-import { DropdownMenu, DropdownMenuRadioGroup } from '@/components/common/DropdownMenu';
+import { DropdownMenuRadioGroup } from '@/components/common/DropdownMenu';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { useSavePatientTheme, useSavePhysioPanelTheme, type PatientThemePreference } from '../../lib/api/shared/shell';
 import { PANEL_THEMES, useTheme, type PanelTheme } from '../../lib/theme/useTheme';
 import { t } from '@/lib/i18n/t';
 
 /**
- * One theme control for Physio (Colored / White / Dark, its own header menu) and Patient
- * (System / Light / Dark / Colored, a radio group inside the account menu).
+ * One theme control for Physio (Colored / White / Dark) and Patient
+ * (System / Light / Dark / Colored). Both are a radio group inside the account menu.
  * The visual theme is written to `document.documentElement[data-theme]` as colored, white, or dark.
  */
 
@@ -82,34 +81,24 @@ function PhysioThemeSelector() {
     }
     writeDataTheme(value);
     setTheme(value);
-    save.mutate(value, {
-      onError: () => {
-        writeDataTheme(previous);
-        setTheme(previous);
-      },
+    // Picking closes the account menu and unmounts this selector, so a mutate() onError would never run.
+    save.mutateAsync(value).catch(() => {
+      writeDataTheme(previous);
+      setTheme(previous);
     });
   };
 
   return (
-    <DropdownMenu
-      align="end"
+    <DropdownMenuRadioGroup
       label={t('portal.shells_shared_theme_selector.panel_theme')}
-      trigger={(
-        <Button variant="secondary" size="sm" type="button">
-          {PHYSIO_LABELS[theme] ?? t('portal.shared_theme_selector.colored')}
-        </Button>
-      )}
-    >
-      <DropdownMenuRadioGroup
-        value={theme}
-        onChange={apply}
-        options={PANEL_THEMES.map((value) => ({
-          value,
-          label: PHYSIO_LABELS[value],
-          leading: <span className={`size-3 shrink-0 rounded-full ${SWATCH[value]}`} aria-hidden="true" />,
-        }))}
-      />
-    </DropdownMenu>
+      value={theme}
+      onChange={apply}
+      options={PANEL_THEMES.map((value) => ({
+        value,
+        label: PHYSIO_LABELS[value],
+        leading: <span className={`size-3 shrink-0 rounded-full ${SWATCH[value]}`} aria-hidden="true" />,
+      }))}
+    />
   );
 }
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { reply } from '@/test/api';
-import { byRole, hasText, key, press, waitFor } from '@/test/dom';
+import { allByRole, byRole, hasText, key, press, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { meData, navGroup, navItem, shellData } from '@/test/shell';
 import type { Handler } from '@/test/api';
@@ -111,6 +111,18 @@ describe('PhysioShell', () => {
     expect(byRole(appointments.root, 'button', 'Search pages…')).not.toBeNull();
     expect(byRole(appointments.root, 'button', 'Daily briefing')).not.toBeNull();
     expect(byRole(appointments.root, 'button', 'Account menu')).not.toBeNull();
+  });
+
+  it('puts the theme control in the account menu, not the header', async () => {
+    const page = await open();
+    await waitFor(() => byRole(page.root, 'button', 'Account menu'));
+
+    expect(byRole(page.root.querySelector('[data-shell-header]')!, 'button', 'Colored')).toBeNull();
+
+    await key(byRole(page.root, 'button', 'Account menu'), 'Enter');
+    const menu = await waitFor(() => byRole(page.root, 'menu'), 'the account menu');
+    expect(allByRole(menu, 'menuitemradio').map((item) => item.textContent)).toEqual(['Colored', 'White', 'Dark']);
+    expect(byRole(menu, 'menuitem', 'Sign out')).not.toBeNull();
   });
 
   it('signs out through the logout form from the account menu', async () => {

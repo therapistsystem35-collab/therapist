@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
+import { Button } from '@/components/common/Button';
+import { DropdownMenu } from '@/components/common/DropdownMenu';
 import { bodyOf, reply } from '@/test/api';
 import { byRole, key, press, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
@@ -42,25 +44,28 @@ describe('visualTheme and writeDataTheme', () => {
 describe('ThemeSelector (physio)', () => {
   async function pick(theme: string, answer: unknown) {
     document.documentElement.setAttribute('data-theme', 'colored');
-    const page = await renderPage(<ThemeSelector panel="physio" />, { routes: { 'PUT /physio/panel-theme': answer } });
-    await key(byRole(page.root, 'button', 'Colored'), 'Enter');
+    const page = await renderPage(
+      <DropdownMenu align="end" label="Account" trigger={<Button variant="ghost" size="sm">Account</Button>}>
+        <ThemeSelector panel="physio" />
+      </DropdownMenu>,
+      { routes: { 'PUT /physio/panel-theme': answer } },
+    );
+    await key(byRole(page.root, 'button', 'Account'), 'Enter');
     await press(await waitFor(() => byRole(page.root, 'menuitemradio', theme), 'the theme menu'));
     return page;
   }
 
-  it('applies the theme at once, saves it and names it on the button', async () => {
+  it('applies the theme at once and saves it', async () => {
     const page = await pick('Dark', { data: { theme: 'dark' } });
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     await waitFor(() => page.api.calls('PUT /physio/panel-theme').length === 1);
     expect(bodyOf(page.api.last('PUT /physio/panel-theme'))).toEqual({ theme: 'dark' });
-    expect(byRole(page.root, 'button', 'Dark')).not.toBeNull();
   });
 
   it('goes back to the previous theme when the save fails', async () => {
-    const page = await pick('White', reply(500, {}));
+    await pick('White', reply(500, {}));
 
     await waitFor(() => document.documentElement.getAttribute('data-theme') === 'colored', 'the theme to roll back');
-    expect(byRole(page.root, 'button', 'Colored')).not.toBeNull();
   });
 });

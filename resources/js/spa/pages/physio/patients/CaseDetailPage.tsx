@@ -199,16 +199,6 @@ export function CaseDetailPage() {
           actions={(
             <Cluster>
               <Button variant="primary" type="button" disabled={data.closed} onClick={() => addSession.openWith()}>{t('physio.patients_case_detail_page.add_session')}</Button>
-              {!data.closed ? (
-                <Button
-                  variant="secondary"
-                  type="button"
-                  onClick={() => {
-                    setTab('files');
-                    setUploadOpen(true);
-                  }}
-                >{t('physio.patients_case_detail_page.upload_doc')}</Button>
-              ) : null}
               {data.brief_enabled ? (
                 <Button variant="secondary" type="button" onClick={() => setBriefOpen(true)}>{t('physio.patients_case_detail_page.case_brief')}</Button>
               ) : null}

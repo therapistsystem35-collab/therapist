@@ -8,6 +8,7 @@ import { Field } from '@/components/common/Field';
 import { FileField } from '@/components/common/FileField';
 import { DownloadIcon, Icon, PaperclipIcon, Trash2Icon, UploadIcon } from '@/components/common/icons';
 import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
+import { Toolbar } from '@/components/common/layout/Toolbar';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { RowActions } from '@/components/common/RowActions';
@@ -32,7 +33,7 @@ const CATEGORIES: Array<[string, string]> = [
 
 /**
  * Case files list + upload, used as the Files tab on the case detail page.
- * Upload form open state is owned by the parent (header Upload doc / ?action=upload).
+ * Upload form open state is owned by the parent (`?action=upload` deep link).
  */
 export function CaseFilesTab({
   patientId,
@@ -135,9 +136,11 @@ export function CaseFilesTab({
       ) : null}
 
       {!data.closed && !showUpload ? (
-        <Cluster>
-          <Button variant="secondary" type="button" onClick={openUpload} icon={<Icon icon={UploadIcon} />}>{t('physio.patients_case_documents_page.upload_doc')}</Button>
-        </Cluster>
+        <Toolbar
+          actions={(
+            <Button variant="primary" type="button" onClick={openUpload} icon={<Icon icon={UploadIcon} />}>{t('physio.patients_case_documents_page.upload_doc')}</Button>
+          )}
+        />
       ) : null}
 
       {showUpload ? (

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { reply } from '@/test/api';
-import { allByRole, byRole, hasText, waitFor } from '@/test/dom';
+import { byRole, hasText, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { PhysioDashboardPage } from './DashboardPage';
 
@@ -80,28 +80,6 @@ describe('physio dashboard: content', () => {
     }
   });
 
-  it('shows the next appointment and the day\'s rows with their status, and View all only when there are more', async () => {
-    const page = await open();
-
-    expect(hasText(page.root, '9:00 AM · Ali Haddad')).toBe(true);
-    expect(hasText(page.root, 'Follow-up')).toBe(true);
-    expect(hasText(page.root, 'Scheduled')).toBe(true);
-    expect(allByRole(page.root, 'link', 'View all').map((link) => link.getAttribute('href'))).toEqual(['/physio-dashboard/appointments']);
-    page.unmount();
-
-    const few = await open({ ...full, schedule: { ...full.schedule, has_more: false } });
-    expect(allByRole(few.root, 'link', 'View all')).toHaveLength(0);
-  });
-
-  it('says so when the day is finished, and when there is nothing scheduled', async () => {
-    const done = await open({ ...full, schedule: { ...full.schedule, next: null, done_for_today: true } });
-    expect(hasText(done.root, 'No upcoming appointments left today')).toBe(true);
-    done.unmount();
-
-    const none = await open({ ...full, schedule: { has_more: false, next: null, done_for_today: false, rows: [] } });
-    expect(hasText(none.root, 'No appointments today')).toBe(true);
-  });
-
   it('links each follow-up to its case with both ids encoded, and says "Never" when there was no session', async () => {
     const page = await open();
 
@@ -142,17 +120,16 @@ describe('physio dashboard: frame', () => {
     expect(page.root.querySelector('p.text-success, p.text-warning, p.text-destructive')).toBeNull();
   });
 
-  it('puts View all beside the card title, and keeps the card placeholders free of numbers while loading', async () => {
+  it('keeps the card placeholders free of empty-state copy while loading', async () => {
     let release: (value: unknown) => void = () => undefined;
     const page = await renderPage(<PhysioDashboardPage />, { path: '/physio-dashboard', routes: { 'GET /physio/dashboard': () => new Promise((resolve) => { release = resolve; }) } });
 
     expect(page.root.querySelectorAll('[aria-hidden="true"] .animate-pulse').length).toBeGreaterThan(0);
-    expect(hasText(page.root, 'No appointments today')).toBe(false);
     expect(hasText(page.root, 'No pending follow-ups')).toBe(false);
+    expect(hasText(page.root, "Today's schedule")).toBe(false);
 
     release({ data: full });
     await waitFor(() => hasText(page.root, 'Noor Saab'));
-    const header = byRole(page.root, 'heading', "Today's schedule")?.closest('[data-slot="card-header"]') as HTMLElement;
-    expect(byRole(header, 'link', 'View all')).not.toBeNull();
+    expect(hasText(page.root, "Today's schedule")).toBe(false);
   });
 });

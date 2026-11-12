@@ -47,11 +47,9 @@ function PhysioChrome({ shell }: { shell: ShellData }) {
         mobile="more"
         mobilePrimary={['/physio-dashboard', '/physio-dashboard/patients', '/physio-dashboard/appointments']}
         headerEnd={
-          <>
-            <Button variant="ghost" size="sm" iconOnly aria-label={t('physio.shell_physio_shell.daily_briefing')} title={t('physio.shell_physio_shell.daily_briefing')} onClick={openDailyBriefing} icon={<Icon icon={SparklesIcon} />}>{t('physio.shell_physio_shell.daily_briefing')}</Button>
-            <ThemeSelector panel="physio" />
-          </>
+          <Button variant="ghost" size="sm" iconOnly aria-label={t('physio.shell_physio_shell.daily_briefing')} title={t('physio.shell_physio_shell.daily_briefing')} onClick={openDailyBriefing} icon={<Icon icon={SparklesIcon} />}>{t('physio.shell_physio_shell.daily_briefing')}</Button>
         }
+        accountBefore={<ThemeSelector panel="physio" />}
       />
       <GlobalPopups />
     </>

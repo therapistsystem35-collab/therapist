@@ -26,7 +26,7 @@ export function shellData(panel: Panel, extra: Partial<ShellData> = {}): ShellDa
   return {
     panel,
     panel_label: panel === 'physio' ? 'Physio' : panel === 'admin' ? 'Admin' : 'Patient',
-    user: { name: 'Maya Saab', email: 'maya@example.test', avatar_url: null, hello: panel === 'physio' ? 'Hello Dr. Saab' : null },
+    user: { name: 'Maya Saab', email: 'maya@example.test', avatar_url: null },
     urls: { dashboard: home, logout: '/logout', settings: `${home}/settings` },
     brand: { logo: '/logo.png', logo_light: null, icon: '/icon.png', icon_light: null },
     navigation: [navGroup(null, [navItem('Dashboard', home)])],

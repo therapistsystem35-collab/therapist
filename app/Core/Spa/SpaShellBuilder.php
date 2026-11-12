@@ -66,7 +66,6 @@ final class SpaShellBuilder
                 'name' => $user->fullName(),
                 'email' => (string) ($user->email ?? ''),
                 'avatar_url' => $this->avatars->get($user, $panelId),
-                'hello' => $panelId === 'physio' ? $this->physioHello($user) : null,
             ],
             'urls' => [
                 'dashboard' => $dashboardPath,
@@ -196,21 +195,6 @@ final class SpaShellBuilder
         }
 
         return $groups;
-    }
-
-    private function physioHello(User $user): string
-    {
-        $lastName = trim((string) ($user->last_name ?? ''));
-        if ($lastName !== '') {
-            return __('physio.shell_physio_shell.hello_dr', ['name' => $lastName]);
-        }
-
-        $fullName = trim($user->fullName());
-        if ($fullName !== '') {
-            return __('physio.shell_physio_shell.hello_name', ['name' => $fullName]);
-        }
-
-        return __('physio.shell_physio_shell.hello');
     }
 
     private function settingsPath(string $panelId, User $user): ?string

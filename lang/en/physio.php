@@ -713,6 +713,7 @@ return [
         'no_sessions_yet' => 'No sessions yet',
         'add_a_session_to_record_treatment_exercises' => 'Add a session to record treatment, exercises, and payment.',
         'treatment' => 'Treatment',
+        'view' => 'View',
         'edit' => 'Edit',
         'exercises' => 'Exercises',
         'add' => 'Add',

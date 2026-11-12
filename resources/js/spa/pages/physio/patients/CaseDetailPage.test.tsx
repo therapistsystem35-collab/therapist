@@ -142,7 +142,7 @@ describe('physio case: loading', () => {
     await waitFor(() => hasText(page.root, 'No documents yet'));
   });
 
-  it('opens upload on the files tab from the Upload doc action', async () => {
+  it('opens upload from the Files tab Upload doc action', async () => {
     const page = await open({}, URL, {
       'GET /physio/patients/:id/cases/:case/documents': {
         data: {
@@ -156,8 +156,10 @@ describe('physio case: loading', () => {
       },
     });
 
+    await press(byRole(page.root, 'tab', 'Files'));
+    await waitFor(() => byRole(page.root, 'button', 'Upload doc'));
+    expect(byRole(page.root, 'tablist', 'Case detail sections')?.textContent ?? '').not.toContain('Upload doc');
     await press(byRole(page.root, 'button', 'Upload doc'));
-    expect(byRole(page.root, 'tab', 'Files')?.getAttribute('aria-selected')).toBe('true');
     await waitFor(() => hasText(page.root, 'Upload document'));
   });
 

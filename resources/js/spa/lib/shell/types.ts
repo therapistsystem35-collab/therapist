@@ -25,7 +25,7 @@ export type ShellNavGroup = {
 export type ShellData = {
   panel: Panel;
   panel_label: string;
-  user: { name: string; email: string; avatar_url: string | null; hello: string | null };
+  user: { name: string; email: string; avatar_url: string | null };
   urls: { dashboard: string; logout: string; settings: string | null };
   brand: { logo: string; logo_light: string | null; icon: string; icon_light: string | null };
   navigation: ShellNavGroup[];

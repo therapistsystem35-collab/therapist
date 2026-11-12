@@ -3,10 +3,8 @@ import { Text } from '@/components/common/Text';
 import { isNotFound } from '@/lib/api/errors';
 import { Fieldset } from '@/components/common/Fieldset';
 import { MonthGrid } from '@/components/common/canvas/calendar/MonthGrid';
-import { Drawer } from '@/components/common/Drawer';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { InlineLink } from '@/components/common/InlineLink';
-import { LegendGroup } from '@/components/common/LegendGroup';
 import { MetaItem } from '@/components/common/MetaItem';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Popover } from '@/components/common/Popover';
@@ -14,7 +12,7 @@ import { Button } from '@/components/common/Button';
 import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from '../../shared/appointments/AppointmentBookingFields';
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Building2Icon, CalendarDaysIcon, ClockIcon, FileTextIcon, HouseIcon, Icon, InfoIcon } from '@/components/common/icons';
+import { Building2Icon, CalendarDaysIcon, ClockIcon, FileTextIcon, HouseIcon, Icon, SettingsIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Alert } from '@/components/common/Alert';
@@ -144,10 +142,20 @@ export function AppointmentsChainPage(): ReactNode {
     booking.openWith(blankBooking(data.today, data.default_location_id));
   };
 
+  /** Badge tones stay on the kit set; cancelled is amber so it reads apart from missed. */
   const statusTone = (value: string): 'neutral' | 'success' | 'warning' | 'danger' => {
     if (value === 'completed') return 'success';
-    if (value === 'missed') return 'warning';
-    if (value === 'cancelled') return 'danger';
+    if (value === 'missed') return 'danger';
+    if (value === 'cancelled') return 'warning';
+    return 'neutral';
+  };
+
+  /** Card / rail color: scheduled gets a primary tint; sides come from Timeline (danger/warning → end). */
+  const statusSurface = (value: string): 'neutral' | 'primary' | 'success' | 'warning' | 'danger' => {
+    if (value === 'completed') return 'success';
+    if (value === 'scheduled') return 'primary';
+    if (value === 'missed') return 'danger';
+    if (value === 'cancelled') return 'warning';
     return 'neutral';
   };
 
@@ -203,36 +211,6 @@ export function AppointmentsChainPage(): ReactNode {
                 </Cluster>
               ) : null}
 
-              <Popover
-                id="chain-legend-panel"
-                align="end"
-                width="sm"
-                label={t('physio.patients_appointments_chain_page.appointment_legends')}
-                trigger={(
-                  <Button variant="secondary" type="button" aria-label={t('physio.patients_appointments_chain_page.appointment_legends')}>
-                    <Icon icon={InfoIcon} />
-                  </Button>
-                )}
-              >
-                <Stack gap="3">
-                  <LegendGroup
-                    title={t('physio.patients_appointments_chain_page.status')}
-                    items={['scheduled', 'completed', 'missed', 'cancelled'].map((key) => ({ key, label: t(`physio.patients_appointments_chain_page.legend_${key}`) }))}
-                  />
-                  <LegendGroup
-                    title={t('physio.patients_appointments_chain_page.type')}
-                    items={['initial', 'follow_up', 're_assessment', 'discharge'].map((key) => ({ key, label: t(`physio.patients_appointments_chain_page.legend_${key}`) }))}
-                  />
-                  <LegendGroup
-                    title={t('physio.patients_appointments_chain_page.location')}
-                    items={[
-                      { key: 'clinic', label: <><Icon icon={Building2Icon} />{t('physio.patients_appointments_chain_page.clinic')}</> },
-                      { key: 'private', label: <><Icon icon={HouseIcon} />{t('physio.patients_appointments_chain_page.private')}</> },
-                    ]}
-                  />
-                </Stack>
-              </Popover>
-
               <Button variant="primary" type="button" onClick={openBooking}>
                 <Icon icon={CalendarDaysIcon} />{t('physio.patients_appointments_chain_page.schedule')}</Button>
             </Cluster>
@@ -257,33 +235,39 @@ export function AppointmentsChainPage(): ReactNode {
 
         {visible.length > 0 ? (
           <Timeline
+            layout="chain"
             items={visible}
+            getTone={(appointment) => statusSurface(appointment.status_value)}
             renderItem={(appointment) => (
-              <Card
-                title={(
-                  <Cluster>
-                    <time dateTime={appointment.date}>{appointment.date_label}</time>
-                    {appointment.time_label ? <Text as="span" tone="muted" weight="regular">{appointment.time_label}</Text> : null}
-                    {appointment.is_today ? <Badge>{t('physio.patients_appointments_chain_page.today')}</Badge> : null}
-                    {appointment.is_upcoming && !appointment.is_today ? <Badge tone="success">{t('physio.patients_appointments_chain_page.upcoming')}</Badge> : null}
-                  </Cluster>
-                )}
-                subtitle={(
-                  <Cluster>
-                    <Badge tone={statusTone(appointment.status_value)}>{appointment.status_label}</Badge>
-                    <Text as="span">{appointment.type_label}</Text>
-                  </Cluster>
-                )}
-                actions={(
-                  <Button variant="secondary" type="button" onClick={() => setDetail(appointment)}>{t('physio.patients_appointments_chain_page.manage')}</Button>
-                )}
-              >
-                <Stack gap="2">
-                  <Cluster>
-                    {appointment.duration ? <MetaItem icon={ClockIcon}>{appointment.duration}{t('physio.patients_appointments_chain_page.min')}</MetaItem> : null}
-                    <MetaItem icon={appointment.is_private ? HouseIcon : Building2Icon}>{appointment.location_label}</MetaItem>
-                    {appointment.injury_title ? <MetaItem icon={FileTextIcon}>{appointment.injury_title}</MetaItem> : null}
-                  </Cluster>
+              <Card tone={statusSurface(appointment.status_value)}>
+                <Stack gap="3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 w-full min-w-0">
+                    <Cluster>
+                      <Text as="span" size="base" weight="semibold">
+                        <time dateTime={appointment.date}>
+                          {appointment.date_label}
+                          {appointment.time_label ? ` ${appointment.time_label}` : ''}
+                        </time>
+                      </Text>
+                      {appointment.is_today ? <Badge>{t('physio.patients_appointments_chain_page.today')}</Badge> : null}
+                      {appointment.is_upcoming && !appointment.is_today ? <Badge tone="success">{t('physio.patients_appointments_chain_page.upcoming')}</Badge> : null}
+                    </Cluster>
+                    <Cluster>
+                      <Badge tone={statusTone(appointment.status_value)}>{appointment.status_label}</Badge>
+                      <Badge>{appointment.type_label}</Badge>
+                    </Cluster>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 w-full min-w-0">
+                    <Cluster>
+                      {appointment.duration ? <MetaItem icon={ClockIcon}>{appointment.duration}{t('physio.patients_appointments_chain_page.min')}</MetaItem> : null}
+                      <MetaItem icon={appointment.is_private ? HouseIcon : Building2Icon}>{appointment.location_label}</MetaItem>
+                      {appointment.injury_title ? <MetaItem icon={FileTextIcon}>{appointment.injury_title}</MetaItem> : null}
+                    </Cluster>
+                    <Button variant="secondary" size="sm" type="button" onClick={() => setDetail(appointment)}>
+                      <Icon icon={SettingsIcon} />
+                      {t('physio.patients_appointments_chain_page.manage')}
+                    </Button>
+                  </div>
                   {appointment.notes ? <Text>{appointment.notes}</Text> : null}
                 </Stack>
               </Card>
@@ -324,43 +308,64 @@ export function AppointmentsChainPage(): ReactNode {
           </Fieldset>
         </FormModal>
 
-        <Drawer
+        <FormModal
           title={detail?.detail.patient_name || t('physio.patients_appointments_chain_page.appointment')}
           subtitle={detail ? t('physio.patients_appointments_chain_page.date_label_time_label_duration_minutes_min', { date_label: detail.detail.date_label, time_label: detail.detail.time_label, duration_minutes: detail.detail.duration_minutes }) : ''}
-          size="lg"
+          dialogId="patient-chain-appointment-detail"
+          size="md"
           open={detail !== null}
           locked={remove.isPending}
           onClose={() => setDetail(null)}
-          footer={detail ? <Button variant="danger" type="button" onClick={() => setPendingDelete(detail)}>{t('physio.patients_appointments_chain_page.delete')}</Button> : undefined}
+          footer={detail ? (
+            <Cluster>
+              <Button variant="secondary" type="button" disabled={remove.isPending} onClick={() => setDetail(null)}>
+                {t('kit.close')}
+              </Button>
+              <Button variant="danger" type="button" disabled={remove.isPending} onClick={() => setPendingDelete(detail)}>
+                {t('physio.patients_appointments_chain_page.delete')}
+              </Button>
+            </Cluster>
+          ) : null}
         >
           {detail ? (
             <Stack gap="4">
+              <Cluster>
+                <Badge tone={statusTone(detail.detail.status_value)}>{detail.detail.status_label}</Badge>
+                <Badge>{detail.detail.type_label}</Badge>
+              </Cluster>
+
               <DescriptionList
                 columns={2}
                 items={[
-                  ...(detail.detail.timezone_name ? [{
-                    label: t('physio.patients_appointments_chain_page.time_zone'),
-                    value: (
-                      <Stack gap="2">
-                        <Text as="span">{detail.detail.timezone_name}</Text>
-                        {detail.detail.timezone_note ? <Text as="span" tone="muted" weight="regular">{detail.detail.timezone_note}</Text> : null}
-                      </Stack>
-                    ),
-                  }] : []),
-                  { label: t('physio.patients_appointments_chain_page.type'), value: detail.detail.type_label },
                   { label: t('physio.patients_appointments_chain_page.location'), value: detail.detail.location_label },
-                  { label: t('physio.patients_appointments_chain_page.status'), value: <Badge tone={statusTone(detail.detail.status_value)}>{detail.detail.status_label}</Badge> },
                   ...(detail.detail.phone_display ? [{
                     label: t('physio.patients_appointments_chain_page.phone'),
                     value: <InlineLink href={`tel:${detail.detail.phone ?? ''}`}>{detail.detail.phone_display}</InlineLink>,
                   }] : []),
-                  ...(detail.detail.notes ? [{ label: t('physio.patients_appointments_chain_page.notes'), value: detail.detail.notes }] : []),
+                  ...(detail.detail.timezone_name ? [{
+                    label: t('physio.patients_appointments_chain_page.time_zone'),
+                    value: detail.detail.timezone_name,
+                  }] : []),
                 ]}
               />
-              {!detail.detail.reminders_enabled ? <Alert tone="warning">{t('physio.patients_appointments_chain_page.reminders_are_off_for_this_patient_2')}</Alert> : null}
+
+              {detail.detail.timezone_note ? (
+                <Text tone="muted" weight="regular">{detail.detail.timezone_note}</Text>
+              ) : null}
+
+              {detail.detail.notes ? (
+                <Stack gap="2">
+                  <Text as="span" size="label" tone="muted" weight="medium">{t('physio.patients_appointments_chain_page.notes')}</Text>
+                  <Text preWrap>{detail.detail.notes}</Text>
+                </Stack>
+              ) : null}
+
+              {!detail.detail.reminders_enabled ? (
+                <Alert tone="warning">{t('physio.patients_appointments_chain_page.reminders_are_off_for_this_patient_2')}</Alert>
+              ) : null}
             </Stack>
           ) : null}
-        </Drawer>
+        </FormModal>
 
         <ConfirmModal
           title={t('physio.patients_appointments_chain_page.delete_appointment')}

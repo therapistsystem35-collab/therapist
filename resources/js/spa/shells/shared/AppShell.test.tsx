@@ -8,7 +8,7 @@ import { AppShell } from './AppShell';
 const shell: ShellData = {
   panel: 'physio',
   panel_label: 'Physio',
-  user: { name: 'Maya Saab', email: 'maya@example.test', avatar_url: null, hello: 'Hello Dr. Saab' },
+  user: { name: 'Maya Saab', email: 'maya@example.test', avatar_url: null },
   urls: { dashboard: '/physio-dashboard', logout: '/logout', settings: null },
   brand: { logo: '/logo.png', logo_light: null, icon: '/icon.png', icon_light: null },
   navigation: [],
@@ -25,7 +25,7 @@ describe('AppShell: header', () => {
     const page = await open();
 
     expect(hasText(header(page), 'Physio')).toBe(true);
-    expect(hasText(header(page), 'Hello Dr. Saab')).toBe(true);
+    expect(hasText(header(page), 'Hello')).toBe(false);
     expect(byRole(header(page), 'button', 'Toggle sidebar')).not.toBeNull();
     expect(byRole(header(page), 'button', 'Account menu')).not.toBeNull();
   });

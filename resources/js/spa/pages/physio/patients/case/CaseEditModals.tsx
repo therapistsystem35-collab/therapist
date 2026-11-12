@@ -65,7 +65,7 @@ export function CaseEditModals({ data, forms, suggestions }: {
       </FormModal>
 
       <TextModal title={t('physio.patients_case_detail_page.notes')} dialogId="case-notes" form={notes} field="caseFieldEdit_notes" placeholder={t('physio.patients_case_detail_page.case_notes_placeholder')} />
-      <FormModal title={t('physio.patients_case_detail_page.referral')} dialogId="referral" size="wide" submitLabel={t('physio.patients_case_detail_page.save_changes')} busyLabel={t('physio.patients_case_detail_page.saving')} {...referral.modal}>
+      <FormModal title={t('physio.patients_case_detail_page.referral')} dialogId="referral" size="md" submitLabel={t('physio.patients_case_detail_page.save_changes')} busyLabel={t('physio.patients_case_detail_page.saving')} {...referral.modal}>
         <Grid>
           <Field id="referral-by" label={t('physio.patients_case_detail_page.referred_by')} error={referral.errors.caseReferralEdit_reffered_by}>
             <Input id="referral-by" placeholder={t('physio.patients_case_detail_page.referred_by_placeholder')} value={referral.fields.caseReferralEdit_reffered_by} onChange={(event) => referral.set({ caseReferralEdit_reffered_by: event.target.value })} />
@@ -78,7 +78,7 @@ export function CaseEditModals({ data, forms, suggestions }: {
           </Field>
         </Grid>
       </FormModal>
-      <FormModal title={t('physio.patients_case_detail_page.activities')} dialogId="activities" size="wide" submitLabel={t('physio.patients_case_detail_page.save_changes')} busyLabel={t('physio.patients_case_detail_page.saving')} {...activities.modal}>
+      <FormModal title={t('physio.patients_case_detail_page.activities')} dialogId="activities" size="md" submitLabel={t('physio.patients_case_detail_page.save_changes')} busyLabel={t('physio.patients_case_detail_page.saving')} {...activities.modal}>
         <Grid>
           <Field id="act-personal" label={t('physio.patients_case_detail_page.personal_activities')} error={activities.errors.caseActivitiesEdit_activities_personal} full>
             <Textarea id="act-personal" placeholder={t('physio.patients_case_detail_page.personal_activities_placeholder')} value={activities.fields.caseActivitiesEdit_activities_personal} onChange={(event) => activities.set({ caseActivitiesEdit_activities_personal: event.target.value })} />
@@ -114,7 +114,7 @@ function TextModal<TField extends string>({
   field: TField;
 }) {
   return (
-    <FormModal title={title} dialogId={dialogId} submitLabel={t('physio.patients_case_detail_page.save_changes')} busyLabel={t('physio.patients_case_detail_page.saving')} {...form.modal}>
+    <FormModal title={title} dialogId={dialogId} size="narrow" submitLabel={t('physio.patients_case_detail_page.save_changes')} busyLabel={t('physio.patients_case_detail_page.saving')} {...form.modal}>
       <Field id={`${dialogId}-text`} label={title} error={form.errors[field]}>
         <Textarea id={`${dialogId}-text`} rows={6} placeholder={placeholder} value={form.fields[field]} onChange={(event) => form.set({ [field]: event.target.value } as Partial<Record<TField, string>>)} />
       </Field>

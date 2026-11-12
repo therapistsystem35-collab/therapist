@@ -17,7 +17,6 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { List, ListRow } from '@/components/common/List';
 import { Skeleton } from '@/components/common/Skeleton';
-import { Text } from '@/components/common/Text';
 import { Stack } from '@/components/common/layout/layout';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { Subsection } from '@/components/common/Subsection';
@@ -111,26 +110,6 @@ export function PhysioDashboardPage() {
               />
             )}
           </Subsection>
-
-          <Card
-            title={t('physio.dashboard_page.today_s_schedule')}
-            subtitle={t('physio.dashboard_page.appointments_for_today')}
-            headerActions={data?.schedule.has_more ? <PanelLink to="/physio-dashboard/appointments">{t('physio.dashboard_page.view_all')}</PanelLink> : undefined}
-          >
-            {data?.schedule.next ? <Text>{t('physio.dashboard_page.next')}<Text as="strong" weight="semibold">{data.schedule.next.time} · {data.schedule.next.name}</Text></Text> : null}
-            {data?.schedule.done_for_today ? <Text tone="muted">{t('physio.dashboard_page.no_upcoming_appointments_left_today')}</Text> : null}
-            {dashboard.isPending ? (
-              <CardPlaceholder />
-            ) : data && data.schedule.rows.length === 0 ? (
-              <EmptyState title={t('physio.dashboard_page.no_appointments_today')} description={t('physio.dashboard_page.your_schedule_is_clear_for_today')} size="compact" icon={CalendarDaysIcon} />
-            ) : (
-              <List label={t('physio.dashboard_page.today_s_appointments')}>
-                {data?.schedule.rows.map((row) => (
-                  <ListRow key={row.id} title={row.name} meta={`${row.time} · ${row.type_label}`} trailing={<Badge>{row.status_label}</Badge>} />
-                ))}
-              </List>
-            )}
-          </Card>
         </div>
 
         <aside className="flex flex-col gap-4 min-w-0">
