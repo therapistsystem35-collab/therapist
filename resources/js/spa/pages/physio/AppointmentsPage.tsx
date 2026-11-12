@@ -91,7 +91,7 @@ export function AppointmentsPage(): ReactNode {
   const filters = useRef<CalendarFilters>({ status: 'all', location: 'all', source: 'all', patient: '', guest: '' });
   const confirmCapacity = useRef(false);
   const [filter, setFilter] = useState<CalendarFilters>(filters.current);
-  const [view, setView] = useState<CalendarView>('day');
+  const [view, setView] = useState<CalendarView>('week');
   const [title, setTitle] = useState('');
   const [meta, setMeta] = useState<CalendarFeed | null>(null);
   const [feedFailed, setFeedFailed] = useState(false);

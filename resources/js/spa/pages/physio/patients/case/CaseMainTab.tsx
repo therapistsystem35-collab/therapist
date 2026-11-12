@@ -3,8 +3,8 @@ import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
-import { Drawer } from '@/components/common/Drawer';
 import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
+import { FormModal } from '@/components/common/modal/FormModal';
 import { RowButton } from '@/components/common/RowButton';
 import { Text } from '@/components/common/Text';
 import { PainMapImage } from '@/components/common/canvas/pain-map/PainMapImage';
@@ -180,11 +180,17 @@ export function CaseMainTab({ data, forms, onReopen, reopening, onDelete, onExpo
         </div>
       </div>
 
-      <Drawer
+      <FormModal
         title={viewing?.title ?? ''}
+        dialogId="case-block-view"
         open={viewing !== null}
         onClose={() => setViewing(null)}
-        size="md"
+        size={viewing?.kind === 'fields' ? 'md' : 'narrow'}
+        footer={(
+          <Button variant="secondary" type="button" onClick={() => setViewing(null)}>
+            {t('kit.close')}
+          </Button>
+        )}
       >
         {viewing?.kind === 'text' ? <Text preWrap>{viewing.text}</Text> : null}
         {viewing?.kind === 'fields' ? (
@@ -197,7 +203,7 @@ export function CaseMainTab({ data, forms, onReopen, reopening, onDelete, onExpo
             ))}
           </Stack>
         ) : null}
-      </Drawer>
+      </FormModal>
     </Stack>
   );
 }

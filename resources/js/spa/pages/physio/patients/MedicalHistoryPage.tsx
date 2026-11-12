@@ -285,7 +285,7 @@ function RecordSection<Row extends { id: string }>({
         submitLabel={tr('save')}
         busyLabel={tr('saving')}
         dirty={config.fields.some((field) => (form.fields[field.key] ?? '') !== (initial[field.key] ?? ''))}
-        size="wide"
+        size="lg"
         {...form.modal}
       >
         <Grid>
@@ -299,7 +299,7 @@ function RecordSection<Row extends { id: string }>({
                 {field.kind === 'date' ? (
                   <DatePicker id={id} value={value} onChange={update} />
                 ) : field.kind === 'textarea' ? (
-                  <Textarea id={id} rows={3} placeholder={field.placeholder} value={value} onChange={(event) => update(event.target.value)} />
+                  <Textarea id={id} rows={6} placeholder={field.placeholder} value={value} onChange={(event) => update(event.target.value)} />
                 ) : (
                   <Input id={id} placeholder={field.placeholder} value={value} onChange={(event) => update(event.target.value)} />
                 )}
@@ -407,6 +407,7 @@ function DocumentsSection({
         submitLabel={tr('upload_2')}
         busyLabel={tr('uploading')}
         dirty={upload.fields.file !== null || upload.fields.category !== ''}
+        size="lg"
         {...upload.modal}
       >
         <Field id="history-upload-file" label={tr('file')} required error={upload.errors.uploadFile}>
@@ -425,6 +426,7 @@ function DocumentsSection({
         dialogId="history-documents-edit"
         submitLabel={tr('save')}
         busyLabel={tr('saving')}
+        size="lg"
         {...edit.modal}
       >
         <Field id="history-document-name" label={tr('file_name')} required error={edit.errors.editFileName}>

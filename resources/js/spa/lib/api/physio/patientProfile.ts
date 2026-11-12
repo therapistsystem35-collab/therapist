@@ -177,9 +177,24 @@ export function useSendPatientActivation(patientId: string) {
 /** `group` is `general` or the encrypted id of an open case. */
 export function useUploadProfileFile(patientId: string) {
   return useApiMutation({
-    mutationFn: async ({ group, file }: { group: string; file: File }) => {
+    mutationFn: async ({
+      group,
+      file,
+      onProgress,
+    }: {
+      group: string;
+      file: File;
+      onProgress?: (percent: number) => void;
+    }) => {
       const body = toFormData({ group, files: [file] });
-      return (await api.post<{ data: { saved: number } }>(`${physioPatientUrl(patientId)}/documents`, body)).data;
+      return (
+        await api.post<{ data: { saved: number } }>(`${physioPatientUrl(patientId)}/documents`, body, {
+          onUploadProgress: (event) => {
+            if (!event.total) return;
+            onProgress?.(Math.round((event.loaded / event.total) * 100));
+          },
+        })
+      ).data;
     },
     invalidates: refreshPatient(patientId),
     success: t('physio.patients_patient_profile_page.file_added'),

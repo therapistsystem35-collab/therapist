@@ -63,7 +63,7 @@ function eventCard(arg: EventContentArg) {
 export function calendarDefaults(): CalendarOptions {
   return {
     plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
-    initialView: 'timeGridDay',
+    initialView: 'timeGridWeek',
     timeZone: 'UTC',
     headerToolbar: false,
     firstDay: 0,

@@ -5,9 +5,8 @@ import { Select } from '@/components/common/Select';
 import { Input } from '@/components/common/Input';
 import { SearchInput } from '@/components/common/SearchInput';
 import { Field } from '@/components/common/Field';
-import { Button, TextButton } from '@/components/common/Button';
+import { Button } from '@/components/common/Button';
 import { BulletList } from '@/components/common/BulletList';
-import { List, ListRow } from '@/components/common/List';
 import { Fieldset } from '@/components/common/Fieldset';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Alert } from '@/components/common/Alert';
@@ -21,7 +20,6 @@ import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
-import { FileField } from '@/components/common/FileField';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { RowActions } from '@/components/common/RowActions';
 import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from '../../shared/appointments/AppointmentBookingFields';
@@ -33,19 +31,15 @@ import { useQueuePanelExport } from '@/lib/api/queuePanelExport';
 import {
   unlinkBlockedReasons,
   useCreateCase,
-  useDeleteProfileFile,
   usePatientProfile,
-  useProfileFiles,
-  useProfileFileUrl,
   useSendPatientActivation,
   useSetPatientReminders,
   useUnlinkPatient,
   useUpdateCase,
-  useUploadProfileFile,
   type CaseFields,
   type ProfileCase,
-  type ProfileFile,
 } from '@/lib/api/physio/patientProfile';
+import { DocumentsModal } from './DocumentsModal';
 import { useBookPatientAppointment, usePatientAppointments, type PatientBookingFields } from '@/lib/api/physio/appointments';
 import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import { usePageMeta } from '@/lib/shell/pageMeta';
@@ -371,7 +365,7 @@ export function PatientProfilePage() {
         <p>{t('physio.patients_patient_profile_page.a_whatsapp_message_goes_to')}{data.activation.phone || t('physio.patients_patient_profile_page.the_phone_on_file')}.</p>
       </ConfirmModal>
 
-      <DocumentsModal patientId={patientId} open={docsOpen} onClose={() => setDocsOpen(false)} />
+      <DocumentsModal patientId={patientId} patientName={data.name} open={docsOpen} onClose={() => setDocsOpen(false)} />
       <ExportModal patientId={patientId} name={data.name} fileNo={data.file_no} open={exportOpen} scope={exportScope} onScope={setExportScope} onClose={() => setExportOpen(false)} />
       <FormModal title={t('physio.patients_patient_profile_page.schedule')} dialogId="booking" size="wide" submitLabel={t('physio.patients_patient_profile_page.book_appointment')} busyLabel={t('physio.patients_patient_profile_page.booking')} {...booking.modal}>
         <BookingFields patientId={patientId} form={booking} />
@@ -442,94 +436,6 @@ function CaseFormModal({ title, form, areas, editing }: {
         </Grid>
       </Fieldset>
     </FormModal>
-  );
-}
-
-function DocumentsModal({ patientId, open, onClose }: { patientId: string; open: boolean; onClose: () => void }) {
-  const docs = useProfileFiles(patientId, open);
-  const [group, setGroup] = useState('general');
-  const [deleting, setDeleting] = useState<ProfileFile | null>(null);
-  const upload = useUploadProfileFile(patientId);
-  const remove = useDeleteProfileFile(patientId);
-  const fileUrl = useProfileFileUrl(patientId);
-
-  return (
-    <>
-    <FormModal title={t('physio.patients_patient_profile_page.global_documents')} dialogId="global-documents" open={open} locked={upload.isPending} onClose={onClose} size="wide">
-      <Stack gap="4">
-        <Grid>
-          <Field id="doc-group" label={t('physio.patients_patient_profile_page.upload_group')}>
-            <Select id="doc-group" value={group} onChange={(event) => setGroup(event.target.value)}>
-              {(docs.data ?? [{ key: 'general', title: t('physio.patients_patient_profile_page.general'), open: true, files: [] }]).map((item) => (
-                <option key={item.key} value={item.key} disabled={!item.open && item.key !== 'general'}>{item.title}</option>
-              ))}
-            </Select>
-          </Field>
-          <Field id="doc-upload" label={t('physio.patients_patient_profile_page.add_file')} hint={t('physio.patients_patient_profile_page.pdf_or_image_up_to_20_mb')}>
-            <FileField
-              id="doc-upload"
-              accept=".pdf,.jpg,.jpeg,.png,.webp"
-              disabled={upload.isPending}
-              resetAfterSelect
-              onChange={(files) => {
-                if (files[0]) upload.mutate({ group, file: files[0] });
-              }}
-            />
-          </Field>
-        </Grid>
-
-        {docs.isPending ? <Text tone="muted">{t('physio.patients_patient_profile_page.loading_documents')}</Text> : null}
-        {docs.isError ? <Alert tone="danger">{t('physio.patients_patient_profile_page.could_not_load_documents')}</Alert> : null}
-
-        <Stack gap="4">
-          {(docs.data ?? []).map((item) => (
-            <Stack key={item.key} gap="2">
-              <Cluster>
-                <Text as="h3" size="base" weight="semibold">{item.title}</Text>
-                <Text as="span" tone="muted">{item.files.length === 1 ? t('physio.patients_patient_profile_page.one_file') : t('physio.patients_patient_profile_page.many_files', { count: item.files.length })}</Text>
-              </Cluster>
-              {item.files.length === 0 ? (
-                <Text tone="muted">{t('physio.patients_patient_profile_page.no_files_in_this_group')}</Text>
-              ) : (
-                <List>
-                  {item.files.map((file) => (
-                    <ListRow
-                      key={file.id}
-                      title={(
-                        <TextButton
-                          onClick={() => fileUrl.mutate(file, { onSuccess: (url) => window.open(url, '_blank', 'noopener') })}
-                        >
-                          {file.name}
-                        </TextButton>
-                      )}
-                      meta={file.size}
-                      trailing={file.can_delete ? (
-                        <Button variant="secondary" type="button" disabled={remove.isPending} onClick={() => setDeleting(file)}>{t('physio.patients_patient_profile_page.delete')}</Button>
-                      ) : undefined}
-                    />
-                  ))}
-                </List>
-              )}
-            </Stack>
-          ))}
-        </Stack>
-      </Stack>
-    </FormModal>
-    <ConfirmModal
-      title={t('physio.patients_patient_profile_page.delete_file')}
-      dialogId="global-documents-delete"
-      open={deleting !== null}
-      locked={remove.isPending}
-      onClose={() => setDeleting(null)}
-      onConfirm={() => { if (deleting) remove.mutate(deleting, { onSuccess: () => setDeleting(null) }); }}
-      confirmLabel={t('physio.patients_patient_profile_page.delete')}
-      busy={remove.isPending}
-      busyLabel={t('physio.patients_patient_profile_page.deleting')}
-      variant="danger"
-    >
-      <p>{t('physio.patients_patient_profile_page.delete_file_body', { name: deleting?.name ?? '' })}</p>
-    </ConfirmModal>
-    </>
   );
 }
 

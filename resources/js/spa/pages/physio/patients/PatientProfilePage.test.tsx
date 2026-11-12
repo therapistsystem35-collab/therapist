@@ -319,9 +319,11 @@ describe('physio patient profile: schedule, export, documents', () => {
 
     await menu(page);
     await press(byRole(page.root, 'menuitem', 'Global documents'));
-    const docs = await waitFor(() => byRole(page.root, 'dialog', 'Global documents'));
+    const docs = await waitFor(() => byRole(page.root, 'dialog', /All files/));
     await waitFor(() => hasText(docs, 'mri.pdf'));
 
+    await press(byRole(docs, 'button', /^mri\.pdf/));
+    await waitFor(() => byRole(docs, 'button', 'Delete'));
     await press(byRole(docs, 'button', 'Delete'));
     const ask = await waitFor(() => allByRole(page.root, 'alertdialog')[0] ?? null);
     expect(page.api.calls('DELETE /physio/patients/:id/documents/:kind/:file')).toHaveLength(0);

@@ -418,7 +418,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
         {list.isPending ? <PageSkeleton variant="list" /> : null}
 
         {(admin || view === 'grid') && rows.length > 0 ? (
-          <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
             {rows.map((row) => {
               const own = physioRow(row);
               return (

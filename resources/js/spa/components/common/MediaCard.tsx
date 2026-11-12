@@ -23,7 +23,7 @@ export function MediaCard({
   const hasActions = actions !== undefined && actions !== null;
   const titleClass = compact ? 'min-w-0 truncate text-sm font-semibold' : 'min-w-0 truncate text-base font-semibold';
   const frame = (
-    <div className="aspect-[4/3] overflow-hidden bg-primary/5">
+    <div className={`overflow-hidden bg-primary/5 ${compact ? 'aspect-[3/2]' : 'aspect-[4/3]'}`}>
       {typeof image === 'string' && image !== '' ? <img src={image} alt="" className="h-full w-full object-cover" /> : image}
     </div>
   );
@@ -37,15 +37,15 @@ export function MediaCard({
   );
 
   const copy = (
-    <div className={compact ? 'grid min-w-0 gap-1 p-3' : 'grid min-w-0 gap-1 p-4'}>
-      {badges !== undefined && badges !== null ? <div className={compact ? 'flex flex-wrap items-center gap-1.5' : 'flex flex-wrap items-center gap-2'}>{badges}</div> : null}
+    <div className={compact ? 'grid min-w-0 gap-0.5 p-2.5' : 'grid min-w-0 gap-1 p-4'}>
+      {badges !== undefined && badges !== null ? <div className={compact ? 'flex flex-wrap items-center gap-1' : 'flex flex-wrap items-center gap-2'}>{badges}</div> : null}
       {heading}
       {meta !== undefined && meta !== null && meta !== '' ? <p className={compact ? 'min-w-0 text-label text-muted-foreground' : 'min-w-0 text-sm text-muted-foreground'}>{meta}</p> : null}
     </div>
   );
 
   const footer = hasActions ? (
-    <div className={compact ? 'flex flex-wrap items-center gap-2 border-t border-border px-3 py-2' : 'flex flex-wrap items-center gap-2 border-t border-border px-4 py-3'}>
+    <div className={compact ? 'flex flex-wrap items-center gap-1.5 border-t border-border px-2.5 py-1.5' : 'flex flex-wrap items-center gap-2 border-t border-border px-4 py-3'}>
       {actions}
     </div>
   ) : null;

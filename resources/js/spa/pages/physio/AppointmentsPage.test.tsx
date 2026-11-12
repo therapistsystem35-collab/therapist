@@ -76,7 +76,9 @@ describe('physio appointments: calendar feed', () => {
 
     const request = page.api.last(FEED);
     expect(request?.params).toMatchObject({ status: 'all', location: 'all', source: 'all', patient: '', guest: '' });
-    expect(String(request?.params?.start)).toContain('2026-06-10');
+    // Week view asks for the whole week that contains `?date=` (Sun 7 Jun → Sat 13 Jun for 10 Jun 2026).
+    expect(String(request?.params?.start)).toContain('2026-06-07');
+    expect(String(request?.params?.end) >= '2026-06-11').toBe(true);
     expect(hasText(page.root, 'Ali Haddad')).toBe(true);
   });
 
@@ -92,13 +94,13 @@ describe('physio appointments: calendar feed', () => {
   it('tells the server which view was chosen, and moves the calendar to it', async () => {
     const page = await open();
 
-    expect(byRole(page.root, 'radio', 'Day')?.getAttribute('aria-checked')).toBe('true');
-
-    await press(byRole(page.root, 'radio', 'Week'));
-
-    expect(page.api.last('POST /physio/calendar/view')?.data).toEqual({ view: 'week' });
     expect(byRole(page.root, 'radio', 'Week')?.getAttribute('aria-checked')).toBe('true');
-    expect(byRole(page.root, 'radio', 'Day')?.getAttribute('aria-checked')).toBe('false');
+
+    await press(byRole(page.root, 'radio', 'Day'));
+
+    expect(page.api.last('POST /physio/calendar/view')?.data).toEqual({ view: 'day' });
+    expect(byRole(page.root, 'radio', 'Day')?.getAttribute('aria-checked')).toBe('true');
+    expect(byRole(page.root, 'radio', 'Week')?.getAttribute('aria-checked')).toBe('false');
   });
 
   it('explains the calendar in a legend panel', async () => {
