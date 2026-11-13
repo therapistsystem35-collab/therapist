@@ -1,13 +1,26 @@
 import { useMemo, useState } from 'react';
 import { Badge } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
+import { Button, ButtonLink } from '@/components/common/Button';
 import { Checkbox } from '@/components/common/Checkbox';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
-import { DropdownMenu, DropdownMenuItem, DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
+import { DropdownMenu, DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { EllipsisVerticalIcon, Icon, ListIcon, PlusIcon, SquarePenIcon } from '@/components/common/icons';
+import {
+  BanIcon,
+  CircleCheckIcon,
+  EllipsisVerticalIcon,
+  EyeIcon,
+  Icon,
+  LayoutGridIcon,
+  ListIcon,
+  PinIcon,
+  PinSolidIcon,
+  PlusIcon,
+  SquarePenIcon,
+  TableIcon,
+} from '@/components/common/icons';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { FilterBar } from '@/components/common/FilterBar';
@@ -17,6 +30,8 @@ import { MediaCard } from '@/components/common/MediaCard';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { Text } from '@/components/common/Text';
+import { Tooltip } from '@/components/common/Tooltip';
 import { useAdminExerciseOptions, useAdminExercises, type AdminExerciseCard } from '@/lib/api/admin/exercises';
 import {
   usePhysioExercises,
@@ -88,9 +103,9 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
   const [status, setStatus] = useState(defaultStatus);
   const [sort, setSort] = useState('name');
   const [view, setView] = useState<'grid' | 'table'>('grid');
-  const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkActive, setBulkActive] = useState<boolean | null>(null);
+  const selecting = selected.length > 0;
   const [loadingEdit, setLoadingEdit] = useState<string | null>(null);
 
   const adminList = useAdminExercises({ search: debounced, bodyArea, difficulty, activeStatus: status, defaultFilter: library }, admin);
@@ -191,58 +206,117 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
 
   const selectBox = (row: Row) => {
     const own = physioRow(row);
-    return own?.can_toggle_active && selectMode ? (
+    return own?.can_toggle_active ? (
       <Checkbox checked={selected.includes(row.id)} aria-label={t('physio.exercises.select_name', { name: row.name })} onCheckedChange={() => toggleSelected(row.id)} />
     ) : null;
   };
 
   function rowActions(row: Row) {
     const own = physioRow(row);
+    const viewLabel = admin ? t('admin.exercises.view') : t('physio.exercises.view');
+    const editLabel = admin ? t('admin.exercises.edit') : t('physio.exercises.edit');
+    const canEdit = admin || own?.can_edit === true;
+    const canPin = own?.can_pin === true;
+    const canToggle = own?.can_toggle_active === true;
+    const pinLabel = own?.is_pinned
+      ? t('physio.exercises.unpin_exercise')
+      : pinsAtLimit
+        ? t('physio.exercises.maximum_15_pinned_exercises')
+        : t('physio.exercises.pin_exercise');
+    const toggleLabel = own ? (own.is_active ? t('physio.exercises.deactivate') : t('physio.exercises.activate')) : '';
+    const toggleName = toggleLabel !== '' ? `${toggleLabel} ${row.name}` : '';
+    const pinName = `${pinLabel}: ${row.name}`;
+    const editName = `${editLabel} ${row.name}`;
+    const viewName = `${viewLabel} ${row.name}`;
+
     return (
-      <span className="flex flex-wrap items-center gap-2">
-        {admin || own?.can_edit ? (
-          <Button variant="secondary" size="sm" type="button" icon={<Icon icon={SquarePenIcon} />} busy={loadingEdit === row.id} onClick={() => openEdit(row.id)}>
-            {admin ? t('admin.exercises.edit') : t('physio.exercises.edit')}
-          </Button>
+      <>
+        <Tooltip label={viewLabel}>
+          <ButtonLink to={detailsUrl(row.id)} variant="ghost" size="sm" iconOnly icon={<Icon icon={EyeIcon} />}>
+            {viewName}
+          </ButtonLink>
+        </Tooltip>
+        {canEdit ? (
+          <Tooltip label={editLabel}>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              type="button"
+              busy={loadingEdit === row.id}
+              aria-label={editName}
+              icon={<Icon icon={SquarePenIcon} />}
+              onClick={() => openEdit(row.id)}
+            >
+              {editName}
+            </Button>
+          </Tooltip>
         ) : null}
-        {own && !own.can_edit && own.is_default && own.can_toggle_active ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            type="button"
-            disabled={active.isPending}
-            title={activeTitle(own)}
-            aria-pressed={own.is_active}
-            onClick={() => setActive([own.id], !own.is_active)}
-          >
-            {own.is_active ? t('physio.exercises.deactivate') : t('physio.exercises.activate')}
-          </Button>
+        {canPin && own ? (
+          <Tooltip label={pinLabel}>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              type="button"
+              disabled={(pin.isPending && pin.variables?.id === own.id) || (!own.is_pinned && pinsAtLimit)}
+              aria-label={pinName}
+              aria-pressed={own.is_pinned}
+              icon={<Icon icon={own.is_pinned ? PinSolidIcon : PinIcon} />}
+              onClick={() => togglePin(own)}
+            >
+              {pinName}
+            </Button>
+          </Tooltip>
         ) : null}
-        <PanelLink to={detailsUrl(row.id)}>{admin ? t('admin.exercises.view') : t('physio.exercises.view')}</PanelLink>
-        {own && (own.can_pin || (own.can_edit && own.can_toggle_active)) ? (
-          <DropdownMenu
-            align="end"
-            trigger={(
-              <Button variant="ghost" size="sm" iconOnly type="button" aria-label={t('physio.exercises.exercise_actions')} icon={<EllipsisVerticalIcon aria-hidden="true" />}>{t('physio.exercises.exercise_actions')}</Button>
-            )}
-          >
-            {own.can_pin ? (
-              <DropdownMenuItem
-                disabled={pin.isPending || (!own.is_pinned && pinsAtLimit)}
-                title={own.is_pinned ? t('physio.exercises.unpin_exercise') : pinsAtLimit ? t('physio.exercises.maximum_15_pinned_exercises') : t('physio.exercises.pin_exercise')}
-                onSelect={() => togglePin(own)}
-              >
-                {own.is_pinned ? t('physio.exercises.unpin') : t('physio.exercises.pin')}
-              </DropdownMenuItem>
-            ) : null}
-            {own.can_edit && own.can_toggle_active ? (
-              <DropdownMenuItem disabled={active.isPending} title={activeTitle(own)} onSelect={() => setActive([own.id], !own.is_active)}>
-                {own.is_active ? t('physio.exercises.deactivate') : t('physio.exercises.activate')}
-              </DropdownMenuItem>
-            ) : null}
-          </DropdownMenu>
+        {canToggle && own ? (
+          <Tooltip label={toggleLabel}>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              type="button"
+              disabled={active.isPending}
+              title={activeTitle(own)}
+              aria-label={toggleName}
+              aria-pressed={own.is_active}
+              icon={<Icon icon={own.is_active ? BanIcon : CircleCheckIcon} />}
+              onClick={() => setActive([own.id], !own.is_active)}
+            >
+              {toggleName}
+            </Button>
+          </Tooltip>
         ) : null}
-      </span>
+      </>
+    );
+  }
+
+  function pinCorner(row: PhysioExerciseCard) {
+    if (!row.can_pin) {
+      return undefined;
+    }
+    const atLimit = !row.is_pinned && pinsAtLimit;
+    const label = row.is_pinned
+      ? t('physio.exercises.unpin_exercise')
+      : atLimit
+        ? t('physio.exercises.maximum_15_pinned_exercises')
+        : t('physio.exercises.pin_exercise');
+    return (
+      <Tooltip label={label}>
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          type="button"
+          disabled={(pin.isPending && pin.variables?.id === row.id) || atLimit}
+          aria-label={`${label}: ${row.name}`}
+          aria-pressed={row.is_pinned}
+          icon={<Icon icon={row.is_pinned ? PinSolidIcon : PinIcon} />}
+          onClick={() => togglePin(row)}
+        >
+          {`${label}: ${row.name}`}
+        </Button>
+      </Tooltip>
     );
   }
 
@@ -374,44 +448,47 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
             ) : null}
           </>
         )}
-        actions={(
-          <>
-            {!admin ? (
-              <>
-                <SegmentedControl
-                  label={t('physio.exercises.exercise_layout')}
-                  value={view}
-                  onChange={(value) => setView(value === 'table' ? 'table' : 'grid')}
-                  options={[
-                    { value: 'grid', label: t('physio.exercises.grid') },
-                    { value: 'table', label: t('physio.exercises.table') },
-                  ]}
-                />
-                <Button
-                  variant="secondary"
-                  type="button"
-                  aria-pressed={selectMode}
-                  onClick={() => {
-                    setSelectMode((on) => !on);
-                    setSelected([]);
-                  }}
-                >
-                  {selectMode ? t('physio.exercises.done_selecting') : t('physio.exercises.select')}
-                </Button>
-              </>
-            ) : null}
-            {selectMode ? (
-              <>
-                <Button variant="secondary" type="button" onClick={() => openBulk(true)}>{t('physio.exercise_visibility.activate_all')}</Button>
-                <Button variant="secondary" type="button" onClick={() => openBulk(false)}>{t('physio.exercise_visibility.deactivate_all')}</Button>
-              </>
-            ) : null}
-          </>
-        )}
+        actions={!admin ? (
+          <SegmentedControl
+            label={t('physio.exercises.exercise_layout')}
+            value={view}
+            onChange={(value) => setView(value === 'table' ? 'table' : 'grid')}
+            options={[
+              {
+                value: 'grid',
+                label: (
+                  <>
+                    <Icon icon={LayoutGridIcon} size="sm" />
+                    <span className="sr-only">{t('physio.exercises.grid')}</span>
+                  </>
+                ),
+              },
+              {
+                value: 'table',
+                label: (
+                  <>
+                    <Icon icon={TableIcon} size="sm" />
+                    <span className="sr-only">{t('physio.exercises.table')}</span>
+                  </>
+                ),
+              },
+            ]}
+          />
+        ) : undefined}
       />
 
       {admin ? (
         <p>{t('admin.exercises.showing')}<strong>{rows.length}</strong>{t('admin.exercises.displayed')}<strong>{(tail?.meta.total ?? 0).toLocaleString()}</strong>{t('admin.exercises.match_filters')}<strong>{libraryTotal.toLocaleString()}</strong>{t('admin.exercises.total_in_library')}</p>
+      ) : null}
+
+      {!admin && selecting ? (
+        <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={t('physio.exercises.selected_exercises')}>
+          <Text tone="muted">{t('physio.exercises.n_selected', { count: selected.length })}</Text>
+          {selectedRows.some((row) => row.is_active) ? (
+            <Button variant="danger" type="button" disabled={active.isPending} onClick={() => setActive(selected, false)}>{t('physio.exercises.deactivate')}</Button>
+          ) : null}
+          <Button variant="danger" type="button" onClick={() => openBulk(false)}>{t('physio.exercise_visibility.deactivate_all')}</Button>
+        </div>
       ) : null}
 
       <div className="flex flex-col gap-4 min-w-0 w-full">
@@ -421,15 +498,18 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
           <div className="grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
             {rows.map((row) => {
               const own = physioRow(row);
+              const canPick = Boolean(own?.can_toggle_active);
               return (
                 <MediaCard
                   key={row.id}
                   size="sm"
                   title={row.name}
+                  selected={canPick && selected.includes(row.id)}
                   image={row.cover_url ? <HoverPlayCover key={row.cover_url} src={row.cover_url} /> : <ExerciseCoverPlaceholder />}
+                  overlay={canPick ? selectBox(row) : undefined}
+                  overlayEnd={own ? pinCorner(own) : undefined}
                   badges={own ? (
                     <>
-                      {selectBox(row)}
                       <Badge tone={own.is_default ? 'neutral' : 'success'}>{own.is_default ? t('physio.exercises.library') : t('physio.exercises.mine')}</Badge>
                       {!own.is_active ? <Badge tone="warning">{t('physio.exercises.inactive')}</Badge> : null}
                     </>
@@ -446,7 +526,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
                       {'images_count' in row ? <span>{t('admin.exercises.images')}{row.images_count}</span> : null}
                     </span>
                   )}
-                  actions={rowActions(row)}
+                  actions={selecting ? undefined : rowActions(row)}
                 />
               );
             })}
@@ -471,17 +551,6 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
           <LibraryEmpty admin={admin} filtered={filtered || libraryTotal > 0} onReset={filtered ? clearFilters : undefined} />
         ) : null}
       </div>
-
-      {selected.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={t('physio.exercises.selected_exercises')}>
-          {selectedRows.some((row) => !row.is_active) ? (
-            <Button variant="secondary" type="button" disabled={active.isPending} onClick={() => setActive(selected, true)}>{t('physio.exercises.activate')}</Button>
-          ) : null}
-          {selectedRows.some((row) => row.is_active) ? (
-            <Button variant="secondary" type="button" disabled={active.isPending} onClick={() => setActive(selected, false)}>{t('physio.exercises.deactivate')}</Button>
-          ) : null}
-        </div>
-      ) : null}
 
       {!admin ? (
         <ConfirmModal
@@ -517,7 +586,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
         title={admin ? t('admin.exercises.add_exercise') : t('physio.exercises.create_exercise')}
         subtitle={admin ? undefined : t('physio.exercises.create_and_organize_exercises_for_your_therapist_library')}
         dialogId={admin ? 'add-movement' : 'create-library-form'}
-        size="wide"
+        size="lg"
         busyLabel={admin ? t('admin.exercises.saving') : t('physio.exercises.saving')}
         submitLabel={admin ? t('admin.exercises.save_changes') : t('physio.exercises.create_exercise')}
         {...create.modal}
@@ -530,7 +599,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
         title={admin ? t('admin.exercises.edit_exercise') : t('physio.exercises.edit_exercise')}
         subtitle={admin ? undefined : t('physio.exercises.update_this_exercise_in_your_library')}
         dialogId={admin ? 'edit-movement' : 'edit-library-settings'}
-        size="wide"
+        size="lg"
         busyLabel={admin ? t('admin.exercises.saving') : t('physio.exercises.saving')}
         submitLabel={admin ? t('admin.exercises.save_changes') : t('physio.exercises.save_changes')}
         {...edit.modal}

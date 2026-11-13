@@ -8,7 +8,6 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Skeleton } from '@/components/common/Skeleton';
 import { Tabs } from '@/components/common/Tabs';
-import { BackLink } from '@/components/common/layout/EntityHeader';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import {
@@ -183,7 +182,6 @@ export function TemplateEditorPage() {
   if (editor.isLoading || !source || draft === null) {
     return (
       <Page>
-        <BackLink to="/physio-dashboard/templates" label={t('physio.template_editor_page.back_to_templates')} />
         <PageSkeleton variant="form" />
       </Page>
     );
@@ -314,7 +312,6 @@ export function TemplateEditorPage() {
 
   return (
     <Page>
-      <BackLink to={source.links.library} label={t('physio.template_editor_page.back_to_templates')} />
       <PageHeader
         title={editorTitle}
         meta={(

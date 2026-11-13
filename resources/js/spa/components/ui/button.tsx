@@ -12,6 +12,11 @@ const buttonVariants = cva(
         // app: solid fill with its -foreground token (dark text in dark mode), so the contrast guard measures what is drawn
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
+        // app: outline secondary CTAs tinted amber / violet (e.g. analytics exports)
+        warning:
+          "border border-warning/40 bg-warning/10 text-warning-soft-foreground shadow-xs hover:bg-warning/15 focus-visible:ring-warning/20 dark:border-warning/50 dark:bg-warning/10 dark:text-warning-soft-foreground dark:hover:bg-warning/20",
+        violet:
+          "border border-violet/40 bg-violet/10 text-violet-soft-foreground shadow-xs hover:bg-violet/15 focus-visible:ring-violet/20 dark:border-violet/50 dark:bg-violet/10 dark:text-violet-soft-foreground dark:hover:bg-violet/20",
         outline:
           "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:

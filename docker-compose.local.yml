@@ -168,6 +168,8 @@ services:
     command: node bootstrap/ssr/renderer.mjs
 
 
+  # Optional HMR: `docker compose … --profile vite up -d vite`
+  # Leaves public/hot so Laravel serves Vite instead of public/build. Stop to go back to builds.
   vite:
     image: node:22-bookworm-slim
     working_dir: /var/www/html
@@ -177,7 +179,8 @@ services:
       - "${VITE_PORT:-5173}:5173"
     environment:
       VITE_APP_NAME: "${VITE_APP_NAME:-TheraLink}"
-    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0 --port 5173"
+    # node_modules is on the bind mount; do not npm ci here (shared workspace).
+    command: sh -c "npm run dev -- --host 0.0.0.0 --port 5173"
     profiles:
       - vite
     networks:

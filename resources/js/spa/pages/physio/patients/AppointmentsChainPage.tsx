@@ -3,7 +3,6 @@ import { Text } from '@/components/common/Text';
 import { isNotFound } from '@/lib/api/errors';
 import { Fieldset } from '@/components/common/Fieldset';
 import { MonthGrid } from '@/components/common/canvas/calendar/MonthGrid';
-import { IdentityCell } from '@/components/common/IdentityCell';
 import { InlineLink } from '@/components/common/InlineLink';
 import { MetaItem } from '@/components/common/MetaItem';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
@@ -277,34 +276,24 @@ export function AppointmentsChainPage(): ReactNode {
 
         <FormModal
           title={t('physio.patients_appointments_chain_page.new_appointment')}
-          subtitle={t('physio.patients_appointments_chain_page.schedule_a_session_for_this_patient')}
+          subtitle={t('physio.patients_appointments_chain_page.schedule_a_session')}
           dialogId="patient-booking-appointment"
-          size="wide"
+          size="md"
           submitLabel={t('physio.patients_appointments_chain_page.save_appointment')}
           cancelLabel={t('physio.patients_appointments_chain_page.cancel')}
           busyLabel={t('physio.patients_appointments_chain_page.saving')}
           {...booking.modal}
         >
           <Fieldset disabled={booking.pending}>
-            <Stack gap="4">
-              <Card title={t('physio.patients_appointments_chain_page.patient')} subtitle={t('physio.patients_appointments_chain_page.patient_is_pre_filled_for_this_visit')}>
-                <Stack gap="3">
-                  <IdentityCell name={data.name} initials={data.initials} subtitle={data.file_no} size="md" />
-                  {!data.reminders_enabled ? <Alert tone="warning">{t('physio.patients_appointments_chain_page.reminders_are_off_for_this_patient')}</Alert> : null}
-                </Stack>
-              </Card>
-
-              <AppointmentBookingFields
-                idPrefix="booking"
-                fields={toBookingFields('booking', booking.fields)}
-                onChange={(patch) => booking.set(fromBookingPatch('booking', patch) as Partial<PatientBookingFields>)}
-                errors={toBookingErrors('booking', booking.errors)}
-                options={{ durations: data.durations, types: data.types, locations: data.locations, requiresClinicLocation: data.requires_clinic_location }}
-                notesLabel={t('physio.patients_appointments_chain_page.pre_session_notes')}
-                notesPlaceholder={t('physio.patients_appointments_chain_page.pre_session_notes_or_reminders')}
-                notesMaxLength={5000}
-              />
-            </Stack>
+            <AppointmentBookingFields
+              idPrefix="booking"
+              fields={toBookingFields('booking', booking.fields)}
+              onChange={(patch) => booking.set(fromBookingPatch('booking', patch) as Partial<PatientBookingFields>)}
+              errors={toBookingErrors('booking', booking.errors)}
+              options={{ durations: data.durations, types: data.types, locations: data.locations, requiresClinicLocation: data.requires_clinic_location }}
+              notesPlaceholder={t('physio.patients_appointments_chain_page.notes_placeholder')}
+            />
+            {!data.reminders_enabled ? <Alert tone="warning">{t('physio.patients_appointments_chain_page.reminders_are_off_for_this_patient')}</Alert> : null}
           </Fieldset>
         </FormModal>
 

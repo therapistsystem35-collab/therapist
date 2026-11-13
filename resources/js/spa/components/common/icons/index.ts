@@ -61,6 +61,7 @@ export {
   InboxIcon,
   InfoIcon,
   LayersIcon,
+  LayoutGridIcon,
   ListChecksIcon,
   ListIcon,
   LockIcon,

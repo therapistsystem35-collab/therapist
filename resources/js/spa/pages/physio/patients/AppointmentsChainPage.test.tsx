@@ -122,7 +122,7 @@ describe('AppointmentsChainPage', () => {
     await typeInto(byLabel(form, 'Hour'), '11');
     await choose(byLabel(form, /^Appointment type/), 'initial');
     await choose(byLabel(form, 'Clinic location'), 'loc2');
-    await typeInto(byLabel(form, /^Pre-session notes/), 'First assessment');
+    await typeInto(byLabel(form, /^Notes/), 'First assessment');
     await press(byRole(form, 'button', 'Save appointment'));
 
     await waitFor(() => page.api.calls(`POST ${APPOINTMENTS}`).length === 1);

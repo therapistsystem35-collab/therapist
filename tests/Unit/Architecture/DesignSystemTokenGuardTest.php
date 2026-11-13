@@ -345,7 +345,7 @@ test('tokens.css defines the shadcn tokens and the theme scale without an import
         '--background:', '--foreground:', '--card:', '--popover:',
         '--primary:', '--primary-foreground:', '--secondary:', '--muted:', '--muted-foreground:',
         '--accent:', '--destructive:', '--border:', '--input:', '--ring:', '--radius:',
-        '--success: #047857;', '--warning: #b45309;',
+        '--success: #047857;', '--warning: #b45309;', '--violet: #6d28d9;',
     ] as $raw) {
         expect($css)->toContain($raw);
     }
@@ -618,7 +618,7 @@ test('status and muted colors meet WCAG AA in every theme, as fills and as text'
 
     // [text, background]: each status fill with its own text, each status as text on the page and on a card, muted text.
     $pairs = [];
-    foreach (['success', 'warning', 'destructive'] as $status) {
+    foreach (['success', 'warning', 'destructive', 'violet'] as $status) {
         $pairs[] = ["--{$status}-foreground", "--{$status}"];
         $pairs[] = ["--{$status}", '--background'];
         $pairs[] = ["--{$status}", '--card'];
@@ -655,7 +655,7 @@ test('status and muted colors meet WCAG AA in every theme, as fills and as text'
         }
 
         // Soft status badge as drawn (ui/badge.tsx): -soft-foreground text on a 10% status tint over the card.
-        foreach (['success', 'warning', 'destructive'] as $status) {
+        foreach (['success', 'warning', 'destructive', 'violet'] as $status) {
             $text = $value("--{$status}-soft-foreground");
             $fill = $value("--{$status}");
             $card = $value('--card');

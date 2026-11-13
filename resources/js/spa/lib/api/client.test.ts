@@ -27,12 +27,14 @@ beforeEach(() => {
   assign = vi.fn();
   vi.stubGlobal('location', { ...window.location, assign });
   inPanel('physio');
+  window.localStorage.clear();
 });
 
 afterEach(() => {
   stub.restore();
   vi.unstubAllGlobals();
   delete window.__theralinkSpa;
+  window.localStorage.clear();
 });
 
 describe('api client', () => {
@@ -78,6 +80,7 @@ describe('api client', () => {
     stub.on('GET /sanctum/csrf-cookie', {});
     stub.on('GET /physio/patients', reply(419, { message: 'CSRF token mismatch.' }));
     stub.on('GET /me', reply(401, { message: 'Unauthenticated.' }));
+    window.localStorage.setItem('physio.session.income-statement.view', JSON.stringify({ value: 'analytics', expiresAt: Date.now() + 60_000 }));
 
     expect(await settles(api.get('/physio/patients'))).toBe(false);
     expect(await settles(api.get('/me'))).toBe(false);
@@ -85,5 +88,6 @@ describe('api client', () => {
     expect(stub.calls('GET /sanctum/csrf-cookie')).toHaveLength(1);
     expect(assign).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledWith('/login');
+    expect(window.localStorage.getItem('physio.session.income-statement.view')).toBeNull();
   });
 });

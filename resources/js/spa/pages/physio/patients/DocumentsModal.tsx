@@ -226,7 +226,7 @@ export function DocumentsModal({
           ) : null}
 
           {!docs.isPending && !docs.isError ? (
-            <div className="grid w-full min-w-0 gap-4 lg:grid-cols-2">
+            <div className="grid w-full min-w-0 items-start gap-4 lg:grid-cols-2">
               <DocumentTree
                 title={t('physio.patients_patient_profile_page.patient_files')}
                 countLabel={

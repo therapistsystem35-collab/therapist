@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Checkbox as CheckboxPrimitive } from '@/components/ui/checkbox';
+import { cn } from '@/lib/cn';
 
 type CheckboxProps = Omit<
   ComponentProps<typeof CheckboxPrimitive>,
@@ -10,18 +11,26 @@ type CheckboxProps = Omit<
   onCheckedChange?: (checked: boolean) => void;
   invalid?: boolean;
   label?: ReactNode;
+  /** `md` is the denser hit target used on list rows (notifications). */
+  size?: 'sm' | 'md';
 };
+
+const SIZE = {
+  sm: undefined,
+  md: 'size-5 rounded-[5px] border-2 border-border shadow-none data-[state=checked]:border-primary [&_[data-slot=checkbox-indicator]_svg]:size-3.5',
+} as const;
 
 /**
  * Checkbox. The box is a Radix button, not a native input; inside a <form> Radix adds a hidden
  * input so `name`, `value` and `required` still submit. A label string is optional.
  */
-export function Checkbox({ label, id, invalid = false, onCheckedChange, ...rest }: CheckboxProps) {
+export function Checkbox({ label, id, invalid = false, size = 'sm', onCheckedChange, ...rest }: CheckboxProps) {
   const ariaInvalid = invalid || rest['aria-invalid'] === true || rest['aria-invalid'] === 'true';
   const box = (
     <CheckboxPrimitive
       id={id}
       {...rest}
+      className={cn(SIZE[size])}
       aria-invalid={ariaInvalid || undefined}
       onCheckedChange={onCheckedChange === undefined ? undefined : (state) => onCheckedChange(state === true)}
     />

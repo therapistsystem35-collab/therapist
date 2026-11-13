@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { bodyOf, invalid, type Handler, type RecordedRequest } from '@/test/api';
-import { allByRole, byLabel, byRole, choose, hasText, key, press, typeInto, waitFor } from '@/test/dom';
+import { byLabel, byRole, choose, hasText, press, typeInto, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import type { AdminExerciseCard } from '../../../lib/api/admin/exercises';
 import type { PhysioExerciseCard, PhysioExerciseCatalog } from '../../../lib/api/physio/exercises';
@@ -55,7 +55,7 @@ async function physio(routes: Record<string, Handler> = {}) {
   return page;
 }
 
-const editOf = (root: HTMLElement) => byRole(root, 'button', 'Edit');
+const editOf = (root: HTMLElement) => byRole(root, 'button', 'Edit Wall squat');
 
 describe('ExercisesPage (physio)', () => {
   it('lists own and library exercises with the source counts', async () => {
@@ -149,13 +149,11 @@ describe('ExercisesPage (physio)', () => {
       [`POST ${PHYSIO}/e1/pin`]: { data: { is_pinned: true, pinned_count: 1 } },
     });
 
-    await press(byRole(page.root, 'button', 'Deactivate'));
+    await press(byRole(page.root, 'button', 'Deactivate Bridge'));
     await waitFor(() => page.api.calls(`POST ${PHYSIO}/d1/active`).length === 1);
     expect(bodyOf(page.api.last(`POST ${PHYSIO}/d1/active`))).toEqual({ is_active: false });
 
-    // The first "Exercise actions" menu is the page header's; the row menu comes after it.
-    await key(allByRole(page.root, 'button', 'Exercise actions')[1], 'Enter');
-    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Pin')));
+    await press(byRole(page.root, 'button', 'Pin exercise: Wall squat'));
     await waitFor(() => page.api.calls(`POST ${PHYSIO}/e1/pin`).length === 1);
   });
 
@@ -167,13 +165,13 @@ describe('ExercisesPage (physio)', () => {
       [`POST ${PHYSIO}/active/filter`]: { data: change },
     });
 
-    await press(byRole(page.root, 'button', 'Select'));
     await press(byRole(page.root, 'checkbox', 'Select Wall squat'));
     await press(byRole(page.root, 'checkbox', 'Select Bridge'));
     await press(byRole(byRole(page.root, 'toolbar', 'Selected exercises')!, 'button', 'Deactivate'));
     await waitFor(() => page.api.calls(`POST ${PHYSIO}/active`).length === 1);
     expect(bodyOf(page.api.last(`POST ${PHYSIO}/active`))).toEqual({ ids: ['e1', 'd1'], is_active: false });
 
+    await press(byRole(page.root, 'checkbox', 'Select Wall squat'));
     await press(byRole(page.root, 'button', 'Deactivate all matching filters'));
     const dialog = await waitFor(() => (hasText(page.root, 'This deactivates 2 exercises.') ? byRole(page.root, 'alertdialog') : null), 'the count');
     expect(bodyOf(page.api.last(`POST ${PHYSIO}/active/preview`))).toMatchObject({ library_source: 'all', active_status: 'active', is_active: false });

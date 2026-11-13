@@ -265,6 +265,8 @@ function incomeColors(): string[] {
   return [cssVar('--brand'), cssVar('--brand-deep'), ...INCOME_EXTRA_COLORS];
 }
 
+const incomeLegend = { position: 'bottom' as const, labels: { boxWidth: 10, padding: 10, font: { size: 11 } } };
+
 export function incomeSeriesChart(series: { label: string; income: number; expense: number }[]): ChartConfiguration {
   return {
     type: 'line',
@@ -284,8 +286,8 @@ export function incomeSeriesChart(series: { label: string; income: number; expen
         {
           label: t('physio.analysis_charts.expenses'),
           data: series.map((row) => Number(row.expense) || 0),
-          borderColor: '#f97316',
-          backgroundColor: 'rgba(249,115,22,0.08)',
+          borderColor: cssVar('--chart-amber'),
+          backgroundColor: withHexAlpha(cssVar('--chart-amber'), 0.08),
           fill: true,
           tension: 0.35,
           pointRadius: series.length <= 12 ? 4 : 2,
@@ -297,7 +299,8 @@ export function incomeSeriesChart(series: { label: string; income: number; expen
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
-      plugins,
+      plugins: { legend: incomeLegend, title: { display: false } },
+      scales: { x: xAxis, y: yAxis },
     },
   };
 }
@@ -315,7 +318,7 @@ export function incomeBreakdownChart(rows: { category: string; total: number }[]
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false }, title: { display: false } },
+      plugins: { legend: incomeLegend, title: { display: false } },
     },
   };
 }

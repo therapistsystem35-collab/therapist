@@ -1,8 +1,8 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData, type QueryKey } from '@tanstack/react-query';
 import { t, tChoice } from '../../i18n/t';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
-import { useApiMutation } from '../mutation';
+import { mutationFailure, useApiMutation } from '../mutation';
 import { toFormData } from '../formData';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
@@ -151,14 +151,90 @@ export function useUpdatePhysioExercise() {
   });
 }
 
-/** Pins or unpins one of the therapist's own exercises (at most 15 pinned). `pinned` is the state before. */
+type ExerciseListInfinite = InfiniteData<PhysioExerciseList>;
+
+/**
+ * Flip pin on a card and park it at the pinned/unpinned boundary (end of the pinned block).
+ * Prepending to index 0 shifts every other pinned card and makes their pins flash; boundary
+ * insert leaves earlier pins in place — same path for pin and unpin.
+ */
+function withOptimisticPin(pages: PhysioExerciseList[], id: string, nextPinned: boolean): PhysioExerciseList[] {
+  let moved: PhysioExerciseCard | null = null;
+  const without = pages.map((page) => {
+    const index = page.data.findIndex((row) => row.id === id);
+    if (index < 0) {
+      return page;
+    }
+    moved = { ...page.data[index], is_pinned: nextPinned };
+    return { ...page, data: page.data.filter((row) => row.id !== id) };
+  });
+  if (moved === null) {
+    return pages;
+  }
+  const head = without[0];
+  if (head === undefined) {
+    return pages;
+  }
+  const firstUnpinned = head.data.findIndex((row) => !row.is_pinned);
+  const insertAt = firstUnpinned < 0 ? head.data.length : firstUnpinned;
+  without[0] = {
+    ...head,
+    data: [...head.data.slice(0, insertAt), moved, ...head.data.slice(insertAt)],
+    pinned_count: Math.max(0, head.pinned_count + (nextPinned ? 1 : -1)),
+  };
+  return without;
+}
+
+/** Pins or unpins one of the therapist's own exercises (at most 15 pinned). `pinned` is the state before. Optimistic: flips and reorders the open library lists, then refreshes. */
 export function useTogglePhysioExercisePin() {
-  return useApiMutation({
+  const queryClient = useQueryClient();
+  const failure = t('physio.exercises.could_not_update_pin');
+  return useMutation({
     mutationFn: async ({ id }: { id: string; pinned: boolean }) =>
       (await api.post<{ data: { is_pinned: boolean; pinned_count: number } }>(`${exerciseUrl(id)}/pin`)).data.data,
-    invalidates: refreshArea,
-    success: ({ pinned }) => (pinned ? t('physio.exercises.exercise_unpinned') : t('physio.exercises.exercise_pinned')),
-    failure: t('physio.exercises.could_not_update_pin'),
+    onMutate: async ({ id, pinned }) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.physio.exercisesRoot });
+      const previous = queryClient.getQueriesData<ExerciseListInfinite>({ queryKey: queryKeys.physio.exercisesRoot });
+      const nextPinned = !pinned;
+      queryClient.setQueriesData({ queryKey: queryKeys.physio.exercisesRoot }, (current) => {
+        if (current === undefined || typeof current !== 'object' || !('pages' in current)) {
+          return current;
+        }
+        const list = current as ExerciseListInfinite;
+        if (!Array.isArray(list.pages)) {
+          return current;
+        }
+        return { ...list, pages: withOptimisticPin(list.pages, id, nextPinned) };
+      });
+      return { previous };
+    },
+    onError: (error, _variables, context) => {
+      for (const [key, data] of context?.previous ?? []) {
+        queryClient.setQueryData(key as QueryKey, data);
+      }
+      const shown = mutationFailure(error, failure, false);
+      if (shown !== null) {
+        toast({ ...shown, status: 'danger' });
+      }
+    },
+    onSuccess: (data, { pinned }) => {
+      toast({ title: pinned ? t('physio.exercises.exercise_unpinned') : t('physio.exercises.exercise_pinned'), status: 'success' });
+      // Keep the optimistic order; only sync the server pin count. A full list refetch reorders
+      // other pins (name sort) and flashes every card.
+      queryClient.setQueriesData({ queryKey: queryKeys.physio.exercisesRoot }, (current) => {
+        if (current === undefined || typeof current !== 'object' || !('pages' in current)) {
+          return current;
+        }
+        const list = current as ExerciseListInfinite;
+        if (!Array.isArray(list.pages) || list.pages.length === 0) {
+          return current;
+        }
+        return {
+          ...list,
+          pages: list.pages.map((page, index) => (index === 0 ? { ...page, pinned_count: data.pinned_count } : page)),
+        };
+      });
+    },
   });
 }
 

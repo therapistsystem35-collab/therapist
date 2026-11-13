@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { activityChart, peakChart, type Palette } from './analysisCharts';
+import { activityChart, incomeBreakdownChart, incomeSeriesChart, peakChart, type Palette } from './analysisCharts';
 
 const palette: Palette = {
   volume: 'volume',
@@ -60,5 +61,33 @@ describe('morning appointment activity chart', () => {
     expect(dataset.data).toEqual([1, 1, 5, 7, 7]);
     expect(dataset.pointBackgroundColor).toEqual(['volume', 'transparent', 'missed', 'volume', 'transparent']);
     expect(dataset.pointRadius).toEqual([3, 2, 5, 3, 4]);
+  });
+});
+
+describe('income statement charts', () => {
+  it('draws revenue and expenses with a bottom legend and axes', () => {
+    const config = incomeSeriesChart([
+      { label: 'Nov', income: 100, expense: 40 },
+      { label: 'Dec', income: 120, expense: 50 },
+    ]);
+
+    expect(config.type).toBe('line');
+    expect(config.data.datasets).toHaveLength(2);
+    expect(config.options?.plugins?.legend).toMatchObject({ position: 'bottom' });
+    expect(config.options?.scales?.x).toBeDefined();
+    expect(config.options?.scales?.y).toBeDefined();
+    expect(config.options?.maintainAspectRatio).toBe(false);
+  });
+
+  it('draws the expense breakdown with category labels in a bottom legend', () => {
+    const config = incomeBreakdownChart([
+      { category: 'Rent', total: 400 },
+      { category: 'Supplies', total: 80 },
+    ]);
+
+    expect(config.type).toBe('doughnut');
+    expect(config.data.labels).toEqual(['Rent', 'Supplies']);
+    expect(config.options?.plugins?.legend).toMatchObject({ position: 'bottom' });
+    expect(config.options?.maintainAspectRatio).toBe(false);
   });
 });

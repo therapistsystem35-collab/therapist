@@ -67,7 +67,7 @@ export function TabLinks({ tabs, current, label }: { tabs: TabLinkItem[]; curren
   const { t } = useT();
   label ??= t('kit.sections');
   return (
-    <div className="max-w-full overflow-x-auto">
+    <div className="flex max-w-full justify-center overflow-x-auto">
       <nav className={cn(tabsListVariants(), 'h-9')} aria-label={label}>
         {tabs.map((tab) => {
           const active = tab.id === current;

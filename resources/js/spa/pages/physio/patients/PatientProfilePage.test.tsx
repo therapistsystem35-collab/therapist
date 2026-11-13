@@ -253,11 +253,11 @@ describe('physio patient profile: schedule, export, documents', () => {
     });
 
     await press(byRole(page.root, 'button', 'Schedule'));
-    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Schedule'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', /New appointment/));
     await waitFor(() => (byLabel(dialog, /^Appointment type/) as HTMLSelectElement | null)?.value === 'followup');
     expect(byLabel(dialog, /^Clinic location/)).toBeNull();
     await typeInto(byLabel(dialog, 'Notes'), 'Bring MRI');
-    await press(byRole(dialog, 'button', 'Book appointment'));
+    await press(byRole(dialog, 'button', 'Save appointment'));
 
     await waitFor(() => page.api.last('POST /physio/patients/:id/appointments'));
     expect(page.api.last('POST /physio/patients/:id/appointments')?.data).toMatchObject({
@@ -284,13 +284,13 @@ describe('physio patient profile: schedule, export, documents', () => {
     });
 
     await press(byRole(page.root, 'button', 'Schedule'));
-    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Schedule'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', /New appointment/));
     const clinic = await waitFor(() => byLabel(dialog, /^Clinic location/) as HTMLSelectElement | null, 'the clinic picker');
     expect(clinic?.value).toBe('L1');
 
     await choose(byLabel(dialog, /^Location\b/), 'private');
     expect(byLabel(dialog, /^Clinic location/)).toBeNull();
-    await press(byRole(dialog, 'button', 'Book appointment'));
+    await press(byRole(dialog, 'button', 'Save appointment'));
 
     await waitFor(() => page.api.last('POST /physio/patients/:id/appointments'));
     expect(page.api.last('POST /physio/patients/:id/appointments')?.data).toMatchObject({ bookingLocationType: 'private', bookingTherapistLocationId: '' });

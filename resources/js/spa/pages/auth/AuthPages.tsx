@@ -7,6 +7,7 @@ import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
 import { followAuth, postAuth, type AuthResult } from '../../lib/auth/postAuth';
 import { spaConfig } from '../../lib/spaConfig';
+import { clearSessionUiPrefs } from '@/lib/uiPrefs/sessionStore';
 import { AuthButton, AuthScreen, firstError, useTurnstile } from './AuthScreen';
 import { t } from '@/lib/i18n/t';
 
@@ -221,6 +222,7 @@ export function VerifyEmailPage(): ReactNode {
   };
 
   const logout = async (): Promise<void> => {
+    clearSessionUiPrefs();
     await postAuth('/logout', {});
     window.location.assign('/login');
   };

@@ -32,4 +32,6 @@
     --dark-success: #34d399;
     --dark-warning: #f59e0b;
     --dark-destructive: #fb7185;
+    /* Violet action fill (analytics export); white text on light, dark-page text on dark. */
+    --dark-violet: #a78bfa;
 }

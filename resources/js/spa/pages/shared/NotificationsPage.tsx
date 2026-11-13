@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import { BellIcon, DownloadIcon, Icon, MegaphoneIcon, TriangleAlertIcon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
-import { PeriodPicker } from '@/components/common/PeriodPicker';
 import { FilterBar } from '@/components/common/FilterBar';
+import { FilterChips } from '@/components/common/FilterSelect';
+import { Field } from '@/components/common/Field';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Alert } from '@/components/common/Alert';
 import { Badge } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
+import { Button, ButtonAnchor } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
+import { Stack } from '@/components/common/layout/layout';
 import { Pagination } from '@/components/common/Pagination';
-import { Tabs } from '@/components/common/Tabs';
+import { Text } from '@/components/common/Text';
 import {
   useDeleteNotifications,
   useMarkAllNotificationsRead,
@@ -163,13 +165,20 @@ export function NotificationsPage() {
   const grouped = (['TODAY', 'THIS WEEK', 'EARLIER'] as const)
     .map((label) => ({ label, rows: rows.filter((row) => !pinnedIds.has(row.id) && row.group === label) }))
     .filter((group) => group.rows.length > 0);
-  const hasSelection = selected.length > 0;
+  // EncryptedId rotates on every inbox encode, so after a refetch `selected` can hold stale
+  // ciphertexts while `selectAll` is still true — derive row checks from selectAll first.
+  const isPicked = (id: string) => selectAll || selected.includes(id);
+  const hasSelection = selectAll || selected.length > 0;
   const selectedCount = selectAll ? (inbox?.meta.total ?? 0) : selected.length;
   const loadFailed = inboxQuery.isError && inbox === undefined;
   const showEmpty = rows.length === 0 && pinned.length === 0 && !loadFailed;
 
   const toggleRow = (id: string) => {
-    setSelectAll(false);
+    if (selectAll) {
+      setSelectAll(false);
+      setSelected(rows.map((row) => row.id).filter((rowId) => rowId !== id));
+      return;
+    }
     setSelected((current) => {
       const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
       if (rows.length > 0 && next.length === rows.length && rows.every((row) => next.includes(row.id))) {
@@ -204,42 +213,49 @@ export function NotificationsPage() {
 
       <FilterBar
         search={{ value: searchInput, onChange: setSearchInput, placeholder: t('portal.pages_shared_notifications_page.search_notifications') }}
+        moreWidth="lg"
         more={(
-          <div className="flex w-full flex-col gap-4">
-            <Tabs
-              label={t('portal.pages_shared_notifications_page.type')}
-              value={filters.tab}
-              onChange={(id) => changeFilters({ tab: id as Tab })}
-              tabs={TABS.map((tab) => ({
-                id: tab.key,
-                label: tab.label,
-                hint: (inbox?.counts[tab.count] ?? 0) > 0 ? String(inbox?.counts[tab.count] ?? 0) : undefined,
-              }))}
-            />
-            <PeriodPicker
-              value={filters.range}
-              options={RANGES.map((range) => ({ value: range.key, label: range.label }))}
-              onChange={(value) =>
-                changeFilters({
-                  range: value as Range,
-                  from: value === 'custom' ? filters.from : '',
-                  to: value === 'custom' ? filters.to : '',
-                })
-              }
-              custom={
-                <div className="flex flex-wrap items-end gap-3">
-                  <label className="flex flex-col gap-1">
-                    <span className="sr-only">{t('portal.pages_shared_notifications_page.from')}</span>{t('portal.pages_shared_notifications_page.from')}<DatePicker id="notifications-custom-from" aria-label={t('portal.pages_shared_notifications_page.from_date')} value={filters.from} onChange={(value) => changeFilters({ range: 'custom', from: value })} />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="sr-only">{t('portal.pages_shared_notifications_page.to')}</span>{t('portal.pages_shared_notifications_page.to')}<DatePicker id="notifications-custom-to" aria-label={t('portal.pages_shared_notifications_page.to_date')} value={filters.to} onChange={(value) => changeFilters({ range: 'custom', to: value })} />
-                  </label>
-                  <Button variant="secondary" type="button" onClick={() => changeFilters({ range: 'all_time', from: '', to: '' })}>{t('portal.pages_shared_notifications_page.clear_range')}</Button>
-                </div>
-              }
-            />
+          <Stack gap="4">
+            <Stack gap="2">
+              <Text size="label" tone="muted" weight="medium">{t('portal.pages_shared_notifications_page.type')}</Text>
+              <FilterChips
+                label={t('portal.pages_shared_notifications_page.type')}
+                value={filters.tab}
+                onChange={(value) => changeFilters({ tab: value as Tab })}
+                options={TABS.map((tab) => {
+                  const count = inbox?.counts[tab.count] ?? 0;
+                  return { value: tab.key, label: count > 0 ? `${tab.label} ${count}` : tab.label };
+                })}
+              />
+            </Stack>
+            <Stack gap="2">
+              <Text size="label" tone="muted" weight="medium">{t('portal.pages_shared_notifications_page.period')}</Text>
+              <FilterChips
+                label={t('portal.pages_shared_notifications_page.period')}
+                value={filters.range}
+                onChange={(value) =>
+                  changeFilters({
+                    range: value as Range,
+                    from: value === 'custom' ? filters.from : '',
+                    to: value === 'custom' ? filters.to : '',
+                  })
+                }
+                options={RANGES.map((range) => ({ value: range.key, label: range.label }))}
+              />
+            </Stack>
+            {filters.range === 'custom' ? (
+              <Stack gap="3">
+                <Field id="notifications-custom-from" label={t('portal.pages_shared_notifications_page.from')}>
+                  <DatePicker id="notifications-custom-from" aria-label={t('portal.pages_shared_notifications_page.from_date')} value={filters.from} onChange={(value) => changeFilters({ range: 'custom', from: value })} />
+                </Field>
+                <Field id="notifications-custom-to" label={t('portal.pages_shared_notifications_page.to')}>
+                  <DatePicker id="notifications-custom-to" aria-label={t('portal.pages_shared_notifications_page.to_date')} value={filters.to} onChange={(value) => changeFilters({ range: 'custom', to: value })} />
+                </Field>
+                <Button variant="secondary" type="button" onClick={() => changeFilters({ range: 'all_time', from: '', to: '' })}>{t('portal.pages_shared_notifications_page.clear_range')}</Button>
+              </Stack>
+            ) : null}
             {filters.range !== 'all_time' && (inbox?.counts.total ?? 0) === 0 ? <Alert tone="neutral">{t('portal.pages_shared_notifications_page.no_notifications_in_this_period')}</Alert> : null}
-          </div>
+          </Stack>
         )}
         moreCount={(filters.tab !== 'all' ? 1 : 0) + (filters.range !== 'all_time' ? 1 : 0)}
         active={filters.tab !== 'all' || filters.range !== 'all_time' || filters.search !== ''}
@@ -249,22 +265,23 @@ export function NotificationsPage() {
         }}
         busy={inboxQuery.isFetching}
         actions={
-          <>
-            <Button variant="secondary" type="button" disabled={!hasSelection || markRead.isPending} onClick={markSelectedRead}>{t('portal.pages_shared_notifications_page.mark_read')}</Button>
-            {hasSelection ? (
-              <>
-                <Badge tone="neutral">{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : `${selected.length} selected`}</Badge>
-                <Button variant="danger" type="button" onClick={() => setDeleteOpen(true)}>{t('portal.pages_shared_notifications_page.delete')}</Button>
-                <Button variant="ghost" type="button" onClick={clearSelection}>{t('portal.pages_shared_notifications_page.cancel')}</Button>
-              </>
-            ) : null}
-            {(inbox?.globalUnread ?? 0) > 0 ? (
-              <Button variant="secondary" type="button" data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>{t('portal.pages_shared_notifications_page.mark_all_as_read')}</Button>
-            ) : null}
-          </>
+          hasSelection ? (
+            <>
+              <Badge tone="neutral">{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : t('portal.notifications_page.value_selected', { value: selected.length })}</Badge>
+              <Button variant="secondary" type="button" disabled={markRead.isPending} onClick={markSelectedRead}>{t('portal.pages_shared_notifications_page.mark_read')}</Button>
+              <Button variant="ghost" type="button" onClick={clearSelection}>{t('portal.pages_shared_notifications_page.cancel')}</Button>
+              <Button variant="danger" type="button" onClick={() => setDeleteOpen(true)}>{t('portal.pages_shared_notifications_page.delete')}</Button>
+            </>
+          ) : (
+            <>
+              {(inbox?.globalUnread ?? 0) > 0 ? (
+                <Button variant="secondary" type="button" data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>{t('portal.pages_shared_notifications_page.mark_all_as_read')}</Button>
+              ) : null}
+            </>
+          )
         }
       />
-      {searchInput.trim().length === 1 ? <p>{t('portal.pages_shared_notifications_page.type_at_least_2_characters_to_search')}</p> : null}
+      {searchInput.trim().length === 1 ? <Text tone="muted">{t('portal.pages_shared_notifications_page.type_at_least_2_characters_to_search')}</Text> : null}
 
       <div className="flex flex-col gap-4">
         {inboxQuery.isPending ? <PageSkeleton variant="list" /> : null}
@@ -274,7 +291,7 @@ export function NotificationsPage() {
             <h2>{t('portal.pages_shared_notifications_page.security_alerts')}</h2>
             <List label={t('portal.pages_shared_notifications_page.security_alerts')}>
               {pinned.map((row) => (
-                <NotificationRow key={row.id} row={row} picked={selected.includes(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => openRow(row)} />
+                <NotificationRow key={row.id} row={row} picked={isPicked(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => openRow(row)} />
               ))}
             </List>
           </div>
@@ -285,13 +302,13 @@ export function NotificationsPage() {
             <h2>{group.label}</h2>
             {index === 0 && rows.length > 0 ? (
               <label className="flex items-center gap-2">
-                <Checkbox id="notifications-select-all" aria-label={t('portal.pages_shared_notifications_page.select_all_notifications')} checked={selectAll} onCheckedChange={toggleSelectAll} />
+                <Checkbox id="notifications-select-all" size="md" aria-label={t('portal.pages_shared_notifications_page.select_all_notifications')} checked={selectAll} onCheckedChange={toggleSelectAll} />
                 {selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : t('portal.notifications_page.select_all_value_notifications', { value: inbox?.meta.total ?? 0 })}
               </label>
             ) : null}
             <List label={group.label}>
               {group.rows.map((row) => (
-                <NotificationRow key={row.id} row={row} picked={selected.includes(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => openRow(row)} />
+                <NotificationRow key={row.id} row={row} picked={isPicked(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => openRow(row)} />
               ))}
             </List>
           </div>
@@ -356,34 +373,34 @@ export function NotificationsPage() {
         title={detail?.title ?? t('portal.notifications_page.notification')}
         subtitle={detail?.subtitle}
         dialogId="notifications-detail"
-        size="wide"
+        size="narrow"
         open={detail !== null}
         onClose={() => {
           setDetail(null);
           setViewingId(null);
         }}
+        footer={(
+          <div className="flex w-full flex-wrap items-center justify-end gap-2">
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => {
+                setDetail(null);
+                setViewingId(null);
+              }}
+            >{t('portal.pages_shared_notifications_page.close')}</Button>
+            {detail?.actionUrl && !detail.actionExpired ? (
+              <ButtonAnchor href={detail.actionUrl} target="_blank" rel="noopener" icon={<Icon icon={DownloadIcon} />}>{t('portal.pages_shared_notifications_page.download')}</ButtonAnchor>
+            ) : null}
+          </div>
+        )}
       >
         {detail ? (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <h3>{t('portal.pages_shared_notifications_page.message')}</h3>
-              <p>{detail.body !== '' ? detail.body : t('portal.notifications_page.no_additional_message_provided')}</p>
-              {detail.exportReady && detail.actionExpired ? <Alert tone="warning">{t('portal.pages_shared_notifications_page.this_download_link_has_expired_please')}</Alert> : null}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                type="button"
-                onClick={() => {
-                  setDetail(null);
-                  setViewingId(null);
-                }}
-              >{t('portal.pages_shared_notifications_page.close')}</Button>
-              {detail.actionUrl && !detail.actionExpired ? (
-                <a href={detail.actionUrl} target="_blank" rel="noopener">{t('portal.pages_shared_notifications_page.download')}</a>
-              ) : null}
-            </div>
-          </div>
+          <Stack gap="3">
+            <Text weight="medium">{t('portal.pages_shared_notifications_page.message')}</Text>
+            <Text preWrap>{detail.body !== '' ? detail.body : t('portal.notifications_page.no_additional_message_provided')}</Text>
+            {detail.exportReady && detail.actionExpired ? <Alert tone="warning">{t('portal.pages_shared_notifications_page.this_download_link_has_expired_please')}</Alert> : null}
+          </Stack>
         ) : null}
       </FormModal>
     </Page>
@@ -408,16 +425,15 @@ function NotificationRow({
       unread={row.unread}
       leading={
         <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-          <Checkbox aria-label={t('portal.pages_shared_notifications_page.select_notification')} checked={picked} onClick={(event) => event.stopPropagation()} onCheckedChange={onToggle} />
+          <Checkbox size="md" aria-label={t('portal.pages_shared_notifications_page.select_notification')} checked={picked} onClick={(event) => event.stopPropagation()} onCheckedChange={onToggle} />
           {viewing ? <span className="sr-only">{t('portal.pages_shared_notifications_page.currently_viewing')}</span> : null}
         </span>
       }
       title={
         <>
-          {(row.exportReady || row.exportFailed) && (row.exportReady ? <Icon icon={DownloadIcon} size="md" /> : <Icon icon={TriangleAlertIcon} size="md" />)} {row.from}: {row.title}
+          {(row.exportReady || row.exportFailed) && (row.exportReady ? <Icon icon={DownloadIcon} size="sm" /> : <Icon icon={TriangleAlertIcon} size="sm" />)} {row.from}: {row.title}
         </>
       }
-      meta={row.preview}
       trailing={<time dateTime={row.createdAt} title={row.fullDate}>{row.dateLabel}</time>}
       onClick={onOpen}
     />

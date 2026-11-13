@@ -11,6 +11,7 @@ import { useEffect } from 'react';
 import { isAxiosError } from 'axios';
 import { useMe } from './useMe';
 import type { Panel } from '../spaConfig';
+import { clearSessionUiPrefs } from '../uiPrefs/sessionStore';
 
 /** Panel roots; the login page redirects by role from here. */
 const PANEL_HOME: Record<Panel, string> = {
@@ -26,6 +27,7 @@ export function RequirePanel({ panel, children }: { panel: Panel; children: Reac
 
   useEffect(() => {
     if (unauthenticated) {
+      clearSessionUiPrefs();
       window.location.assign('/login');
     } else if (wrongPanel) {
       window.location.assign(me?.panel ? PANEL_HOME[me.panel] : '/login');

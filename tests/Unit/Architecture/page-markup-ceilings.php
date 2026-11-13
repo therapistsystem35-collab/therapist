@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 return [
     // `<p>` with no props in a page: use Text, or a kit component that renders the copy.
-    'bare_paragraphs' => 108,
+    'bare_paragraphs' => 106,
     // `<span>` with no props in a page.
     'bare_spans' => 61,
     // `<div>` with no props in a page: use Stack, Cluster or Grid.

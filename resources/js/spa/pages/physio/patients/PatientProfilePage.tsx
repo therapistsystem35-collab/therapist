@@ -367,7 +367,16 @@ export function PatientProfilePage() {
 
       <DocumentsModal patientId={patientId} patientName={data.name} open={docsOpen} onClose={() => setDocsOpen(false)} />
       <ExportModal patientId={patientId} name={data.name} fileNo={data.file_no} open={exportOpen} scope={exportScope} onScope={setExportScope} onClose={() => setExportOpen(false)} />
-      <FormModal title={t('physio.patients_patient_profile_page.schedule')} dialogId="booking" size="wide" submitLabel={t('physio.patients_patient_profile_page.book_appointment')} busyLabel={t('physio.patients_patient_profile_page.booking')} {...booking.modal}>
+      <FormModal
+        title={t('physio.patients_patient_profile_page.new_appointment')}
+        subtitle={t('physio.patients_patient_profile_page.schedule_a_session')}
+        dialogId="booking"
+        size="md"
+        submitLabel={t('physio.patients_patient_profile_page.save_appointment')}
+        cancelLabel={t('physio.patients_patient_profile_page.cancel')}
+        busyLabel={t('physio.patients_patient_profile_page.saving')}
+        {...booking.modal}
+      >
         <BookingFields patientId={patientId} form={booking} />
       </FormModal>
     </Page>
@@ -473,15 +482,17 @@ function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }:
       }}>
         <Stack gap="4">
           <Field id="export-scope" label={t('physio.patients_patient_profile_page.scope')} hint={scope === 'full' ? t('physio.patients_patient_profile_page.includes_personal_info_history_cases_and_notes') : t('physio.patients_patient_profile_page.includes_cases_and_notes_only')}>
-            <SegmentedControl
-              label={t('physio.patients_patient_profile_page.export_scope')}
-              value={scope}
-              options={[
-                { value: 'full', label: t('physio.patients_patient_profile_page.full_record') },
-                { value: 'cases', label: t('physio.patients_patient_profile_page.cases_only') },
-              ]}
-              onChange={(next) => onScope(next === 'cases' ? 'cases' : 'full')}
-            />
+            <div className="flex justify-center">
+              <SegmentedControl
+                label={t('physio.patients_patient_profile_page.export_scope')}
+                value={scope}
+                options={[
+                  { value: 'full', label: t('physio.patients_patient_profile_page.full_record') },
+                  { value: 'cases', label: t('physio.patients_patient_profile_page.cases_only') },
+                ]}
+                onChange={(next) => onScope(next === 'cases' ? 'cases' : 'full')}
+              />
+            </div>
           </Field>
         </Stack>
       </form>
@@ -502,21 +513,20 @@ function BookingFields({ patientId, form }: { patientId: string; form: FormParts
 
   return (
     <Fieldset disabled={form.modal.busy}>
-      <Stack gap="4">
-        <AppointmentBookingFields
-          idPrefix="booking"
-          fields={toBookingFields('booking', fields)}
-          onChange={(patch) => set(fromBookingPatch('booking', patch) as Partial<PatientBookingFields>)}
-          errors={toBookingErrors('booking', form.errors)}
-          options={{
-            durations: data?.durations ?? { '45': '45 min' },
-            types: data?.types ?? { followup: 'Follow-up' },
-            locations: data?.locations ?? [],
-            requiresClinicLocation: data?.requires_clinic_location ?? false,
-          }}
-        />
-        {!data?.reminders_enabled && data ? <Alert tone="warning">{t('physio.patients_patient_profile_page.reminders_are_off_for_this_patient')}</Alert> : null}
-      </Stack>
+      <AppointmentBookingFields
+        idPrefix="booking"
+        fields={toBookingFields('booking', fields)}
+        onChange={(patch) => set(fromBookingPatch('booking', patch) as Partial<PatientBookingFields>)}
+        errors={toBookingErrors('booking', form.errors)}
+        options={{
+          durations: data?.durations ?? { '45': '45 min' },
+          types: data?.types ?? { followup: 'Follow-up' },
+          locations: data?.locations ?? [],
+          requiresClinicLocation: data?.requires_clinic_location ?? false,
+        }}
+        notesPlaceholder={t('physio.patients_patient_profile_page.notes_placeholder')}
+      />
+      {!data?.reminders_enabled && data ? <Alert tone="warning">{t('physio.patients_patient_profile_page.reminders_are_off_for_this_patient')}</Alert> : null}
     </Fieldset>
   );
 }

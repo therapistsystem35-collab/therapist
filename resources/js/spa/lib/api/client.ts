@@ -1,5 +1,6 @@
 import axios, { isAxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { spaConfig } from '../spaConfig';
+import { clearSessionUiPrefs } from '../uiPrefs/sessionStore';
 import { sessionRecovery } from './errorPolicy';
 
 /**
@@ -43,6 +44,7 @@ api.interceptors.response.use(undefined, async (error: unknown) => {
   if (action === 'login') {
     if (!leavingForLogin) {
       leavingForLogin = true;
+      clearSessionUiPrefs();
       window.location.assign('/login');
     }
 

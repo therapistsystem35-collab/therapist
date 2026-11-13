@@ -1,5 +1,5 @@
 import { Button } from '@/components/common/Button';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarIcon, CircleCheckIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -14,9 +14,9 @@ import { t } from '@/lib/i18n/t';
 
 /**
  * Physio BODY_END popups (referral gift, expiry notice, daily briefing).
- * Priority: referral gift → expiry notice → daily briefing, never two at once.
- * Briefing auto-opens once a day on desktop (≥ 1024px) after the others are dismissed;
- * the header sparkles button opens it any time via openDailyBriefing().
+ * Priority: referral gift → expiry notice, never two at once.
+ * The daily briefing does not auto-open on login; the header sparkles
+ * button opens it any time via openDailyBriefing().
  */
 const OPEN_BRIEFING_EVENT = 'theralink:open-daily-briefing';
 
@@ -36,8 +36,6 @@ export function GlobalPopups() {
 
   const giftOpen = Boolean(data?.referral_gift) && !giftClosed;
   const expiryOpen = Boolean(data?.expiry_notice) && !giftOpen && !expiryClosed;
-  const higherPriorityPending = giftOpen || expiryOpen || data === undefined;
-  const autoOpenBriefing = data !== undefined && !data.daily_briefing_seen_today && !higherPriorityPending;
 
   const closeGift = useCallback(() => {
     setGiftClosed(true);
@@ -89,18 +87,17 @@ export function GlobalPopups() {
         ) : null}
       </ConfirmModal>
 
-      <DailyBriefing autoOpen={autoOpenBriefing} />
+      <DailyBriefing />
     </>
   );
 }
 
-function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
+function DailyBriefing() {
   const [open, setOpen] = useState(false);
   const load = useDailyBriefing();
   const briefing = load.data ?? null;
   const loadingBrief = load.isPending;
   const loadBriefing = load.mutate;
-  const autoTried = useRef(false);
 
   const openSheet = useCallback(() => {
     setOpen(true);
@@ -111,13 +108,6 @@ function DailyBriefing({ autoOpen }: { autoOpen: boolean }) {
   }, [briefing, loadingBrief, loadBriefing]);
 
   const closeSheet = useCallback(() => setOpen(false), []);
-
-  useEffect(() => {
-    if (autoOpen && !autoTried.current && window.matchMedia('(min-width: 1024px)').matches) {
-      autoTried.current = true;
-      openSheet();
-    }
-  }, [autoOpen, openSheet]);
 
   useEffect(() => {
     window.addEventListener(OPEN_BRIEFING_EVENT, openSheet);

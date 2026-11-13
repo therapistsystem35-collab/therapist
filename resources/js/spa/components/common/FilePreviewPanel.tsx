@@ -24,14 +24,14 @@ export function FilePreviewPanel({
 }) {
   if (!kind || !name) {
     return (
-      <div className="flex min-h-80 items-center justify-center rounded-lg border border-border bg-card p-4">
+      <div className="flex items-center justify-center rounded-lg border border-border bg-card p-6">
         <EmptyState title={emptyTitle} description={emptyDescription} icon={FileTextIcon} size="compact" />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-80 flex-col gap-4 rounded-lg border border-border bg-card p-4">
+    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
       <div className="flex min-h-44 items-center justify-center rounded-lg bg-primary/5">
         <FileTypeMark kind={kind} size="lg" showLabel />
       </div>
@@ -41,8 +41,8 @@ export function FilePreviewPanel({
           <p className="mt-1 truncate text-sm text-muted-foreground">{path}</p>
         ) : null}
       </div>
-      {details !== undefined && details.length > 0 ? <DescriptionList columns={1} items={details} /> : null}
-      {actions !== undefined && actions !== null ? <div className="mt-auto flex flex-wrap gap-2">{actions}</div> : null}
+      {details !== undefined && details.length > 0 ? <DescriptionList columns={3} items={details} /> : null}
+      {actions !== undefined && actions !== null ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </div>
   );
 }

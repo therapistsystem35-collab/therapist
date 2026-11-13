@@ -2,7 +2,7 @@ import { useState, type ReactElement, type ReactNode } from 'react';
 import { Popover as PopoverRoot, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/cn';
 
-const WIDTH = { auto: 'w-auto min-w-32', sm: 'w-56', md: 'w-72' } as const;
+const WIDTH = { auto: 'w-auto min-w-32', sm: 'w-56', md: 'w-72', lg: 'w-96' } as const;
 
 /**
  * Panel opened from a trigger (Radix: Esc, outside click, focus return).

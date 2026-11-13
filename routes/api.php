@@ -426,6 +426,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::put('/patients/{patient}/sleep-pattern', [PhysioSleepPatternController::class, 'update'])->name('patients.sleep-pattern');
             Route::get('/dashboard', [PhysioDashboardController::class, 'show'])->name('dashboard.show');
             Route::get('/income-statement', [PhysioIncomeStatementController::class, 'show'])->name('income-statement.show');
+            Route::post('/income-statement/transactions', [PhysioIncomeStatementController::class, 'store'])->name('income-statement.transactions.store');
+            Route::put('/income-statement/transactions/{transaction}', [PhysioIncomeStatementController::class, 'update'])->name('income-statement.transactions.update');
+            Route::delete('/income-statement/transactions/{transaction}', [PhysioIncomeStatementController::class, 'destroy'])->name('income-statement.transactions.destroy');
             Route::put('/income-statement/currency', [PhysioIncomeStatementController::class, 'updateCurrency'])->name('income-statement.currency');
             Route::post('/ui-prefs/period', [PhysioIncomeStatementController::class, 'rememberPeriod'])->name('ui-prefs.period');
             Route::get('/analysis', [PhysioAnalysisController::class, 'show'])->name('analysis.show');

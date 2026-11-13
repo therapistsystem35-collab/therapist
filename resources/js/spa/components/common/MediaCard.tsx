@@ -1,13 +1,17 @@
 import type { ReactNode } from 'react';
 import { Tooltip } from '@/components/common/Tooltip';
+import { cn } from '@/lib/cn';
 
-/** Exercise or therapist card. Props: image, title, meta, badges, actions, onClick, size (`sm` = compact, for dense grids). */
+/** Exercise or therapist card. Props: image, title, meta, badges, actions, overlay, overlayEnd, selected, onClick, size (`sm` = compact, for dense grids). */
 export function MediaCard({
   image,
   title,
   meta,
   badges,
   actions,
+  overlay,
+  overlayEnd,
+  selected = false,
   onClick,
   size = 'md',
 }: {
@@ -16,15 +20,30 @@ export function MediaCard({
   meta?: ReactNode;
   badges?: ReactNode;
   actions?: ReactNode;
+  /** Top-start corner over the image (e.g. select checkbox). */
+  overlay?: ReactNode;
+  /** Top-end corner over the image (e.g. pin control). */
+  overlayEnd?: ReactNode;
+  selected?: boolean;
   onClick?: () => void;
   size?: 'md' | 'sm';
 }) {
   const compact = size === 'sm';
   const hasActions = actions !== undefined && actions !== null;
   const titleClass = compact ? 'min-w-0 truncate text-sm font-semibold' : 'min-w-0 truncate text-base font-semibold';
+  const shell = cn(
+    'overflow-hidden rounded-lg border border-border bg-card shadow-card',
+    selected && 'border-primary ring-2 ring-primary/30',
+  );
   const frame = (
-    <div className={`overflow-hidden bg-primary/5 ${compact ? 'aspect-[3/2]' : 'aspect-[4/3]'}`}>
+    <div className={`relative overflow-hidden bg-primary/5 ${compact ? 'aspect-[3/2]' : 'aspect-[4/3]'}`}>
       {typeof image === 'string' && image !== '' ? <img src={image} alt="" className="h-full w-full object-cover" /> : image}
+      {overlay !== undefined && overlay !== null ? (
+        <div className="absolute start-2 top-2 z-10">{overlay}</div>
+      ) : null}
+      {overlayEnd !== undefined && overlayEnd !== null ? (
+        <div className="absolute end-2 top-2 z-10 text-primary drop-shadow-sm">{overlayEnd}</div>
+      ) : null}
     </div>
   );
 
@@ -45,7 +64,7 @@ export function MediaCard({
   );
 
   const footer = hasActions ? (
-    <div className={compact ? 'flex flex-wrap items-center gap-1.5 border-t border-border px-2.5 py-1.5' : 'flex flex-wrap items-center gap-2 border-t border-border px-4 py-3'}>
+    <div className={compact ? 'flex w-full items-center justify-around border-t border-border px-2.5 py-1.5' : 'flex w-full items-center justify-around border-t border-border px-4 py-3'}>
       {actions}
     </div>
   ) : null;
@@ -56,7 +75,8 @@ export function MediaCard({
       <button
         type="button"
         onClick={onClick}
-        className="w-full overflow-hidden rounded-lg border border-border bg-card text-start shadow-card focus-visible:shadow-focus"
+        aria-pressed={selected ? 'true' : 'false'}
+        className={cn('w-full text-start focus-visible:shadow-focus', shell)}
       >
         {frame}
         {copy}
@@ -65,7 +85,7 @@ export function MediaCard({
   }
 
   return (
-    <article className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
+    <article className={shell}>
       {frame}
       {copy}
       {footer}

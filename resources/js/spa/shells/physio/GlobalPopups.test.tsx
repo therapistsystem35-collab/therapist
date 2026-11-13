@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Handler } from '@/test/api';
 import { byRole, hasText, press, waitFor, waitForGone } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
@@ -26,13 +26,6 @@ const briefing = {
   urls: { appointments: '/physio-dashboard/appointments', patients: '/physio-dashboard/patients', notifications: '/physio-dashboard/notifications', analysis: '/physio-dashboard/analysis', income_statement: '/physio-dashboard/income-statement' },
 };
 
-const desktopMatchMedia = window.matchMedia;
-
-function onDesktop(): void {
-  window.matchMedia = (query: string) =>
-    ({ matches: query.includes('min-width: 1024px'), media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as MediaQueryList;
-}
-
 const open = (popups: unknown, extra: Record<string, Handler> = {}) =>
   renderPage(<GlobalPopups />, {
     path: '/physio-dashboard',
@@ -45,10 +38,6 @@ const open = (popups: unknown, extra: Record<string, Handler> = {}) =>
       ...extra,
     },
   });
-
-afterEach(() => {
-  window.matchMedia = desktopMatchMedia;
-});
 
 describe('GlobalPopups', () => {
   it('shows the referral gift first, then the expiry notice, one at a time', async () => {
@@ -74,9 +63,18 @@ describe('GlobalPopups', () => {
     expect(page.location().pathname).toBe('/physio-dashboard/subscription');
   });
 
-  it('opens the briefing by itself once a day on a desktop, and shows the day', async () => {
-    onDesktop();
+  it('does not open the briefing by itself on portal entry', async () => {
     const page = await open({ ...quiet, daily_briefing_seen_today: false });
+    await waitFor(() => page.api.calls('GET /physio/popups').length > 0);
+    expect(byRole(page.root, 'dialog')).toBeNull();
+    expect(page.api.calls('POST /physio/daily-briefing')).toHaveLength(0);
+  });
+
+  it('opens on demand and shows the day', async () => {
+    const page = await open(quiet);
+    await waitFor(() => page.api.calls('GET /physio/popups').length > 0);
+
+    await act(async () => openDailyBriefing());
     const sheet = await waitFor(() => (hasText(page.root, 'Good morning, Maya') ? byRole(page.root, 'dialog') : null), 'the briefing');
 
     expect(page.api.calls('POST /physio/daily-briefing')).toHaveLength(1);
@@ -90,18 +88,6 @@ describe('GlobalPopups', () => {
 
     await press(byRole(sheet, 'button', 'Got it'));
     await waitForGone(() => byRole(page.root, 'dialog'));
-  });
-
-  it('does not open the briefing by itself on a phone, already seen, or behind another popup', async () => {
-    const phone = await open({ ...quiet, daily_briefing_seen_today: false });
-    await waitFor(() => phone.api.calls('GET /physio/popups').length > 0);
-    expect(byRole(phone.root, 'dialog')).toBeNull();
-    phone.unmount();
-
-    onDesktop();
-    const behindGift = await open({ ...quiet, referral_gift: true, daily_briefing_seen_today: false });
-    await waitFor(() => byRole(behindGift.root, 'alertdialog'));
-    expect(behindGift.api.calls('POST /physio/daily-briefing')).toHaveLength(0);
   });
 
   it('opens on demand, with the empty state when the briefing cannot load', async () => {

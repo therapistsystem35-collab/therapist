@@ -87,8 +87,8 @@ export function PhysioAnalysisPage() {
         subtitle={t('physio.analysis_page.track_sessions_caseload_trends_and_clinical_insights_for')}
         actions={data?.exports_enabled ? (
           <>
-            <Button variant="secondary" onClick={() => pdfExport.mutate(exportBody)} busy={pdfExport.isPending}>{t('physio.analysis_page.export_pdf')}</Button>
-            <Button variant="secondary" onClick={() => excelExport.mutate(exportBody)} busy={excelExport.isPending}>{t('physio.analysis_page.export_excel')}</Button>
+            <Button variant="warning" onClick={() => pdfExport.mutate(exportBody)} busy={pdfExport.isPending}>{t('physio.analysis_page.export_pdf')}</Button>
+            <Button variant="violet" onClick={() => excelExport.mutate(exportBody)} busy={excelExport.isPending}>{t('physio.analysis_page.export_excel')}</Button>
           </>
         ) : <Badge tone="warning">{data?.exports_upgrade_plan ? t('physio.analysis_page.exports_require_exports_upgrade_plan', { exports_upgrade_plan: data.exports_upgrade_plan }) : t('physio.analysis_page.exports_unavailable')}</Badge>}
       />

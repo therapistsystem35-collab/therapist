@@ -1,18 +1,47 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bodyOf, invalid, reply, type RecordedRequest } from '@/test/api';
-import { allByRole, byRole, hasText, press, waitFor } from '@/test/dom';
+import { allByRole, byLabel, byRole, choose, hasText, press, typeInto, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
+import { clearSessionUiPrefs, writeSessionPref } from '@/lib/uiPrefs/sessionStore';
 import type { IncomeStatement, IncomeTransaction } from '../../lib/api/physio/income';
 import { IncomeStatementPage } from './IncomeStatementPage';
 
 // jsdom has no canvas; the charts have their own tests (analysisCharts.test.ts).
 vi.mock('@/components/common/canvas/charts/ChartJs', () => ({ ChartJs: () => <div data-chart="" /> }));
 
+beforeEach(() => {
+  clearSessionUiPrefs();
+});
+
+afterEach(() => {
+  clearSessionUiPrefs();
+});
+
 const LIST = 'GET /physio/income-statement';
 
-const income: IncomeTransaction = { id: 't1', type: 'income', description: 'Session: Rana Haddad', category: 'Sessions', date: '2 Nov 2026', amount: '$50.00' };
-const expense: IncomeTransaction = { id: 't2', type: 'expense', description: 'Clinic rent', category: null, date: '1 Nov 2026', amount: '$400.00' };
+const income: IncomeTransaction = {
+  id: 't1',
+  type: 'income',
+  description: 'Session: Rana Haddad',
+  category: 'Sessions',
+  category_id: 'cat-income',
+  date: '2 Nov 2026',
+  transaction_date: '2026-11-02',
+  amount: '$50.00',
+  amount_input: '50.00',
+};
+const expense: IncomeTransaction = {
+  id: 't2',
+  type: 'expense',
+  description: 'Clinic rent',
+  category: null,
+  category_id: 'cat-expense',
+  date: '1 Nov 2026',
+  transaction_date: '2026-11-01',
+  amount: '$400.00',
+  amount_input: '400.00',
+};
 
 function statement(rows: IncomeTransaction[], meta = { per_page: 20, next_cursor: null as string | null, prev_cursor: null as string | null, has_more: false }): { data: IncomeStatement } {
   return {
@@ -45,6 +74,10 @@ const open = (answer: unknown = statement([income, expense])) =>
     path: '/physio-dashboard/income-statement',
     routes: {
       [LIST]: answer,
+      'GET /physio/settings/categories': { data: { type: 'income', rows: [{ id: 'cat-income', name: 'Session Fees', isSystem: true, transactionCount: 0 }] } },
+      'POST /physio/income-statement/transactions': { data: { id: 't3' } },
+      'PUT /physio/income-statement/transactions/:id': { data: { updated: true } },
+      'DELETE /physio/income-statement/transactions/:id': { data: { deleted: true } },
       'POST /physio/ui-prefs/period': { data: { period: 'yearly' } },
       'PUT /physio/income-statement/currency': { data: { currency: 'LBP', symbol: 'L.L.' } },
       'POST /physio-dashboard/exports/income-statement': { status: 'queued', title: 'Export queued' },
@@ -69,6 +102,10 @@ describe('IncomeStatementPage', () => {
     expect(hasText(page.root, 'Session: Rana Haddad · Sessions')).toBe(true);
     expect(hasText(page.root, '+$50.00')).toBe(true);
     expect(hasText(page.root, '-$400.00')).toBe(true);
+    const table = page.root.querySelector('table');
+    expect(table?.querySelector('thead')?.textContent).toContain('#');
+    const cells = [...(table?.querySelectorAll('tbody tr td:first-child') ?? [])].map((cell) => cell.textContent);
+    expect(cells).toEqual(['1', '2']);
   });
 
   it('shows the totals and the margin in the analytics view, with empty charts when there is nothing to draw', async () => {
@@ -78,15 +115,51 @@ describe('IncomeStatementPage', () => {
 
     expect(hasText(page.root, '$1,800.00')).toBe(true);
     expect(hasText(page.root, '75% margin')).toBe(true);
+    expect(hasText(page.root, 'Income and expenses over the selected period.')).toBe(true);
+    expect(hasText(page.root, 'Share of expenses by category.')).toBe(true);
     expect(hasText(page.root, 'No transactions in this period')).toBe(true);
     expect(hasText(page.root, 'No expenses in this period')).toBe(true);
   });
 
-  it('says transaction entry is not here yet in the accounting view', async () => {
-    const page = await loaded();
+  it('remembers the selected tab for a day and restores it on the next visit', async () => {
+    const first = await loaded();
+    await press(byRole(first.root, 'radio', 'Accounting'));
+    await waitFor(() => hasText(first.root, 'Quick Entry'));
+    first.unmount();
 
+    const again = await open();
+    await waitFor(() => hasText(again.root, 'Quick Entry'), 'the restored accounting tab');
+    expect(byRole(again.root, 'radio', 'Accounting')?.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('starts on sessions again after the session prefs are cleared (logout)', async () => {
+    writeSessionPref('income-statement.view', 'analytics');
+    clearSessionUiPrefs();
+
+    const page = await loaded();
+    expect(byRole(page.root, 'radio', 'Sessions')?.getAttribute('aria-checked')).toBe('true');
+    expect(hasText(page.root, 'Quick Entry')).toBe(false);
+  });
+
+  it('saves a quick entry from the accounting view', async () => {
+    const page = await loaded();
     await press(byRole(page.root, 'radio', 'Accounting'));
-    expect(hasText(page.root, 'Transaction entry is not available yet')).toBe(true);
+    await waitFor(() => hasText(page.root, 'Quick Entry'));
+    const category = await waitFor(
+      () => page.root.querySelector<HTMLSelectElement>('#quick-tx-category option[value="cat-income"]') && byLabel(page.root, /^Category/),
+      'the income categories',
+    );
+
+    await choose(category, 'cat-income');
+    await typeInto(byLabel(page.root, /^Amount/), '120');
+    await press(byRole(page.root, 'button', 'Save'));
+
+    await waitFor(() => page.api.calls('POST /physio/income-statement/transactions').length === 1, 'the create request');
+    expect(bodyOf(page.api.last('POST /physio/income-statement/transactions'))).toMatchObject({
+      type: 'income',
+      transaction_category_id: 'cat-income',
+      amount: '120',
+    });
   });
 
   it('switches the period and remembers it, and changes the currency', async () => {

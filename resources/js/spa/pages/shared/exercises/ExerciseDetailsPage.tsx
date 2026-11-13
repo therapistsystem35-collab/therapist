@@ -11,7 +11,7 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { HeartIcon, Icon, SearchIcon, SquarePenIcon, Trash2Icon } from '@/components/common/icons';
-import { EntityHeader, BackLink } from '@/components/common/layout/EntityHeader';
+import { EntityHeader } from '@/components/common/layout/EntityHeader';
 import { FilterBar } from '@/components/common/FilterBar';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { SummaryStrip } from '@/components/common/SummaryStrip';
@@ -111,8 +111,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
       </Page>
     );
   }
-  const backLabel = admin ? t('admin.exercise_details.exercises') : t('physio.exercise_details.exercises');
-  if (!data) return <Page><BackLink to={listUrl} label={backLabel} /><PageSkeleton variant="detail" /></Page>;
+  if (!data) return <Page><PageSkeleton variant="detail" /></Page>;
 
   const canEdit = adminData !== undefined || physioData?.can_edit === true;
   const usageFiltered = debounced !== '' || therapist !== '' || patientId !== '' || injuryId !== '' || preset !== 'all';
@@ -165,7 +164,6 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
     <Page>
       <div className="flex flex-col gap-6">
         <EntityHeader
-          back={{ to: listUrl, label: backLabel }}
           title={data.name || dash}
           meta={admin ? t('admin.exercise_details.review_classification_library_status_and_session_usage_for') : t('physio.exercise_details.exercise_library')}
           badges={admin ? (
@@ -361,7 +359,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
         title={admin ? t('admin.exercise_details.edit_exercise') : t('physio.exercise_details.edit_exercise')}
         subtitle={admin ? undefined : t('physio.exercise_details.update_this_exercise')}
         dialogId={admin ? 'edit-movement-details' : 'library-details-edit-dialog'}
-        size="wide"
+        size="lg"
         busyLabel={t('physio.exercise_details.saving')}
         submitLabel={admin ? t('admin.exercise_details.save_changes') : t('physio.exercise_details.save_changes')}
         {...edit.modal}

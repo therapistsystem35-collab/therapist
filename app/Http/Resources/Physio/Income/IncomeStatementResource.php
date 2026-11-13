@@ -76,7 +76,7 @@ final class IncomeStatementResource extends JsonResource
     }
 
     /**
-     * @return array{id: string, type: string, description: string, category: string|null, date: string, amount: string}
+     * @return array{id: string, type: string, description: string, category: string|null, category_id: string, date: string, transaction_date: string, amount: string, amount_input: string}
      */
     private function row(Transaction $transaction): array
     {
@@ -93,8 +93,11 @@ final class IncomeStatementResource extends JsonResource
             'type' => $type,
             'description' => $description !== '' ? $description : (string) ($transaction->category?->name ?? '—'),
             'category' => $description !== '' ? $transaction->category?->name : null,
+            'category_id' => EncryptedId::encode((int) $transaction->transaction_category_id),
             'date' => $date->format(DisplayDate::FORMAT),
+            'transaction_date' => $date->toDateString(),
             'amount' => $this->money((float) $transaction->amount),
+            'amount_input' => CurrencyHelper::formatAmountForEntry((float) $transaction->amount, $this->currency, $this->lbpRate),
         ];
     }
 

@@ -9,13 +9,15 @@ import { useT } from '@/lib/i18n/I18nProvider';
  * The one button, on shadcn's Button. `sm` is the dense toolbar size. `iconOnly` is the bare icon action
  * (see ICON_ONLY_CLASS): its variant only picks the color, so pages never draw a box around an icon.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'warning' | 'violet' | 'ghost';
 export type ButtonSize = 'sm' | 'md';
 
 const VARIANT = {
   primary: 'default',
   secondary: 'outline',
   danger: 'destructive',
+  warning: 'warning',
+  violet: 'violet',
   ghost: 'ghost',
 } as const satisfies Record<ButtonVariant, string>;
 

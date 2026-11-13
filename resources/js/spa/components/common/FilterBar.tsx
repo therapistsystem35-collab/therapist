@@ -28,6 +28,8 @@ export interface FilterBarProps {
   more?: ReactNode;
   /** How many filters inside `more` are set; shown on the button. */
   moreCount?: number;
+  /** Desktop popover width for `more` (default `md`). */
+  moreWidth?: 'auto' | 'sm' | 'md' | 'lg';
   /**
    * Funnel glyph only (dense toolbars). Default keeps the labelled "More filters" button so list pages
    * stay the same.
@@ -102,7 +104,7 @@ function FilterSearch({ search, onSubmit }: { search: FilterBarSearch; onSubmit?
  * list's own actions. Immediate mode (no `onApply`) is the default for new lists; apply mode exists so a page can
  * move over without changing its behaviour in the same step.
  */
-export function FilterBar({ search, filters, more, moreCount = 0, moreIconOnly = false, active = false, onClear, onApply, busy = false, actions }: FilterBarProps) {
+export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'md', moreIconOnly = false, active = false, onClear, onApply, busy = false, actions }: FilterBarProps) {
   const { t } = useT();
   const isMobile = useIsMobile();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -146,7 +148,7 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreIconOnly =
               </>
             ) : (
               <>
-                <Popover trigger={moreButton} width="md" label={t('kit.filter_bar.filters')}>
+                <Popover trigger={moreButton} width={moreWidth} label={t('kit.filter_bar.filters')}>
                   {more}
                 </Popover>
                 {moreCountBadge}

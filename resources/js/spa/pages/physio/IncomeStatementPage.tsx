@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
+import { ChartFrame } from '@/components/common/canvas/charts/parts';
 import { DateRangeFilter } from '@/components/common/DateRangeFilter';
 import { FunnelIcon, Icon } from '@/components/common/icons';
 import { ListRow } from '@/components/common/List';
@@ -15,14 +16,25 @@ import { Popover } from '@/components/common/Popover';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { useIncomeStatement, useRememberPeriod, useUpdateIncomeCurrency } from '@/lib/api/physio/income';
+import { readSessionPref, writeSessionPref } from '@/lib/uiPrefs/sessionStore';
 import { useQueuePanelExport } from '../../lib/api/queuePanelExport';
 import { incomeBreakdownChart, incomeSeriesChart } from './analysisCharts';
+import { IncomeAccountingTab } from './IncomeAccountingTab';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
+const INCOME_VIEWS = ['sessions', 'accounting', 'analytics'] as const;
+type IncomeView = (typeof INCOME_VIEWS)[number];
+const INCOME_VIEW_KEY = 'income-statement.view';
+
+function initialIncomeView(): IncomeView {
+  const stored = readSessionPref(INCOME_VIEW_KEY, INCOME_VIEWS);
+  return stored === null ? 'sessions' : (stored as IncomeView);
+}
+
 export function IncomeStatementPage() {
   usePageMeta({ title: t('physio.income_statement_page.income_statement') });
-  const [view, setView] = useState('sessions');
+  const [view, setView] = useState<IncomeView>(initialIncomeView);
   const [period, setPeriod] = useState('');
   const [customOpen, setCustomOpen] = useState(false);
   const [appliedFrom, setAppliedFrom] = useState('');
@@ -44,6 +56,12 @@ export function IncomeStatementPage() {
     () => data?.statement.expenseBreakdown.length ? incomeBreakdownChart(data.statement.expenseBreakdown) : null,
     [data],
   );
+
+  const chooseView = (next: string) => {
+    const value = (INCOME_VIEWS as readonly string[]).includes(next) ? (next as IncomeView) : 'sessions';
+    setView(value);
+    writeSessionPref(INCOME_VIEW_KEY, value);
+  };
 
   const choosePeriod = (next: string) => {
     setPeriod(next);
@@ -73,7 +91,7 @@ export function IncomeStatementPage() {
           label={t('physio.income_statement_page.income_statement_sections')}
           value={view}
           options={[{ value: 'sessions', label: t('physio.income_statement_page.sessions') }, { value: 'accounting', label: t('physio.income_statement_page.accounting') }, { value: 'analytics', label: t('physio.income_statement_page.analytics') }]}
-          onChange={setView}
+          onChange={chooseView}
         />
         <Popover
           id="income-statement-filters"
@@ -110,7 +128,7 @@ export function IncomeStatementPage() {
           </Stack>
         </Popover>
       </div>
-      {loadFailed && view !== 'accounting' ? <ErrorState onRetry={() => void income.refetch()} retrying={income.isFetching} /> : null}
+      {loadFailed ? <ErrorState onRetry={() => void income.refetch()} retrying={income.isFetching} /> : null}
       {view === 'analytics' && !loadFailed ? (
         <>
           <StatGrid>
@@ -118,19 +136,42 @@ export function IncomeStatementPage() {
             <StatCard loading={income.isPending} label={t('physio.income_statement_page.total_expenses')} value={data?.statement.expenses ?? '—'} tone="warning" />
             <StatCard loading={income.isPending} label={t('physio.income_statement_page.net_profit')} value={data?.statement.profit ?? '—'} hint={t('physio.income_statement_page.value_margin', { value: data?.statement.marginPercent ?? 0 })} tone={(data?.statement.netProfit ?? 0) >= 0 ? 'success' : 'danger'} />
           </StatGrid>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <ChartCard title={t('physio.income_statement_page.revenue_vs_expenses')}>
-              {seriesConfig ? <ChartJs config={seriesConfig} /> : <EmptyState title={t('physio.income_statement_page.no_transactions_in_this_period')} description={t('physio.income_statement_page.add_income_or_expense_entries_to_see_the')} size="compact" />}
-            </ChartCard>
-            <ChartCard title={t('physio.income_statement_page.expense_breakdown')}>
-              {breakdownConfig ? <ChartJs config={breakdownConfig} /> : <EmptyState title={t('physio.income_statement_page.no_expenses_in_this_period')} description={t('physio.income_statement_page.expense_categories_appear_here')} size="compact" />}
-            </ChartCard>
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <div className="min-w-0">
+              <ChartCard
+                title={t('physio.income_statement_page.revenue_vs_expenses')}
+                subtitle={t('physio.income_statement_page.income_and_expenses_over_the_selected_period')}
+              >
+                {seriesConfig ? (
+                  <ChartFrame height="lg">
+                    <ChartJs config={seriesConfig} role="img" aria-label={t('physio.income_statement_page.revenue_vs_expenses')} />
+                  </ChartFrame>
+                ) : (
+                  <EmptyState title={t('physio.income_statement_page.no_transactions_in_this_period')} description={t('physio.income_statement_page.add_income_or_expense_entries_to_see_the')} size="compact" />
+                )}
+              </ChartCard>
+            </div>
+            <div className="min-w-0">
+              <ChartCard
+                title={t('physio.income_statement_page.expense_breakdown')}
+                subtitle={t('physio.income_statement_page.share_of_expenses_by_category')}
+              >
+                {breakdownConfig ? (
+                  <ChartFrame height="lg">
+                    <ChartJs config={breakdownConfig} role="img" aria-label={t('physio.income_statement_page.expense_breakdown')} />
+                  </ChartFrame>
+                ) : (
+                  <EmptyState title={t('physio.income_statement_page.no_expenses_in_this_period')} description={t('physio.income_statement_page.expense_categories_appear_here')} size="compact" />
+                )}
+              </ChartCard>
+            </div>
           </div>
         </>
       ) : null}
       {view === 'sessions' && !loadFailed ? (
         <DataTable
           columns={[
+            { key: 'index', header: '#', render: (row) => String((data?.transactions.rows ?? []).indexOf(row) + 1) },
             { key: 'date', header: t('physio.income_statement_page.date') },
             { key: 'description', header: t('physio.income_statement_page.description'), render: (row) => row.category ? `${row.description} · ${row.category}` : row.description },
             { key: 'credit', header: t('physio.income_statement_page.credit_income'), align: 'end', render: (row) => row.type === 'income' ? `+${row.amount}` : '—' },
@@ -152,7 +193,25 @@ export function IncomeStatementPage() {
           } : undefined}
         />
       ) : null}
-      {view === 'accounting' ? <EmptyState title={t('physio.income_statement_page.transaction_entry_is_not_available_yet')} description={t('physio.income_statement_page.adding_editing_and_deleting_transactions')} /> : null}
+      {view === 'accounting' && !loadFailed ? (
+        <IncomeAccountingTab
+          rows={data?.transactions.rows ?? []}
+          currency={data?.currency ?? 'USD'}
+          loading={income.isLoading}
+          refetching={income.isFetching && !income.isLoading}
+          error={income.isError && data === undefined}
+          onRetry={() => void income.refetch()}
+          onSaved={() => setCursor(null)}
+          pagination={data ? {
+            page: data.transactions.meta.prev_cursor ? 2 : 1,
+            lastPage: data.transactions.meta.next_cursor ? (data.transactions.meta.prev_cursor ? 3 : 2) : (data.transactions.meta.prev_cursor ? 2 : 1),
+            onPage: (page) => {
+              if (page === 1) setCursor(data.transactions.meta.prev_cursor);
+              else setCursor(data.transactions.meta.next_cursor);
+            },
+          } : undefined}
+        />
+      ) : null}
     </Page>
   );
 }

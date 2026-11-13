@@ -100,7 +100,7 @@ it('lists income for the owner and rejects a bad period or currency', function (
             'symbol',
             'lbp_rate',
             'statement' => ['totalRevenue', 'totalExpenses', 'netProfit', 'marginPercent', 'expenseBreakdown', 'series', 'revenue', 'expenses', 'profit'],
-            'transactions' => ['total', 'meta' => ['per_page', 'next_cursor', 'prev_cursor', 'has_more'], 'rows' => [['id', 'type', 'description', 'category', 'date', 'amount']]],
+            'transactions' => ['total', 'meta' => ['per_page', 'next_cursor', 'prev_cursor', 'has_more'], 'rows' => [['id', 'type', 'description', 'category', 'category_id', 'date', 'transaction_date', 'amount', 'amount_input']]],
         ]])
         ->assertJsonPath('data.transactions.rows.0.description', 'Clinic rent F15')
         ->json('data.transactions.rows.0.id');
@@ -108,6 +108,46 @@ it('lists income for the owner and rejects a bad period or currency', function (
     expect(EncryptedId::decode((string) $listed))->toBe(
         (int) Transaction::query()->where('description', 'Clinic rent F15')->value('id'),
     );
+
+    $created = $this->postJson('/api/physio/income-statement/transactions', [
+        'type' => 'expense',
+        'transaction_category_id' => EncryptedId::encode((int) $category->id),
+        'description' => 'Utilities F15',
+        'amount' => '25.50',
+        'transaction_date' => now()->toDateString(),
+    ])
+        ->assertCreated()
+        ->json('data.id');
+
+    expect(Transaction::query()->where('description', 'Utilities F15')->exists())->toBeTrue();
+
+    $this->putJson('/api/physio/income-statement/transactions/'.$created, [
+        'type' => 'expense',
+        'transaction_category_id' => EncryptedId::encode((int) $category->id),
+        'description' => 'Utilities F15 updated',
+        'amount' => '30',
+        'transaction_date' => now()->toDateString(),
+    ])
+        ->assertOk()
+        ->assertJsonPath('data.updated', true);
+
+    expect(Transaction::query()->where('description', 'Utilities F15 updated')->value('amount'))->toBe('30.00');
+
+    $this->deleteJson('/api/physio/income-statement/transactions/'.$created)
+        ->assertOk()
+        ->assertJsonPath('data.deleted', true);
+
+    expect(Transaction::query()->where('description', 'Utilities F15 updated')->exists())->toBeFalse();
+
+    $this->postJson('/api/physio/income-statement/transactions', [
+        'type' => 'expense',
+        'transaction_category_id' => EncryptedId::encode((int) $category->id),
+        'description' => 'Bad amount',
+        'amount' => '0',
+        'transaction_date' => now()->toDateString(),
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['amount']);
 
     $this->putJson('/api/physio/income-statement/currency', ['currency' => 'EUR'])
         ->assertUnprocessable()
@@ -137,7 +177,7 @@ it('does not show another therapist income rows', function (): void {
         'type' => 'expense',
         'name' => 'Rent',
     ]);
-    Transaction::factory()->expense()->create([
+    $row = Transaction::factory()->expense()->create([
         'therapist_id' => $owner->id,
         'transaction_category_id' => $category->id,
         'description' => 'Clinic rent F15',
@@ -146,11 +186,22 @@ it('does not show another therapist income rows', function (): void {
     ]);
     $other = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $other->id]);
+    $encrypted = EncryptedId::encode((int) $row->id);
 
     $this->actingAs($other)->getJson('/api/physio/income-statement')
         ->assertOk()
         ->assertJsonPath('data.transactions.rows', [])
         ->assertJsonMissing(['description' => 'Clinic rent F15']);
+
+    $this->putJson('/api/physio/income-statement/transactions/'.$encrypted, [
+        'type' => 'expense',
+        'transaction_category_id' => EncryptedId::encode((int) $category->id),
+        'description' => 'Hacked',
+        'amount' => '1',
+        'transaction_date' => now()->toDateString(),
+    ])->assertForbidden();
+
+    $this->deleteJson('/api/physio/income-statement/transactions/'.$encrypted)->assertForbidden();
 });
 
 it('returns the analysis bag and rejects an incomplete date range', function (): void {

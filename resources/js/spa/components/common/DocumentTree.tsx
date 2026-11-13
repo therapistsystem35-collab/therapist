@@ -17,8 +17,8 @@ export function DocumentTree({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-80 flex-col overflow-hidden rounded-lg border border-border bg-card">
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-primary/5 px-3 py-2.5">
+    <div className="flex max-h-[min(32rem,calc(90vh-18rem))] min-h-80 flex-col overflow-hidden rounded-lg border border-border bg-card">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-primary/5 px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/12 text-primary">
             <Icon icon={FolderIcon} />

@@ -25,7 +25,7 @@ import { useT } from '@/lib/i18n/I18nProvider';
  * a plain <table> is a label/value sheet. Kit components carry their own classes and are not affected.
  */
 const MODAL_BODY = [
-  'flex flex-col gap-4 overflow-y-auto px-5 py-4 text-foreground',
+  'min-h-0 flex-1 flex flex-col gap-4 overflow-y-auto overflow-x-hidden px-5 py-4 text-foreground',
   '[&_form]:flex [&_form]:min-w-0 [&_form]:flex-col [&_form]:gap-4',
   '[&_fieldset:not(.contents)]:m-0 [&_fieldset:not(.contents)]:flex [&_fieldset:not(.contents)]:min-w-0 [&_fieldset:not(.contents)]:flex-col [&_fieldset:not(.contents)]:gap-4 [&_fieldset:not(.contents)]:border-0 [&_fieldset:not(.contents)]:p-0',
   '[&_label:not([class])]:flex [&_label:not([class])]:flex-col [&_label:not([class])]:gap-1.5 [&_label:not([class])]:text-label [&_label:not([class])]:font-medium',

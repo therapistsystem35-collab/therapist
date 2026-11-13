@@ -31,10 +31,14 @@
     --success-foreground: #ffffff;
     --warning: #b45309;
     --warning-foreground: #ffffff;
+    /* Violet action fill (export / accent buttons). White text on the fill passes AA. */
+    --violet: #6d28d9;
+    --violet-foreground: #ffffff;
     /* Text on a soft status tint (Badge): a darker shade of the status, so text-xs keeps AA on the 10% tint. */
     --destructive-soft-foreground: #9f1239;
     --success-soft-foreground: #065f46;
     --warning-soft-foreground: #92400e;
+    --violet-soft-foreground: #5b21b6;
     --border: #e5e7eb;
     --input: #e5e7eb;
     --ring: var(--primary);
@@ -97,9 +101,12 @@
     --color-success-foreground: var(--success-foreground);
     --color-warning: var(--warning);
     --color-warning-foreground: var(--warning-foreground);
+    --color-violet: var(--violet);
+    --color-violet-foreground: var(--violet-foreground);
     --color-destructive-soft-foreground: var(--destructive-soft-foreground);
     --color-success-soft-foreground: var(--success-soft-foreground);
     --color-warning-soft-foreground: var(--warning-soft-foreground);
+    --color-violet-soft-foreground: var(--violet-soft-foreground);
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);

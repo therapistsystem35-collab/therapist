@@ -8,6 +8,7 @@ import { ArrowLeftIcon, Icon } from '@/components/common/icons';
 import { submitLogin, type LoginLockoutBody } from '../../lib/auth/login';
 import { turnstileRenderOptions } from '../../lib/auth/turnstileOptions';
 import { spaConfig } from '../../lib/spaConfig';
+import { clearSessionUiPrefs } from '@/lib/uiPrefs/sessionStore';
 import { AuthScreen } from './AuthScreen';
 import { t } from '@/lib/i18n/t';
 
@@ -147,6 +148,8 @@ export function LoginPage(): ReactNode {
       setSubmitting(false);
     };
 
+    // Any path to the login screen means the session is gone: drop short-lived UI prefs.
+    clearSessionUiPrefs();
     clearBusy();
     window.addEventListener('pageshow', clearBusy);
 

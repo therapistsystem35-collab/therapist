@@ -70,6 +70,35 @@ describe('NotificationsPage', () => {
     expect(hasText(sheet, 'Rana booked Monday at 10:00.')).toBe(true);
   });
 
+  it('keeps every row checked after select-all when opening a row refetches with new encrypted ids', async () => {
+    let inboxHits = 0;
+    const page = await loaded({
+      [`GET ${INBOX}`]: () => {
+        inboxHits += 1;
+        const suffix = inboxHits === 1 ? '' : `-r${inboxHits}`;
+        return inbox([
+          row(`n1${suffix}`, 'Session booked', { unread: inboxHits === 1 }),
+          row(`n2${suffix}`, 'Export ready', { type: 'export_ready', exportReady: true, group: 'EARLIER' }),
+          row(`sec1${suffix}`, 'New sign-in from Chrome', { type: 'security', unread: true }),
+        ]);
+      },
+      [`GET ${INBOX}/n1`]: { data: { notification: { id: 'n1', title: 'Session booked', body: 'Opened.', subtitle: 'Nov 7', type: 'activity' }, downloadUrl: null, actionUrl: null, actionExpired: false } },
+    });
+
+    await press(byRole(page.root, 'checkbox', 'Select all notifications'));
+    expect(allByRole(page.root, 'checkbox', 'Select notification').every((box) => box.getAttribute('aria-checked') === 'true')).toBe(true);
+
+    await press(rowButton(page.root, 'Session booked'));
+    const sheet = await waitFor(() => byRole(page.root, 'dialog', /Session booked/), 'the detail');
+    await waitFor(() => inboxHits >= 2, 'the inbox refetch after open');
+    await press(byRole(sheet, 'button', 'Close'));
+    await waitFor(() => byRole(page.root, 'dialog', /Session booked/) === null, 'the detail to close');
+
+    expect(byRole(page.root, 'checkbox', 'Select all notifications')?.getAttribute('aria-checked')).toBe('true');
+    expect(allByRole(page.root, 'checkbox', 'Select notification').every((box) => box.getAttribute('aria-checked') === 'true')).toBe(true);
+    expect(hasText(page.root, 'All 3 selected')).toBe(true);
+  });
+
   it('downloads a ready export straight from its row', async () => {
     const page = await loaded({
       [`GET ${INBOX}/n2`]: { data: { notification: { id: 'n2', title: 'Export ready', body: '', subtitle: '', type: 'export_ready' }, downloadUrl: '/downloads/patients.xlsx', actionUrl: null, actionExpired: false } },
@@ -83,7 +112,7 @@ describe('NotificationsPage', () => {
 
   it('marks the picked rows read, or every matching row when all are picked', async () => {
     const page = await loaded({ [`POST ${INBOX}/read`]: { data: { updated: true } } });
-    expect(byRole(page.root, 'button', 'Mark read')?.hasAttribute('disabled')).toBe(true);
+    expect(byRole(page.root, 'button', 'Mark read')).toBeNull();
 
     await pick(page.root, 1);
     expect(hasText(page.root, '1 selected')).toBe(true);
@@ -139,14 +168,13 @@ describe('NotificationsPage', () => {
   it('filters by type from the filter panel, which Escape closes', async () => {
     const page = await loaded();
 
-    // The panel opens from a button that is named "Open notification filters" today and "More filters" after the redesign.
-    const opener = () => byRole(page.root, 'button', 'Open notification filters') ?? byRole(page.root, 'button', /^More filters/);
+    const opener = () => byRole(page.root, 'button', /^More filters/);
     await press(opener());
-    await press(await waitFor(() => byRole(page.root, 'tab', /^Unread/), 'the type tabs'));
+    await press(await waitFor(() => byRole(page.root, 'radio', /^Unread/), 'the type chips'));
     await waitFor(() => page.api.last(`GET ${INBOX}`)?.params?.tab === 'unread', 'the unread request');
 
     await key(opener(), 'Escape');
-    await waitFor(() => byRole(page.root, 'tab', /^Unread/) === null, 'the panel to close');
+    await waitFor(() => byRole(page.root, 'radio', /^Unread/) === null, 'the panel to close');
   });
 
   it('pages through the inbox', async () => {

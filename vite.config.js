@@ -72,7 +72,16 @@ export default defineConfig(({ isSsrBuild }) => ({
         }
         : {},
     server: {
+        host: '0.0.0.0',
+        port: 5173,
+        strictPort: true,
         cors: true,
+        // Browser loads the app from localhost:8080 (nginx); HMR must talk to the
+        // published Vite port on the host, not the container bind address.
+        hmr: {
+            host: 'localhost',
+            port: 5173,
+        },
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },

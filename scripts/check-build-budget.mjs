@@ -45,7 +45,8 @@ const BUDGETS = {
   // Tailwind emits every class in components/ui. Phases 5-8 (overlays, data display, the shell sidebar) took portals from ~89 KB to ~121 KB.
   // Physio inset shell: panel-theme frame rules + SidebarInset peer-data utilities (~133 KB measured on physio/admin).
   // Timeline chain layout + exercise hover-cover utilities pushed admin/physio to ~140.9 KB measured; raised with ~3 KB headroom.
-  portalCssBytes: 148_000,
+  // Analytics export secondary variants (warning / violet outline utilities) pushed admin/physio to ~144.8 KB; raised with ~2 KB headroom.
+  portalCssBytes: 150_000,
 };
 
 const PORTAL_CSS_BASENAMES = ['admin-', 'physio-', 'patient-', 'auth-', 'booking-', 'public-'];
