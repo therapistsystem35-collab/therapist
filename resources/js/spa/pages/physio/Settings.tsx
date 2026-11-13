@@ -62,7 +62,7 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
           icon: TAB_ICON[tab.key] ? <Icon icon={TAB_ICON[tab.key]} size="md" /> : undefined,
         }))}
       />
-      <div className="min-w-0 max-w-4xl" data-tab={active}>
+      <div className="min-w-0 w-full" data-tab={active}>
         {active === 'security' && (
           <Stack gap="6">
             <PasswordForm />

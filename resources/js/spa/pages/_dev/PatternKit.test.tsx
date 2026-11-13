@@ -12,7 +12,7 @@ describe('pattern kit (dev showcase)', () => {
       expect(hasText(page.root, heading)).toBe(true);
     }
     expect(byRole(page.root, 'button', 'More actions for Maya Saab')).not.toBeNull();
-    expect(byRole(page.root, 'radio', 'Assessment')).not.toBeNull();
+    expect(Array.from(page.root.querySelectorAll('option')).some((option) => option.textContent === 'Assessment')).toBe(true);
 
     await press(byRole(page.root, 'button', 'Failed'));
     expect(byRole(page.root, 'alert')).not.toBeNull();

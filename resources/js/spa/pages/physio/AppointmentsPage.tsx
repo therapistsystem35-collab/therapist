@@ -200,8 +200,9 @@ export function AppointmentsPage(): ReactNode {
       return;
     }
     bookedFromUrl.current = true;
-    openBooking(bookParam);
-  }, [meta, bookParam]);
+    confirmCapacity.current = false;
+    booking.openWith(blankBooking(bookParam, meta.default_location_id ?? ''));
+  }, [meta, bookParam, booking]);
 
   const changeView = (next: CalendarView): void => {
     setView(next);

@@ -39,7 +39,7 @@ export function TherapistAccountFields({ mode, idPrefix, fields, errors, set, ph
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Field id={id('first-name')} label={t('admin.therapist_create_modal.first_name')} required error={errors.first_name}>
           <Input invalid={errors.first_name !== undefined} required placeholder={t('admin.therapist_create_modal.first_name_placeholder')} value={fields.first_name} onChange={(event) => set({ first_name: event.target.value })} />
         </Field>

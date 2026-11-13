@@ -94,8 +94,8 @@ export function PhysioDashboardPage() {
         <StatCard variant="split" loading={dashboard.isPending} label={t('physio.dashboard_page.open_cases')} value={(data?.stats.open_cases ?? 0).toLocaleString()} hint={t('physio.dashboard_page.under_your_care')} icon={<UsersIcon />} />
       </StatGrid>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="flex flex-col gap-4 min-w-0 lg:col-span-2">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4 min-w-0">
           <Subsection title={t('physio.dashboard_page.pending_follow_ups')}>
             {dashboard.isPending ? (
               <CardPlaceholder />

@@ -106,10 +106,10 @@ export function CaseSessionsTab({ data, sessionId, session, sessionLoading, sess
                       return (
                         <BoxRow
                           key={row.id}
-                          trailing={dose !== '' ? <span className="shrink-0 text-muted-foreground">{dose}</span> : undefined}
+                          trailing={dose !== '' ? <Text as="span" tone="muted">{dose}</Text> : undefined}
                         >
                           <Tooltip label={row.name}>
-                            <span className="block truncate">{row.name}</span>
+                            <Text as="span" truncate>{row.name}</Text>
                           </Tooltip>
                         </BoxRow>
                       );

@@ -45,8 +45,8 @@ import {
   type ExerciseFormTarget,
   type ExerciseFormValues,
 } from './ExerciseFormFields';
-import { ExerciseCoverPlaceholder } from './ExerciseCoverPlaceholder';
-import { HoverPlayCover } from './HoverPlayCover';
+import { ExerciseCoverPlaceholder } from '@/components/common/ExerciseCoverPlaceholder';
+import { HoverPlayCover } from '@/components/common/HoverPlayCover';
 
 type Row = AdminExerciseCard | PhysioExerciseCard;
 
@@ -426,7 +426,7 @@ export function ExercisesPage({ panel }: { panel: ExercisePanel }) {
                   key={row.id}
                   size="sm"
                   title={row.name}
-                  image={row.cover_url ? <HoverPlayCover src={row.cover_url} /> : <ExerciseCoverPlaceholder />}
+                  image={row.cover_url ? <HoverPlayCover key={row.cover_url} src={row.cover_url} /> : <ExerciseCoverPlaceholder />}
                   badges={own ? (
                     <>
                       {selectBox(row)}

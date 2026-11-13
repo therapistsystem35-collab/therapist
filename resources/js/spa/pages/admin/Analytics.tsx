@@ -1,5 +1,5 @@
 import { axiosMessageOr } from '@/lib/api/errors';
-import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, memo, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { ChartFrame, ChartSwatch, HeatCell, HeatDayLabel, HeatHourLabel, cohortFill, type ChartHeight } from '@/components/common/canvas/charts/parts';
@@ -342,7 +342,7 @@ const KpiRow = memo(function KpiRow({ label, data, compact = false }: { label: s
               const tone = card.change?.direction === 'up' ? 'success' : card.change?.direction === 'down' ? 'danger' : 'neutral';
               const showSpark = !compact && Boolean(card.spark);
               return (
-                <div key={card.key} className="contents" data-card={card.key}>
+                <Fragment key={card.key}>
                   <StatCard
                     accent
                     label={card.label}
@@ -353,7 +353,7 @@ const KpiRow = memo(function KpiRow({ label, data, compact = false }: { label: s
                     {showSpark ? <Sparkline card={card} label={card.label} /> : null}
                     {card.secondary ? <Badge tone={card.secondary.tone === 'negative' ? 'danger' : 'neutral'}>{card.secondary.text}</Badge> : null}
                   </StatCard>
-                </div>
+                </Fragment>
               );
             })
           : Array.from({ length: compact ? 4 : 6 }, (_, index) => <StatCard key={index} label={t('admin.analytics.loading')} value="—" loading />)}
@@ -384,7 +384,7 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
                 ? `${card.change.direction === 'up' ? '↑ ' : card.change.direction === 'down' ? '↓ ' : ''}${card.format === 'money' && card.signed ? formatMoney(card.change.absolute, currency, true) : card.change.label}`
                 : formatPrevious(card, currency) || (card.value === null ? 'Not enough data' : undefined);
               return (
-                <div key={card.key} className="contents" data-card={card.key}>
+                <Fragment key={card.key}>
                   <StatCard
                     accent
                     label={card.label}
@@ -394,7 +394,7 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
                   >
                     {index < 4 && card.spark ? <Sparkline card={card} label={card.label} /> : null}
                   </StatCard>
-                </div>
+                </Fragment>
               );
             })}
           </StatGrid>

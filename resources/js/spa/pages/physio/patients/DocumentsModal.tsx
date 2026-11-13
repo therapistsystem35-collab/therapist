@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
 import { DocumentTree, DocumentTreeFile, DocumentTreeFolder } from '@/components/common/DocumentTree';
@@ -85,23 +85,29 @@ export function DocumentsModal({
     }
   }
 
-  useEffect(() => {
-    if (!open || groups.length === 0) return;
-    setFolderOpen((current) => {
-      let changed = false;
-      const next = { ...current };
-      for (const item of groups) {
-        if (next[item.key] === undefined) {
-          next[item.key] = true;
-          changed = true;
-        }
+  if (open && groups.length > 0) {
+    let folderChanged = false;
+    const nextFolders = { ...folderOpen };
+    for (const item of groups) {
+      if (nextFolders[item.key] === undefined) {
+        nextFolders[item.key] = true;
+        folderChanged = true;
       }
-      return changed ? next : current;
-    });
+    }
+    if (folderChanged) {
+      setFolderOpen(nextFolders);
+    }
     if (!groups.some((item) => item.key === group)) {
       setGroup(groups.find((item) => item.open)?.key ?? 'general');
     }
-  }, [open, groups, group]);
+  }
+
+  if (selected !== null) {
+    const stillThere = groups.some((item) => item.key === selected.group.key && item.files.some((file) => file.id === selected.file.id));
+    if (!stillThere) {
+      setSelected(null);
+    }
+  }
 
   const filteredGroups = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -117,12 +123,6 @@ export function DocumentsModal({
 
   const totalFiles = groups.reduce((count, item) => count + item.files.length, 0);
   const visibleFiles = filteredGroups.reduce((count, item) => count + item.files.length, 0);
-
-  useEffect(() => {
-    if (!selected) return;
-    const stillThere = groups.some((item) => item.key === selected.group.key && item.files.some((file) => file.id === selected.file.id));
-    if (!stillThere) setSelected(null);
-  }, [groups, selected]);
 
   function download(file: ProfileFile) {
     fileUrl.mutate(file, { onSuccess: (url) => window.open(url, '_blank', 'noopener') });
@@ -164,7 +164,7 @@ export function DocumentsModal({
         size="xl"
         footer={(
           <div className="flex w-full min-w-0 flex-wrap items-end justify-between gap-3">
-            <div className="grid min-w-0 flex-1 gap-3 md:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
+            <div className="grid min-w-0 w-full gap-3 md:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
               <Field id="doc-group" label={t('physio.patients_patient_profile_page.upload_to')}>
                 <Select id="doc-group" value={group} disabled={upload.isPending} onChange={(event) => setGroup(event.target.value)}>
                   {(groups.length > 0 ? groups : [{ key: 'general', title: t('physio.patients_patient_profile_page.general'), open: true, files: [] }]).map((item) => (

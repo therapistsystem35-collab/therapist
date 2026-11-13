@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
  * Library card cover: animated WebP (and GIF) stay on the first frame until hover.
  * Browsers cannot pause an animated `<img>`; we paint frame 0 onto a canvas and hide the
  * live image while idle. The animated file is loaded once (lazy) and kept so hover does
- * not re-download it.
+ * not re-download it. Remount with `key={src}` when the URL changes so freeze state resets.
  */
 export function HoverPlayCover({ src }: { src: string }) {
   const imgRef = useRef<HTMLImageElement>(null);
@@ -21,12 +21,6 @@ export function HoverPlayCover({ src }: { src: string }) {
     media.addEventListener('change', sync);
     return () => media.removeEventListener('change', sync);
   }, []);
-
-  useEffect(() => {
-    frozenRef.current = false;
-    setFrozen(false);
-    setPlaying(false);
-  }, [src]);
 
   function freezeFrame() {
     const img = imgRef.current;

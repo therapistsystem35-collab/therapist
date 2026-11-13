@@ -49,8 +49,8 @@ export function Timeline<Item>({
             <li
               key={index}
               className={cn(
-                'relative pb-6 pl-8 last:pb-0',
-                'md:grid md:grid-cols-2 md:gap-x-10 md:pl-0',
+                'relative pb-6 ps-8 last:pb-0',
+                'md:grid md:grid-cols-2 md:gap-x-10 md:ps-0',
               )}
             >
               <span

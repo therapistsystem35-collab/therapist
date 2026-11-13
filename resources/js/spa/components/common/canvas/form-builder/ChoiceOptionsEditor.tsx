@@ -30,19 +30,26 @@ export function ChoiceOptionsEditor({
   onChange: (options: string[]) => void;
 }) {
   const { t } = useT();
-  const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  const pendingFocusIndex = useRef<number | null>(null);
   const selectOnFocus = useRef(false);
+  const [focusTick, setFocusTick] = useState(0);
+
+  const requestFocus = (index: number) => {
+    pendingFocusIndex.current = index;
+    setFocusTick((tick) => tick + 1);
+  };
 
   useEffect(() => {
-    if (focusIndex === null) return;
-    const input = document.getElementById(formQuestionInputId(uid, 'option', focusIndex));
+    const index = pendingFocusIndex.current;
+    if (index === null) return;
+    pendingFocusIndex.current = null;
+    const input = document.getElementById(formQuestionInputId(uid, 'option', index));
     if (input instanceof HTMLInputElement) {
       input.focus();
       if (selectOnFocus.current) input.select();
     }
     selectOnFocus.current = false;
-    setFocusIndex(null);
-  }, [focusIndex, uid]);
+  }, [focusTick, uid]);
 
   const seen = new Map<string, number>();
   const duplicates = new Set<number>();
@@ -57,28 +64,28 @@ export function ChoiceOptionsEditor({
   const insertAfter = (index: number, values: string[]) => onChange([...options.slice(0, index + 1), ...values, ...options.slice(index + 1)]);
   const remove = (index: number) => {
     onChange(options.filter((_, at) => at !== index));
-    setFocusIndex(Math.max(0, index - 1));
+    requestFocus(Math.max(0, index - 1));
   };
   const addOption = () => {
     onChange([...options, t('kit.form_builder.option_n', { n: options.length + 1 })]);
     selectOnFocus.current = true;
-    setFocusIndex(options.length);
+    requestFocus(options.length);
   };
 
   const onKeyDown = (index: number) => (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       event.preventDefault();
       insertAfter(index, ['']);
-      setFocusIndex(index + 1);
+      requestFocus(index + 1);
     } else if (event.key === 'Backspace' && options[index] === '' && options.length > 1) {
       event.preventDefault();
       remove(index);
     } else if (event.key === 'ArrowDown' && index < options.length - 1) {
       event.preventDefault();
-      setFocusIndex(index + 1);
+      requestFocus(index + 1);
     } else if (event.key === 'ArrowUp' && index > 0) {
       event.preventDefault();
-      setFocusIndex(index - 1);
+      requestFocus(index - 1);
     }
   };
 
@@ -90,7 +97,7 @@ export function ChoiceOptionsEditor({
     const next = options.map((option, at) => (at === index ? (option.trim() === '' ? first : option) : option));
     const added = options[index].trim() === '' ? rest : lines;
     onChange([...next.slice(0, index + 1), ...added, ...next.slice(index + 1)]);
-    setFocusIndex(index + added.length);
+    requestFocus(index + added.length);
   };
 
   const marker = (index: number) => numbered

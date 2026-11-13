@@ -149,7 +149,7 @@ export function SystemSettingsPage() {
             onChange={openSection}
             items={SECTIONS.map((item) => ({ id: item.id, label: item.label(), icon: <Icon icon={item.icon} size="md" /> }))}
           />
-          <div className="min-w-0 max-w-2xl">
+          <div className="min-w-0 w-full">
             {section === 'general' ? (
   <SettingsSection stacked title={t('admin.system_settings.general_settings')} description={t('admin.system_settings.general_help')}>
               <form className="flex flex-col gap-4" onSubmit={(event) => requestSave(event, 'general')}>

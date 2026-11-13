@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/common/Button';
 import { HeadingIcon, Icon, PlusIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
@@ -55,18 +55,25 @@ export function FormBuilder<Q extends FormQuestion>({
 }: FormBuilderProps<Q>) {
   const { t } = useT();
   const [activeUid, setActiveUid] = useState<string | null>(null);
-  const [focusUid, setFocusUid] = useState<string | null>(null);
   const [dragUid, setDragUid] = useState<string | null>(null);
+  const pendingFocusUid = useRef<string | null>(null);
+  const [focusTick, setFocusTick] = useState(0);
+
+  const requestFocus = (uid: string) => {
+    pendingFocusUid.current = uid;
+    setFocusTick((tick) => tick + 1);
+  };
 
   useEffect(() => {
-    if (focusUid === null) return;
-    const input = document.getElementById(formQuestionInputId(focusUid));
+    const uid = pendingFocusUid.current;
+    if (uid === null) return;
+    pendingFocusUid.current = null;
+    const input = document.getElementById(formQuestionInputId(uid));
     if (input instanceof HTMLInputElement) {
       input.focus();
       input.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
     }
-    setFocusUid(null);
-  }, [focusUid]);
+  }, [focusTick]);
 
   const activeIndex = questions.findIndex((question) => question.uid === activeUid);
   const isLocked = (question: Q) => question.id !== null && lockedIds.has(question.id);
@@ -75,7 +82,7 @@ export function FormBuilder<Q extends FormQuestion>({
     const at = activeIndex === -1 ? questions.length : activeIndex + 1;
     onQuestionsChange([...questions.slice(0, at), question, ...questions.slice(at)]);
     setActiveUid(question.uid);
-    setFocusUid(question.uid);
+    requestFocus(question.uid);
   };
 
   const patch = (uid: string, change: Partial<FormQuestion>) =>
@@ -86,7 +93,7 @@ export function FormBuilder<Q extends FormQuestion>({
     const copy = { ...source, id: null, uid: newUid(), archived: false, options: [...source.options] } as Q;
     onQuestionsChange([...questions.slice(0, index + 1), copy, ...questions.slice(index + 1)]);
     setActiveUid(copy.uid);
-    setFocusUid(copy.uid);
+    requestFocus(copy.uid);
   };
 
   const remove = (index: number) => {
