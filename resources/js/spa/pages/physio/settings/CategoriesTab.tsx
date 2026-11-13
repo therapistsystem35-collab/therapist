@@ -11,7 +11,7 @@ import { Icon, Trash2Icon } from '@/components/common/icons';
 import { RowActions } from '@/components/common/RowActions';
 import { SettingsSection } from '@/components/common/SettingsSection';
 import { Text } from '@/components/common/Text';
-import { Cluster, Stack } from '@/components/common/layout/layout';
+import { Stack } from '@/components/common/layout/layout';
 import { useDeleteCategory, useSaveCategory, useSettingsCategories, type SettingsCategory, type SettingsCategoryType } from '../../../lib/api/physio/settings';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { Field } from './fields';
@@ -41,7 +41,7 @@ export function CategoriesPanel() {
   return (
     <SettingsSection stacked title={t('physio.settings_categories_tab.categories')} description={t('physio.settings_categories_tab.manage_income_and_expense_categories_used_in')}>
       <Stack gap="4">
-        <Cluster>
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
           <Select aria-label={t('physio.settings_categories_tab.filter_categories_by_type')} value={type} onChange={(event) => { setType(event.target.value === 'expense' ? 'expense' : 'income'); setShowLocked(false); }}>
             <option value="income">{t('physio.settings_categories_tab.income')}</option>
             <option value="expense">{t('physio.settings_categories_tab.expense')}</option>
@@ -49,7 +49,7 @@ export function CategoriesPanel() {
           <Button variant="secondary" type="button" onClick={() => form.openWith()}>
             {t('physio.settings_categories_tab.add_category')}
           </Button>
-        </Cluster>
+        </div>
         {categories.isError && !categories.data ? (
           <ErrorState size="compact" onRetry={() => void categories.refetch()} retrying={categories.isFetching} />
         ) : (
@@ -61,9 +61,9 @@ export function CategoriesPanel() {
           />
         )}
         {overflow.length > 0 && (
-          <Cluster>
+          <div className="flex w-full justify-end">
             <Button variant="secondary" type="button" onClick={() => setShowLocked((current) => !current)}>{showLocked ? t('physio.settings_categories_tab.show_fewer') : t('physio.settings_categories_tab.show_length_more', { length: overflow.length })}</Button>
-          </Cluster>
+          </div>
         )}
       <FormModal
         title={form.target ? t('physio.settings_categories_tab.edit_category') : t('physio.settings_categories_tab.add_category')}

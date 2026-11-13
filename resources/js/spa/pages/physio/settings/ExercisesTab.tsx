@@ -2,7 +2,7 @@ import { ButtonLink } from '@/components/common/Button';
 import { SettingsSection } from '@/components/common/SettingsSection';
 import { Switch } from '@/components/common/Switch';
 import { Text } from '@/components/common/Text';
-import { Cluster, Stack } from '@/components/common/layout/layout';
+import { Stack } from '@/components/common/layout/layout';
 import { useSetDefaultLibrary } from '../../../lib/api/physio/settings';
 import { t } from '@/lib/i18n/t';
 
@@ -23,9 +23,9 @@ export function LibraryPanel({ enabled }: { enabled: boolean }) {
           <li><Text as="strong" weight="semibold">{t('physio.settings_exercises_tab.never_affected')}</Text>{t('physio.settings_exercises_tab.your_own_exercises_and_existing_patient')}</li>
           <li><Text as="strong" weight="semibold">{t('physio.settings_exercises_tab.remembered')}</Text>{t('physio.settings_exercises_tab.exercises_you_deactivated_one_by_one_stay')}</li>
         </ul>
-        <Cluster>
+        <div className="flex w-full justify-end">
           <ButtonLink to="/physio-dashboard/exercises" variant="secondary">{t('physio.settings_exercises_tab.open_exercise_library')}</ButtonLink>
-        </Cluster>
+        </div>
       </SettingsSection>
     </>
   );

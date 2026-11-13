@@ -187,9 +187,9 @@ export function BookingPanel() {
               ))}
             </List>
           )}
-          <Cluster>
+          <div className="flex w-full justify-end">
             <Button variant="secondary" type="button" onClick={openBlock}>{t('physio.settings_booking_tab.add_time_off')}</Button>
-          </Cluster>
+          </div>
         </FormSection>
 
         <StickySaveBar

@@ -23,4 +23,15 @@ describe('SegmentedControl', () => {
     await press(byRole(page.root, 'radio', 'Calendar'));
     expect(onChange).toHaveBeenCalledWith('calendar');
   });
+
+  it('stretches options evenly when full', async () => {
+    const page = await renderPage(
+      <SegmentedControl label="Type" value="list" options={views} onChange={() => undefined} full />,
+    );
+
+    const group = byRole(page.root, 'radiogroup', 'Type');
+    expect(group?.className).toContain('w-full');
+    expect(byRole(page.root, 'radio', 'List')?.className).toContain('flex-1');
+    expect(byRole(page.root, 'radio', 'Calendar')?.className).toContain('flex-1');
+  });
 });

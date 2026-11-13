@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { cn } from '@/lib/cn';
 import { useT } from '@/lib/i18n/I18nProvider';
 
 export interface SegmentOption {
@@ -13,11 +14,14 @@ export function SegmentedControl({
   options,
   onChange,
   label,
+  full = false,
 }: {
   value: string;
   options: SegmentOption[];
   onChange: (value: string) => void;
   label?: string;
+  /** Stretch the control and split width evenly across options (forms). */
+  full?: boolean;
 }) {
   const { t } = useT();
   label ??= t('kit.view');
@@ -33,13 +37,19 @@ export function SegmentedControl({
           onChange(next);
         }
       }}
-      className="flex-wrap rounded-lg border border-border bg-background p-1"
+      className={cn(
+        'flex-wrap rounded-lg border border-border bg-background p-1',
+        full && 'w-full',
+      )}
     >
       {options.map((option) => (
         <ToggleGroupItem
           key={option.value}
           value={option.value}
-          className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+          className={cn(
+            'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
+            full && 'flex-1',
+          )}
         >
           {option.label}
         </ToggleGroupItem>

@@ -52,6 +52,17 @@ describe('PasswordForm', () => {
     expect(field(page.root, /^Current password/).type).toBe('text');
     expect(field(page.root, /^New password/).type).toBe('password');
   });
+
+  it('fills new and confirm from the generator', async () => {
+    const page = await openPassword({});
+
+    await press(allByRole(page.root, 'button', 'Generate password')[0]);
+
+    const next = field(page.root, /^New password/).value;
+    expect(next.length).toBeGreaterThanOrEqual(8);
+    expect(field(page.root, /^Confirm password/).value).toBe(next);
+    expect(hasText(page.root, 'Passwords match')).toBe(true);
+  });
 });
 
 describe('DevicesPanel', () => {

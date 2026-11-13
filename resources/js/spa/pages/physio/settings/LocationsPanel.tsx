@@ -63,11 +63,11 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
           <EmptyState title={t('physio.settings_locations_panel.no_clinic_locations_yet')} icon={MapPinIcon} action={<Button variant="primary" type="button" onClick={() => form.openWith()}>{t('physio.settings_locations_panel.add_location')}</Button>} />
         ) : (
           <>
-          <Cluster>
+          <div className="flex w-full justify-end">
             <Button variant="primary" type="button" onClick={() => form.openWith()}>
               {t('physio.settings_locations_panel.add_location')}
             </Button>
-          </Cluster>
+          </div>
           <Stack gap="3">
             {locations.map((location) => (
               <Card

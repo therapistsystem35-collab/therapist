@@ -23,18 +23,50 @@ export function PasswordForm() {
       setConfirmation('');
     },
   });
+  const fillGenerated = (next: string) => {
+    setPassword(next);
+    setConfirmation(next);
+  };
   const match = password.length > 0 && confirmation.length > 0;
 
   return (
     <SettingsSection stacked title={t('physio.settings_security_tab.change_password')} description={t('physio.settings_security_tab.update_your_password_to_keep_your_account')}>
       <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) submit(); }}>
-        <PasswordField id="current-password" label={t('physio.settings_security_tab.current_password')} autoComplete="current-password" value={current} error={errors.current_password ?? ''} onChange={setCurrent} />
-        <PasswordField id="new-password" label={t('physio.settings_security_tab.new_password')} autoComplete="new-password" value={password} minLength={8} hint={t('physio.settings_security_tab.at_least_8_characters')} error={errors.password ?? ''} onChange={setPassword} />
-        <PasswordField id="confirm-password" label={t('physio.settings_security_tab.confirm_password')} autoComplete="new-password" value={confirmation} error={errors.password_confirmation ?? ''} onChange={setConfirmation} />
+        <PasswordField
+          id="current-password"
+          label={t('physio.settings_security_tab.current_password')}
+          autoComplete="current-password"
+          placeholder={t('physio.settings_security_tab.current_password_placeholder')}
+          value={current}
+          error={errors.current_password ?? ''}
+          onChange={setCurrent}
+        />
+        <PasswordField
+          id="new-password"
+          label={t('physio.settings_security_tab.new_password')}
+          autoComplete="new-password"
+          placeholder={t('physio.settings_security_tab.new_password_placeholder')}
+          value={password}
+          minLength={8}
+          hint={t('physio.settings_security_tab.at_least_8_characters')}
+          error={errors.password ?? ''}
+          onChange={setPassword}
+          onGenerate={fillGenerated}
+        />
+        <PasswordField
+          id="confirm-password"
+          label={t('physio.settings_security_tab.confirm_password')}
+          autoComplete="new-password"
+          placeholder={t('physio.settings_security_tab.confirm_password_placeholder')}
+          value={confirmation}
+          error={errors.password_confirmation ?? ''}
+          onChange={setConfirmation}
+          onGenerate={fillGenerated}
+        />
         {match && <Text as="span" role="status" tone={password === confirmation ? 'success' : 'danger'}>{password === confirmation ? t('physio.settings_security_tab.passwords_match') : t('physio.settings_security_tab.passwords_do_not_match')}</Text>}
-        <Cluster>
+        <div className="flex w-full justify-end">
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('physio.settings_security_tab.saving')}>{t('physio.settings_security_tab.change_password')}</Button>
-        </Cluster>
+        </div>
       </form>
     </SettingsSection>
   );

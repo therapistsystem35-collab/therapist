@@ -14,7 +14,7 @@ export interface SectionNavItem {
  */
 export function SectionNav({ items, value, onChange, label }: { items: SectionNavItem[]; value: string; onChange: (id: string) => void; label: string }) {
   return (
-    <nav aria-label={label} className="max-w-full overflow-x-auto rounded-xl border border-border bg-card p-2 shadow-xs md:overflow-visible">
+    <nav aria-label={label} className="max-w-full overflow-x-auto rounded-xl border border-border bg-card p-2 shadow-xs md:sticky md:top-4 md:z-10 md:overflow-visible">
       <ul className="m-0 flex list-none gap-1.5 p-0 md:flex-col">
         {items.map((item) => {
           const current = item.id === value;

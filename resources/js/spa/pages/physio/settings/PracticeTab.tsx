@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Input } from '@/components/common/Input';
 import { Select } from '@/components/common/Select';
 import { Button } from '@/components/common/Button';
-import { SettingsSection } from '@/components/common/SettingsSection';
+import { SettingsSection, SettingsSectionPair } from '@/components/common/SettingsSection';
 import { useSaveCurrency, useSaveTimezone, type SettingsPayload } from '../../../lib/api/physio/settings';
 import { Alert } from '@/components/common/Alert';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
@@ -23,40 +23,42 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
 
   return (
     <>
-      <SettingsSection stacked title={t('physio.settings_practice_tab.currency')} description={t('physio.settings_practice_tab.used_to_convert_usd_amounts_to_lebanese')}>
-        <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveRate.mutate(rate); }}>
-          <KitField
-            id="settings-lbp-rate"
-            label={t('physio.settings_practice_tab.lbp_rate')}
-            required
-            hint={`${t('physio.settings_practice_tab.n1_usd')} ${rate || '…'} ${t('physio.settings_practice_tab.l_l')}`}
-            error={saveRate.fieldErrors.lbp_rate || null}
-          >
-            <Input id="settings-lbp-rate" required inputMode="numeric" placeholder={t('physio.settings_practice_tab.e_g_89_500')} value={rate} onChange={(event) => setRate(event.target.value)} />
-          </KitField>
-          <Cluster>
-            <Button variant="primary" type="submit" disabled={saveRate.isPending} busy={saveRate.isPending} busyLabel={t('physio.settings_practice_tab.saving')}>{t('physio.settings_practice_tab.save_rate')}</Button>
-          </Cluster>
-        </form>
-      </SettingsSection>
-      <SettingsSection stacked title={t('physio.settings_practice_tab.time_zone')} description={t('physio.settings_practice_tab.sets_when_reminders_are_sent')}>
-        <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveZone.mutate(timezone); }}>
-          <KitField
-            id="settings-timezone"
-            label={t('physio.settings_practice_tab.practice_time_zone')}
-            required
-            hint={t('physio.settings_practice_tab.appointments_and_reminders_are_scheduled_in')}
-            error={saveZone.fieldErrors.timezone || null}
-          >
-            <Select id="settings-timezone" required value={timezone} onChange={(event) => setTimezone(event.target.value)}>
-              {Object.entries(payload.timezones).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </Select>
-          </KitField>
-          <Cluster>
-            <Button variant="primary" type="submit" disabled={saveZone.isPending} busy={saveZone.isPending} busyLabel={t('physio.settings_practice_tab.saving')}>{t('physio.settings_practice_tab.save_time_zone')}</Button>
-          </Cluster>
-        </form>
-      </SettingsSection>
+      <SettingsSectionPair>
+        <SettingsSection bare stacked title={t('physio.settings_practice_tab.currency')} description={t('physio.settings_practice_tab.used_to_convert_usd_amounts_to_lebanese')}>
+          <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveRate.mutate(rate); }}>
+            <KitField
+              id="settings-lbp-rate"
+              label={t('physio.settings_practice_tab.lbp_rate')}
+              required
+              hint={`${t('physio.settings_practice_tab.n1_usd')} ${rate || '…'} ${t('physio.settings_practice_tab.l_l')}`}
+              error={saveRate.fieldErrors.lbp_rate || null}
+            >
+              <Input id="settings-lbp-rate" required inputMode="numeric" placeholder={t('physio.settings_practice_tab.e_g_89_500')} value={rate} onChange={(event) => setRate(event.target.value)} />
+            </KitField>
+            <div className="flex w-full justify-end">
+              <Button variant="primary" type="submit" disabled={saveRate.isPending} busy={saveRate.isPending} busyLabel={t('physio.settings_practice_tab.saving')}>{t('physio.settings_practice_tab.save_rate')}</Button>
+            </div>
+          </form>
+        </SettingsSection>
+        <SettingsSection bare stacked title={t('physio.settings_practice_tab.time_zone')} description={t('physio.settings_practice_tab.sets_when_reminders_are_sent')}>
+          <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) saveZone.mutate(timezone); }}>
+            <KitField
+              id="settings-timezone"
+              label={t('physio.settings_practice_tab.practice_time_zone')}
+              required
+              hint={t('physio.settings_practice_tab.appointments_and_reminders_are_scheduled_in')}
+              error={saveZone.fieldErrors.timezone || null}
+            >
+              <Select id="settings-timezone" required value={timezone} onChange={(event) => setTimezone(event.target.value)}>
+                {Object.entries(payload.timezones).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </Select>
+            </KitField>
+            <div className="flex w-full justify-end">
+              <Button variant="primary" type="submit" disabled={saveZone.isPending} busy={saveZone.isPending} busyLabel={t('physio.settings_practice_tab.saving')}>{t('physio.settings_practice_tab.save_time_zone')}</Button>
+            </div>
+          </form>
+        </SettingsSection>
+      </SettingsSectionPair>
       {storage && (
         <SettingsSection stacked title={t('physio.settings_practice_tab.storage')} description={t('physio.settings_practice_tab.patient_files_and_documents_uploaded_to_your')}>
           <Stack gap="3">

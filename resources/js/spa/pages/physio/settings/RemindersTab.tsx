@@ -5,7 +5,7 @@ import { Field as KitField } from '@/components/common/Field';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { SettingsSection } from '@/components/common/SettingsSection';
 import { Text } from '@/components/common/Text';
-import { Cluster, Stack } from '@/components/common/layout/layout';
+import { Stack } from '@/components/common/layout/layout';
 import { useSaveReminders, type SettingsReminders } from '../../../lib/api/physio/settings';
 import { t } from '@/lib/i18n/t';
 
@@ -47,9 +47,9 @@ export function RemindersForm({ reminders }: { reminders: SettingsReminders }) {
         <KitField id="reminder-display-name" label={t('physio.settings_reminders_tab.name_on_the_message')} error={save.fieldErrors.formReminderDisplayName || null}>
           <Input id="reminder-display-name" maxLength={255} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
         </KitField>
-        <Cluster>
+        <div className="flex w-full justify-end">
           <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('physio.settings_reminders_tab.saving')}>{t('physio.settings_reminders_tab.save')}</Button>
-        </Cluster>
+        </div>
       </form>
     </SettingsSection>
   );

@@ -16,22 +16,35 @@ export function PasswordField({
   value,
   error,
   hint,
+  placeholder,
   minLength,
   autoComplete,
   onChange,
+  onGenerate,
 }: {
   id: string;
   label: string;
   value: string;
   error: string;
   hint?: string;
+  placeholder?: string;
   minLength?: number;
   autoComplete: string;
   onChange: (value: string) => void;
+  onGenerate?: (password: string) => void;
 }) {
   return (
     <KitField id={id} label={label} required error={error || null} hint={hint}>
-      <PasswordInput id={id} required minLength={minLength} autoComplete={autoComplete} value={value} onChange={(event) => onChange(event.target.value)} />
+      <PasswordInput
+        id={id}
+        required
+        minLength={minLength}
+        autoComplete={autoComplete}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onGenerate={onGenerate}
+      />
     </KitField>
   );
 }

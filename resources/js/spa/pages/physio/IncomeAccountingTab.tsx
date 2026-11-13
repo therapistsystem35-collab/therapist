@@ -11,7 +11,6 @@ import { Input } from '@/components/common/Input';
 import { ListRow } from '@/components/common/List';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { RowActions } from '@/components/common/RowActions';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Select } from '@/components/common/Select';
 import { Stack } from '@/components/common/layout/layout';
@@ -110,11 +109,26 @@ export function IncomeAccountingTab({
   }, row);
 
   const actionsFor = (row: IncomeTransaction) => (
-    <RowActions
-      label={row.description}
-      primary={{ label: t('physio.income_statement_page.edit'), icon: <Icon icon={SquarePenIcon} />, onSelect: () => openEdit(row) }}
-      items={[{ label: t('physio.income_statement_page.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setDeleting(row) }]}
-    />
+    <span className="flex items-center justify-end gap-1">
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
+        icon={<Icon icon={SquarePenIcon} />}
+        onClick={() => openEdit(row)}
+      >
+        {`${t('physio.income_statement_page.edit')}: ${row.description}`}
+      </Button>
+      <Button
+        variant="danger"
+        size="sm"
+        iconOnly
+        icon={<Icon icon={Trash2Icon} />}
+        onClick={() => setDeleting(row)}
+      >
+        {`${t('physio.income_statement_page.delete')}: ${row.description}`}
+      </Button>
+    </span>
   );
 
   const columns: DataTableColumn<IncomeTransaction>[] = [
@@ -248,6 +262,7 @@ function TransactionFieldsForm({
           <SegmentedControl
             label={t('physio.income_statement_page.type')}
             value={form.type}
+            full
             options={[
               { value: 'income', label: t('physio.income_statement_page.income') },
               { value: 'expense', label: t('physio.income_statement_page.expense') },
