@@ -223,6 +223,300 @@ html.physio-nav-pending .physio-laralcn-shell .group.peer > div {
     letter-spacing: 0.01em;
 }
 
+/* Plan-locked nav item (filament.shared.laralcn.sidebar-nav-item and the mobile More list,
+   LocksBehindPlanFeature): a tinted dashed outline, a lock in place of the item icon (a lock badge
+   on the icon when collapsed) and an amber plan pill. Still a link, and clickable: a plain click
+   opens the upsell dialog (tl-plan-lock-dialog below). The tint and outline mix currentColor, so
+   they read on every sidebar theme (colored, white, dark); the label keeps full colour. */
+.physio-laralcn-shell .tl-nav-plan-lock__label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.physio-laralcn-shell a[data-plan-locked='true'] {
+    cursor: pointer;
+    background-color: color-mix(in srgb, currentColor 7%, transparent);
+    outline: 1px dashed color-mix(in srgb, currentColor 38%, transparent);
+    outline-offset: -1px;
+}
+
+.physio-laralcn-shell a[data-plan-locked='true']:hover {
+    background-color: color-mix(in srgb, currentColor 13%, transparent);
+    outline-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+/* Actually on the locked page: the normal active highlight wins over the tint. */
+.physio-laralcn-shell [data-sidebar='menu-button'][data-plan-locked='true'][data-active='true'] {
+    background-color: var(--sidebar-accent);
+}
+
+.physio-laralcn-shell .tl-nav-plan-lock__icon {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+/* Expanded: the lock replaces the item icon. */
+.physio-laralcn-shell .tl-nav-plan-lock__icon-main {
+    display: none;
+}
+
+.physio-laralcn-shell .tl-nav-plan-lock__icon-lock {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+    color: currentColor;
+}
+
+/* Collapsed to icons: the item icon comes back with a small lock badge on it. */
+.physio-laralcn-shell .group[data-collapsible='icon'] .tl-nav-plan-lock__icon-main {
+    display: block;
+}
+
+.physio-laralcn-shell .group[data-collapsible='icon'] .tl-nav-plan-lock__icon-lock {
+    position: absolute;
+    right: -0.3rem;
+    bottom: -0.3rem;
+    width: 0.65rem;
+    height: 0.65rem;
+    padding: 0.05rem;
+    border-radius: 999px;
+    background: var(--sidebar);
+    color: var(--sidebar-foreground);
+}
+
+.physio-laralcn-shell .tl-nav-plan-lock__pill {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    height: 1.15rem;
+    margin-left: auto;
+    padding: 0 0.45rem;
+    border: 1px solid color-mix(in srgb, var(--tl-panel-status-warning-text, #854f0b) 28%, transparent);
+    border-radius: 999px;
+    background: var(--tl-panel-status-warning-bg, #faeeda);
+    color: var(--tl-panel-status-warning-text, #854f0b);
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.physio-laralcn-shell .group[data-collapsible='icon'] .tl-nav-plan-lock__pill {
+    display: none;
+}
+
+.physio-laralcn-shell .tl-nav-plan-lock__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Upsell dialog for plan-locked items — filament.physio.laralcn.plan-lock-dialog. Matches the
+   full-page lock card (feature-lock-screen.css) with the panel tokens, so dark mode follows. */
+.physio-laralcn-shell .tl-plan-lock-dialog {
+    position: fixed;
+    width: min(400px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    box-sizing: border-box;
+    margin: auto;
+    padding: 2rem 1.5rem 1.5rem;
+    overflow-y: auto;
+    border: 1px solid var(--tl-panel-border, #e5e7eb);
+    border-radius: 0.875rem;
+    background: var(--tl-panel-surface, #ffffff);
+    color: var(--tl-panel-text, #0f172a);
+    box-shadow: 0 20px 40px -12px rgb(15 23 42 / 30%);
+    font-family: var(--tl-font-sans, "Manrope", system-ui, sans-serif);
+    text-align: center;
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog::backdrop {
+    background: rgb(15 23 42 / 45%);
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__close {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--tl-panel-text-muted, #6b7280);
+    cursor: pointer;
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__close:hover {
+    background: var(--tl-panel-surface-alt, #f1f5f9);
+    color: var(--tl-panel-text, #0f172a);
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__close-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__icon-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tl-panel-accent, #1a6b9e) 12%, transparent);
+    color: var(--tl-panel-accent, #1a6b9e);
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__icon {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__chip {
+    margin: 0;
+    padding: 0.2rem 0.65rem;
+    border: 1px solid color-mix(in srgb, var(--tl-panel-status-warning-text, #854f0b) 28%, transparent);
+    border-radius: 999px;
+    background: var(--tl-panel-status-warning-bg, #faeeda);
+    color: var(--tl-panel-status-warning-text, #854f0b);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__title {
+    margin: 0.25rem 0 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: var(--tl-panel-text, #0f172a);
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__body {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--tl-panel-text-muted, #6b7280);
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+    margin-top: 0.5rem;
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__primary,
+.physio-laralcn-shell .tl-plan-lock-dialog__secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2.5rem;
+    padding: 0.55rem 1.25rem;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__primary {
+    border: 0;
+    background: var(--tl-panel-accent, #1a6b9e);
+    color: var(--tl-panel-accent-contrast, #ffffff);
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__primary:hover {
+    background: var(--tl-panel-accent-hover, #155a7f);
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__secondary {
+    border: 1px solid var(--tl-panel-border, #e5e7eb);
+    background: transparent;
+    color: var(--tl-panel-text, #0f172a);
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__secondary:hover {
+    background: var(--tl-panel-surface-alt, #f1f5f9);
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog__primary-icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.physio-laralcn-shell .tl-plan-lock-dialog a:focus-visible,
+.physio-laralcn-shell .tl-plan-lock-dialog button:focus-visible {
+    outline: 2px solid var(--tl-panel-accent, #1a6b9e);
+    outline-offset: 2px;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .physio-laralcn-shell .tl-plan-lock-dialog__primary,
+    .physio-laralcn-shell .tl-plan-lock-dialog__secondary,
+    .physio-laralcn-shell .tl-plan-lock-dialog__close {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .physio-laralcn-shell .tl-plan-lock-dialog[open] {
+        animation: tl-plan-lock-dialog-in 160ms ease-out;
+    }
+
+    .physio-laralcn-shell .tl-plan-lock-dialog[open]::backdrop {
+        animation: tl-plan-lock-dialog-fade 160ms ease-out;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .physio-laralcn-shell .tl-plan-lock-dialog__primary,
+    .physio-laralcn-shell .tl-plan-lock-dialog__secondary {
+        transition: none;
+    }
+}
+
+@keyframes tl-plan-lock-dialog-in {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+}
+
+@keyframes tl-plan-lock-dialog-fade {
+    from {
+        opacity: 0;
+    }
+}
+
 .physio-laralcn-shell .laralcn-sidebar-account-identity--link:hover {
     background-color: var(--sidebar-accent);
     color: var(--sidebar-accent-foreground);

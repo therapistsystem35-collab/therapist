@@ -4,6 +4,8 @@
     'isActive' => false,
     'href' => null,
     'tooltip' => null,
+    // false: a plain link (no wire:navigate), e.g. a plan-locked item whose click opens a dialog.
+    'navigate' => true,
 ])
 
 @php
@@ -40,7 +42,7 @@
     data-active="{{ $isActive ? 'true' : 'false' }}"
     @if ($href)
         href="{{ $href }}"
-        @if (! $isExternal && ! $attributes->has('wire:navigate')) wire:navigate @endif
+        @if ($navigate && ! $isExternal && ! $attributes->has('wire:navigate')) wire:navigate @endif
     @else
         type="button"
     @endif

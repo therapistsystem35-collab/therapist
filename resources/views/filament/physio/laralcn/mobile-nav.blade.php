@@ -17,8 +17,17 @@
             $active = $item->isActive()
                 || ($path !== trim((string) parse_url($dashboardUrl, PHP_URL_PATH), '/')
                     && request()->is($path.'/*'));
+            // Plan-locked (LocksBehindPlanFeature): same plan pill and screen-reader text as the sidebar.
+            $locked = ($item->getExtraAttributes()['data-plan-locked'] ?? null) === 'true';
             $entry = ['url' => $url, 'label' => $item->getLabel(), 'icon' => $item->getIcon(),
-                'active' => $active, 'newTab' => $item->shouldOpenUrlInNewTab()];
+                'active' => $active, 'newTab' => $item->shouldOpenUrlInNewTab(),
+                'planPill' => $locked ? (string) $item->getBadge() : null,
+                'planLockText' => $locked ? (string) ($item->getBadgeTooltip() ?? 'Not on your plan') : null,
+                'planLock' => $locked ? [
+                    'title' => (string) ($item->getExtraAttributes()['data-plan-lock-title'] ?? $item->getLabel()),
+                    'body' => (string) ($item->getExtraAttributes()['data-plan-lock-body'] ?? ''),
+                    'chip' => (string) ($item->getExtraAttributes()['data-plan-lock-chip'] ?? $item->getBadge()),
+                ] : null];
             if (isset($primaryDestinations[$url])) {
                 [$entry['label'], $entry['icon']] = $primaryDestinations[$url];
                 $mobilePrimary[$url] = $entry;
@@ -67,12 +76,28 @@
         </header>
         <nav class="physio-mobile-more__links" aria-label="More destinations">
             @foreach ($mobileMore as $entry)
+                {{-- A plan-locked entry is a plain link (no wire:navigate): a plain click closes More and
+                     opens the upsell dialog (plan-lock-dialog); a new tab still gets the lock screen. --}}
                 <a href="{{ $entry['url'] }}" class="physio-mobile-more__link"
-                    @if (! $entry['newTab']) wire:navigate @endif
+                    @if (! $entry['newTab'] && $entry['planLock'] === null) wire:navigate @endif
                     @if ($entry['active']) aria-current="page" @endif
-                    @if ($entry['newTab']) target="_blank" rel="noopener noreferrer" @endif>
-                    <x-filament::icon :icon="$entry['icon'] ?: 'heroicon-o-squares-2x2'" class="physio-mobile-nav__icon" />
-                    <span>{{ $entry['label'] }}</span>
+                    @if ($entry['newTab']) target="_blank" rel="noopener noreferrer" @endif
+                    @if ($entry['planLock'] !== null)
+                        data-plan-locked="true"
+                        data-plan-lock-dialog
+                        aria-haspopup="dialog"
+                        data-plan-lock-title="{{ $entry['planLock']['title'] }}"
+                        data-plan-lock-body="{{ $entry['planLock']['body'] }}"
+                        data-plan-lock-chip="{{ $entry['planLock']['chip'] }}"
+                    @endif>
+                    @if ($entry['planPill'] !== null)
+                        <x-filament::icon icon="heroicon-o-lock-closed" class="physio-mobile-nav__icon" />
+                        <span class="tl-nav-plan-lock__label">{{ $entry['label'] }}<span class="tl-nav-plan-lock__sr">, locked. {{ $entry['planLockText'] }}.</span></span>
+                        <span class="tl-nav-plan-lock__pill" title="{{ $entry['planLockText'] }}" aria-hidden="true" data-plan-pill>{{ $entry['planPill'] }}</span>
+                    @else
+                        <x-filament::icon :icon="$entry['icon'] ?: 'heroicon-o-squares-2x2'" class="physio-mobile-nav__icon" />
+                        <span>{{ $entry['label'] }}</span>
+                    @endif
                 </a>
             @endforeach
         </nav>

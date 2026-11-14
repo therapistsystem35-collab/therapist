@@ -122,6 +122,81 @@
                 toggleSidebar() { store.toggleSidebar(); },
             };
         };
+
+        // Upsell dialog for plan-locked nav items (filament.physio.laralcn.plan-lock-dialog).
+        window.theralinkPlanLockDialog = () => ({
+            title: '',
+            body: '',
+            chip: '',
+            returnTo: null,
+
+            // Window click: a plain left click on a locked link opens the dialog instead of the page.
+            intercept(event) {
+                const link = event.target instanceof Element ? event.target.closest('a[data-plan-lock-dialog]') : null;
+                if (! link || event.defaultPrevented || event.button !== 0
+                    || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                    return;
+                }
+                event.preventDefault();
+                this.open(link);
+            },
+
+            open(link) {
+                const dialog = this.$root;
+                this.title = link.dataset.planLockTitle || '';
+                this.body = link.dataset.planLockBody || '';
+                this.chip = link.dataset.planLockChip || 'Locked';
+
+                // From the mobile More sheet: close it first (one modal at a time) and hand focus
+                // back to its More button, since the link itself is gone with the sheet.
+                const sheet = link.closest('dialog[open]');
+                this.returnTo = link;
+                if (sheet && sheet !== dialog) {
+                    sheet.close();
+                    this.returnTo = (sheet.id && document.querySelector('[aria-controls="' + sheet.id + '"]')) || link;
+                }
+
+                if (! dialog.open) {
+                    dialog.showModal();
+                }
+                this.$nextTick(() => this.$refs.primary?.focus());
+            },
+
+            // $root, not $el: called from the x/Not now buttons, $el is the button.
+            close() {
+                if (this.$root.open) {
+                    this.$root.close();
+                }
+            },
+
+            closeOnBackdrop(event) {
+                const dialog = this.$root;
+                if (event.target !== dialog) {
+                    return;
+                }
+                const r = dialog.getBoundingClientRect();
+                if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) {
+                    this.close();
+                }
+            },
+
+            // Holding Enter on a locked item: the auto-repeat keydown lands on the autofocused
+            // Upgrade link, whose wire:navigate keydown handler would navigate at once.
+            ignoreRepeatedEnter(event) {
+                if (event.repeat && event.key === 'Enter') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+            },
+
+            restoreFocus() {
+                const target = this.returnTo;
+                this.returnTo = null;
+                if (target && target.isConnected) {
+                    target.focus({ preventScroll: true });
+                }
+            },
+        });
     };
 
     document.addEventListener('alpine:init', bootStore);

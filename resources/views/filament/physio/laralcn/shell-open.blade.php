@@ -138,6 +138,7 @@
                 </x-laralcn.sidebar>
 
                 @include('filament.physio.laralcn.mobile-nav')
+                @include('filament.physio.laralcn.plan-lock-dialog')
             </div>
         @endpersist
 
