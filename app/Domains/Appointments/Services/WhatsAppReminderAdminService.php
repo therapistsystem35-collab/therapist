@@ -36,6 +36,7 @@ final class WhatsAppReminderAdminService
         'reminders_disabled' => 'WhatsApp reminders were switched off in System Settings.',
         'replaced' => 'The appointment changed and a new reminder replaced this one.',
         'appointment_closed' => 'The appointment was cancelled, completed or removed before sending.',
+        'plan_no_reminders' => 'The therapist\'s plan no longer included reminders, or their subscription had lapsed, before it was sent.',
     ];
 
     private const array DEFERRAL_REASONS = [

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Automation\Services;
 
 use App\Core\Support\EncryptedId;
+use App\Core\Support\PeriodPresetRange;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\WhatsAppMessageFilterData;
@@ -23,7 +24,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
  */
 final class WhatsAppMessageAdminService
 {
-    public const array PERIODS = ['today' => 'Today', '7d' => '7 days', '30d' => '30 days', '90d' => '90 days', 'all' => 'All'];
+    public const array PERIODS = PeriodPresetRange::PRESETS;
 
     /** @var array<string, string> template key => label */
     private const array TYPE_LABELS = [
@@ -45,20 +46,7 @@ final class WhatsAppMessageAdminService
      */
     public function periodRange(string $preset, string $from = '', string $to = ''): array
     {
-        $zone = (string) config('app.timezone');
-        $now = CarbonImmutable::now($zone);
-
-        if ($preset === 'custom' && $from !== '' && $to !== '') {
-            return [CarbonImmutable::parse($from, $zone)->startOfDay(), CarbonImmutable::parse($to, $zone)->endOfDay()];
-        }
-
-        return match ($preset) {
-            'today' => [$now->startOfDay(), $now->endOfDay()],
-            '30d' => [$now->subDays(29)->startOfDay(), $now->endOfDay()],
-            '90d' => [$now->subDays(89)->startOfDay(), $now->endOfDay()],
-            'all' => [null, $now->endOfDay()],
-            default => [$now->subDays(6)->startOfDay(), $now->endOfDay()],
-        };
+        return PeriodPresetRange::range($preset, CarbonImmutable::now((string) config('app.timezone')), $from, $to);
     }
 
     /** The first day the All period covers, for its label. */

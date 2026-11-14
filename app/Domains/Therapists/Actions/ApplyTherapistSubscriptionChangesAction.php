@@ -11,6 +11,8 @@ use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
+use App\Domains\Therapists\DTO\ApplyTherapistSubscriptionChangesResult;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistSubscriptionSnapshots;
@@ -28,15 +30,19 @@ final class ApplyTherapistSubscriptionChangesAction
     ) {}
 
     /**
-     * @return array<string, mixed> Profile attribute overrides (e.g. subscription_ends_at)
+     * Writes the subscription row and returns the profile overrides. Dispatches nothing: the caller
+     * saves the overrides and then announces the entitlement change, so a reconcile never reads
+     * the new plan next to the old end date.
      */
-    public function execute(TherapistProfile $profile, UpdateTherapistDTO $dto): array
+    public function execute(TherapistProfile $profile, UpdateTherapistDTO $dto): ApplyTherapistSubscriptionChangesResult
     {
         if ($dto->planId === null && $dto->durationMonths === null) {
-            return [];
+            return ApplyTherapistSubscriptionChangesResult::none();
         }
 
         $profileExtraUpdates = [];
+        $planChanged = false;
+        $wasLockedOut = TherapistSubscriptionGuard::isLockedOut($profile->user);
 
         $latestSubscription = $profile->user
             ->subscriptions()
@@ -64,6 +70,7 @@ final class ApplyTherapistSubscriptionChangesAction
 
             if ($dto->planId !== null) {
                 $this->logPlanChange($profile, $previousPlanId, $dto->planId);
+                $planChanged = $previousPlanId !== $dto->planId;
             }
         } elseif ($dto->planId !== null) {
             $months = $dto->durationMonths ?? 1;
@@ -86,6 +93,7 @@ final class ApplyTherapistSubscriptionChangesAction
             $this->paymentGateway->charge($subscription, $totalPrice);
 
             $this->logPlanChange($profile, null, $dto->planId);
+            $planChanged = true;
 
             if ($dto->durationMonths === null) {
                 $profileExtraUpdates['subscription_ends_at'] = SubscriptionDurationCalculator::extendFromCurrent(
@@ -102,7 +110,10 @@ final class ApplyTherapistSubscriptionChangesAction
             );
         }
 
-        return $profileExtraUpdates;
+        $newEndsAt = $profileExtraUpdates['subscription_ends_at'] ?? null;
+        $liftsLockout = $wasLockedOut && $newEndsAt !== null && $newEndsAt->isFuture();
+
+        return new ApplyTherapistSubscriptionChangesResult($profileExtraUpdates, $planChanged || $liftsLockout);
     }
 
     private function logPlanChange(TherapistProfile $profile, ?int $oldPlanId, int $newPlanId): void

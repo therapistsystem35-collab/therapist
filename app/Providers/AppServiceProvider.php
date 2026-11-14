@@ -19,6 +19,7 @@ use App\Domains\Appointments\Listeners\ApplyPatientReminderPreferenceListener;
 use App\Domains\Appointments\Listeners\ApplyReminderMessageStatusListener;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimezoneChangedListener;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimingChangedListener;
+use App\Domains\Appointments\Listeners\ReconcileRemindersOnPlanChangedListener;
 use App\Domains\Appointments\Listeners\RecordFailedReminderDeliveryListener;
 use App\Domains\Appointments\Listeners\RecordReminderButtonReplyListener;
 use App\Domains\Appointments\Listeners\RecordReminderMessageAcceptedListener;
@@ -42,8 +43,10 @@ use App\Domains\Subscriptions\Events\PaymentAmountUpdated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
+use App\Domains\Subscriptions\Events\TherapistPlanChanged;
 use App\Domains\Subscriptions\Listeners\BustAdminBillingCacheListener;
 use App\Domains\Subscriptions\Listeners\BustPlanFeaturesCacheListener;
+use App\Domains\Subscriptions\Listeners\QueuePlanTherapistsChangedOnAutomationEditListener;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Events\TherapistReminderTimingChanged;
 use App\Domains\Therapists\Events\TherapistTimezoneChanged;
@@ -329,6 +332,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(SubscriptionPlanCreated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleCreated']);
         Event::listen(SubscriptionPlanUpdated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleUpdated']);
         Event::listen(SubscriptionPlanUpdated::class, BustPlanFeaturesCacheListener::class);
+        // After the cache bust: the queued reconcile must read the plan's new features.
+        Event::listen(SubscriptionPlanUpdated::class, QueuePlanTherapistsChangedOnAutomationEditListener::class);
         Event::listen(SubscriptionPlanDeleted::class, [RecordSubscriptionPlanAuditLogs::class, 'handleDeleted']);
 
         Event::listen(PaymentAmountUpdated::class, RecordPaymentAmountAuditLogs::class);
@@ -344,6 +349,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(CaseClosedWithReport::class, QueueCaseReportEmailOnCaseClosedListener::class);
         Event::listen(TherapistReminderTimingChanged::class, RearmUpcomingRemindersOnTimingChangedListener::class);
         Event::listen(TherapistTimezoneChanged::class, RearmUpcomingRemindersOnTimezoneChangedListener::class);
+        Event::listen(TherapistPlanChanged::class, ReconcileRemindersOnPlanChangedListener::class);
         Event::listen(PatientAppointmentRemindersChanged::class, ApplyPatientReminderPreferenceListener::class);
         Event::listen(WhatsAppMessageFailed::class, RecordFailedReminderDeliveryListener::class);
         Event::listen(WhatsAppTemplateAccepted::class, RecordReminderMessageAcceptedListener::class);

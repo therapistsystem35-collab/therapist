@@ -11,7 +11,10 @@ use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Enums\ReminderMessageEventType;
+use App\Domains\Appointments\Enums\ReminderMessageStatus;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
+use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Support\AppointmentReminderClaimToken;
@@ -27,6 +30,7 @@ use App\Filament\Patient\Pages\Profile as PatientProfilePage;
 use App\Filament\Physio\Patients\Pages\PatientProfile as PhysioPatientProfilePage;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -58,6 +62,30 @@ function remindersOptedOutPatient(User $therapist, string $by = 'therapist'): Pa
     ])->save();
 
     return $patient->fresh();
+}
+
+/**
+ * The not-sent log rows written for skips, oldest first.
+ *
+ * @return \Illuminate\Database\Eloquent\Collection<int, AppointmentReminderMessage>
+ */
+function remindersNotSentRows(string $reason): \Illuminate\Database\Eloquent\Collection
+{
+    return AppointmentReminderMessage::query()->where('closed_reason', $reason)->orderBy('id')->get();
+}
+
+function remindersReschedule(int $appointmentId, int $actorId, string $date, string $time = '16:00:00'): void
+{
+    app(AppointmentService::class)->update(new UpdateAppointmentData(
+        appointmentId: $appointmentId,
+        date: $date,
+        time: $time,
+        duration: 45,
+        type: AppointmentType::FollowUp,
+        injuryId: null,
+        notes: null,
+        locationType: AppointmentLocationType::Clinic,
+    ), $actorId);
 }
 
 function remindersOptOutAudits(): int
@@ -368,6 +396,176 @@ describe('other messages are untouched', function (): void {
             ->handle($this->channel, app(App\Core\Audit\Services\AuditLogService::class));
 
         expect($this->channel->messages)->toHaveCount(2);
+    });
+});
+
+describe('not-sent log rows for skips', function (): void {
+    it('writes one not-sent row with the appointment snapshot and no phone or text when arming skips an opted-out patient', function (): void {
+        [$therapist] = reminderTherapist();
+        $patient = remindersOptedOutPatient($therapist);
+
+        $created = app(AppointmentService::class)->create(reminderCreateData($therapist, $patient, '2026-07-25'));
+
+        $row = remindersNotSentRows('opted_out')->sole();
+
+        expect($row->status)->toBe(ReminderMessageStatus::NotSent)
+            ->and($row->source)->toBe('live')
+            ->and($row->appointment_schedule_id)->toBe($created->id)
+            ->and($row->therapist_id)->toBe($therapist->id)
+            ->and($row->patient_id)->toBe($patient->id)
+            ->and($row->therapist_name)->toBe('Maya Haddad')
+            ->and($row->patient_name)->toBe('Rana Saleh')
+            ->and($row->appointment_date?->toDateString())->toBe('2026-07-25')
+            ->and($row->appointment_time)->toBe('14:30:00')
+            ->and($row->appointment_timezone)->toBe('Asia/Beirut')
+            ->and($row->location_type)->toBe('clinic')
+            ->and($row->template)->toBe('appointment_reminder')
+            ->and($row->job_id)->toBeNull()
+            ->and($row->closed_at)->not->toBeNull()
+            ->and($row->recipient_phone)->toBeNull()
+            ->and($row->recipient_masked)->toBeNull()
+            ->and($row->rendered_text)->toBeNull()
+            ->and($row->wamid)->toBeNull()
+            ->and($row->events()->pluck('type')->map->value->all())->toBe([ReminderMessageEventType::NotSent->value]);
+    });
+
+    it('does not repeat the row for the same date and time, and adds one after a reschedule', function (): void {
+        [$therapist] = reminderTherapist();
+        $patient = remindersOptedOutPatient($therapist);
+        $created = app(AppointmentService::class)->create(reminderCreateData($therapist, $patient, '2026-07-25'));
+        $service = app(AppointmentReminderService::class);
+
+        $service->reconcileAfterRestore($created->id, $therapist->id);
+        $service->queueForFixedTimeBatch($created->fresh());
+
+        expect(remindersNotSentRows('opted_out'))->toHaveCount(1)
+            ->and(remindersOptOutAudits())->toBe(3);
+
+        remindersReschedule($created->id, $therapist->id, '2026-07-26');
+        $service->reconcileAfterRestore($created->id, $therapist->id);
+
+        $rows = remindersNotSentRows('opted_out');
+
+        expect($rows)->toHaveCount(2)
+            ->and($rows[1]->appointment_date?->toDateString())->toBe('2026-07-26')
+            ->and($rows[1]->appointment_time)->toBe('16:00:00');
+    });
+
+    it('writes one row when the fixed-time batch skips an opted-out patient', function (): void {
+        [$therapist, $profile] = reminderTherapist();
+        $profile->forceFill(['reminder_mode' => ReminderMode::FixedTime, 'reminder_time' => '09:00:00'])->save();
+        $patient = remindersOptedOutPatient($therapist);
+        $appointment = reminderAppointment($therapist, $patient, ['date' => '2026-07-23', 'time' => '08:00:00']);
+
+        app(AppointmentReminderService::class)->queueForFixedTimeBatch($appointment);
+        app(AppointmentReminderService::class)->queueForFixedTimeBatch($appointment->fresh());
+
+        $row = remindersNotSentRows('opted_out')->sole();
+
+        expect($row->appointment_schedule_id)->toBe($appointment->id)
+            ->and($row->appointment_time)->toBe('08:00:00')
+            ->and($row->recipient_phone)->toBeNull()
+            ->and($row->rendered_text)->toBeNull();
+    });
+
+    it('writes one row when the job finds the patient opted out, and closes a deferred row instead of adding one', function (): void {
+        [$therapist] = reminderTherapist();
+        $patient = reminderPatient($therapist);
+        $jobId = (string) Str::uuid();
+        $appointment = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId]);
+        $deferredJobId = (string) Str::uuid();
+        $deferred = reminderAppointment($therapist, $patient, ['date' => '2026-08-02', 'reminder_job_id' => $deferredJobId]);
+        $open = AppointmentReminderMessage::query()->create([
+            'correlation_id' => (string) Str::uuid(),
+            'source' => 'live',
+            'appointment_schedule_id' => $deferred->id,
+            'job_id' => $deferredJobId,
+            'template' => 'appointment_reminder',
+            'status' => ReminderMessageStatus::Delayed,
+            'deferrals' => 1,
+            'occurred_at' => now(),
+            'queued_at' => now(),
+        ]);
+        $patient->forceFill(['appointment_reminders_enabled' => false])->save();
+
+        app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+        app(AppointmentReminderService::class)->send($deferred->id, $deferredJobId, 1, true);
+
+        $rows = remindersNotSentRows('opted_out');
+
+        expect($this->channel->messages)->toBeEmpty()
+            ->and($rows)->toHaveCount(2)
+            ->and($rows[0]->id)->toBe($open->id)
+            ->and($rows[0]->status)->toBe(ReminderMessageStatus::NotSent)
+            ->and($rows[1]->appointment_schedule_id)->toBe($appointment->id)
+            ->and($rows[1]->job_id)->toBe($jobId)
+            ->and($rows[1]->recipient_phone)->toBeNull()
+            ->and($rows[1]->rendered_text)->toBeNull()
+            ->and(AppointmentReminderMessage::query()->count())->toBe(2);
+    });
+
+    it('writes one no-contact row when the job finds no reachable number, and no second one for a later job', function (): void {
+        [$therapist] = reminderTherapist();
+        $patient = reminderPatient($therapist, null);
+        $firstJobId = (string) Str::uuid();
+        $appointment = reminderAppointment($therapist, $patient, ['reminder_job_id' => $firstJobId]);
+
+        app(AppointmentReminderService::class)->send($appointment->id, $firstJobId, 1);
+
+        $secondJobId = (string) Str::uuid();
+        $appointment->forceFill(['reminder_job_id' => $secondJobId])->save();
+        app(AppointmentReminderService::class)->send($appointment->id, $secondJobId, 1);
+
+        $row = remindersNotSentRows('no_contact')->sole();
+
+        expect($this->channel->messages)->toBeEmpty()
+            ->and($row->status)->toBe(ReminderMessageStatus::NotSent)
+            ->and($row->job_id)->toBe($firstJobId)
+            ->and($row->patient_name)->toBe('Rana Saleh')
+            ->and($row->recipient_phone)->toBeNull()
+            ->and($row->recipient_masked)->toBeNull()
+            ->and($row->rendered_text)->toBeNull()
+            ->and($appointment->fresh()->reminder_job_id)->toBeNull();
+    });
+
+    it('writes no row for a plan-gate skip, at arming or at send', function (): void {
+        [$therapist] = reminderTherapist();
+        assignTherapistStarterPlan($therapist);
+        $patient = remindersOptedOutPatient($therapist);
+        $jobId = (string) Str::uuid();
+        $armed = reminderAppointment($therapist, $patient, ['date' => '2026-07-26', 'reminder_job_id' => $jobId]);
+
+        app(AppointmentService::class)->create(reminderCreateData($therapist, $patient, '2026-07-25'));
+        app(AppointmentReminderService::class)->send($armed->id, $jobId, 1);
+
+        expect(AppointmentReminderMessage::query()->count())->toBe(0)
+            ->and(remindersOptOutAudits())->toBe(0)
+            ->and($armed->fresh()->reminder_job_id)->toBeNull();
+    });
+
+    it('still skips cleanly when the log table cannot be written', function (): void {
+        [$therapist] = reminderTherapist();
+        $optedOut = remindersOptedOutPatient($therapist);
+        $unreachable = reminderPatient($therapist, null);
+        $jobId = (string) Str::uuid();
+        $appointment = reminderAppointment($therapist, $unreachable, ['reminder_job_id' => $jobId]);
+        $reachable = reminderPatient($therapist, '+96170222222');
+        DB::statement('ALTER TABLE appointment_reminder_messages RENAME TO appointment_reminder_messages_off');
+
+        try {
+            $skipped = app(AppointmentService::class)->create(reminderCreateData($therapist, $optedOut, '2026-07-25'));
+            $armed = app(AppointmentService::class)->create(reminderCreateData($therapist, $reachable, '2026-07-25'));
+            app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+        } finally {
+            DB::statement('ALTER TABLE appointment_reminder_messages_off RENAME TO appointment_reminder_messages');
+        }
+
+        expect($skipped->reminder_job_id)->toBeNull()
+            ->and($armed->reminder_job_id)->not->toBeNull()
+            ->and(remindersOptOutAudits())->toBe(1)
+            ->and($appointment->fresh()->reminder_job_id)->toBeNull()
+            ->and(AuditLog::query()->where('action', 'reminder.skipped_no_contact')->count())->toBe(1)
+            ->and(AppointmentReminderMessage::query()->count())->toBe(0);
     });
 });
 

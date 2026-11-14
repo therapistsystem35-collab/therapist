@@ -197,10 +197,10 @@ it('opens a WhatsApp chat with the therapist first', function (): void {
 });
 
 it('falls back to the clinic phone when the therapist has none', function (): void {
-    [$appointment, $location] = linkAppointment(['phone' => '+9611234567'], therapistPhone: null);
+    [$appointment, $location] = linkAppointment(['phone' => '+96171234567'], therapistPhone: null);
 
     $this->get('/contact/'.linkCode($appointment, AppointmentLinkPurpose::Contact, $location))
-        ->assertRedirect('https://wa.me/9611234567');
+        ->assertRedirect('https://wa.me/96171234567');
 });
 
 it('shows a page when neither phone can take a chat', function (): void {

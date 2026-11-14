@@ -1,0 +1,1032 @@
+/* Reminders page (Physio) — scoped with the .rm- prefix.
+   Look follows income-statement.css and the patients list: a bordered panel, a hand-written
+   table with a muted head, pill chips. Responsive steps are container queries on .rm-page (the
+   content area, so a laptop with the sidebar open gets cards too): a table on wide content,
+   three-line cards at <=54rem, a phone layout at <=30rem, 44px targets on coarse pointers.
+   Colours come from the Physio theme tokens (physio-panel.css / theme-tokens.css), so dark mode
+   follows the panel; the tone colours get dark values below. Logical properties only (RTL). */
+
+.rm-page {
+    container: rm-page / inline-size;
+    font-family: var(--tl-font-sans, "Manrope", system-ui, sans-serif);
+    --rm-radius: 12px;
+    --rm-gap: 16px;
+    --rm-touch: 36px;
+    --rm-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --rm-blue: #1a6b9e;
+    --rm-blue-ink: #155a7f;
+    --rm-blue-soft: rgba(26, 107, 158, 0.12);
+    --rm-teal: #0f766e;
+    --rm-teal-soft: rgba(15, 118, 110, 0.12);
+    --rm-green: #3b6d11;
+    --rm-green-soft: #eaf3de;
+    --rm-amber: #854f0b;
+    --rm-amber-soft: #faeeda;
+    --rm-red: #b91c1c;
+    --rm-red-soft: rgba(220, 38, 38, 0.1);
+    --rm-muted-ink: #475569;
+    --rm-muted-soft: #f1f5f9;
+    --rm-step-idle: #cbd5e1;
+    --rm-bar-idle: var(--rm-step-idle);
+    display: flex;
+    flex-direction: column;
+    gap: var(--rm-gap);
+    min-inline-size: 0;
+    color: var(--physio-text, #0f172a);
+}
+
+html[data-theme='dark'] .fi-panel-physio .rm-page {
+    --rm-shadow: none;
+    --rm-blue: #5ba4e0;
+    --rm-blue-ink: #9ec9ea;
+    --rm-blue-soft: rgba(91, 164, 224, 0.18);
+    --rm-teal: #5eead4;
+    --rm-teal-soft: rgba(94, 234, 212, 0.14);
+    --rm-green: #94c748;
+    --rm-green-soft: rgba(148, 199, 72, 0.16);
+    --rm-amber: #fbbf24;
+    --rm-amber-soft: rgba(251, 191, 36, 0.14);
+    --rm-red: #f87171;
+    --rm-red-soft: rgba(248, 113, 113, 0.14);
+    --rm-muted-ink: #cbd5e1;
+    --rm-muted-soft: rgba(148, 163, 184, 0.14);
+    --rm-step-idle: #475569;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+
+.rm-page__header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.rm-page__heading {
+    min-inline-size: 0;
+}
+
+.rm-page__title {
+    margin: 0;
+    font-size: var(--tl-type-dashboard-size, 28px);
+    font-weight: var(--tl-type-dashboard-weight, 700);
+    letter-spacing: -0.03em;
+    line-height: 1.25;
+    color: var(--physio-text, #0f172a);
+}
+
+.rm-page__subtitle {
+    margin: 0;
+    margin-block-start: 0.35rem;
+    max-inline-size: 70ch;
+    font-size: 0.93rem;
+    line-height: 1.5;
+    color: var(--physio-muted, #6b7280);
+}
+
+.rm-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ── Paused notice ──────────────────────────────────────────────────── */
+
+.rm-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-radius: var(--rm-radius);
+    border: 1px solid color-mix(in srgb, var(--rm-amber) 35%, transparent);
+    background: var(--rm-amber-soft);
+    color: var(--physio-text, #0f172a);
+}
+
+.rm-notice__icon {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-block-start: 0.1rem;
+    color: var(--rm-amber);
+}
+
+.rm-notice__title {
+    margin: 0;
+    font-weight: 600;
+    font-size: var(--physio-font-base, 14px);
+}
+
+.rm-notice__body {
+    margin: 0;
+    margin-block-start: 0.2rem;
+    font-size: var(--physio-font-sm, 13px);
+    line-height: 1.5;
+    color: var(--physio-muted, #6b7280);
+}
+
+/* ── Tabs ───────────────────────────────────────────────────────────── */
+
+.rm-tabs {
+    display: inline-flex;
+    align-self: flex-start;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid var(--physio-border, #e5e7eb);
+    background: var(--physio-table-head, #f8fafc);
+    scroll-margin-block-start: 5rem;
+}
+
+.rm-tabs__tab {
+    min-block-size: var(--rm-touch);
+    padding: 0.4rem 1.1rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--physio-muted, #6b7280);
+    font-size: var(--physio-font-sm, 13px);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.rm-tabs__tab:hover {
+    color: var(--physio-text, #0f172a);
+}
+
+.rm-tabs__tab--active {
+    background: var(--physio-surface, #ffffff);
+    border-color: var(--physio-border, #e5e7eb);
+    color: var(--rm-blue-ink);
+    box-shadow: var(--rm-shadow);
+}
+
+.rm-tabs__tab:focus-visible,
+.rm-link:focus-visible,
+.rm-filter:focus-visible,
+.rm-range__opt:focus-visible,
+.rm-toggle:focus-visible,
+.rm-name:focus-visible,
+.rm-action:focus-visible,
+.rm-pagination button:focus-visible {
+    outline: 2px solid var(--physio-primary, #1a6b9e);
+    outline-offset: 2px;
+}
+
+/* ── Chips, text, links ─────────────────────────────────────────────── */
+
+.rm-chip {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-size: var(--physio-font-xs, 12px);
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    background: var(--rm-muted-soft);
+    color: var(--rm-muted-ink);
+}
+
+.rm-chip--neutral { background: var(--rm-muted-soft); color: var(--rm-muted-ink); }
+.rm-chip--amber { background: var(--rm-amber-soft); color: var(--rm-amber); }
+.rm-chip--blue { background: var(--rm-blue-soft); color: var(--rm-blue-ink); }
+.rm-chip--teal { background: var(--rm-teal-soft); color: var(--rm-teal); }
+.rm-chip--green { background: var(--rm-green-soft); color: var(--rm-green); }
+.rm-chip--red { background: var(--rm-red-soft); color: var(--rm-red); }
+
+.rm-name {
+    font-weight: 600;
+    color: var(--physio-text, #0f172a);
+    text-decoration: none;
+    border-radius: 4px;
+}
+
+a.rm-name:hover {
+    color: var(--physio-primary, #1a6b9e);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.rm-muted {
+    color: var(--physio-muted, #6b7280);
+}
+
+.rm-nowrap {
+    white-space: nowrap;
+}
+
+.rm-hint {
+    margin: 0;
+    font-size: var(--physio-font-sm, 13px);
+    line-height: 1.45;
+    color: var(--rm-red);
+}
+
+.rm-action {
+    font-size: var(--physio-font-sm, 13px);
+    font-weight: 600;
+    color: var(--physio-primary, #1a6b9e);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+.rm-action:hover {
+    color: var(--physio-primary-hover, #155a7f);
+}
+
+.rm-link {
+    min-block-size: var(--rm-touch);
+    padding: 0.35rem 0.5rem;
+    border: 0;
+    background: transparent;
+    color: var(--physio-primary, #1a6b9e);
+    font-size: var(--physio-font-sm, 13px);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.rm-link:hover {
+    color: var(--physio-primary-hover, #155a7f);
+}
+
+/* ── Panel, search and status filters ───────────────────────────────── */
+
+.rm-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    min-inline-size: 0;
+    padding: 1.1rem 1.2rem;
+    border-radius: 0.875rem;
+    border: 1px solid var(--physio-border, #e5e7eb);
+    background: var(--physio-surface, #ffffff);
+    box-shadow: var(--rm-shadow);
+}
+
+.rm-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    min-inline-size: 0;
+}
+
+.rm-search {
+    position: relative;
+    flex: 1 1 16rem;
+    min-inline-size: 0;
+    max-inline-size: 24rem;
+}
+
+.rm-search__icon {
+    position: absolute;
+    inset-inline-start: 0.6rem;
+    inset-block-start: 50%;
+    width: 1rem;
+    height: 1rem;
+    transform: translateY(-50%);
+    color: var(--physio-muted, #6b7280);
+    pointer-events: none;
+}
+
+.rm-search input {
+    inline-size: 100%;
+    min-block-size: var(--rm-touch);
+    padding: 0.35rem 0.6rem;
+    padding-inline-start: 2rem;
+    border-radius: var(--physio-radius-sm, 8px);
+    border: 1px solid var(--tl-panel-input-border, #d1d5db);
+    background: var(--tl-panel-input-bg, #ffffff);
+    color: var(--tl-panel-input-text, #0f172a);
+    font-size: var(--physio-font-sm, 13px);
+}
+
+/* Past date range: a small segmented control, styled like the tabs. */
+.rm-range {
+    display: inline-flex;
+    flex: none;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 10px;
+    border: 1px solid var(--physio-border, #e5e7eb);
+    background: var(--physio-table-head, #f8fafc);
+}
+
+.rm-range__opt {
+    min-block-size: calc(var(--rm-touch) - 6px);
+    padding: 0.25rem 0.7rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--physio-muted, #6b7280);
+    font-size: var(--physio-font-xs, 12px);
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.rm-range__opt:hover {
+    color: var(--physio-text, #0f172a);
+}
+
+.rm-range__opt--active,
+.rm-range__opt--active:hover {
+    background: var(--physio-surface, #ffffff);
+    border-color: var(--physio-border, #e5e7eb);
+    color: var(--rm-blue-ink);
+    box-shadow: var(--rm-shadow);
+}
+
+.rm-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-inline-size: 0;
+}
+
+.rm-filter {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 0.4rem;
+    min-block-size: var(--rm-touch);
+    padding: 0.25rem 0.8rem;
+    border: 1px solid var(--physio-border, #e5e7eb);
+    border-radius: 999px;
+    background: var(--physio-surface, #ffffff);
+    color: var(--physio-muted, #6b7280);
+    font-size: var(--physio-font-xs, 12px);
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.rm-filter:hover {
+    border-color: color-mix(in srgb, var(--physio-muted, #6b7280) 45%, var(--physio-border, #e5e7eb));
+    color: var(--physio-text, #0f172a);
+}
+
+.rm-filter--active,
+.rm-filter--active:hover {
+    border-color: color-mix(in srgb, var(--rm-blue) 55%, var(--physio-border, #e5e7eb));
+    background: var(--rm-blue-soft);
+    color: var(--rm-blue-ink);
+}
+
+.rm-filter__count {
+    min-inline-size: 1.35rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: var(--rm-muted-soft);
+    color: var(--rm-muted-ink);
+    font-size: 0.6875rem;
+    line-height: 1.6;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.rm-filter--active .rm-filter__count {
+    background: color-mix(in srgb, var(--rm-blue) 18%, transparent);
+    color: var(--rm-blue-ink);
+}
+
+.rm-filter--alert .rm-filter__count {
+    background: var(--rm-red-soft);
+    color: var(--rm-red);
+}
+
+/* No confirmation yet: sent, no delivery report after the wait. A warning, not a failure. */
+.rm-filter--warn .rm-filter__count {
+    background: var(--rm-amber-soft);
+    color: var(--rm-amber);
+}
+
+/* ── Table (wide content) ───────────────────────────────────────────── */
+
+.rm-table-section {
+    position: relative;
+}
+
+.rm-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--physio-border, #e5e7eb);
+    border-radius: var(--rm-radius);
+}
+
+.rm-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: var(--physio-font-sm, 13px);
+}
+
+.rm-col-patient {
+    inline-size: 26%;
+}
+
+.rm-col-appt {
+    inline-size: 24%;
+}
+
+.rm-table th {
+    padding: 0.6rem 0.85rem;
+    background: var(--physio-table-head, #f8fafc);
+    color: var(--physio-muted, #6b7280);
+    font-size: var(--physio-font-xs, 12px);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: start;
+    text-transform: uppercase;
+}
+
+.rm-table thead th {
+    border-block-end: 1px solid var(--physio-border, #e5e7eb);
+}
+
+.rm-table td {
+    padding: 0.6rem 0.85rem;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+}
+
+/* One line between reminders (and day groups); none under the last one. */
+.rm-table tbody + tbody > tr:first-child > td,
+.rm-table tbody + tbody > tr:first-child > th {
+    border-block-start: 1px solid var(--physio-border, #e5e7eb);
+}
+
+.rm-table td small {
+    display: block;
+    margin-block-start: 0.1rem;
+    font-size: var(--physio-font-xs, 12px);
+}
+
+.rm-item > .rm-row > td {
+    transition: background-color 0.15s ease;
+}
+
+.rm-item:hover > .rm-row > td {
+    background: var(--physio-table-hover, #f8fafc);
+}
+
+/* Upcoming day heading */
+.rm-group th {
+    padding-block: 0.4rem;
+    color: var(--physio-text, #0f172a);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+}
+
+/* ── Status: chip, progress bar, latest event, disclosure ───────────── */
+
+.rm-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.6rem;
+    min-inline-size: 0;
+}
+
+.rm-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    font-size: var(--physio-font-xs, 12px);
+    color: var(--physio-muted, #6b7280);
+}
+
+.rm-latest {
+    min-inline-size: 0;
+    font-size: var(--physio-font-sm, 13px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rm-bar {
+    display: inline-flex;
+    flex: none;
+    gap: 3px;
+    inline-size: 6rem;
+}
+
+.rm-bar__seg {
+    flex: 1 1 0;
+    block-size: 4px;
+    border-radius: 2px;
+    background: var(--rm-bar-idle);
+}
+
+.rm-bar__seg[data-seg='reached'] {
+    background: var(--rm-blue);
+}
+
+.rm-bar__seg[data-seg='problem'] {
+    background: var(--rm-red);
+}
+
+.rm-bar__seg[data-seg='waiting'] {
+    background: var(--rm-amber);
+}
+
+.rm-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-inline-size: var(--rm-touch);
+    min-block-size: var(--rm-touch);
+    margin-inline-start: auto;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--physio-radius-sm, 8px);
+    background: transparent;
+    color: var(--physio-muted, #6b7280);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.rm-toggle:hover,
+.rm-toggle[aria-expanded='true'] {
+    border-color: var(--physio-border, #e5e7eb);
+    background: var(--physio-surface, #ffffff);
+    color: var(--physio-text, #0f172a);
+}
+
+.rm-toggle__icon {
+    width: 1.1rem;
+    height: 1.1rem;
+    transition: transform 0.2s ease;
+}
+
+.rm-toggle[aria-expanded='true'] .rm-toggle__icon {
+    transform: rotate(180deg);
+}
+
+.rm-alert {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.75rem;
+    min-inline-size: 0;
+}
+
+.rm-alert--amber .rm-hint {
+    color: var(--rm-amber);
+}
+
+/* ── Expanded timeline ──────────────────────────────────────────────── */
+
+.rm-detail > td {
+    padding-block: 0.85rem;
+    border-block-start: 1px dashed var(--physio-border, #e5e7eb);
+    background: var(--physio-surface-muted, #f9fafb);
+}
+
+.rm-tracker {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-inline-size: 520px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rm-step {
+    --rm-step-color: var(--rm-step-idle);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    min-inline-size: 0;
+    padding-inline-end: 0.5rem;
+    font-size: var(--physio-font-xs, 12px);
+    color: var(--physio-muted, #6b7280);
+}
+
+/* The connector from the previous step's dot to this one. */
+.rm-step + .rm-step::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0.3rem;
+    inset-inline-start: calc(-100% + 0.75rem);
+    inline-size: calc(100% - 0.85rem);
+    block-size: 2px;
+    background: var(--rm-step-color);
+}
+
+.rm-step--reached {
+    --rm-step-color: var(--rm-blue);
+    color: var(--physio-text, #0f172a);
+}
+
+.rm-step--problem {
+    --rm-step-color: var(--rm-red);
+    color: var(--rm-red);
+}
+
+.rm-step--waiting {
+    --rm-step-color: var(--rm-amber);
+    color: var(--rm-amber);
+}
+
+.rm-step__dot {
+    inline-size: 0.65rem;
+    block-size: 0.65rem;
+    border-radius: 999px;
+    border: 2px solid var(--rm-step-color);
+    background: var(--physio-surface, #ffffff);
+}
+
+.rm-step--reached .rm-step__dot,
+.rm-step--problem .rm-step__dot,
+.rm-step--waiting .rm-step__dot {
+    background: var(--rm-step-color);
+}
+
+.rm-step__label {
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.rm-step__time {
+    line-height: 1.35;
+    color: var(--physio-muted, #6b7280);
+    white-space: nowrap;
+}
+
+/* ── Read-receipts note ─────────────────────────────────────────────── */
+
+.rm-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    margin: 0;
+    padding-block-start: 0.75rem;
+    font-size: var(--physio-font-sm, 13px);
+    line-height: 1.45;
+    color: var(--physio-muted, #6b7280);
+}
+
+.rm-note__icon {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    margin-block-start: 0.05rem;
+}
+
+/* ── Pagination ─────────────────────────────────────────────────────── */
+
+.rm-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-block-start: 0.85rem;
+    font-size: var(--physio-font-sm, 13px);
+    color: var(--physio-muted, #6b7280);
+}
+
+.rm-pagination p {
+    margin: 0;
+}
+
+.rm-pagination__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.rm-pagination button {
+    min-inline-size: var(--rm-touch);
+    min-block-size: var(--rm-touch);
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--physio-radius-sm, 8px);
+    border: 1px solid var(--physio-border, #e5e7eb);
+    background: var(--physio-surface, #ffffff);
+    color: var(--physio-text, #0f172a);
+    font-size: var(--physio-font-sm, 13px);
+    cursor: pointer;
+}
+
+.rm-pagination button[aria-current='page'] {
+    border-color: var(--physio-primary, #1a6b9e);
+    background: var(--physio-primary, #1a6b9e);
+    color: var(--tl-panel-accent-contrast, #ffffff);
+}
+
+.rm-pagination button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* ── Lock screen wrapper ────────────────────────────────────────────── */
+
+.rm-page--locked {
+    gap: 0;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────── */
+
+@media (min-width: 768px) {
+    .rm-page__header {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+}
+
+/* Cards: the content area is too narrow for three columns (tablet, or a laptop with the sidebar
+   open). Each reminder is one card of three lines: name and chip; appointment and place;
+   progress, latest event and the timeline toggle. A problem adds a fourth line. */
+@container rm-page (max-width: 54rem) {
+    .rm-table-wrap {
+        overflow: visible;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .rm-table {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        table-layout: auto;
+    }
+
+    .rm-table caption,
+    .rm-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .rm-table tbody,
+    .rm-table tr,
+    .rm-table td {
+        display: block;
+    }
+
+    .rm-table tbody + tbody > tr:first-child > td,
+    .rm-table tbody + tbody > tr:first-child > th {
+        border-block-start: 0;
+    }
+
+    .rm-item {
+        overflow: hidden;
+        border: 1px solid var(--physio-border, #e5e7eb);
+        border-radius: var(--physio-radius-md, 12px);
+        background: var(--physio-surface, #ffffff);
+    }
+
+    .rm-table .rm-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "patient chip"
+            "appt appt"
+            "meta toggle"
+            "alert toggle";
+        align-items: center;
+        gap: 0 12px;
+        padding: 12px 14px;
+    }
+
+    .rm-table .rm-row > td {
+        padding: 0;
+        background: transparent;
+    }
+
+    .rm-item:hover > .rm-row > td {
+        background: transparent;
+    }
+
+    .rm-table td.rm-cell-patient {
+        grid-area: patient;
+        min-inline-size: 0;
+        font-size: var(--physio-font-base, 14px);
+    }
+
+    .rm-table td.rm-cell-appt {
+        grid-area: appt;
+        margin-block-start: 4px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 0.4rem;
+        min-inline-size: 0;
+        color: var(--physio-muted, #6b7280);
+    }
+
+    .rm-table td.rm-cell-appt small {
+        margin: 0;
+    }
+
+    .rm-table td.rm-cell-appt small::before {
+        content: '·';
+        margin-inline-end: 0.4rem;
+    }
+
+    .rm-table td.rm-cell-status,
+    .rm-status {
+        display: contents;
+    }
+
+    .rm-chip {
+        grid-area: chip;
+        justify-self: end;
+    }
+
+    .rm-meta {
+        grid-area: meta;
+        margin-block-start: 4px;
+    }
+
+    .rm-toggle {
+        grid-area: toggle;
+        align-self: center;
+        justify-self: end;
+        /* Spans the meta and alert rows; negative margin keeps the tap target from stretching a lone meta row. */
+        margin: 0;
+        margin-block: calc((var(--rm-touch) - 24px) / -2);
+    }
+
+    .rm-alert {
+        grid-area: alert;
+        margin-block-start: 6px;
+    }
+
+    .rm-detail > td {
+        padding: 12px 14px;
+    }
+
+    /* The tracker turns vertical: one step per line, time at the end. */
+    .rm-tracker {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        max-inline-size: none;
+    }
+
+    .rm-step {
+        display: grid;
+        grid-template-columns: 0.65rem auto 1fr;
+        align-items: center;
+        column-gap: 0.6rem;
+        padding-inline-end: 0;
+    }
+
+    .rm-step + .rm-step::before {
+        inset-block-start: -0.8rem;
+        inset-inline-start: calc(0.325rem - 1px);
+        inline-size: 2px;
+        block-size: 1rem;
+    }
+
+    .rm-step__time {
+        justify-self: end;
+    }
+
+    /* Day heading between cards, as a plain label. */
+    .rm-table .rm-group th {
+        display: block;
+        padding: 6px 2px 0;
+        background: transparent;
+        color: var(--physio-muted, #6b7280);
+    }
+}
+
+/* Phone-width content. (.rm-page cannot query itself, so gaps change on its children.) */
+@container rm-page (max-width: 30rem) {
+    .rm-tabs {
+        align-self: stretch;
+    }
+
+    .rm-tabs__tab {
+        flex: 1 1 0;
+    }
+
+    .rm-panel {
+        padding: 0.85rem;
+    }
+
+    .rm-search {
+        flex-basis: 100%;
+        max-inline-size: none;
+    }
+
+    /* The range spans the row, three equal options. */
+    .rm-range {
+        flex: 1 1 100%;
+    }
+
+    .rm-range__opt {
+        flex: 1 1 0;
+        padding-inline: 0.4rem;
+    }
+
+    /* One scrollable line of filters rather than a wrapped block. */
+    .rm-filters {
+        flex: 1 1 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-block: 2px;
+        scrollbar-width: none;
+    }
+
+    .rm-filters::-webkit-scrollbar {
+        display: none;
+    }
+
+    .rm-table .rm-row {
+        padding: 10px 12px;
+    }
+
+    .rm-nowrap {
+        white-space: normal;
+    }
+
+    /* Bar on its own line, latest event below it on a single line. */
+    .rm-meta {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.3rem;
+    }
+
+    .rm-bar {
+        inline-size: 100%;
+        max-inline-size: 14rem;
+    }
+
+    .rm-latest {
+        white-space: nowrap;
+    }
+
+    .rm-detail > td {
+        padding: 10px 12px;
+    }
+
+    .rm-pagination {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .rm-pagination__controls {
+        justify-content: center;
+    }
+}
+
+/* Touch: 44px targets */
+@media (hover: none) and (pointer: coarse) {
+    .rm-page {
+        --rm-touch: 44px;
+    }
+
+    .rm-search input {
+        font-size: 16px;
+    }
+
+    .rm-action {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--rm-touch);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rm-page *,
+    .rm-page *::before,
+    .rm-page *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}

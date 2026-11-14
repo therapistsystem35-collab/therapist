@@ -26,4 +26,10 @@ return [
 
     'raw_payload_max_bytes' => 16384, // a raw Meta object larger than this is stored as a short notice instead
 
+    // Therapist Reminders page (Physio): the therapist's own reminders, in plain language.
+
+    'therapist_not_delivered_after_hours' => 3, // a sent reminder with no delivery report shows as "No confirmation yet" after this many hours (display only, the row is not changed; a real Meta failure is "Not delivered" at once). Name kept for existing overrides.
+
+    'therapist_default_per_page' => 20, // reminders per page on the therapist page
+
 ];

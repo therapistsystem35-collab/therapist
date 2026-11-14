@@ -164,6 +164,8 @@ final class ActivityPresenterRegistry
             'reminder.skipped_whatsapp_reminders_disabled' => "A reminder for {$session} was skipped because WhatsApp reminders were turned off.",
             'reminder.skipped_deferred_past_start' => "A reminder for {$session} was skipped because the session had started before it could be sent.",
             'reminder.armed', 'reminder.armed_immediate_fixed_time_fallback', 'reminder.timezone_change_rearmed' => "A reminder was scheduled for {$session}.",
+            'reminder.plan_change_rearmed' => 'Upcoming reminders were scheduled after the plan changed to include them.',
+            'reminder.plan_change_cancelled' => 'Upcoming reminders were cancelled because the plan no longer includes them.',
             default => "A reminder update was recorded for {$session}.",
         };
     }

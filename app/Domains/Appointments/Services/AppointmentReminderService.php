@@ -8,6 +8,7 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\Actions\CloseReminderMessageAction;
 use App\Domains\Appointments\Actions\RecordReminderMessageDeferredAction;
+use App\Domains\Appointments\Actions\RecordReminderMessageNotSentAction;
 use App\Domains\Appointments\Actions\RecordReminderMessageQueuedAction;
 use App\Domains\Appointments\DTO\AppointmentWhatsAppMessage;
 use App\Domains\Appointments\Enums\AppointmentStatus;
@@ -62,6 +63,7 @@ class AppointmentReminderService
         private readonly RecordReminderMessageQueuedAction $recordQueuedMessage,
         private readonly RecordReminderMessageDeferredAction $recordDeferredMessage,
         private readonly CloseReminderMessageAction $closeMessage,
+        private readonly RecordReminderMessageNotSentAction $recordNotSent,
     ) {}
 
     public function arm(
@@ -88,6 +90,7 @@ class AppointmentReminderService
         if ($appointment->patient_id !== null
             && ! $this->reminderEligibility->patientAcceptsReminders((int) $appointment->patient_id)) {
             $this->auditPatientOptedOut($appointment, $actorId, $trigger);
+            $this->recordNotSentMessage($appointment, RecordReminderMessageNotSentAction::REASON_OPTED_OUT);
 
             return;
         }
@@ -270,6 +273,7 @@ class AppointmentReminderService
 
         if (! $this->reminderEligibility->patientAcceptsReminders((int) $appointment->patient_id)) {
             $this->auditPatientOptedOut($appointment, $actorId, 'fixed_time_batch');
+            $this->recordNotSentMessage($appointment, RecordReminderMessageNotSentAction::REASON_OPTED_OUT);
 
             return;
         }
@@ -346,10 +350,25 @@ class AppointmentReminderService
             return;
         }
 
+        // The plan, opt-out and lockout are read again here, in arm()'s order: any of them may have
+        // changed since the job was armed.
+        if (! $this->reminderEligibility->sendsReminders((int) $appointment->therapist_id)) {
+            $this->skipSendForTherapist($appointment, $jobId, 'reminder.skipped_feature_gate');
+
+            return;
+        }
+
         if (! $this->reminderEligibility->patientAcceptsReminders((int) $appointment->patient_id)) {
             $this->repository->clearJobIdIfMatches($appointmentId, $jobId);
             $this->auditPatientOptedOut($appointment, null, 'send');
-            $this->closeOpenReminderMessage($appointmentId, $jobId, 'opted_out');
+            $this->recordNotSentMessage($appointment, RecordReminderMessageNotSentAction::REASON_OPTED_OUT, $jobId);
+
+            return;
+        }
+
+        // Inside the post-expiry grace the therapist is not locked out and the reminder still sends.
+        if ($appointment->therapist instanceof User && TherapistSubscriptionGuard::isLockedOut($appointment->therapist)) {
+            $this->skipSendForTherapist($appointment, $jobId, 'reminder.skipped_subscription_lockout');
 
             return;
         }
@@ -377,7 +396,7 @@ class AppointmentReminderService
 
         if ($recipient === null) {
             $this->repository->clearJobIdIfMatches($appointmentId, $jobId);
-            $this->closeOpenReminderMessage($appointmentId, $jobId, 'no_contact');
+            $this->recordNotSentMessage($appointment, RecordReminderMessageNotSentAction::REASON_NO_CONTACT, $jobId);
             $this->auditLogService->log(
                 'reminder.skipped_no_contact',
                 $appointment,
@@ -496,6 +515,44 @@ class AppointmentReminderService
     private function closeOpenReminderMessage(int $appointmentId, string $jobId, string $reason): void
     {
         $this->closeMessage->execute($appointmentId, $jobId, $reason);
+    }
+
+    /**
+     * The patient opted out or cannot be reached: the log shows the skip as a not-sent row (or the
+     * job's open row, closed). Best effort, like every reminder log write.
+     */
+    private function recordNotSentMessage(AppointmentSchedule $appointment, string $reason, ?string $jobId = null): void
+    {
+        $this->recordNotSent->execute(
+            $appointment,
+            fn (): ?TherapistLocation => $this->resolveClinicLocation($appointment),
+            $reason,
+            $jobId,
+        );
+    }
+
+    /**
+     * The therapist's plan no longer includes reminders, or the subscription is hard-locked, by
+     * the time the job runs. Nothing is sent; only a row the job already opened (a deferred send)
+     * is closed, and no new row is written.
+     */
+    private function skipSendForTherapist(AppointmentSchedule $appointment, string $jobId, string $auditAction): void
+    {
+        $appointmentId = (int) $appointment->id;
+
+        $this->repository->clearJobIdIfMatches($appointmentId, $jobId);
+        $this->closeOpenReminderMessage($appointmentId, $jobId, CloseReminderMessageAction::REASON_PLAN_NO_REMINDERS);
+        $this->auditLogService->log(
+            $auditAction,
+            $appointment,
+            null,
+            [],
+            [
+                'appointment_id' => $appointmentId,
+                'trigger' => 'send',
+                'therapist_id' => (int) $appointment->therapist_id,
+            ],
+        );
     }
 
     /**
