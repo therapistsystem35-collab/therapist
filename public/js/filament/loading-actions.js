@@ -435,6 +435,14 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
             return false;
         }
 
+        // Plan-locked nav items (sidebar + mobile More) open the upsell dialog instead of
+        // navigating. This capture listener runs before the dialog's window click handler
+        // calls preventDefault, so without this skip the page loader covered the content
+        // until the 12s safety timer. See filament.physio.laralcn.plan-lock-dialog.
+        if (anchor.hasAttribute('data-plan-lock-dialog')) {
+            return false;
+        }
+
         const target = anchor.getAttribute('target');
         if (target && target !== '_self') {
             return false;

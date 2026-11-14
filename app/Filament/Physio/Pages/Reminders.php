@@ -9,11 +9,12 @@ use App\Domains\Appointments\Enums\TherapistReminderLabel;
 use App\Domains\Appointments\Enums\TherapistReminderRange;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Services\TherapistReminderLogService;
-use App\Domains\Appointments\Support\AppointmentReminderEligibility;
 use App\Domains\Settings\Services\AdminSettingService;
-use App\Domains\Subscriptions\Support\FeatureUpgradeHints;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Concerns\LocksBehindPlanFeature;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
+use App\Filament\Physio\Support\PhysioFeatureLock;
+use App\Filament\Physio\Support\PhysioPlanFeature;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -29,14 +30,16 @@ use UnitEnum;
  * Past also has a date range (Last 7 days by default, Last 30 days, All), kept in the URL as
  * `range`; the list and its status counts always use the same range.
  *
- * Plan gated through AppointmentReminderEligibility::sendsReminders(). A therapist whose plan has
- * no reminders sees only the lock screen: no reminder or appointment query runs, and every
- * Livewire round trip (any action, property update or page change) is refused with 403 in
- * hydrate(). Every data path also authorizes viewOwnLog itself. The therapist is always the
+ * Plan gated through AppointmentReminderEligibility::sendsReminders(), asked via
+ * LocksBehindPlanFeature (PhysioFeatureLock): the same answer, and the same plan name, mark the
+ * sidebar item locked. A therapist whose plan has no reminders sees only the lock screen: no
+ * reminder or appointment query runs, and every Livewire round trip (any action, property update
+ * or page change) is refused with 403 in hydrate(). Every data path also authorizes viewOwnLog itself. The therapist is always the
  * signed-in user; no id from the browser ever chooses whose reminders are read.
  */
 final class Reminders extends Page
 {
+    use LocksBehindPlanFeature;
     use RequiresActiveTherapistSubscription;
 
     public const string TAB_UPCOMING = 'upcoming';
@@ -83,12 +86,14 @@ final class Reminders extends Page
 
     private TherapistReminderLogService $reminderLog;
 
-    private AppointmentReminderEligibility $eligibility;
+    public static function gatedPlanFeature(): PhysioPlanFeature
+    {
+        return PhysioPlanFeature::WhatsAppReminders;
+    }
 
-    public function boot(TherapistReminderLogService $reminderLog, AppointmentReminderEligibility $eligibility): void
+    public function boot(TherapistReminderLogService $reminderLog): void
     {
         $this->reminderLog = $reminderLog;
-        $this->eligibility = $eligibility;
     }
 
     public function mount(): void
@@ -316,12 +321,10 @@ final class Reminders extends Page
      */
     private function lockScreen(): array
     {
-        $plan = app(FeatureUpgradeHints::class)->planGrantingReminders();
+        $plan = self::planFeatureUnlockingPlan();
 
         return [
-            'title' => $plan !== null
-                ? 'WhatsApp reminders are on the '.$plan.' plan.'
-                : 'WhatsApp reminders are not on your plan.',
+            'title' => PhysioFeatureLock::current()->lockedTitle(self::gatedPlanFeature()),
             'body' => 'This page shows the WhatsApp reminders TheraLink sends your patients before each appointment, and whether each one was delivered and read. Your reminder history is saved and comes back when you upgrade.',
             'planName' => $plan,
             'buttonLabel' => 'Upgrade plan',
@@ -357,7 +360,7 @@ final class Reminders extends Page
 
     private function isLocked(): bool
     {
-        return ! $this->eligibility->sendsReminders($this->therapistId());
+        return self::isPlanFeatureLocked();
     }
 
     /** Physio role and the viewOwnLog policy (plan includes reminders), once per request. */
