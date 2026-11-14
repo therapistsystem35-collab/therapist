@@ -12,6 +12,7 @@ use App\Filament\Physio\Pages\Exercises;
 use App\Filament\Physio\Pages\Finance\IncomeStatement;
 use App\Filament\Physio\Pages\Notifications;
 use App\Filament\Physio\Pages\PatientsList;
+use App\Filament\Physio\Pages\Reminders;
 use App\Filament\Physio\Pages\Settings;
 use App\Filament\Physio\Pages\Subscription;
 use App\Filament\Physio\Pages\TemplatesList;
@@ -42,6 +43,9 @@ final class PhysioStyleRegistry
     private const BUNDLE_MOBILE_FLOW = 'mobile-flow';
 
     private const BUNDLE_CASE_FULL = 'case-full';
+
+    /** Full-page plan feature lock (filament.physio.partials.feature-lock-screen). */
+    private const BUNDLE_FEATURE_LOCK = 'feature-lock';
 
     /**
      * @return list<string> Public asset paths relative to /public (no leading slash).
@@ -133,6 +137,12 @@ final class PhysioStyleRegistry
                 self::BUNDLE_PCD,
                 self::BUNDLE_MODALS,
             ],
+            // As Income Statement, plus the lock screen a plan without reminders sees.
+            Reminders::class => [
+                self::BUNDLE_PCD,
+                self::BUNDLE_MODALS,
+                self::BUNDLE_FEATURE_LOCK,
+            ],
             default => self::defaultBundles(),
         };
     }
@@ -170,6 +180,7 @@ final class PhysioStyleRegistry
             self::BUNDLE_MODALS => self::FORM_MODAL_CSS,
             self::BUNDLE_MOBILE_FLOW => 'css/filament/Physio/Patient/mobile-flow.css',
             self::BUNDLE_CASE_FULL => 'css/filament/Physio/Patient/patientCaseDetail.css',
+            self::BUNDLE_FEATURE_LOCK => 'css/filament/Physio/feature-lock-screen.css',
             default => null,
         };
     }

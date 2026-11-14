@@ -45,6 +45,12 @@ final class AppointmentLinkCodeService
         return $code;
     }
 
+    /** Derives the same URL suffix as codeFor() without touching its database record. */
+    public function codeForDiagnostic(int $appointmentId, AppointmentLinkPurpose $purpose): string
+    {
+        return $this->derive($appointmentId, $purpose);
+    }
+
     public function resolve(string $code, AppointmentLinkPurpose $purpose): ?AppointmentLinkCode
     {
         if (strlen($code) !== self::LENGTH) {

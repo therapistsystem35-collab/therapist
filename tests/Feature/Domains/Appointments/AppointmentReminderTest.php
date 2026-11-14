@@ -295,6 +295,23 @@ it('resolves the guardian from this exact patient relationship', function (): vo
         ->and($recipient?->recipientUserId)->toBe($guardianA->id);
 });
 
+it('skips a landline patient and falls through to the guardian with a mobile', function (): void {
+    [$therapist] = reminderTherapist('Maya', 'Haddad');
+    $patientUser = User::factory()->patient()->create(['phone' => '+9617349737']);
+    $relationship = Patient::factory()->create(['user_id' => $patientUser->id, 'therapist_id' => $therapist->id]);
+    $guardian = User::factory()->patient()->create(['phone' => '+96171111111']);
+    GuardianPatient::query()->create([
+        'guardian_user_id' => $guardian->id,
+        'patient_id' => $relationship->id,
+        'relationship' => 'mother',
+    ]);
+
+    $recipient = app(AppointmentReminderRecipientResolver::class)->resolve(reminderAppointment($therapist, $relationship));
+
+    expect($recipient?->recipientKind)->toBe('guardian')
+        ->and($recipient?->phone)->toBe('+96171111111');
+});
+
 it('sends approved variables and marks success so replay cannot duplicate delivery', function (): void {
     [$therapist] = reminderTherapist('Maya', 'Haddad');
     $therapist->forceFill(['phone' => '+96170999999'])->save();

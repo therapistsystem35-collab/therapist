@@ -17,6 +17,9 @@ use Carbon\CarbonImmutable;
  */
 final class CloseReminderMessageAction
 {
+    /** The therapist's plan no longer included reminders, or the subscription was hard-locked. */
+    public const string REASON_PLAN_NO_REMINDERS = 'plan_no_reminders';
+
     public function __construct(private readonly IAppointmentReminderMessageRepository $messages) {}
 
     public function execute(

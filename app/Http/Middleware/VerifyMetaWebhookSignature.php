@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -20,12 +21,20 @@ final class VerifyMetaWebhookSignature
         $header = (string) $request->header('X-Hub-Signature-256', '');
 
         if (trim($secret) === '' || ! str_starts_with($header, 'sha256=')) {
+            Log::warning('meta_whatsapp_webhook.dropped', [
+                'reason' => 'missing_signature',
+                'secret_configured' => trim($secret) !== '',
+                'header_present' => $header !== '',
+            ]);
+
             return response('', 401);
         }
 
         $expected = 'sha256='.hash_hmac('sha256', $request->getContent(), $secret);
 
         if (! hash_equals($expected, $header)) {
+            Log::warning('meta_whatsapp_webhook.dropped', ['reason' => 'invalid_signature']);
+
             return response('', 401);
         }
 

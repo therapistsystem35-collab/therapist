@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Webhooks;
 use App\Domains\Automation\Jobs\ProcessMetaWhatsAppWebhookJob;
 use App\Domains\Automation\Support\MetaWebhookPayload;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -34,14 +35,43 @@ final class MetaWhatsAppWebhookController
     public function receive(Request $request): Response
     {
         $payload = json_decode($request->getContent(), true);
+        $configuredId = trim((string) config('services.meta_whatsapp.phone_number_id'));
+
+        if (! is_array($payload)) {
+            Log::warning('meta_whatsapp_webhook.dropped', ['reason' => 'malformed_json']);
+        }
+
+        $drops = [];
         $events = MetaWebhookPayload::extract(
             is_array($payload) ? $payload : [],
-            trim((string) config('services.meta_whatsapp.phone_number_id')),
+            $configuredId,
             trim((string) config('services.meta_whatsapp.waba_id')),
+            $drops,
         );
+
+        foreach ($drops as $drop) {
+            // A non-array body is already logged as malformed_json; skip the follow-on wrong_object.
+            if (! is_array($payload) && $drop['reason'] === 'wrong_object') {
+                continue;
+            }
+
+            $context = ['reason' => $drop['reason']];
+
+            if ($drop['reason'] === 'phone_number_id_mismatch') {
+                $context['received_phone_number_id'] = $drop['received_phone_number_id'] ?? '';
+                $context['configured_phone_number_id_last4'] = substr($configuredId, -4);
+            }
+
+            Log::warning('meta_whatsapp_webhook.dropped', $context);
+        }
 
         if ($events['statuses'] !== [] || $events['inbound'] !== [] || $events['account'] !== []) {
             ProcessMetaWhatsAppWebhookJob::dispatch($events['statuses'], $events['inbound'], $events['account']);
+        }
+
+        if (is_array($payload) && $drops === []
+            && $events['statuses'] === [] && $events['inbound'] === [] && $events['account'] === []) {
+            Log::info('meta_whatsapp_webhook.accepted_empty', ['reason' => 'nothing_extractable']);
         }
 
         return response('', 200);

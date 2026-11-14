@@ -56,6 +56,12 @@ interface IAppointmentReminderMessageRepository
      */
     public function insertBackfill(AppointmentReminderMessage $message): bool;
 
+    /**
+     * True when the log already has a not-sent row closed for $reason for this appointment at this
+     * date and time snapshot.
+     */
+    public function hasNotSent(int $appointmentId, string $reason, ?string $appointmentDate, ?string $appointmentTime): bool;
+
     /** True when the log has a reminder for this appointment within $seconds of $at. */
     public function existsNear(int $appointmentId, CarbonInterface $at, int $seconds): bool;
 

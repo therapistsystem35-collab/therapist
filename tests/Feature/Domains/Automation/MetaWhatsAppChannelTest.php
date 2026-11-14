@@ -186,6 +186,24 @@ it('refuses a number that is not international, and logs it as not sent', functi
         ->and($row->recipient_hash)->toBeNull();
 });
 
+it('refuses a Lebanese landline without calling Meta, and logs it as invalid_number', function (string $landline): void {
+    metaFakeGraph();
+
+    expect(fn () => metaChannel()->send(new MessageData(to: $landline, body: '', template: new WhatsAppTemplateMessage(WhatsAppTemplate::AccountLocked))))
+        ->toThrow(MessageDeliveryException::class, 'cannot receive WhatsApp (landline)');
+
+    Http::assertNothingSent();
+    expect(OutboundMessage::query()->sole()->error_code)->toBe('invalid_number');
+})->with(['+9617349737', '+9611234567']);
+
+it('still sends to 03 and 8 digit Lebanese mobiles', function (string $mobile): void {
+    metaFakeGraph();
+
+    metaChannel()->send(new MessageData(to: $mobile, body: '', template: new WhatsAppTemplateMessage(WhatsAppTemplate::AccountLocked)));
+
+    Http::assertSent(fn (Request $request): bool => $request['to'] === ltrim($mobile, '+'));
+})->with(['+9613123456', '+96171123456', '+96181123456']);
+
 // ─── Results ───────────────────────────────────────────────────────────────
 
 it('logs the accepted wamid in outbound_messages under its template key, with its context', function (): void {

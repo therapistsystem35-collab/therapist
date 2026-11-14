@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Repositories;
 
+use App\Domains\Appointments\Enums\ReminderMessageStatus;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderMessageRepository;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Models\AppointmentReminderMessageEvent;
@@ -74,6 +75,19 @@ final class AppointmentReminderMessageRepository implements IAppointmentReminder
             'created_at' => now(),
             'updated_at' => now(),
         ]) > 0;
+    }
+
+    public function hasNotSent(int $appointmentId, string $reason, ?string $appointmentDate, ?string $appointmentTime): bool
+    {
+        $query = AppointmentReminderMessage::query()
+            ->where('appointment_schedule_id', $appointmentId)
+            ->where('status', ReminderMessageStatus::NotSent)
+            ->where('closed_reason', $reason);
+
+        $appointmentDate === null ? $query->whereNull('appointment_date') : $query->whereDate('appointment_date', $appointmentDate);
+        $appointmentTime === null ? $query->whereNull('appointment_time') : $query->where('appointment_time', $appointmentTime);
+
+        return $query->exists();
     }
 
     public function existsNear(int $appointmentId, CarbonInterface $at, int $seconds): bool

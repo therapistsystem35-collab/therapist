@@ -101,6 +101,8 @@ final class AuditActionCatalog
         'reminder.armed_immediate_fixed_time_fallback',
         'reminder.failed_final',
         'reminder.mark_failed_after_delivery',
+        'reminder.plan_change_cancelled',
+        'reminder.plan_change_rearmed',
         'reminder.resend_suppressed_same_window',
         'reminder.resend_suppressed_timezone_change',
         'reminder.sent',
