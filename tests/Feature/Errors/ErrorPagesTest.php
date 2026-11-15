@@ -41,12 +41,19 @@ it('renders all custom error pages with errors css', function (string $view) {
     'errors.401',
     'errors.402',
     'errors.403',
-    'errors.404',
     'errors.419',
     'errors.429',
     'errors.500',
     'errors.503',
 ]);
+
+it('renders the standalone 404 page with its own css outside a request', function () {
+    $html = view('errors.404')->render();
+
+    expect($html)
+        ->toContain('css/errors-404.css')
+        ->not->toContain('css/errors.css');
+});
 
 it('renders the 500 page with a direct login escape for guests', function () {
     $html = view('errors.500')->render();
