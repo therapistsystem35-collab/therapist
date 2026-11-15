@@ -5,7 +5,6 @@
       "Bash(git checkout *)",
       "Bash(awk '{print $3, $NF}')",
       "Bash(git status *)",
-      "Bash(grep -n 'case->\\\\|$point->\\\\|painPoint\\\\|lifestyle\\\\|psychological\\\\|discharge' /home/user/myproject/resources/views/filament/physio/patients/cases/detail.blade.php)",
       "Bash(sort -u -t: -k2)",
       "Bash(chown -R user:user /home/user/myproject/public/fonts)",
       "Bash(tee /tmp/claude-1000/-home-user-myproject/3ee7acac-66b1-4946-95bb-00fac446818b/scratchpad/full_test_run.log)",

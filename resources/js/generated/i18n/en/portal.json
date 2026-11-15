@@ -1,0 +1,163 @@
+{
+    "notifications_page": {
+        "activity": "Activity",
+        "all": "All",
+        "all_2": "all ",
+        "all_time": "All Time",
+        "all_value_selected": "All :value selected",
+        "all_value_unread_notifications_will_be_marked_as": "All :value unread notifications will be marked as read.",
+        "custom": "Custom",
+        "delete": "Delete",
+        "deleting": "Deleting…",
+        "mark_all_as_read": "Mark all as read",
+        "marking": "Marking…",
+        "no_additional_message_provided": "No additional message provided.",
+        "notification": "Notification",
+        "notifications": "Notifications",
+        "select_all_value_notifications": "Select all :value notifications",
+        "system": "System",
+        "this_action_cannot_be_undone": "This action cannot be undone.",
+        "this_month": "This Month",
+        "this_week": "This Week",
+        "toasts": {
+            "all_marked_read": "All notifications marked as read",
+            "delete_failed": "Could not delete the notifications",
+            "deleted": "Notifications deleted",
+            "mark_read_failed": "Could not mark as read",
+            "marked_read": "Marked as read",
+            "open_failed": "Could not open the notification"
+        },
+        "today": "Today",
+        "unread": "Unread",
+        "value_selected": ":value selected"
+    },
+    "pages_public_exercise_share_page": {
+        "how_to_do_it": "How to do it",
+        "if_pain_gets_worse_stop_and_call_your": "If pain gets worse, stop and call your therapist.",
+        "save_to_phone": "Save to phone",
+        "your_therapist_will_show_you_how_to_do_this": "Your therapist will show you how to do this one."
+    },
+    "pages_shared_exercises_exercise_attachments": {
+        "empty": "No attachments yet.",
+        "file": "File",
+        "file_hint": "PDF, JPEG, PNG, or WebP. Maximum 20 MB.",
+        "remove": "Delete",
+        "remove_body": "Delete :name permanently?",
+        "remove_failed": "Could not delete the attachment",
+        "remove_title": "Delete attachment?",
+        "removed": "Attachment deleted",
+        "removing": "Deleting…",
+        "subtitle": "Images, PDFs, and documents. Maximum :max per exercise.",
+        "title": "Attachments",
+        "upload": "Upload attachment",
+        "upload_failed": "Upload failed",
+        "upload_submit": "Upload",
+        "upload_subtitle": "Add a PDF, JPEG, PNG, or WebP file.",
+        "uploaded": "Attachment uploaded",
+        "uploading": "Uploading…"
+    },
+    "pages_shared_exercises_exercise_cover": {
+        "no_cover_image": "No cover image"
+    },
+    "pages_shared_exercises_exercise_detail_fields": {
+        "body_area": "Body area",
+        "description": "Description",
+        "difficulty": "Difficulty",
+        "equipment": "Equipment",
+        "equipment_example": "e.g. Resistance band",
+        "exercise_details": "Exercise details",
+        "exercise_name": "Exercise name",
+        "https": "https://…",
+        "instructions": "Instructions",
+        "name": "Name",
+        "not_specified": "Not specified",
+        "short_description": "Short description",
+        "target_muscle": "Target muscle",
+        "therapist_instructions": "Therapist instructions",
+        "video_url": "Video URL"
+    },
+    "pages_shared_notifications_page": {
+        "are_you_sure_you_want_to_permanently_delete": "Are you sure you want to permanently delete ",
+        "broadcast": "Broadcast",
+        "cancel": "Cancel",
+        "clear_range": "Clear range",
+        "close": "Close",
+        "currently_viewing": "Currently viewing. ",
+        "delete": "Delete",
+        "delete_notifications": "Delete notifications?",
+        "download": "Download",
+        "filters": "Filters",
+        "from": "From",
+        "from_date": "From date",
+        "mark_all_as_read": "Mark all as read",
+        "mark_all_as_read_2": "Mark all as read?",
+        "mark_read": "Mark read",
+        "message": "Message",
+        "no_notifications_in_this_period": "No notifications in this period.",
+        "no_notifications_yet": "No notifications yet",
+        "notification_s": " notification(s)?",
+        "notifications": "Notifications",
+        "notifications_2": "notifications",
+        "notifications_will_appear_here_when_there_is": "Notifications will appear here when there is activity on your account.",
+        "period": "Period",
+        "search_notifications": "Search notifications…",
+        "security_alerts": "Security alerts",
+        "select_all_notifications": "Select all notifications",
+        "select_notification": "Select notification",
+        "this_download_link_has_expired_please": "This download link has expired. Please request a new export.",
+        "this_will_mark_all": "This will mark all ",
+        "to": "To",
+        "to_date": "To date",
+        "type": "Type",
+        "type_at_least_2_characters_to_search": "Type at least 2 characters to search",
+        "unread_notification_s_as_read_this_cannot_be": " unread notification(s) as read. This cannot be undone."
+    },
+    "patient_shell": {
+        "treatment": "Treatment"
+    },
+    "physio_global_popups": {
+        "1_day": "1 day",
+        "a_gift_from_the_thera_link_team": "A gift from the TheraLink team",
+        "action_required_on_your_account": "Action required on your account"
+    },
+    "shared_panel_page_search": {
+        "no_pages_match_try_a_different_search_term": "No pages match. Try a different search term."
+    },
+    "shared_sidebar_brand_header": {
+        "thera_link_panel_label": "TheraLink · :panel_label"
+    },
+    "shared_theme_selector": {
+        "colored": "Colored",
+        "dark": "Dark",
+        "light": "Light",
+        "something_went_wrong_while_saving_your_theme_please": "Something went wrong while saving your theme. Please try again.",
+        "system": "System",
+        "theme_save_failed": "Theme save failed"
+    },
+    "shells_shared_account_menu": {
+        "account_menu": "Account menu",
+        "sign_out": "Sign out"
+    },
+    "shells_shared_mobile_nav": {
+        "mobile_navigation": "Mobile navigation",
+        "more": "More",
+        "sign_out": "Sign out"
+    },
+    "shells_shared_panel_page_search": {
+        "search_pages": "Search pages…",
+        "search_pages_2": "Search pages"
+    },
+    "shells_shared_sidebar_account_footer": {
+        "sign_out": "Sign out"
+    },
+    "shells_shared_sidebar_brand_header": {
+        "theralink": "TheraLink"
+    },
+    "shells_shared_sidebar_nav_groups": {
+        "upgrading": "Upgrading"
+    },
+    "shells_shared_theme_selector": {
+        "panel_theme": "Panel theme",
+        "theme": "Theme"
+    }
+}
