@@ -1,0 +1,47 @@
+{
+    "a_patient": "مريض",
+    "cancelled": {
+        "button": "افتح التقويم",
+        "line": "ألغى :patient الموعد يوم :date الساعة :time في :location.",
+        "subject": "ألغى :patient الموعد يوم :date الساعة :time"
+    },
+    "confirmation_failed": {
+        "line": "لم نتمكن من إيصال التأكيد إلى :name. يرجى التواصل معه.",
+        "subject": "لم يصل تأكيد حجز إلى المريض"
+    },
+    "confirmed": {
+        "button": "افتح التقويم",
+        "line": "حجز :patient موعداً يوم :date الساعة :time في :location. الموعد في تقويمك.",
+        "subject": "حجز :patient موعداً يوم :date الساعة :time"
+    },
+    "detail_duration": "المدة",
+    "detail_location": "المكان",
+    "detail_patient": "المريض",
+    "detail_when": "الموعد",
+    "expired": {
+        "line": "انتهت مهلة طلب الحجز من :patient ليوم :date الساعة :time قبل الرد عليه. يرى المريض أن العيادة لم تتمكن من تأكيده.",
+        "subject": "انتهت مهلة طلب حجز"
+    },
+    "expiring": {
+        "line": "تنتهي مهلة طلب الحجز من :patient ليوم :date الساعة :time عند :expires. اقبله أو ارفضه قبل ذلك من طلبات الحجز في صفحة المواعيد.",
+        "subject": "طلب حجز تنتهي مهلته قريباً"
+    },
+    "greeting": "مرحباً :name،",
+    "link_paused": {
+        "line": "هناك :count طلب حجز أو أكثر بانتظار الرد، لذلك توقف استقبال طلبات المرضى الجدد مؤقتاً. ما زال المرضى السابقون يستطيعون الحجز. أجب عن بعضها من طلبات الحجز في صفحة المواعيد ويعود الرابط للعمل.",
+        "title": "رابط الحجز متوقف مؤقتاً"
+    },
+    "minutes": ":count دقيقة",
+    "new": "مريض جديد",
+    "request": {
+        "button": "راجع الطلب",
+        "line": "يريد :patient حجز موعد يوم :date الساعة :time في :location. تواصل معه لتأكيد الموعد، ثم اقبل الطلب أو ارفضه.",
+        "subject": "يريد :patient حجز موعد يوم :date الساعة :time"
+    },
+    "request_cancelled": {
+        "line": "ألغى :patient طلب الحجز الذي أرسله ليوم :date الساعة :time.",
+        "subject": "ألغى :patient طلب الحجز ليوم :date الساعة :time"
+    },
+    "returning": "مريض سابق",
+    "the_patient": "المريض"
+}
