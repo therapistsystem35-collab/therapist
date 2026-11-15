@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
+use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
 use Illuminate\Console\Command;
 
 final class BackfillTherapistLeadLinksCommand extends Command
@@ -13,7 +13,7 @@ final class BackfillTherapistLeadLinksCommand extends Command
 
     protected $description = 'Link existing therapist leads to therapist users by normalized phone. Never overwrites a link.';
 
-    public function handle(TherapistLeadRepository $leads): int
+    public function handle(ITherapistLeadRepository $leads): int
     {
         $matches = $leads->matchableUnlinkedLeads();
         $dry = (bool) $this->option('dry-run');

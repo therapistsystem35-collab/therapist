@@ -217,6 +217,19 @@ it('builds the funnel from the cohort created in the period', function (): void 
     expect($steps)->toBe(['leads' => 1, 'signed_up' => 2, 'activated' => 1, 'paying' => 1]);
 });
 
+it('counts an imported lead in the funnel only once it has been contacted', function (): void {
+    aaTherapist(['created_at' => now()->subDays(8)]);
+    DB::table('therapist_leads')->insert([
+        ['name' => 'Manual', 'phone' => '+96170000011', 'phone_digits' => '96170000011', 'status' => 'not_contacted', 'import_batch' => null, 'last_contacted_at' => null, 'created_at' => now()->subDays(4), 'updated_at' => now()],
+        ['name' => 'Imported untouched', 'phone' => '+96170000012', 'phone_digits' => '96170000012', 'status' => 'not_contacted', 'import_batch' => '2026-11-08', 'last_contacted_at' => null, 'created_at' => now()->subDays(4), 'updated_at' => now()],
+        ['name' => 'Imported contacted', 'phone' => '+96170000013', 'phone_digits' => '96170000013', 'status' => 'contacted', 'import_batch' => '2026-11-08', 'last_contacted_at' => now()->subDay(), 'created_at' => now()->subDays(4), 'updated_at' => now()],
+    ]);
+
+    $steps = collect(aaSection('engagement')['funnel']['steps'])->pluck('value', 'key')->all();
+
+    expect($steps['leads'])->toBe(2);
+});
+
 it('lists each therapist once with the highest priority reason and the others as extra', function (): void {
     // Expiring in 3 days and inactive: reason 1. Seen before, so claimed, but no patient yet (created long ago).
     [$both] = aaTherapist(['ends' => now()->addDays(3), 'created_at' => now()->subDays(40), 'user' => ['last_seen_at' => now()->subDays(20)]]);

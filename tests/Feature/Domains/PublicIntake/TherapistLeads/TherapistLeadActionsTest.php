@@ -7,9 +7,14 @@ use App\Domains\PublicIntake\TherapistLeads\Actions\UpdateTherapistLeadAction;
 use App\Domains\PublicIntake\TherapistLeads\DTO\CreateTherapistLeadData;
 use App\Domains\PublicIntake\TherapistLeads\DTO\UpdateTherapistLeadData;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadStatus;
+use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadType;
+use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadInstagramException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
+use App\Domains\PublicIntake\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
+use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadRules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Validator;
 
 uses(RefreshDatabase::class);
 
@@ -82,4 +87,65 @@ it('stamps last contacted on any status change including revert', function (): v
 
     expect($updated->last_contacted_at)->not->toBeNull()
         ->and($updated->last_contacted_at?->gt($original))->toBeTrue();
+});
+
+it('creates an Instagram-only lead with the new pipeline fields', function (): void {
+    $lead = app(CreateTherapistLeadAction::class)->execute(CreateTherapistLeadData::fromArray([
+        'name' => 'Insta Only',
+        'phone' => '',
+        'instagram_handle' => 'https://www.instagram.com/Insta.Only/',
+        'status' => 'not_contacted',
+        'type' => 'independent',
+        'city' => 'Beirut',
+        'region' => 'Hamra',
+        'website' => 'https://insta-only.example',
+        'followers' => '1500',
+        'found_at' => '2026-11-10',
+    ]));
+
+    expect($lead->phone)->toBeNull()
+        ->and($lead->phone_digits)->toBeNull()
+        ->and($lead->instagram_handle)->toBe('insta.only')
+        ->and($lead->type)->toBe(TherapistLeadType::Independent)
+        ->and($lead->followers)->toBe(1500)
+        ->and($lead->found_at?->toDateString())->toBe('2026-11-10')
+        ->and($lead->import_batch)->toBeNull();
+});
+
+it('requires a phone or an Instagram handle', function (): void {
+    app(CreateTherapistLeadAction::class)->execute(CreateTherapistLeadData::fromArray(['name' => 'Nobody', 'status' => 'not_contacted']));
+})->throws(InvalidTherapistLeadDataException::class, 'Enter a phone number or an Instagram handle.');
+
+it('rejects an unusable Instagram handle or website', function (array $input, string $message): void {
+    expect(fn () => app(CreateTherapistLeadAction::class)->execute(CreateTherapistLeadData::fromArray(array_merge(['name' => 'X', 'phone' => '+96170333111'], $input))))
+        ->toThrow(InvalidTherapistLeadDataException::class, $message);
+})->with([
+    [['instagram_handle' => 'https://www.instagram.com/p/AbC/'], 'Instagram handle is not valid.'],
+    [['website' => 'javascript:alert(1)'], 'Website must be a link starting with http:// or https://.'],
+    [['phone' => 'not a phone'], 'Phone number must be in E.164 format.'],
+]);
+
+it('blocks a duplicate Instagram handle on create and update', function (): void {
+    $existing = TherapistLead::query()->create(['name' => 'Has Handle', 'instagram_handle' => 'taken.handle', 'status' => 'not_contacted']);
+    $other = TherapistLead::query()->create(['name' => 'Other', 'phone' => '+96170444000', 'phone_digits' => '96170444000', 'status' => 'not_contacted']);
+
+    expect(fn () => app(CreateTherapistLeadAction::class)->execute(CreateTherapistLeadData::fromArray(['name' => 'Dup', 'instagram_handle' => '@Taken.Handle'])))
+        ->toThrow(DuplicateTherapistLeadInstagramException::class, 'This Instagram handle is already a lead.')
+        ->and(fn () => app(UpdateTherapistLeadAction::class)->execute(UpdateTherapistLeadData::fromArray(['lead_id' => $other->id, 'name' => 'Other', 'phone' => '+96170444000', 'instagram_handle' => 'taken.handle'])))
+        ->toThrow(DuplicateTherapistLeadInstagramException::class);
+
+    $kept = app(UpdateTherapistLeadAction::class)->execute(UpdateTherapistLeadData::fromArray(['lead_id' => $existing->id, 'name' => 'Has Handle', 'instagram_handle' => 'taken.handle']));
+    expect($kept->instagram_handle)->toBe('taken.handle');
+});
+
+it('shares form rules that accept an Instagram-only lead and refuse an empty contact', function (): void {
+    $rules = TherapistLeadRules::forForm('createData');
+    $messages = TherapistLeadRules::messages('createData');
+    $valid = Validator::make(['createData' => ['name' => 'A', 'phone' => '', 'instagram_handle' => '@a.b', 'status' => 'not_contacted']], $rules, $messages);
+    $invalid = Validator::make(['createData' => ['name' => 'A', 'phone' => '', 'instagram_handle' => '', 'status' => 'not_contacted']], $rules, $messages);
+    $badHandle = Validator::make(['createData' => ['name' => 'A', 'phone' => '+96170111000', 'instagram_handle' => 'instagram.com/p/x', 'status' => 'not_contacted']], $rules, $messages);
+
+    expect($valid->passes())->toBeTrue()
+        ->and($invalid->errors()->first('createData.phone'))->toBe('Enter a phone number or an Instagram handle.')
+        ->and($badHandle->errors()->first('createData.instagram_handle'))->toBe('Instagram handle is not valid.');
 });
