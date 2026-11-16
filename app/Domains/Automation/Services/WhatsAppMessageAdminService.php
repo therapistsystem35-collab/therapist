@@ -231,6 +231,7 @@ final class WhatsAppMessageAdminService
             'type_label' => self::TYPE_LABELS[$templateKey] ?? 'Other',
             'is_private' => $private,
             'about_label' => $reminder !== null ? $this->appointmentLabel($reminder) : null,
+            'about_title' => $reminder !== null ? $this->appointmentLabel($reminder, full: true) : null,
             'about_note' => $reminder !== null ? ($private ? 'Private session' : ($reminder->location_label ?: 'Clinic')) : '',
             'status' => $status,
             'status_label' => $label,
@@ -238,8 +239,11 @@ final class WhatsAppMessageAdminService
             'progress' => $progress,
             'is_problem' => $message->status === OutboundMessage::STATUS_FAILED,
             'is_backfill' => $message->isBackfill(),
-            'last_update_label' => $lastUpdate?->format('M j, g:i A'),
+            'last_update_label' => $lastUpdate !== null ? self::shortStamp($lastUpdate, $sentAt) : null,
+            'last_update_title' => $lastUpdate?->format('M j, Y g:i A'),
+            'last_update_relative' => $lastUpdate?->diffForHumans(),
             'last_update_iso' => $lastUpdate?->toIso8601String(),
+            'status_title' => $this->statusSteps($message, $label, $sentAt),
             'reason' => $message->status === OutboundMessage::STATUS_FAILED ? WhatsAppErrorExplanation::for($message->error_code)->label : null,
         ];
     }
@@ -274,15 +278,65 @@ final class WhatsAppMessageAdminService
         return $templateKey === OutboundMessage::TEMPLATE_AUTO_REPLY ? 'Someone who wrote in' : 'Not recorded';
     }
 
-    private function appointmentLabel(AppointmentReminderMessage $reminder): ?string
+    /**
+     * The appointment on one line: "Today · 7:00 PM", "Mon, Nov 16 · 7:00 PM", the year only when
+     * it is not this year. Full is the long form for the tooltip. Date and time are the wall clock
+     * of the appointment's own timezone, so "today" is judged there too.
+     */
+    private function appointmentLabel(AppointmentReminderMessage $reminder, bool $full = false): ?string
     {
         if ($reminder->appointment_date === null) {
             return null;
         }
 
-        $date = CarbonImmutable::parse($reminder->appointment_date->toDateString().' '.($reminder->appointment_time ?? '00:00:00'));
+        $timezone = $reminder->appointment_timezone ?: (string) config('app.timezone');
+        $date = CarbonImmutable::parse($reminder->appointment_date->toDateString().' '.($reminder->appointment_time ?? '00:00:00'), $timezone);
+        $hasTime = $reminder->appointment_time !== null;
 
-        return $date->format('D, M j, Y').($reminder->appointment_time !== null ? ' at '.$date->format('g:i A') : '');
+        if ($full) {
+            return $date->format('l, F j, Y').($hasTime ? ' at '.$date->format('g:i A') : '');
+        }
+
+        $today = CarbonImmutable::now($timezone)->startOfDay();
+        $day = match ($date->toDateString()) {
+            $today->toDateString() => 'Today',
+            $today->addDay()->toDateString() => 'Tomorrow',
+            default => $date->format($date->year === $today->year ? 'D, M j' : 'D, M j, Y'),
+        };
+
+        return $day.($hasTime ? ' · '.$date->format('g:i A') : '');
+    }
+
+    /**
+     * When it reached each step, for the status badge's tooltip, one step per line. A step on the
+     * day it was sent shows only its time.
+     */
+    private function statusSteps(OutboundMessage $message, string $label, CarbonImmutable $sentAt): string
+    {
+        $failedLabel = $message->status === OutboundMessage::STATUS_FAILED && $message->provider_sid === null ? 'Not sent' : 'Failed';
+        $lines = [];
+
+        foreach (['sent_at' => 'Sent', 'delivered_at' => 'Delivered', 'read_at' => 'Read', 'failed_at' => $failedLabel] as $column => $step) {
+            if ($message->{$column} !== null) {
+                $lines[] = $step.': '.self::shortStamp($this->local($message->{$column}), $sentAt);
+            }
+        }
+
+        if ($lines === [] && $message->queued_at !== null) {
+            $lines[] = 'Queued: '.self::shortStamp($this->local($message->queued_at), $sentAt);
+        }
+
+        return $lines !== [] ? implode("\n", $lines) : $label;
+    }
+
+    /** Only the time on the reference's day, else the date too; the year only when it differs. */
+    private static function shortStamp(CarbonImmutable $at, CarbonImmutable $reference): string
+    {
+        if ($at->isSameDay($reference)) {
+            return $at->format('g:i A');
+        }
+
+        return $at->format($at->isCurrentYear() ? 'M j, g:i A' : 'M j, Y, g:i A');
     }
 
     /**

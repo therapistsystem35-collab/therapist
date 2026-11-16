@@ -299,34 +299,34 @@
                                     <th scope="col">About</th>
                                     <th scope="col">Status</th>
                                     <th scope="col">Last update</th>
-                                    <th scope="col">Reason</th>
                                     <th scope="col"><span class="whatsapp-reminders-page__sr-only">Actions</span></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($rows as $row)
-                                    @php($rowNumber = (($rows->currentPage() - 1) * $rows->perPage()) + $loop->index + 1)
                                     <tr wire:key="whatsapp-message-{{ $row['id'] }}" @class(['whatsapp-reminders-page__row--problem' => $row['is_problem']])>
-                                        <td data-label="#" class="whatsapp-reminders-page__row-number">{{ number_format($rowNumber) }}</td>
+                                        <td data-label="#" class="whatsapp-reminders-page__row-number">{{ $rows->firstItem() + $loop->index }}</td>
                                         <td data-label="Sent">
                                             <time datetime="{{ $row['sent_iso'] }}" class="whatsapp-reminders-page__nowrap" title="{{ $row['sent_label'] }}">{{ $row['sent_date'] }}, {{ $row['sent_time'] }}</time>
-                                            <small>{{ $row['sent_relative'] }}</small>
+                                            <small class="whatsapp-reminders-page__nowrap">{{ $row['sent_relative'] }}</small>
                                         </td>
                                         <td data-label="From">
-                                            <span class="whatsapp-reminders-page__primary">{{ $row['from_name'] }}</span>
+                                            <span class="whatsapp-reminders-page__primary whatsapp-reminders-page__truncate" title="{{ $row['from_name'] }}">{{ $row['from_name'] }}</span>
                                             @if ($row['from_note'] !== '')
-                                                <small>{{ $row['from_note'] }}</small>
+                                                <small class="whatsapp-reminders-page__truncate" title="{{ $row['from_note'] }}">{{ $row['from_note'] }}</small>
                                             @endif
                                         </td>
                                         <td data-label="To">
-                                            <span class="whatsapp-reminders-page__primary">
-                                                {{ $row['to_name'] }}
-                                                @if ($row['is_guardian'])
-                                                    <span class="whatsapp-reminders-page__tag">Guardian</span>
-                                                @endif
-                                            </span>
-                                            @if ($row['to_note'] !== '')
-                                                <small>{{ $row['to_note'] }}</small>
+                                            <span class="whatsapp-reminders-page__primary whatsapp-reminders-page__truncate" title="{{ $row['to_name'] }}">{{ $row['to_name'] }}</span>
+                                            @if ($row['to_note'] !== '' || $row['is_guardian'])
+                                                <span class="whatsapp-reminders-page__subline">
+                                                    @if ($row['to_note'] !== '')
+                                                        <small class="whatsapp-reminders-page__truncate" title="{{ $row['to_note'] }}">{{ $row['to_note'] }}</small>
+                                                    @endif
+                                                    @if ($row['is_guardian'])
+                                                        <span class="whatsapp-reminders-page__tag">Guardian</span>
+                                                    @endif
+                                                </span>
                                             @endif
                                         </td>
                                         <td data-label="Type">
@@ -334,27 +334,21 @@
                                         </td>
                                         <td data-label="About">
                                             @if ($row['about_label'] !== null)
-                                                <span class="whatsapp-reminders-page__primary">{{ $row['about_label'] }}</span>
-                                                <small>{{ $row['about_note'] }}</small>
+                                                <span class="whatsapp-reminders-page__primary whatsapp-reminders-page__nowrap" title="{{ $row['about_title'] }}">{{ $row['about_label'] }}</span>
+                                                <small class="whatsapp-reminders-page__clamp" dir="auto" title="{{ $row['about_note'] }}">{{ $row['about_note'] }}</small>
                                             @else
                                                 <span class="whatsapp-reminders-page__muted">—</span>
                                             @endif
                                         </td>
                                         <td data-label="Status">
                                             <div class="whatsapp-reminders-page__status">
-                                                <span class="whatsapp-reminders-page__badge whatsapp-reminders-page__badge--{{ $row['status_tone'] }}">
+                                                <span class="whatsapp-reminders-page__badge whatsapp-reminders-page__badge--{{ $row['status_tone'] }}" title="{{ $row['status_title'] }}">
                                                     <x-filament::icon :icon="$statusIcons[$row['status']] ?? 'heroicon-m-clock'" aria-hidden="true" />
                                                     {{ $row['status_label'] }}
                                                 </span>
-                                                @php($stepsReached = $row['progress'])
-                                                <ol class="whatsapp-reminders-page__progress" aria-label="Progress: {{ $stepsReached }} of 3 steps (sent, delivered, read)" title="Sent, Delivered, Read">
-                                                    @foreach (['Sent', 'Delivered', 'Read'] as $index => $step)
-                                                        <li @class(['whatsapp-reminders-page__progress-step--done' => $stepsReached > $index, 'whatsapp-reminders-page__progress-step--failed' => $row['status'] === 'failed' && $index === 0])><span class="whatsapp-reminders-page__sr-only">{{ $step }}{{ $stepsReached > $index ? ', reached' : '' }}</span></li>
-                                                    @endforeach
-                                                    @if ($stepsReached > 0)
-                                                        <li class="whatsapp-reminders-page__progress-caption" aria-hidden="true">{{ $stepsReached }}/3</li>
-                                                    @endif
-                                                </ol>
+                                                @if ($row['reason'] !== null)
+                                                    <small class="whatsapp-reminders-page__reason whatsapp-reminders-page__truncate" title="{{ $row['reason'] }}">{{ $row['reason'] }}</small>
+                                                @endif
                                                 @if ($row['is_backfill'])
                                                     <span class="whatsapp-reminders-page__tag whatsapp-reminders-page__tag--muted" title="Recorded from older records by whatsapp:backfill-log">Older record</span>
                                                 @endif
@@ -362,14 +356,10 @@
                                         </td>
                                         <td data-label="Last update">
                                             @if ($row['last_update_label'] !== null)
-                                                <time datetime="{{ $row['last_update_iso'] }}">{{ $row['last_update_label'] }}</time>
+                                                <time datetime="{{ $row['last_update_iso'] }}" class="whatsapp-reminders-page__nowrap" title="{{ $row['last_update_title'] }}">{{ $row['last_update_label'] }}</time>
+                                                <small class="whatsapp-reminders-page__nowrap">{{ $row['last_update_relative'] }}</small>
                                             @else
                                                 <span class="whatsapp-reminders-page__muted">Not recorded</span>
-                                            @endif
-                                        </td>
-                                        <td data-label="Reason" @class(['whatsapp-reminders-page__cell--empty' => $row['reason'] === null])>
-                                            @if ($row['reason'] !== null)
-                                                <span class="whatsapp-reminders-page__reason">{{ $row['reason'] }}</span>
                                             @endif
                                         </td>
                                         <td data-label="Details" class="whatsapp-reminders-page__row-action">

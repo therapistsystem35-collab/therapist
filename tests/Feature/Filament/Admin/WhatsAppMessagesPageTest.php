@@ -226,7 +226,7 @@ it('restores filters, period, page size and page from the URL', function (): voi
         ->assertSet('period', '7d');
 });
 
-it('pages with the configured sizes and numbers rows from the page offset', function (): void {
+it('pages with the configured sizes, with row numbers that continue across pages', function (): void {
     pageAdmin();
 
     for ($i = 0; $i < 55; $i++) {
@@ -237,9 +237,16 @@ it('pages with the configured sizes and numbers rows from the page offset', func
     expect(WhatsAppMessages::perPageOptions())->toBe([50, 100, 200])
         ->and($component->viewData('rows')->perPage())->toBe(50);
 
+    $component->assertSeeHtml('data-label="#"')
+        ->assertSeeHtmlInOrder(['<th scope="col">#</th>', '<th scope="col">Sent</th>'])
+        ->assertSeeHtml('>1</td>');
+
     $component->call('goToMessagesPage', 2)
         ->assertSee('Showing 51 to 55 of 55 messages')
-        ->assertSeeHtml('data-label="#" class="whatsapp-reminders-page__row-number">51</td>');
+        ->assertSeeHtml('class="whatsapp-reminders-page__row-number">51</td>')
+        ->assertSeeHtml('class="whatsapp-reminders-page__row-number">55</td>')
+        ->assertDontSeeHtml('class="whatsapp-reminders-page__row-number">1</td>')
+        ->assertDontSeeHtml('data-label="Reason"');
 });
 
 it('defaults to 7 days, and offers today, 30 and 90 days, all time and a custom range', function (): void {
@@ -420,4 +427,58 @@ it('keeps the detail modal mounted and opened by Alpine only, with no inline sty
         expect(file_get_contents(resource_path('views/filament/admin/pages/'.$view)))->not->toContain('style=')
             ->not->toMatch('/\\b(sm|md|lg|xl):[a-z]/');
     }
+});
+
+it('keeps rows compact: one-line appointment, clamped address, step times on the badge, reason under it', function (): void {
+    pageAdmin();
+    $therapist = User::factory()->therapist()->create(['first_name' => 'Mohammad Ali', 'middle_name' => 'Abdul Elah', 'last_name' => 'Alaaeddine']);
+    pageReminderMessage([
+        'therapist_id' => $therapist->id,
+        'practice_name' => 'Rehab and beyond',
+        'appointment_date' => '2026-11-05',
+        'appointment_time' => '19:00:00',
+        'appointment_timezone' => 'Asia/Beirut',
+        'location_label' => 'صربيا - حي المرج - الشارع العام',
+        'delivered_at' => now()->subMinutes(50),
+        'read_at' => now()->subMinutes(10),
+    ], [
+        'therapist_id' => $therapist->id,
+        'status' => 'read',
+        'delivered_at' => now()->subMinutes(50),
+        'read_at' => now()->subMinutes(10),
+        'last_status_at' => now()->subMinutes(10),
+    ]);
+    pageReminderMessage([
+        'appointment_date' => '2026-11-16',
+        'appointment_time' => '09:30:00',
+        'appointment_timezone' => 'Asia/Beirut',
+    ], [
+        'status' => 'failed',
+        'created_at' => now()->subDays(2),
+        'sent_at' => now()->subDays(2),
+        'failed_at' => now()->subMinutes(30),
+        'error_code' => '131026',
+    ]);
+
+    $component = Livewire::test(WhatsAppMessages::class);
+    $rows = collect($component->viewData('rows')->items());
+    $read = $rows->firstWhere('status', 'read');
+    $failed = $rows->firstWhere('status', 'failed');
+
+    expect($read['about_label'])->toBe('Tomorrow · 7:00 PM')
+        ->and($read['about_title'])->toBe('Thursday, November 5, 2026 at 7:00 PM')
+        ->and($read['from_name'])->toBe('Mohammad Ali Abdul Elah Alaaeddine')
+        ->and($read['from_note'])->toBe('Rehab and beyond')
+        ->and($read['last_update_label'])->toBe('11:50 AM')
+        ->and($read['last_update_relative'])->toBe('10 minutes ago')
+        ->and($read['status_title'])->toBe("Sent: 11:00 AM\nDelivered: 11:10 AM\nRead: 11:50 AM")
+        ->and($failed['about_label'])->toBe('Mon, Nov 16 · 9:30 AM')
+        ->and($failed['last_update_label'])->toBe('Nov 4, 11:30 AM')
+        ->and($failed['status_title'])->toBe("Sent: 12:00 PM\nFailed: Nov 4, 11:30 AM");
+
+    $component
+        ->assertSeeHtml('class="whatsapp-reminders-page__clamp" dir="auto" title="صربيا - حي المرج - الشارع العام"')
+        ->assertSeeHtml('title="Mohammad Ali Abdul Elah Alaaeddine"')
+        ->assertSeeHtml('class="whatsapp-reminders-page__reason whatsapp-reminders-page__truncate" title="Number cannot receive WhatsApp"')
+        ->assertDontSeeHtml('whatsapp-reminders-page__progress');
 });
