@@ -18,29 +18,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | "Realign the spine" game
+    | "Realign the spine" puzzle
     |--------------------------------------------------------------------------
     |
-    | Distances are in SVG user units of the spine drawing (about 420 tall,
-    | drawn at roughly one pixel per unit on desktop). game_displaced_count
-    | vertebrae are pushed sideways by a random distance between
-    | game_min_offset and game_max_offset. While dragging, one snaps home as
-    | soon as a move passes within game_snap_distance of home; letting go
-    | within game_release_snap_distance also snaps it (kept below
-    | game_min_offset so a click without a drag never counts). An arrow key
-    | moves it by game_key_step. If nobody touches the game for
-    | game_idle_hint_seconds, one loose vertebra wobbles once as a hint.
+    | game_displaced_count vertebrae (spread over the neck, upper back and
+    | lower back; at most 8) are lifted into a shuffled tray beside the spine,
+    | each turned 90, 180 or 270 degrees. Distances are in SVG user units of
+    | the spine drawing (about 391 tall, drawn at roughly one pixel per unit).
+    | A dropped bone lands only when it is upright and its centre is within
+    | game_snap_distance of its own gap; otherwise it goes back to the tray.
+    | An arrow key moves a focused bone by game_key_step (four times that with
+    | Shift). If nobody touches the puzzle for game_idle_hint_seconds, one
+    | loose bone wobbles once as a hint.
     |
     */
-    'game_displaced_count' => 4,
+    'game_displaced_count' => 6,
 
-    'game_min_offset' => 18,
-
-    'game_max_offset' => 30,
-
-    'game_snap_distance' => 7,
-
-    'game_release_snap_distance' => 12,
+    'game_snap_distance' => 9,
 
     'game_key_step' => 4,
 

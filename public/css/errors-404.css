@@ -77,16 +77,23 @@ body.nf-body {
     padding: 32px 16px;
 }
 
+/*
+ * DOM order is text, game, stretch (the phone order). From 720px the spine moves to a left column and
+ * the text and stretch sit centred against it; the 1fr rows above and below take up any extra height.
+ */
 .nf-card {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 216px minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr;
     grid-template-areas:
-        "logo logo"
-        "art content";
-    column-gap: 40px;
+        "art ."
+        "art content"
+        "art stretch"
+        "art .";
+    column-gap: 48px;
     width: 100%;
     max-width: 900px;
-    padding: 36px 48px 40px 36px;
+    padding: 40px 48px 40px 40px;
     background: var(--nf-surface);
     border: 1px solid var(--nf-line);
     border-radius: var(--nf-radius);
@@ -97,17 +104,14 @@ body.nf-body {
 }
 
 .nf-logo {
-    grid-area: logo;
     display: block;
-    justify-self: center;
     width: 151px;
     height: auto;
-    margin: 0 0 20px;
+    margin: 0 0 28px;
 }
 
 .nf-content {
     grid-area: content;
-    align-self: center;
     min-width: 0;
 }
 
@@ -115,6 +119,7 @@ body.nf-body {
 
 .nf-illustration {
     grid-area: art;
+    align-self: center;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -128,6 +133,43 @@ body.nf-body {
     height: auto;
     overflow: visible;
     shape-rendering: geometricPrecision;
+}
+
+/* While the puzzle is on, errors-404.js widens the viewBox to fit the tray on the left. */
+.nf-spine-art.has-tray {
+    max-width: 216px;
+}
+
+/* Where the loose bones wait. Added by errors-404.js, which removes it again once the spine is complete. */
+.nf-tray {
+    fill: var(--nf-blue-tint);
+    fill-opacity: 0.7;
+    stroke: var(--nf-line);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+/* Turn cue on every loose bone: a small circular arrow that always reads the same way up. */
+.nf-piece-badge circle,
+.nf-game__tip-icon circle {
+    fill: var(--nf-surface);
+    stroke: var(--nf-blue);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+.nf-piece-badge path,
+.nf-game__tip-icon path {
+    fill: none;
+    stroke: var(--nf-navy);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.nf-piece-badge {
+    filter: drop-shadow(0 1px 1px rgba(10, 48, 79, 0.25));
 }
 
 .nf-vertebra__body,
@@ -164,13 +206,82 @@ body.nf-body {
     fill: url(#nf-fill-sacrum);
 }
 
-.nf-sacrum__ridge {
+/* Shading and internal detail sit over the outlines. They never take the pointer and are not
+   copied into a slot, which shows only the arch and body outlines. */
+.nf-vertebra__detail,
+.nf-atlas__shade,
+.nf-atlas__lines,
+.nf-atlas__process,
+.nf-sacrum__shade,
+.nf-sacrum__auricular,
+.nf-sacrum__ridge,
+.nf-sacrum__lines,
+.nf-sacrum__foramen {
+    pointer-events: none;
+}
+
+.nf-vertebra__shade,
+.nf-atlas__shade,
+.nf-sacrum__shade {
+    fill: url(#nf-shade-bone);
+}
+
+.nf-vertebra__arch-shade {
+    fill: url(#nf-shade-arch);
+}
+
+/* End plates: a light rim just inside each plate. */
+.nf-vertebra__plates {
     fill: none;
-    stroke: var(--nf-navy);
-    stroke-opacity: 0.55;
-    stroke-width: 1;
+    stroke: #ffffff;
+    stroke-opacity: 0.9;
+    stroke-width: 1.1;
     stroke-linecap: round;
     vector-effect: non-scaling-stroke;
+}
+
+.nf-vertebra__lines,
+.nf-vertebra__texture,
+.nf-vertebra__process,
+.nf-atlas__lines,
+.nf-atlas__process,
+.nf-sacrum__auricular,
+.nf-sacrum__ridge,
+.nf-sacrum__lines {
+    fill: none;
+    stroke: var(--nf-navy);
+    stroke-opacity: 0.42;
+    stroke-width: 0.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+/* Cancellous bone: a hint of vertical trabeculae. */
+.nf-vertebra__texture {
+    stroke-opacity: 0.13;
+}
+
+/* Transverse processes end-on, facet surfaces and rib facets. */
+.nf-vertebra__process,
+.nf-atlas__process {
+    fill: var(--nf-navy);
+    fill-opacity: 0.07;
+}
+
+.nf-sacrum__ridge {
+    stroke-opacity: 0.5;
+    stroke-width: 0.8;
+}
+
+.nf-sacrum__auricular {
+    stroke-opacity: 0.28;
+    stroke-dasharray: 1.5 1.5;
+}
+
+.nf-sacrum__foramen {
+    fill: var(--nf-navy);
+    fill-opacity: 0.32;
 }
 
 .nf-disc {
@@ -183,8 +294,30 @@ body.nf-body {
     transform-origin: center;
 }
 
-.nf-disc.is-pulsing {
+/* Nucleus pulposus: the darker core inside the annulus; it pulses with its disc. */
+.nf-disc__nucleus {
+    fill: url(#nf-fill-nucleus);
+    pointer-events: none;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.nf-disc.is-pulsing,
+.nf-disc.is-pulsing + .nf-disc__nucleus {
     animation: nf-disc-pulse 460ms var(--nf-ease-out);
+}
+
+/* Home position of a loose vertebra: a dashed copy of its outline, added by errors-404.js. */
+.nf-slot {
+    fill: var(--nf-blue);
+    fill-opacity: 0.06;
+    stroke: var(--nf-navy);
+    stroke-opacity: 0.55;
+    stroke-width: 1;
+    stroke-dasharray: 2.5 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
 }
 
 /* Larger than the drawing so a loose vertebra is easy to grab on a phone. */
@@ -209,6 +342,11 @@ body.nf-body {
     vector-effect: non-scaling-stroke;
 }
 
+.nf-vertebra__body,
+.nf-vertebra__arch {
+    transition: fill 220ms ease;
+}
+
 .nf-vertebra.is-displaced {
     cursor: grab;
 }
@@ -217,16 +355,41 @@ body.nf-body {
     pointer-events: all;
 }
 
+/* Loose: blue tint and lifted off the page. */
+.nf-vertebra.is-displaced .nf-vertebra__body,
+.nf-vertebra.is-displaced .nf-vertebra__arch {
+    fill: rgba(32, 128, 190, 0.42);
+}
+
 .nf-vertebra.is-displaced .nf-vertebra__bone {
-    filter: drop-shadow(0 1px 1px rgba(10, 48, 79, 0.28));
+    filter: drop-shadow(0 2px 2px rgba(10, 48, 79, 0.35));
+}
+
+.nf-vertebra.is-displaced:focus-visible .nf-vertebra__body,
+.nf-vertebra.is-displaced:focus-visible .nf-vertebra__arch,
+.nf-vertebra.is-dragging .nf-vertebra__body,
+.nf-vertebra.is-dragging .nf-vertebra__arch {
+    fill: rgba(32, 128, 190, 0.6);
+}
+
+.nf-vertebra.is-displaced:focus-visible .nf-vertebra__bone,
+.nf-vertebra.is-dragging .nf-vertebra__bone {
+    filter: drop-shadow(0 3px 3px rgba(10, 48, 79, 0.42));
+}
+
+@media (hover: hover) {
+    .nf-vertebra.is-displaced:hover .nf-vertebra__body,
+    .nf-vertebra.is-displaced:hover .nf-vertebra__arch {
+        fill: rgba(32, 128, 190, 0.6);
+    }
+
+    .nf-vertebra.is-displaced:hover .nf-vertebra__bone {
+        filter: drop-shadow(0 3px 3px rgba(10, 48, 79, 0.42));
+    }
 }
 
 .nf-vertebra.is-dragging {
     cursor: grabbing;
-}
-
-.nf-vertebra.is-settling {
-    transition: transform 280ms var(--nf-ease-out);
 }
 
 .nf-vertebra__bone {
@@ -236,6 +399,11 @@ body.nf-body {
 
 .nf-vertebra.is-wobbling .nf-vertebra__bone {
     animation: nf-wobble 720ms ease-in-out;
+}
+
+/* Dropped in the wrong place: a quick no-shake while it glides back to the tray. */
+.nf-vertebra.is-shaking .nf-vertebra__bone {
+    animation: nf-shake 360ms ease-in-out;
 }
 
 .nf-spine {
@@ -256,15 +424,53 @@ body.nf-body {
     text-align: center;
 }
 
-.nf-game__help {
+.nf-game__help,
+.nf-game__tip,
+.nf-game__keys,
+.nf-game__progress {
     margin: 0;
+    max-width: 16rem;
+    text-wrap: balance;
+}
+
+.nf-game__help,
+.nf-game__tip,
+.nf-game__keys {
     font-size: 0.8125rem;
     line-height: 1.45;
     color: var(--nf-ink-muted);
 }
 
+.nf-game__tip-icon {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-right: 2px;
+    vertical-align: -3px;
+    overflow: visible;
+}
+
+/* Visually hidden (each loose vertebra is described by it) until one has keyboard focus. */
+.nf-game__keys {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.nf-illustration:has(.nf-vertebra:focus-visible) .nf-game__keys {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+}
+
 .nf-game__progress {
-    margin: 4px 0 0;
+    margin-top: 4px;
     font-size: 0.875rem;
     font-weight: 700;
     color: var(--nf-navy);
@@ -386,16 +592,6 @@ body.nf-body {
     box-shadow: 0 8px 18px -12px rgba(32, 128, 190, 0.6);
 }
 
-.nf-btn--soft {
-    color: var(--nf-navy);
-    background: var(--nf-green-tint);
-    border-color: var(--nf-green);
-}
-
-.nf-btn--soft:hover {
-    box-shadow: 0 8px 18px -12px rgba(78, 174, 146, 0.8);
-}
-
 .nf-btn--small {
     min-height: 40px;
     padding: 8px 18px;
@@ -419,14 +615,42 @@ body.nf-body {
 /* ---------- Neck stretch ---------- */
 
 .nf-stretch {
+    grid-area: stretch;
+    min-width: 0;
     margin-top: 24px;
-    padding-top: 20px;
+    padding-top: 14px;
     border-top: 1px solid var(--nf-line);
 }
 
+/* A quiet text control; its chevron flips while the panel is open. */
+.nf-stretch__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: -6px;
+    padding: 4px 6px;
+}
+
+.nf-stretch__icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--nf-blue);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 200ms var(--nf-ease-out);
+}
+
+.nf-stretch__toggle[aria-expanded="true"] .nf-stretch__icon {
+    transform: rotate(180deg);
+}
+
 .nf-stretch__panel {
-    margin-top: 18px;
-    padding: 20px;
+    margin-top: 10px;
+    padding: 16px 18px 18px;
+    text-align: left;
     background: #f7fbfa;
     border: 1px solid var(--nf-line);
     border-radius: 18px;
@@ -434,21 +658,84 @@ body.nf-body {
 }
 
 .nf-stretch__title {
-    margin: 0 0 14px;
-    font-size: 1.125rem;
+    margin: 0 0 10px;
+    font-size: 1rem;
     font-weight: 800;
-    text-align: center;
     color: var(--nf-navy);
     border-radius: 6px;
 }
 
+/* Figure on the left; countdown ring and the active step's instruction beside it. */
 .nf-stretch__stage {
+    display: grid;
+    grid-template-columns: minmax(0, 180px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+        "figure ring"
+        "figure info";
+    gap: 12px 20px;
+    margin: 0 0 14px;
+}
+
+.nf-stretch__info {
+    grid-area: info;
+    min-width: 0;
+}
+
+.nf-stretch__now,
+.nf-stretch__done {
+    margin: 0 0 10px;
+}
+
+.nf-stretch__now-name {
+    display: block;
+    font-size: 1.0625rem;
+    font-weight: 800;
+    line-height: 1.3;
+    color: var(--nf-navy);
+}
+
+.nf-stretch__now-text {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    color: var(--nf-ink-muted);
+    text-wrap: pretty;
+}
+
+.nf-stretch__done {
+    font-weight: 700;
+    color: var(--nf-navy);
+}
+
+/* The four steps as short labels in one row; the active one is highlighted. */
+.nf-steps {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 16px 24px;
-    margin: 0 0 16px;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nf-steps__item {
+    padding: 3px 10px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+    color: var(--nf-ink-muted);
+    background: var(--nf-surface);
+    border: 1px solid var(--nf-line);
+    border-radius: 999px;
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+
+.nf-steps__item[aria-current="step"] {
+    color: var(--nf-navy);
+    background: var(--nf-blue-tint);
+    border-color: var(--nf-blue);
 }
 
 /*
@@ -458,9 +745,10 @@ body.nf-body {
  * held to 80% and released by 100%.
  */
 .nf-figure {
+    grid-area: figure;
+    align-self: center;
     display: block;
-    width: 220px;
-    max-width: 100%;
+    width: 100%;
     height: auto;
     overflow: visible;
     shape-rendering: geometricPrecision;
@@ -672,9 +960,10 @@ body.nf-body {
 }
 
 .nf-ring {
+    grid-area: ring;
     position: relative;
-    width: 120px;
-    height: 120px;
+    width: 92px;
+    height: 92px;
 }
 
 .nf-ring__svg {
@@ -712,7 +1001,7 @@ body.nf-body {
 }
 
 .nf-ring__number {
-    font-size: 2rem;
+    font-size: 1.625rem;
     font-weight: 800;
     color: var(--nf-navy);
     font-variant-numeric: tabular-nums;
@@ -722,49 +1011,6 @@ body.nf-body {
     font-size: 0.75rem;
     font-weight: 600;
     color: var(--nf-ink-muted);
-}
-
-.nf-steps {
-    margin: 0 0 14px;
-    padding: 0 0 0 1.4rem;
-    font-size: 0.9375rem;
-    color: var(--nf-ink-muted);
-}
-
-.nf-steps__item {
-    padding: 4px 0;
-    transition: color 200ms ease;
-}
-
-.nf-steps__name {
-    display: block;
-    font-weight: 700;
-}
-
-.nf-steps__item[aria-current="step"] {
-    color: var(--nf-navy);
-}
-
-.nf-steps__item[aria-current="step"] .nf-steps__name {
-    font-weight: 800;
-}
-
-.nf-steps__item[aria-current="step"]::marker {
-    color: var(--nf-navy);
-}
-
-.nf-stretch__done {
-    margin: 0 0 14px;
-    font-weight: 700;
-    text-align: center;
-    color: var(--nf-navy);
-}
-
-.nf-stretch__actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
 }
 
 /* ---------- Motion ---------- */
@@ -808,6 +1054,25 @@ body.nf-body {
 
     70% {
         transform: rotate(-3deg);
+    }
+}
+
+@keyframes nf-shake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    20% {
+        transform: translateX(-3px);
+    }
+
+    45% {
+        transform: translateX(3px);
+    }
+
+    70% {
+        transform: translateX(-2px);
     }
 }
 
@@ -1068,28 +1333,36 @@ body.nf-body {
 
 /* ---------- Small screens ---------- */
 
+/* Tablet portrait and small laptops: a narrower spine column leaves the text room. */
+@media (max-width: 899px) {
+    .nf-card {
+        grid-template-columns: 184px minmax(0, 1fr);
+        column-gap: 36px;
+        padding: 36px 36px 36px 32px;
+    }
+
+    .nf-stretch__stage {
+        grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
+        column-gap: 16px;
+    }
+}
+
+/* Stacked and centred: text and buttons first, then the game, then the stretch. */
 @media (max-width: 719px) {
     .nf-card {
         grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
         grid-template-areas:
-            "logo"
+            "content"
             "art"
-            "content";
+            "stretch";
         max-width: 560px;
         padding: 32px 28px;
         text-align: center;
     }
 
-    .nf-illustration {
-        margin-bottom: 18px;
-    }
-
-    .nf-spine-art {
-        max-width: 110px;
-    }
-
-    .nf-game__help {
-        max-width: 22rem;
+    .nf-logo {
+        margin: 0 auto 22px;
     }
 
     .nf-message {
@@ -1101,8 +1374,27 @@ body.nf-body {
         justify-content: center;
     }
 
-    .nf-stretch__panel {
-        text-align: left;
+    .nf-illustration {
+        margin-top: 28px;
+        padding-top: 24px;
+        border-top: 1px solid var(--nf-line);
+    }
+
+    /* Bigger on phones so the bones, their slots and their hit areas stay easy to see and grab. */
+    .nf-spine-art {
+        max-width: 140px;
+    }
+
+    .nf-spine-art.has-tray {
+        max-width: 240px;
+    }
+
+    .nf-text-btn {
+        min-height: 44px;
+    }
+
+    .nf-stretch__toggle {
+        margin-left: 0;
     }
 }
 
@@ -1119,11 +1411,28 @@ body.nf-body {
 
     .nf-logo {
         width: 132px;
-        margin-bottom: 16px;
+        margin-bottom: 18px;
     }
 
     .nf-spine-art {
-        max-width: 100px;
+        max-width: 132px;
+    }
+
+    .nf-spine-art.has-tray {
+        max-width: 228px;
+    }
+
+    /* At phone size the internal detail fades so the outlines stay crisp. */
+    .nf-vertebra__texture {
+        display: none;
+    }
+
+    .nf-vertebra__lines,
+    .nf-vertebra__process,
+    .nf-atlas__lines,
+    .nf-atlas__process,
+    .nf-sacrum__lines {
+        stroke-opacity: 0.3;
     }
 
     .nf-actions {
@@ -1131,17 +1440,32 @@ body.nf-body {
         align-items: stretch;
     }
 
-    .nf-btn,
-    .nf-stretch .nf-btn--soft {
+    .nf-actions .nf-btn {
         width: 100%;
     }
 
     .nf-stretch__panel {
-        padding: 16px;
+        padding: 14px;
     }
 
-    .nf-stretch__actions {
-        flex-direction: column;
-        align-items: stretch;
+    /* Figure and ring side by side, the instruction full width beneath them. */
+    .nf-stretch__stage {
+        grid-template-columns: minmax(0, 1fr) 84px;
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            "figure ring"
+            "info info";
+        align-items: center;
+        column-gap: 14px;
+    }
+
+    .nf-figure {
+        justify-self: center;
+        max-width: 150px;
+    }
+
+    .nf-ring {
+        width: 84px;
+        height: 84px;
     }
 }

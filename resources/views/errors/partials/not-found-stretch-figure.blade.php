@@ -1,6 +1,6 @@
 {{--
     Head, neck and shoulders for the 404 neck stretch, facing the viewer (the person's right is the
-    viewer's left). Decorative: the step list carries the instructions.
+    viewer's left). Decorative: the active step's text beside it carries the instructions.
 
     Moving parts, all driven by public/css/errors-404.css from the svg's data-step attribute:
       .nf-figure__neck      the neck, pivoting at its base (top of the shoulders, C7)

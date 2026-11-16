@@ -3,8 +3,8 @@
  * public/js/errors-404.js
  *
  * Covers:
- *   1. Realign the spine - a few vertebrae start out of line; drag them (mouse, touch, pen) or
- *      move them with the arrow keys until they snap home
+ *   1. Realign the spine - six vertebrae wait, turned, in a shuffled tray beside the spine; turn
+ *      each upright (tap, R or Space) and move it into its own gap (drag, or arrow keys and Enter)
  *   2. Go back - revealed only when there is somewhere to go back to
  *   3. Neck stretch - head-and-neck figure, countdown ring, auto-advancing steps, polite
  *      live announcements
@@ -61,26 +61,95 @@
 
     /* ==========================================================
        1. REALIGN THE SPINE
-       Offsets are in the spine group's SVG user units. A loose
-       vertebra is focusable and draggable. It settles home when a
-       move passes within the snap distance of home (so a fast
-       drag that sweeps across home still counts) or when it is
-       released within the release distance. It then leaves the
-       tab order and its two discs give a small pulse. Progress is
-       announced only when a vertebra lands, never on each nudge.
+       A few vertebrae (two per region by default) are lifted out
+       of the spine and scattered, each turned 90, 180 or 270
+       degrees, in a tray beside it. Their homes stay behind as
+       dashed outlines (slots) with no labels. The tray order is
+       shuffled on every load so that no bone sits level with its
+       own slot.
 
-       Pointer handling is delegated (pointerdown on the spine,
-       move and release on the document), so it does not depend
-       on pointer capture succeeding or on which element the
-       release lands on.
+       A loose bone is a focusable button. Tap or click turns it a
+       quarter turn; dragging moves it. On release it lands only if
+       it is upright and its centre is within the snap distance of
+       its own slot; anywhere else (another slot, empty space) it
+       shakes and glides back to its tray spot. Keyboard: R or
+       Space turns it (Shift+R turns it back), the arrow keys move
+       it (Shift for bigger steps), Enter drops it where it is and
+       Escape sends it back to the tray. Progress is announced only
+       when a bone lands.
+
+       Pieces are moved with the SVG transform attribute
+       (translate, then rotate about the piece's own centre), all
+       in the spine's user units; small requestAnimationFrame tweens
+       animate turns, returns and landings, and are skipped under
+       prefers-reduced-motion. Pointer handling is delegated
+       (pointerdown on the svg, move and release on the document),
+       so it does not depend on pointer capture succeeding.
        ========================================================== */
-    var SETTLE_MS = 320;
+    var SVG_NS = 'http://www.w3.org/2000/svg';
+    // The spine drawing alone is "47 10 140 391"; the tray adds a column on its left (the back of the body).
+    var PLAY_VIEWBOX = { x: -36, y: 10, width: 223, height: 391 };
+    var TRAY = { x: -31, y: 14, width: 72, height: 383 };
+    // A slot whose tray spot is closer than this (vertically) to the slot itself counts as "next to it".
+    var TRAY_MIN_GAP = 64;
+    var TAP_SLOP_PX = 6;
+    var TURN_MS = 200;
+    var RETURN_MS = 420;
+    var SETTLE_MS = 280;
     var KEY_MOVES = {
         ArrowLeft: [-1, 0],
         ArrowRight: [1, 0],
         ArrowUp: [0, -1],
         ArrowDown: [0, 1],
     };
+
+    function easeOut(t) {
+        return 1 - Math.pow(1 - t, 3);
+    }
+
+    /* Overshoots a little before settling: the "bounce" back into the tray. */
+    function easeOutBack(t) {
+        var c1 = 1.4;
+
+        return 1 + (c1 + 1) * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    function normalizeTurn(degrees) {
+        return ((degrees % 360) + 360) % 360;
+    }
+
+    function shuffle(list) {
+        var copy = list.slice();
+
+        for (var i = copy.length - 1; i > 0; i -= 1) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var swap = copy[i];
+
+            copy[i] = copy[j];
+            copy[j] = swap;
+        }
+
+        return copy;
+    }
+
+    /* Centre of a vertebra at home, in spine units: its transform origin plus the middle of its hit area. */
+    function pieceCentre(element) {
+        var home = element.firstElementChild;
+        var hit = element.querySelector('.nf-vertebra__hit');
+        var match = home ? /translate\(\s*([-\d.]+)[\s,]+([-\d.]+)\s*\)\s*(?:rotate\(\s*([-\d.]+)\s*\))?/.exec(home.getAttribute('transform') || '') : null;
+
+        if (!match) {
+            return { x: 0, y: 0 };
+        }
+
+        var angle = (parseFloat(match[3] || '0') * Math.PI) / 180;
+        var localX = hit ? parseFloat(hit.getAttribute('x')) + parseFloat(hit.getAttribute('width')) / 2 : 0;
+
+        return {
+            x: parseFloat(match[1]) + Math.cos(angle) * localX,
+            y: parseFloat(match[2]) + Math.sin(angle) * localX,
+        };
+    }
 
     function initGame() {
         var root = document.querySelector('[data-nf-game]');
@@ -89,13 +158,14 @@
         var panel = root ? root.querySelector('[data-nf-game-panel]') : null;
         var progress = root ? root.querySelector('[data-nf-game-progress]') : null;
         var resetButton = root ? root.querySelector('[data-nf-game-reset]') : null;
-        var help = document.getElementById('nf-game-help');
+        var countLabel = root ? root.querySelector('[data-nf-game-count]') : null;
+        var keysHint = document.getElementById('nf-game-keys');
         var title = document.querySelector('[data-nf-title]');
         var message = document.querySelector('[data-nf-message]');
         var home = document.querySelector('[data-nf-home]');
         var live = document.querySelector('[data-nf-live]');
 
-        if (!spine || !panel || !progress || !resetButton || !help || !title || !message || !home
+        if (!spine || !panel || !progress || !resetButton || !countLabel || !keysHint || !title || !message || !home
             || typeof svg.createSVGPoint !== 'function' || typeof spine.getScreenCTM !== 'function') {
             return;
         }
@@ -107,22 +177,21 @@
             return;
         }
 
-        var minOffset = readInt(root, 'data-min-offset', 18, 2, 80);
         var settings = {
-            count: readInt(root, 'data-displaced-count', 4, 1, Math.ceil(vertebrae.length / 2)),
-            minOffset: minOffset,
-            maxOffset: readInt(root, 'data-max-offset', 30, minOffset, 80),
-            snap: readInt(root, 'data-snap-distance', 7, 1, 40),
-            // Below the smallest starting offset, so a press and release without a drag never counts.
-            release: readInt(root, 'data-release-snap-distance', 12, 1, Math.max(1, minOffset - 1)),
+            count: readInt(root, 'data-displaced-count', 6, 1, Math.min(8, Math.ceil(vertebrae.length / 2))),
+            snap: readInt(root, 'data-snap-distance', 9, 1, 40),
             step: readInt(root, 'data-key-step', 4, 1, 40),
             idleMs: readInt(root, 'data-idle-hint-seconds', 4, 1, 120) * 1000,
         };
-        var bound = settings.maxOffset + 30;
         var anchor = vertebrae[vertebrae.length - 1].nextSibling;
-        var offsets = vertebrae.map(function () {
-            return { x: 0, y: 0, loose: false };
+        var centres = vertebrae.map(pieceCentre);
+        var pieces = vertebrae.map(function () {
+            return { x: 0, y: 0, turn: 0, goal: 0, loose: false, tray: { x: 0, y: 0 }, tween: 0, badge: null };
         });
+        var trayLayer = document.createElementNS(SVG_NS, 'rect');
+        var slotLayer = document.createElementNS(SVG_NS, 'g');
+        var slots = [];
+        var originalViewBox = svg.getAttribute('viewBox');
         var originalTitle = title.textContent;
         var originalMessage = message.textContent;
         var spineLabel = svg.getAttribute('aria-labelledby');
@@ -134,38 +203,167 @@
 
         function announce(text) {
             if (live) {
+                live.textContent = '';
                 live.textContent = text;
             }
         }
 
-        function setOffset(index, x, y) {
-            offsets[index].x = x;
-            offsets[index].y = y;
-            vertebrae[index].style.transform = 'translate(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px)';
+        function render(index) {
+            var piece = pieces[index];
+            var centre = centres[index];
+
+            if (piece.x === 0 && piece.y === 0 && piece.turn === 0 && !piece.loose) {
+                vertebrae[index].removeAttribute('transform');
+            } else {
+                vertebrae[index].setAttribute('transform', 'translate(' + piece.x.toFixed(2) + ' ' + piece.y.toFixed(2)
+                    + ') rotate(' + piece.turn.toFixed(2) + ' ' + centre.x.toFixed(2) + ' ' + centre.y.toFixed(2) + ')');
+            }
+
+            // The badge counter-rotates so its arrow always reads the same way up.
+            if (piece.badge) {
+                piece.badge.setAttribute('transform', 'rotate(' + (-piece.turn).toFixed(2) + ' ' + centre.x.toFixed(2) + ' '
+                    + centre.y.toFixed(2) + ') translate(' + (centre.x + 15).toFixed(2) + ' ' + (centre.y - 13).toFixed(2) + ')');
+            }
+        }
+
+        function stopTween(index) {
+            if (pieces[index].tween) {
+                window.cancelAnimationFrame(pieces[index].tween);
+                pieces[index].tween = 0;
+            }
+        }
+
+        /* Moves and turns a piece to the target, animated unless reduced motion asks otherwise. */
+        function animateTo(index, target, duration, easing, done) {
+            var piece = pieces[index];
+            var from = { x: piece.x, y: piece.y, turn: piece.turn };
+
+            stopTween(index);
+            piece.goal = target.turn;
+
+            if (prefersReducedMotion() || typeof window.requestAnimationFrame !== 'function' || duration <= 0) {
+                piece.x = target.x;
+                piece.y = target.y;
+                piece.turn = target.turn;
+                render(index);
+
+                if (done) {
+                    done();
+                }
+
+                return;
+            }
+
+            var startedAt = 0;
+
+            function frame(now) {
+                if (!startedAt) {
+                    startedAt = now;
+                }
+
+                var t = Math.min(1, (now - startedAt) / duration);
+                var k = easing(t);
+
+                piece.x = from.x + (target.x - from.x) * k;
+                piece.y = from.y + (target.y - from.y) * k;
+                piece.turn = from.turn + (target.turn - from.turn) * k;
+                render(index);
+
+                if (t < 1) {
+                    piece.tween = window.requestAnimationFrame(frame);
+                } else {
+                    piece.tween = 0;
+
+                    if (done) {
+                        done();
+                    }
+                }
+            }
+
+            piece.tween = window.requestAnimationFrame(frame);
         }
 
         function looseIndexes() {
-            return offsets.reduce(function (list, offset, index) {
-                return offset.loose ? list.concat(index) : list;
+            return pieces.reduce(function (list, piece, index) {
+                return piece.loose ? list.concat(index) : list;
             }, []);
+        }
+
+        /* Where the piece is heading, so a turn still in flight already counts. */
+        function describe(index) {
+            var degrees = normalizeTurn(Math.round(pieces[index].goal));
+
+            return degrees === 0 ? 'upright' : 'turned ' + degrees + ' degrees';
+        }
+
+        function labelPiece(index) {
+            vertebrae[index].setAttribute('aria-label', 'Loose bone, ' + describe(index) + '.');
+        }
+
+        function makeBadge() {
+            var badge = document.createElementNS(SVG_NS, 'g');
+            var circle = document.createElementNS(SVG_NS, 'circle');
+            var arrow = document.createElementNS(SVG_NS, 'path');
+
+            badge.setAttribute('class', 'nf-piece-badge');
+            circle.setAttribute('r', '5');
+            arrow.setAttribute('d', 'M2.3 -1.6A2.7 2.7 0 1 0 2.4 1.4M2.3 -1.6L2.6 -3.6M2.3 -1.6L0.4 -1.2');
+            badge.appendChild(circle);
+            badge.appendChild(arrow);
+
+            return badge;
         }
 
         function setLoose(index, loose) {
             var element = vertebrae[index];
+            var piece = pieces[index];
 
-            offsets[index].loose = loose;
+            piece.loose = loose;
             element.classList.toggle('is-displaced', loose);
 
             if (loose) {
+                if (!piece.badge) {
+                    piece.badge = makeBadge();
+                }
+
+                element.appendChild(piece.badge);
                 element.setAttribute('tabindex', '0');
                 element.setAttribute('role', 'button');
-                element.setAttribute('aria-label', element.getAttribute('data-region')
-                    + ' vertebra, out of place. Use arrow keys to move it back into line.');
-                element.setAttribute('aria-describedby', help.id);
+                element.setAttribute('aria-roledescription', 'puzzle piece');
+                element.setAttribute('aria-describedby', keysHint.id);
+                labelPiece(index);
             } else {
-                ['tabindex', 'role', 'aria-label', 'aria-describedby'].forEach(function (name) {
+                if (piece.badge && piece.badge.parentNode) {
+                    piece.badge.parentNode.removeChild(piece.badge);
+                }
+
+                ['tabindex', 'role', 'aria-roledescription', 'aria-label', 'aria-describedby'].forEach(function (name) {
                     element.removeAttribute(name);
                 });
+            }
+        }
+
+        /* Dashed outline of the vertebra at home: its body and arch, behind every vertebra. */
+        function addSlot(index) {
+            var homeGroup = vertebrae[index].firstElementChild;
+            var slot = document.createElementNS(SVG_NS, 'g');
+
+            slot.setAttribute('class', 'nf-slot');
+            slot.setAttribute('transform', homeGroup.getAttribute('transform'));
+            toArray(homeGroup.querySelectorAll('.nf-vertebra__arch, .nf-vertebra__body')).forEach(function (shape) {
+                var copy = document.createElementNS(SVG_NS, 'path');
+
+                copy.setAttribute('d', shape.getAttribute('d'));
+                slot.appendChild(copy);
+            });
+            slotLayer.appendChild(slot);
+            slots[index] = slot;
+        }
+
+        function removeSlot(index) {
+            if (slots[index]) {
+                slotLayer.removeChild(slots[index]);
+                slots[index] = null;
             }
         }
 
@@ -173,7 +371,7 @@
             if (playing) {
                 svg.setAttribute('role', 'group');
                 svg.removeAttribute('aria-labelledby');
-                svg.setAttribute('aria-label', 'Spine with ' + total + ' vertebrae out of place');
+                svg.setAttribute('aria-label', 'Spine with ' + total + ' empty gaps and a tray of ' + total + ' loose bones');
             } else {
                 svg.setAttribute('role', 'img');
                 svg.removeAttribute('aria-label');
@@ -183,21 +381,21 @@
 
         function showProgress() {
             progress.textContent = aligned === total
-                ? 'All ' + total + ' aligned.'
-                : aligned + ' of ' + total + ' aligned';
+                ? 'All ' + total + ' in place.'
+                : aligned + ' of ' + total + ' in place';
         }
 
-        /* Spread across regions (lower back first), at least two apart, so hit areas never overlap. */
+        /* Round-robin over the regions (lower back first), never two neighbours, so slots stay distinct. */
         function pickLoose() {
             var regions = ['Lumbar', 'Thoracic', 'Cervical'];
             var chosen = [];
             var attempts = 0;
 
-            while (chosen.length < settings.count && attempts < settings.count * 3) {
+            while (chosen.length < settings.count && attempts < settings.count * 4) {
                 var region = regions[attempts % regions.length];
                 var candidates = vertebrae.reduce(function (list, element, index) {
                     var clear = chosen.every(function (picked) {
-                        return Math.abs(picked - index) > 2;
+                        return Math.abs(picked - index) > 1;
                     });
 
                     return element.getAttribute('data-region') === region && clear ? list.concat(index) : list;
@@ -210,9 +408,45 @@
                 attempts += 1;
             }
 
-            return chosen.sort(function (a, b) {
-                return a - b;
+            return chosen;
+        }
+
+        /*
+         * Tray spots, one per piece, top to bottom. Shuffles until no piece sits level with its own slot
+         * (the best of a bounded number of tries otherwise). Returns the picked indexes in tray order.
+         */
+        function layOutTray(picked) {
+            var cell = TRAY.height / picked.length;
+            var spots = picked.map(function (unused, slot) {
+                return { x: TRAY.x + TRAY.width / 2, y: TRAY.y + cell * (slot + 0.5) };
             });
+            var best = null;
+            var bestScore = -1;
+
+            for (var attempt = 0; attempt < 400 && bestScore < TRAY_MIN_GAP; attempt += 1) {
+                var order = shuffle(picked);
+                var score = order.reduce(function (lowest, index, slot) {
+                    return Math.min(lowest, Math.abs(spots[slot].y - centres[index].y));
+                }, Infinity);
+
+                if (score > bestScore) {
+                    best = order;
+                    bestScore = score;
+                }
+            }
+
+            best.forEach(function (index, slot) {
+                // A little jitter so the tray looks scattered rather than stacked.
+                var jitterX = (Math.random() - 0.5) * 10;
+                var jitterY = (Math.random() - 0.5) * Math.min(8, cell * 0.12);
+
+                pieces[index].tray = {
+                    x: spots[slot].x + jitterX - centres[index].x,
+                    y: spots[slot].y + jitterY - centres[index].y,
+                };
+            });
+
+            return best;
         }
 
         function clearIdle() {
@@ -253,6 +487,7 @@
         function complete(fromKeyboard) {
             clearIdle();
             setPlaying(false);
+            showTray(false);
             title.textContent = 'Much better.';
             message.textContent = 'Spine aligned. Now let\'s get you back on track.';
             home.classList.add('is-glowing');
@@ -265,17 +500,14 @@
         }
 
         function snapHome(index, fromKeyboard) {
-            var element = vertebrae[index];
-
-            if (!prefersReducedMotion()) {
-                element.classList.add('is-settling');
-                window.setTimeout(function () {
-                    element.classList.remove('is-settling');
-                }, SETTLE_MS);
-            }
-
-            setOffset(index, 0, 0);
+            // Upright already; drop whole turns so the landing does not spin.
+            stopTween(index);
+            pieces[index].turn = 0;
             setLoose(index, false);
+            animateTo(index, { x: 0, y: 0, turn: 0 }, SETTLE_MS, easeOut, function () {
+                render(index);
+            });
+            removeSlot(index);
             aligned += 1;
             showProgress();
 
@@ -293,37 +525,82 @@
 
             if (fromKeyboard) {
                 var next = looseIndexes();
-                var after = next.filter(function (candidate) {
-                    return candidate > index;
-                });
 
-                vertebrae[after.length > 0 ? after[0] : next[0]].focus();
+                if (next.length > 0) {
+                    vertebrae[next[0]].focus();
+                }
             }
         }
 
-        /* Closest the straight move from (x0, y0) to (x1, y1) comes to home (0, 0). */
-        function closestToHome(x0, y0, x1, y1) {
-            var dx = x1 - x0;
-            var dy = y1 - y0;
-            var lengthSquared = dx * dx + dy * dy;
-            var t = lengthSquared === 0 ? 1 : Math.max(0, Math.min(1, -(x0 * dx + y0 * dy) / lengthSquared));
+        function backToTray(index, shake) {
+            var piece = pieces[index];
 
-            return Math.sqrt(Math.pow(x0 + t * dx, 2) + Math.pow(y0 + t * dy, 2));
+            if (shake) {
+                replayClass(vertebrae[index], 'is-shaking');
+            }
+
+            animateTo(index, { x: piece.tray.x, y: piece.tray.y, turn: piece.goal }, RETURN_MS, easeOutBack);
         }
 
-        function moveTo(index, x, y, fromKeyboard) {
-            x = Math.max(-bound, Math.min(bound, x));
-            y = Math.max(-bound, Math.min(bound, y));
+        function distanceToSlot(index, slotIndex) {
+            var piece = pieces[index];
+            var dx = centres[index].x + piece.x - centres[slotIndex].x;
+            var dy = centres[index].y + piece.y - centres[slotIndex].y;
 
-            if (closestToHome(offsets[index].x, offsets[index].y, x, y) <= settings.snap) {
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        /* Lands the piece if it is upright over its own slot; otherwise it shakes and goes back to the tray. */
+        function drop(index, fromKeyboard) {
+            var piece = pieces[index];
+            var upright = normalizeTurn(Math.round(piece.goal)) === 0;
+
+            if (upright && distanceToSlot(index, index) <= settings.snap) {
                 snapHome(index, fromKeyboard);
 
-                return true;
+                return;
             }
 
-            setOffset(index, x, y);
+            var overASlot = looseIndexes().some(function (slotIndex) {
+                return distanceToSlot(index, slotIndex) <= settings.snap * 1.5;
+            });
 
-            return false;
+            backToTray(index, true);
+
+            if (overASlot) {
+                announce('That bone does not fit there. It went back to the tray.');
+            } else if (fromKeyboard) {
+                announce('Back in the tray.');
+            }
+        }
+
+        /* A quarter turn clockwise (direction 1) or back (-1), from wherever the last turn was heading. */
+        function turn(index, direction) {
+            var piece = pieces[index];
+            var target = piece.goal + direction * 90;
+
+            // Keep the numbers small without a visible jump: whole turns look identical.
+            if (Math.abs(target) >= 720) {
+                var shift = 360 * Math.sign(target);
+
+                piece.turn -= shift;
+                target -= shift;
+            }
+
+            animateTo(index, { x: piece.x, y: piece.y, turn: target }, TURN_MS, easeOut);
+            labelPiece(index);
+            announce(describe(index) === 'upright' ? 'Upright.' : 'Turned ' + normalizeTurn(target) + ' degrees.');
+        }
+
+        /* Keeps the piece's centre inside the drawing. */
+        function clampMove(index, x, y) {
+            var centre = centres[index];
+            var margin = 6;
+
+            return {
+                x: Math.max(PLAY_VIEWBOX.x + margin - centre.x, Math.min(PLAY_VIEWBOX.x + PLAY_VIEWBOX.width - margin - centre.x, x)),
+                y: Math.max(PLAY_VIEWBOX.y + margin - centre.y, Math.min(PLAY_VIEWBOX.y + PLAY_VIEWBOX.height - margin - centre.y, y)),
+            };
         }
 
         function toSpinePoint(event) {
@@ -338,9 +615,10 @@
 
         function endDrag() {
             if (!drag) {
-                return;
+                return null;
             }
 
+            var ended = drag;
             var element = vertebrae[drag.index];
 
             element.classList.remove('is-dragging');
@@ -350,30 +628,29 @@
             }
 
             drag = null;
-        }
 
-        function release(event, canSnap) {
-            if (!drag || drag.pointerId !== event.pointerId) {
-                return;
-            }
-
-            var index = drag.index;
-
-            endDrag();
-
-            if (canSnap && offsets[index].loose
-                && Math.sqrt(offsets[index].x * offsets[index].x + offsets[index].y * offsets[index].y) <= settings.release) {
-                snapHome(index, false);
-            }
-
-            noteInteraction();
+            return ended;
         }
 
         function looseIndexFor(target) {
             var element = target && typeof target.closest === 'function' ? target.closest('[data-nf-vertebra]') : null;
             var index = element ? vertebrae.indexOf(element) : -1;
 
-            return index >= 0 && offsets[index].loose ? index : -1;
+            return index >= 0 && pieces[index].loose ? index : -1;
+        }
+
+        /* The tray needs room beside the spine; once the spine is complete it goes and the drawing is centred again. */
+        function showTray(visible) {
+            svg.classList.toggle('has-tray', visible);
+            svg.setAttribute('viewBox', visible
+                ? PLAY_VIEWBOX.x + ' ' + PLAY_VIEWBOX.y + ' ' + PLAY_VIEWBOX.width + ' ' + PLAY_VIEWBOX.height
+                : originalViewBox);
+
+            if (visible && !trayLayer.parentNode) {
+                svg.insertBefore(trayLayer, spine);
+            } else if (!visible && trayLayer.parentNode) {
+                trayLayer.parentNode.removeChild(trayLayer);
+            }
         }
 
         function scramble() {
@@ -381,28 +658,42 @@
             clearIdle();
             hintShown = false;
 
-            // Back to drawing order, then the loose ones last so they sit above everything else,
-            // the sacrum included (a loose L5 can overlap it).
+            // Back to drawing order and home, every slot cleared.
             vertebrae.forEach(function (element, index) {
-                element.classList.remove('is-settling', 'is-wobbling', 'is-dragging');
+                stopTween(index);
+                element.classList.remove('is-wobbling', 'is-dragging', 'is-shaking', 'is-placed');
                 setLoose(index, false);
-                setOffset(index, 0, 0);
+                pieces[index].x = 0;
+                pieces[index].y = 0;
+                pieces[index].turn = 0;
+                pieces[index].goal = 0;
+                render(index);
+                removeSlot(index);
                 spine.insertBefore(element, anchor);
             });
 
             var picked = pickLoose();
+            var trayOrder = picked.length > 0 ? layOutTray(picked) : [];
 
-            picked.forEach(function (index) {
-                var distance = settings.minOffset + Math.random() * (settings.maxOffset - settings.minOffset);
+            // Appended in tray order (top to bottom): above everything else, and the Tab order follows the tray.
+            trayOrder.forEach(function (index) {
+                var piece = pieces[index];
 
-                setOffset(index, Math.random() < 0.5 ? -distance : distance, 0);
+                piece.x = piece.tray.x;
+                piece.y = piece.tray.y;
+                piece.turn = (1 + Math.floor(Math.random() * 3)) * 90;
+                piece.goal = piece.turn;
                 setLoose(index, true);
+                render(index);
+                addSlot(index);
                 spine.appendChild(vertebrae[index]);
             });
 
             total = picked.length;
+            countLabel.textContent = String(total);
             aligned = 0;
             spine.classList.remove('is-straightening');
+            showTray(total > 0);
             home.classList.remove('is-glowing');
             title.textContent = originalTitle;
             message.textContent = originalMessage;
@@ -414,12 +705,12 @@
         vertebrae.forEach(function (element) {
             element.addEventListener('animationend', function (event) {
                 if (event.target.classList.contains('nf-vertebra__bone')) {
-                    element.classList.remove('is-wobbling');
+                    element.classList.remove('is-wobbling', 'is-shaking');
                 }
             });
         });
 
-        spine.addEventListener('pointerdown', function (event) {
+        svg.addEventListener('pointerdown', function (event) {
             var index = looseIndexFor(event.target);
 
             if (index < 0 || drag || (event.pointerType === 'mouse' && event.button !== 0)) {
@@ -430,17 +721,22 @@
 
             event.preventDefault();
             noteInteraction();
-            element.classList.remove('is-wobbling');
-            element.classList.add('is-dragging');
+            stopTween(index);
+            element.classList.remove('is-wobbling', 'is-shaking');
+            // On top of the other pieces while it is held.
+            spine.appendChild(element);
             drag = {
                 index: index,
                 pointerId: event.pointerId,
                 start: toSpinePoint(event),
-                x: offsets[index].x,
-                y: offsets[index].y,
+                clientX: event.clientX,
+                clientY: event.clientY,
+                x: pieces[index].x,
+                y: pieces[index].y,
+                moved: false,
             };
 
-            // Capture keeps the drag smooth when the pointer outruns the vertebra. It is optional:
+            // Capture keeps the drag smooth when the pointer outruns the piece. It is optional:
             // the document listeners below still see the move and the release without it.
             try {
                 element.setPointerCapture(event.pointerId);
@@ -450,8 +746,8 @@
         });
 
         // touch-action has no effect on SVG children, so without this a touch drag on a loose
-        // vertebra can start a page pan, and the browser then cancels the pointer mid-drag.
-        spine.addEventListener('touchstart', function (event) {
+        // piece can start a page pan, and the browser then cancels the pointer mid-drag.
+        svg.addEventListener('touchstart', function (event) {
             if (looseIndexFor(event.target) >= 0) {
                 event.preventDefault();
             }
@@ -462,37 +758,82 @@
                 return;
             }
 
-            var point = toSpinePoint(event);
+            if (!drag.moved) {
+                if (Math.abs(event.clientX - drag.clientX) < TAP_SLOP_PX && Math.abs(event.clientY - drag.clientY) < TAP_SLOP_PX) {
+                    return;
+                }
 
-            if (moveTo(drag.index, drag.x + point.x - drag.start.x, drag.y + point.y - drag.start.y, false)) {
-                endDrag();
+                drag.moved = true;
+                vertebrae[drag.index].classList.add('is-dragging');
             }
+
+            var point = toSpinePoint(event);
+            var next = clampMove(drag.index, drag.x + point.x - drag.start.x, drag.y + point.y - drag.start.y);
+
+            pieces[drag.index].x = next.x;
+            pieces[drag.index].y = next.y;
+            render(drag.index);
         });
 
         document.addEventListener('pointerup', function (event) {
-            release(event, true);
+            if (!drag || drag.pointerId !== event.pointerId) {
+                return;
+            }
+
+            var ended = endDrag();
+
+            if (ended.moved) {
+                drop(ended.index, false);
+            } else {
+                turn(ended.index, 1);
+            }
+
+            noteInteraction();
         });
 
         document.addEventListener('pointercancel', function (event) {
-            release(event, false);
+            if (!drag || drag.pointerId !== event.pointerId) {
+                return;
+            }
+
+            var ended = endDrag();
+
+            if (ended.moved) {
+                backToTray(ended.index, false);
+            }
         });
 
-        spine.addEventListener('keydown', function (event) {
-            var move = KEY_MOVES[event.key];
+        svg.addEventListener('keydown', function (event) {
             var index = looseIndexFor(event.target);
 
-            if (!move || index < 0) {
+            if (index < 0 || event.altKey || event.ctrlKey || event.metaKey) {
+                return;
+            }
+
+            var move = KEY_MOVES[event.key];
+
+            if (move) {
+                var step = settings.step * (event.shiftKey ? 4 : 1);
+                var next = clampMove(index, pieces[index].x + move[0] * step, pieces[index].y + move[1] * step);
+
+                stopTween(index);
+                pieces[index].x = next.x;
+                pieces[index].y = next.y;
+                render(index);
+            } else if (event.key === 'r' || event.key === 'R' || event.key === ' ' || event.key === 'Spacebar') {
+                turn(index, event.shiftKey && event.key !== ' ' ? -1 : 1);
+            } else if (event.key === 'Enter') {
+                drop(index, true);
+            } else if (event.key === 'Escape' || event.key === 'Esc') {
+                backToTray(index, false);
+                announce('Back in the tray.');
+            } else {
                 return;
             }
 
             event.preventDefault();
+            event.stopPropagation();
             noteInteraction();
-            moveTo(
-                index,
-                offsets[index].x + move[0] * settings.step,
-                offsets[index].y + move[1] * settings.step,
-                true
-            );
         });
 
         discs.forEach(function (disc) {
@@ -500,8 +841,31 @@
         });
         clearClassOnAnimationEnd(spine, 'is-straightening');
 
-        resetButton.addEventListener('click', scramble);
+        resetButton.addEventListener('click', function () {
+            scramble();
+            announce('Shuffled. ' + total + ' loose bones are back in the tray.');
 
+            var loose = looseIndexes();
+
+            if (loose.length > 0) {
+                // The first piece in the tray (the Tab order follows it).
+                vertebrae[loose.sort(function (a, b) {
+                    return pieces[a].tray.y + centres[a].y - (pieces[b].tray.y + centres[b].y);
+                })[0]].focus();
+            }
+        });
+
+        trayLayer.setAttribute('class', 'nf-tray');
+        trayLayer.setAttribute('aria-hidden', 'true');
+        trayLayer.setAttribute('x', String(TRAY.x));
+        trayLayer.setAttribute('y', String(TRAY.y));
+        trayLayer.setAttribute('width', String(TRAY.width));
+        trayLayer.setAttribute('height', String(TRAY.height));
+        trayLayer.setAttribute('rx', '12');
+        slotLayer.setAttribute('class', 'nf-slots');
+        slotLayer.setAttribute('aria-hidden', 'true');
+        spine.insertBefore(slotLayer, vertebrae[0]);
+        resetButton.hidden = false;
         panel.hidden = false;
         scramble();
     }
@@ -542,10 +906,11 @@
        3. NECK STRETCH
        Opening starts the countdown and moves focus to the panel
        heading. The four steps split the duration evenly; the
-       figure takes each step's pose (data-step drives the CSS).
-       Stop, Close and Escape end it and return focus to the
-       trigger. Only step changes and completion are announced,
-       never each second.
+       figure takes each step's pose (data-step drives the CSS) and
+       the active step's instruction shows beside it. The toggle
+       reads "Close stretch" while the panel is open; it and Escape
+       end the stretch and return focus to the toggle. Only step
+       changes and completion are announced, never each second.
        ========================================================== */
     var RING_CIRCUMFERENCE = 2 * Math.PI * 52;
     var TICK_MS = 250;
@@ -559,23 +924,28 @@
         }
 
         var toggle = root.querySelector('[data-nf-stretch-toggle]');
+        var label = root.querySelector('[data-nf-stretch-label]');
         var panel = document.getElementById(toggle ? toggle.getAttribute('aria-controls') : '');
         var heading = panel ? panel.querySelector('h2') : null;
         var figure = root.querySelector('[data-nf-figure]');
         var ring = root.querySelector('[data-nf-ring]');
         var count = root.querySelector('[data-nf-count]');
         var steps = toArray(root.querySelectorAll('[data-nf-step]'));
+        var now = root.querySelector('[data-nf-now]');
+        var nowName = root.querySelector('[data-nf-now-name]');
+        var nowText = root.querySelector('[data-nf-now-text]');
         var done = root.querySelector('[data-nf-done]');
-        var stopButton = root.querySelector('[data-nf-stop]');
         var restartButton = root.querySelector('[data-nf-restart]');
 
-        if (!toggle || !panel || !figure || !ring || !count || steps.length === 0 || !stopButton || !restartButton) {
+        if (!toggle || !label || !panel || !figure || !ring || !count || steps.length === 0
+            || !now || !nowName || !nowText || !done || !restartButton) {
             return;
         }
 
         var seconds = parseInt(root.getAttribute('data-stretch-seconds'), 10);
         var durationMs = (isFinite(seconds) && seconds > 0 ? seconds : 20) * 1000;
         var stepMs = durationMs / steps.length;
+        var openLabel = label.textContent;
         var timer = 0;
         var startedAt = 0;
         var currentStep = -1;
@@ -586,12 +956,6 @@
             if (live) {
                 live.textContent = message;
             }
-        }
-
-        function stepText(step, selector) {
-            var part = step.querySelector(selector);
-
-            return part ? part.textContent.trim() : '';
         }
 
         function setStep(index) {
@@ -612,10 +976,14 @@
             figure.removeAttribute('data-step');
 
             if (index >= 0) {
+                var name = steps[index].textContent.trim();
+                var text = steps[index].getAttribute('data-nf-step-text');
+
+                nowName.textContent = name;
+                nowText.textContent = text;
                 void figure.getBoundingClientRect();
                 figure.setAttribute('data-step', steps[index].getAttribute('data-nf-step'));
-                announce('Step ' + (index + 1) + ' of ' + steps.length + ', '
-                    + stepText(steps[index], '.nf-steps__name') + ': ' + stepText(steps[index], '.nf-steps__text'));
+                announce('Step ' + (index + 1) + ' of ' + steps.length + ', ' + name + ': ' + text);
             }
         }
 
@@ -642,8 +1010,8 @@
             clearTimer();
             draw(durationMs);
             setStep(-1);
+            now.hidden = true;
             done.hidden = false;
-            stopButton.textContent = 'Close';
             restartButton.hidden = false;
             announce('Stretch complete. Nice work.');
         }
@@ -663,9 +1031,9 @@
         function start() {
             clearTimer();
             currentStep = -1;
+            now.hidden = false;
             done.hidden = true;
             restartButton.hidden = true;
-            stopButton.textContent = 'Stop';
             startedAt = Date.now();
             draw(0);
             setStep(0);
@@ -675,6 +1043,7 @@
         function open() {
             panel.hidden = false;
             toggle.setAttribute('aria-expanded', 'true');
+            label.textContent = 'Close stretch';
             start();
 
             if (heading) {
@@ -682,22 +1051,19 @@
             }
         }
 
-        function close() {
-            clearTimer();
-            setStep(-1);
-            panel.hidden = true;
-            toggle.setAttribute('aria-expanded', 'false');
-            toggle.focus();
-        }
-
         function isOpen() {
             return !panel.hidden;
         }
 
-        function stopAndClose() {
+        function close() {
             var wasRunning = timer !== 0;
 
-            close();
+            clearTimer();
+            setStep(-1);
+            panel.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+            label.textContent = openLabel;
+            toggle.focus();
 
             if (wasRunning) {
                 announce('Stretch stopped.');
@@ -708,13 +1074,11 @@
 
         toggle.addEventListener('click', function () {
             if (isOpen()) {
-                stopAndClose();
+                close();
             } else {
                 open();
             }
         });
-
-        stopButton.addEventListener('click', stopAndClose);
 
         restartButton.addEventListener('click', function () {
             start();
@@ -727,7 +1091,7 @@
         document.addEventListener('keydown', function (event) {
             if ((event.key === 'Escape' || event.key === 'Esc') && isOpen()) {
                 event.preventDefault();
-                stopAndClose();
+                close();
             }
         });
     }

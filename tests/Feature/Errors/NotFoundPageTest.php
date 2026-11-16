@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * that would redirect, 503 or write), and errors.404 reads a precomputed NotFoundPageContext.
  */
 
-const NOT_FOUND_GUEST_BUTTON = '>Go to Login</a>';
+const NOT_FOUND_GUEST_BUTTON = '>Back to home</a>';
 const NOT_FOUND_USER_BUTTON = '>Back to dashboard</a>';
 
 /** A Physical Therapist on the basic plan whose subscription ends at $endsAt (default: in 30 days). */
@@ -75,19 +75,23 @@ function notFoundPanelMentions(string $html): array
         ->all();
 }
 
-function expectGuestNotFound(string $html): void
+function expectGuestNotFound(string $html, ?string $home = null): void
 {
+    $home ??= url('/');
+
     expect($html)
         ->toContain('This page pulled a muscle.')
-        ->toContain('href="'.url('/login').'"')
+        ->toContain('href="'.$home.'"')
         ->toContain(NOT_FOUND_GUEST_BUTTON)
+        ->not->toContain('Go to Login')
         ->not->toContain(NOT_FOUND_USER_BUTTON)
-        ->and(notFoundPageLinks($html))->toBe([url('/login')])
+        ->not->toContain('Go back')
+        ->and(notFoundPageLinks($html))->toBe([$home])
         ->and(notFoundPanelMentions($html))->each->toBe(0);
 }
 
 describe('guests', function (): void {
-    it('shows the guest 404 with a login button and no other page links', function (): void {
+    it('shows the guest 404 with a home button and no other page links', function (): void {
         $html = $this->get('/this-does-not-exist')
             ->assertNotFound()
             ->getContent();
@@ -100,23 +104,52 @@ describe('guests', function (): void {
             ->toContain('alt="TheraLink"')
             ->toContain('Try a 20 second neck stretch')
             ->toContain('data-stretch-seconds="20"')
-            ->toContain('data-displaced-count="4"')
+            ->toContain('data-displaced-count="6"')
             ->toContain('role="img" aria-labelledby="nf-spine-title"');
     });
 
-    it('links a guest only to login, even for an unknown address inside a panel', function (): void {
+    it('puts the text and buttons before the game and the stretch in reading order', function (): void {
+        $html = $this->get('/nope')->assertNotFound()->getContent();
+
+        $title = strpos($html, 'data-nf-title');
+        $home = strpos($html, 'data-nf-home');
+        $game = strpos($html, 'data-nf-spine-art');
+        $stretch = strpos($html, 'data-nf-stretch-toggle');
+
+        expect($title)->toBeLessThan($home)
+            ->and($home)->toBeLessThan($game)
+            ->and($game)->toBeLessThan($stretch)
+            ->and(strpos($html, 'class="nf-logo"'))->toBeLessThan($title);
+    });
+
+    it('shows short puzzle help, the turn cue and the keyboard hint as the bone description', function (): void {
+        $response = $this->get('/nope')->assertNotFound();
+
+        $response->assertSeeText('Rotate and drag the 6 loose bones back into place.')
+            ->assertSeeText('Tap a bone to turn it. It only fits upright, in its own gap.')
+            ->assertSee('<p class="nf-game__keys" id="nf-game-keys">Keys: R or Space turns, arrows move (Shift for bigger steps), Enter drops, Esc returns it to the tray.</p>', false)
+            ->assertDontSee('nf-game-help', false)
+            ->assertDontSee('back into line', false);
+    });
+
+    it('links a guest only to the home page, even for an unknown address inside a panel', function (): void {
         $html = $this->get('/physio-dashboard/apointments')->assertNotFound()->getContent();
 
         expectGuestNotFound($html);
     });
 
+    it('links a guest to the matching locale home for a locale-prefixed address', function (): void {
+        foreach (['en', 'ar'] as $locale) {
+            $html = $this->get("/{$locale}/xyz")->assertNotFound()->getContent();
+
+            expectGuestNotFound($html, route('public.home', ['locale' => $locale]));
+        }
+    });
+
     it('passes the game settings from config to the script', function (): void {
         config([
             'not_found_page.game_displaced_count' => 3,
-            'not_found_page.game_min_offset' => 10,
-            'not_found_page.game_max_offset' => 20,
             'not_found_page.game_snap_distance' => 5,
-            'not_found_page.game_release_snap_distance' => 9,
             'not_found_page.game_key_step' => 2,
             'not_found_page.game_idle_hint_seconds' => 7,
         ]);
@@ -124,12 +157,12 @@ describe('guests', function (): void {
         $this->get('/nope')
             ->assertNotFound()
             ->assertSee('data-displaced-count="3"', false)
-            ->assertSee('data-min-offset="10"', false)
-            ->assertSee('data-max-offset="20"', false)
             ->assertSee('data-snap-distance="5"', false)
-            ->assertSee('data-release-snap-distance="9"', false)
             ->assertSee('data-key-step="2"', false)
-            ->assertSee('data-idle-hint-seconds="7"', false);
+            ->assertSee('data-idle-hint-seconds="7"', false)
+            ->assertDontSee('data-min-offset', false)
+            ->assertDontSee('data-release-snap-distance', false)
+            ->assertSeeText('Rotate and drag the 3 loose bones back into place.');
     });
 
     it('renders the spine aligned and not interactive before the script runs', function (): void {
@@ -139,16 +172,33 @@ describe('guests', function (): void {
             ->and($html)
             ->not->toContain('is-displaced')
             ->not->toMatch('/<g class="nf-vertebra[^"]*"[^>]*(?:tabindex|role|style)=/')
-            ->toMatch('/<div class="nf-game" data-nf-game-panel hidden>/');
+            ->toMatch('/<div class="nf-game" data-nf-game-panel hidden>/')
+            ->toMatch('/<button[^>]*data-nf-game-reset hidden>Shuffle again<\/button>/');
     });
 
-    it('builds the stretch label from config', function (): void {
+    it('builds the stretch toggle label from config', function (): void {
         config(['not_found_page.stretch_seconds' => 30]);
 
-        $this->get('/nope')
+        $html = $this->get('/nope')
             ->assertNotFound()
-            ->assertSee('Try a 30 second neck stretch')
-            ->assertSee('data-stretch-seconds="30"', false);
+            ->assertSee('data-stretch-seconds="30"', false)
+            ->getContent();
+
+        expect($html)
+            ->toMatch('/<button[^>]*data-nf-stretch-toggle[^>]*aria-expanded="false"[^>]*>.*?<span data-nf-stretch-label>Try a 30 second neck stretch<\/span>\s*<\/button>/s');
+    });
+
+    it('renders the stretch steps as a compact row with one toggle and no separate Stop button', function (): void {
+        $html = $this->get('/nope')->assertNotFound()->getContent();
+
+        foreach (['tilt-right' => 'Tilt right', 'tilt-left' => 'Tilt left', 'chin' => 'Chin to chest', 'roll' => 'Neck roll'] as $key => $name) {
+            expect($html)->toMatch('/<li class="nf-steps__item" data-nf-step="'.$key.'" data-nf-step-text="[^"]+">'.$name.'<\/li>/');
+        }
+
+        expect($html)
+            ->not->toContain('data-nf-stop')
+            ->not->toContain('nf-steps__text')
+            ->toMatch('/<button[^>]*data-nf-restart hidden>Start again<\/button>/');
     });
 
     it('loads the script with the CSP nonce and no inline handlers', function (): void {
@@ -197,6 +247,7 @@ describe('signed-in users', function (): void {
         expect($html)
             ->toContain('href="'.url($dashboard).'"')
             ->toContain(NOT_FOUND_USER_BUTTON)
+            ->toContain('Go back')
             ->not->toContain(NOT_FOUND_GUEST_BUTTON);
     })->with([
         'admin' => ['admin', '/admin-dashboard'],
