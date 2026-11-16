@@ -47,6 +47,11 @@ interface ITherapistLeadRepository
 
     public function existsByInstagramHandle(string $instagramHandle, ?int $excludeLeadId = null): bool;
 
+    /**
+     * $email is the normalized (lowercase) address.
+     */
+    public function existsByEmail(string $email, ?int $excludeLeadId = null): bool;
+
     public function create(
         CreateTherapistLeadData $data,
         TherapistLeadContactData $contact,
@@ -96,12 +101,27 @@ interface ITherapistLeadRepository
     public function findByInstagramHandles(array $instagramHandles): Collection;
 
     /**
+     * @param  list<string>  $emails  normalized (lowercase) addresses
+     * @return Collection<string, TherapistLead> keyed by email
+     */
+    public function findByEmails(array $emails): Collection;
+
+    /**
      * The users.phone_normalized keys among $comparableKeys that belong to a therapist account.
      *
      * @param  list<string>  $comparableKeys
      * @return list<string>
      */
     public function therapistPhoneKeysAmong(array $comparableKeys): array;
+
+    /**
+     * The addresses among $emails (normalized, lowercase) that belong to a therapist account,
+     * compared case-insensitively. Returned lowercase.
+     *
+     * @param  list<string>  $emails
+     * @return list<string>
+     */
+    public function therapistEmailsAmong(array $emails): array;
 
     /**
      * Sets the status on the given leads whose status differs, stamping last_contacted_at on them.

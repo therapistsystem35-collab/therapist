@@ -34,6 +34,7 @@ final readonly class TherapistLeadImportRowData
         public ?string $externalId,
         public ?string $invalidReason = null,
         public array $warnings = [],
+        public ?string $email = null,
     ) {}
 
     public function isValid(): bool

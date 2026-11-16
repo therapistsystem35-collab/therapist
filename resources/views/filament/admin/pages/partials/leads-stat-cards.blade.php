@@ -6,7 +6,7 @@
         ['key' => 'contacted', 'label' => 'Contacted', 'value' => $stats->contacted, 'note' => 'Status Contacted', 'tone' => null],
         ['key' => 'interested', 'label' => 'Interested', 'value' => $stats->interested, 'note' => 'Status Interested', 'tone' => 'teal'],
         ['key' => 'subscribed', 'label' => 'Subscribed', 'value' => $stats->subscribed, 'note' => 'Status Subscribed', 'tone' => 'green'],
-        ['key' => 'overdue', 'label' => 'Overdue follow-ups', 'value' => $stats->overdue, 'note' => 'Follow-up date has passed', 'tone' => 'amber'],
+        ['key' => 'overdue', 'label' => 'Overdue', 'value' => $stats->overdue, 'note' => 'Follow-up date has passed', 'tone' => 'amber'],
     ];
 @endphp
 <section class="leads-page__summary-cards" aria-label="Lead summary">
@@ -22,12 +22,12 @@
                 ])
                 wire:click="filterByCard('{{ $card['key'] }}')"
                 aria-pressed="{{ $isActiveCard ? 'true' : 'false' }}"
-                aria-label="{{ $card['label'] }}: {{ number_format($card['value']) }}. Show these leads."
+                aria-label="{{ $card['label'] }}: {{ number_format($card['value']) }}. {{ $card['note'] }}. Show these leads."
+                title="{{ $card['note'] }}"
                 data-card="{{ $card['key'] }}"
             >
                 <span class="leads-page__card-label">{{ $card['label'] }}</span>
                 <strong class="leads-page__card-value">{{ number_format($card['value']) }}</strong>
-                <span class="leads-page__card-note">{{ $card['note'] }}</span>
             </button>
         @endforeach
     </div>

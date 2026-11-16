@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\PublicIntake\TherapistLeads\Actions;
 
 use App\Domains\PublicIntake\TherapistLeads\DTO\UpdateTherapistLeadData;
+use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadEmailException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadInstagramException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
@@ -28,6 +29,7 @@ final class UpdateTherapistLeadAction
      * @throws InvalidTherapistLeadDataException
      * @throws DuplicateTherapistLeadPhoneException
      * @throws DuplicateTherapistLeadInstagramException
+     * @throws DuplicateTherapistLeadEmailException
      */
     public function execute(UpdateTherapistLeadData $data): TherapistLead
     {
@@ -37,7 +39,7 @@ final class UpdateTherapistLeadAction
             throw new ModelNotFoundException('Therapist lead not found.');
         }
 
-        $contact = $this->contactResolver->resolve($data->phone, $data->instagramHandle, $data->website, $data->leadId);
+        $contact = $this->contactResolver->resolve($data->phone, $data->instagramHandle, $data->website, $data->email, $data->leadId);
 
         $lastContactedAt = $lead->status !== $data->status
             ? CarbonImmutable::now()

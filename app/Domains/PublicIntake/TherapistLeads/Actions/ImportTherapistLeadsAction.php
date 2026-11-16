@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  * preview is never trusted), then, in one transaction:
  * - creates the new rows with status Not contacted and the file's batch label;
  * - for rows that match an existing lead, fills only that lead's empty fields (city, region,
- *   type, website, followers, found date, source, and phone or Instagram when free). Status,
+ *   type, website, followers, found date, source, and phone, Instagram or email when free). Status,
  *   notes, follow-up date and last contacted are never touched;
  * - skips rows that repeat an earlier row, rows of existing therapists, and invalid rows.
  * Records the import in System Activity.
@@ -107,6 +107,10 @@ final class ImportTherapistLeadsAction
             static fn (TherapistLeadImportRowData $row): ?string => $row->instagramHandle,
             $rows,
         ))))->map(static fn (TherapistLead $lead): int => (int) $lead->id)->all();
+        $takenEmails = $this->repository->findByEmails(array_values(array_filter(array_map(
+            static fn (TherapistLeadImportRowData $row): ?string => $row->email,
+            $rows,
+        ))))->map(static fn (TherapistLead $lead): int => (int) $lead->id)->all();
 
         foreach ($preview->new as $row) {
             if ($row->phoneDigits !== null) {
@@ -115,6 +119,10 @@ final class ImportTherapistLeadsAction
 
             if ($row->instagramHandle !== null) {
                 $takenHandles[$row->instagramHandle] ??= 0;
+            }
+
+            if ($row->email !== null) {
+                $takenEmails[$row->email] ??= 0;
             }
         }
 
@@ -147,6 +155,10 @@ final class ImportTherapistLeadsAction
                 $values['instagram_handle'] = $row->instagramHandle;
             }
 
+            if ($row->email !== null && $lead->email === null && ! isset($takenEmails[$row->email])) {
+                $values['email'] = $row->email;
+            }
+
             if ($this->repository->fillEmptyFields($lead, $values)) {
                 $filledIds[(int) $lead->id] = true;
 
@@ -156,6 +168,10 @@ final class ImportTherapistLeadsAction
 
                 if (isset($values['instagram_handle'])) {
                     $takenHandles[(string) $values['instagram_handle']] = (int) $lead->id;
+                }
+
+                if (isset($values['email'])) {
+                    $takenEmails[(string) $values['email']] = (int) $lead->id;
                 }
             }
         }

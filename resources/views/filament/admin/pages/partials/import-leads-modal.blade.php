@@ -8,7 +8,7 @@
     $previewGroups = [
         'new' => ['title' => 'New', 'hint' => 'Will be added as Not contacted.', 'reason' => false],
         'duplicates' => ['title' => 'Duplicates', 'hint' => 'Skipped. Empty fields on the existing lead are filled in.', 'reason' => true],
-        'already_therapist' => ['title' => 'Already a therapist', 'hint' => 'Skipped. This phone belongs to a therapist account.', 'reason' => false],
+        'already_therapist' => ['title' => 'Already a therapist', 'hint' => 'Skipped. This phone or email belongs to a therapist account.', 'reason' => false],
         'invalid' => ['title' => 'Invalid', 'hint' => 'Skipped. Fix the row in the file and import it again.', 'reason' => true],
     ];
     $previewCountKeys = ['new' => 'new', 'duplicates' => 'duplicate', 'already_therapist' => 'already_therapist', 'invalid' => 'invalid'];
@@ -16,7 +16,7 @@
 
 <x-form-modal
     title="Import leads"
-    subtitle="Upload the weekly .xlsx lead file. Only the {{ $importSheet }} sheet is read."
+    subtitle="Upload an .xlsx lead file. The {{ $importSheet }} sheet is read if present, otherwise the sheet with lead columns."
     alpine-show="importModalOpen"
     wire-reset-method="resetImport"
     alpine-close-method="closeImportModal"
@@ -117,7 +117,7 @@
                     <details class="leads-page__import-group leads-page__import-group--warnings" open>
                         <summary>
                             Imported with a field left out ({{ number_format((int) $importPreview['warning_count']) }})
-                            <span class="leads-page__import-hint">These rows are added, but the field named below is not saved.</span>
+                            <span class="leads-page__import-hint">These rows are added. Check the note below for what was changed or left out.</span>
                         </summary>
                         <ul class="leads-page__import-rows">
                             @foreach ($importPreview['warnings'] as $warningRow)

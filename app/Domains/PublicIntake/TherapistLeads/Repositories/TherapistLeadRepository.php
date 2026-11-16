@@ -98,6 +98,15 @@ final class TherapistLeadRepository implements ITherapistLeadRepository
         return $this->excluding(TherapistLead::query()->where('instagram_handle', $instagramHandle), $excludeLeadId)->exists();
     }
 
+    public function existsByEmail(string $email, ?int $excludeLeadId = null): bool
+    {
+        if ($email === '') {
+            return false;
+        }
+
+        return $this->excluding(TherapistLead::query()->where('email', $email), $excludeLeadId)->exists();
+    }
+
     public function create(
         CreateTherapistLeadData $data,
         TherapistLeadContactData $contact,
@@ -108,6 +117,7 @@ final class TherapistLeadRepository implements ITherapistLeadRepository
             'phone' => $contact->phone,
             'phone_digits' => $contact->phoneDigits,
             'instagram_handle' => $contact->instagramHandle,
+            'email' => $contact->email,
             'website' => $contact->website,
             'status' => $data->status->value,
             'notes' => $data->notes,
@@ -133,6 +143,7 @@ final class TherapistLeadRepository implements ITherapistLeadRepository
             'phone' => $contact->phone,
             'phone_digits' => $contact->phoneDigits,
             'instagram_handle' => $contact->instagramHandle,
+            'email' => $contact->email,
             'website' => $contact->website,
             'status' => $data->status->value,
             'notes' => $data->notes,
@@ -182,6 +193,7 @@ final class TherapistLeadRepository implements ITherapistLeadRepository
             'phone' => $row->phone,
             'phone_digits' => $row->phoneDigits,
             'instagram_handle' => $row->instagramHandle,
+            'email' => $row->email,
             'website' => $row->website,
             'status' => TherapistLeadStatus::NotContacted->value,
             'notes' => $row->notes,
@@ -252,6 +264,21 @@ final class TherapistLeadRepository implements ITherapistLeadRepository
             ->toBase();
     }
 
+    public function findByEmails(array $emails): Collection
+    {
+        $keys = array_values(array_unique(array_filter($emails, static fn (string $value): bool => $value !== '')));
+
+        if ($keys === []) {
+            return new Collection;
+        }
+
+        return TherapistLead::query()
+            ->whereIn('email', $keys)
+            ->get()
+            ->keyBy('email')
+            ->toBase();
+    }
+
     public function therapistPhoneKeysAmong(array $comparableKeys): array
     {
         $keys = array_values(array_unique(array_filter($comparableKeys, static fn (string $value): bool => $value !== '')));
@@ -266,6 +293,27 @@ final class TherapistLeadRepository implements ITherapistLeadRepository
             ->distinct()
             ->pluck('phone_normalized')
             ->map(static fn (mixed $key): string => (string) $key)
+            ->values()
+            ->all();
+    }
+
+    public function therapistEmailsAmong(array $emails): array
+    {
+        $keys = array_values(array_unique(array_filter(
+            array_map(static fn (string $value): string => mb_strtolower(trim($value)), $emails),
+            static fn (string $value): bool => $value !== '',
+        )));
+
+        if ($keys === []) {
+            return [];
+        }
+
+        return User::query()
+            ->where('role', UserRole::Therapist->value)
+            ->whereIn(DB::raw('LOWER(email)'), $keys)
+            ->pluck('email')
+            ->map(static fn (mixed $email): string => mb_strtolower((string) $email))
+            ->unique()
             ->values()
             ->all();
     }
@@ -444,7 +492,8 @@ final class TherapistLeadRepository implements ITherapistLeadRepository
 
             $query->where(function (Builder $builder) use ($like, $digits, $handle): void {
                 $builder->where('name', 'ilike', $like)
-                    ->orWhere('city', 'ilike', $like);
+                    ->orWhere('city', 'ilike', $like)
+                    ->orWhere('email', 'ilike', $like);
 
                 if ($handle !== '') {
                     $builder->orWhere('instagram_handle', 'like', '%'.$this->escapeLike($handle).'%');
@@ -480,6 +529,8 @@ final class TherapistLeadRepository implements ITherapistLeadRepository
             $query->whereNotNull('phone_digits');
         } elseif ($filters->contactMethod === TherapistLeadContactMethod::InstagramOnly) {
             $query->whereNull('phone_digits')->whereNotNull('instagram_handle');
+        } elseif ($filters->contactMethod === TherapistLeadContactMethod::EmailOnly) {
+            $query->whereNull('phone_digits')->whereNull('instagram_handle')->whereNotNull('email');
         }
 
         if ($filters->newThisWeek) {

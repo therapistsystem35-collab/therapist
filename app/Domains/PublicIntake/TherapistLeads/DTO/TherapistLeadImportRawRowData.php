@@ -6,7 +6,9 @@ namespace App\Domains\PublicIntake\TherapistLeads\DTO;
 
 /**
  * One non-empty data row as read from the sheet, before any validation. cells is keyed by the
- * column keys in TherapistLeadXlsxReader::COLUMNS; each value is cleaned text or null.
+ * column keys in TherapistLeadXlsxReader::COLUMNS; each value is cleaned text or null. Only the
+ * columns the sheet has are keys, so array_key_exists tells "column absent" (a directory list has
+ * no Source column) from "cell empty".
  */
 final readonly class TherapistLeadImportRawRowData
 {

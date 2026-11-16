@@ -27,8 +27,9 @@ final class TherapistLeadRules
 
         return [
             $p.'name' => ['required', 'string', 'min:1', 'max:255'],
-            $p.'phone' => ['nullable', 'string', 'required_without:'.$p.'instagram_handle', 'regex:'.AdminUserFieldGuard::E164_PATTERN],
+            $p.'phone' => ['nullable', 'string', 'required_without_all:'.$p.'instagram_handle,'.$p.'email', 'regex:'.AdminUserFieldGuard::E164_PATTERN],
             $p.'instagram_handle' => ['nullable', 'string', 'max:200', self::instagramRule()],
+            $p.'email' => ['nullable', 'string', 'max:'.TherapistLeadEmail::MAX_LENGTH, self::emailRule()],
             $p.'status' => ['required', 'string', Rule::in(TherapistLeadStatus::values())],
             $p.'source' => ['nullable', 'string', Rule::in(TherapistLeadSource::values())],
             $p.'type' => ['nullable', 'string', Rule::in(TherapistLeadType::values())],
@@ -51,8 +52,9 @@ final class TherapistLeadRules
 
         return [
             $p.'name.required' => 'Name is required.',
-            $p.'phone.required_without' => TherapistLeadContactResolver::MESSAGE_CONTACT_REQUIRED,
+            $p.'phone.required_without_all' => TherapistLeadContactResolver::MESSAGE_CONTACT_REQUIRED,
             $p.'phone.regex' => TherapistLeadContactResolver::MESSAGE_PHONE_INVALID,
+            $p.'email.max' => TherapistLeadContactResolver::MESSAGE_EMAIL_INVALID,
             $p.'status.required' => 'Status is required.',
             $p.'status.in' => 'Please select a valid status.',
             $p.'source.in' => 'Please select a valid source.',
@@ -68,6 +70,19 @@ final class TherapistLeadRules
         return static function (string $attribute, mixed $value, Closure $fail): void {
             if (is_string($value) && trim($value) !== '' && TherapistLeadInstagramHandle::normalize($value) === null) {
                 $fail(TherapistLeadContactResolver::MESSAGE_INSTAGRAM_INVALID);
+            }
+        };
+    }
+
+    /**
+     * The same check the action applies (FILTER_VALIDATE_EMAIL after trim and lowercase), so the
+     * form never accepts an address the action would refuse.
+     */
+    private static function emailRule(): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail): void {
+            if (is_string($value) && trim($value) !== '' && TherapistLeadEmail::normalize($value) === null) {
+                $fail(TherapistLeadContactResolver::MESSAGE_EMAIL_INVALID);
             }
         };
     }

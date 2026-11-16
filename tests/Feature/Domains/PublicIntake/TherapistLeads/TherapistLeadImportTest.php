@@ -68,9 +68,25 @@ function tlWorkbook(array $rows, ?array $headers = null, string $leadSheet = 'Ne
 
     $leads = $book->createSheet();
     $leads->setTitle($leadSheet);
+    tlFillSheet($leads, $headers, $rows);
 
+    $rejected = $book->createSheet();
+    $rejected->setTitle('Rejected by model');
+    $rejected->fromArray([['Name', 'Phone', 'Instagram'], ['Rejected Person', '+96170999002', 'rejected_person']]);
+
+    return tlSave($book);
+}
+
+/**
+ * Writes the header row and the rows (keyed by header name, hyperlinks as in tlRow) to a sheet.
+ *
+ * @param  list<string>  $headers
+ * @param  list<array<string, mixed>>  $rows
+ */
+function tlFillSheet(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, array $headers, array $rows): void
+{
     foreach ($headers as $index => $header) {
-        $leads->setCellValue([$index + 1, 1], $header);
+        $sheet->setCellValue([$index + 1, 1], $header);
     }
 
     foreach ($rows as $offset => $row) {
@@ -79,18 +95,48 @@ function tlWorkbook(array $rows, ?array $headers = null, string $leadSheet = 'Ne
             $coordinate = [$index + 1, $offset + 2];
 
             if (is_array($value)) {
-                $leads->setCellValueExplicit($coordinate, $value['text'], \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
-                $leads->getCell($coordinate)->getHyperlink()->setUrl($value['link']);
+                $sheet->setCellValueExplicit($coordinate, $value['text'], \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+                $sheet->getCell($coordinate)->getHyperlink()->setUrl($value['link']);
             } elseif ($value !== null) {
-                $leads->setCellValueExplicit($coordinate, (string) $value, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit($coordinate, (string) $value, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
             }
         }
     }
+}
 
-    $rejected = $book->createSheet();
-    $rejected->setTitle('Rejected by model');
-    $rejected->fromArray([['Name', 'Phone', 'Instagram'], ['Rejected Person', '+96170999002', 'rejected_person']]);
+/**
+ * Writes a workbook with exactly the given sheets, in order: title => [headers, rows].
+ *
+ * @param  array<string, array{0: list<string>, 1: list<array<string, mixed>>}>  $sheets
+ */
+function tlSheetsWorkbook(array $sheets): string
+{
+    $book = new Spreadsheet;
+    $first = true;
 
+    foreach ($sheets as $title => [$headers, $rows]) {
+        $sheet = $first ? $book->getActiveSheet() : $book->createSheet();
+        $sheet->setTitle((string) $title);
+        tlFillSheet($sheet, $headers, $rows);
+        $first = false;
+    }
+
+    return tlSave($book);
+}
+
+/**
+ * A workbook with a single sheet, as the merged and directory exports are.
+ *
+ * @param  list<string>  $headers
+ * @param  list<array<string, mixed>>  $rows
+ */
+function tlSingleSheetWorkbook(string $title, array $headers, array $rows): string
+{
+    return tlSheetsWorkbook([$title => [$headers, $rows]]);
+}
+
+function tlSave(Spreadsheet $book): string
+{
     $base = (string) tempnam(sys_get_temp_dir(), 'leads');
     $path = $base.'.xlsx';
     (new Xlsx($book))->save($path);
@@ -162,6 +208,7 @@ it('reads hyperlink targets for Instagram and website cells and saves an Instagr
             'Phone' => null,
             'Instagram' => ['link' => 'https://www.instagram.com/Insta.Physio/?hl=en', 'text' => 'Open profile'],
             'Website' => ['link' => 'https://insta-physio.example', 'text' => 'Website'],
+            'City' => null,
             'Region' => 'Instagram',
         ]),
     ]);
@@ -337,6 +384,96 @@ it('puts rows of existing therapist accounts in their own group and writes nothi
         ->and($queries)->toBeLessThan(15);
 });
 
+/* ── Email column ───────────────────────────────────────────────── */
+
+it('reads an optional Email column, takes the address from a mailto link and saves an email-only lead', function (): void {
+    $headers = [...TL_HEADERS, 'Email'];
+    $path = tlWorkbook([
+        tlRow(['Name' => 'Mail Only', 'Phone' => null, 'Email' => '  Desk@Mail-Only.Example ']),
+        tlRow(['Name' => 'Mail Link', 'Phone' => '+96170200300', 'Email' => ['link' => 'mailto:Front@Linked.Example?subject=Hello', 'text' => 'Send email']]),
+    ], $headers);
+
+    $result = tlImport($path);
+
+    expect($result->created)->toBe(2)
+        ->and(TherapistLead::query()->where('name', 'Mail Only')->sole()->email)->toBe('desk@mail-only.example')
+        ->and(TherapistLead::query()->where('name', 'Mail Only')->sole()->phone)->toBeNull()
+        ->and(TherapistLead::query()->where('name', 'Mail Link')->sole()->email)->toBe('front@linked.example');
+});
+
+it('still imports a file without an Email column', function (): void {
+    $path = tlWorkbook([tlRow(['Name' => 'No Email Column', 'Phone' => '+96170200400'])]);
+
+    $result = tlImport($path);
+
+    expect($result->created)->toBe(1)
+        ->and(TherapistLead::query()->sole()->email)->toBeNull();
+});
+
+it('skips rows whose email is already a lead or repeats an earlier row, ignoring case, and fills a free email', function (): void {
+    $existing = TherapistLead::query()->create(['name' => 'Known Mail', 'email' => 'known@mail.example', 'status' => TherapistLeadStatus::Contacted->value]);
+    $phoneLead = TherapistLead::query()->create(['name' => 'Phone Lead', 'phone' => '+96170200500', 'phone_digits' => '96170200500', 'status' => TherapistLeadStatus::NotContacted->value]);
+
+    $path = tlWorkbook([
+        tlRow(['Name' => 'Known Again', 'Phone' => null, 'Email' => 'KNOWN@Mail.Example']),
+        tlRow(['Name' => 'First Mail', 'Phone' => null, 'Email' => 'first@mail.example']),
+        tlRow(['Name' => 'Same Mail', 'Phone' => '+96170200600', 'Email' => 'First@Mail.Example']),
+        tlRow(['Name' => 'Phone Lead Again', 'Phone' => '+96170200500', 'Email' => 'phone.lead@mail.example']),
+    ], [...TL_HEADERS, 'Email']);
+
+    $preview = tlPreview($path);
+
+    expect(array_map(static fn (TherapistLeadImportDuplicateData $d): string => $d->reason, $preview->duplicates))->toBe([
+        TherapistLeadImportDuplicateData::REASON_EMAIL,
+        'Duplicate of row 3 in this file',
+        TherapistLeadImportDuplicateData::REASON_PHONE,
+    ])->and($preview->duplicates[0]->existingLeadId)->toBe($existing->id)
+        ->and(array_map(static fn ($row): string => (string) $row->name, $preview->new))->toBe(['First Mail']);
+
+    $result = tlImport($path);
+
+    expect($result->created)->toBe(1)
+        ->and($result->skippedDuplicates)->toBe(3)
+        ->and(TherapistLead::query()->count())->toBe(3)
+        ->and($existing->refresh()->status)->toBe(TherapistLeadStatus::Contacted)
+        ->and($phoneLead->refresh()->email)->toBe('phone.lead@mail.example');
+});
+
+it('puts a row whose email belongs to a therapist account in Already a therapist', function (): void {
+    User::factory()->therapist()->create(['email' => 'Therapist@Mail.Example', 'phone' => '+96176111222']);
+    $path = tlWorkbook([
+        tlRow(['Name' => 'Therapist By Email', 'Phone' => '+96170200700', 'Email' => 'therapist@mail.example']),
+        tlRow(['Name' => 'Someone Else', 'Phone' => '+96170200800', 'Email' => 'someone@mail.example']),
+    ], [...TL_HEADERS, 'Email']);
+
+    $preview = tlPreview($path);
+
+    expect(array_map(static fn ($row): string => (string) $row->name, $preview->alreadyTherapist))->toBe(['Therapist By Email'])
+        ->and(array_map(static fn ($row): string => (string) $row->name, $preview->new))->toBe(['Someone Else']);
+
+    tlImport($path);
+
+    expect(TherapistLead::query()->pluck('name')->all())->toBe(['Someone Else']);
+});
+
+it('drops an invalid email with a warning when another contact is present and rejects it as the only contact', function (): void {
+    $path = tlWorkbook([
+        tlRow(['Name' => 'Bad Mail With Phone', 'Phone' => '+96170200900', 'Email' => 'not-an-email']),
+        tlRow(['Name' => 'Bad Mail Only', 'Phone' => null, 'Email' => 'still@not@valid']),
+        tlRow(['Name' => 'Nothing At All', 'Phone' => null, 'Email' => null]),
+    ], [...TL_HEADERS, 'Email']);
+
+    $preview = tlPreview($path);
+
+    expect($preview->new)->toHaveCount(1)
+        ->and($preview->new[0]->email)->toBeNull()
+        ->and($preview->new[0]->warnings)->toBe(['Email address is not valid and was left out'])
+        ->and(array_map(static fn ($row): array => [$row->name, $row->invalidReason], $preview->invalid))->toBe([
+            ['Bad Mail Only', 'Email address is not valid'],
+            ['Nothing At All', 'No phone number, Instagram handle or email'],
+        ]);
+});
+
 it('refuses a sheet that lacks required headers and names them', function (): void {
     $path = tlWorkbook([tlRow()], ['Name', 'City', 'Region']);
 
@@ -355,10 +492,61 @@ it('matches headers ignoring case and spaces', function (): void {
     expect(tlImport($path)->created)->toBe(1);
 });
 
-it('refuses a workbook without the New leads sheet', function (): void {
-    $path = tlWorkbook([tlRow()], null, 'Leads');
+it('reads the one lead sheet of a workbook without a New leads sheet and never the Summary or Rejected sheets', function (): void {
+    $path = tlWorkbook([tlRow(['Name' => 'From Leads Sheet', 'Phone' => '+96170300100'])], null, 'Leads');
 
-    expect(fn () => tlPreview($path))->toThrow(TherapistLeadImportException::class, 'The workbook has no sheet named "New leads".');
+    $result = tlImport($path);
+
+    expect($result->created)->toBe(1)
+        ->and(TherapistLead::query()->pluck('name')->all())->toBe(['From Leads Sheet']);
+});
+
+it('refuses a workbook whose only sheets are Summary and Rejected by model', function (): void {
+    $path = tlSheetsWorkbook([
+        'Summary' => [['Name', 'Phone', 'Instagram'], [['Name' => 'Summary Person', 'Phone' => '+96170999001']]],
+        'rejected by MODEL' => [['Name', 'Phone', 'Instagram'], [['Name' => 'Rejected Person', 'Phone' => '+96170999002']]],
+    ]);
+
+    expect(fn () => tlPreview($path))->toThrow(TherapistLeadImportException::class, 'The workbook has no "New leads" sheet and no other sheet with lead columns');
+});
+
+it('refuses a workbook whose other sheets have no contact column', function (): void {
+    $path = tlSingleSheetWorkbook('Leads', ['Name', 'City'], [['Name' => 'No Contact Column', 'City' => 'Beirut']]);
+
+    expect(fn () => tlPreview($path))->toThrow(TherapistLeadImportException::class, 'The workbook has no "New leads" sheet and no other sheet with lead columns');
+});
+
+it('refuses a workbook with two lead sheets and no New leads sheet', function (): void {
+    $path = tlSheetsWorkbook([
+        'Leads' => [['Name', 'Instagram'], [['Name' => 'One', 'Instagram' => 'one_handle']]],
+        'Physiotherapy' => [['#', 'Name', 'Address', 'Phone / Fax'], [['#' => '1', 'Name' => 'Two', 'Address' => 'ZAHLE', 'Phone / Fax' => '71/923523']]],
+    ]);
+
+    expect(fn () => tlPreview($path))->toThrow(TherapistLeadImportException::class, 'The workbook has several sheets with lead columns (Leads, Physiotherapy).');
+});
+
+it('reads only the New leads sheet when another lead sheet is also present', function (): void {
+    $path = tlSheetsWorkbook([
+        'Leads' => [TL_HEADERS, [tlRow(['Name' => 'Other Sheet', 'Phone' => '+96170300200'])]],
+        'New leads' => [TL_HEADERS, [tlRow(['Name' => 'Weekly Sheet', 'Phone' => '+96170300300'])]],
+    ]);
+
+    expect(tlImport($path)->created)->toBe(1)
+        ->and(TherapistLead::query()->pluck('name')->all())->toBe(['Weekly Sheet']);
+});
+
+it('keeps the strict header check on the New leads sheet', function (): void {
+    $path = tlSheetsWorkbook([
+        'New leads' => [['Name', 'WhatsApp'], [['Name' => 'Weekly', 'WhatsApp' => 'https://wa.me/96170300400']]],
+    ]);
+
+    expect(fn () => tlPreview($path))->toThrow(TherapistLeadImportException::class, 'The "New leads" sheet is missing these columns: Phone, Instagram.');
+});
+
+it('names the fallback sheet when it has no rows', function (): void {
+    $path = tlSingleSheetWorkbook('Leads', ['Name', 'Phone'], []);
+
+    expect(fn () => tlPreview($path))->toThrow(TherapistLeadImportException::class, 'The "Leads" sheet has no leads to import.');
 });
 
 it('refuses a file with more rows than allowed and writes nothing', function (): void {
@@ -439,3 +627,175 @@ it('parses followers and found dates', function (): void {
         ->and($normalizer->foundDate('5/11/2026'))->toBe('2026-11-05')
         ->and($normalizer->foundDate('yesterday'))->toBeNull();
 });
+
+/* ── Merged and directory layouts ───────────────────────────────── */
+
+const TL_MERGED_HEADERS = ['Name', 'Type', 'City', 'Region', 'Phone', 'WhatsApp', 'Instagram', 'Website', 'Source', 'Found', 'Followers', 'Status', 'Notes', 'Scout ID'];
+
+const TL_DIRECTORY_HEADERS = ['#', 'Name', 'Address', 'Phone / Fax'];
+
+/**
+ * @return list<array<string, mixed>>
+ */
+function tlMergedRows(): array
+{
+    return [
+        [
+            'Name' => 'Hashtag Physio', 'Type' => 'Clinic', 'City' => 'Achrafieh', 'Region' => 'Instagram',
+            'WhatsApp' => ['link' => 'https://wa.me/96170400100', 'text' => 'Open chat'],
+            'Instagram' => 'https://www.instagram.com/hashtag.physio/', 'Source' => 'Instagram hashtag',
+            'Found' => '2026-11-01', 'Followers' => '2.5k', 'Status' => 'Unchecked', 'Notes' => 'Merged note', 'Scout ID' => 'S-17',
+        ],
+        [
+            'Name' => 'Profile Physio', 'Type' => 'Independent', 'City' => 'Zahle', 'Phone' => '+961 71 400 200',
+            'Instagram' => '@profile_physio', 'Source' => 'Instagram', 'Status' => 'Unchecked', 'Scout ID' => 'S-18',
+        ],
+        [
+            'Name' => 'Chat Only Physio', 'Region' => 'Instagram', 'WhatsApp' => 'https://wa.me/96176400300',
+            'Instagram' => 'chat_only_physio', 'Source' => 'Instagram', 'Status' => 'Unchecked', 'Scout ID' => 'S-19',
+        ],
+    ];
+}
+
+it('imports the merged single-sheet layout with Scout ID, reordered columns and the new sources', function (): void {
+    $path = tlSingleSheetWorkbook('Leads', TL_MERGED_HEADERS, tlMergedRows());
+
+    $preview = tlPreview($path);
+
+    expect($preview->invalid)->toBe([])
+        ->and($preview->duplicates)->toBe([])
+        ->and(array_map(static fn ($row): array => $row->warnings, $preview->new))->toBe([[], [], []]);
+
+    expect(tlImport($path)->created)->toBe(3);
+
+    $hashtag = TherapistLead::query()->where('name', 'Hashtag Physio')->sole();
+    expect($hashtag->phone)->toBe('+96170400100')
+        ->and($hashtag->instagram_handle)->toBe('hashtag.physio')
+        ->and($hashtag->source)->toBe(TherapistLeadSource::InstagramHashtag)
+        ->and($hashtag->type)->toBe(TherapistLeadType::Clinic)
+        ->and($hashtag->city)->toBe('Achrafieh')
+        ->and($hashtag->region)->toBe('Beirut')
+        ->and($hashtag->status)->toBe(TherapistLeadStatus::NotContacted)
+        ->and($hashtag->external_id)->toBe('S-17')
+        ->and($hashtag->followers)->toBe(2500)
+        ->and($hashtag->found_at?->toDateString())->toBe('2026-11-01')
+        ->and($hashtag->notes)->toBe('Merged note');
+
+    $profile = TherapistLead::query()->where('name', 'Profile Physio')->sole();
+    expect($profile->source)->toBe(TherapistLeadSource::Instagram)
+        ->and($profile->phone)->toBe('+96171400200')
+        ->and($profile->region)->toBe('Bekaa')
+        ->and($profile->external_id)->toBe('S-18');
+
+    $chatOnly = TherapistLead::query()->where('name', 'Chat Only Physio')->sole();
+    expect($chatOnly->phone)->toBe('+96176400300')
+        ->and($chatOnly->city)->toBeNull()
+        ->and($chatOnly->region)->toBeNull();
+});
+
+it('re-imports the merged layout over existing leads without creating anything', function (): void {
+    TherapistLead::query()->create([
+        'name' => 'Known Before',
+        'phone' => '+96171400200',
+        'phone_digits' => '96171400200',
+        'status' => TherapistLeadStatus::Contacted->value,
+    ]);
+    $path = tlSingleSheetWorkbook('Leads', TL_MERGED_HEADERS, tlMergedRows());
+
+    $first = tlImport($path);
+    $second = tlImport($path);
+
+    expect($first->created)->toBe(2)
+        ->and($first->skippedDuplicates)->toBe(1)
+        ->and($second->created)->toBe(0)
+        ->and($second->skippedDuplicates)->toBe(3)
+        ->and($second->invalid)->toBe(0)
+        ->and(TherapistLead::query()->count())->toBe(3);
+});
+
+it('imports the directory layout with city, region, notes, Directory source and the primary phone', function (): void {
+    $path = tlSingleSheetWorkbook('Physiotherapy', TL_DIRECTORY_HEADERS, [
+        ['#' => '1', 'Name' => 'BODY COACH S.A.L(MOF#3133866)', 'Address' => 'ACHRAFIEH - SASSINE - SYOUFI ST.', 'Phone / Fax' => '01/334872 - 03/731930 ; 81/818001 / Fax:01/334872'],
+        ['#' => '2', 'Name' => 'CHADI JEAN HADDAD (MOF# 220569)', 'Address' => 'ZAHLE - HIGHWAY', 'Phone / Fax' => '01/560973 - 71/790286 ; 03/830413'],
+        ['#' => '3', 'Name' => 'DR. MUNIR LAWAND (PHYSIO MOF# 3014891)', 'Address' => 'GHAZIYEH (EL) - MAIN ST', 'Phone / Fax' => '08/810030 - 03/823636 / Fax:08/810030'],
+        ['#' => '4', 'Name' => 'CEDAR PHYSIO', 'Address' => 'ACHRAFIEH', 'Phone / Fax' => '76/454567'],
+        ['#' => '5', 'Name' => 'CEDAR PHYSIO', 'Address' => 'JOUNIEH - MAIN ROAD', 'Phone / Fax' => '71/923523'],
+        ['#' => '6', 'Name' => 'FAX ONLY CENTER', 'Address' => 'ZAHLE', 'Phone / Fax' => 'Fax:08/810031'],
+        ['#' => '7', 'Name' => 'SPLIT NUMBERS', 'Address' => 'ZAHLE', 'Phone / Fax' => '01374700 - 03512171'],
+    ]);
+
+    $preview = tlPreview($path);
+
+    expect($preview->invalid)->toBe([])
+        ->and($preview->duplicates)->toBe([])
+        ->and(array_map(static fn ($row): array => [$row->rowNumber, $row->warnings], array_values(array_filter($preview->new, static fn ($row): bool => $row->warnings !== []))))
+        ->toBe([[7, [TherapistLeadRowNormalizer::WARNING_FAX_USED]]]);
+
+    expect(tlImport($path)->created)->toBe(7)
+        ->and(TherapistLead::query()->where('name', 'CEDAR PHYSIO')->count())->toBe(2);
+
+    $bodyCoach = TherapistLead::query()->where('name', 'BODY COACH S.A.L')->sole();
+    expect($bodyCoach->phone)->toBe('+9613731930')
+        ->and($bodyCoach->city)->toBe('Achrafieh')
+        ->and($bodyCoach->region)->toBe('Beirut')
+        ->and($bodyCoach->source)->toBe(TherapistLeadSource::Directory)
+        ->and($bodyCoach->type)->toBeNull()
+        ->and($bodyCoach->external_id)->toBeNull()
+        ->and($bodyCoach->notes)->toBe(implode("\n", [
+            'Address: ACHRAFIEH - SASSINE - SYOUFI ST.',
+            'Registration: MOF# 3133866',
+            'Other numbers: +9611334872, +96181818001',
+            'Fax: +9611334872',
+        ]));
+
+    $chadi = TherapistLead::query()->where('name', 'CHADI JEAN HADDAD')->sole();
+    expect($chadi->phone)->toBe('+96171790286')
+        ->and($chadi->city)->toBe('Zahle')
+        ->and($chadi->region)->toBe('Bekaa')
+        ->and($chadi->notes)->toBe("Address: ZAHLE - HIGHWAY\nRegistration: MOF# 220569\nOther numbers: +9611560973, +9613830413");
+
+    $munir = TherapistLead::query()->where('name', 'DR. MUNIR LAWAND')->sole();
+    expect($munir->phone)->toBe('+9613823636')
+        ->and($munir->city)->toBe('Ghaziyeh (El)')
+        ->and($munir->region)->toBe('South')
+        ->and($munir->notes)->toBe("Address: GHAZIYEH (EL) - MAIN ST\nRegistration: MOF# 3014891\nOther numbers: +9618810030\nFax: +9618810030");
+
+    $faxOnly = TherapistLead::query()->where('name', 'FAX ONLY CENTER')->sole();
+    expect($faxOnly->phone)->toBe('+9618810031')
+        ->and($faxOnly->notes)->toBe('Address: ZAHLE');
+
+    expect(TherapistLead::query()->where('name', 'SPLIT NUMBERS')->sole()->phone)->toBe('+9613512171');
+});
+
+it('splits a phone cell into primary, other and fax numbers', function (string $cell, ?string $primary, array $others, array $fax, bool $faxUsed): void {
+    $list = app(\App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadPhoneList::class)->parse($cell);
+
+    expect([$list->primary, $list->others, $list->fax, $list->faxUsedAsPrimary])->toBe([$primary, $others, $fax, $faxUsed]);
+})->with([
+    'single mobile' => ['76/454567', '+96176454567', [], [], false],
+    'landline first' => ['01/560973 - 71/790286 ; 03/830413', '+96171790286', ['+9611560973', '+9613830413'], [], false],
+    'fax after slash' => ['01/334872 - 03/731930 ; 81/818001 / Fax:01/334872', '+9613731930', ['+9611334872', '+96181818001'], ['+9611334872'], false],
+    'no slashes' => ['01374700 - 03512171', '+9613512171', ['+9611374700'], [], false],
+    'single 71' => ['71/923523', '+96171923523', [], [], false],
+    'fax repeats landline' => ['08/810030 - 03/823636 / Fax:08/810030', '+9613823636', ['+9618810030'], ['+9618810030'], false],
+    'fax only' => ['Fax: 01/334872', '+9611334872', [], [], true],
+    'landlines only' => ['01/560973 ; 04/123456', '+9611560973', ['+9614123456'], [], false],
+    'weekly format' => ['+961 70 111 222', '+96170111222', [], [], false],
+    'not a number' => ['12', null, [], [], false],
+]);
+
+it('moves a MOF registration from the name to the notes', function (string $name, string $expectedName, ?string $expectedNotes): void {
+    $row = app(TherapistLeadRowNormalizer::class)->normalize(
+        new \App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportRawRowData(2, ['name' => $name, 'phone' => '71/923523']),
+    );
+
+    expect($row->name)->toBe($expectedName)
+        ->and($row->notes)->toBe($expectedNotes)
+        ->and($row->isValid())->toBeTrue();
+})->with([
+    'no space before bracket' => ['BODY COACH S.A.L(MOF#3133866)', 'BODY COACH S.A.L', 'Registration: MOF# 3133866'],
+    'space after hash' => ['CHADI JEAN HADDAD (MOF# 220569)', 'CHADI JEAN HADDAD', 'Registration: MOF# 220569'],
+    'word before MOF' => ['DR. MUNIR LAWAND (PHYSIO MOF# 3014891)', 'DR. MUNIR LAWAND', 'Registration: MOF# 3014891'],
+    'nothing else in the name' => ['(MOF# 1)', '(MOF# 1)', null],
+    'no registration' => ['Plain Clinic (Main Branch)', 'Plain Clinic (Main Branch)', null],
+]);

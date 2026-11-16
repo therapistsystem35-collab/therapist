@@ -15,6 +15,8 @@ final readonly class TherapistLeadImportDuplicateData
 
     public const string REASON_INSTAGRAM = 'Instagram already a lead';
 
+    public const string REASON_EMAIL = 'Email already a lead';
+
     public function __construct(
         public TherapistLeadImportRowData $row,
         public string $reason,

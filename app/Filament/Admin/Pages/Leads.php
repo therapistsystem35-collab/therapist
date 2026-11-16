@@ -29,6 +29,7 @@ use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadSortColumn;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadSource;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadStatus;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadType;
+use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadEmailException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadInstagramException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
@@ -67,6 +68,9 @@ final class Leads extends Page
 
     /** Properties bound to the filter bar; changing one resets the page and the selection. */
     private const array FILTER_PROPERTIES = ['search', 'status', 'source', 'overdueOnly', 'type', 'region', 'importBatch', 'contactMethod'];
+
+    /** Filters that live behind the "More filters" toggle. */
+    private const array MORE_FILTER_PROPERTIES = ['type', 'region', 'importBatch', 'contactMethod', 'overdueOnly'];
 
     private const int FILTER_TEXT_MAX = 120;
 
@@ -266,6 +270,23 @@ final class Leads extends Page
         return TherapistLeadFilterData::perPageOptions();
     }
 
+    /**
+     * Choices for the toolbar "Sort by" select. The empty key is the default order.
+     *
+     * @return array<string, string>
+     */
+    public function getSortOptionsProperty(): array
+    {
+        return [
+            '' => 'Default',
+            TherapistLeadSortColumn::Name->value => 'Name',
+            TherapistLeadSortColumn::Followers->value => 'Followers',
+            TherapistLeadSortColumn::FoundAt->value => 'Found date',
+            TherapistLeadSortColumn::FollowUpDate->value => 'Follow-up',
+            TherapistLeadSortColumn::Status->value => 'Status',
+        ];
+    }
+
     public function updated(string $propertyName, mixed $value = null): void
     {
         if (str_starts_with($propertyName, 'createData.')) {
@@ -306,6 +327,31 @@ final class Leads extends Page
             $this->sort = $column;
             $this->direction = TherapistLeadFilterData::DIRECTION_ASC;
         }
+
+        $this->resetListState();
+    }
+
+    /** The toolbar "Sort by" select changed the column; the header buttons read the same property. */
+    public function updatedSort(): void
+    {
+        $this->normalizeSort();
+
+        if ($this->sort === '') {
+            $this->direction = TherapistLeadFilterData::DIRECTION_ASC;
+        }
+
+        $this->resetListState();
+    }
+
+    public function toggleSortDirection(): void
+    {
+        if ($this->sort === '') {
+            return;
+        }
+
+        $this->direction = $this->direction === TherapistLeadFilterData::DIRECTION_ASC
+            ? TherapistLeadFilterData::DIRECTION_DESC
+            : TherapistLeadFilterData::DIRECTION_ASC;
 
         $this->resetListState();
     }
@@ -368,6 +414,95 @@ final class Leads extends Page
         $this->importBatch = 'all';
         $this->contactMethod = 'all';
         $this->resetListState();
+    }
+
+    /** Clears one filter from its chip under the filter bar. */
+    public function removeFilter(string $filter): void
+    {
+        match ($filter) {
+            'search' => $this->search = '',
+            'status' => $this->status = 'all',
+            'source' => $this->source = 'all',
+            'type' => $this->type = 'all',
+            'region' => $this->region = 'all',
+            'importBatch' => $this->importBatch = 'all',
+            'contactMethod' => $this->contactMethod = 'all',
+            'overdueOnly' => $this->overdueOnly = false,
+            'newThisWeek' => $this->newThisWeek = false,
+            default => null,
+        };
+
+        $this->resetListState();
+    }
+
+    /**
+     * One removable chip per active filter, in filter bar order.
+     *
+     * @return list<array{key: string, label: string}>
+     */
+    public function activeFilterChips(): array
+    {
+        $chips = [];
+
+        if ($this->search !== '') {
+            $chips[] = ['key' => 'search', 'label' => 'Search: '.$this->search];
+        }
+
+        $status = TherapistLeadStatus::tryFrom($this->status);
+        $source = TherapistLeadSource::tryFrom($this->source);
+        $type = TherapistLeadType::tryFrom($this->type);
+        $contactMethod = TherapistLeadContactMethod::tryFrom($this->contactMethod);
+
+        if ($status !== null) {
+            $chips[] = ['key' => 'status', 'label' => 'Status: '.$status->label()];
+        }
+
+        if ($source !== null) {
+            $chips[] = ['key' => 'source', 'label' => 'Source: '.$source->label()];
+        }
+
+        if ($type !== null) {
+            $chips[] = ['key' => 'type', 'label' => 'Type: '.$type->label()];
+        }
+
+        if ($this->region !== 'all') {
+            $chips[] = ['key' => 'region', 'label' => 'Region: '.$this->region];
+        }
+
+        if ($this->importBatch !== 'all') {
+            $chips[] = ['key' => 'importBatch', 'label' => 'Batch: '.$this->importBatch];
+        }
+
+        if ($contactMethod !== null) {
+            $chips[] = ['key' => 'contactMethod', 'label' => 'Contact: '.$contactMethod->label()];
+        }
+
+        if ($this->overdueOnly) {
+            $chips[] = ['key' => 'overdueOnly', 'label' => 'Overdue only'];
+        }
+
+        if ($this->newThisWeek) {
+            $chips[] = ['key' => 'newThisWeek', 'label' => 'New this week'];
+        }
+
+        return $chips;
+    }
+
+    /** Active filters behind the "More filters" toggle; the panel starts open when this is above zero. */
+    public function moreFiltersActiveCount(): int
+    {
+        return count(array_filter(
+            self::MORE_FILTER_PROPERTIES,
+            fn (string $property): bool => $property === 'overdueOnly' ? $this->overdueOnly : $this->{$property} !== 'all',
+        ));
+    }
+
+    /** Active filters behind the phone "Filters (N)" toggle: everything except search. */
+    public function panelFiltersActiveCount(): int
+    {
+        return $this->moreFiltersActiveCount()
+            + ($this->status !== 'all' ? 1 : 0)
+            + ($this->source !== 'all' ? 1 : 0);
     }
 
     public function hasActiveFilters(): bool
@@ -666,7 +801,7 @@ final class Leads extends Page
 
         try {
             $this->createTherapistLeadAction->execute(CreateTherapistLeadData::fromArray($this->createData));
-        } catch (DuplicateTherapistLeadPhoneException|DuplicateTherapistLeadInstagramException|InvalidTherapistLeadDataException $exception) {
+        } catch (DuplicateTherapistLeadPhoneException|DuplicateTherapistLeadInstagramException|DuplicateTherapistLeadEmailException|InvalidTherapistLeadDataException $exception) {
             $this->addError('createData.'.$this->fieldForException($exception), $exception->getMessage());
             $this->notifyDanger('Could not create lead', $exception->getMessage());
 
@@ -728,7 +863,7 @@ final class Leads extends Page
             $this->dispatch('close-edit-lead-modal');
 
             return;
-        } catch (DuplicateTherapistLeadPhoneException|DuplicateTherapistLeadInstagramException|InvalidTherapistLeadDataException $exception) {
+        } catch (DuplicateTherapistLeadPhoneException|DuplicateTherapistLeadInstagramException|DuplicateTherapistLeadEmailException|InvalidTherapistLeadDataException $exception) {
             $this->addError('editData.'.$this->fieldForException($exception), $exception->getMessage());
             $this->dispatchEditErrors();
             $this->notifyDanger('Could not update lead', $exception->getMessage());
@@ -997,7 +1132,7 @@ final class Leads extends Page
      */
     private function presentRow(TherapistLeadImportRowData $row): array
     {
-        $contact = $row->phone ?? ($row->instagramHandle !== null ? '@'.$row->instagramHandle : '');
+        $contact = $row->phone ?? ($row->instagramHandle !== null ? '@'.$row->instagramHandle : ($row->email ?? ''));
 
         return [
             'row' => $row->rowNumber,
@@ -1010,7 +1145,9 @@ final class Leads extends Page
     {
         return match (true) {
             $exception instanceof DuplicateTherapistLeadInstagramException => 'instagram_handle',
+            $exception instanceof DuplicateTherapistLeadEmailException => 'email',
             $exception->getMessage() === TherapistLeadContactResolver::MESSAGE_INSTAGRAM_INVALID => 'instagram_handle',
+            $exception->getMessage() === TherapistLeadContactResolver::MESSAGE_EMAIL_INVALID => 'email',
             $exception->getMessage() === TherapistLeadContactResolver::MESSAGE_WEBSITE_INVALID => 'website',
             default => 'phone',
         };
@@ -1056,6 +1193,7 @@ final class Leads extends Page
             'name' => '',
             'phone' => '',
             'instagram_handle' => '',
+            'email' => '',
             'status' => TherapistLeadStatus::NotContacted->value,
             'source' => '',
             'type' => '',

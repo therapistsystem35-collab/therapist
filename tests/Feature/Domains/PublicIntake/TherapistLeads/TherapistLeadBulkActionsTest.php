@@ -113,7 +113,7 @@ it('bulk deletes the selected leads and logs ids and count', function (): void {
 
 it('exports the selected leads to xlsx with formula guarding and logs the export', function (): void {
     $admin = User::factory()->admin()->create();
-    $a = tbLead('=HYPERLINK("http://evil")', ['instagram_handle' => 'clinic.a', 'notes' => '+cmd']);
+    $a = tbLead('=HYPERLINK("http://evil")', ['instagram_handle' => 'clinic.a', 'email' => '=cmd@clinic.example', 'notes' => '+cmd']);
     tbLead('Not Selected');
 
     $binary = app(ExportTherapistLeadsAction::class)->execute(TherapistLeadBulkActionData::fromIds([$a->id], (int) $admin->id));
@@ -132,7 +132,9 @@ it('exports the selected leads to xlsx with formula guarding and logs the export
         ->and($rows[0][0])->toBe('Name')
         ->and($rows[1][0])->toBe('\'=HYPERLINK("http://evil")')
         ->and($rows[1][2])->toBe('clinic.a')
-        ->and($rows[1][13])->toBe('\'+cmd');
+        ->and($rows[0][3])->toBe('Email')
+        ->and($rows[1][3])->toBe('\'=cmd@clinic.example')
+        ->and($rows[1][14])->toBe('\'+cmd');
 
     $log = AuditLog::query()->where('action', 'therapist_leads.exported')->sole();
     expect($log->new_values)->toMatchArray(['ids' => [(int) $a->id], 'count' => 1, 'format' => 'xlsx']);
@@ -154,6 +156,7 @@ it('deletes one lead and logs its old values', function (): void {
             'name' => 'Gone Lead',
             'phone' => $lead->phone,
             'instagram_handle' => 'gone.lead',
+            'email' => null,
             'status' => 'interested',
         ]);
 

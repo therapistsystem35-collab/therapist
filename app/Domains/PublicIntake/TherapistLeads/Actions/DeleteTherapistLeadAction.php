@@ -35,6 +35,7 @@ final class DeleteTherapistLeadAction
             'name' => $lead->name,
             'phone' => $lead->phone,
             'instagram_handle' => $lead->instagram_handle,
+            'email' => $lead->email,
             'status' => $lead->status->value,
         ];
 

@@ -25,6 +25,7 @@ class TherapistLead extends Model
         'city',
         'region',
         'instagram_handle',
+        'email',
         'website',
         'followers',
         'found_at',

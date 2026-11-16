@@ -1,11 +1,11 @@
-{{-- Sortable column header for the Leads table. $column is one of TherapistLeadSortColumn values. --}}
+{{-- Sortable column header for the Leads table. $column is one of TherapistLeadSortColumn values; $class sizes the column. --}}
 @php
     $isSortedColumn = $sort === $column;
     $isDescending = $isSortedColumn && $direction === 'desc';
 @endphp
 <th
     scope="col"
-    @class(['leads-page__col-sortable', 'leads-page__col-sortable--active' => $isSortedColumn])
+    @class([$class ?? '', 'leads-page__col-sortable', 'leads-page__col-sortable--active' => $isSortedColumn])
     @if ($isSortedColumn) aria-sort="{{ $isDescending ? 'descending' : 'ascending' }}" @endif
 >
     <button type="button" class="leads-page__sort" wire:click="sortBy('{{ $column }}')">

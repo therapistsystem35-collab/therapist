@@ -13,6 +13,9 @@ enum TherapistLeadSource: string
     case GoogleMaps = 'google_maps';
     case InstagramSearch = 'instagram_search';
     case InstagramGoogle = 'instagram_google';
+    case InstagramHashtag = 'instagram_hashtag';
+    case Instagram = 'instagram';
+    case Directory = 'directory';
 
     public function label(): string
     {
@@ -24,6 +27,9 @@ enum TherapistLeadSource: string
             self::GoogleMaps => 'Google Maps',
             self::InstagramSearch => 'Instagram search',
             self::InstagramGoogle => 'Instagram (Google)',
+            self::InstagramHashtag => 'Instagram hashtag',
+            self::Instagram => 'Instagram',
+            self::Directory => 'Directory',
         };
     }
 

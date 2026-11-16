@@ -37,6 +37,26 @@ final class TherapistLeadContactLinks
         return $handle === null ? null : TherapistLeadInstagramHandle::profileUrl($handle);
     }
 
+    /**
+     * mailto: link, only for a stored address that is still valid.
+     */
+    public function emailUrl(TherapistLead $lead): ?string
+    {
+        $email = TherapistLeadEmail::normalize($lead->email);
+
+        return $email === null ? null : TherapistLeadEmail::mailtoUrl($email);
+    }
+
+    /**
+     * tel: link, only for a stored phone in E.164 form (a leading + and digits). Landlines get one too.
+     */
+    public function telUrl(TherapistLead $lead): ?string
+    {
+        $phone = trim((string) $lead->phone);
+
+        return preg_match('/^\+[1-9]\d{6,14}$/', $phone) === 1 ? 'tel:'.$phone : null;
+    }
+
     public function websiteUrl(TherapistLead $lead): ?string
     {
         return TherapistLeadWebsite::normalize($lead->website);

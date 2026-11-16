@@ -8,12 +8,14 @@ enum TherapistLeadContactMethod: string
 {
     case Phone = 'phone';
     case InstagramOnly = 'instagram_only';
+    case EmailOnly = 'email_only';
 
     public function label(): string
     {
         return match ($this) {
             self::Phone => 'Has phone',
             self::InstagramOnly => 'Instagram only',
+            self::EmailOnly => 'Email only',
         };
     }
 

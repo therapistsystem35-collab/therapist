@@ -11,7 +11,7 @@ use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadType;
 final readonly class CreateTherapistLeadData
 {
     /**
-     * phone and instagramHandle are raw form text; the action normalizes them and requires one.
+     * phone, instagramHandle and email are raw form text; the action normalizes them and requires one.
      */
     public function __construct(
         public string $name,
@@ -27,6 +27,7 @@ final readonly class CreateTherapistLeadData
         public ?string $website = null,
         public ?int $followers = null,
         public ?string $foundAt = null,
+        public ?string $email = null,
     ) {}
 
     /**
@@ -50,6 +51,7 @@ final readonly class CreateTherapistLeadData
             website: $fields->website,
             followers: $fields->followers,
             foundAt: $fields->foundAt,
+            email: $fields->email,
         );
     }
 }

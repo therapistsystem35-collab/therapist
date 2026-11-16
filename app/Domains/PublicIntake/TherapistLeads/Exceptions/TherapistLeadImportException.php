@@ -26,6 +26,19 @@ final class TherapistLeadImportException extends Exception
         return new self(sprintf('The workbook has no sheet named "%s".', $sheet));
     }
 
+    public static function noLeadSheet(string $preferred): self
+    {
+        return new self(sprintf('The workbook has no "%s" sheet and no other sheet with lead columns (Name plus Phone, WhatsApp, Instagram or Email).', $preferred));
+    }
+
+    /**
+     * @param  list<string>  $names
+     */
+    public static function ambiguousLeadSheets(array $names): self
+    {
+        return new self(sprintf('The workbook has several sheets with lead columns (%s). Keep one, or name it "New leads".', implode(', ', $names)));
+    }
+
     /**
      * @param  list<string>  $headers
      */

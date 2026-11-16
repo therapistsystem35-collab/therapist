@@ -57,8 +57,9 @@ it('binds the repository interface', function (): void {
     expect(app(ITherapistLeadRepository::class))->toBeInstanceOf(App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository::class);
 });
 
-it('searches name, phone digits, Instagram handle and city', function (): void {
+it('searches name, phone digits, Instagram handle, email and city', function (): void {
     trLead('Cedar Clinic', ['city' => 'Tripoli']);
+    trLead('Mail Match', ['phone' => null, 'phone_digits' => null, 'email' => 'desk@physio-mail.example']);
     trLead('Phone Match', ['phone' => '+96170555444', 'phone_digits' => '96170555444']);
     trLead('Insta Match', ['phone' => null, 'phone_digits' => null, 'instagram_handle' => 'move_well']);
     trLead('City Match', ['city' => 'Zahle']);
@@ -67,6 +68,8 @@ it('searches name, phone digits, Instagram handle and city', function (): void {
         ->and(trNames(['search' => '70 555']))->toBe(['Phone Match'])
         ->and(trNames(['search' => '@Move_Well']))->toBe(['Insta Match'])
         ->and(trNames(['search' => 'zah']))->toBe(['City Match'])
+        ->and(trNames(['search' => 'PHYSIO-MAIL']))->toBe(['Mail Match'])
+        ->and(trNames(['search' => 'desk@physio-mail.example']))->toBe(['Mail Match'])
         ->and(trNames(['search' => '%']))->toBe([]);
 });
 
@@ -77,6 +80,8 @@ it('filters by status, source, type, region, batch, contact method and overdue',
     trLead('Metn', ['region' => 'Metn']);
     trLead('Batch', ['import_batch' => '2026-11-15']);
     trLead('Insta Only', ['phone' => null, 'phone_digits' => null, 'instagram_handle' => 'only_insta']);
+    trLead('Email Only', ['phone' => null, 'phone_digits' => null, 'email' => 'only@mail.example']);
+    trLead('Insta And Email', ['phone' => null, 'phone_digits' => null, 'instagram_handle' => 'insta_mail', 'email' => 'insta@mail.example']);
     trLead('Overdue', ['follow_up_date' => now()->subDay()->toDateString(), 'status' => TherapistLeadStatus::Contacted->value]);
     trLead('Overdue But Closed', ['follow_up_date' => now()->subDay()->toDateString(), 'status' => TherapistLeadStatus::Subscribed->value]);
 
@@ -85,11 +90,12 @@ it('filters by status, source, type, region, batch, contact method and overdue',
         ->and(trNames(['type' => 'clinic']))->toBe(['Clinic'])
         ->and(trNames(['region' => 'Metn']))->toBe(['Metn'])
         ->and(trNames(['import_batch' => '2026-11-15']))->toBe(['Batch'])
-        ->and(trNames(['contact_method' => 'instagram_only']))->toBe(['Insta Only'])
+        ->and(trNames(['contact_method' => 'instagram_only']))->toEqualCanonicalizing(['Insta Only', 'Insta And Email'])
+        ->and(trNames(['contact_method' => 'email_only']))->toBe(['Email Only'])
         ->and(trNames(['contact_method' => 'phone']))->not->toContain('Insta Only')
         ->and(count(trNames(['contact_method' => 'phone'])))->toBe(7)
         ->and(trNames(['overdue_only' => true]))->toBe(['Overdue'])
-        ->and(count(trNames(['status' => 'all', 'source' => 'bogus'])))->toBe(8);
+        ->and(count(trNames(['status' => 'all', 'source' => 'bogus'])))->toBe(10);
 });
 
 it('sorts by each whitelisted column with nulls last and keeps the default order otherwise', function (): void {
@@ -174,9 +180,31 @@ it('lists distinct regions and import batches for the filters', function (): voi
         ->and($repository->importBatchOptions())->toBe(['2026-11-15', '2026-11-08']);
 });
 
-it('enforces phone or Instagram at the database level', function (): void {
-    expect(fn () => TherapistLead::query()->create(['name' => 'Nothing', 'status' => 'not_contacted']))
-        ->toThrow(Illuminate\Database\QueryException::class);
+it('enforces phone, Instagram or email at the database level', function (): void {
+    // Each refused insert runs in a savepoint so the test transaction stays usable.
+    expect(fn () => DB::transaction(fn () => TherapistLead::query()->create(['name' => 'Nothing', 'status' => 'not_contacted'])))
+        ->toThrow(Illuminate\Database\QueryException::class, 'therapist_leads_has_contact');
+
+    $emailOnly = TherapistLead::query()->create(['name' => 'Email Only', 'email' => 'only@mail.example', 'status' => 'not_contacted']);
+
+    expect($emailOnly->exists)->toBeTrue()
+        ->and(fn () => DB::transaction(fn () => TherapistLead::query()->create(['name' => 'Same Email', 'email' => 'only@mail.example', 'status' => 'not_contacted'])))
+        ->toThrow(Illuminate\Database\QueryException::class, 'therapist_leads_email_unique');
+});
+
+it('finds leads by email in bulk and therapist accounts by email ignoring case', function (): void {
+    $lead = trLead('Mail Lead', ['email' => 'lead@mail.example']);
+    User::factory()->therapist()->create(['email' => 'Therapist.One@Mail.Example']);
+    User::factory()->admin()->create(['email' => 'admin.person@mail.example']);
+
+    $repository = app(ITherapistLeadRepository::class);
+
+    expect($repository->findByEmails(['lead@mail.example', 'missing@mail.example', ''])->keys()->all())->toBe(['lead@mail.example'])
+        ->and($repository->findByEmails(['lead@mail.example'])->first()?->id)->toBe($lead->id)
+        ->and($repository->therapistEmailsAmong(['therapist.one@mail.example', 'admin.person@mail.example', 'nobody@mail.example']))->toBe(['therapist.one@mail.example'])
+        ->and($repository->therapistEmailsAmong([]))->toBe([])
+        ->and($repository->existsByEmail('lead@mail.example'))->toBeTrue()
+        ->and($repository->existsByEmail('lead@mail.example', (int) $lead->id))->toBeFalse();
 });
 
 it('never links an Instagram-only lead by phone', function (): void {
@@ -209,7 +237,7 @@ it('renders an empty string for a null phone with the phoneDisplay directive', f
 
 it('builds contact links and gives landlines no WhatsApp link', function (): void {
     $links = app(TherapistLeadContactLinks::class);
-    $mobile = new TherapistLead(['phone' => '+96170123456', 'instagram_handle' => 'clinic.one', 'website' => 'https://clinic.example']);
+    $mobile = new TherapistLead(['phone' => '+96170123456', 'instagram_handle' => 'clinic.one', 'website' => 'https://clinic.example', 'email' => 'desk@clinic.example']);
     $landline = new TherapistLead(['phone' => '+9611234567', 'website' => 'javascript:alert(1)']);
     $instaOnly = new TherapistLead(['phone' => null]);
 
@@ -219,5 +247,9 @@ it('builds contact links and gives landlines no WhatsApp link', function (): voi
         ->and($links->whatsappUrl($landline))->toBeNull()
         ->and($links->websiteUrl($landline))->toBeNull()
         ->and($links->instagramUrl($landline))->toBeNull()
-        ->and($links->whatsappUrl($instaOnly))->toBeNull();
+        ->and($links->whatsappUrl($instaOnly))->toBeNull()
+        ->and($links->emailUrl($mobile))->toBe('mailto:desk@clinic.example')
+        ->and($links->emailUrl(new TherapistLead(['email' => 'not an email'])))->toBeNull()
+        ->and($links->emailUrl(new TherapistLead(['email' => "o'neil?cc=x@clinic.example"])))->toBe('mailto:o%27neil%3Fcc%3Dx@clinic.example')
+        ->and($links->emailUrl($instaOnly))->toBeNull();
 });

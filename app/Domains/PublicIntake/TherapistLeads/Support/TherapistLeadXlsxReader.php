@@ -15,12 +15,22 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use Throwable;
 
 /**
- * Reads the lead sheet of the weekly workbook by header name. Only the configured sheet is
- * loaded; other sheets are never parsed. Formulas are never evaluated: a formula cell gives its
- * cached result, and =HYPERLINK("url", ...) gives its url.
+ * Reads the lead sheet of a lead workbook by header name.
+ *
+ * Sheet choice:
+ * - The configured sheet (therapist_leads.import.sheet, "New leads") is read whenever the workbook
+ *   has it, and it must have the Name, Phone and Instagram columns (the weekly file).
+ * - Otherwise every sheet not listed in therapist_leads.import.ignored_sheets is considered, and a
+ *   sheet qualifies when its header row has Name plus Phone, WhatsApp, Instagram or Email (merged
+ *   exports, directory lists). Exactly one qualifying sheet is read; none or several refuse the file.
+ * Sheets that are not chosen are never read for rows.
+ *
+ * Formulas are never evaluated: a formula cell gives its cached result, and =HYPERLINK("url", ...)
+ * gives its url.
  *
  * Read-data-only mode is not used because PhpSpreadsheet drops cell hyperlinks in that mode, and
- * the Instagram, WhatsApp and Website columns are often links whose display text is "Open chat".
+ * the Instagram, WhatsApp, Website and Email columns are often links whose display text is "Open chat"
+ * (an Email link is a mailto: URL, which the normalizer reduces to the address).
  * Every cell is treated as untrusted text: cast to string, control characters removed, trimmed
  * and cut to therapist_leads.import.cell_max_length.
  */
@@ -42,23 +52,33 @@ final class TherapistLeadXlsxReader implements ITherapistLeadImportReader
         'status' => 'status',
         'notes' => 'notes',
         'followers' => 'followers',
+        'email' => 'email',
+        'e-mail' => 'email',
+        'scout id' => 'external_id',
+        'phone / fax' => 'phone',
+        'phone/fax' => 'phone',
+        'address' => 'address',
     ];
 
-    /** Header shown in messages => column key. */
+    /**
+     * Header shown in messages => column key, required on the configured sheet. Email is optional:
+     * older files have no such column.
+     */
     private const array REQUIRED = [
         'Name' => 'name',
         'Phone' => 'phone',
         'Instagram' => 'instagram',
     ];
 
+    /** A sheet other than the configured one is a lead sheet when it has name and one of these. */
+    private const array CONTACT_KEYS = ['phone', 'whatsapp', 'instagram', 'email'];
+
     /** Columns whose hyperlink target is read in place of the display text. */
-    private const array LINK_COLUMNS = ['instagram', 'whatsapp', 'website'];
+    private const array LINK_COLUMNS = ['instagram', 'whatsapp', 'website', 'email'];
 
     public function read(string $path): array
     {
-        $sheetName = (string) config('therapist_leads.import.sheet', 'New leads');
-        $sheet = $this->loadSheet($path, $sheetName);
-        $columns = $this->mapHeaders($sheet, $sheetName);
+        [$sheet, $sheetName, $columns] = $this->loadLeadSheet($path);
         $maxRows = max(1, (int) config('therapist_leads.import.max_rows', 2000));
         $highestRow = $sheet->getHighestDataRow();
         $rows = [];
@@ -91,8 +111,14 @@ final class TherapistLeadXlsxReader implements ITherapistLeadImportReader
         return $rows;
     }
 
-    private function loadSheet(string $path, string $sheetName): Worksheet
+    /**
+     * The sheet to read, the name used in messages and its column map.
+     *
+     * @return array{0: Worksheet, 1: string, 2: array<string, int>}
+     */
+    private function loadLeadSheet(string $path): array
     {
+        $configured = (string) config('therapist_leads.import.sheet', 'New leads');
         $reader = new Xlsx;
 
         try {
@@ -110,39 +136,104 @@ final class TherapistLeadXlsxReader implements ITherapistLeadImportReader
                 throw TherapistLeadImportException::unreadable();
             }
 
-            $actualName = null;
+            $names = array_map(strval(...), $reader->listWorksheetNames($path));
+            $preferred = $this->matchingName($names, $configured);
 
-            foreach ($reader->listWorksheetNames($path) as $name) {
-                if (mb_strtolower(trim((string) $name)) === mb_strtolower(trim($sheetName))) {
-                    $actualName = (string) $name;
+            if ($preferred !== null) {
+                $reader->setLoadSheetsOnly([$preferred]);
+                $sheet = $reader->load($path)->getSheetByName($preferred);
 
-                    break;
+                if ($sheet === null) {
+                    throw TherapistLeadImportException::sheetMissing($configured);
                 }
+
+                $columns = $this->headerColumns($sheet);
+                $this->assertRequiredHeaders($columns, $configured);
+
+                return [$sheet, $configured, $columns];
             }
 
-            if ($actualName === null) {
-                throw TherapistLeadImportException::sheetMissing($sheetName);
-            }
-
-            $reader->setLoadSheetsOnly([$actualName]);
-            $sheet = $reader->load($path)->getSheetByName($actualName);
+            return $this->fallbackSheet($reader, $path, $names, $configured);
         } catch (TherapistLeadImportException $exception) {
             throw $exception;
         } catch (Throwable) {
             throw TherapistLeadImportException::unreadable();
         }
-
-        if ($sheet === null) {
-            throw TherapistLeadImportException::sheetMissing($sheetName);
-        }
-
-        return $sheet;
     }
 
     /**
+     * The single sheet, outside the ignored ones, whose header has a name and a contact column.
+     *
+     * @param  list<string>  $names
+     * @return array{0: Worksheet, 1: string, 2: array<string, int>}
+     */
+    private function fallbackSheet(Xlsx $reader, string $path, array $names, string $configured): array
+    {
+        $ignored = array_map(
+            static fn (mixed $name): string => mb_strtolower(trim((string) $name)),
+            (array) config('therapist_leads.import.ignored_sheets', ['Summary', 'Rejected by model']),
+        );
+        $candidates = array_values(array_filter(
+            $names,
+            static fn (string $name): bool => ! in_array(mb_strtolower(trim($name)), $ignored, true),
+        ));
+
+        if ($candidates === []) {
+            throw TherapistLeadImportException::noLeadSheet($configured);
+        }
+
+        $reader->setLoadSheetsOnly($candidates);
+        $book = $reader->load($path);
+        $qualifying = [];
+
+        foreach ($candidates as $name) {
+            $sheet = $book->getSheetByName($name);
+
+            if ($sheet === null) {
+                continue;
+            }
+
+            $columns = $this->headerColumns($sheet);
+
+            if ($this->isLeadHeader($columns)) {
+                $qualifying[] = [$sheet, $name, $columns];
+            }
+        }
+
+        if ($qualifying === []) {
+            throw TherapistLeadImportException::noLeadSheet($configured);
+        }
+
+        if (count($qualifying) > 1) {
+            throw TherapistLeadImportException::ambiguousLeadSheets(array_map(
+                static fn (array $match): string => $match[1],
+                $qualifying,
+            ));
+        }
+
+        return $qualifying[0];
+    }
+
+    /**
+     * @param  list<string>  $names
+     */
+    private function matchingName(array $names, string $wanted): ?string
+    {
+        foreach ($names as $name) {
+            if (mb_strtolower(trim($name)) === mb_strtolower(trim($wanted))) {
+                return $name;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Header row mapped through COLUMNS; the first column wins when a key repeats.
+     *
      * @return array<string, int> column key => 1-based column index
      */
-    private function mapHeaders(Worksheet $sheet, string $sheetName): array
+    private function headerColumns(Worksheet $sheet): array
     {
         $highestColumn = Coordinate::columnIndexFromString($sheet->getHighestDataColumn());
         $columns = [];
@@ -156,6 +247,14 @@ final class TherapistLeadXlsxReader implements ITherapistLeadImportReader
             }
         }
 
+        return $columns;
+    }
+
+    /**
+     * @param  array<string, int>  $columns
+     */
+    private function assertRequiredHeaders(array $columns, string $sheetName): void
+    {
         $missing = [];
 
         foreach (self::REQUIRED as $label => $key) {
@@ -167,8 +266,24 @@ final class TherapistLeadXlsxReader implements ITherapistLeadImportReader
         if ($missing !== []) {
             throw TherapistLeadImportException::missingHeaders($sheetName, $missing);
         }
+    }
 
-        return $columns;
+    /**
+     * @param  array<string, int>  $columns
+     */
+    private function isLeadHeader(array $columns): bool
+    {
+        if (! isset($columns['name'])) {
+            return false;
+        }
+
+        foreach (self::CONTACT_KEYS as $key) {
+            if (isset($columns[$key])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function cellText(Worksheet $sheet, int $columnIndex, int $rowNumber, bool $preferLink): ?string

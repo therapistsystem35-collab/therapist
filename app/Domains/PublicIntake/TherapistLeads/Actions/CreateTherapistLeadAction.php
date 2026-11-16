@@ -6,6 +6,7 @@ namespace App\Domains\PublicIntake\TherapistLeads\Actions;
 
 use App\Domains\PublicIntake\TherapistLeads\DTO\CreateTherapistLeadData;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadStatus;
+use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadEmailException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadInstagramException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
@@ -25,10 +26,11 @@ final class CreateTherapistLeadAction
      * @throws InvalidTherapistLeadDataException
      * @throws DuplicateTherapistLeadPhoneException
      * @throws DuplicateTherapistLeadInstagramException
+     * @throws DuplicateTherapistLeadEmailException
      */
     public function execute(CreateTherapistLeadData $data): TherapistLead
     {
-        $contact = $this->contactResolver->resolve($data->phone, $data->instagramHandle, $data->website);
+        $contact = $this->contactResolver->resolve($data->phone, $data->instagramHandle, $data->website, $data->email);
 
         $lastContactedAt = $data->status === TherapistLeadStatus::NotContacted
             ? null
