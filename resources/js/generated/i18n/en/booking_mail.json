@@ -1,0 +1,47 @@
+{
+    "a_patient": "A patient",
+    "cancelled": {
+        "button": "Open your calendar",
+        "line": ":patient cancelled the appointment on :date at :time at :location.",
+        "subject": ":patient cancelled the appointment on :date at :time"
+    },
+    "confirmation_failed": {
+        "line": "We could not deliver the confirmation to :name. Please contact them.",
+        "subject": "A booking confirmation was not delivered"
+    },
+    "confirmed": {
+        "button": "Open your calendar",
+        "line": ":patient booked an appointment on :date at :time at :location. It's in your calendar.",
+        "subject": ":patient booked an appointment on :date at :time"
+    },
+    "detail_duration": "Length",
+    "detail_location": "Location",
+    "detail_patient": "Patient",
+    "detail_when": "When",
+    "expired": {
+        "line": ":patient's booking request for :date at :time expired before it was answered. The patient sees that the clinic could not confirm it.",
+        "subject": "A booking request expired"
+    },
+    "expiring": {
+        "line": ":patient's booking request for :date at :time expires at :expires. Accept or reject it before then in Booking requests on your Appointments page.",
+        "subject": "A booking request expires soon"
+    },
+    "greeting": "Hello :name,",
+    "link_paused": {
+        "line": ":count or more booking requests are waiting, so new patient requests are paused. Returning patients can still book. Answer some in Booking requests on your Appointments page and the link opens again.",
+        "title": "Your booking link is paused"
+    },
+    "minutes": ":count min",
+    "new": "New patient",
+    "request": {
+        "button": "Review the request",
+        "line": ":patient wants to book an appointment on :date at :time at :location. Contact them to confirm, then accept or reject the request.",
+        "subject": ":patient wants to book an appointment on :date at :time"
+    },
+    "request_cancelled": {
+        "line": ":patient cancelled their booking request for :date at :time.",
+        "subject": ":patient cancelled their booking request for :date at :time"
+    },
+    "returning": "Returning patient",
+    "the_patient": "the patient"
+}

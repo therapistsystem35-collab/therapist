@@ -1,0 +1,1471 @@
+/*
+ * TheraLink - 404 page (resources/views/errors/404.blade.php)
+ * Static, no Vite. Standalone: the other error pages keep errors.css.
+ *
+ * Colour roles (WCAG AA on white):
+ *   navy  - all text, outlines and the primary button background (about 13.6:1)
+ *   blue  - focus rings, outlines, tints (about 4.3:1, not for body text)
+ *   green - decoration only: tints, discs, the countdown ring and the completion glow (never text)
+ */
+
+:root {
+    --nf-green: #4eae92;
+    --nf-blue: #2080be;
+    --nf-navy: #0a304f;
+    --nf-navy-strong: #072438;
+    --nf-ink-muted: #3b5468;
+    --nf-green-tint: #e6f4ef;
+    --nf-blue-tint: #e7f1f9;
+    --nf-surface: #ffffff;
+    --nf-line: #d5e2ec;
+    --nf-radius: 24px;
+    --nf-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --nf-font: var(--tl-font-sans, "Manrope", "Segoe UI", system-ui, sans-serif);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body.nf-body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    font-family: var(--nf-font);
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--nf-navy);
+    background:
+        radial-gradient(60rem 40rem at 10% 0%, var(--nf-green-tint) 0%, transparent 60%),
+        radial-gradient(50rem 40rem at 100% 100%, var(--nf-blue-tint) 0%, transparent 60%),
+        #f5f9fb;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.nf-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---------- Layout ---------- */
+
+.nf-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 32px 16px;
+}
+
+/*
+ * DOM order is text, game, stretch (the phone order). From 720px the spine moves to a left column and
+ * the text and stretch sit centred against it; the 1fr rows above and below take up any extra height.
+ */
+.nf-card {
+    display: grid;
+    grid-template-columns: 216px minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas:
+        "art ."
+        "art content"
+        "art stretch"
+        "art .";
+    column-gap: 48px;
+    width: 100%;
+    max-width: 900px;
+    padding: 40px 48px 40px 40px;
+    background: var(--nf-surface);
+    border: 1px solid var(--nf-line);
+    border-radius: var(--nf-radius);
+    box-shadow:
+        0 1px 2px rgba(10, 48, 79, 0.06),
+        0 18px 48px -18px rgba(10, 48, 79, 0.22);
+    animation: nf-rise 560ms var(--nf-ease-out) both;
+}
+
+.nf-logo {
+    display: block;
+    width: 151px;
+    height: auto;
+    margin: 0 0 28px;
+}
+
+.nf-content {
+    grid-area: content;
+    min-width: 0;
+}
+
+/* ---------- Spine illustration and game ---------- */
+
+.nf-illustration {
+    grid-area: art;
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+}
+
+.nf-spine-art {
+    display: block;
+    width: 100%;
+    max-width: 134px;
+    height: auto;
+    overflow: visible;
+    shape-rendering: geometricPrecision;
+}
+
+/* While the puzzle is on, errors-404.js widens the viewBox to fit the tray on the left. */
+.nf-spine-art.has-tray {
+    max-width: 216px;
+}
+
+/* Where the loose bones wait. Added by errors-404.js, which removes it again once the spine is complete. */
+.nf-tray {
+    fill: var(--nf-blue-tint);
+    fill-opacity: 0.7;
+    stroke: var(--nf-line);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+/* Turn cue on every loose bone: a small circular arrow that always reads the same way up. */
+.nf-piece-badge circle,
+.nf-game__tip-icon circle {
+    fill: var(--nf-surface);
+    stroke: var(--nf-blue);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+.nf-piece-badge path,
+.nf-game__tip-icon path {
+    fill: none;
+    stroke: var(--nf-navy);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.nf-piece-badge {
+    filter: drop-shadow(0 1px 1px rgba(10, 48, 79, 0.25));
+}
+
+.nf-vertebra__body,
+.nf-vertebra__arch,
+.nf-atlas__arch,
+.nf-atlas__front,
+.nf-sacrum__bone,
+.nf-sacrum__coccyx {
+    stroke: var(--nf-navy);
+    stroke-width: 1;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.nf-vertebra--cervical .nf-vertebra__body,
+.nf-vertebra--cervical .nf-vertebra__arch,
+.nf-atlas__arch,
+.nf-atlas__front {
+    fill: url(#nf-fill-cervical);
+}
+
+.nf-vertebra--thoracic .nf-vertebra__body,
+.nf-vertebra--thoracic .nf-vertebra__arch {
+    fill: url(#nf-fill-thoracic);
+}
+
+.nf-vertebra--lumbar .nf-vertebra__body,
+.nf-vertebra--lumbar .nf-vertebra__arch {
+    fill: url(#nf-fill-lumbar);
+}
+
+.nf-sacrum__bone,
+.nf-sacrum__coccyx {
+    fill: url(#nf-fill-sacrum);
+}
+
+/* Shading and internal detail sit over the outlines. They never take the pointer and are not
+   copied into a slot, which shows only the arch and body outlines. */
+.nf-vertebra__detail,
+.nf-atlas__shade,
+.nf-atlas__lines,
+.nf-atlas__process,
+.nf-sacrum__shade,
+.nf-sacrum__auricular,
+.nf-sacrum__ridge,
+.nf-sacrum__lines,
+.nf-sacrum__foramen {
+    pointer-events: none;
+}
+
+.nf-vertebra__shade,
+.nf-atlas__shade,
+.nf-sacrum__shade {
+    fill: url(#nf-shade-bone);
+}
+
+.nf-vertebra__arch-shade {
+    fill: url(#nf-shade-arch);
+}
+
+/* End plates: a light rim just inside each plate. */
+.nf-vertebra__plates {
+    fill: none;
+    stroke: #ffffff;
+    stroke-opacity: 0.9;
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.nf-vertebra__lines,
+.nf-vertebra__texture,
+.nf-vertebra__process,
+.nf-atlas__lines,
+.nf-atlas__process,
+.nf-sacrum__auricular,
+.nf-sacrum__ridge,
+.nf-sacrum__lines {
+    fill: none;
+    stroke: var(--nf-navy);
+    stroke-opacity: 0.42;
+    stroke-width: 0.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+/* Cancellous bone: a hint of vertical trabeculae. */
+.nf-vertebra__texture {
+    stroke-opacity: 0.13;
+}
+
+/* Transverse processes end-on, facet surfaces and rib facets. */
+.nf-vertebra__process,
+.nf-atlas__process {
+    fill: var(--nf-navy);
+    fill-opacity: 0.07;
+}
+
+.nf-sacrum__ridge {
+    stroke-opacity: 0.5;
+    stroke-width: 0.8;
+}
+
+.nf-sacrum__auricular {
+    stroke-opacity: 0.28;
+    stroke-dasharray: 1.5 1.5;
+}
+
+.nf-sacrum__foramen {
+    fill: var(--nf-navy);
+    fill-opacity: 0.32;
+}
+
+.nf-disc {
+    fill: url(#nf-fill-disc);
+    stroke: var(--nf-navy);
+    stroke-opacity: 0.5;
+    stroke-width: 0.8;
+    vector-effect: non-scaling-stroke;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+/* Nucleus pulposus: the darker core inside the annulus; it pulses with its disc. */
+.nf-disc__nucleus {
+    fill: url(#nf-fill-nucleus);
+    pointer-events: none;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.nf-disc.is-pulsing,
+.nf-disc.is-pulsing + .nf-disc__nucleus {
+    animation: nf-disc-pulse 460ms var(--nf-ease-out);
+}
+
+/* Home position of a loose vertebra: a dashed copy of its outline, added by errors-404.js. */
+.nf-slot {
+    fill: var(--nf-blue);
+    fill-opacity: 0.06;
+    stroke: var(--nf-navy);
+    stroke-opacity: 0.55;
+    stroke-width: 1;
+    stroke-dasharray: 2.5 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+
+/* Larger than the drawing so a loose vertebra is easy to grab on a phone. */
+.nf-vertebra__hit {
+    fill: transparent;
+    pointer-events: none;
+}
+
+.nf-vertebra__ring {
+    fill: none;
+    stroke: none;
+    pointer-events: none;
+}
+
+.nf-vertebra:focus {
+    outline: none;
+}
+
+.nf-vertebra:focus-visible .nf-vertebra__ring {
+    stroke: var(--nf-blue);
+    stroke-width: 2.5;
+    vector-effect: non-scaling-stroke;
+}
+
+.nf-vertebra__body,
+.nf-vertebra__arch {
+    transition: fill 220ms ease;
+}
+
+.nf-vertebra.is-displaced {
+    cursor: grab;
+}
+
+.nf-vertebra.is-displaced .nf-vertebra__hit {
+    pointer-events: all;
+}
+
+/* Loose: blue tint and lifted off the page. */
+.nf-vertebra.is-displaced .nf-vertebra__body,
+.nf-vertebra.is-displaced .nf-vertebra__arch {
+    fill: rgba(32, 128, 190, 0.42);
+}
+
+.nf-vertebra.is-displaced .nf-vertebra__bone {
+    filter: drop-shadow(0 2px 2px rgba(10, 48, 79, 0.35));
+}
+
+.nf-vertebra.is-displaced:focus-visible .nf-vertebra__body,
+.nf-vertebra.is-displaced:focus-visible .nf-vertebra__arch,
+.nf-vertebra.is-dragging .nf-vertebra__body,
+.nf-vertebra.is-dragging .nf-vertebra__arch {
+    fill: rgba(32, 128, 190, 0.6);
+}
+
+.nf-vertebra.is-displaced:focus-visible .nf-vertebra__bone,
+.nf-vertebra.is-dragging .nf-vertebra__bone {
+    filter: drop-shadow(0 3px 3px rgba(10, 48, 79, 0.42));
+}
+
+@media (hover: hover) {
+    .nf-vertebra.is-displaced:hover .nf-vertebra__body,
+    .nf-vertebra.is-displaced:hover .nf-vertebra__arch {
+        fill: rgba(32, 128, 190, 0.6);
+    }
+
+    .nf-vertebra.is-displaced:hover .nf-vertebra__bone {
+        filter: drop-shadow(0 3px 3px rgba(10, 48, 79, 0.42));
+    }
+}
+
+.nf-vertebra.is-dragging {
+    cursor: grabbing;
+}
+
+.nf-vertebra__bone {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.nf-vertebra.is-wobbling .nf-vertebra__bone {
+    animation: nf-wobble 720ms ease-in-out;
+}
+
+/* Dropped in the wrong place: a quick no-shake while it glides back to the tray. */
+.nf-vertebra.is-shaking .nf-vertebra__bone {
+    animation: nf-shake 360ms ease-in-out;
+}
+
+.nf-spine {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+}
+
+.nf-spine.is-straightening {
+    animation: nf-straighten 1100ms var(--nf-ease-out);
+}
+
+.nf-game {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin-top: 14px;
+    text-align: center;
+}
+
+.nf-game__help,
+.nf-game__tip,
+.nf-game__keys,
+.nf-game__progress {
+    margin: 0;
+    max-width: 16rem;
+    text-wrap: balance;
+}
+
+.nf-game__help,
+.nf-game__tip,
+.nf-game__keys {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--nf-ink-muted);
+}
+
+.nf-game__tip-icon {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-right: 2px;
+    vertical-align: -3px;
+    overflow: visible;
+}
+
+/* Visually hidden (each loose vertebra is described by it) until one has keyboard focus. */
+.nf-game__keys {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.nf-illustration:has(.nf-vertebra:focus-visible) .nf-game__keys {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+}
+
+.nf-game__progress {
+    margin-top: 4px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--nf-navy);
+}
+
+.nf-text-btn {
+    min-height: 32px;
+    padding: 4px 10px;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--nf-navy);
+    text-decoration: underline;
+    text-decoration-color: var(--nf-blue);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.nf-text-btn:hover {
+    text-decoration-color: var(--nf-navy);
+}
+
+/* ---------- Text ---------- */
+
+.nf-code {
+    margin: 0 0 6px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--nf-navy);
+}
+
+.nf-title {
+    margin: 0 0 10px;
+    font-size: clamp(1.625rem, 4.6vw, 2.125rem);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    color: var(--nf-navy);
+    border-radius: 6px;
+}
+
+.nf-message {
+    margin: 0 0 22px;
+    max-width: 30rem;
+    font-size: 1rem;
+    color: var(--nf-ink-muted);
+}
+
+/* ---------- Buttons ---------- */
+
+.nf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.nf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 10px 22px;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition:
+        transform 180ms var(--nf-ease-out),
+        box-shadow 180ms var(--nf-ease-out),
+        background-color 180ms ease,
+        border-color 180ms ease;
+}
+
+.nf-btn:hover {
+    transform: translateY(-2px);
+}
+
+.nf-btn:active {
+    transform: translateY(0);
+}
+
+.nf-btn--primary {
+    color: #ffffff;
+    background: var(--nf-navy);
+    box-shadow: 0 6px 16px -8px rgba(10, 48, 79, 0.6);
+}
+
+.nf-btn--primary:hover {
+    background: var(--nf-navy-strong);
+    box-shadow: 0 10px 22px -10px rgba(10, 48, 79, 0.7);
+}
+
+/* Spine realigned: a soft green ring around the way out. Text stays white on navy. */
+.nf-btn--primary.is-glowing {
+    box-shadow:
+        0 0 0 3px var(--nf-surface),
+        0 0 0 6px rgba(78, 174, 146, 0.75),
+        0 10px 26px -6px rgba(78, 174, 146, 0.75);
+}
+
+.nf-btn--outline {
+    color: var(--nf-navy);
+    background: var(--nf-surface);
+    border-color: var(--nf-blue);
+}
+
+.nf-btn--outline:hover {
+    background: var(--nf-blue-tint);
+    box-shadow: 0 8px 18px -12px rgba(32, 128, 190, 0.6);
+}
+
+.nf-btn--small {
+    min-height: 40px;
+    padding: 8px 18px;
+    font-size: 0.875rem;
+}
+
+/* Every interactive element gets the same visible focus ring. */
+.nf-btn:focus-visible,
+.nf-text-btn:focus-visible,
+.nf-title:focus-visible,
+.nf-stretch__title:focus-visible {
+    outline: 3px solid var(--nf-blue);
+    outline-offset: 3px;
+}
+
+.nf-title:focus:not(:focus-visible),
+.nf-stretch__title:focus:not(:focus-visible) {
+    outline: none;
+}
+
+/* ---------- Neck stretch ---------- */
+
+.nf-stretch {
+    grid-area: stretch;
+    min-width: 0;
+    margin-top: 24px;
+    padding-top: 14px;
+    border-top: 1px solid var(--nf-line);
+}
+
+/* A quiet text control; its chevron flips while the panel is open. */
+.nf-stretch__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: -6px;
+    padding: 4px 6px;
+}
+
+.nf-stretch__icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--nf-blue);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 200ms var(--nf-ease-out);
+}
+
+.nf-stretch__toggle[aria-expanded="true"] .nf-stretch__icon {
+    transform: rotate(180deg);
+}
+
+.nf-stretch__panel {
+    margin-top: 10px;
+    padding: 16px 18px 18px;
+    text-align: left;
+    background: #f7fbfa;
+    border: 1px solid var(--nf-line);
+    border-radius: 18px;
+    animation: nf-rise 360ms var(--nf-ease-out) both;
+}
+
+.nf-stretch__title {
+    margin: 0 0 10px;
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--nf-navy);
+    border-radius: 6px;
+}
+
+/* Figure on the left; countdown ring and the active step's instruction beside it. */
+.nf-stretch__stage {
+    display: grid;
+    grid-template-columns: minmax(0, 180px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+        "figure ring"
+        "figure info";
+    gap: 12px 20px;
+    margin: 0 0 14px;
+}
+
+.nf-stretch__info {
+    grid-area: info;
+    min-width: 0;
+}
+
+.nf-stretch__now,
+.nf-stretch__done {
+    margin: 0 0 10px;
+}
+
+.nf-stretch__now-name {
+    display: block;
+    font-size: 1.0625rem;
+    font-weight: 800;
+    line-height: 1.3;
+    color: var(--nf-navy);
+}
+
+.nf-stretch__now-text {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    color: var(--nf-ink-muted);
+    text-wrap: pretty;
+}
+
+.nf-stretch__done {
+    font-weight: 700;
+    color: var(--nf-navy);
+}
+
+/* The four steps as short labels in one row; the active one is highlighted. */
+.nf-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nf-steps__item {
+    padding: 3px 10px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+    color: var(--nf-ink-muted);
+    background: var(--nf-surface);
+    border: 1px solid var(--nf-line);
+    border-radius: 999px;
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+
+.nf-steps__item[aria-current="step"] {
+    color: var(--nf-navy);
+    background: var(--nf-blue-tint);
+    border-color: var(--nf-blue);
+}
+
+/*
+ * Head, neck and shoulders (errors/partials/not-found-stretch-figure.blade.php), facing the viewer:
+ * the person's right is the viewer's left. The neck pivots at its base and the head, nested in it,
+ * at the top of the neck, so every pose bends the neck too. Each pose is reached at 25% of the step,
+ * held to 80% and released by 100%.
+ */
+.nf-figure {
+    grid-area: figure;
+    align-self: center;
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    shape-rendering: geometricPrecision;
+}
+
+.nf-figure__face,
+.nf-figure__ear,
+.nf-figure__shirt {
+    stroke: var(--nf-navy);
+    stroke-width: 1.25;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.nf-figure__face {
+    fill: url(#nf-skin-face);
+}
+
+.nf-figure__ear {
+    fill: url(#nf-skin-ear);
+}
+
+.nf-figure__chest {
+    fill: #f2e4d9;
+}
+
+.nf-figure__neck-skin {
+    fill: url(#nf-skin-neck);
+}
+
+.nf-figure__jaw-shadow {
+    fill: #d9bca8;
+    opacity: 0.5;
+}
+
+.nf-figure__shade {
+    fill: #dcc2b0;
+    opacity: 0.45;
+}
+
+.nf-figure__nose-shade {
+    fill: #d9bca8;
+    opacity: 0.55;
+}
+
+.nf-figure__hair,
+.nf-figure__hair-back {
+    fill: url(#nf-hair);
+    stroke: var(--nf-navy);
+    stroke-width: 1.25;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.nf-figure__shirt {
+    fill: url(#nf-shirt);
+}
+
+.nf-figure__shirt-shade {
+    fill: url(#nf-shirt-shade);
+}
+
+.nf-figure__line,
+.nf-figure__muscle,
+.nf-figure__hair-strand,
+.nf-figure__detail,
+.nf-figure__brow,
+.nf-figure__lid,
+.nf-figure__nose,
+.nf-figure__mouth {
+    fill: none;
+    stroke: var(--nf-navy);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.nf-figure__line {
+    stroke-width: 1.25;
+}
+
+.nf-figure__muscle {
+    stroke-width: 1;
+    stroke-opacity: 0.28;
+}
+
+.nf-figure__hair-strand {
+    stroke: var(--nf-blue);
+    stroke-width: 1;
+    stroke-opacity: 0.55;
+}
+
+.nf-figure__detail {
+    stroke-width: 1;
+    stroke-opacity: 0.32;
+}
+
+.nf-figure__brow {
+    stroke-width: 1.6;
+    stroke-opacity: 0.8;
+}
+
+.nf-figure__lid {
+    stroke-width: 1.3;
+    stroke-opacity: 0.85;
+}
+
+.nf-figure__nose {
+    stroke-width: 1.15;
+    stroke-opacity: 0.6;
+}
+
+.nf-figure__mouth {
+    stroke-width: 1.25;
+    stroke-opacity: 0.7;
+}
+
+.nf-figure__roll-guide {
+    fill: none;
+    stroke: var(--nf-blue);
+    stroke-width: 1.4;
+    stroke-dasharray: 3 6;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+}
+
+.nf-figure[data-step="roll"] .nf-figure__roll-guide {
+    opacity: 0.7;
+}
+
+.nf-figure__neck,
+.nf-figure__head,
+.nf-figure__features,
+.nf-figure__hairline {
+    transform-box: view-box;
+}
+
+.nf-figure__neck {
+    transform-origin: 120px 167px;
+}
+
+.nf-figure__head {
+    transform-origin: 120px 118px;
+}
+
+.nf-figure__features {
+    transform-origin: 120px 92px;
+}
+
+.nf-figure__hairline {
+    transform-origin: 120px 20px;
+}
+
+.nf-figure[data-step] .nf-figure__neck,
+.nf-figure[data-step] .nf-figure__head,
+.nf-figure[data-step] .nf-figure__features,
+.nf-figure[data-step] .nf-figure__hairline {
+    animation-duration: var(--nf-step-ms, 5000ms);
+    animation-timing-function: ease-in-out;
+    animation-fill-mode: both;
+}
+
+.nf-figure[data-step="tilt-right"] .nf-figure__neck {
+    animation-name: nf-neck-tilt-right;
+}
+
+.nf-figure[data-step="tilt-right"] .nf-figure__head {
+    animation-name: nf-head-tilt-right;
+}
+
+.nf-figure[data-step="tilt-left"] .nf-figure__neck {
+    animation-name: nf-neck-tilt-left;
+}
+
+.nf-figure[data-step="tilt-left"] .nf-figure__head {
+    animation-name: nf-head-tilt-left;
+}
+
+.nf-figure[data-step="chin"] .nf-figure__neck {
+    animation-name: nf-neck-chin;
+}
+
+.nf-figure[data-step="chin"] .nf-figure__head {
+    animation-name: nf-head-chin;
+}
+
+.nf-figure[data-step="chin"] .nf-figure__features {
+    animation-name: nf-features-chin;
+}
+
+.nf-figure[data-step="chin"] .nf-figure__hairline {
+    animation-name: nf-hairline-chin;
+}
+
+.nf-figure[data-step="roll"] .nf-figure__neck {
+    animation-name: nf-neck-roll;
+}
+
+.nf-figure[data-step="roll"] .nf-figure__head {
+    animation-name: nf-head-roll;
+}
+
+.nf-figure[data-step="roll"] .nf-figure__features {
+    animation-name: nf-features-roll;
+}
+
+.nf-figure[data-step="roll"] .nf-figure__hairline {
+    animation-name: nf-hairline-roll;
+}
+
+.nf-ring {
+    grid-area: ring;
+    position: relative;
+    width: 92px;
+    height: 92px;
+}
+
+.nf-ring__svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.nf-ring__track {
+    fill: none;
+    stroke: var(--nf-green-tint);
+    stroke-width: 9;
+}
+
+/* Circumference of r=52 is about 326.73; errors-404.js sets the offset as time passes. */
+.nf-ring__progress {
+    fill: none;
+    stroke: var(--nf-green);
+    stroke-width: 9;
+    stroke-linecap: round;
+    stroke-dasharray: 326.73;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 260ms linear;
+}
+
+.nf-ring__count {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+}
+
+.nf-ring__number {
+    font-size: 1.625rem;
+    font-weight: 800;
+    color: var(--nf-navy);
+    font-variant-numeric: tabular-nums;
+}
+
+.nf-ring__unit {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--nf-ink-muted);
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes nf-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes nf-disc-pulse {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    40% {
+        transform: scale(1.14, 1.3);
+    }
+}
+
+@keyframes nf-wobble {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+
+    20% {
+        transform: rotate(-7deg);
+    }
+
+    45% {
+        transform: rotate(6deg);
+    }
+
+    70% {
+        transform: rotate(-3deg);
+    }
+}
+
+@keyframes nf-shake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    20% {
+        transform: translateX(-3px);
+    }
+
+    45% {
+        transform: translateX(3px);
+    }
+
+    70% {
+        transform: translateX(-2px);
+    }
+}
+
+@keyframes nf-straighten {
+    0%,
+    100% {
+        transform: scale(1, 1);
+    }
+
+    40% {
+        transform: scale(0.94, 1.035);
+    }
+
+    70% {
+        transform: scale(1.01, 0.995);
+    }
+}
+
+/*
+ * Neck stretch poses. Every keyframe of an element lists the same transform functions, so the
+ * roll blends smoothly from one pose into the next.
+ *   tilt right: neck -9deg, head -15deg (the person's right ear toward the right shoulder)
+ *   chin:       neck shortens, head drops and foreshortens, the face slides down under the hair
+ */
+@keyframes nf-neck-tilt-right {
+    0%,
+    100% {
+        transform: rotate(0deg) scale(1, 1);
+    }
+
+    25%,
+    80% {
+        transform: rotate(-9deg) scale(1, 1);
+    }
+}
+
+@keyframes nf-head-tilt-right {
+    0%,
+    100% {
+        transform: translate(0, 0) rotate(0deg) scale(1, 1);
+    }
+
+    25%,
+    80% {
+        transform: translate(0, 0) rotate(-15deg) scale(1, 1);
+    }
+}
+
+@keyframes nf-neck-tilt-left {
+    0%,
+    100% {
+        transform: rotate(0deg) scale(1, 1);
+    }
+
+    25%,
+    80% {
+        transform: rotate(9deg) scale(1, 1);
+    }
+}
+
+@keyframes nf-head-tilt-left {
+    0%,
+    100% {
+        transform: translate(0, 0) rotate(0deg) scale(1, 1);
+    }
+
+    25%,
+    80% {
+        transform: translate(0, 0) rotate(15deg) scale(1, 1);
+    }
+}
+
+@keyframes nf-neck-chin {
+    0%,
+    100% {
+        transform: rotate(0deg) scale(1, 1);
+    }
+
+    25%,
+    80% {
+        transform: rotate(0deg) scale(1, 0.85);
+    }
+}
+
+@keyframes nf-head-chin {
+    0%,
+    100% {
+        transform: translate(0, 0) rotate(0deg) scale(1, 1);
+    }
+
+    25%,
+    80% {
+        transform: translate(0, 3px) rotate(0deg) scale(1, 0.92);
+    }
+}
+
+@keyframes nf-features-chin {
+    0%,
+    100% {
+        transform: translate(0, 0) scale(1, 1);
+    }
+
+    25%,
+    80% {
+        transform: translate(0, 11px) scale(1, 0.82);
+    }
+}
+
+@keyframes nf-hairline-chin {
+    0%,
+    100% {
+        transform: scale(1, 1);
+    }
+
+    25%,
+    80% {
+        transform: scale(1, 1.24);
+    }
+}
+
+/* A circle: right tilt, chin down, left tilt, back up. */
+@keyframes nf-neck-roll {
+    0%,
+    92%,
+    100% {
+        transform: rotate(0deg) scale(1, 1);
+    }
+
+    22% {
+        transform: rotate(-9deg) scale(1, 0.95);
+    }
+
+    47% {
+        transform: rotate(0deg) scale(1, 0.85);
+    }
+
+    72% {
+        transform: rotate(9deg) scale(1, 0.95);
+    }
+}
+
+@keyframes nf-head-roll {
+    0%,
+    92%,
+    100% {
+        transform: translate(0, 0) rotate(0deg) scale(1, 1);
+    }
+
+    22% {
+        transform: translate(0, 2px) rotate(-15deg) scale(1, 0.97);
+    }
+
+    47% {
+        transform: translate(0, 3px) rotate(0deg) scale(1, 0.92);
+    }
+
+    72% {
+        transform: translate(0, 2px) rotate(15deg) scale(1, 0.97);
+    }
+}
+
+@keyframes nf-features-roll {
+    0%,
+    92%,
+    100% {
+        transform: translate(0, 0) scale(1, 1);
+    }
+
+    22%,
+    72% {
+        transform: translate(0, 3px) scale(1, 0.97);
+    }
+
+    47% {
+        transform: translate(0, 11px) scale(1, 0.82);
+    }
+}
+
+@keyframes nf-hairline-roll {
+    0%,
+    92%,
+    100% {
+        transform: scale(1, 1);
+    }
+
+    22%,
+    72% {
+        transform: scale(1, 1.05);
+    }
+
+    47% {
+        transform: scale(1, 1.24);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+
+    .nf-btn:hover {
+        transform: none;
+    }
+
+    /* No keyframes: the figure holds each step's end pose (the roll shows its first quarter). */
+    .nf-figure[data-step="tilt-right"] .nf-figure__neck {
+        transform: rotate(-9deg);
+    }
+
+    .nf-figure[data-step="tilt-right"] .nf-figure__head {
+        transform: rotate(-15deg);
+    }
+
+    .nf-figure[data-step="tilt-left"] .nf-figure__neck {
+        transform: rotate(9deg);
+    }
+
+    .nf-figure[data-step="tilt-left"] .nf-figure__head {
+        transform: rotate(15deg);
+    }
+
+    .nf-figure[data-step="chin"] .nf-figure__neck {
+        transform: scale(1, 0.85);
+    }
+
+    .nf-figure[data-step="chin"] .nf-figure__head {
+        transform: translate(0, 3px) scale(1, 0.92);
+    }
+
+    .nf-figure[data-step="chin"] .nf-figure__features {
+        transform: translate(0, 11px) scale(1, 0.82);
+    }
+
+    .nf-figure[data-step="chin"] .nf-figure__hairline {
+        transform: scale(1, 1.24);
+    }
+
+    .nf-figure[data-step="roll"] .nf-figure__neck {
+        transform: rotate(-9deg) scale(1, 0.95);
+    }
+
+    .nf-figure[data-step="roll"] .nf-figure__head {
+        transform: translate(0, 2px) rotate(-15deg) scale(1, 0.97);
+    }
+
+    .nf-figure[data-step="roll"] .nf-figure__features {
+        transform: translate(0, 3px) scale(1, 0.97);
+    }
+
+    .nf-figure[data-step="roll"] .nf-figure__hairline {
+        transform: scale(1, 1.05);
+    }
+}
+
+/* ---------- Small screens ---------- */
+
+/* Tablet portrait and small laptops: a narrower spine column leaves the text room. */
+@media (max-width: 899px) {
+    .nf-card {
+        grid-template-columns: 184px minmax(0, 1fr);
+        column-gap: 36px;
+        padding: 36px 36px 36px 32px;
+    }
+
+    .nf-stretch__stage {
+        grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
+        column-gap: 16px;
+    }
+}
+
+/* Stacked and centred: text and buttons first, then the game, then the stretch. */
+@media (max-width: 719px) {
+    .nf-card {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        grid-template-areas:
+            "content"
+            "art"
+            "stretch";
+        max-width: 560px;
+        padding: 32px 28px;
+        text-align: center;
+    }
+
+    .nf-logo {
+        margin: 0 auto 22px;
+    }
+
+    .nf-message {
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .nf-actions {
+        justify-content: center;
+    }
+
+    .nf-illustration {
+        margin-top: 28px;
+        padding-top: 24px;
+        border-top: 1px solid var(--nf-line);
+    }
+
+    /* Bigger on phones so the bones, their slots and their hit areas stay easy to see and grab. */
+    .nf-spine-art {
+        max-width: 140px;
+    }
+
+    .nf-spine-art.has-tray {
+        max-width: 240px;
+    }
+
+    .nf-text-btn {
+        min-height: 44px;
+    }
+
+    .nf-stretch__toggle {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 480px) {
+    .nf-page {
+        align-items: flex-start;
+        padding: 16px;
+    }
+
+    .nf-card {
+        padding: 24px 18px;
+        border-radius: 20px;
+    }
+
+    .nf-logo {
+        width: 132px;
+        margin-bottom: 18px;
+    }
+
+    .nf-spine-art {
+        max-width: 132px;
+    }
+
+    .nf-spine-art.has-tray {
+        max-width: 228px;
+    }
+
+    /* At phone size the internal detail fades so the outlines stay crisp. */
+    .nf-vertebra__texture {
+        display: none;
+    }
+
+    .nf-vertebra__lines,
+    .nf-vertebra__process,
+    .nf-atlas__lines,
+    .nf-atlas__process,
+    .nf-sacrum__lines {
+        stroke-opacity: 0.3;
+    }
+
+    .nf-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .nf-actions .nf-btn {
+        width: 100%;
+    }
+
+    .nf-stretch__panel {
+        padding: 14px;
+    }
+
+    /* Figure and ring side by side, the instruction full width beneath them. */
+    .nf-stretch__stage {
+        grid-template-columns: minmax(0, 1fr) 84px;
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            "figure ring"
+            "info info";
+        align-items: center;
+        column-gap: 14px;
+    }
+
+    .nf-figure {
+        justify-self: center;
+        max-width: 150px;
+    }
+
+    .nf-ring {
+        width: 84px;
+        height: 84px;
+    }
+}

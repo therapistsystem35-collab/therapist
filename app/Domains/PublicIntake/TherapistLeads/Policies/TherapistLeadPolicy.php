@@ -33,4 +33,16 @@ final class TherapistLeadPolicy
     {
         return $user->isAdmin();
     }
+
+    /** Bulk status and follow-up changes on a selection of leads. */
+    public function updateAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
+    /** Bulk delete of a selection of leads. */
+    public function deleteAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
 }

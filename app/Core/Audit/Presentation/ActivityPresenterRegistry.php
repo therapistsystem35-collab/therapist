@@ -39,6 +39,7 @@ final class ActivityPresenterRegistry
         'admin.analytics_' => ['format'],
         'admin.broadcast_' => ['audience', 'recipient_count', 'title', 'plan_name'],
         'system.backup_' => ['filename', 'status'],
+        'therapist_leads.' => ['file', 'batch', 'count', 'status', 'follow_up_date'],
     ];
 
     public function __construct(
@@ -92,6 +93,10 @@ final class ActivityPresenterRegistry
             return $this->reminderHeadline($action, $subject, $new);
         }
 
+        if (str_starts_with($action, 'therapist_leads.')) {
+            return $this->leadHeadline($action, $actor, $old, $new);
+        }
+
         return match ($action) {
             'injury.opened' => "{$actor} opened a new case for {$person}{$caseSuffix}.",
             'injury.closed' => "{$actor} closed {$person}'s case{$caseSuffix}.",
@@ -141,6 +146,28 @@ final class ActivityPresenterRegistry
         };
     }
 
+    /** @param array<string, mixed> $old @param array<string, mixed> $new */
+    private function leadHeadline(string $action, string $actor, array $old, array $new): string
+    {
+        $count = isset($new['count']) && is_numeric($new['count']) ? (int) $new['count'] : null;
+        $leads = $count === null ? 'leads' : $count.' '.($count === 1 ? 'lead' : 'leads');
+        $created = is_array($new['counts'] ?? null) && is_numeric($new['counts']['created'] ?? null)
+            ? (int) $new['counts']['created']
+            : null;
+        $name = trim((string) ($old['name'] ?? ''));
+
+        return match ($action) {
+            'therapist_leads.imported' => $created === null
+                ? $actor.' imported leads from a file.'
+                : $actor.' imported '.$created.' new '.($created === 1 ? 'lead' : 'leads').' from a file.',
+            'therapist_leads.bulk_updated' => $actor.' updated '.$leads.' at once.',
+            'therapist_leads.bulk_deleted' => $actor.' deleted '.$leads.' at once.',
+            'therapist_leads.exported' => $actor.' exported '.$leads.'.',
+            'therapist_leads.deleted' => $name !== '' ? $actor.' deleted the lead '.$name.'.' : $actor.' deleted a lead.',
+            default => $actor.' changed leads.',
+        };
+    }
+
     /** @param array<string, mixed> $new */
     private function assignedPlanName(array $new, ActivityResolutionContext $context): string
     {
@@ -176,6 +203,9 @@ final class ActivityPresenterRegistry
         if ($subject === null) {
             $action = (string) $log->action;
             $new = is_array($log->new_values) ? $log->new_values : [];
+            if (str_starts_with($action, 'therapist_leads.')) {
+                return 'Leads';
+            }
             if (str_contains($action, 'export')) {
                 $type = isset($new['export_type']) ? Str::headline((string) $new['export_type']).' export' : 'Data export';
 

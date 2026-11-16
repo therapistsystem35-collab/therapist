@@ -10,6 +10,12 @@ enum TherapistLeadSource: string
     case ColdOutreach = 'cold_outreach';
     case Event = 'event';
     case Inbound = 'inbound';
+    case GoogleMaps = 'google_maps';
+    case InstagramSearch = 'instagram_search';
+    case InstagramGoogle = 'instagram_google';
+    case InstagramHashtag = 'instagram_hashtag';
+    case Instagram = 'instagram';
+    case Directory = 'directory';
 
     public function label(): string
     {
@@ -18,7 +24,34 @@ enum TherapistLeadSource: string
             self::ColdOutreach => 'Cold outreach',
             self::Event => 'Event',
             self::Inbound => 'Inbound',
+            self::GoogleMaps => 'Google Maps',
+            self::InstagramSearch => 'Instagram search',
+            self::InstagramGoogle => 'Instagram (Google)',
+            self::InstagramHashtag => 'Instagram hashtag',
+            self::Instagram => 'Instagram',
+            self::Directory => 'Directory',
         };
+    }
+
+    /**
+     * Maps the label used in the lead file ("Google Maps", "instagram search") to a case,
+     * ignoring case and surrounding spaces. The stored value is accepted too. Unknown text is null.
+     */
+    public static function fromFileLabel(?string $label): ?self
+    {
+        $needle = mb_strtolower(trim((string) $label));
+
+        if ($needle === '') {
+            return null;
+        }
+
+        foreach (self::cases() as $source) {
+            if ($needle === $source->value || $needle === mb_strtolower($source->label())) {
+                return $source;
+            }
+        }
+
+        return null;
     }
 
     /**

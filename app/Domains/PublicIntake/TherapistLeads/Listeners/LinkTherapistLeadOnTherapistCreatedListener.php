@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\PublicIntake\TherapistLeads\Listeners;
 
 use App\Core\ExceptionHandling\SystemErrorReporter;
-use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
+use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 
 /**
@@ -15,7 +15,7 @@ use App\Domains\Therapists\Events\TherapistAccountCreated;
 final class LinkTherapistLeadOnTherapistCreatedListener
 {
     public function __construct(
-        private readonly TherapistLeadRepository $leads,
+        private readonly ITherapistLeadRepository $leads,
     ) {}
 
     public function handle(TherapistAccountCreated $event): void

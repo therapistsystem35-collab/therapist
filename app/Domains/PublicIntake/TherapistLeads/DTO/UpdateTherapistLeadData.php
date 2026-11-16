@@ -6,17 +6,29 @@ namespace App\Domains\PublicIntake\TherapistLeads\DTO;
 
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadSource;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadStatus;
+use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadType;
 
 final readonly class UpdateTherapistLeadData
 {
+    /**
+     * phone, instagramHandle and email are raw form text; the action normalizes them and requires one.
+     */
     public function __construct(
         public int $leadId,
         public string $name,
-        public string $phone,
+        public ?string $phone,
         public TherapistLeadStatus $status,
         public ?string $notes,
         public ?string $followUpDate,
         public ?TherapistLeadSource $source,
+        public ?string $instagramHandle = null,
+        public ?TherapistLeadType $type = null,
+        public ?string $city = null,
+        public ?string $region = null,
+        public ?string $website = null,
+        public ?int $followers = null,
+        public ?string $foundAt = null,
+        public ?string $email = null,
     ) {}
 
     /**
@@ -24,19 +36,24 @@ final readonly class UpdateTherapistLeadData
      */
     public static function fromArray(array $data): self
     {
-        $notes = trim((string) ($data['notes'] ?? ''));
-        $followUpDate = trim((string) ($data['follow_up_date'] ?? ''));
-        $sourceValue = trim((string) ($data['source'] ?? ''));
+        $fields = TherapistLeadFormFields::fromArray($data);
 
         return new self(
             leadId: (int) ($data['lead_id'] ?? 0),
-            name: trim((string) ($data['name'] ?? '')),
-            phone: trim((string) ($data['phone'] ?? '')),
-            status: TherapistLeadStatus::tryFrom((string) ($data['status'] ?? ''))
-                ?? TherapistLeadStatus::NotContacted,
-            notes: $notes === '' ? null : $notes,
-            followUpDate: $followUpDate === '' ? null : $followUpDate,
-            source: $sourceValue === '' ? null : TherapistLeadSource::tryFrom($sourceValue),
+            name: $fields->name,
+            phone: $fields->phone,
+            status: $fields->status,
+            notes: $fields->notes,
+            followUpDate: $fields->followUpDate,
+            source: $fields->source,
+            instagramHandle: $fields->instagramHandle,
+            type: $fields->type,
+            city: $fields->city,
+            region: $fields->region,
+            website: $fields->website,
+            followers: $fields->followers,
+            foundAt: $fields->foundAt,
+            email: $fields->email,
         );
     }
 }

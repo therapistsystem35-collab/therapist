@@ -1,0 +1,52 @@
+{
+    "auth_pages": {
+        "activate_account": "Activate account",
+        "back_to_login": "Back to login",
+        "choose_a_new_password": "Choose a new password",
+        "code": "Code",
+        "confirm": "Confirm",
+        "confirm_password": "Confirm password",
+        "continue": "Continue",
+        "email": "Email",
+        "enter_the_code": "Enter the code",
+        "forgot_password": "Forgot Password",
+        "log_in": "Log in",
+        "log_out": "Log out",
+        "new_password": "New password",
+        "password": "Password",
+        "phone_or_email": "Phone or email",
+        "recovery_code": "Recovery code",
+        "resend_code": "Resend code",
+        "resend_email": "Resend email",
+        "save_password": "Save password",
+        "send_code": "Send Code",
+        "set_up_your_account": "Set up your account",
+        "this_link_has_expired": "This link has expired",
+        "this_link_was_already_used": "This link was already used",
+        "two_factor_authentication": "Two-factor authentication",
+        "unable_to_verify_request_please_try_again": "Unable to verify request. Please try again.",
+        "use_a_recovery_code": "Use a recovery code",
+        "use_an_authentication_code": "Use an authentication code",
+        "verify": "Verify",
+        "verify_your_email": "Verify your email"
+    },
+    "login_page": {
+        "accounts_are_created_by_clinic": "Accounts are created by clinic administrators.",
+        "back_to_home": "Back to home",
+        "contact": "Contact",
+        "email_or_phone_number": "Email or Phone Number",
+        "email_or_phone_number_961": "Email or phone number (+961...)",
+        "forgot_password": "Forgot password?",
+        "hide": "Hide",
+        "hide_password": "Hide password",
+        "password": "Password",
+        "show": "Show",
+        "show_password": "Show password",
+        "signing_in": "Signing in…",
+        "therapist_management_system": "Therapist Management System",
+        "your_administrator_for_access": " your administrator for access."
+    },
+    "shell_auth_layout": {
+        "theralink_logo": "TheraLink Logo"
+    }
+}

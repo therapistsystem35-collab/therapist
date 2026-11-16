@@ -9,6 +9,7 @@ use App\Core\Analytics\Support\AnalyticsBuckets;
 use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistAnalyticsRepository;
 use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistFactsRepository;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -82,11 +83,19 @@ final class AdminTherapistAnalyticsRepository implements IAdminTherapistAnalytic
             ->count();
     }
 
+    /**
+     * Leads created in the period. An imported lead (import_batch set) counts only once someone
+     * has contacted it (last_contacted_at set), so a weekly file does not inflate the funnel.
+     * Leads added by hand always count.
+     */
     public function leadsCreated(AnalyticsPeriod $period): int
     {
         return (int) DB::table('therapist_leads')
             ->where('created_at', '>=', $period->storageFrom())
             ->where('created_at', '<', $period->storageTo())
+            ->where(function (Builder $query): void {
+                $query->whereNull('import_batch')->orWhereNotNull('last_contacted_at');
+            })
             ->count();
     }
 

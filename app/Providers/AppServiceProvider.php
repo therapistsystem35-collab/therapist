@@ -326,6 +326,18 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // Role-aware 404. The exception handler renders it as errors::404, view('errors.404') as the
+        // dotted name. resolve() never throws; the guest version is the fallback for anything else.
+        View::composer(['errors.404', 'errors::404'], function (\Illuminate\View\View $view): void {
+            try {
+                $context = \App\Core\ErrorPages\NotFoundPageContext::resolve(app()->bound('request') ? request() : null);
+            } catch (\Throwable) {
+                $context = \App\Core\ErrorPages\NotFoundPageContext::guest();
+            }
+
+            $view->with('notFound', $context);
+        });
+
         Event::listen(AdminUserCreated::class, [RecordAdminUserAuditLogs::class, 'handleCreated']);
         Event::listen(AdminUserUpdated::class, [RecordAdminUserAuditLogs::class, 'handleUpdated']);
 

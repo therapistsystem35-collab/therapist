@@ -81,6 +81,11 @@ final class ActivityLabels
         'system.backup_completed' => 'Backup Completed',
         'system.backup_manual_downloaded' => 'Manual Backup Downloaded',
         'system.catalog_seeder_run' => 'Catalog Seeder Run',
+        'therapist_leads.bulk_deleted' => 'Leads Deleted In Bulk',
+        'therapist_leads.bulk_updated' => 'Leads Updated In Bulk',
+        'therapist_leads.deleted' => 'Lead Deleted',
+        'therapist_leads.exported' => 'Leads Exported',
+        'therapist_leads.imported' => 'Leads Imported',
         'therapist.activation_message_failed' => 'Therapist Activation Message Failed',
         'therapist.activation_message_resent' => 'Therapist Activation Resent',
         'therapist.activation_message_queued' => 'Therapist Activation Queued',
@@ -119,6 +124,7 @@ final class ActivityLabels
         'injury' => 'Case',
         'patient' => 'Patient',
         'therapist_profile' => 'Therapist Profile',
+        'therapist_leads' => 'Lead',
         'users' => 'User',
     ];
 
