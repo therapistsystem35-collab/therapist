@@ -17,6 +17,9 @@
     --popover-foreground: #0f172a;
     --primary: var(--brand-admin);
     --primary-foreground: #ffffff;
+    /* The accent as small text on a light surface or a soft primary tint (links, chips, tinted badges).
+       Defaults to --primary; a portal can set a deeper step so text-xs keeps AA on the tint. */
+    --primary-ink: var(--primary);
     --secondary: #f3f4f6;
     --secondary-foreground: #0f172a;
     --muted: #f3f4f6;
@@ -89,6 +92,7 @@
     --color-popover-foreground: var(--popover-foreground);
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
+    --color-primary-ink: var(--primary-ink);
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);
     --color-muted: var(--muted);

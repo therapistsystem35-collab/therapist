@@ -6,12 +6,15 @@ import { Skeleton as UiSkeleton } from '@/components/ui/skeleton';
  * KPI tile and the grid that holds it, on shadcn's Card and Skeleton.
  * Props: label, value, delta, hint, tone, icon, loading, accent, variant.
  * `delta` is a change value and takes the tone's color; `hint` is a muted caption ("All therapists on the platform").
- * `variant="split"` is the dashboard tile: icon + label on one row, large value, then a footer under a rule.
+ * `variant="split"` is a tile with icon + label on one row, large value, then a footer under a rule.
+ * `variant="plain"` is the physio dashboard tile: uppercase label with a soft accent icon square, a bold tabular
+ * value and the muted caption directly under it (no rule, no marks). Inside `<StatGrid variant="strip">` it turns
+ * into one cell of a bordered three-column strip on phones (icon hidden, smaller value, a start-side divider between cells).
  * The loading state is the one stat placeholder, so a tile keeps its frame and size when the data arrives.
  */
 export type StatTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 
-export type StatVariant = 'default' | 'split';
+export type StatVariant = 'default' | 'split' | 'plain';
 
 const ICON_TONE: Record<StatTone, string> = {
   neutral: 'bg-border text-inherit',
@@ -47,7 +50,7 @@ export interface StatCardProps {
   loading?: boolean;
   /** Draws a thick start-side border in the tone's color. */
   accent?: boolean;
-  /** `split`: icon beside the label, large value, footer under a divider (physio dashboard KPIs). */
+  /** `split`: icon beside the label, large value, footer under a divider. `plain`: caption under the value, no footer (physio dashboard KPIs). */
   variant?: StatVariant;
   /** Extra content inside the card under the numbers (a sparkline, a badge). */
   children?: ReactNode;
@@ -73,6 +76,45 @@ export function StatCard({
   const showHint = hint !== undefined && hint !== null && hint !== '';
   const showFooter = showDelta || showHint;
   const split = variant === 'split';
+  const hasIcon = icon !== undefined && icon !== null;
+
+  if (variant === 'plain') {
+    return (
+      <UiCard
+        className="gap-1.5 px-5 py-4 shadow-card transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-md motion-reduce:transition-none max-md:min-w-0 max-md:gap-1.5 max-md:rounded-none max-md:border-y-0 max-md:border-e-0 max-md:px-2 max-md:py-3 max-md:shadow-none max-md:first:border-s-0 max-md:hover:border-border max-md:hover:shadow-none"
+        aria-busy={loading ? true : undefined}
+      >
+        {loading ? (
+          <>
+            <span className="sr-only">{label}</span>
+            <div className="grid gap-2" aria-hidden="true">
+              <div className="flex items-start justify-between gap-3">
+                <UiSkeleton className="h-3 w-28" />
+                {hasIcon ? <UiSkeleton className="size-8 shrink-0 rounded-md max-md:hidden" /> : null}
+              </div>
+              <UiSkeleton className="h-8 w-20" />
+              {showFooter ? <UiSkeleton className="h-3 w-24" /> : null}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-start justify-between gap-3 max-md:min-h-[34px]">
+              <p className="m-0 text-xs font-medium uppercase leading-snug tracking-[0.06em] text-muted-foreground max-md:tracking-normal max-md:normal-case max-md:[overflow-wrap:anywhere]">{label}</p>
+              {hasIcon ? (
+                <span className="inline-flex shrink-0 items-center justify-center rounded-md bg-primary/12 p-2 text-primary-ink max-md:hidden [&_svg:not([class*='size-'])]:size-4" aria-hidden="true">
+                  {icon}
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-0.5 text-[clamp(1.5rem,2.5vw,1.875rem)] font-bold leading-tight tracking-[-0.02em] tabular-nums text-foreground max-md:text-[22px] max-md:[overflow-wrap:anywhere]">{value}</p>
+            {showDelta ? <p className={`text-sm font-medium ${DELTA_TONE[tone]}`}>{delta}</p> : null}
+            {showHint ? <p className="text-[0.8rem] text-muted-foreground max-md:text-xs">{hint}</p> : null}
+          </>
+        )}
+        {!loading && children !== undefined && children !== null && children !== false ? <div className="mt-2 grid gap-2">{children}</div> : null}
+      </UiCard>
+    );
+  }
 
   if (split) {
     return (
@@ -158,7 +200,19 @@ export function StatCard({
   );
 }
 
-/** Responsive row of StatCards. The grid owns the columns. */
-export function StatGrid({ children }: { children?: ReactNode }) {
+/**
+ * Responsive row of StatCards. The grid owns the columns.
+ * `strip`: three equal columns; on phones (below md) the cards merge into one bordered strip with dividers
+ * (pair it with `<StatCard variant="plain">`).
+ */
+export function StatGrid({ children, variant = 'default' }: { children?: ReactNode; variant?: 'default' | 'strip' }) {
+  if (variant === 'strip') {
+    return (
+      <div className="grid grid-cols-3 gap-3 max-md:gap-0 max-md:overflow-hidden max-md:rounded-lg max-md:border max-md:border-border max-md:bg-card">
+        {children}
+      </div>
+    );
+  }
+
   return <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-4">{children}</div>;
 }

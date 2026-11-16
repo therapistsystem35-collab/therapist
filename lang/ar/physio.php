@@ -196,6 +196,11 @@ return [
         'patients_you_ve_seen_recently' => 'Patients you\'ve seen recently.',
         'care_in_motion' => 'رعاية مستمرة',
         'care_in_motion_body' => 'المتابعات والجلسات والمرضى تحت رعايتك في مكان واحد.',
+        'ready_to_help_your_patients_today' => 'هل أنت مستعد لمساعدة مرضاك اليوم؟',
+        'key_metrics' => 'المؤشرات الرئيسية',
+        'view_case' => 'عرض الحالة',
+        'last_session_on' => 'آخر جلسة :date',
+        'next_appointment_today' => 'الموعد التالي اليوم',
     ],
     'exercise_details' => [
         'exercise' => 'Exercise',

@@ -20,6 +20,9 @@ const badgeVariants = cva(
           "border-success/20 bg-success/10 text-success-soft-foreground focus-visible:ring-success/20 [a&]:hover:bg-success/15",
         warning:
           "border-warning/20 bg-warning/10 text-warning-soft-foreground focus-visible:ring-warning/20 [a&]:hover:bg-warning/15",
+        // app: the portal accent as a soft status (a scheduled visit), built like success; text is the deeper --primary-ink
+        primary:
+          "border-primary/20 bg-primary/10 text-primary-ink focus-visible:ring-primary/20 [a&]:hover:bg-primary/15",
         outline:
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",

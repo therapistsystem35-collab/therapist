@@ -18,6 +18,7 @@ const TONE_SURFACE: Record<CardTone, string> = {
  * `header` replaces title/subtitle when the page needs a custom identity row.
  * `headerActions` sit beside the title (a "View all" link, a period picker); `actions` sit in the footer.
  * `tone` adds a soft status border + tint (appointment chain).
+ * `divided={false}` drops the rule under the header, so the title block flows into the body (dashboard panels).
  */
 export function Card({
   title,
@@ -26,6 +27,7 @@ export function Card({
   headerActions,
   actions,
   tone = 'neutral',
+  divided = true,
   children,
 }: {
   title?: ReactNode;
@@ -34,6 +36,7 @@ export function Card({
   headerActions?: ReactNode;
   actions?: ReactNode;
   tone?: CardTone;
+  divided?: boolean;
   children?: ReactNode;
 }) {
   const hasHeader = header !== undefined && header !== null;
@@ -42,7 +45,7 @@ export function Card({
   return (
     <UiCard className={cn('gap-0 py-0', TONE_SURFACE[tone])}>
       {(hasHeader || title !== undefined || subtitle !== undefined || hasHeaderActions) && (
-        <CardHeader className={`border-b px-4 py-3 ${hasHeader ? 'grid-rows-1 items-center gap-3' : 'gap-1'}`}>
+        <CardHeader className={cn('px-4 py-3', divided ? 'border-b' : 'pb-0', hasHeader ? 'grid-rows-1 items-center gap-3' : 'gap-1')}>
           {hasHeader ? (
             <div className="min-w-0">{header}</div>
           ) : (

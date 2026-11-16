@@ -39,4 +39,25 @@ describe('StatCard', () => {
     expect(hasText(page.root, 'from last week')).toBe(true);
     expect(page.root.querySelector('[data-icon="runs"]')).not.toBeNull();
   });
+
+  it('shows the caption straight under the value with no footer rule or marks in the plain variant', async () => {
+    const page = await renderPage(
+      <StatCard variant="plain" label="Open cases" value="17" hint="Under your care" icon={<span data-icon="cases" />} />,
+      { panel: null },
+    );
+
+    expect(hasText(page.root, 'Open cases')).toBe(true);
+    expect(hasText(page.root, '17')).toBe(true);
+    expect(hasText(page.root, 'Under your care')).toBe(true);
+    expect(page.root.querySelector('[data-icon="cases"]')).not.toBeNull();
+    expect(page.root.querySelector('.border-t, .border-dashed')).toBeNull();
+  });
+
+  it('keeps the plain variant on a placeholder, label only for screen readers, while loading', async () => {
+    const page = await renderPage(<StatCard variant="plain" label="Open cases" value="17" hint="Under your care" icon={<span />} loading />, { panel: null });
+
+    expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(hasText(page.root, '17')).toBe(false);
+    expect(hasText(page.root, 'Under your care')).toBe(false);
+  });
 });

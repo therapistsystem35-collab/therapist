@@ -195,6 +195,11 @@ return [
         'patients_you_ve_seen_recently' => 'Patients you\'ve seen recently.',
         'care_in_motion' => 'Care in motion',
         'care_in_motion_body' => 'Follow-ups, sessions, and the people under your care in one place.',
+        'ready_to_help_your_patients_today' => 'Ready to help your patients today?',
+        'key_metrics' => 'Key metrics',
+        'view_case' => 'View case',
+        'last_session_on' => 'Last session :date',
+        'next_appointment_today' => 'Next appointment today',
     ],
     'exercise_details' => [
         'exercise' => 'Exercise',

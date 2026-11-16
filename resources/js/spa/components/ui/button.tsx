@@ -17,6 +17,9 @@ const buttonVariants = cva(
           "border border-warning/40 bg-warning/10 text-warning-soft-foreground shadow-xs hover:bg-warning/15 focus-visible:ring-warning/20 dark:border-warning/50 dark:bg-warning/10 dark:text-warning-soft-foreground dark:hover:bg-warning/20",
         violet:
           "border border-violet/40 bg-violet/10 text-violet-soft-foreground shadow-xs hover:bg-violet/15 focus-visible:ring-violet/20 dark:border-violet/50 dark:bg-violet/10 dark:text-violet-soft-foreground dark:hover:bg-violet/20",
+        // app: the portal accent as a tinted outline (a row's "View" link on a dashboard card)
+        soft:
+          "border border-primary/28 bg-primary/12 text-primary-ink shadow-xs hover:border-primary/40 hover:bg-primary/18 focus-visible:ring-primary/20",
         outline:
           "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:

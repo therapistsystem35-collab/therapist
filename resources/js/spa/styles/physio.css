@@ -10,11 +10,14 @@
 /* Themes (colored, white, dark) live in panel-theme.css, shared with Admin. */
 [data-portal="physio"] {
     --primary: var(--brand);
+    /* Clinical blue's darker step for small accent text (the Filament dashboard's --dash-accent-text). */
+    --primary-ink: var(--brand-deep);
 }
 
 [data-portal="physio"][data-theme="dark"] {
     /* white text on it 4.52:1 (#5ba4e0 was 2.7:1); as text on the dark page 3.95:1 (no blue reaches 4.5 on both). */
     --primary: var(--dark-primary-physio);
+    --primary-ink: var(--dark-primary-ink-physio);
 }
 
 /* On the colored rail a primary fill is white, so its text is the brand blue, not the default white. */
