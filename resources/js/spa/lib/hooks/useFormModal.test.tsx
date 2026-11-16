@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useApiMutation } from '../api/mutation';
+import { toast } from '../toast/toast';
 import { useFormModal, type FormModalState } from './useFormModal';
 
 vi.mock('../toast/toast', () => ({ toast: vi.fn() }));
@@ -126,6 +127,31 @@ describe('useFormModal', () => {
     expect(failed).toHaveBeenCalledTimes(1);
     expect(form.open).toBe(false);
     expect(saved).toHaveBeenCalledWith('ok');
+  });
+
+  it('sends one request and shows one toast when submit is called twice in the same frame', async () => {
+    send.mockResolvedValue('ok');
+    vi.mocked(toast).mockClear();
+    await run(() => form.openWith({ name: 'Basic' }));
+    await run(() => {
+      form.submit();
+      form.submit();
+    });
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(form.open).toBe(false);
+  });
+
+  it('lets the next attempt through after a failed one', async () => {
+    send.mockRejectedValueOnce(invalid()).mockResolvedValueOnce('ok');
+    await run(() => form.openWith({ name: 'x' }));
+    await run(() => form.submit());
+    await run(() => form.submit());
+
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(form.open).toBe(false);
   });
 
   it('stays open while a save is running', async () => {

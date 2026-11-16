@@ -12,6 +12,8 @@ export interface FilterOption {
 /**
  * Native select. Props: value, options, onChange, compact. `label` names the control.
  * `compact` keeps the label for screen readers only and narrows the select, for a dense toolbar.
+ * `defaultValue` is the "All" option: any other value marks the select `data-active` and gives it the active look.
+ * `valuePrefix` ("Case") shows as "Case:" before the chosen value on the closed select only; the options stay plain.
  */
 export function FilterSelect({
   value,
@@ -19,16 +21,42 @@ export function FilterSelect({
   onChange,
   label,
   compact = false,
+  valuePrefix,
+  defaultValue,
 }: {
   value: string;
   options: FilterOption[];
   onChange: (value: string) => void;
   label?: string;
   compact?: boolean;
+  valuePrefix?: string;
+  defaultValue?: string;
 }) {
   const id = useId();
   const { t } = useT();
   const accessibleName = label ?? t('kit.filter');
+
+  const active = defaultValue !== undefined && value !== defaultValue;
+  const select = (
+    <NativeSelect
+      id={id}
+      value={value}
+      data-active={active ? '' : undefined}
+      aria-label={label === undefined ? accessibleName : undefined}
+      onChange={(event) => onChange(event.target.value)}
+      className={
+        valuePrefix === undefined
+          ? `${compact ? 'min-w-32' : 'min-w-44'} data-[active]:border-primary data-[active]:bg-primary/12`
+          : 'border-0 bg-transparent ps-1 shadow-none focus-visible:ring-0 dark:bg-transparent'
+      }
+    >
+      {options.map((option) => (
+        <NativeSelectOption key={option.value} value={option.value}>
+          {option.label}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
+  );
 
   return (
     <div className="grid gap-1">
@@ -37,19 +65,14 @@ export function FilterSelect({
           {label}
         </label>
       ) : null}
-      <NativeSelect
-        id={id}
-        value={value}
-        aria-label={label === undefined ? accessibleName : undefined}
-        onChange={(event) => onChange(event.target.value)}
-        className={compact ? 'min-w-32' : 'min-w-44'}
-      >
-        {options.map((option) => (
-          <NativeSelectOption key={option.value} value={option.value}>
-            {option.label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+      {valuePrefix === undefined ? (
+        select
+      ) : (
+        <div data-active={active ? '' : undefined} className={`flex items-center rounded-md border border-input data-[active]:border-primary data-[active]:bg-primary/12 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 ${compact ? 'min-w-32' : 'min-w-44'}`}>
+          <span aria-hidden="true" data-slot="filter-select-prefix" className="ps-3 text-sm whitespace-nowrap text-muted-foreground">{valuePrefix}:</span>
+          {select}
+        </div>
+      )}
     </div>
   );
 }

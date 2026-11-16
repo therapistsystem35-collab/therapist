@@ -27,6 +27,7 @@ return [
     'searching' => 'جارٍ البحث…',
     'search' => 'بحث',
     'select' => 'اختر',
+    'optional' => 'اختياري',
     'more_info' => 'مزيد من المعلومات',
     'sections' => 'الأقسام',
     'view' => 'العرض',

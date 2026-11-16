@@ -345,7 +345,7 @@ test('tokens.css defines the shadcn tokens and the theme scale without an import
         '--background:', '--foreground:', '--card:', '--popover:',
         '--primary:', '--primary-foreground:', '--secondary:', '--muted:', '--muted-foreground:',
         '--accent:', '--destructive:', '--border:', '--input:', '--ring:', '--radius:',
-        '--success: #047857;', '--warning: #b45309;', '--violet: #6d28d9;',
+        '--success: #047857;', '--warning: #b45309;', '--violet: #6d28d9;', '--info: #1d4ed8;',
     ] as $raw) {
         expect($css)->toContain($raw);
     }
@@ -618,7 +618,7 @@ test('status and muted colors meet WCAG AA in every theme, as fills and as text'
 
     // [text, background]: each status fill with its own text, each status as text on the page and on a card, muted text.
     $pairs = [];
-    foreach (['success', 'warning', 'destructive', 'violet'] as $status) {
+    foreach (['success', 'warning', 'destructive', 'violet', 'info'] as $status) {
         $pairs[] = ["--{$status}-foreground", "--{$status}"];
         $pairs[] = ["--{$status}", '--background'];
         $pairs[] = ["--{$status}", '--card'];
@@ -655,7 +655,7 @@ test('status and muted colors meet WCAG AA in every theme, as fills and as text'
         }
 
         // Soft status badge as drawn (ui/badge.tsx): -soft-foreground text on a 10% status tint over the card.
-        foreach (['success', 'warning', 'destructive', 'violet'] as $status) {
+        foreach (['success', 'warning', 'destructive', 'violet', 'info'] as $status) {
             $text = $value("--{$status}-soft-foreground");
             $fill = $value("--{$status}");
             $card = $value('--card');
@@ -679,7 +679,7 @@ test('status and muted colors meet WCAG AA in every theme, as fills and as text'
 test('status badges are soft tints, never solid fills (Badge is the only status pill)', function (): void {
     $badge = (string) file_get_contents(dirname(__DIR__, 3).'/resources/js/spa/components/ui/badge.tsx');
 
-    foreach (['success', 'warning', 'destructive'] as $status) {
+    foreach (['success', 'warning', 'destructive', 'info'] as $status) {
         expect($badge)->toContain("bg-{$status}/10 text-{$status}-soft-foreground");
     }
 
@@ -692,7 +692,7 @@ test('status badges are soft tints, never solid fills (Badge is the only status 
             if (! preg_match('/\.tsx?$/', $file->getFilename()) || str_contains($file->getFilename(), '.test.')) {
                 continue;
             }
-            if (preg_match('/\bbg-(?:success|warning|destructive)(?![\/\w-])/', (string) file_get_contents($file->getPathname())) === 1) {
+            if (preg_match('/\bbg-(?:success|warning|destructive|info)(?![\/\w-])/', (string) file_get_contents($file->getPathname())) === 1) {
                 $violations[] = str_replace(dirname(__DIR__, 3).'/', '', $file->getPathname());
             }
         }

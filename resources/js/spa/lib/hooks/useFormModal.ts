@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FieldErrors } from '../api/mutation';
 
 /** The part of a `useApiMutation({ form: true })` result a form modal drives. */
@@ -57,8 +57,13 @@ export function useFormModal<TFields extends object, TVariables, TData = unknown
   const [fields, setFields] = useState<TFields>(empty);
   const [target, setTarget] = useState<TTarget | null>(null);
   const pending = mutation.isPending;
+  // `pending` comes from the last render, so two clicks in the same frame both see false. This ref is set
+  // before mutate and cleared when the attempt settles, so a double click sends one request.
+  const inFlight = useRef(false);
 
   const openWith = (next?: TFields, nextTarget?: TTarget) => {
+    // reset() detaches a running attempt, whose callbacks then never clear the guard.
+    inFlight.current = false;
     mutation.reset();
     setFields(next ?? empty());
     setTarget(nextTarget ?? null);
@@ -74,17 +79,22 @@ export function useFormModal<TFields extends object, TVariables, TData = unknown
   };
 
   const submitWith = (after: { onSuccess?: () => void; onError?: () => void }) => {
-    if (pending) {
+    if (pending || inFlight.current) {
       return;
     }
+    inFlight.current = true;
     mutation.mutate(variables(fields, target), {
       onSuccess: (data) => {
+        inFlight.current = false;
         mutation.reset();
         setOpen(false);
         after.onSuccess?.();
         onSaved?.(data);
       },
-      onError: () => after.onError?.(),
+      onError: () => {
+        inFlight.current = false;
+        after.onError?.();
+      },
     });
   };
   const submit = () => submitWith({});

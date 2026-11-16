@@ -13,6 +13,9 @@ import { useT } from '@/lib/i18n/I18nProvider';
 /**
  * List table. Props: columns, rows, loading, refetching, error, onRetry, empty, onRowClick, pagination,
  * rowKey, rowProps, emphasized, mobile, selection.
+ * `emphasized` rows get `data-emphasized` and a primary tint; `data-state="selected"` is for checkbox selection only.
+ * The header row sits on a faint muted band. Only rows with `onRowClick` (marked `data-clickable`) tint on hover;
+ * other rows stay still, so a hover never suggests a click that does nothing.
  * A column reads `row[key]` unless it supplies `render`.
  * `loading` is the first load (skeleton while there are no rows); `refetching` dims the rows already shown
  * while a filter, search or page change loads. `mobile` renders each row as a ListRow below `md` instead of the table.
@@ -23,6 +26,8 @@ export interface DataTableColumn<Row> {
   render?: (row: Row) => ReactNode;
   align?: 'start' | 'end';
   hideBelow?: 'lg' | 'xl';
+  /** `muted` draws the cell text in the muted colour with tabular figures (a row number, a secondary value). Default `default`. */
+  tone?: 'default' | 'muted';
 }
 
 /** Page numbers (the default mode). */
@@ -85,6 +90,8 @@ export interface DataTableProps<Row> {
   emphasized?: (row: Row) => boolean;
   mobile?: (row: Row) => ReactNode;
   selection?: DataTableSelection<Row>;
+  /** `muted` draws the column headers small, medium weight and muted. Default `default` (unchanged). */
+  headerTone?: 'default' | 'muted';
 }
 
 function cellValue<Row>(column: DataTableColumn<Row>, row: Row): ReactNode {
@@ -124,6 +131,24 @@ function columnClass<Row>(column: DataTableColumn<Row>): string {
   return cn(column.align === 'end' ? 'text-end' : 'text-start', hideBelowClass(column.hideBelow));
 }
 
+const HEADER_TONE = { default: undefined, muted: 'text-xs font-medium text-muted-foreground' } as const;
+
+const CELL_TONE = { default: undefined, muted: 'text-muted-foreground tabular-nums' } as const;
+
+/**
+ * ui/table's TableRow tints every row on hover. Only a clickable row keeps that tint (plus a focus tint);
+ * a still row hovers to its own resting background (transparent, the emphasized tint, or the selected fill).
+ */
+function rowClass(clickable: boolean, emphasized: boolean, selected: boolean): string {
+  if (clickable) {
+    return cn('cursor-pointer outline-none focus-visible:bg-muted', emphasized && 'bg-primary/5 hover:bg-primary/10');
+  }
+  if (selected) {
+    return 'hover:bg-muted';
+  }
+  return emphasized ? 'bg-primary/5 hover:bg-primary/5' : 'hover:bg-transparent';
+}
+
 function Pager({ pagination, busy }: { pagination: DataTablePagination; busy: boolean }) {
   if (pagination.mode === 'cursor') {
     return (
@@ -160,6 +185,7 @@ export function DataTable<Row>({
   emphasized,
   mobile,
   selection,
+  headerTone = 'default',
 }: DataTableProps<Row>) {
   const { t } = useT();
   const isMobile = useIsMobile();
@@ -211,15 +237,15 @@ export function DataTable<Row>({
     </List>
   ) : showTable ? (
     <Table>
-      <TableHeader>
-        <TableRow>
+      <TableHeader data-header-tone={headerTone} className="bg-muted/40">
+        <TableRow className="hover:bg-transparent">
           {selectable ? (
             <TableHead scope="col" className="w-10">
               <Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label={t('kit.data_table.select_all')} />
             </TableHead>
           ) : null}
           {columns.map((column) => (
-            <TableHead key={column.key} scope="col" className={columnClass(column)}>
+            <TableHead key={column.key} scope="col" className={cn(columnClass(column), HEADER_TONE[headerTone])}>
               {column.header}
             </TableHead>
           ))}
@@ -228,7 +254,7 @@ export function DataTable<Row>({
       <TableBody>
         {showSkeleton
           ? Array.from({ length: 4 }, (_, rowIndex) => (
-              <TableRow key={rowIndex}>
+              <TableRow key={rowIndex} className="hover:bg-transparent">
                 {skeletonColumns.map((column) => (
                   <TableCell key={column.key} className={hideBelowClass(column.hideBelow)}>
                     <Skeleton className="h-4 w-full" />
@@ -239,12 +265,16 @@ export function DataTable<Row>({
           : rows.map((row, index) => {
               const extra = rowProps?.(row);
               const key = keyOf(row, index);
+              const isEmphasized = emphasized?.(row) === true;
+              const isSelected = selectable && selected.has(key);
 
               return (
                 <TableRow
                   key={key}
-                  className={onRowClick ? 'cursor-pointer outline-none focus-visible:bg-muted' : undefined}
-                  data-state={emphasized?.(row) === true || (selectable && selected.has(key)) ? 'selected' : undefined}
+                  className={rowClass(onRowClick !== undefined, isEmphasized, isSelected)}
+                  data-state={isSelected ? 'selected' : undefined}
+                  data-emphasized={isEmphasized ? '' : undefined}
+                  data-clickable={onRowClick ? '' : undefined}
                   onClick={onRowClick ? onClick(row) : undefined}
                   onKeyDown={onRowClick ? onKeyDown(row) : undefined}
                   tabIndex={onRowClick ? 0 : undefined}
@@ -265,7 +295,7 @@ export function DataTable<Row>({
                     </TableCell>
                   ) : null}
                   {columns.map((column) => (
-                    <TableCell key={column.key} className={columnClass(column)}>
+                    <TableCell key={column.key} data-tone={column.tone === 'muted' ? 'muted' : undefined} className={cn(columnClass(column), CELL_TONE[column.tone ?? 'default'])}>
                       {cellValue(column, row)}
                     </TableCell>
                   ))}

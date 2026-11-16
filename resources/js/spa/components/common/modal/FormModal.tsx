@@ -58,6 +58,8 @@ export interface FormModalProps {
    * When set, `submitLabel` / Cancel / `onSubmit` / `formId` are ignored for the footer.
    */
   footer?: ReactNode;
+  /** With a custom `footer`, also renders the kit Cancel before it (through `requestClose`). Default false. */
+  footerCancel?: boolean;
   children?: ReactNode;
 }
 
@@ -98,6 +100,7 @@ export function FormModal({
   dirty,
   headerTrailing,
   footer,
+  footerCancel = false,
   children,
 }: FormModalProps) {
   const { t } = useT();
@@ -203,7 +206,14 @@ export function FormModal({
           {footer !== undefined || submitLabel !== undefined ? (
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4">
               {footer !== undefined ? (
-                footer
+                <>
+                  {footerCancel ? (
+                    <Button variant="secondary" disabled={pending} onClick={requestClose}>
+                      {cancelLabel}
+                    </Button>
+                  ) : null}
+                  {footer}
+                </>
               ) : (
                 <>
                   <Button variant="secondary" disabled={pending} onClick={requestClose}>

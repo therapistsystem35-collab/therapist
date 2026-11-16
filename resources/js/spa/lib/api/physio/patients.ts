@@ -101,6 +101,7 @@ export function useCreatePatient() {
     mutationFn: async (fields: AddPatientFields) => (await api.post<Created>(BASE, fields)).data,
     invalidates: refreshArea,
     success: t('physio.practice_toasts.patient_created'),
+    toastId: 'physio-patient-created',
     failure: t('physio.practice_toasts.could_not_add_patient'),
     form: true,
   });

@@ -39,6 +39,7 @@ export function useApiMutation<TVariables = void, TData = unknown>({
   success,
   failure,
   form = false,
+  toastId,
 }: {
   mutationFn: (variables: TVariables) => Promise<TData>;
   /** Keys to refresh after success; prefixes refresh every query under them. */
@@ -50,13 +51,21 @@ export function useApiMutation<TVariables = void, TData = unknown>({
   success: string | null | ((variables: TVariables, data: TData) => SuccessToast | null);
   failure: string;
   form?: boolean;
+  /**
+   * A fixed id for the success toast: a second success while the first is still up replaces it instead of
+   * stacking another one (a create answered twice shows one "created" toast).
+   */
+  toastId?: string;
 }) {
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn,
     onSuccess: (data, variables) => {
       const shown = typeof success === 'function' ? success(variables, data) : success;
-      if (shown !== null) toast(typeof shown === 'string' ? { title: shown, status: 'success' } : shown);
+      if (shown !== null) {
+        const shownToast = typeof shown === 'string' ? { title: shown, status: 'success' as const } : shown;
+        toast(toastId === undefined ? shownToast : { ...shownToast, id: toastId });
+      }
       for (const queryKey of invalidates) {
         void queryClient.invalidateQueries({ queryKey });
       }

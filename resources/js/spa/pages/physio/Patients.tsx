@@ -1,10 +1,8 @@
 import { useMemo, useState } from 'react';
 import { PinIcon, PinSolidIcon, PlusIcon, UsersIcon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
-import { FilterSelect } from '@/components/common/FilterSelect';
-import { FormFieldError } from '@/components/common/FormFieldError';
+import { FilterSelect, type FilterOption } from '@/components/common/FilterSelect';
 import { Input } from '@/components/common/Input';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { FilterBar } from '@/components/common/FilterBar';
@@ -18,9 +16,14 @@ import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
-import { Stack } from '@/components/common/layout/layout';
+import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
+import { PageHeader } from '@/components/common/layout/PageHeader';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
+import { Separator } from '@/components/common/Separator';
+import { Switch } from '@/components/common/Switch';
+import { ToggleChip } from '@/components/common/ToggleChip';
+import { Text } from '@/components/common/Text';
 import {
   useCreatePatient,
   useLinkPatient,
@@ -36,7 +39,7 @@ import { useFormModal } from '@/lib/hooks/useFormModal';
 import { formatNumber } from '../../lib/format';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
-import { t } from '@/lib/i18n/t';
+import { t, tChoice } from '@/lib/i18n/t';
 
 const blankForm = (): AddPatientFields => ({
   addForm_phone: '',
@@ -55,11 +58,19 @@ const blankForm = (): AddPatientFields => ({
   addForm_guardianRelationship: '',
 });
 
+/** Plain filter options; the "Case:" style prefix is the select's `valuePrefix`. */
+function plainOptions(options: [string, string][]): FilterOption[] {
+  return options.map(([value, label]) => ({ value, label }));
+}
+
 function portalTone(variant: string): BadgeTone {
   if (variant === 'active') {
     return 'success';
   }
-  if (variant === 'not_activated' || variant === 'inactive') {
+  if (variant === 'not_activated') {
+    return 'outline';
+  }
+  if (variant === 'inactive') {
     return 'warning';
   }
   return 'neutral';
@@ -90,6 +101,17 @@ export function PhysioPatientsPage() {
   const form = modal.fields;
   const setForm = (next: AddPatientFields) => modal.set(next);
   const errors = { ...search.fieldErrors, ...link.fieldErrors, ...modal.errors };
+
+  // A create refused over the phone (already registered) sends the dialog back to the lookup, as the old page did.
+  const createPhoneError = modal.errors.addForm_phone;
+  const [seenPhoneError, setSeenPhoneError] = useState<string | undefined>(undefined);
+  if (createPhoneError !== seenPhoneError) {
+    setSeenPhoneError(createPhoneError);
+    if (createPhoneError) {
+      setSearchState('idle');
+      setHits([]);
+    }
+  }
 
   const loadFailed = list.isError && list.data === undefined;
   const { pinned, ordered } = useMemo(() => {
@@ -167,6 +189,7 @@ export function PhysioPatientsPage() {
 
   function pinButton(row: PatientRow) {
     const pinDisabled = !row.is_pinned && pinnedCount >= pinLimit;
+    const pinLabel = t(row.is_pinned ? 'physio.patients.unpin_name' : 'physio.patients.pin_name', { name: row.name });
     return (
       <Button
         variant="ghost"
@@ -174,15 +197,15 @@ export function PhysioPatientsPage() {
         iconOnly
         type="button"
         disabled={pinDisabled || pin.isPending}
-        title={pinDisabled ? t('physio.patients.maximum_10_pinned_patients') : row.is_pinned ? t('physio.patients.unpin_patient') : t('physio.patients.pin_patient')}
-        aria-label={row.is_pinned ? t('physio.patients.unpin_patient') : t('physio.patients.pin_patient')}
+        title={pinDisabled ? t('physio.patients.maximum_10_pinned_patients') : pinLabel}
+        aria-label={pinLabel}
         aria-pressed={row.is_pinned}
         icon={row.is_pinned ? <PinSolidIcon aria-hidden="true" /> : <PinIcon aria-hidden="true" />}
         onClick={(event) => {
           event.stopPropagation();
           pin.mutate(row);
         }}
-      >{t('physio.patients.pin')}</Button>
+      >{pinLabel}</Button>
     );
   }
 
@@ -190,6 +213,7 @@ export function PhysioPatientsPage() {
     {
       key: 'nb',
       header: t('physio.patients.nb'),
+      tone: 'muted',
       render: (row) => {
         const index = ordered.findIndex((item) => item.id === row.id);
         return offset + index + 1;
@@ -197,14 +221,9 @@ export function PhysioPatientsPage() {
     },
     {
       key: 'name',
-      header: (
-        <span className="flex items-center gap-2">
-          {t('physio.patients.name')}
-          <Badge tone="neutral">{formatNumber(caseload)}</Badge>
-        </span>
-      ),
+      header: t('physio.patients.name'),
       render: (row) => (
-        <IdentityCell name={row.name} initials={row.initials} />
+        <IdentityCell name={row.name} initials={row.initials} tone="primary" />
       ),
     },
     { key: 'phone', header: t('physio.patients.phone') },
@@ -221,14 +240,8 @@ export function PhysioPatientsPage() {
     },
     {
       key: 'case',
-      header: (
-        <span className="flex items-center gap-2">
-          {t('physio.patients.case')}
-          <Badge tone="success">{formatNumber(openCases)}</Badge>
-          <Badge tone="neutral">{formatNumber(closedCases)}</Badge>
-        </span>
-      ),
-      render: (row) => <Badge tone={row.has_open_case ? 'success' : 'neutral'}>{row.has_open_case ? t('physio.patients.open') : t('physio.patients.closed')}</Badge>,
+      header: t('physio.patients.case'),
+      render: (row) => <Badge tone={row.has_open_case ? 'info' : 'neutral'}>{row.has_open_case ? t('physio.patients.open') : t('physio.patients.closed')}</Badge>,
     },
     {
       key: 'pin',
@@ -249,128 +262,151 @@ export function PhysioPatientsPage() {
 
   return (
     <Page>
-      <Stack gap="6">
-        <FilterBar
-          search={{ value: applied.q, onChange: (q) => update({ q }), placeholder: t('physio.patients.name_phone_or_email'), debounceMs: 300 }}
-          more={(
-            <Stack gap="3">
-              <FilterSelect
-                label={t('physio.patients.case_status')}
-                value={applied.case}
-                onChange={(caseStatus) => update({ case: caseStatus })}
-                options={[
-                  { value: 'all', label: t('physio.patients.all_cases') },
-                  { value: 'open', label: t('physio.patients.open') },
-                  { value: 'closed', label: t('physio.patients.closed') },
-                ]}
-              />
-              <FilterSelect
-                label={t('physio.patients.portal_status')}
-                value={applied.account}
-                onChange={(account) => update({ account })}
-                options={[
-                  { value: 'all', label: t('physio.patients.all_portals') },
-                  { value: 'active', label: t('physio.patients.active') },
-                  { value: 'not_activated', label: t('physio.patients.not_activated') },
-                ]}
-              />
-              <FilterSelect
-                label={t('physio.patients.practice_type')}
-                value={applied.practice}
-                onChange={(practice) => update({ practice })}
-                options={[
-                  { value: 'all', label: t('physio.patients.all') },
-                  { value: 'clinic', label: t('physio.patients.clinic') },
-                  { value: 'private', label: t('physio.patients.private') },
-                  { value: 'both', label: t('physio.patients.both') },
-                ]}
-              />
-            </Stack>
-          )}
-          moreCount={moreCount}
-          moreIconOnly
-          active={filtersActive}
-          onClear={clear}
-          busy={list.isFetching}
-          actions={(
-            <Button
-              variant="primary"
-              type="button"
-              icon={<PlusIcon aria-hidden="true" />}
-              onClick={openAddPatient}
-            >{t('physio.patients.add_patient')}</Button>
-          )}
-        />
+      <PageHeader
+        title={t('physio.patients.patients')}
+        subtitle={(
+          <Cluster>
+            <Badge tone="neutral">{tChoice('physio.patients.count_patients', caseload, { count: formatNumber(caseload) })}</Badge>
+            <Badge tone="info" dot>{t('physio.patients.count_open', { count: formatNumber(openCases) })}</Badge>
+            <Badge tone="neutral" dot>{t('physio.patients.count_closed', { count: formatNumber(closedCases) })}</Badge>
+          </Cluster>
+        )}
+        subtitleLabel={t('physio.patients.caseload_summary')}
+        subtitleLoading={list.isPending}
+        actions={(
+          <Button
+            variant="primary"
+            type="button"
+            icon={<PlusIcon aria-hidden="true" />}
+            onClick={openAddPatient}
+          >{t('physio.patients.add_patient')}</Button>
+        )}
+      />
 
-        <DataTable
-          columns={columns}
-          rows={ordered}
-          loading={list.isPending}
-          refetching={list.isFetching && !list.isPending}
-          error={loadFailed}
-          onRetry={() => void list.refetch()}
-          empty={empty}
-          rowKey={(row) => row.id}
-          onRowClick={(row) => openProfile(row.id)}
-          emphasized={(row) => row.is_pinned}
-          mobile={(row) => (
-            <ListRow
-              leading={<Avatar fallback={row.initials} alt="" tone="auto" />}
-              title={row.name}
-              meta={row.phone}
-              actions={pinButton(row)}
-              onClick={() => openProfile(row.id)}
+      <FilterBar
+        search={{ value: applied.q, onChange: (q) => update({ q }), placeholder: t('physio.patients.name_phone_or_email'), debounceMs: 300 }}
+        filters={(
+          <>
+            <FilterSelect
+              compact
+              label={t('physio.patients.case_status')}
+              value={applied.case}
+              defaultValue="all"
+              onChange={(caseStatus) => update({ case: caseStatus })}
+              valuePrefix={t('physio.patients.filter_case_prefix')}
+              options={plainOptions([
+                ['all', t('physio.patients.all')],
+                ['open', t('physio.patients.open')],
+                ['closed', t('physio.patients.closed')],
+              ])}
             />
-          )}
-          pagination={list.data ? {
-            mode: 'cursor',
-            currentPage: page,
-            perPage: list.data.meta.per_page ?? 20,
-            total: list.data.total,
-            hasPrev: Boolean(list.data.meta.prev_cursor),
-            hasMore: list.data.meta.has_more ?? false,
-            label: t('physio.patients.patients_3'),
-            onNext: () => {
-              if (!list.data?.meta.next_cursor) return;
-              setCursor(list.data.meta.next_cursor);
-              setPage((current) => current + 1);
-            },
-            onPrev: () => {
-              if (!list.data?.meta.prev_cursor) return;
-              setCursor(list.data.meta.prev_cursor);
-              setPage((current) => Math.max(1, current - 1));
-            },
-          } : undefined}
-          rowProps={(row) => {
-            const draggable = list.data?.pin_sort === true && row.is_pinned;
-            return {
-              role: 'link',
-              'aria-label': t('physio.patients.view_details_for_name', { name: row.name }),
-              draggable,
-              onDragStart: draggable
-                ? (event) => event.dataTransfer.setData('text/plain', row.id)
-                : undefined,
-              onDragOver: draggable
-                ? (event) => event.preventDefault()
-                : undefined,
-              onDrop: draggable
-                ? (event) => {
-                    event.preventDefault();
-                    onDrop(row.id, event.dataTransfer.getData('text/plain'));
-                  }
-                : undefined,
-            };
-          }}
-        />
-      </Stack>
+            <FilterSelect
+              compact
+              label={t('physio.patients.portal_status')}
+              value={applied.account}
+              defaultValue="all"
+              onChange={(account) => update({ account })}
+              valuePrefix={t('physio.patients.filter_portal_prefix')}
+              options={plainOptions([
+                ['all', t('physio.patients.all')],
+                ['active', t('physio.patients.active')],
+                ['not_activated', t('physio.patients.not_activated')],
+              ])}
+            />
+            <FilterSelect
+              compact
+              label={t('physio.patients.practice_type')}
+              value={applied.practice}
+              defaultValue="all"
+              onChange={(practice) => update({ practice })}
+              valuePrefix={t('physio.patients.filter_practice_prefix')}
+              options={plainOptions([
+                ['all', t('physio.patients.all')],
+                ['clinic', t('physio.patients.clinic')],
+                ['private', t('physio.patients.private')],
+                ['both', t('physio.patients.both')],
+              ])}
+            />
+          </>
+        )}
+        collapseOnMobile
+        moreCount={moreCount}
+        active={filtersActive}
+        onClear={clear}
+        busy={list.isFetching}
+      />
+
+      <DataTable
+        columns={columns}
+        headerTone="muted"
+        rows={ordered}
+        loading={list.isPending}
+        refetching={list.isFetching && !list.isPending}
+        error={loadFailed}
+        onRetry={() => void list.refetch()}
+        empty={empty}
+        rowKey={(row) => row.id}
+        onRowClick={(row) => openProfile(row.id)}
+        emphasized={(row) => row.is_pinned}
+        mobile={(row) => (
+          <ListRow
+            leading={<Avatar fallback={row.initials} alt="" tone="primary" />}
+            title={row.name}
+            meta={row.phone}
+            actions={pinButton(row)}
+            onClick={() => openProfile(row.id)}
+          />
+        )}
+        pagination={list.data ? {
+          mode: 'cursor',
+          currentPage: page,
+          perPage: list.data.meta.per_page ?? 20,
+          total: list.data.total,
+          hasPrev: Boolean(list.data.meta.prev_cursor),
+          hasMore: list.data.meta.has_more ?? false,
+          label: t('physio.patients.patients_3'),
+          onNext: () => {
+            if (!list.data?.meta.next_cursor) return;
+            setCursor(list.data.meta.next_cursor);
+            setPage((current) => current + 1);
+          },
+          onPrev: () => {
+            if (!list.data?.meta.prev_cursor) return;
+            setCursor(list.data.meta.prev_cursor);
+            setPage((current) => Math.max(1, current - 1));
+          },
+        } : undefined}
+        rowProps={(row) => {
+          const draggable = list.data?.pin_sort === true && row.is_pinned;
+          return {
+            role: 'link',
+            'aria-label': t('physio.patients.view_details_for_name', { name: row.name }),
+            draggable,
+            onDragStart: draggable
+              ? (event) => event.dataTransfer.setData('text/plain', row.id)
+              : undefined,
+            onDragOver: draggable
+              ? (event) => event.preventDefault()
+              : undefined,
+            onDrop: draggable
+              ? (event) => {
+                  event.preventDefault();
+                  onDrop(row.id, event.dataTransfer.getData('text/plain'));
+                }
+              : undefined,
+          };
+        }}
+      />
 
       <FormModal
         title={t('physio.patients.add_patient')}
-        titleHelp="Search needs a phone or any 2 fields. To create, enter first name, last name, and phone — or a complete guardian set when guardian is enabled."
+        titleHelp={t('physio.patients.add_patient_help')}
         dialogId="ap"
+        size="lg"
         open={modal.open}
         locked={busy}
         onClose={() => { if (!busy) modal.close(); }}
+        footerCancel
         footer={(
           <>
             {searchState === 'idle' || searchState === 'toomany' ? (
@@ -386,7 +422,16 @@ export function PhysioPatientsPage() {
                 }}
               >{t('physio.patients.search_again')}</Button>
             )}
-            {searchState === 'notfound' ? (
+            {searchState !== 'notfound' ? (
+              <Button
+                variant="secondary"
+                type="button"
+                disabled={busy}
+                onClick={modal.submit}
+                busy={modal.pending}
+                busyLabel={t('physio.patients.creating')}
+              >{t('physio.patients.create_patient')}</Button>
+            ) : (
               <Button
                 variant="primary"
                 type="button"
@@ -395,15 +440,20 @@ export function PhysioPatientsPage() {
                 busy={modal.pending}
                 busyLabel={t('physio.patients.creating')}
               >{t('physio.patients.create_new_patient')}</Button>
-            ) : null}
+            )}
           </>
         )}
       >
+        <Stack gap="2">
+          <Text tone="muted">{t('physio.patients.add_patient_lookup_hint')}</Text>
+          <Text tone="muted" size="label">{t('physio.patients.required_note')}</Text>
+        </Stack>
         <fieldset disabled={busy}>
           <Stack gap="4">
+            {errors.patient ? <Alert tone="danger">{errors.patient}</Alert> : null}
             {errors.addForm_phone ? <Alert tone="danger">{errors.addForm_phone}</Alert> : null}
-            <FormSection title={t('physio.patients.patient_information')} columns={2}>
-              <Field id="ap-phone" label={t('physio.patients.phone')} error={errors.addForm_phone} full>
+            <Grid>
+              <Field id="ap-phone" label={t('physio.patients.phone')} error={errors.addForm_phone} required={!form.addForm_hasGuardian}>
                 <PhoneCountryInput
                   id="ap-phone"
                   options={list.data?.phone_countries ?? []}
@@ -422,32 +472,32 @@ export function PhysioPatientsPage() {
                   onChange={(event) => setForm({ ...form, addForm_email: event.target.value })}
                 />
               </Field>
-              <Field id="ap-first" label={t('physio.patients.first_name')} error={errors.addForm_firstName}>
+              <Field id="ap-first" label={t('physio.patients.first_name')} error={errors.addForm_firstName} required>
                 <Input
-                  placeholder={t('physio.patients.first_name_placeholder')}
                   id="ap-first"
+                  placeholder={t('physio.patients.first_name_placeholder')}
                   value={form.addForm_firstName}
                   onChange={(event) => setForm({ ...form, addForm_firstName: event.target.value })}
                 />
               </Field>
-              <Field id="ap-middle" label={t('physio.patients.middle_name')}>
+              <Field id="ap-last" label={t('physio.patients.last_name')} error={errors.addForm_lastName} required>
                 <Input
-                  placeholder={t('physio.patients.middle_name_placeholder')}
-                  id="ap-middle"
-                  value={form.addForm_middleName}
-                  onChange={(event) => setForm({ ...form, addForm_middleName: event.target.value })}
-                />
-              </Field>
-              <Field id="ap-last" label={t('physio.patients.last_name')} error={errors.addForm_lastName}>
-                <Input
-                  placeholder={t('physio.patients.last_name_placeholder')}
                   id="ap-last"
+                  placeholder={t('physio.patients.last_name_placeholder')}
                   value={form.addForm_lastName}
                   onChange={(event) => setForm({ ...form, addForm_lastName: event.target.value })}
                 />
               </Field>
+              <Field id="ap-middle" label={t('physio.patients.middle_name')}>
+                <Input
+                  id="ap-middle"
+                  placeholder={t('physio.patients.middle_name_placeholder')}
+                  value={form.addForm_middleName}
+                  onChange={(event) => setForm({ ...form, addForm_middleName: event.target.value })}
+                />
+              </Field>
               <Field id="ap-dob" label={t('physio.patients.date_of_birth')}>
-                <DatePicker id="ap-dob" value={form.addForm_dob} onChange={(value) => setForm({ ...form, addForm_dob: value })} />
+                <DatePicker id="ap-dob" captionLayout="dropdown" value={form.addForm_dob} onChange={(value) => setForm({ ...form, addForm_dob: value })} />
               </Field>
               <Field id="ap-gender" label={t('physio.patients.gender')}>
                 <Select
@@ -460,49 +510,47 @@ export function PhysioPatientsPage() {
                   <option value="female">{t('physio.patients.female')}</option>
                 </Select>
               </Field>
-              <Field id="ap-practice" label={t('physio.patients.practice_setting')} error={errors.addForm_isClinicPatient} full>
-                <div className="flex flex-wrap items-center gap-4">
-                  <label className="flex items-center gap-2">
-                    <Checkbox
-                      checked={form.addForm_isClinicPatient}
-                      onCheckedChange={(checked) => setForm({ ...form, addForm_isClinicPatient: checked })}
-                    />{t('physio.patients.clinic')}</label>
-                  <label className="flex items-center gap-2">
-                    <Checkbox
-                      checked={form.addForm_isPrivatePatient}
-                      onCheckedChange={(checked) => setForm({ ...form, addForm_isPrivatePatient: checked })}
-                    />{t('physio.patients.private')}</label>
+              <Field id="ap-practice" label={t('physio.patients.practice_setting')} hint={t('physio.patients.practice_setting_hint')} error={errors.addForm_isClinicPatient}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ToggleChip
+                    pressed={form.addForm_isClinicPatient}
+                    onPressedChange={(pressed) => setForm({ ...form, addForm_isClinicPatient: pressed })}
+                  >{t('physio.patients.clinic')}</ToggleChip>
+                  <ToggleChip
+                    pressed={form.addForm_isPrivatePatient}
+                    onPressedChange={(pressed) => setForm({ ...form, addForm_isPrivatePatient: pressed })}
+                  >{t('physio.patients.private')}</ToggleChip>
                 </div>
-                <FormFieldError field="addForm_isClinicPatient" error={errors.addForm_isClinicPatient} />
               </Field>
-              <Field id="ap-guardian-toggle" label={t('physio.patients.guardian')} full>
-                <label className="flex items-center gap-2">
-                  <Checkbox
-                    checked={form.addForm_hasGuardian}
-                    onCheckedChange={(checked) => setForm({ ...form, addForm_hasGuardian: checked })}
-                  />{t('physio.patients.include_guardian_details')}</label>
-              </Field>
-            </FormSection>
+            </Grid>
+
+            <Separator />
+            <Switch
+              id="ap-has-guardian"
+              label={t('physio.patients.patient_has_guardian')}
+              checked={form.addForm_hasGuardian}
+              onChange={(checked) => setForm({ ...form, addForm_hasGuardian: checked })}
+            />
 
             {form.addForm_hasGuardian ? (
               <FormSection title={t('physio.patients.guardian')} columns={2}>
-                <Field id="ap-g-first" label={t('physio.patients.guardian_first_name')} error={errors.addForm_guardianFirstName}>
+                <Field id="ap-g-first" label={t('physio.patients.guardian_first_name')} error={errors.addForm_guardianFirstName} required>
                   <Input
-                    placeholder={t('physio.patients.first_name_placeholder')}
                     id="ap-g-first"
+                    placeholder={t('physio.patients.guardian_first_name_placeholder')}
                     value={form.addForm_guardianFirstName}
                     onChange={(event) => setForm({ ...form, addForm_guardianFirstName: event.target.value })}
                   />
                 </Field>
-                <Field id="ap-g-last" label={t('physio.patients.guardian_last_name')} error={errors.addForm_guardianLastName}>
+                <Field id="ap-g-last" label={t('physio.patients.guardian_last_name')} error={errors.addForm_guardianLastName} required>
                   <Input
-                    placeholder={t('physio.patients.last_name_placeholder')}
                     id="ap-g-last"
+                    placeholder={t('physio.patients.guardian_last_name_placeholder')}
                     value={form.addForm_guardianLastName}
                     onChange={(event) => setForm({ ...form, addForm_guardianLastName: event.target.value })}
                   />
                 </Field>
-                <Field id="ap-g-phone" label={t('physio.patients.guardian_phone')} error={errors.addForm_guardianPhone} full>
+                <Field id="ap-g-phone" label={t('physio.patients.guardian_phone')} error={errors.addForm_guardianPhone} required>
                   <PhoneCountryInput
                     id="ap-g-phone"
                     options={list.data?.phone_countries ?? []}
@@ -513,7 +561,7 @@ export function PhysioPatientsPage() {
                     onChange={(phone) => setForm({ ...form, addForm_guardianPhone: phone })}
                   />
                 </Field>
-                <Field id="ap-g-rel" label={t('physio.patients.relationship')} error={errors.addForm_guardianRelationship}>
+                <Field id="ap-g-rel" label={t('physio.patients.relationship')} error={errors.addForm_guardianRelationship} required>
                   <Select
                     id="ap-g-rel"
                     value={form.addForm_guardianRelationship}
@@ -534,11 +582,11 @@ export function PhysioPatientsPage() {
                   {hits.map((hit) => (
                     <ListRow
                       key={hit.encrypted_user_id}
-                      leading={<Avatar fallback={hit.initials} alt="" tone="auto" />}
+                      leading={<Avatar fallback={hit.initials} alt="" tone="primary" />}
                       title={hit.full_name}
                       meta={[hit.phone, hit.email].filter(Boolean).join(' · ')}
                       trailing={hit.already_mine ? (
-                        <span>{t('physio.patients.already_on_your_list')}</span>
+                        <Text as="span">{t('physio.patients.already_on_your_list')}</Text>
                       ) : (
                         <Button
                           variant="primary"

@@ -83,6 +83,15 @@ function FilterBarDemo() {
         active={draft !== '' || plan !== 'all'}
         onClear={() => { setDraft(''); setPlan('all'); }}
       />
+      <p>{t('dev.pattern_kit.collapse_on_mobile')}</p>
+      <FilterBar
+        collapseOnMobile
+        search={{ value: q, onChange: setQ, placeholder: t('dev.pattern_kit.search') }}
+        filters={<FilterSelect label={t('dev.pattern_kit.status')} value={status} onChange={setStatus} options={statusOptions} />}
+        moreCount={status === 'all' ? 0 : 1}
+        active={q !== '' || status !== 'all'}
+        onClear={() => { setQ(''); setStatus('all'); }}
+      />
     </Demo>
   );
 }
@@ -115,6 +124,8 @@ function ListDemo() {
       <SummaryStrip label={t('dev.pattern_kit.summary')} loading items={[{ label: t('dev.pattern_kit.patients'), value: '0' }, { label: t('dev.pattern_kit.open_cases'), value: '0' }]} />
       <DateRangeFilter value={period} onChange={setPeriod} range={range} onRange={setRange} onClear={() => { setRange({ from: '', to: '' }); setPeriod('monthly'); }} />
       <DataTable columns={columns} rows={PEOPLE} rowKey={(row) => row.id} />
+      <IdentityCell name={SAMPLE_NAME} subtitle={t('dev.pattern_kit.tone_auto')} initials="MS" />
+      <IdentityCell name={SAMPLE_NAME} subtitle={t('dev.pattern_kit.tone_primary')} initials="MS" tone="primary" />
     </Demo>
   );
 }

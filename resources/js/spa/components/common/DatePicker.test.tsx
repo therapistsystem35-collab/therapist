@@ -69,4 +69,23 @@ describe('DatePicker', () => {
     });
     expect(byRole(page.root, 'dialog')).not.toBeNull();
   });
+
+  it('offers month and year selects by default, and none with captionLayout="label"', async () => {
+    const dropdown = await renderPage(<DatePicker aria-label="Date of birth" defaultValue="2026-11-04" />);
+    const withSelects = await openCalendar(dropdown.root, 'Date of birth');
+    expect(withSelects.querySelectorAll('select')).toHaveLength(2);
+    dropdown.unmount();
+
+    const label = await renderPage(<DatePicker aria-label="Follow-up" defaultValue="2026-11-04" captionLayout="label" />);
+    const plain = await openCalendar(label.root, 'Follow-up');
+    expect(plain.querySelectorAll('select')).toHaveLength(0);
+  });
+
+  it('sends the picked day as yyyy-MM-dd with captionLayout="label"', async () => {
+    const onChange = vi.fn();
+    const page = await renderPage(<DatePicker aria-label="Follow-up" defaultValue="2026-11-04" captionLayout="label" onChange={onChange} />);
+    await press(day(await openCalendar(page.root, 'Follow-up'), /November 12th, 2026/));
+
+    expect(onChange).toHaveBeenCalledWith('2026-11-12');
+  });
 });

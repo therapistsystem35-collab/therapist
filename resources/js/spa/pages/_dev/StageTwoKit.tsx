@@ -92,6 +92,7 @@ export function StageTwoKit() {
         filters={
           <>
             <FilterSelect label={t('dev.stage_two_kit.status')} value={status} options={STATUS} onChange={setStatus} />
+            <FilterSelect compact label={t('dev.stage_two_kit.status')} valuePrefix={t('dev.stage_two_kit.status')} defaultValue="all" value={status} options={STATUS} onChange={setStatus} />
             <FilterChips label={t('dev.stage_two_kit.visit')} value={chip} options={[{ value: 'clinic', label: t('dev.stage_two_kit.clinic') }, { value: 'home', label: t('dev.stage_two_kit.home') }]} onChange={setChip} />
           </>
         }
@@ -120,6 +121,18 @@ export function StageTwoKit() {
         refetching={refetching}
         selection={{ selected, onChange: setSelected, rowLabel: (row) => row.name }}
         mobile={(row) => <ListRow title={row.name} meta={row.email} trailing={row.status} onClick={() => setPicked(row.name)} />}
+      />
+      <DataTable
+        headerTone="muted"
+        columns={[
+          { key: 'id', header: t('dev.stage_two_kit.nb'), tone: 'muted' },
+          { key: 'name', header: t('dev.stage_two_kit.patient') },
+          { key: 'email', header: t('dev.stage_two_kit.email'), tone: 'muted' },
+          { key: 'status', header: t('dev.stage_two_kit.status') },
+        ]}
+        rows={ROWS.slice(0, 2)}
+        rowKey={(row) => row.id}
+        pagination={{ mode: 'cursor', currentPage: 2, perPage: 2, total: 6, hasMore: true, hasPrev: true, onNext: () => undefined, onPrev: () => undefined }}
       />
       <p >{t('dev.stage_two_kit.selected')}{picked} · {t('dev.stage_two_kit.selected_count', { count: selected.length })}</p>
       <Button type="button" variant="secondary" onClick={() => setRefetching((value) => !value)}>{t('dev.stage_two_kit.simulate_refetch')}</Button>

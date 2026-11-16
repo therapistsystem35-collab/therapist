@@ -102,6 +102,25 @@ describe('DataTable', () => {
     expect(changes.at(-1)).toEqual([]);
   });
 
+  it('tints an emphasized row apart from a selected one', async () => {
+    const page = await renderPage(
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        emphasized={(row) => row.id === 1}
+        selection={{ selected: [2], rowLabel: (row) => row.name, onChange: () => undefined }}
+      />,
+      { panel: null },
+    );
+
+    const [rana, omar] = allByRole(page.root, 'row').slice(1);
+    expect(rana.hasAttribute('data-emphasized')).toBe(true);
+    expect(rana.getAttribute('data-state')).toBeNull();
+    expect(omar.hasAttribute('data-emphasized')).toBe(false);
+    expect(omar.getAttribute('data-state')).toBe('selected');
+  });
+
   it('passes rowProps through to each row, for drag to reorder', async () => {
     const onDrop = vi.fn();
     const page = await renderPage(
@@ -113,5 +132,38 @@ describe('DataTable', () => {
     expect(row?.getAttribute('draggable')).toBe('true');
     row?.dispatchEvent(new Event('drop', { bubbles: true }));
     expect(onDrop).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks only rows with onRowClick as clickable, and keeps emphasis on still rows', async () => {
+    const still = await renderPage(<DataTable columns={columns} rows={rows} rowKey={(row) => row.id} emphasized={(row) => row.id === 1} />, { panel: null });
+    const stillRows = Array.from(still.root.querySelectorAll('tbody tr'));
+    expect(stillRows.map((row) => row.hasAttribute('data-clickable'))).toEqual([false, false]);
+    expect(stillRows.map((row) => row.getAttribute('tabindex'))).toEqual([null, null]);
+    expect(stillRows.map((row) => row.hasAttribute('data-emphasized'))).toEqual([true, false]);
+    still.unmount();
+
+    const onRowClick = vi.fn();
+    const clickable = await renderPage(<DataTable columns={columns} rows={rows} rowKey={(row) => row.id} onRowClick={onRowClick} />, { panel: null });
+    const clickableRows = Array.from(clickable.root.querySelectorAll('tbody tr'));
+    expect(clickableRows.map((row) => row.hasAttribute('data-clickable'))).toEqual([true, true]);
+    expect(clickable.root.querySelector('thead tr')?.hasAttribute('data-clickable')).toBe(false);
+    await press(clickableRows[1] as HTMLElement);
+    expect(onRowClick).toHaveBeenCalledWith(rows[1]);
+  });
+
+  it('keeps the default header tone unless the page opts into muted headers and muted columns', async () => {
+    const plain = await renderPage(<DataTable columns={columns} rows={rows} />, { panel: null });
+    expect(plain.root.querySelector('thead')?.getAttribute('data-header-tone')).toBe('default');
+    expect(plain.root.querySelector('td')?.hasAttribute('data-tone')).toBe(false);
+    plain.unmount();
+
+    const muted = await renderPage(
+      <DataTable columns={[{ key: 'id', header: 'NB', tone: 'muted' }, ...columns]} rows={rows} headerTone="muted" />,
+      { panel: null },
+    );
+    expect(muted.root.querySelector('thead')?.getAttribute('data-header-tone')).toBe('muted');
+    const cells = Array.from(muted.root.querySelectorAll('tbody tr:first-child td'));
+    expect(cells.map((cell) => cell.getAttribute('data-tone'))).toEqual(['muted', null]);
+    expect(cells.map((cell) => cell.textContent)).toEqual(['1', 'Rana']);
   });
 });

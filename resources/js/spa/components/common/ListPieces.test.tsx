@@ -18,6 +18,20 @@ describe('IdentityCell', () => {
     expect(page.root.querySelector('[data-slot="avatar-fallback"]')?.className).toMatch(/bg-(?:primary|success|warning|destructive)\/(?:10|15)/);
   });
 
+  it('gives every avatar the same fallback styling when a fixed tone is set', async () => {
+    const page = await renderPage(
+      <>
+        <IdentityCell name="Maya Saab" initials="MS" tone="primary" />
+        <IdentityCell name="Omar Khalil" initials="OK" tone="primary" />
+      </>,
+      { panel: null },
+    );
+
+    const [first, second] = Array.from(page.root.querySelectorAll('[data-slot="avatar-fallback"]'));
+    expect(first.className).not.toBe('');
+    expect(first.className).toBe(second.className);
+  });
+
   it('makes the name a link to a panel page when it has one', async () => {
     const page = await renderPage(<IdentityCell name="Maya Saab" to="/admin-dashboard/therapist-details?therapist_id=7" />, { panel: 'admin' });
 

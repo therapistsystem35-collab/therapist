@@ -26,8 +26,13 @@ export interface FilterBarProps {
   filters?: ReactNode;
   /** The remaining filters: a popover on desktop, a bottom drawer on phones. */
   more?: ReactNode;
-  /** How many filters inside `more` are set; shown on the button. */
+  /** How many filters inside `more` (and, with `collapseOnMobile`, inside `filters`) are set; shown on the button. */
   moreCount?: number;
+  /**
+   * On phones, move `filters` into the "More filters" drawer (before `more`), and show the button even without
+   * `more`. Desktop is unchanged. Default false: filters stay inline everywhere.
+   */
+  collapseOnMobile?: boolean;
   /** Desktop popover width for `more` (default `md`). */
   moreWidth?: 'auto' | 'sm' | 'md' | 'lg';
   /**
@@ -104,13 +109,15 @@ function FilterSearch({ search, onSubmit }: { search: FilterBarSearch; onSubmit?
  * list's own actions. Immediate mode (no `onApply`) is the default for new lists; apply mode exists so a page can
  * move over without changing its behaviour in the same step.
  */
-export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'md', moreIconOnly = false, active = false, onClear, onApply, busy = false, actions }: FilterBarProps) {
+export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'md', moreIconOnly = false, collapseOnMobile = false, active = false, onClear, onApply, busy = false, actions }: FilterBarProps) {
   const { t } = useT();
   const isMobile = useIsMobile();
   const [moreOpen, setMoreOpen] = useState(false);
   // Clear also drops text typed but not yet sent, so a pending debounce cannot bring the old search back.
   const [cleared, setCleared] = useState(0);
   const hasMore = more !== undefined && more !== null && more !== false;
+  // On a phone with collapseOnMobile, the inline filters move into the drawer, ahead of `more`.
+  const collapsed = collapseOnMobile && isMobile && filters !== undefined && filters !== null && filters !== false;
   const moreLabel = moreCount > 0 ? `${t('kit.filter_bar.more_filters')} (${moreCount})` : t('kit.filter_bar.more_filters');
   const moreButton = moreIconOnly ? (
     <Button
@@ -136,14 +143,21 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'm
       search={search ? <FilterSearch key={cleared} search={search} onSubmit={onApply} /> : undefined}
       filters={
         <>
-          {filters}
-          {hasMore ? (
+          {collapsed ? null : filters}
+          {hasMore || collapsed ? (
             isMobile ? (
               <>
                 {moreButton}
                 {moreCountBadge}
                 <Drawer open={moreOpen} side="bottom" title={t('kit.filter_bar.filters')} onClose={() => setMoreOpen(false)}>
-                  {more}
+                  {collapsed ? (
+                    <div className="flex flex-col gap-3">
+                      {filters}
+                      {more}
+                    </div>
+                  ) : (
+                    more
+                  )}
                 </Drawer>
               </>
             ) : (

@@ -27,6 +27,7 @@ return [
     'searching' => 'Searching…',
     'search' => 'Search',
     'select' => 'Select',
+    'optional' => 'optional',
     'more_info' => 'More info',
     'sections' => 'Sections',
     'view' => 'View',

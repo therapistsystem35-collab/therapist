@@ -13,11 +13,33 @@ afterEach(() => {
 });
 
 describe('toast', () => {
-  it('shows a success for 6 s by default and returns its id', () => {
+  it('shows a success for 4 s by default and returns its id', () => {
     const id = toast({ title: 'Saved' });
 
     expect(id).toMatch(/^tl-toast-/);
-    expect(sonner.success).toHaveBeenCalledWith('Saved', { id, description: undefined, duration: 6000 });
+    expect(sonner.success).toHaveBeenCalledWith('Saved', { id, description: undefined, duration: 4000 });
+  });
+
+  it('keeps each tone up for its own time: success and info 4 s, warning 6 s, error 8 s', () => {
+    toast({ title: 'Saved', status: 'success' });
+    toast({ title: 'Note', status: 'info' });
+    toast({ title: 'Careful', status: 'warning' });
+    toast({ title: 'Failed', status: 'danger' });
+    toast({ title: 'Plain', tone: 'neutral' });
+
+    expect(sonner.success).toHaveBeenCalledWith('Saved', expect.objectContaining({ duration: 4000 }));
+    expect(sonner.info).toHaveBeenCalledWith('Note', expect.objectContaining({ duration: 4000 }));
+    expect(sonner.warning).toHaveBeenCalledWith('Careful', expect.objectContaining({ duration: 6000 }));
+    expect(sonner.error).toHaveBeenCalledWith('Failed', expect.objectContaining({ duration: 8000 }));
+    expect(sonner.info).toHaveBeenCalledWith('Plain', expect.objectContaining({ duration: 4000 }));
+  });
+
+  it('lets an explicit duration win over the tone default', () => {
+    toast({ title: 'Failed', status: 'danger', duration: 2500 });
+    toast({ title: 'Saved', duration: 10_000 });
+
+    expect(sonner.error).toHaveBeenCalledWith('Failed', expect.objectContaining({ duration: 2500 }));
+    expect(sonner.success).toHaveBeenCalledWith('Saved', expect.objectContaining({ duration: 10_000 }));
   });
 
   it('maps each status, and a tone wins over the status', () => {
@@ -36,7 +58,7 @@ describe('toast', () => {
     expect(sonner.success).toHaveBeenCalledWith('Export', { id: 'export', description: 'Description', duration: 1000 });
 
     toast({ id: 'export', title: 'Export', body: 'Body' });
-    expect(sonner.success).toHaveBeenLastCalledWith('Export', { id: 'export', description: 'Body', duration: 6000 });
+    expect(sonner.success).toHaveBeenLastCalledWith('Export', { id: 'export', description: 'Body', duration: 4000 });
   });
 });
 

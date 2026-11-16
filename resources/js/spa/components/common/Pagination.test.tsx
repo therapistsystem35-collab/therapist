@@ -67,9 +67,20 @@ describe('Pagination (footer)', () => {
   });
 
   it('turns off a step with nowhere to go, and hides on a single page', async () => {
+    const onNextAtStart = vi.fn();
     const last = await renderPage(<Pagination variant="footer" total={25} perPage={10} currentPage={3} hasMore={false} hasPrev onNext={() => undefined} onPrev={() => undefined} />);
     expect(byRole(last.root, 'button', 'Go to next page')?.hasAttribute('disabled')).toBe(true);
     last.unmount();
+
+    const first = await renderPage(<Pagination variant="footer" total={25} perPage={10} currentPage={1} hasMore hasPrev={false} onNext={onNextAtStart} onPrev={() => undefined} />);
+    const previous = byRole(first.root, 'button', 'Go to previous page');
+    const next = byRole(first.root, 'button', 'Go to next page');
+    expect([previous?.tagName, next?.tagName]).toEqual(['BUTTON', 'BUTTON']);
+    expect(previous?.hasAttribute('disabled')).toBe(true);
+    expect(next?.hasAttribute('disabled')).toBe(false);
+    await press(next);
+    expect(onNextAtStart).toHaveBeenCalledTimes(1);
+    first.unmount();
 
     const single = await renderPage(<Pagination variant="footer" total={5} perPage={10} currentPage={1} hasMore={false} hasPrev={false} onNext={() => undefined} onPrev={() => undefined} />);
     expect(byRole(single.root, 'navigation')).toBeNull();

@@ -129,3 +129,66 @@ describe('FilterBar: more filters', () => {
     }
   });
 });
+
+describe('FilterBar: collapseOnMobile', () => {
+  async function atWidth<T>(width: number, run: () => Promise<T>): Promise<T> {
+    const before = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
+    try {
+      return await run();
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: before, configurable: true });
+    }
+  }
+
+  const inline = (
+    <>
+      <p>Status filter</p>
+      <p>Type filter</p>
+    </>
+  );
+
+  it('keeps the filters inline on desktop, with no More button when there is no `more`', async () => {
+    await atWidth(1024, async () => {
+      const page = await renderPage(<Harness onChange={() => undefined} filters={inline} moreCount={2} collapseOnMobile />, { panel: null });
+
+      expect(hasText(page.root, 'Status filter')).toBe(true);
+      expect(hasText(page.root, 'Type filter')).toBe(true);
+      expect(byRole(page.root, 'button', 'More filters (2)')).toBeNull();
+      expect(byRole(page.root, 'button', 'More filters')).toBeNull();
+    });
+  });
+
+  it('moves the filters into the drawer on a phone, ahead of `more`, behind a counted More filters button', async () => {
+    await atWidth(500, async () => {
+      const page = await renderPage(<Harness onChange={() => undefined} filters={inline} more={<p>Plan filter</p>} moreCount={2} collapseOnMobile />, { panel: null });
+
+      expect(hasText(page.root, 'Status filter')).toBe(false);
+      await press(byRole(page.root, 'button', 'More filters (2)'));
+      const drawer = await waitFor(() => byRole(page.root, 'dialog', 'Filters'), 'the drawer');
+      const text = drawer.textContent ?? '';
+      expect(text).toContain('Status filter');
+      expect(text).toContain('Type filter');
+      expect(text.indexOf('Type filter')).toBeLessThan(text.indexOf('Plan filter'));
+    });
+  });
+
+  it('shows the More filters button on a phone even without `more`', async () => {
+    await atWidth(500, async () => {
+      const page = await renderPage(<Harness onChange={() => undefined} filters={inline} collapseOnMobile />, { panel: null });
+
+      await press(byRole(page.root, 'button', 'More filters'));
+      const drawer = await waitFor(() => byRole(page.root, 'dialog', 'Filters'), 'the drawer');
+      expect(hasText(drawer, 'Status filter')).toBe(true);
+    });
+  });
+
+  it('leaves the filters inline on a phone without the prop', async () => {
+    await atWidth(500, async () => {
+      const page = await renderPage(<Harness onChange={() => undefined} filters={inline} />, { panel: null });
+
+      expect(hasText(page.root, 'Status filter')).toBe(true);
+      expect(byRole(page.root, 'button', 'More filters')).toBeNull();
+    });
+  });
+});

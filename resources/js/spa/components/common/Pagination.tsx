@@ -62,16 +62,17 @@ export function Pagination(props: PaginationProps) {
   return <NumberedPager {...props} />;
 }
 
-/** The shadcn PaginationPrevious / PaginationNext look, as a button that calls back instead of a link. */
+/** Previous / next as small outline buttons (the label hides on phones, the icon stays), calling back instead of linking. */
 function StepButton({ direction, disabled, onClick }: { direction: 'previous' | 'next'; disabled: boolean; onClick: () => void }) {
   const { t } = useT();
   const previous = direction === 'previous';
 
   return (
     <Button
-      variant="ghost"
+      variant="outline"
+      size="sm"
       type="button"
-      className={previous ? 'gap-1 px-2.5 sm:ps-2.5' : 'gap-1 px-2.5 sm:pe-2.5'}
+      className="gap-1"
       aria-label={previous ? t('kit.pagination.go_previous') : t('kit.pagination.go_next')}
       disabled={disabled}
       onClick={onClick}
@@ -140,7 +141,7 @@ function NumberedPager({
             <PaginationItem key={pageNumber}>
               <Button
                 variant={pageNumber === current ? 'outline' : 'ghost'}
-                size="icon"
+                size="icon-sm"
                 type="button"
                 onClick={() => onPage(pageNumber)}
                 disabled={busy}

@@ -43,6 +43,8 @@ export interface PhoneCountryInputProps {
   /** Server/validation error for `errorKey`. */
   error?: string | null;
   lebaneseDigitsError?: string;
+  /** Marks the number field required for assistive tech (Field passes it for a `required` field). */
+  'aria-required'?: boolean;
 }
 
 export function PhoneCountryInput({
@@ -59,6 +61,7 @@ export function PhoneCountryInput({
   errorKey,
   error,
   lebaneseDigitsError,
+  'aria-required': ariaRequired,
 }: PhoneCountryInputProps) {
   const { t } = useT();
   lebaneseDigitsError ??= t('kit.phone_lebanese_digits');
@@ -126,6 +129,7 @@ export function PhoneCountryInput({
           id={`${id}-local`}
           type="tel"
           aria-invalid={invalid || localError ? true : undefined}
+          aria-required={ariaRequired || undefined}
           disabled={disabled}
           placeholder={placeholder}
           inputMode="numeric"

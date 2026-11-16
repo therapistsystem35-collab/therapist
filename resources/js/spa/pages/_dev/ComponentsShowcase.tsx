@@ -24,6 +24,7 @@ import { Select } from '@/components/common/Select';
 import { Checkbox } from '@/components/common/Checkbox';
 import { RadioGroup } from '@/components/common/RadioGroup';
 import { Switch } from '@/components/common/Switch';
+import { ToggleChip } from '@/components/common/ToggleChip';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Label } from '@/components/common/Label';
 import { Card } from '@/components/common/Card';
@@ -122,6 +123,19 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /**
  * Kit contract. The control under each list is the live component. A page may pass only the listed props.
  */
+/** Two chips that can both be on (clinic and private). */
+function ToggleChipDemo() {
+  const [clinic, setClinic] = useState(true);
+  const [home, setHome] = useState(false);
+  return (
+    <Cluster>
+      <ToggleChip pressed={clinic} onPressedChange={setClinic}>{t('dev.components_showcase.clinic')}</ToggleChip>
+      <ToggleChip pressed={home} onPressedChange={setHome}>{t('dev.components_showcase.home')}</ToggleChip>
+      <ToggleChip pressed={false} onPressedChange={() => undefined} disabled>{t('dev.components_showcase.off')}</ToggleChip>
+    </Cluster>
+  );
+}
+
 function ContractRow({ name, allowed, live, children }: { name: string; allowed: string; live?: string; children?: ReactNode }) {
   return (
     <div style={{ width: '100%', maxWidth: 720 }}>
@@ -186,8 +200,20 @@ function DesignContract() {
           />
         </ContractRow>
 
-        <ContractRow name="Checkbox" allowed="id, checked, disabled, invalid, label, onCheckedChange">
-          <Checkbox id="contract-consent" label={t('dev.components_showcase.consent_to_contact')} defaultChecked />
+        <ContractRow name="Checkbox" allowed="id, checked, disabled, invalid, label, labelSize (default | field), onCheckedChange">
+          <Stack gap="3">
+            <Checkbox id="contract-consent" label={t('dev.components_showcase.consent_to_contact')} defaultChecked />
+            <Field label={t('dev.components_showcase.location')}>
+              <Cluster>
+                <Checkbox id="contract-site-clinic" label={t('dev.components_showcase.clinic')} labelSize="field" defaultChecked />
+                <Checkbox id="contract-site-home" label={t('dev.components_showcase.home_visit')} labelSize="field" />
+              </Cluster>
+            </Field>
+          </Stack>
+        </ContractRow>
+
+        <ContractRow name="ToggleChip" allowed="pressed, onPressedChange, disabled, id">
+          <ToggleChipDemo />
         </ContractRow>
 
         <ContractRow name="Switch" allowed="id, checked, disabled, onChange">
@@ -237,8 +263,13 @@ function DesignContract() {
           </ConfirmModal>
         </ContractRow>
 
-        <ContractRow name="PageHeader" allowed="title, subtitle, actions" live="PageHeader">
-          <PageHeader title={t('dev.components_showcase.patients')} subtitle={t('dev.components_showcase.active_cases')} actions={<Button type="button">{t('dev.components_showcase.add_patient')}</Button>} />
+        <ContractRow name="PageHeader" allowed="title, subtitle, actions, hideTitle, subtitleLabel, subtitleLoading" live="PageHeader">
+          <Stack gap="4">
+            <PageHeader title={t('dev.components_showcase.patients')} subtitle={t('dev.components_showcase.patients_totals')} subtitleLabel={t('dev.components_showcase.caseload_summary')} actions={<Button type="button">{t('dev.components_showcase.add_patient')}</Button>} />
+            <PageHeader title={t('dev.components_showcase.patients')} subtitleLabel={t('dev.components_showcase.caseload_summary')} subtitleLoading actions={<Button type="button">{t('dev.components_showcase.add_patient')}</Button>} />
+            <PageHeader title={t('dev.components_showcase.patients')} subtitle={t('dev.components_showcase.active_cases')} actions={<Button type="button">{t('dev.components_showcase.add_patient')}</Button>} />
+            <PageHeader title={t('dev.components_showcase.patients')} hideTitle actions={<Button type="button">{t('dev.components_showcase.add_patient')}</Button>} />
+          </Stack>
         </ContractRow>
 
         <ContractRow name="Card" allowed="title, subtitle, headerActions, actions, children">
@@ -339,6 +370,7 @@ export function ComponentsShowcase() {
   const [visit, setVisit] = useState('clinic');
   const [reminders, setReminders] = useState(true);
   const [tab, setTab] = useState('profile');
+  const [footerOpen, setFooterOpen] = useState(false);
 
   const chartConfig = useMemo<ChartConfiguration<'line'>>(
     () => ({
@@ -531,8 +563,48 @@ export function ComponentsShowcase() {
             />
             <Switch id="demo-reminders" checked={reminders} onChange={setReminders} label={reminders ? t('dev.components_showcase.on') : t('dev.components_showcase.off')} />
             <Label>{t('dev.components_showcase.plain_label')}</Label>
+            <Grid>
+              <Field id="demo-required" label={t('dev.components_showcase.required_field')} required>
+                <Input id="demo-required" />
+              </Field>
+              <Field id="demo-optional" label={t('dev.components_showcase.optional_field')} optional>
+                <Input id="demo-optional" placeholder={t('dev.components_showcase.nickname')} />
+              </Field>
+            </Grid>
+            <Grid columns={3}>
+              <Field id="demo-cols-a" label={t('dev.components_showcase.given_name')}>
+                <Input id="demo-cols-a" />
+              </Field>
+              <Field id="demo-cols-b" label={t('dev.components_showcase.family_name')}>
+                <Input id="demo-cols-b" />
+              </Field>
+              <Field id="demo-cols-c" label={t('dev.components_showcase.three_columns')}>
+                <Input id="demo-cols-c" />
+              </Field>
+            </Grid>
+            <Grid>
+              <Field id="demo-caption-dropdown" label={t('dev.components_showcase.caption_dropdown')}>
+                <DatePicker id="demo-caption-dropdown" defaultValue="2026-11-02" />
+              </Field>
+              <Field id="demo-caption-label" label={t('dev.components_showcase.caption_label')}>
+                <DatePicker id="demo-caption-label" defaultValue="2026-11-02" captionLayout="label" />
+              </Field>
+            </Grid>
           </Stack>
         </Card>
+        <Button type="button" onClick={() => setFooterOpen(true)}>{t('dev.components_showcase.open_form_footer_cancel')}</Button>
+        <FormModal
+          title={t('dev.components_showcase.add_patient')}
+          dialogId="demo-footer-cancel"
+          open={footerOpen}
+          onClose={() => setFooterOpen(false)}
+          footerCancel
+          footer={<Button type="button" onClick={() => setFooterOpen(false)}>{t('dev.components_showcase.save_changes')}</Button>}
+        >
+          <Field id="demo-footer-name" label={t('dev.components_showcase.full_name')}>
+            <Input id="demo-footer-name" />
+          </Field>
+        </FormModal>
       </Section>
 
       <Section title={t('dev.components_showcase.surface')}>
@@ -540,8 +612,12 @@ export function ComponentsShowcase() {
           <Badge tone="success">{t('dev.components_showcase.active')}</Badge>
           <Badge tone="warning">{t('dev.components_showcase.on_hold')}</Badge>
           <Badge tone="danger">{t('dev.components_showcase.closed')}</Badge>
+          <Badge tone="info">{t('dev.components_showcase.info')}</Badge>
           <Badge tone="danger">{t('dev.components_showcase.severe')}</Badge>
           <Badge tone="success">{t('dev.components_showcase.approved')}</Badge>
+          <Badge tone="outline">{t('dev.components_showcase.not_activated')}</Badge>
+          <Badge tone="info" dot>{t('dev.components_showcase.info')}</Badge>
+          <Badge tone="neutral" dot>{t('dev.components_showcase.closed')}</Badge>
         </Cluster>
         <Alert tone="warning">{t('dev.components_showcase.this_case_is_read_only')}</Alert>
         <Alert tone="danger">{t('dev.components_showcase.the_first_name_field_is_required')}</Alert>

@@ -32,14 +32,16 @@ export interface DatePickerProps {
   disabled?: boolean;
   invalid?: boolean;
   placeholder?: string;
+  /** `dropdown` (default) shows month and year selects; `label` shows the month name with arrows. */
+  captionLayout?: 'dropdown' | 'label';
   'aria-label'?: string;
   'aria-describedby'?: string;
   'aria-invalid'?: boolean | 'true' | 'false';
 }
 
 /**
- * Date field on shadcn's Calendar in a Popover. Month and year dropdowns, because some
- * dates are decades back (date of birth). Optional fields get a Clear button.
+ * Date field on shadcn's Calendar in a Popover. Month and year dropdowns by default, because some
+ * dates are decades back (date of birth); `captionLayout="label"` for near dates. Optional fields get a Clear button.
  */
 export function DatePicker({
   id,
@@ -53,6 +55,7 @@ export function DatePicker({
   disabled = false,
   invalid = false,
   placeholder,
+  captionLayout = 'dropdown',
   'aria-label': ariaLabel,
   'aria-describedby': ariaDescribedBy,
   'aria-invalid': ariaInvalid,
@@ -100,7 +103,7 @@ export function DatePicker({
             mode="single"
             selected={selected}
             defaultMonth={selected ?? maxDate ?? undefined}
-            captionLayout="dropdown"
+            captionLayout={captionLayout}
             startMonth={minDate ?? new Date(1900, 0)}
             endMonth={maxDate ?? new Date(thisYear + 10, 11)}
             disabled={[...(minDate ? [{ before: minDate }] : []), ...(maxDate ? [{ after: maxDate }] : [])]}

@@ -13,6 +13,11 @@ type CheckboxProps = Omit<
   label?: ReactNode;
   /** `md` is the denser hit target used on list rows (notifications). */
   size?: 'sm' | 'md';
+  /**
+   * `field` draws the label text like a kit field Label (size, weight, colour), for options that sit under a
+   * Field label so they are not larger than the label above them.
+   */
+  labelSize?: 'default' | 'field';
 };
 
 const SIZE = {
@@ -20,11 +25,16 @@ const SIZE = {
   md: 'size-5 rounded-[5px] border-2 border-border shadow-none data-[state=checked]:border-primary [&_[data-slot=checkbox-indicator]_svg]:size-3.5',
 } as const;
 
+const LABEL_TEXT = {
+  default: 'text-sm text-foreground',
+  field: 'text-label font-medium text-foreground',
+} as const;
+
 /**
  * Checkbox. The box is a Radix button, not a native input; inside a <form> Radix adds a hidden
  * input so `name`, `value` and `required` still submit. A label string is optional.
  */
-export function Checkbox({ label, id, invalid = false, size = 'sm', onCheckedChange, ...rest }: CheckboxProps) {
+export function Checkbox({ label, id, invalid = false, size = 'sm', labelSize = 'default', onCheckedChange, ...rest }: CheckboxProps) {
   const ariaInvalid = invalid || rest['aria-invalid'] === true || rest['aria-invalid'] === 'true';
   const box = (
     <CheckboxPrimitive
@@ -41,7 +51,7 @@ export function Checkbox({ label, id, invalid = false, size = 'sm', onCheckedCha
   }
 
   return (
-    <label className="inline-flex items-center gap-2 text-sm text-foreground" htmlFor={id}>
+    <label className={cn('inline-flex items-center gap-2', LABEL_TEXT[labelSize])} htmlFor={id}>
       {box}
       {label}
     </label>

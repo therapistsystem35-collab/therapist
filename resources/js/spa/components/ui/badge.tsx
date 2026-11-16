@@ -9,8 +9,9 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
+        // app: secondary (Badge tone="neutral") reads as a soft grey chip: a --muted fill and a subtle border, not bare text
         secondary:
-          "bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
+          "border-border/60 bg-muted text-foreground [a&]:hover:bg-muted/80",
         // app: status badges are soft, never solid: a 10% tint, a faint border, and the darker -soft-foreground text
         // (the contrast guard measures that text on the tint). Solid fills are for actions (Button), not statuses.
         destructive:
@@ -20,11 +21,15 @@ const badgeVariants = cva(
           "border-success/20 bg-success/10 text-success-soft-foreground focus-visible:ring-success/20 [a&]:hover:bg-success/15",
         warning:
           "border-warning/20 bg-warning/10 text-warning-soft-foreground focus-visible:ring-warning/20 [a&]:hover:bg-warning/15",
+        // app: info (a neutral notice, distinct from the portal accent), built like success
+        info:
+          "border-info/20 bg-info/10 text-info-soft-foreground focus-visible:ring-info/20 [a&]:hover:bg-info/15",
         // app: the portal accent as a soft status (a scheduled visit), built like success; text is the deeper --primary-ink
         primary:
           "border-primary/20 bg-primary/10 text-primary-ink focus-visible:ring-primary/20 [a&]:hover:bg-primary/15",
+        // app: the quietest status (Badge tone="outline"): a clearer border (foreground at 20%, reads in dark too), no fill, muted text
         outline:
-          "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+          "border-foreground/20 bg-transparent text-muted-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
       },
