@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reply } from '@/test/api';
 import { allByRole, byRole, hasText, textOf, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
@@ -75,11 +75,21 @@ const open = async (data: unknown = full) => {
 const panel = (root: ParentNode, title: string) => byRole(root, 'heading', title)?.closest('[data-slot="card"]') ?? null;
 
 describe('physio dashboard: hero and metrics', () => {
-  it('greets the therapist with the backend greeting and the subtitle', async () => {
+  it('greets the therapist in one hero card with the subtitle, the Care in motion line and the illustration', async () => {
     const page = await open();
-
+    const h1s = page.root.querySelectorAll('h1');
+    expect(h1s.length).toBe(1);
     expect(byRole(page.root, 'heading', 'Welcome back, Dr. Saab')?.tagName).toBe('H1');
-    expect(hasText(page.root, 'Ready to help your patients today?')).toBe(true);
+
+    const hero = h1s[0].closest('[data-slot="card"]')!;
+    expect(hero).not.toBeNull();
+    expect(hasText(hero, 'Ready to help your patients today?')).toBe(true);
+    expect(hasText(hero, 'Follow-ups, sessions, and the people under your care in one place.')).toBe(true);
+    // The illustration is decorative: empty alt, and hidden from assistive tech with its fade.
+    const art = hero.querySelector('img');
+    expect(art?.getAttribute('src')).toBe('/Images/spin-images/appointment.webp');
+    expect(art?.getAttribute('alt')).toBe('');
+    expect(art?.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
   it('labels the metrics and shows the three numbers with their captions', async () => {
@@ -89,6 +99,103 @@ describe('physio dashboard: hero and metrics', () => {
     for (const text of ['4', '9', '17', 'All statuses', 'This week', 'Under your care', "Today's appointments", 'Upcoming sessions', 'Open cases']) {
       expect(hasText(page.root, text)).toBe(true);
     }
+  });
+});
+
+describe('physio dashboard: hero today', () => {
+  // Monday 16 November 2026, 08:00 local. Only Date is faked, so the query and waitFor timers still run.
+  const monday = new Date(2026, 10, 16, 8, 0);
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(monday);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const heroOf = (root: ParentNode) => root.querySelector('h1')!.closest('[data-slot="card"]')!;
+  const chips = (root: ParentNode) => Array.from(heroOf(root).querySelectorAll('[data-slot="hero-chip"]')).map((chip) => textOf(chip));
+
+  it('puts today\'s date above the greeting as a <time> eyebrow', async () => {
+    const page = await open();
+    const time = heroOf(page.root).querySelector('time')!;
+
+    expect(time.getAttribute('datetime')).toBe('2026-11-16');
+    expect(textOf(time)).toBe('Monday, November 16');
+    expect(time.className).toContain('uppercase');
+    expect(time.className).toContain('text-primary-ink');
+    // The eyebrow comes before the h1 in reading order.
+    expect(time.compareDocumentPosition(page.root.querySelector('h1')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('formats the date in the active locale (Arabic)', async () => {
+    const page = await renderPage(<PhysioDashboardPage />, { path: '/physio-dashboard', locale: 'ar', routes: { 'GET /physio/dashboard': { data: full } as never } });
+    await waitFor(() => page.root.querySelector('[data-slot="hero-chip"]') !== null, 'hero chips');
+    const time = heroOf(page.root).querySelector('time')!;
+
+    expect(time.getAttribute('datetime')).toBe('2026-11-16');
+    expect(textOf(time)).toBe(new Intl.DateTimeFormat('ar', { weekday: 'long', day: 'numeric', month: 'long' }).format(monday));
+    expect(textOf(time)).toContain('نوفمبر');
+    expect(chips(page.root)[0]).toBe('٤ مواعيد اليوم');
+    expect(chips(page.root)[1]).toBe('التالي: 09:00 · Ali Haddad');
+  });
+
+  it('counts today\'s appointments and names the next visit in two chips', async () => {
+    const page = await open();
+
+    expect(chips(page.root)).toEqual(['4 appointments today', 'Next: 09:00 · Ali Haddad']);
+    expect(byRole(heroOf(page.root), 'list', 'Today at a glance')).not.toBeNull();
+  });
+
+  it('uses the singular for one appointment', async () => {
+    const page = await open({ ...full, stats: { ...full.stats, today: 1 } });
+
+    expect(chips(page.root)[0]).toBe('1 appointment today');
+  });
+
+  it('says all done for today once no visits are left ahead', async () => {
+    const page = await open({ ...full, schedule: { ...full.schedule, next: null, done_for_today: true } });
+
+    expect(chips(page.root)).toEqual(['4 appointments today', 'All done for today']);
+    expect(heroOf(page.root).querySelector('[data-slot="hero-chip"] svg')).not.toBeNull();
+  });
+
+  it('shows only "No appointments today" when nothing is booked', async () => {
+    const page = await open({ ...full, stats: { ...full.stats, today: 0 }, schedule: { has_more: false, next: null, done_for_today: false, rows: [] } });
+
+    expect(chips(page.root)).toEqual(['No appointments today']);
+  });
+
+  it('links the schedule and booking buttons to the appointments page', async () => {
+    const page = await open();
+    const hero = heroOf(page.root);
+
+    expect(byRole(hero, 'link', "View today's schedule")?.getAttribute('href')).toBe('/physio-dashboard/appointments');
+    expect(byRole(hero, 'link', 'Schedule appointment')?.getAttribute('href')).toBe('/physio-dashboard/appointments');
+    // Same targets as the schedule panel's View all and the Quick actions row.
+    expect(byRole(panel(page.root, "Today's schedule")!, 'link', 'View all')?.getAttribute('href')).toBe('/physio-dashboard/appointments');
+    expect(byRole(byRole(page.root, 'navigation', 'Quick actions')!, 'link', 'Schedule appointment')?.getAttribute('href')).toBe('/physio-dashboard/appointments');
+  });
+
+  it('keeps the Care in motion line as the last line of the hero', async () => {
+    const page = await open();
+    const header = heroOf(page.root).querySelector('header')!;
+
+    expect(textOf(header.lastElementChild!)).toBe('Follow-ups, sessions, and the people under your care in one place.');
+  });
+
+  it('holds skeleton chips, not a count, while the dashboard loads', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    const page = await renderPage(<PhysioDashboardPage />, { path: '/physio-dashboard', routes: { 'GET /physio/dashboard': () => new Promise((resolve) => { release = resolve; }) } });
+    const hero = heroOf(page.root);
+
+    expect(hero.querySelector('time')?.getAttribute('datetime')).toBe('2026-11-16');
+    expect(hero.querySelectorAll('[data-slot="hero-summary-loading"] .animate-pulse').length).toBe(2);
+    expect(hero.querySelector('[data-slot="hero-chip"]')).toBeNull();
+
+    release({ data: full });
+    await waitFor(() => hasText(page.root, 'Noor Saab'));
+    expect(chips(page.root)).toEqual(['4 appointments today', 'Next: 09:00 · Ali Haddad']);
   });
 });
 
@@ -168,10 +275,15 @@ describe('physio dashboard: follow-ups', () => {
 });
 
 describe('physio dashboard: rail', () => {
-  it('keeps Care in motion and links the quick actions', async () => {
+  it('holds only quick actions then recent patients, no art card, and links the quick actions', async () => {
     const page = await open();
+    const rail = page.root.querySelector('aside')!;
 
-    expect(hasText(page.root, 'Care in motion')).toBe(true);
+    expect(rail.querySelector('img')).toBeNull();
+    expect(hasText(rail, 'Follow-ups, sessions, and the people under your care in one place.')).toBe(false);
+    expect(allByRole(rail, 'heading').map((heading) => textOf(heading))).toEqual(['Quick actions', 'Recent patients']);
+    // The illustration appears exactly once on the page, in the hero.
+    expect(page.root.querySelectorAll('img[src="/Images/spin-images/appointment.webp"]').length).toBe(1);
     const quick = byRole(page.root, 'navigation', 'Quick actions')!;
     expect(byRole(quick, 'link', 'Add patient')?.getAttribute('href')).toBe('/physio-dashboard/patients');
     expect(byRole(quick, 'link', 'Schedule appointment')?.getAttribute('href')).toBe('/physio-dashboard/appointments');
@@ -217,6 +329,9 @@ describe('physio dashboard: frame', () => {
     expect(hasText(page.root, 'No appointments today')).toBe(false);
     expect(hasText(page.root, 'No patients yet')).toBe(false);
     expect(hasText(page.root, 'Welcome back')).toBe(false);
+    // The hero holds its skeleton inside the single h1 while the greeting loads.
+    expect(page.root.querySelectorAll('h1').length).toBe(1);
+    expect(page.root.querySelector('h1 [aria-hidden="true"] .animate-pulse')).not.toBeNull();
 
     release({ data: full });
     await waitFor(() => hasText(page.root, 'Noor Saab'));

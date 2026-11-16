@@ -8,10 +8,10 @@ import {
   CircleCheckIcon,
   ClockIcon,
   Icon,
+  PlusIcon,
   UserPlusIcon,
   UsersIcon,
 } from '@/components/common/icons';
-import { ArtCard } from '@/components/common/ArtCard';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { BoxList, BoxRow } from '@/components/common/BoxList';
@@ -22,7 +22,6 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { IconTile } from '@/components/common/IconTile';
 import { Skeleton } from '@/components/common/Skeleton';
 import { Stack } from '@/components/common/layout/layout';
-import { PageHeader } from '@/components/common/layout/PageHeader';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import {
   usePhysioDashboard,
@@ -34,11 +33,16 @@ import {
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { Page } from '@/components/common/layout/Page';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { t } from '@/lib/i18n/t';
+import { useLocale } from '@/lib/i18n/I18nProvider';
+import { t, tChoice } from '@/lib/i18n/t';
+import type { Locale } from '@/lib/i18n/translator';
 
 const PATIENTS = '/physio-dashboard/patients';
 const APPOINTMENTS = '/physio-dashboard/appointments';
 const NOTIFICATIONS = '/physio-dashboard/notifications';
+
+/** Product UI drawing (clinic work, not billing) for the hero's end side. */
+const HERO_ART = '/Images/spin-images/appointment.webp';
 
 /** Badge tone per appointment status (scheduled reads as the clinical accent, as on the Filament dashboard). */
 const STATUS_TONE: Record<string, BadgeTone> = {
@@ -163,6 +167,111 @@ function RecentPatientRow({ patient }: { patient: DashboardRecentPatient }) {
   );
 }
 
+/** Today's date for the hero eyebrow, in the app locale ("Monday, November 16" / "الاثنين، ١٦ نوفمبر"), and its ISO day for `<time>`. */
+function today(locale: Locale): { label: string; iso: string } {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+
+  return {
+    label: new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(now),
+    iso: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+  };
+}
+
+const CHIP = 'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium leading-snug [overflow-wrap:anywhere] [&_svg]:size-4 [&_svg]:shrink-0';
+const CHIP_TONE = {
+  primary: 'border-primary/20 bg-primary/10 text-foreground dark:bg-primary/15 [&_svg]:text-primary-ink',
+  success: 'border-success/20 bg-success/10 text-success-soft-foreground',
+} as const;
+
+/** One summary chip under the hero subtitle: a small icon and a short line, on a soft tint. */
+function SummaryChip({ tone = 'primary', icon, children }: { tone?: keyof typeof CHIP_TONE; icon: ReactNode; children: ReactNode }) {
+  return (
+    <li data-slot="hero-chip" className={`${CHIP} ${CHIP_TONE[tone]}`}>
+      {icon}
+      {children}
+    </li>
+  );
+}
+
+/**
+ * Today at a glance: how many visits are booked, then the next one (or "all done" once none are left ahead).
+ * With nothing booked only the count chip shows ("No appointments today"). Two quiet pills while loading.
+ */
+function TodaySummary({ data }: { data: PhysioDashboard | undefined }) {
+  if (data === undefined) {
+    return (
+      <div data-slot="hero-summary-loading" className="flex flex-wrap gap-2" aria-hidden="true">
+        <span className="w-44 overflow-hidden rounded-full">
+          <Skeleton width="lg" />
+        </span>
+        <span className="w-36 overflow-hidden rounded-full">
+          <Skeleton width="lg" />
+        </span>
+      </div>
+    );
+  }
+
+  const count = data.stats.today;
+  const { next, done_for_today: doneForToday } = data.schedule;
+
+  return (
+    <ul aria-label={t('physio.dashboard_page.today_at_a_glance')} className="flex flex-wrap gap-2">
+      <SummaryChip icon={<CalendarDaysIcon aria-hidden="true" />}>{tChoice('physio.dashboard_page.appointments_today_count', count, { count })}</SummaryChip>
+      {count > 0 && next !== null ? (
+        <SummaryChip icon={<ClockIcon aria-hidden="true" />}>{t('physio.dashboard_page.next_at', { time: next.time, name: next.name })}</SummaryChip>
+      ) : null}
+      {count > 0 && next === null && doneForToday ? (
+        <SummaryChip tone="success" icon={<CircleCheckIcon aria-hidden="true" />}>{t('physio.dashboard_page.all_done_for_today')}</SummaryChip>
+      ) : null}
+    </ul>
+  );
+}
+
+/**
+ * Full-width welcome card. Start side, top to bottom: today's date (eyebrow), the greeting (the page's only h1),
+ * the subtitle, today's summary chips, the two schedule actions, and the Care in motion line last and smallest.
+ * End side: the illustration, fading into the card toward the text (mirrored under RTL).
+ * A faint brand wash sits behind everything, strongest in the top-start corner (mirrored under RTL, fainter in dark).
+ * Below md the art and the Care in motion line drop out and the buttons wrap to full width.
+ */
+function DashboardHero({ greeting, data }: { greeting: ReactNode; data: PhysioDashboard | undefined }) {
+  const { locale } = useLocale();
+  const date = today(locale);
+
+  return (
+    <Card variant="hero">
+      <div
+        data-slot="hero-wash"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-radial-[ellipse_75%_120%_at_0%_0%] from-primary/10 via-primary/4 via-45% to-transparent to-75% rtl:bg-radial-[ellipse_75%_120%_at_100%_0%] dark:from-primary/7 dark:via-primary/2"
+      />
+      <div data-slot="hero-art" className="pointer-events-none relative order-2 hidden shrink-0 md:flex md:w-1/2 md:items-center lg:w-[45%]" aria-hidden="true">
+        <img src={HERO_ART} alt="" decoding="async" className="block h-auto w-full opacity-95 mix-blend-multiply [mask-image:linear-gradient(to_left,black_50%,transparent)] dark:opacity-45 dark:mix-blend-normal rtl:[mask-image:linear-gradient(to_right,black_50%,transparent)]" />
+      </div>
+      <header className="flex flex-col justify-center gap-5 px-4 py-5 md:flex-1 md:px-6 md:py-7 lg:px-10 lg:py-9">
+        <div className="flex flex-col gap-1.5">
+          <time dateTime={date.iso} className="text-xs font-semibold uppercase tracking-wider text-primary-ink">
+            {date.label}
+          </time>
+          <h1 className="text-page-title font-semibold text-foreground">{greeting}</h1>
+          <p className="text-sm text-muted-foreground md:text-base">{t('physio.dashboard_page.ready_to_help_your_patients_today')}</p>
+        </div>
+        <TodaySummary data={data} />
+        <nav aria-label={t('physio.dashboard_page.today_s_schedule')} className="flex flex-wrap gap-2 max-sm:*:grow">
+          <ButtonLink to={APPOINTMENTS} icon={<CalendarDaysIcon aria-hidden="true" />}>
+            {t('physio.dashboard_page.view_today_s_schedule')}
+          </ButtonLink>
+          <ButtonLink to={APPOINTMENTS} variant="secondary" icon={<PlusIcon aria-hidden="true" />}>
+            {t('physio.dashboard_page.schedule_appointment')}
+          </ButtonLink>
+        </nav>
+        <p className="hidden text-xs leading-snug text-muted-foreground md:block">{t('physio.dashboard_page.care_in_motion_body')}</p>
+      </header>
+    </Card>
+  );
+}
+
 /** One slot of the dashboard grid; `order` is the phone reading order, when the two columns dissolve into one. */
 function Slot({ order, className = '', children }: { order: string; className?: string; children: ReactNode }) {
   return <div className={`min-w-0 ${order} ${className}`}>{children}</div>;
@@ -185,19 +294,19 @@ export function PhysioDashboardPage() {
   return (
     <Page>
       {/*
-        Desktop: hero and metrics across, then the schedule and follow-ups beside the rail (art, quick actions, recent patients).
+        Desktop: hero and metrics across, then the schedule and follow-ups beside the rail (quick actions, recent patients).
         Phones (below md): the columns dissolve (display: contents) and `order` sets one reading order:
-        hero, schedule, Care in motion, quick actions, follow-ups, metrics, recent patients.
+        hero, schedule, quick actions, follow-ups, metrics, recent patients.
       */}
       <div className="grid grid-cols-1 gap-6 max-md:gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(17.5rem,21rem)] lg:gap-x-5">
         <Slot order="max-md:order-1" className="lg:col-span-2">
-          <PageHeader
-            heading={loading || data === undefined ? <span className="inline-block w-64 max-w-full align-middle" aria-hidden="true"><Skeleton width="lg" /></span> : data.greeting}
-            subtitle={t('physio.dashboard_page.ready_to_help_your_patients_today')}
+          <DashboardHero
+            greeting={loading || data === undefined ? <span className="inline-block w-64 max-w-full align-middle" aria-hidden="true"><Skeleton width="lg" /></span> : data.greeting}
+            data={loading ? undefined : data}
           />
         </Slot>
 
-        <Slot order="max-md:order-6" className="lg:col-span-2">
+        <Slot order="max-md:order-5" className="lg:col-span-2">
           <section className="flex flex-col gap-3" aria-labelledby="physio-dashboard-stats-heading">
             <h2 id="physio-dashboard-stats-heading" className="m-0 text-[0.72rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">
               {t('physio.dashboard_page.key_metrics')}
@@ -237,7 +346,7 @@ export function PhysioDashboardPage() {
             </Card>
           </Slot>
 
-          <Slot order="max-md:order-5">
+          <Slot order="max-md:order-4">
             <Card divided={false} title={t('physio.dashboard_page.pending_follow_ups')} subtitle={t('physio.dashboard_page.open_cases_without_a_session_in_more_than')}>
               {loading || data === undefined ? (
                 <CardPlaceholder />
@@ -258,10 +367,6 @@ export function PhysioDashboardPage() {
 
         <aside className="flex min-w-0 flex-col gap-5 max-md:contents">
           <Slot order="max-md:order-3">
-            <ArtCard title={t('physio.dashboard_page.care_in_motion')} subtitle={t('physio.dashboard_page.care_in_motion_body')} />
-          </Slot>
-
-          <Slot order="max-md:order-4">
             <Card divided={false} title={t('physio.dashboard_page.quick_actions')} subtitle={t('physio.dashboard_page.jump_to_common_tasks')}>
               <nav aria-label={t('physio.dashboard_page.quick_actions')}>
                 <BoxList>
@@ -279,7 +384,7 @@ export function PhysioDashboardPage() {
             </Card>
           </Slot>
 
-          <Slot order="max-md:order-7">
+          <Slot order="max-md:order-6">
             <Card
               divided={false}
               title={t('physio.dashboard_page.recent_patients')}
