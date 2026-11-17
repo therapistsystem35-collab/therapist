@@ -3,10 +3,11 @@ import { Textarea as UiTextarea } from '@/components/ui/textarea';
 
 type TextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'style' | 'rows'> & {
   invalid?: boolean;
-  rows?: 3 | 6 | 10;
+  /** 5 is the physio Subjective Info clinical note (Filament clinical-body.blade.php). */
+  rows?: 3 | 5 | 6 | 10;
 };
 
-/** Multiline field, on shadcn's Textarea. Rows are 3, 6 or 10; the height follows rows, not the content. */
+/** Multiline field, on shadcn's Textarea. Rows are 3, 5, 6 or 10; the height follows rows, not the content. */
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea({ invalid = false, rows = 3, ...rest }, ref) {
   const ariaInvalid = invalid || rest['aria-invalid'] === true || rest['aria-invalid'] === 'true';
 

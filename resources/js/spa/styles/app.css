@@ -52,6 +52,7 @@
 @import './palette.css';
 @import './tokens.css';
 @import './chart-palette.css';
+@import './appointment-palette.css';
 
 /* dark: follows the stored panel theme (html[data-theme="dark"]), not the OS. shadcn's dark: classes use this. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

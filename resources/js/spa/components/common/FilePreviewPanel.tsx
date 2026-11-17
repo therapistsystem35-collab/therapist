@@ -13,6 +13,7 @@ export function FilePreviewPanel({
   actions,
   emptyTitle,
   emptyDescription,
+  framed = true,
 }: {
   kind?: FileKind;
   name?: string;
@@ -21,7 +22,21 @@ export function FilePreviewPanel({
   actions?: ReactNode;
   emptyTitle: ReactNode;
   emptyDescription?: ReactNode;
+  /**
+   * Default true (unchanged): a bordered card, and an icon empty state. `false` is the Filament files modal's plain
+   * pane (gfiles `__preview-empty`): no frame, and a centred muted title and line, 60px from the top.
+   */
+  framed?: boolean;
 }) {
+  if ((!kind || !name) && !framed) {
+    return (
+      <div className="grid gap-1 px-2.5 py-15 text-center text-muted-foreground">
+        <strong>{emptyTitle}</strong>
+        {emptyDescription !== undefined && emptyDescription !== null && emptyDescription !== '' ? <span>{emptyDescription}</span> : null}
+      </div>
+    );
+  }
+
   if (!kind || !name) {
     return (
       <div className="flex items-center justify-center rounded-lg border border-border bg-card p-6">
@@ -31,7 +46,7 @@ export function FilePreviewPanel({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
+    <div className={framed ? 'flex flex-col gap-4 rounded-lg border border-border bg-card p-4' : 'flex flex-col gap-4'}>
       <div className="flex min-h-44 items-center justify-center rounded-lg bg-primary/5">
         <FileTypeMark kind={kind} size="lg" showLabel />
       </div>

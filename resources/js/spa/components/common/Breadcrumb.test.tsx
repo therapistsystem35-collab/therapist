@@ -53,4 +53,14 @@ describe('Breadcrumb', () => {
     expect(byRole(page.root, 'link', 'Knee pain')?.getAttribute('title')).toBe('Knee pain');
     expect(current(page.root)?.getAttribute('title')).toBe('Session 3');
   });
+
+  it('draws the in-page record trail with "/" between crumbs, every crumb shown, ancestors linking in the panel', async () => {
+    const page = await renderPage(<Breadcrumb appearance="page" items={[trail[0], { label: 'Rana Haddad' }]} truncate />, { path: '/physio-dashboard' });
+
+    const nav = byRole(page.root, 'navigation');
+    expect(nav?.textContent).toBe('Patients/Rana Haddad');
+    expect(current(page.root)?.getAttribute('title')).toBe('Rana Haddad');
+    await press(byRole(page.root, 'link', 'Patients'));
+    expect(page.location().pathname).toBe('/physio-dashboard/patients');
+  });
 });

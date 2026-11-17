@@ -1,6 +1,6 @@
 import { ErrorState } from '@/components/common/ErrorState';
 import { Button } from '@/components/common/Button';
-import { Card } from '@/components/common/Card';
+import { SectionCard } from '@/components/common/SectionCard';
 import { Text } from '@/components/common/Text';
 import { t, tChoice } from '@/lib/i18n/t';
 import { useBookingStrikes, useResetPatientStrikes } from '@/lib/api/physio/patientProfile';
@@ -15,13 +15,13 @@ export function BookingStrikesCard({ patientId }: { patientId: string }) {
   const count = strikes.data.strikes;
 
   return (
-    <Card
-      title={t('physio.booking_strikes.title')}
-      actions={count > 0 ? (
+    <SectionCard
+      eyebrow={t('physio.booking_strikes.title')}
+      badge={count > 0 ? (
         <Button variant="secondary" type="button" disabled={reset.isPending} busy={reset.isPending} busyLabel={t('physio.booking_strikes.resetting')} onClick={() => reset.mutate()}>{t('physio.booking_strikes.reset')}</Button>
       ) : undefined}
     >
       <Text>{count > 0 ? tChoice('physio.booking_strikes.some', count, { count }) : t('physio.booking_strikes.none')}</Text>
-    </Card>
+    </SectionCard>
   );
 }

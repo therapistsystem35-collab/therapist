@@ -45,6 +45,8 @@ export interface PhoneCountryInputProps {
   lebaneseDigitsError?: string;
   /** Marks the number field required for assistive tech (Field passes it for a `required` field). */
   'aria-required'?: boolean;
+  /** Keeps the dial code and number left to right in an RTL page (`dir="ltr"` on the pair). Default off. */
+  ltr?: boolean;
 }
 
 export function PhoneCountryInput({
@@ -62,6 +64,7 @@ export function PhoneCountryInput({
   error,
   lebaneseDigitsError,
   'aria-required': ariaRequired,
+  ltr = false,
 }: PhoneCountryInputProps) {
   const { t } = useT();
   lebaneseDigitsError ??= t('kit.phone_lebanese_digits');
@@ -107,7 +110,7 @@ export function PhoneCountryInput({
   const a11y = errorKey ? fieldA11y(errorKey, error) : {};
 
   return (
-    <div className="flex w-full items-start gap-2">
+    <div className="flex w-full items-start gap-2" dir={ltr ? 'ltr' : undefined}>
       {/* The dial picker keeps a fixed width; the Combobox is full width by default and would crush the number field. */}
       <div className="w-32 shrink-0">
         <FlagSearchableSelect

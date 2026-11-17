@@ -22,6 +22,13 @@ const buttonVariants = cva(
           "border border-primary/28 bg-primary/12 text-primary-ink shadow-xs hover:border-primary/40 hover:bg-primary/18 focus-visible:ring-primary/20",
         outline:
           "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        // app: the record pages' secondary button (Filament .pp-btn-secondary): an 8% accent tint and a 32% accent
+        // outline over the page; bg-clip-padding keeps the outline blended with the page, not with the tint
+        tinted:
+          "border border-primary/32 bg-primary/8 bg-clip-padding font-normal text-primary transition-[background-color,border-color,color] duration-150 hover:border-primary hover:bg-primary/14 hover:text-primary-ink",
+        // app: the record pages' overflow button (Filament .pp-overflow-btn): grey outline on the page background
+        outlined:
+          "border border-control-border bg-background text-muted-foreground transition-[background-color] duration-150 hover:bg-band hover:text-control-foreground dark:border-border dark:bg-band dark:text-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:
@@ -37,8 +44,20 @@ const buttonVariants = cva(
         "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-8",
         "icon-lg": "size-10",
+        // app: the record pages' buttons (Filament .pp-btn-primary / -secondary / .pp-overflow-btn): 13px on an 8px
+        // radius; 44px targets below lg, as the record pages' phone and tablet layout has them
+        record:
+          "h-auto gap-1.5 rounded-sm px-[18px] py-2 text-[13px] max-lg:min-h-11 max-lg:min-w-11 max-lg:whitespace-normal [&_svg:not([class*='size-'])]:size-[13px]",
+        "icon-record":
+          "h-auto rounded-sm px-2.5 py-[7px] text-[15px] max-lg:min-h-11 max-lg:min-w-11 [&_svg:not([class*='size-'])]:size-4",
       },
     },
+    compoundVariants: [
+      // app: the record secondary button's padding, and the record primary's hover (the brand's deeper step; in dark
+      // the deeper step is a light ink, so it keeps the 90% fill)
+      { variant: "tinted", size: "record", class: "px-3.5 py-[7px]" },
+      { variant: "default", size: "record", class: "hover:bg-primary-ink dark:hover:bg-primary/90" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

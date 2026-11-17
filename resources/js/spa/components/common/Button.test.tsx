@@ -92,4 +92,17 @@ describe('ButtonLink and ButtonAnchor', () => {
     await press(byRole(page.root, 'link', 'Add patient'));
     expect(page.location().pathname).toBe('/physio-dashboard/patients/create');
   });
+  it('keeps the record overflow button a named, boxed icon button', async () => {
+    const page = await renderPage(
+      <>
+        <Button variant="outlined" size="record" iconOnly icon={<Icon icon={Trash2Icon} />}>More actions</Button>
+        <Button variant="tinted" size="record">Schedule</Button>
+      </>,
+    );
+
+    const more = byRole(page.root, 'button', 'More actions');
+    expect(more?.querySelector('.sr-only')?.textContent).toBe('More actions');
+    expect(more?.className.split(/\s+/)).not.toContain('bg-transparent');
+    expect(byRole(page.root, 'button', 'Schedule')).not.toBeNull();
+  });
 });

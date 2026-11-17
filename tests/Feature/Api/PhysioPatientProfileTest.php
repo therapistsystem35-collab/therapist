@@ -3,12 +3,23 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\MedicalHistory;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Patients\Models\PreviousRehabilation;
+use App\Domains\Patients\Models\SurgicalHistory;
+use App\Domains\Templates\DTO\AssignTemplateToCaseData;
+use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Services\FormEntryService;
+use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Database\Seeders\PhysicalExamTemplateSeeder;
 use Illuminate\Http\UploadedFile;
 
 /**
@@ -56,7 +67,7 @@ it('answers the profile under data with its case rows, and refuses another thera
         ]]);
 });
 
-it('answers the same patient header on the profile and subjective info, with the next visit that has not started', function (): void {
+it('answers the same patient header on the profile and subjective info; only subjective info skips a visit already held today', function (): void {
     $this->travelTo(Carbon::parse('2026-11-07 12:00:00'));
     [$owner, $patient, $url] = profileSetUp();
     $patient->user->forceFill(['first_name' => 'Rana', 'middle_name' => 'Maya', 'last_name' => 'Haddad', 'date_of_birth' => '1990-01-01'])->save();
@@ -70,12 +81,98 @@ it('answers the same patient header on the profile and subjective info, with the
     $this->actingAs($owner);
     $header = ['name' => 'Rana Maya Haddad', 'age' => '36 yrs', 'active_cases' => 1, 'total_cases' => 2];
 
-    foreach (['/profile', '/subjective'] as $page) {
+    foreach (['/profile' => '2026-11-07', '/subjective' => '2026-11-09'] as $page => $next) {
         $data = $this->getJson($url.$page)->assertOk()->json('data');
 
         expect($data)->toMatchArray($header)
-            ->and($data['next_appointment']['date'])->toBe('2026-11-09');
+            ->and($data['next_appointment']['date'])->toBe($next);
     }
+});
+
+it('answers the information card and each case\'s assessment', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-07 12:00:00'));
+    $this->seed(PhysicalExamTemplateSeeder::class);
+    [$owner, $patient, $url] = profileSetUp();
+    $patient->user->forceFill(['date_of_birth' => '1990-03-15', 'gender' => 'female', 'phone' => '+96171123456'])->save();
+    MedicalHistory::factory()->count(2)->create(['user_id' => $patient->user_id]);
+    SurgicalHistory::factory()->create(['user_id' => $patient->user_id]);
+    PreviousRehabilation::factory()->create(['user_id' => $patient->user_id]);
+    PatientDocument::query()->create([
+        'user_id' => $patient->user_id, 'file_path' => 'patients/'.$patient->id.'/scan.pdf', 'file_name' => 'scan.pdf',
+        'file_type' => 'pdf', 'file_size' => 12, 'uploaded_by' => $owner->id,
+    ]);
+    MedicalHistory::factory()->create(['user_id' => makePatient((int) $owner->id)->user_id]);
+    $assessed = Injury::factory()->forPatient($patient)->create(['title' => 'Assessed', 'status' => 'active', 'injury_date' => '2026-11-02']);
+    Injury::factory()->forPatient($patient)->create(['title' => 'Not assessed', 'status' => 'closed', 'injury_date' => '2026-11-01']);
+    $pain = Template::query()->where('name', PhysicalExamSystemTemplates::PAIN_ASSESSMENT_NAME)->firstOrFail();
+    app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
+        templateId: (int) $pain->id,
+        injuryId: (int) $assessed->id,
+        therapistUserId: (int) $owner->id,
+    ))->forceFill(['filled_at' => now()])->save();
+    AppointmentSchedule::factory()->scheduled()->create([
+        'therapist_id' => $owner->id, 'patient_id' => $patient->id, 'date' => '2026-11-10', 'time' => '14:00:00',
+    ]);
+
+    $data = $this->actingAs($owner)->getJson($url.'/profile')->assertOk()->json('data');
+    $assessments = collect($data['cases'])->pluck('assessment', 'title')->all();
+
+    expect($data)->toMatchArray([
+        'age' => '36 yrs',
+        'age_years' => 36,
+        'gender_key' => 'female',
+        'date_of_birth' => '1990-03-15',
+        'gender' => 'Female',
+        'phone' => '+96171123456',
+        'phone_display' => '+961 71 123 456',
+        'health_profile_count' => 5,
+        'active_cases' => 1,
+        'total_cases' => 2,
+    ])
+        ->and($data['next_appointment']['date'])->toBe('2026-11-10')
+        ->and($assessments)->toEqual(['Assessed' => 'done', 'Not assessed' => 'pending']);
+});
+
+it('answers no age, birth date or display phone when the account has none, and no age under one year', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-07 12:00:00'));
+    [$owner, $patient, $url] = profileSetUp();
+    $patient->user->forceFill(['date_of_birth' => null, 'phone' => null])->save();
+    $this->actingAs($owner);
+
+    expect($this->getJson($url.'/profile')->assertOk()->json('data'))->toMatchArray([
+        'age' => null,
+        'age_years' => null,
+        'date_of_birth' => null,
+        'phone' => null,
+        'phone_display' => null,
+        'health_profile_count' => 0,
+    ]);
+
+    $patient->user->forceFill(['date_of_birth' => '2026-03-01'])->save();
+
+    expect($this->getJson($url.'/profile')->json('data'))->toMatchArray(['age' => null, 'age_years' => null, 'date_of_birth' => '2026-03-01'])
+        ->and($this->getJson($url.'/subjective')->json('data.age'))->toBe('0 yrs');
+});
+
+it('takes the first visit from today that is not cancelled as the next visit, whatever its time', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-07 12:00:00'));
+    [$owner, $patient, $url] = profileSetUp();
+    $visit = ['therapist_id' => $owner->id, 'patient_id' => $patient->id];
+    $at = static fn (string $date, string $time, string $status = 'scheduled'): AppointmentSchedule => AppointmentSchedule::factory()
+        ->create([...$visit, 'date' => $date, 'time' => $time, 'status' => $status]);
+    $this->actingAs($owner);
+    $next = fn (): ?array => $this->getJson($url.'/profile')->assertOk()->json('data.next_appointment');
+
+    $at('2026-11-06', '15:00:00');
+    $at('2026-11-07', '08:00:00', AppointmentStatus::Cancelled->value);
+    expect($next())->toBeNull();
+
+    $at('2026-11-08', '09:00:00');
+    $at('2026-11-07', '16:00:00');
+    expect($next()['date'])->toBe('2026-11-07');
+
+    $completed = $at('2026-11-07', '10:00:00', AppointmentStatus::Completed->value);
+    expect($next())->toBe(['date' => '2026-11-07', 'time' => TherapistTimezone::formatTime($completed)]);
 });
 
 it('edits an open case, refuses a closed one on `case`, and another therapist', function (): void {

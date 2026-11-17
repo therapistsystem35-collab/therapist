@@ -1,0 +1,144 @@
+/*
+ * Appointment status and type colors, as the Filament patient appointment chain drew them
+ * (public/css/filament/Physio/Patient/patientAppointmentsChain.css, Pages/appointments.css on origin/main).
+ * That page never defined --appt-status-*-accent, so its timeline dots and legend dots used the CSS fallbacks:
+ * completed is the clinical blue there, not green. The status pills and type badges are the shared
+ * .d-status-pill / .d-type-badge colors (light fallbacks, and their html[data-theme='dark'] overrides).
+ * Kept out of component TSX so PortalToken stays at 0. Read through the --color-appt-* utilities below.
+ */
+
+:root {
+    /* Timeline and legend dots (.pac-node__dot--*, .leg-dot--*) and their 2px rings. */
+    --appt-scheduled: #1a6b9e;
+    --appt-completed: #1a6b9e;
+    --appt-missed: #dc2626;
+    --appt-cancelled: #9ca3af;
+    --appt-scheduled-ring: #a8cce0;
+    --appt-completed-ring: #a7f3d0;
+    --appt-missed-ring: #fecaca;
+    --appt-cancelled-ring: #e5e7eb;
+    /* The dot's 2px white border and the center rail (--pac-rail). */
+    --appt-dot-border: #ffffff;
+    --appt-rail: #e5e7eb;
+
+    /* Status pills (.d-status-pill.*) and the header counts that wear them. */
+    --appt-scheduled-pill: #d6e8f2;
+    --appt-scheduled-pill-foreground: #155a7f;
+    --appt-completed-pill: #d1fae5;
+    --appt-completed-pill-foreground: #065f46;
+    --appt-missed-pill: #fecaca;
+    --appt-missed-pill-foreground: #991b1b;
+    --appt-cancelled-pill: #f3f4f6;
+    --appt-cancelled-pill-foreground: #6b7280;
+
+    /* Type badges (.d-type-badge.*); an unknown type is the plain grey badge. */
+    --appt-type: #f3f4f6;
+    --appt-type-foreground: #374151;
+    --appt-initial: #ede9fe;
+    --appt-initial-foreground: #5b21b6;
+    --appt-reassessment: #ffedd5;
+    --appt-reassessment-foreground: #9a3412;
+    --appt-discharge: #d1fae5;
+    --appt-discharge-foreground: #065f46;
+
+    /* Type squares in the legend (.leg-dot--type-*). */
+    --appt-initial-mark: #1a6b9e;
+    --appt-followup-mark: #155a7f;
+    --appt-reassessment-mark: #d97706;
+    --appt-discharge-mark: #64748b;
+
+    /* Timeline cards: a missed visit's tint and border, a past visit's fill, today's 1px accent ring. */
+    --appt-card-missed: #fffbfb;
+    --appt-card-missed-border: #fecaca;
+    --appt-card-past: #fcfcfd;
+    --appt-today-ring: rgb(26 107 158 / 12%);
+    /* A card's notes: the hairline above them and their text (.pac-card__notes). */
+    --appt-divider: #f3f4f6;
+    --appt-notes-foreground: #4b5563;
+}
+
+/* Dark: the chain's rail is the panel border; pills and badges take the shared dark overrides; dots keep their fallbacks. */
+[data-portal="physio"][data-theme="dark"],
+[data-portal="admin"][data-theme="dark"],
+[data-portal="patient"][data-theme="dark"] {
+    --appt-scheduled: #1a6b9e;
+    --appt-completed: #1a6b9e;
+    --appt-missed: #dc2626;
+    --appt-cancelled: #9ca3af;
+    --appt-scheduled-ring: #a8cce0;
+    --appt-completed-ring: #a7f3d0;
+    --appt-missed-ring: #fecaca;
+    --appt-cancelled-ring: #e5e7eb;
+    --appt-dot-border: #ffffff;
+    --appt-rail: var(--border);
+
+    --appt-scheduled-pill: rgb(74 156 214 / 16%);
+    --appt-scheduled-pill-foreground: #8ed0ff;
+    --appt-completed-pill: rgb(52 211 153 / 12%);
+    --appt-completed-pill-foreground: #86efac;
+    --appt-missed-pill: rgb(248 113 113 / 14%);
+    --appt-missed-pill-foreground: #fca5a5;
+    --appt-cancelled-pill: rgb(148 163 184 / 12%);
+    --appt-cancelled-pill-foreground: #cbd5e1;
+
+    --appt-type: rgb(148 163 184 / 12%);
+    --appt-type-foreground: #e2e8f0;
+    --appt-initial: rgb(124 58 237 / 18%);
+    --appt-initial-foreground: #d8b4fe;
+    --appt-reassessment: rgb(251 191 36 / 16%);
+    --appt-reassessment-foreground: #fcd34d;
+    --appt-discharge: rgb(52 211 153 / 12%);
+    --appt-discharge-foreground: #86efac;
+
+    --appt-initial-mark: #1a6b9e;
+    --appt-followup-mark: #155a7f;
+    --appt-reassessment-mark: #d97706;
+    --appt-discharge-mark: #64748b;
+
+    /* The Filament dark chain draws every card on the panel surface and border (no tint, no shadow). */
+    --appt-card-missed: var(--card);
+    --appt-card-missed-border: var(--border);
+    --appt-card-past: var(--card);
+    --appt-today-ring: transparent;
+    --appt-divider: var(--border);
+    --appt-notes-foreground: var(--muted-foreground);
+}
+
+@theme inline {
+    --color-appt-scheduled: var(--appt-scheduled);
+    --color-appt-completed: var(--appt-completed);
+    --color-appt-missed: var(--appt-missed);
+    --color-appt-cancelled: var(--appt-cancelled);
+    --color-appt-dot-border: var(--appt-dot-border);
+    --color-appt-rail: var(--appt-rail);
+    --color-appt-scheduled-pill: var(--appt-scheduled-pill);
+    --color-appt-scheduled-pill-foreground: var(--appt-scheduled-pill-foreground);
+    --color-appt-completed-pill: var(--appt-completed-pill);
+    --color-appt-completed-pill-foreground: var(--appt-completed-pill-foreground);
+    --color-appt-missed-pill: var(--appt-missed-pill);
+    --color-appt-missed-pill-foreground: var(--appt-missed-pill-foreground);
+    --color-appt-cancelled-pill: var(--appt-cancelled-pill);
+    --color-appt-cancelled-pill-foreground: var(--appt-cancelled-pill-foreground);
+    --color-appt-type: var(--appt-type);
+    --color-appt-type-foreground: var(--appt-type-foreground);
+    --color-appt-initial: var(--appt-initial);
+    --color-appt-initial-foreground: var(--appt-initial-foreground);
+    --color-appt-reassessment: var(--appt-reassessment);
+    --color-appt-reassessment-foreground: var(--appt-reassessment-foreground);
+    --color-appt-discharge: var(--appt-discharge);
+    --color-appt-discharge-foreground: var(--appt-discharge-foreground);
+    --color-appt-initial-mark: var(--appt-initial-mark);
+    --color-appt-followup-mark: var(--appt-followup-mark);
+    --color-appt-reassessment-mark: var(--appt-reassessment-mark);
+    --color-appt-discharge-mark: var(--appt-discharge-mark);
+    --color-appt-card-missed: var(--appt-card-missed);
+    --color-appt-card-missed-border: var(--appt-card-missed-border);
+    --color-appt-card-past: var(--appt-card-past);
+    --color-appt-divider: var(--appt-divider);
+    --color-appt-notes-foreground: var(--appt-notes-foreground);
+}
+
+@theme {
+    /* The legend card's drop shadow (.pac-legend__card). */
+    --shadow-appt-legend: 0 12px 28px rgb(15 23 42 / 12%);
+}

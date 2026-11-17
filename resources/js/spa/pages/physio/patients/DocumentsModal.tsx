@@ -1,19 +1,25 @@
 import { useMemo, useState } from 'react';
 import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
-import { DocumentTree, DocumentTreeFile, DocumentTreeFolder } from '@/components/common/DocumentTree';
-import { Field } from '@/components/common/Field';
-import { FileField } from '@/components/common/FileField';
-import { fileKindFromName, type FileKind } from '@/components/common/FileTypeMark';
+import { DocumentTreeFile } from '@/components/common/DocumentTree';
+import {
+  FilesBrowser,
+  FilesNotice,
+  FilesSearchField,
+  FilesTree,
+  FilesTreeEmpty,
+  FilesTreeGroup,
+  FilesTreeItem,
+  FilesTreeTools,
+  FilesUploadBar,
+  FileTypePills,
+} from '@/components/common/FilesBrowser';
+import { fileKindFromName, fileKindLabel, type FileKind } from '@/components/common/FileTypeMark';
 import { FilePreviewPanel } from '@/components/common/FilePreviewPanel';
 import { DownloadIcon, Icon, Trash2Icon } from '@/components/common/icons';
-import { Cluster, Stack } from '@/components/common/layout/layout';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { SearchInput } from '@/components/common/SearchInput';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { Select } from '@/components/common/Select';
-import { Text } from '@/components/common/Text';
+import { axiosFieldErrors } from '@/lib/api/errors';
 import {
   useDeleteProfileFile,
   useProfileFiles,
@@ -22,7 +28,9 @@ import {
   type ProfileFile,
   type ProfileFileGroup,
 } from '@/lib/api/physio/patientProfile';
-import { t } from '@/lib/i18n/t';
+import { t, tChoice } from '@/lib/i18n/t';
+import { useLocale } from '@/lib/i18n/I18nProvider';
+import { formatServerDay } from '@/lib/dates/format';
 
 type TypeFilter = 'all' | 'pdf' | 'images' | 'video' | 'docs';
 
@@ -39,11 +47,23 @@ function matchesType(name: string, filter: TypeFilter): boolean {
   return kind === 'Docs';
 }
 
-function openMap(groups: ProfileFileGroup[], nextOpen: boolean): Record<string, boolean> {
-  return Object.fromEntries(groups.map((item) => [item.key, nextOpen]));
+/** Filament fileVisible(): the type, then the search over the file name, its group's title and its category. */
+function fileVisible(file: ProfileFile, group: ProfileFileGroup, needle: string, filter: TypeFilter): boolean {
+  if (!matchesType(file.name, filter)) return false;
+  if (needle === '') return true;
+  return `${file.name} ${group.title} ${groupTitle(group)} ${file.category ?? ''}`.toLowerCase().includes(needle);
 }
 
-/** Patient-wide documents browser: colored tree on the left, file preview on the right, upload in the footer. */
+/** PatientGlobalDocumentTreePresenter names its groups in English: "General", and "Untitled case" for a case with no title. */
+function groupTitle(group: ProfileFileGroup): string {
+  if (group.key === 'general') return t('physio.patients_patient_profile_page.general');
+  return group.title === 'Untitled case' ? t('physio.patients_patient_profile_page.untitled_case') : group.title;
+}
+
+/**
+ * The patient's "All files" (profile ⋮ → Global documents), as the Filament PatientGlobalDocumentsModal: search and
+ * type pills, the group tree beside the selected file, and the upload footer.
+ */
 export function DocumentsModal({
   patientId,
   patientName,
@@ -56,6 +76,7 @@ export function DocumentsModal({
   onClose: () => void;
 }) {
   const docs = useProfileFiles(patientId, open);
+  const { locale } = useLocale();
   const groups = docs.data ?? EMPTY_GROUPS;
   const [group, setGroup] = useState('general');
   const [search, setSearch] = useState('');
@@ -64,7 +85,8 @@ export function DocumentsModal({
   const [deleting, setDeleting] = useState<ProfileFile | null>(null);
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
-  const [folderOpen, setFolderOpen] = useState<Record<string, boolean>>({});
+  const [failed, setFailed] = useState(false);
+  const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>({});
   const [wasOpen, setWasOpen] = useState(open);
 
   const upload = useUploadProfileFile(patientId);
@@ -78,28 +100,18 @@ export function DocumentsModal({
       setDeleting(null);
       setProgress(0);
       setStatus(null);
+      setFailed(false);
       setSearch('');
       setTypeFilter('all');
       setGroup('general');
-      setFolderOpen({});
+      setClosedGroups({});
     }
   }
 
-  if (open && groups.length > 0) {
-    let folderChanged = false;
-    const nextFolders = { ...folderOpen };
-    for (const item of groups) {
-      if (nextFolders[item.key] === undefined) {
-        nextFolders[item.key] = true;
-        folderChanged = true;
-      }
-    }
-    if (folderChanged) {
-      setFolderOpen(nextFolders);
-    }
-    if (!groups.some((item) => item.key === group)) {
-      setGroup(groups.find((item) => item.open)?.key ?? 'general');
-    }
+  const uploadGroups = groups.filter((item) => item.open);
+
+  if (open && groups.length > 0 && !uploadGroups.some((item) => item.key === group)) {
+    setGroup(uploadGroups[0]?.key ?? 'general');
   }
 
   if (selected !== null) {
@@ -109,20 +121,17 @@ export function DocumentsModal({
     }
   }
 
-  const filteredGroups = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    return groups.map((item) => ({
-      ...item,
-      files: item.files.filter((file) => {
-        if (!matchesType(file.name, typeFilter)) return false;
-        if (needle === '') return true;
-        return file.name.toLowerCase().includes(needle) || (file.category ?? '').toLowerCase().includes(needle);
-      }),
-    }));
-  }, [groups, search, typeFilter]);
+  const needle = search.trim().toLowerCase();
+  const filtering = needle !== '' || typeFilter !== 'all';
+
+  const shownGroups = useMemo(
+    () => groups.map((item) => ({ group: item, files: item.files.filter((file) => fileVisible(file, item, needle, typeFilter)) })),
+    [groups, needle, typeFilter],
+  );
 
   const totalFiles = groups.reduce((count, item) => count + item.files.length, 0);
-  const visibleFiles = filteredGroups.reduce((count, item) => count + item.files.length, 0);
+  const shownFiles = shownGroups.reduce((count, item) => count + item.files.length, 0);
+  const uploadError = Object.values(axiosFieldErrors(upload.error))[0];
 
   function download(file: ProfileFile) {
     fileUrl.mutate(file, { onSuccess: (url) => window.open(url, '_blank', 'noopener') });
@@ -133,14 +142,20 @@ export function DocumentsModal({
     if (!file || upload.isPending) return;
     setProgress(0);
     setStatus(null);
+    setFailed(false);
     const target = groups.find((item) => item.key === group);
     upload.mutate(
       { group, file, onProgress: setProgress },
       {
-        onSuccess: () => {
+        onSuccess: (answer) => {
+          const saved = answer.data.saved;
           setProgress(100);
-          setStatus(t('physio.patients_patient_profile_page.file_added_to_group', { group: target?.title ?? group }));
-          setFolderOpen((current) => ({ ...current, [group]: true }));
+          setStatus(tChoice('physio.patient_global_files.files_added_to_group', saved, { count: saved, group: target ? groupTitle(target) : group }));
+          setClosedGroups((current) => ({ ...current, [group]: false }));
+        },
+        onError: () => {
+          setFailed(true);
+          setStatus(t('physio.patient_global_files.upload_failed'));
         },
       },
     );
@@ -148,178 +163,161 @@ export function DocumentsModal({
 
   const selectedKind: FileKind | undefined = selected ? fileKindFromName(selected.file.name) : undefined;
 
+  const tree = docs.isPending ? (
+    <FilesNotice>{t('physio.patients_patient_profile_page.loading_documents')}</FilesNotice>
+  ) : docs.isError ? (
+    <Alert tone="danger">{t('physio.patients_patient_profile_page.could_not_load_documents')}</Alert>
+  ) : (
+    <>
+      <FilesTreeTools
+        summary={tChoice('physio.patient_global_files.shown_of_files', totalFiles, { shown: shownFiles, count: totalFiles })}
+        expandLabel={t('physio.patients_patient_profile_page.expand_all')}
+        collapseLabel={t('physio.patients_patient_profile_page.collapse_all')}
+        onExpand={() => setClosedGroups({})}
+        onCollapse={() => setClosedGroups(Object.fromEntries(groups.map((item) => [item.key, true])))}
+      />
+      <FilesTree title={t('physio.patients_patient_profile_page.patient_files')} count={shownFiles}>
+        {shownGroups
+          .filter((item) => !filtering || item.files.length > 0)
+          .map(({ group: item, files }) => (
+            <FilesTreeGroup
+              key={item.key}
+              title={groupTitle(item)}
+              count={files.length}
+              open={needle !== '' || closedGroups[item.key] !== true}
+              onOpenChange={(next) => setClosedGroups((current) => ({ ...current, [item.key]: !next }))}
+              closedLabel={item.open ? undefined : t('physio.patients_patient_profile_page.closed')}
+            >
+              {item.files.length === 0 ? (
+                <FilesTreeEmpty>{t('physio.patients_patient_profile_page.no_files_yet')}</FilesTreeEmpty>
+              ) : (
+                files.map((file) => (
+                  <FilesTreeItem key={file.id}>
+                    <DocumentTreeFile
+                      name={file.name}
+                      date={formatServerDay(file.date, locale)}
+                      kind={fileKindFromName(file.name)}
+                      selected={selected?.file.id === file.id && selected.group.key === item.key}
+                      canDelete={file.can_delete}
+                      downloadLabel={t('physio.patients_patient_profile_page.download')}
+                      deleteLabel={t('physio.patients_patient_profile_page.delete')}
+                      onSelect={() => setSelected({ file, group: item })}
+                      onDownload={() => download(file)}
+                      onDelete={file.can_delete ? () => setDeleting(file) : undefined}
+                    />
+                  </FilesTreeItem>
+                ))
+              )}
+            </FilesTreeGroup>
+          ))}
+      </FilesTree>
+      {filtering && shownFiles === 0 ? <FilesNotice>{t('physio.patient_global_files.no_files_match')}</FilesNotice> : null}
+    </>
+  );
+
   return (
     <>
       <FormModal
         title={`${patientName} · ${t('physio.patients_patient_profile_page.all_files')}`}
-        subtitle={
-          totalFiles === 1
-            ? t('physio.patients_patient_profile_page.one_file_many_groups', { groups: groups.length })
-            : t('physio.patients_patient_profile_page.many_files_many_groups', { count: totalFiles, groups: groups.length })
-        }
+        subtitle={`${tChoice('physio.patient_global_files.file_count', totalFiles, { count: totalFiles })} · ${tChoice('physio.patient_global_files.group_count', groups.length, { count: groups.length })}`}
         dialogId="global-documents"
         open={open}
         locked={upload.isPending || remove.isPending}
         onClose={onClose}
-        size="xl"
-        footer={(
-          <div className="flex w-full min-w-0 flex-wrap items-end justify-between gap-3">
-            <div className="grid min-w-0 w-full gap-3 md:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
-              <Field id="doc-group" label={t('physio.patients_patient_profile_page.upload_to')}>
-                <Select id="doc-group" value={group} disabled={upload.isPending} onChange={(event) => setGroup(event.target.value)}>
-                  {(groups.length > 0 ? groups : [{ key: 'general', title: t('physio.patients_patient_profile_page.general'), open: true, files: [] }]).map((item) => (
-                    <option key={item.key} value={item.key} disabled={!item.open && item.key !== 'general'}>
-                      {`${item.title} (${item.files.length})`}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field id="doc-upload" label={t('physio.patients_patient_profile_page.choose_files_and_upload')} hint={t('physio.patients_patient_profile_page.pdf_or_image_up_to_20_mb')}>
-                <FileField
-                  id="doc-upload"
-                  accept=".pdf,.jpg,.jpeg,.png,.webp"
-                  disabled={upload.isPending}
-                  resetAfterSelect
-                  trigger="button"
-                  buttonLabel={t('physio.patients_patient_profile_page.choose_files_and_upload')}
-                  busyLabel={t('kit.uploading')}
-                  uploading={upload.isPending}
-                  progress={progress}
-                  onChange={uploadFiles}
-                />
-              </Field>
-            </div>
-            {status ? <Text tone="muted">{status}</Text> : null}
-          </div>
-        )}
+        size="files"
+        headerTone="subtle"
+        bodyFlush
       >
-        <Stack gap="4">
-          <div className="grid w-full min-w-0 gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            <SearchInput
-              value={search}
-              placeholder={t('physio.patients_patient_profile_page.search_documents')}
-              onChange={setSearch}
-            />
-            <SegmentedControl
-              label={t('physio.patients_patient_profile_page.document_type_filter')}
-              value={typeFilter}
-              options={[
-                { value: 'all', label: t('physio.patients_patient_profile_page.filter_all') },
-                { value: 'pdf', label: t('physio.patients_patient_profile_page.filter_pdf') },
-                { value: 'images', label: t('physio.patients_patient_profile_page.filter_images') },
-                { value: 'video', label: t('physio.patients_patient_profile_page.filter_video') },
-                { value: 'docs', label: t('physio.patients_patient_profile_page.filter_docs') },
-              ]}
-              onChange={(next) => {
-                if (next === 'pdf' || next === 'images' || next === 'video' || next === 'docs') {
-                  setTypeFilter(next);
-                  return;
-                }
-                setTypeFilter('all');
-              }}
-            />
-          </div>
-
-          {docs.isPending ? <Text tone="muted">{t('physio.patients_patient_profile_page.loading_documents')}</Text> : null}
-          {docs.isError ? (
-            <Alert tone="danger">{t('physio.patients_patient_profile_page.could_not_load_documents')}</Alert>
-          ) : null}
-
-          {!docs.isPending && !docs.isError ? (
-            <div className="grid w-full min-w-0 items-start gap-4 lg:grid-cols-2">
-              <DocumentTree
-                title={t('physio.patients_patient_profile_page.patient_files')}
-                countLabel={
-                  visibleFiles === 1
-                    ? t('physio.patients_patient_profile_page.one_file')
-                    : t('physio.patients_patient_profile_page.many_files', { count: visibleFiles })
-                }
-                actions={(
-                  <Cluster>
-                    <Button variant="ghost" size="sm" type="button" onClick={() => setFolderOpen(openMap(filteredGroups, true))}>
-                      {t('physio.patients_patient_profile_page.expand_all')}
-                    </Button>
-                    <Button variant="ghost" size="sm" type="button" onClick={() => setFolderOpen(openMap(filteredGroups, false))}>
-                      {t('physio.patients_patient_profile_page.collapse_all')}
-                    </Button>
-                  </Cluster>
-                )}
-              >
-                {filteredGroups.length === 0 ? (
-                  <Text tone="muted">{t('physio.patients_patient_profile_page.no_document_groups')}</Text>
-                ) : null}
-
-                {filteredGroups.map((item) => (
-                  <DocumentTreeFolder
-                    key={item.key}
-                    title={item.title}
-                    count={item.files.length}
-                    open={folderOpen[item.key] ?? true}
-                    onOpenChange={(next) => setFolderOpen((current) => ({ ...current, [item.key]: next }))}
-                  >
-                    {item.files.length === 0 ? (
-                      <Text tone="muted">{t('physio.patients_patient_profile_page.no_files_yet')}</Text>
-                    ) : (
-                      item.files.map((file) => (
-                        <DocumentTreeFile
-                          key={file.id}
-                          name={file.name}
-                          date={file.date}
-                          kind={fileKindFromName(file.name)}
-                          selected={selected?.file.id === file.id && selected.group.key === item.key}
-                          canDelete={file.can_delete}
-                          downloadLabel={t('physio.patients_patient_profile_page.download')}
-                          deleteLabel={t('physio.patients_patient_profile_page.delete')}
-                          onSelect={() => setSelected({ file, group: item })}
-                          onDownload={() => download(file)}
-                          onDelete={file.can_delete ? () => setDeleting(file) : undefined}
-                        />
-                      ))
-                    )}
-                  </DocumentTreeFolder>
-                ))}
-              </DocumentTree>
-
-              <FilePreviewPanel
-                kind={selectedKind}
-                name={selected?.file.name}
-                path={selected ? `${t('physio.patients_patient_profile_page.patient_files')} › ${selected.group.title}` : undefined}
-                details={selected ? [
-                  { label: t('physio.patients_patient_profile_page.type'), value: selectedKind ?? 'File' },
-                  { label: t('physio.patients_patient_profile_page.size'), value: selected.file.size },
-                  { label: t('physio.patients_patient_profile_page.uploaded'), value: selected.file.date },
-                ] : undefined}
-                emptyTitle={t('physio.patients_patient_profile_page.select_a_file')}
-                emptyDescription={t('physio.patients_patient_profile_page.select_a_file_hint')}
-                actions={selected ? (
-                  <>
-                    <Button
-                      variant="primary"
-                      type="button"
-                      busy={fileUrl.isPending}
-                      busyLabel={t('physio.patients_patient_profile_page.opening')}
-                      onClick={() => download(selected.file)}
-                      icon={<Icon icon={DownloadIcon} />}
-                    >
-                      {t('physio.patients_patient_profile_page.download')}
-                    </Button>
-                    {selected.file.can_delete ? (
-                      <Button
-                        variant="danger"
-                        type="button"
-                        disabled={remove.isPending}
-                        onClick={() => setDeleting(selected.file)}
-                        icon={<Icon icon={Trash2Icon} />}
-                      >
-                        {t('physio.patients_patient_profile_page.delete')}
-                      </Button>
-                    ) : null}
-                  </>
-                ) : undefined}
+        <FilesBrowser
+          toolbar={(
+            <>
+              <FilesSearchField
+                value={search}
+                placeholder={t('physio.patients_patient_profile_page.search_documents')}
+                label={t('physio.patient_global_files.search_files')}
+                onChange={setSearch}
               />
-            </div>
-          ) : null}
-        </Stack>
+              <FileTypePills
+                label={t('physio.patients_patient_profile_page.document_type_filter')}
+                value={typeFilter}
+                options={[
+                  { value: 'all', label: t('physio.patients_patient_profile_page.filter_all') },
+                  { value: 'pdf', label: t('physio.patients_patient_profile_page.filter_pdf') },
+                  { value: 'images', label: t('physio.patients_patient_profile_page.filter_images') },
+                  { value: 'video', label: t('physio.patients_patient_profile_page.filter_video') },
+                  { value: 'docs', label: t('physio.patients_patient_profile_page.filter_docs') },
+                ]}
+                onChange={setTypeFilter}
+              />
+            </>
+          )}
+          tree={tree}
+          preview={(
+            <FilePreviewPanel
+              framed={false}
+              kind={selectedKind}
+              name={selected?.file.name}
+              path={selected ? `${t('physio.patients_patient_profile_page.patient_files')} › ${groupTitle(selected.group)}` : undefined}
+              details={selected ? [
+                { label: t('physio.patients_patient_profile_page.type'), value: fileKindLabel(selectedKind ?? 'File') },
+                { label: t('physio.patients_patient_profile_page.size'), value: selected.file.size },
+                { label: t('physio.patients_patient_profile_page.uploaded'), value: formatServerDay(selected.file.date, locale) },
+              ] : undefined}
+              emptyTitle={t('physio.patients_patient_profile_page.select_a_file')}
+              emptyDescription={t('physio.patient_global_files.select_a_file_hint')}
+              actions={selected ? (
+                <>
+                  <Button
+                    variant="primary"
+                    type="button"
+                    busy={fileUrl.isPending}
+                    busyLabel={t('physio.patients_patient_profile_page.opening')}
+                    onClick={() => download(selected.file)}
+                    icon={<Icon icon={DownloadIcon} />}
+                  >
+                    {t('physio.patients_patient_profile_page.download')}
+                  </Button>
+                  {selected.file.can_delete ? (
+                    <Button
+                      variant="danger"
+                      type="button"
+                      disabled={remove.isPending}
+                      onClick={() => setDeleting(selected.file)}
+                      icon={<Icon icon={Trash2Icon} />}
+                    >
+                      {t('physio.patients_patient_profile_page.delete')}
+                    </Button>
+                  ) : null}
+                </>
+              ) : undefined}
+            />
+          )}
+          footer={(
+            <FilesUploadBar
+              id="global-files-group"
+              label={t('physio.patients_patient_profile_page.upload_to')}
+              groupLabel={t('physio.patient_global_files.group')}
+              group={group}
+              groups={(uploadGroups.length > 0 ? uploadGroups : [{ key: 'general', title: t('physio.patients_patient_profile_page.general'), open: true, files: [] }]).map((item) => ({
+                value: item.key,
+                label: groupTitle(item),
+                count: item.files.length,
+              }))}
+              onGroupChange={setGroup}
+              buttonLabel={t('physio.patients_patient_profile_page.choose_files_and_upload')}
+              busy={upload.isPending}
+              busyLabel={progress >= 100 ? t('physio.patient_global_files.saving') : t('kit.uploading')}
+              progress={progress}
+              progressLabel={t('kit.upload_progress')}
+              accept=".pdf,.jpg,.jpeg,.png,.webp"
+              onFiles={uploadFiles}
+              status={upload.isPending
+                ? (progress >= 100 ? t('physio.patient_global_files.saving') : t('kit.uploading'))
+                : (status ?? t('physio.patient_global_files.pick_a_group_hint'))}
+              error={failed ? uploadError : undefined}
+            />
+          )}
+        />
       </FormModal>
 
       <ConfirmModal

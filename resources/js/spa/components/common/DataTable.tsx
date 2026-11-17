@@ -39,6 +39,13 @@ export interface DataTablePagePagination {
   total?: number;
   perPage?: number;
   onPage: (page: number) => void;
+  /**
+   * Always draw the "Showing 1–2 of 2 cases" summary, centred over the page buttons, even on a single page (the
+   * record pages' footer). Needs `total` and `perPage`. Default off (unchanged: no summary).
+   */
+  summary?: boolean;
+  /** What the summary counts ("cases"), already translated. Default "records". */
+  label?: string;
 }
 
 /** Previous / next over a cursor, with the "showing x–y of z" summary. */
@@ -90,8 +97,18 @@ export interface DataTableProps<Row> {
   emphasized?: (row: Row) => boolean;
   mobile?: (row: Row) => ReactNode;
   selection?: DataTableSelection<Row>;
-  /** `muted` draws the column headers small, medium weight and muted. Default `default` (unchanged). */
-  headerTone?: 'default' | 'muted';
+  /**
+   * `muted` draws the column headers small, medium weight and muted. `caps` is the record pages' header (Filament
+   * .cl-table th): 11px uppercase semibold, faint, on a light band. Default `default` (unchanged).
+   */
+  headerTone?: 'default' | 'muted' | 'caps';
+  /** `relaxed` is the record pages' body cells (Filament .cl-table td): 13px with 14px / 12px padding. Default `default`. */
+  density?: 'default' | 'relaxed';
+  /**
+   * `flush` drops the table's own border and radius so it sits edge to edge in a card (SectionCard toolbar mode), and
+   * puts the pager in a ruled footer; the phone list (`mobile`) loses its own border too. Default `framed` (unchanged).
+   */
+  frame?: 'framed' | 'flush';
 }
 
 function cellValue<Row>(column: DataTableColumn<Row>, row: Row): ReactNode {
@@ -131,7 +148,19 @@ function columnClass<Row>(column: DataTableColumn<Row>): string {
   return cn(column.align === 'end' ? 'text-end' : 'text-start', hideBelowClass(column.hideBelow));
 }
 
-const HEADER_TONE = { default: undefined, muted: 'text-xs font-medium text-muted-foreground' } as const;
+const HEADER_TONE = {
+  default: undefined,
+  muted: 'text-xs font-medium text-muted-foreground',
+  caps: 'h-auto px-3 py-2.5 text-[11px] font-semibold tracking-[0.05em] text-faint-foreground uppercase',
+} as const;
+
+const HEADER_BAND = { default: 'bg-muted/40', muted: 'bg-muted/40', caps: 'bg-band' } as const;
+
+const HEADER_ROW = { default: 'hover:bg-transparent', muted: 'hover:bg-transparent', caps: 'border-muted hover:bg-transparent dark:border-border' } as const;
+
+const CELL_DENSITY = { default: undefined, relaxed: 'px-3 py-3.5 text-[13px] whitespace-normal' } as const;
+
+const ROW_DENSITY = { default: undefined, relaxed: 'border-band dark:border-border' } as const;
 
 const CELL_TONE = { default: undefined, muted: 'text-muted-foreground tabular-nums' } as const;
 
@@ -167,6 +196,22 @@ function Pager({ pagination, busy }: { pagination: DataTablePagination; busy: bo
     );
   }
 
+  if (pagination.summary === true) {
+    return (
+      <Pagination
+        page={pagination.page}
+        lastPage={pagination.lastPage}
+        total={pagination.total}
+        perPage={pagination.perPage}
+        onPage={pagination.onPage}
+        label={pagination.label}
+        showSummary
+        align="center"
+        busy={busy}
+      />
+    );
+  }
+
   return <Pagination page={pagination.page} lastPage={pagination.lastPage} total={pagination.total} perPage={pagination.perPage} onPage={pagination.onPage} busy={busy} />;
 }
 
@@ -186,6 +231,8 @@ export function DataTable<Row>({
   mobile,
   selection,
   headerTone = 'default',
+  density = 'default',
+  frame = 'framed',
 }: DataTableProps<Row>) {
   const { t } = useT();
   const isMobile = useIsMobile();
@@ -230,15 +277,15 @@ export function DataTable<Row>({
   const body = showError ? (
     <ErrorState size="compact" onRetry={onRetry} retrying={loading || refetching} />
   ) : showList ? (
-    <List>
+    <List frame={frame === 'flush' ? 'flush' : 'card'}>
       {rows.map((row, index) => (
         <Fragment key={keyOf(row, index)}>{mobile(row)}</Fragment>
       ))}
     </List>
   ) : showTable ? (
     <Table>
-      <TableHeader data-header-tone={headerTone} className="bg-muted/40">
-        <TableRow className="hover:bg-transparent">
+      <TableHeader data-header-tone={headerTone} className={HEADER_BAND[headerTone]}>
+        <TableRow className={HEADER_ROW[headerTone]}>
           {selectable ? (
             <TableHead scope="col" className="w-10">
               <Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label={t('kit.data_table.select_all')} />
@@ -271,7 +318,7 @@ export function DataTable<Row>({
               return (
                 <TableRow
                   key={key}
-                  className={rowClass(onRowClick !== undefined, isEmphasized, isSelected)}
+                  className={cn(rowClass(onRowClick !== undefined, isEmphasized, isSelected), ROW_DENSITY[density])}
                   data-state={isSelected ? 'selected' : undefined}
                   data-emphasized={isEmphasized ? '' : undefined}
                   data-clickable={onRowClick ? '' : undefined}
@@ -295,7 +342,7 @@ export function DataTable<Row>({
                     </TableCell>
                   ) : null}
                   {columns.map((column) => (
-                    <TableCell key={column.key} data-tone={column.tone === 'muted' ? 'muted' : undefined} className={cn(columnClass(column), CELL_TONE[column.tone ?? 'default'])}>
+                    <TableCell key={column.key} data-tone={column.tone === 'muted' ? 'muted' : undefined} className={cn(columnClass(column), CELL_TONE[column.tone ?? 'default'], CELL_DENSITY[density])}>
                       {cellValue(column, row)}
                     </TableCell>
                   ))}
@@ -307,6 +354,22 @@ export function DataTable<Row>({
   ) : (
     <div className="px-4 py-6">{empty ?? <p className="text-center text-sm text-muted-foreground">{t('kit.nothing_to_show')}</p>}</div>
   );
+
+  if (frame === 'flush') {
+    return (
+      <div className="grid" aria-busy={loading || refetching ? true : undefined}>
+        <div className="relative min-w-0">
+          {body}
+          <TableOverlay show={refetching && rows.length > 0} />
+        </div>
+        {pagination !== undefined ? (
+          <div data-slot="data-table-footer" className="border-t border-muted bg-card px-6 py-4 max-sm:p-4 dark:border-border">
+            <Pager pagination={pagination} busy={refetching} />
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-3" aria-busy={loading || refetching ? true : undefined}>

@@ -164,6 +164,22 @@ class AppointmentRepository
     }
 
     /**
+     * The physio profile's "Next visit": the patient's first visit dated today or later that is not
+     * cancelled, whatever its time or other status (a visit completed earlier today still counts).
+     * Unlike {@see nextForPatient()}, which only takes scheduled visits that have not started.
+     */
+    public function nextNonCancelledForPatient(int $patientId, ?string $today = null): ?AppointmentSchedule
+    {
+        return AppointmentSchedule::query()
+            ->where('patient_id', $patientId)
+            ->where('status', '!=', AppointmentStatus::Cancelled->value)
+            ->whereDate('date', '>=', $today ?? now()->toDateString())
+            ->orderBy('date')
+            ->orderBy('time')
+            ->first();
+    }
+
+    /**
      * Distinct walk-in names the therapist has booked, matching $term.
      * Walk-ins have no patient row, so they can only be filtered by the
      * free-text name stored on the appointment itself.

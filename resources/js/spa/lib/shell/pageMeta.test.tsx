@@ -22,6 +22,11 @@ describe('headerCrumbs', () => {
     expect(headerCrumbs({ title: '   ' }, 'Physio')).toEqual([{ url: null, label: 'Physio' }]);
     expect(headerCrumbs({}, 'Admin')).toEqual([{ url: null, label: 'Admin' }]);
   });
+
+  it("keeps the panel label when the page draws its own trail (header: 'panel'), whatever the title", () => {
+    expect(headerCrumbs({ title: 'Rana', header: 'panel' }, 'Physio')).toEqual([{ url: null, label: 'Physio' }]);
+    expect(documentTitle('Rana', 'TheraLink')).toBe('Rana - TheraLink');
+  });
 });
 
 describe('documentTitle', () => {

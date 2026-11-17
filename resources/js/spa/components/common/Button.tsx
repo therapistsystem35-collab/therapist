@@ -9,8 +9,9 @@ import { useT } from '@/lib/i18n/I18nProvider';
  * The one button, on shadcn's Button. `sm` is the dense toolbar size. `iconOnly` is the bare icon action
  * (see ICON_ONLY_CLASS): its variant only picks the color, so pages never draw a box around an icon.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'warning' | 'violet' | 'ghost' | 'soft';
-export type ButtonSize = 'sm' | 'md';
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'warning' | 'violet' | 'ghost' | 'soft' | 'tinted' | 'outlined';
+/** `record` is the physio record pages' 13px button on an 8px radius (with `primary`, `tinted` or `outlined`). */
+export type ButtonSize = 'sm' | 'md' | 'record';
 
 const VARIANT = {
   primary: 'default',
@@ -20,6 +21,8 @@ const VARIANT = {
   violet: 'violet',
   ghost: 'ghost',
   soft: 'soft',
+  tinted: 'tinted',
+  outlined: 'outlined',
 } as const satisfies Record<ButtonVariant, string>;
 
 /**
@@ -36,11 +39,23 @@ function iconOnlyClass(variant: ButtonVariant) {
 }
 
 function uiSize(size: ButtonSize, iconOnly: boolean) {
+  if (size === 'record') {
+    return iconOnly ? 'icon-record' : 'record';
+  }
+
   if (iconOnly) {
     return size === 'sm' ? 'icon-sm' : 'icon';
   }
 
   return size === 'sm' ? 'sm' : 'default';
+}
+
+/**
+ * The record size keeps its box when icon-only: the overflow button (`outlined`) is an outlined square by design,
+ * so ICON_ONLY_CLASS (the bare glyph) does not apply to it.
+ */
+function iconOnlyBare(size: ButtonSize, iconOnly: boolean) {
+  return iconOnly && size !== 'record';
 }
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style'> & {
@@ -74,7 +89,7 @@ export function Button({
       size={uiSize(size, iconOnly)}
       disabled={disabled || busy}
       aria-busy={busy ? 'true' : undefined}
-      className={iconOnly ? iconOnlyClass(variant) : undefined}
+      className={iconOnlyBare(size, iconOnly) ? iconOnlyClass(variant) : undefined}
       {...rest}
     >
       {busy ? <Spinner role="presentation" aria-label={undefined} aria-hidden="true" /> : icon}
@@ -126,7 +141,7 @@ export function ButtonLink({ to, variant = 'primary', size = 'md', iconOnly = fa
     <PanelLink
       to={to}
       data-slot="button"
-      className={cn(buttonVariants({ variant: VARIANT[variant], size: uiSize(size, iconOnly) }), iconOnly && iconOnlyClass(variant))}
+      className={cn(buttonVariants({ variant: VARIANT[variant], size: uiSize(size, iconOnly) }), iconOnlyBare(size, iconOnly) && iconOnlyClass(variant))}
       {...rest}
     >
       {icon}

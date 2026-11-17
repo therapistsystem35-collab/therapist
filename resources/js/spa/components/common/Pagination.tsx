@@ -35,6 +35,11 @@ type NumberedProps = {
   maxVisible?: number;
   showSummary?: boolean;
   busy?: boolean;
+  /**
+   * `center` stacks the summary over the page buttons, both centred, with the record pages' summary type
+   * (Filament x-ui.pagination-numbered). Default `between` (unchanged).
+   */
+  align?: 'between' | 'center';
 };
 
 type FooterProps = {
@@ -84,13 +89,25 @@ function StepButton({ direction, disabled, onClick }: { direction: 'previous' | 
   );
 }
 
-function Summary({ from, to, total, label }: { from: number; to: number; total: number; label: string }) {
+function Summary({ from, to, total, label, strong = 'text-foreground' }: { from: number; to: number; total: number; label: string; strong?: string }) {
   return (
-    <>{t('kit.app.common_pagination.showing')}<strong className="text-foreground">{`${formatNumber(from)}–${formatNumber(to)}`}</strong>{t('kit.app.common_pagination.of')}{' '}
-      <strong className="text-foreground">{formatNumber(total)}</strong> {label}
+    <>{t('kit.app.common_pagination.showing')}<strong className={strong}>{`${formatNumber(from)}–${formatNumber(to)}`}</strong>{t('kit.app.common_pagination.of')}{' '}
+      <strong className={strong}>{formatNumber(total)}</strong> {label}
     </>
   );
 }
+
+const NAV_CLASS = {
+  between: { summary: 'flex-wrap items-center justify-between gap-3', plain: 'flex-wrap items-center justify-center gap-3' },
+  center: { summary: 'flex-col items-center gap-[0.85rem]', plain: 'flex-col items-center gap-[0.85rem]' },
+} as const;
+
+const SUMMARY_CLASS = {
+  between: 'text-sm text-muted-foreground',
+  center: 'm-0 text-center text-[0.82rem] leading-[1.45] text-muted-foreground',
+} as const;
+
+const STRONG_CLASS = { between: 'text-foreground', center: 'font-semibold text-foreground' } as const;
 
 /** The summary when the server sends no total: only the page and how many there are. */
 function PageOf({ current, last }: { current: number; last: number }) {
@@ -109,6 +126,7 @@ function NumberedPager({
   showSummary,
   variant,
   busy = false,
+  align = 'between',
 }: NumberedProps) {
   const last = Math.max(1, Math.trunc(lastPage));
   const current = Math.max(1, Math.min(Math.trunc(currentPage ?? page ?? 1), last));
@@ -120,10 +138,10 @@ function NumberedPager({
   const summary = showSummary ?? variant === 'numbered';
 
   return (
-    <PaginationNav className={summary ? 'flex-wrap items-center justify-between gap-3' : 'flex-wrap items-center justify-center gap-3'}>
+    <PaginationNav className={summary ? NAV_CLASS[align].summary : NAV_CLASS[align].plain}>
       {summary && (
-        <p className="text-sm text-muted-foreground">
-          {!known ? <PageOf current={current} last={last} /> : count === 0 ? t('kit.pagination.no_label_found', { label }) : <Summary from={from} to={to} total={count} label={label} />}
+        <p className={SUMMARY_CLASS[align]}>
+          {!known ? <PageOf current={current} last={last} /> : count === 0 ? t('kit.pagination.no_label_found', { label }) : <Summary from={from} to={to} total={count} label={label} strong={STRONG_CLASS[align]} />}
         </p>
       )}
 

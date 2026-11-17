@@ -34,6 +34,12 @@ const MODAL_BODY = [
   '[&_th]:w-32 [&_th]:text-label [&_th]:font-medium [&_th]:text-muted-foreground',
 ].join(' ');
 
+/** `bodyFlush`: the content owns its padding, scrolling and footer (FilesBrowser); the Filament global docs modal body. */
+const MODAL_BODY_FLUSH = 'min-h-0 flex-1 flex flex-col overflow-hidden text-foreground';
+
+/** `headerTone="subtle"`: the Filament modal header (bg-subtle, a border-tile bottom line). */
+const HEADER_TONE = { default: 'border-border', subtle: 'border-tile bg-subtle' } as const;
+
 export interface FormModalProps {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -49,7 +55,12 @@ export interface FormModalProps {
   onSubmit?: () => void;
   formId?: string;
   beforeClose?: (close: () => void) => void;
-  size?: 'md' | 'lg' | 'wide' | 'xl' | 'narrow';
+  /** `files`: the Filament global docs modal, 1040px wide and min(720px, 100dvh - 2rem) tall. */
+  size?: 'md' | 'lg' | 'wide' | 'xl' | 'narrow' | 'files';
+  /** Header background. Default `default` (unchanged); `subtle` is the Filament modal header. */
+  headerTone?: 'default' | 'subtle';
+  /** The body drops its padding, gap and scroll so the content lays itself out (FilesBrowser). Default false. */
+  bodyFlush?: boolean;
   dirtyKey?: string;
   dirty?: boolean;
   headerTrailing?: ReactNode;
@@ -63,7 +74,14 @@ export interface FormModalProps {
   children?: ReactNode;
 }
 
-const SIZE = { narrow: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-3xl', wide: 'sm:max-w-4xl', xl: 'sm:max-w-6xl' } as const;
+const SIZE = {
+  narrow: 'sm:max-w-md',
+  md: 'sm:max-w-lg',
+  lg: 'sm:max-w-3xl',
+  wide: 'sm:max-w-4xl',
+  xl: 'sm:max-w-6xl',
+  files: 'h-[min(720px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] sm:max-w-[1040px]',
+} as const;
 
 const UNTRACKED_INPUT_TYPES = new Set(['search', 'file', 'hidden']);
 
@@ -96,6 +114,8 @@ export function FormModal({
   formId,
   beforeClose,
   size = 'md',
+  headerTone = 'default',
+  bodyFlush = false,
   dirtyKey,
   dirty,
   headerTrailing,
@@ -170,7 +190,7 @@ export function FormModal({
           }}
           className={cn('flex max-h-[90vh] flex-col gap-0 overflow-hidden rounded-lg bg-background p-0 shadow-overlay', SIZE[size])}
         >
-          <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+          <div className={cn('flex items-start justify-between gap-3 border-b px-5 py-4', HEADER_TONE[headerTone])}>
             <div ref={helpRef}>
               <div className="flex items-center gap-2">
                 <DialogTitle className="text-base font-semibold text-foreground">{title}</DialogTitle>
@@ -202,7 +222,7 @@ export function FormModal({
             </div>
           </div>
 
-          <div data-modal-body className={MODAL_BODY}>{children}</div>
+          <div data-modal-body className={bodyFlush ? MODAL_BODY_FLUSH : MODAL_BODY}>{children}</div>
           {footer !== undefined || submitLabel !== undefined ? (
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4">
               {footer !== undefined ? (

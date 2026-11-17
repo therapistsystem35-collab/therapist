@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bodyOf, invalid, reply } from '@/test/api';
-import { allByRole, byLabel, byRole, choose, hasText, key, press, typeInto, waitFor } from '@/test/dom';
+import { allByRole, byLabel, byRole, choose, hasText, key, press, textOf, typeInto, waitFor } from '@/test/dom';
+import { mockMedia } from '@/test/media';
 import { renderPage } from '@/test/renderPage';
 import { PatientProfilePage } from './PatientProfilePage';
 
@@ -28,7 +29,7 @@ const caseRow = (id: string, title: string, extra: Record<string, unknown> = {})
   injury_type: null,
   notes: null,
   discharge_summary: null,
-  assessment: '—',
+  assessment: 'pending',
   closed: false,
   href: `/physio-dashboard/patients/case?patient_id=p&case_id=${id}`,
   ...extra,
@@ -45,8 +46,13 @@ function profile(extra: Record<string, unknown> = {}) {
     can_remove: true,
     activation: { can_send: false, can_resend: false, phone: '+961 70 111 222' },
     age: '34',
+    age_years: 34,
+    gender_key: 'male',
+    date_of_birth: null,
+    health_profile_count: 0,
     gender: 'Male',
     phone: '+961 70 111 222',
+    phone_display: '+961 70 111 222',
     email: 'ali@example.test',
     active_cases: 1,
     total_cases: 2,
@@ -58,9 +64,10 @@ function profile(extra: Record<string, unknown> = {}) {
   };
 }
 
-async function open(extra: Record<string, unknown> = {}, routes: Record<string, unknown> = {}) {
+async function open(extra: Record<string, unknown> = {}, routes: Record<string, unknown> = {}, locale: 'en' | 'ar' = 'en') {
   const page = await renderPage(<PatientProfilePage />, {
     path: URL,
+    locale,
     routes: {
       [PROFILE]: { data: profile(extra) },
       'GET /physio/cases/suggestions': { titles: [], injury_types: [], causes: [] },
@@ -83,10 +90,9 @@ describe('physio patient profile: loading', () => {
 
     expect(page.api.last(PROFILE)?.url).toBe(`/physio/patients/${encodeURIComponent(PID)}/profile`);
     expect(page.meta().title).toBe('Ali Haddad');
-    expect(page.meta().breadcrumbs).toEqual([
-      { url: '/physio-dashboard/patients', label: 'Patients' },
-      { url: null, label: 'Ali Haddad' },
-    ]);
+    // The trail is in the page body, so the top bar keeps the panel label.
+    expect(page.meta().header).toBe('panel');
+    expect(page.meta().breadcrumbs).toBeUndefined();
     expect(hasText(page.root, 'F-1001')).toBe(true);
   });
 
@@ -109,6 +115,19 @@ describe('physio patient profile: cases', () => {
 
     const none = await open({ cases: [], active_cases: 0, total_cases: 0 });
     expect(hasText(none.root, 'No cases yet')).toBe(true);
+  });
+
+  it('pages the cases ten at a time, and a search goes back to the first page', async () => {
+    const many = Array.from({ length: 12 }, (_, index) => caseRow(`c${index + 1}`, `Case ${index + 1}`));
+    const page = await open({ cases: many, active_cases: 12, total_cases: 12 });
+    const rows = () => allByRole(page.root, 'link', /^View case (?!details)/).map((row) => row.getAttribute('aria-label'));
+
+    expect(rows()).toHaveLength(10);
+    await press(byRole(page.root, 'button', '2'));
+    expect(rows()).toEqual(['View case Case 11', 'View case Case 12']);
+
+    await typeInto(byRole(page.root, 'textbox', 'Search by case title…'), 'case 1');
+    expect(rows()).toEqual(['View case Case 1', 'View case Case 10', 'View case Case 11', 'View case Case 12']);
   });
 
   it('opens a case on a row click, and offers editing only for an open case', async () => {
@@ -232,6 +251,19 @@ describe('physio patient profile: more actions', () => {
     expect(hasText(page.root, 'Unpaid balance')).toBe(true);
   });
 
+  it('lists the record actions in order', async () => {
+    const page = await open();
+
+    await menu(page);
+    expect(allByRole(page.root, 'menuitem').map((item) => item.textContent?.trim())).toEqual([
+      'Appointment chain',
+      'Global documents',
+      'Export record',
+      'Turn off appointment reminders',
+      'Remove from list',
+    ]);
+  });
+
   it('hides removal when the patient cannot be removed', async () => {
     const page = await open({ can_remove: false });
 
@@ -305,7 +337,7 @@ describe('physio patient profile: schedule, export, documents', () => {
     expect(byRole(dialog, 'radio', 'Full record')?.getAttribute('aria-checked')).toBe('true');
     await press(byRole(dialog, 'radio', 'Cases only'));
     expect(byRole(dialog, 'radio', 'Cases only')?.getAttribute('aria-checked')).toBe('true');
-    await press(byRole(dialog, 'button', 'Generate PDF'));
+    await press(byRole(dialog, 'button', 'Export PDF'));
 
     await waitFor(() => page.api.last('POST /physio-dashboard/exports/patient-record'));
     expect(page.api.last('POST /physio-dashboard/exports/patient-record')?.data).toEqual({ patient_id: PID, sections: ['cases', 'notes'] });
@@ -354,5 +386,227 @@ describe('physio patient profile: failure', () => {
 
     await waitFor(() => page.api.calls(PROFILE).length > 0);
     await waitFor(() => hasText(page.root, 'This patient could not be opened.') || byRole(page.root, 'alert'), 'a visible failure');
+  });
+});
+
+/** The value cell beside a label in the Identity / Contact boxes. */
+function valueOf(root: ParentNode, label: string): HTMLElement | null {
+  const term = Array.from(root.querySelectorAll('dt')).find((dt) => textOf(dt) === label);
+  return (term?.nextElementSibling as HTMLElement | null) ?? null;
+}
+
+describe('physio patient profile: production layout', () => {
+  let restore: () => void = () => undefined;
+
+  beforeEach(() => window.localStorage.clear());
+  afterEach(() => {
+    restore();
+    restore = () => undefined;
+    vi.restoreAllMocks();
+  });
+
+  it('draws "Patients / name" in the body with Patients linking to the list, the name as the h1, and no copy button', async () => {
+    const page = await open();
+
+    const trail = byRole(page.root, 'navigation', 'breadcrumb');
+    expect(textOf(trail)).toBe('Patients/Ali Haddad');
+    expect(byRole(trail!, 'link', 'Patients')?.getAttribute('href')).toBe('/physio-dashboard/patients');
+    expect(byRole(page.root, 'heading', 'Ali Haddad')?.tagName).toBe('H1');
+    expect(byRole(page.root, 'button', /copy/i)).toBeNull();
+    expect(byRole(page.root, 'button', 'Schedule')).not.toBeNull();
+    expect(byRole(page.root, 'button', 'More actions')).not.toBeNull();
+  });
+
+  it('shows the record tabs only below 1024px', async () => {
+    restore = mockMedia(['(min-width: 1024px)']);
+    const wide = await open();
+    expect(byRole(wide.root, 'navigation', 'Patient record sections')).toBeNull();
+    wide.unmount();
+    restore();
+
+    restore = mockMedia([]);
+    const narrow = await open();
+    expect(byRole(narrow.root, 'navigation', 'Patient record sections')).not.toBeNull();
+  });
+
+  it('folds the patient information card and remembers it, with the active badge in the toggle name', async () => {
+    const page = await open();
+    const toggle = byRole(page.root, 'button', 'Patient information, Active patient');
+
+    expect(textOf(toggle)).toContain('Patient information');
+    expect(textOf(toggle)).toContain('Demographics and contact');
+    expect(textOf(toggle)).toContain('Active');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+
+    await press(toggle);
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(textOf(toggle)).toContain('Show details');
+    expect(window.localStorage.getItem('theralink.physio.patientProfile.infoOpen')).toBe('false');
+    expect(valueOf(page.root, 'File number')?.closest('[inert]')).not.toBeNull();
+    page.unmount();
+
+    const inactive = await open({ active_cases: 0 });
+    expect(byRole(inactive.root, 'button', 'Patient information, Inactive patient')?.getAttribute('aria-expanded')).toBe('false');
+    expect(textOf(byRole(inactive.root, 'button', 'Patient information, Inactive patient'))).toContain('Inactive');
+  });
+
+  it('starts the information card closed on a phone', async () => {
+    restore = mockMedia([], 375);
+    const page = await open();
+
+    expect(byRole(page.root, 'button', 'Patient information, Active patient')?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('lists identity and contact, with a dash when a value is missing', async () => {
+    const page = await open({ date_of_birth: '1992-03-05', phone: ' +961 70 111222 ', phone_display: '+961 70 111 222' });
+
+    expect(textOf(valueOf(page.root, 'File number'))).toBe('F-1001');
+    expect(textOf(valueOf(page.root, 'Age'))).toBe('34 yrs');
+    expect(textOf(valueOf(page.root, 'Gender'))).toBe('Male');
+    expect(textOf(valueOf(page.root, 'Date of birth'))).toBe('Mar 05, 1992');
+    const phone = byRole(page.root, 'link', '+961 70 111 222');
+    expect(phone?.getAttribute('href')).toBe('tel:+96170111222');
+    expect(phone?.getAttribute('dir')).toBe('ltr');
+    const email = byRole(page.root, 'link', 'ali@example.test');
+    expect(email?.getAttribute('href')).toBe('mailto:ali@example.test');
+    expect(email?.getAttribute('title')).toBe('ali@example.test');
+    page.unmount();
+
+    const empty = await open({ file_no: null, age: null, age_years: null, gender: null, gender_key: null, date_of_birth: null, phone: null, phone_display: null, email: null });
+    for (const label of ['File number', 'Age', 'Gender', 'Date of birth', 'Phone', 'Email']) {
+      expect(textOf(valueOf(empty.root, label))).toBe('—');
+    }
+  });
+
+  it('shows the case count, the folders and their links', async () => {
+    const page = await open();
+    const id = encodeURIComponent(PID);
+
+    expect(textOf(byRole(page.root, 'button', /^Cases/))).toBe('Cases 1 active / 2');
+    const intake = byRole(page.root, 'link', /^Subjective Info/);
+    expect(intake?.getAttribute('href')).toBe(`/physio-dashboard/patients/subjective-info?patient_id=${id}`);
+    expect(textOf(intake)).toContain('Intake forms');
+    expect(intake?.getAttribute('title')).toBe('Overview and demographics');
+    const health = byRole(page.root, 'link', /^Health Profile/);
+    expect(health?.getAttribute('href')).toBe(`/physio-dashboard/patients/medical-history?patient_id=${id}`);
+    expect(textOf(health)).toContain('Not filled');
+    expect(health?.getAttribute('title')).toBe('Conditions, rehab, surgery, files');
+    page.unmount();
+
+    const one = await open({ health_profile_count: 1, active_cases: 2 });
+    expect(textOf(byRole(one.root, 'link', /^Health Profile/))).toContain('1 record');
+    expect(textOf(byRole(one.root, 'button', /^Cases/))).toBe('Cases 2 active');
+    one.unmount();
+
+    const many = await open({ health_profile_count: 3, cases: [], active_cases: 0, total_cases: 0 });
+    expect(textOf(byRole(many.root, 'link', /^Health Profile/))).toContain('3 records');
+    expect(textOf(byRole(many.root, 'button', /^Cases/))).toBe('Cases None yet');
+  });
+
+  it('books from "Book now" with the Schedule modal, and links the next visit when there is one', async () => {
+    const page = await open({}, { 'GET /physio/patients/:id/appointments': { data: { name: 'Ali Haddad', initials: 'AH', file_no: null, reminders_enabled: true, locations: [], durations: { '45': '45 min' }, types: { followup: 'Follow-up' } } } });
+
+    await press(byRole(page.root, 'button', /^Next visit Book now/));
+    await waitFor(() => byRole(page.root, 'dialog', /New appointment/), 'the booking modal');
+    page.unmount();
+
+    const booked = await open({ next_appointment: { date: '2026-11-20', time: '10:00 AM' } });
+    const visit = byRole(booked.root, 'link', /^Next visit/);
+    expect(textOf(visit)).toBe('Next visit Nov 20 · 10:00 AM');
+    expect(visit?.getAttribute('href')).toBe('/physio-dashboard/patients/appointments?patient_id=p');
+  });
+
+  it('opens the folded cases card and scrolls to it from the Cases tile', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const page = await open();
+    const toggle = byRole(page.root, 'button', 'Toggle cases list');
+
+    await press(toggle);
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(window.localStorage.getItem('theralink.physio.patientProfile.casesOpen')).toBe('false');
+    expect(byRole(page.root, 'table')).toBeNull();
+
+    await press(byRole(page.root, 'button', /^Cases/));
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    expect(window.localStorage.getItem('theralink.physio.patientProfile.casesOpen')).toBe('true');
+    expect(scrolled.mock.contexts.map((element) => (element as Element).id)).toContain('section-cases');
+  });
+
+  it('draws the cases table as production: caps headers, status dots, formatted dates, edit and view actions, and the footer', async () => {
+    const page = await open({
+      cases: [
+        caseRow('c1', 'Knee sprain', { injury_date: '2026-11-10', assessment: 'done' }),
+        caseRow('c2', 'Old shoulder', { status: 'closed', closed: true, severity: null }),
+      ],
+    });
+
+    expect(Array.from(page.root.querySelectorAll('th')).map((cell) => textOf(cell))).toEqual(['#', 'Case title', 'Body area', 'Severity', 'Assessment', 'Status', 'Start date', '']);
+    const [first, second] = allByRole(page.root, 'link', /^View case (?!details)/);
+    expect(textOf(first)).toContain('Knee sprain');
+    expect(textOf(first)).toContain('Done');
+    expect(textOf(first)).toContain('Active');
+    expect(textOf(first)).toContain('Nov 10, 2026');
+    expect(first.querySelector('[data-slot="status-dot"]')).not.toBeNull();
+    expect(textOf(second)).toContain('Pending');
+    expect(textOf(second)).toContain('Closed');
+    expect(textOf(second)).toContain('May 01, 2026');
+
+    expect(byRole(page.root, 'link', 'View case details: Knee sprain')?.getAttribute('href')).toBe('/physio-dashboard/patients/case?patient_id=p&case_id=c1');
+    expect(byRole(page.root, 'link', 'View case details: Old shoulder')).not.toBeNull();
+    expect(byRole(page.root, 'button', 'Edit case: Knee sprain')).not.toBeNull();
+    expect(byRole(page.root, 'button', 'Edit case: Old shoulder')).toBeNull();
+
+    expect(hasText(page.root, 'Showing 1–2 of 2 cases')).toBe(true);
+    expect(byRole(page.root, 'button', 'Go to next page')).toBeNull();
+  });
+
+  it('prints age and gender from the numeric and key fields, in English', async () => {
+    const page = await open({ age_years: 36, gender_key: 'female' });
+
+    expect(hasText(page.root, '36 yrs')).toBe(true);
+    expect(hasText(page.root, 'Female')).toBe(true);
+  });
+
+  it('prints age and gender in Arabic with the Arabic plural, and a dash when unknown', async () => {
+    const page = await open({ age_years: 36, gender_key: 'female' }, {}, 'ar');
+    expect(hasText(page.root, '٣٦ سنة')).toBe(true);
+    expect(hasText(page.root, 'أنثى')).toBe(true);
+    page.unmount();
+
+    const few = await open({ age_years: 5, gender_key: 'male' }, {}, 'ar');
+    expect(hasText(few.root, '٥ سنوات')).toBe(true);
+    expect(hasText(few.root, 'ذكر')).toBe(true);
+    few.unmount();
+
+    const none = await open({ age_years: null, gender_key: null });
+    expect(hasText(none.root, '36 yrs')).toBe(false);
+  });
+
+  it('prints the start date with the Arabic month in Arabic', async () => {
+    const page = await open({ cases: [caseRow('c1', 'Knee sprain', { injury_date: '2026-11-10' })] }, {}, 'ar');
+
+    const row = byRole(page.root, 'link', 'عرض الحالة Knee sprain');
+    expect(textOf(row)).toContain('نوفمبر');
+    expect(textOf(row)).not.toContain('Nov');
+  });
+
+  it('lists the cases as cards below md, each opening its case, with edit and view', async () => {
+    restore = mockMedia([], 375);
+    const page = await open();
+
+    expect(byRole(page.root, 'table')).toBeNull();
+    const opener = byRole(page.root, 'link', 'View case Knee sprain');
+    const card = opener?.closest<HTMLElement>('[role="listitem"]') ?? null;
+    expect(card).not.toBeNull();
+    expect(textOf(card)).toContain('Active');
+    expect(textOf(card)).toContain('Knee');
+    expect(textOf(card)).toContain('Mild');
+    expect(textOf(card)).toContain('May 01, 2026');
+    expect(byRole(card!, 'button', 'Edit case: Knee sprain')).not.toBeNull();
+    expect(byRole(card!, 'link', 'View case details: Knee sprain')).not.toBeNull();
+    expect(hasText(page.root, 'Showing 1–2 of 2 cases')).toBe(true);
+
+    await press(opener);
+    expect(page.location().search).toContain('case_id=c1');
   });
 });

@@ -3,12 +3,15 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, 
 import { cn } from '@/lib/cn';
 import { useT } from '@/lib/i18n/I18nProvider';
 
-/** A stack of rows (notifications, inbox, documents). */
-export function List({ children, label }: { children?: ReactNode; label?: string }) {
+/**
+ * A stack of rows (notifications, inbox, documents). `frame="flush"` drops the list's own border and radius, for a
+ * list that already sits in a card (DataTable frame="flush" on a phone). Default `card` (unchanged).
+ */
+export function List({ children, label, frame = 'card' }: { children?: ReactNode; label?: string; frame?: 'card' | 'flush' }) {
   const rows = Children.toArray(children);
 
   return (
-    <ItemGroup className="overflow-hidden rounded-lg border bg-card" aria-label={label}>
+    <ItemGroup className={frame === 'flush' ? 'bg-card' : 'overflow-hidden rounded-lg border bg-card'} aria-label={label}>
       {rows.map((row, index) => (
         <Fragment key={isValidElement(row) && row.key !== null ? row.key : index}>
           {index > 0 && <ItemSeparator />}

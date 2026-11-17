@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { mockMedia } from '@/test/media';
 import { allByRole, byRole } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { PatientRecordNav } from './PatientRecordNav';
@@ -27,5 +28,26 @@ describe('PatientRecordNav', () => {
     expect(tabs(page.root).map(([label]) => label)).toEqual(['Overview', 'History', 'Intake', 'Visits', 'Case', 'Files']);
     expect(byRole(page.root, 'link', 'Overview')?.getAttribute('href')).toBe('/physio-dashboard/patients/profile?patient_id=p1#cases');
     expect(byRole(page.root, 'link', 'Files')?.getAttribute('aria-current')).toBe('page');
+  });
+});
+
+describe('PatientRecordNav compactOnly', () => {
+  let restore: () => void = () => undefined;
+  afterEach(() => restore());
+
+  it('shows the tabs below 1024px only, and always without the flag', async () => {
+    restore = mockMedia(['(min-width: 1024px)']);
+    const wide = await renderPage(<PatientRecordNav patientId="p1" current="overview" compactOnly />);
+    expect(byRole(wide.root, 'navigation', 'Patient record sections')).toBeNull();
+    wide.unmount();
+
+    const always = await renderPage(<PatientRecordNav patientId="p1" current="overview" />);
+    expect(byRole(always.root, 'navigation', 'Patient record sections')).not.toBeNull();
+    always.unmount();
+    restore();
+
+    restore = mockMedia([]);
+    const narrow = await renderPage(<PatientRecordNav patientId="p1" current="overview" compactOnly />);
+    expect(byRole(narrow.root, 'navigation', 'Patient record sections')).not.toBeNull();
   });
 });

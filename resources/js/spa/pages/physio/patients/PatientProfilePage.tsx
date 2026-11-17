@@ -8,26 +8,31 @@ import { Field } from '@/components/common/Field';
 import { Button } from '@/components/common/Button';
 import { BulletList } from '@/components/common/BulletList';
 import { Fieldset } from '@/components/common/Fieldset';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Alert } from '@/components/common/Alert';
 import { useEffect, useMemo, useState } from 'react';
-import { BellIcon, BellOffIcon, CalendarDaysIcon, CheckIcon, ClipboardCopyIcon, DownloadIcon, EllipsisVerticalIcon, FolderIcon, Icon, PencilIcon, PlusIcon, SearchIcon, SendIcon, UnlinkIcon } from '@/components/common/icons';
+import { BellIcon, BellOffIcon, CalendarDaysIcon, DownloadIcon, EllipsisVerticalIcon, EyeIcon, FileTextIcon, FolderIcon, HeartIcon, Icon, PencilIcon, PlusIcon, SearchIcon, SendIcon, UnlinkIcon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/common/Badge';
-import { Card } from '@/components/common/Card';
+import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
-import { DescriptionList } from '@/components/common/DescriptionList';
+import { FolderTile } from '@/components/common/FolderTile';
+import { InfoChip } from '@/components/common/InfoChip';
+import { InfoActions, InfoGroup, InfoGroups } from '@/components/common/InfoGroup';
+import { InlineLink } from '@/components/common/InlineLink';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { RecordCard } from '@/components/common/RecordCard';
 import { RowActions } from '@/components/common/RowActions';
+import { SectionCard } from '@/components/common/SectionCard';
+import { StatusDot, type StatusDotTone } from '@/components/common/StatusDot';
+import { useCollapsiblePersist } from '@/components/common/useCollapsiblePersist';
 import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from '../../shared/appointments/AppointmentBookingFields';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
 import { PanelLink } from '@/lib/navigation/PanelLink';
 import { EmptyState } from '@/components/common/EmptyState';
-import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
-import { useQueuePanelExport } from '@/lib/api/queuePanelExport';
+import { Grid, Stack } from '@/components/common/layout/layout';
+import { PageIdentityHeader } from '@/components/common/layout/PageIdentityHeader';
 import {
   unlinkBlockedReasons,
   useCreateCase,
@@ -37,26 +42,44 @@ import {
   useUnlinkPatient,
   useUpdateCase,
   type CaseFields,
+  type PatientProfile,
   type ProfileCase,
 } from '@/lib/api/physio/patientProfile';
 import { DocumentsModal } from './DocumentsModal';
+import { ExportRecordModal } from './ExportRecordModal';
 import { useBookPatientAppointment, usePatientAppointments, type PatientBookingFields } from '@/lib/api/physio/appointments';
 import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
+import { useIsMobile } from '@/lib/hooks/use-mobile';
+import { formatDay, formatMonthDay } from '@/lib/dates/format';
+import { useLocale } from '@/lib/i18n/I18nProvider';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 import { Page } from '@/components/common/layout/Page';
 import { BookingStrikesCard } from './BookingStrikesCard';
 import { useCaseSuggestions } from '@/lib/api/physio/cases';
 import { PatientRecordNav } from './PatientRecordNav';
 import { DatePicker } from '@/components/common/DatePicker';
-import { t } from '@/lib/i18n/t';
+import { t, tChoice } from '@/lib/i18n/t';
 
 const SEVERITY = new Set(['mild', 'moderate', 'severe']);
+const PATIENTS_URL = '/physio-dashboard/patients';
+/** The Filament page's theralinkPhysioUiPrefs keys for the two folding cards (values 'true' / 'false'). */
+const INFO_OPEN_KEY = 'theralink.physio.patientProfile.infoOpen';
+const CASES_OPEN_KEY = 'theralink.physio.patientProfile.casesOpen';
+const PAGE_SIZE = 10;
 
-function CaseStatus({ status }: { status: string }) {
-  if (status === 'active') return <Badge tone="success">{t('physio.patients_patient_profile_page.active')}</Badge>;
-  if (status === 'on_hold') return <Badge tone="warning">{t('physio.patients_patient_profile_page.on_hold')}</Badge>;
-  return <Badge>{t('physio.patients_patient_profile_page.closed')}</Badge>;
+const STATUS_TONE: Record<string, StatusDotTone> = { active: 'success', on_hold: 'warning' };
+
+/** "● Active" / "● On Hold" / "● Closed": a dot and text, no pill (as on the production profile). */
+function CaseStatus({ status, size }: { status: string; size?: 'sm' | 'md' }) {
+  const label = status === 'active'
+    ? t('physio.patients_patient_profile_page.active')
+    : status === 'on_hold' ? t('physio.patients_patient_profile_page.on_hold') : t('physio.patients_patient_profile_page.closed');
+
+  return <StatusDot tone={STATUS_TONE[status] ?? 'neutral'} size={size}>{label}</StatusDot>;
 }
+
+const severityLabel = (row: ProfileCase): string | null =>
+  row.severity && SEVERITY.has(row.severity) ? t(`physio.patients_patient_profile_page.${row.severity}`) : null;
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 
@@ -75,20 +98,19 @@ function blankBooking(): PatientBookingFields {
 export function PatientProfilePage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const { locale } = useLocale();
   const patientId = params.get('patient_id') ?? '';
+  const profileUrl = `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`;
   const profile = usePatientProfile(patientId);
   const data = profile.data;
-  usePageMeta({
-    title: data?.name || t('physio.patients_patient_profile_page.patient'),
-    breadcrumbs: [
-      { url: '/physio-dashboard/patients', label: t('physio.patients_patient_profile_page.patients') },
-      { url: null, label: data?.name || t('physio.patients_patient_profile_page.patient') },
-    ],
-  });
+  const name = data?.name || t('physio.patients_patient_profile_page.patient');
+  // The trail is drawn in the page body, so the top bar keeps the panel label ("Physio"), as on the Filament page.
+  usePageMeta({ title: name, header: 'panel' });
 
-  const [copied, setCopied] = useState(false);
   const [caseSearch, setCaseSearch] = useState('');
   const [casePage, setCasePage] = useState(1);
+  const [casesOpen, setCasesOpen] = useCollapsiblePersist({ defaultOpen: true, persistKey: CASES_OPEN_KEY });
+  const [scrollRequest, setScrollRequest] = useState(0);
   const [remindersOpen, setRemindersOpen] = useState(false);
   const [remindersNext, setRemindersNext] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -97,12 +119,24 @@ export function PatientProfilePage() {
   const [activationOpen, setActivationOpen] = useState(false);
   const [docsOpen, setDocsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-  const [exportScope, setExportScope] = useState<'full' | 'cases'>('full');
+
+  /** Opens the cases card, then scrolls to it once it is drawn open (the Filament page's scrollToCases). */
+  const scrollToCases = () => {
+    setCasesOpen(true);
+    setScrollRequest((count) => count + 1);
+  };
 
   useEffect(() => {
-    if (window.location.hash === '#section-cases') {
-      document.getElementById('section-cases')?.scrollIntoView({ behavior: 'smooth' });
+    if (scrollRequest > 0) {
+      document.getElementById('section-cases')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  }, [scrollRequest]);
+
+  useEffect(() => {
+    if (data?.patient_id !== undefined && window.location.hash === '#section-cases') {
+      scrollToCases();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.patient_id]);
 
   const createCase = useFormModal(useCreateCase(patientId), { empty: blankCase, variables: (fields) => fields });
@@ -119,7 +153,7 @@ export function PatientProfilePage() {
   const activation = useSendPatientActivation(patientId);
 
   const removePatient = () => unlink.mutate(undefined, {
-    onSuccess: () => window.location.assign('/physio-dashboard/patients'),
+    onSuccess: () => window.location.assign(PATIENTS_URL),
     onError: (error) => {
       const reasons = unlinkBlockedReasons(error);
       if (reasons.length > 0) {
@@ -135,9 +169,20 @@ export function PatientProfilePage() {
     if (term === '') return cases;
     return cases.filter((row) => row.title.toLowerCase().includes(term));
   }, [data?.cases, caseSearch]);
-  const pageSize = 10;
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const pageRows = filtered.slice((casePage - 1) * pageSize, casePage * pageSize);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(casePage, pageCount);
+  const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const trail = (
+    <Breadcrumb
+      appearance="page"
+      truncate
+      items={[
+        { url: PATIENTS_URL, label: t('physio.patients_patient_profile_page.patients') },
+        { url: null, label: name },
+      ]}
+    />
+  );
 
   if (patientId === '') {
     return <Page><EmptyState title={t('physio.patients_patient_profile_page.choose_a_patient')} icon={SearchIcon} /></Page>;
@@ -145,57 +190,58 @@ export function PatientProfilePage() {
   if (!data) {
     return (
       <Page>
-        <PatientRecordNav patientId={patientId} current="overview" profileUrl={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`} />
-        {profile.isError ? <ErrorState onRetry={() => void profile.refetch()} retrying={profile.isFetching} /> : <PageSkeleton variant="detail" />}
+        <Stack gap="3">
+          {trail}
+          <PatientRecordNav patientId={patientId} current="overview" profileUrl={profileUrl} compactOnly />
+          {profile.isError ? <ErrorState onRetry={() => void profile.refetch()} retrying={profile.isFetching} /> : <PageSkeleton variant="detail" />}
+        </Stack>
       </Page>
     );
   }
 
   const active = data.active_cases > 0;
+  const editAction = (row: ProfileCase) => (row.closed ? undefined : {
+    label: t('physio.patients_patient_profile_page.edit_case'),
+    icon: <Icon icon={PencilIcon} />,
+    onSelect: () => editCase.openWith(caseFields(row), row),
+  });
+  const caseActions = (row: ProfileCase) => (
+    <RowActions
+      variant="outlined"
+      label={row.title || row.id}
+      primary={editAction(row)}
+      secondary={{ label: t('physio.patients_patient_profile_page.view_case_details'), icon: <Icon icon={EyeIcon} />, to: row.href, tone: 'view' }}
+    />
+  );
   const columns: DataTableColumn<ProfileCase>[] = [
     {
       key: 'index',
       header: '#',
-      render: (row) => String((casePage - 1) * pageSize + pageRows.indexOf(row) + 1),
+      tone: 'muted',
+      render: (row) => String((currentPage - 1) * PAGE_SIZE + pageRows.indexOf(row) + 1),
     },
     {
       key: 'title',
       header: t('physio.patients_patient_profile_page.case_title'),
-      render: (row) => (
-        <div className="min-w-0">
-          <Text weight="medium">{row.title || '—'}</Text>
-          {row.cause ? <Text tone="muted" size="label">{row.cause}</Text> : null}
-        </div>
-      ),
+      render: (row) => <CaseTitle row={row} />,
     },
-    { key: 'body_area', header: t('physio.patients_patient_profile_page.body_area'), hideBelow: 'lg', render: (row) => row.body_area || '—' },
+    { key: 'body_area', header: t('physio.patients_patient_profile_page.body_area'), render: (row) => row.body_area || '—' },
+    { key: 'severity', header: t('physio.patients_patient_profile_page.severity'), render: (row) => severityLabel(row) ?? '—' },
     {
-      key: 'severity',
-      header: t('physio.patients_patient_profile_page.severity'),
-      hideBelow: 'lg',
-      render: (row) => (row.severity && SEVERITY.has(row.severity) ? t(`physio.patients_patient_profile_page.${row.severity}`) : '—'),
+      key: 'assessment',
+      header: t('physio.patients_patient_profile_page.assessment'),
+      render: (row) => (row.assessment === 'done' ? t('physio.patients_patient_profile_page.done') : t('physio.patients_patient_profile_page.pending')),
     },
-    { key: 'assessment', header: t('physio.patients_patient_profile_page.assessment'), hideBelow: 'xl', render: (row) => row.assessment },
     { key: 'status', header: t('physio.patients_patient_profile_page.status'), render: (row) => <CaseStatus status={row.status} /> },
-    { key: 'injury_date', header: t('physio.patients_patient_profile_page.start_date'), hideBelow: 'lg', render: (row) => row.injury_date ?? '—' },
-    {
-      key: 'actions',
-      header: '',
-      align: 'end',
-      render: (row) => (row.closed ? null : (
-        <RowActions
-          label={row.title || row.id}
-          primary={{ label: t('physio.patients_patient_profile_page.edit_case'), icon: <Icon icon={PencilIcon} />, onSelect: () => editCase.openWith(caseFields(row), row) }}
-        />
-      )),
-    },
+    { key: 'injury_date', header: t('physio.patients_patient_profile_page.start_date'), render: (row) => formatDay(row.injury_date, locale) ?? '—' },
+    { key: 'actions', header: '', align: 'end', render: caseActions },
   ];
 
   const moreActions = (
     <DropdownMenu
       align="end"
       trigger={(
-        <Button variant="ghost" size="sm" iconOnly type="button" aria-label={t('physio.patients_patient_profile_page.more_actions')} icon={<Icon icon={EllipsisVerticalIcon} />}>{t('physio.patients_patient_profile_page.more_actions')}</Button>
+        <Button variant="outlined" size="record" iconOnly type="button" aria-label={t('physio.patients_patient_profile_page.more_actions')} icon={<Icon icon={EllipsisVerticalIcon} />}>{t('physio.patients_patient_profile_page.more_actions')}</Button>
       )}
     >
       <DropdownMenuLinkItem>
@@ -225,124 +271,95 @@ export function PatientProfilePage() {
 
   return (
     <Page>
-      <Stack gap="6">
+      <Stack gap="3">
+        {trail}
+        <PatientRecordNav patientId={patientId} current="overview" profileUrl={profileUrl} appointmentsUrl={data.links.appointments} compactOnly />
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <PatientRecordNav patientId={patientId} current="overview" profileUrl={`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`} appointmentsUrl={data.links.appointments} />
-          <Cluster>
-            <Button variant="secondary" type="button" onClick={() => booking.openWith()} icon={<Icon icon={CalendarDaysIcon} />}>{t('physio.patients_patient_profile_page.schedule')}</Button>
-            {moreActions}
-          </Cluster>
-        </div>
+        <PageIdentityHeader
+          initials={data.initials}
+          name={data.name}
+          badges={!data.reminders_enabled ? <Badge tone="warning">{t('physio.patients_patient_profile_page.reminders_off')}</Badge> : undefined}
+          actions={(
+            <>
+              <Button variant="tinted" size="record" type="button" onClick={() => booking.openWith()} icon={<Icon icon={CalendarDaysIcon} />}>{t('physio.patients_patient_profile_page.schedule')}</Button>
+              {moreActions}
+            </>
+          )}
+        />
 
-        <Card
-          header={(
-            <Cluster>
-              <Avatar alt={data.name} fallback={data.initials} tone="auto" />
-              <Cluster>
-                <Text as="h2" weight="semibold">{data.name}</Text>
-                {data.file_no ? (
-                  <Cluster>
-                    <Text as="span" tone="muted">{t('physio.patients_patient_profile_page.file')}</Text>
-                    <Text as="span" dir="ltr">{data.file_no}</Text>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      iconOnly
-                      type="button"
-                      title={copied ? t('physio.patients_patient_profile_page.copied') : t('physio.patients_patient_profile_page.copy_file_number')}
-                      aria-label={copied ? t('physio.patients_patient_profile_page.copied') : t('physio.patients_patient_profile_page.copy_file_number')}
-                      onClick={() => {
-                        void navigator.clipboard?.writeText(data.file_no ?? '').then(() => {
-                          setCopied(true);
-                          window.setTimeout(() => setCopied(false), 1500);
-                        });
-                      }}
-                      icon={copied ? <Icon icon={CheckIcon} /> : <Icon icon={ClipboardCopyIcon} />}
-                    >
-                      {copied ? t('physio.patients_patient_profile_page.copied') : t('physio.patients_patient_profile_page.copy')}
-                    </Button>
-                  </Cluster>
-                ) : null}
-              </Cluster>
-            </Cluster>
-          )}
-          headerActions={(
-            <Cluster>
-              <Badge tone={active ? 'success' : 'neutral'}>{active ? t('physio.patients_patient_profile_page.active') : t('physio.patients_patient_profile_page.inactive')}</Badge>
-              {!data.reminders_enabled ? <Badge tone="warning">{t('physio.patients_patient_profile_page.reminders_off')}</Badge> : null}
-            </Cluster>
-          )}
-        >
-          <DescriptionList
-            columns={5}
-            items={[
-              { label: t('physio.patients_patient_profile_page.gender_age'), value: `${data.gender ?? '—'}${data.age ? ` · ${data.age}` : ''}` },
-              { label: t('physio.patients_patient_profile_page.phone'), value: data.phone ?? '—' },
-              { label: t('physio.patients_patient_profile_page.email'), value: data.email ?? '—' },
-              { label: t('physio.patients_patient_profile_page.cases'), value: t('physio.patients_patient_profile_page.active_of_total', { active: data.active_cases, total: data.total_cases }) },
-              {
-                label: t('physio.patients_patient_profile_page.next_visit'),
-                value: data.next_appointment
-                  ? `${data.next_appointment.date}${data.next_appointment.time ? ` ${data.next_appointment.time}` : ''}`
-                  : t('physio.patients_patient_profile_page.no_upcoming_visit'),
-              },
-            ]}
-          />
-        </Card>
+        <PatientInfoCard data={data} patientId={patientId} active={active} onCases={scrollToCases} onBook={() => booking.openWith()} />
 
         <BookingStrikesCard patientId={patientId} />
 
-        <div id="section-cases">
-          <Card
-            header={(
-              <div className="grid w-full min-w-0 grid-cols-1 items-center gap-2 md:grid-cols-3">
-                <Text as="h2" weight="semibold">{t('physio.patients_patient_profile_page.cases')}</Text>
-                <div className="min-w-0 w-full">
-                  <SearchInput
-                    value={caseSearch}
-                    placeholder={t('physio.patients_patient_profile_page.search_by_case_title')}
-                    onChange={(value) => { setCaseSearch(value); setCasePage(1); }}
-                  />
-                </div>
-                <div className="flex justify-end">
-                  <Button
-                    variant="primary"
-                    type="button"
-                    onClick={() => createCase.openWith()}
-                    icon={<Icon icon={PlusIcon} />}
-                  >{t('physio.patients_patient_profile_page.new_case')}</Button>
-                </div>
-              </div>
-            )}
-          >
-            <DataTable
-              columns={columns}
-              rows={pageRows}
-              rowKey={(row) => row.id}
-              onRowClick={(row) => navigate(row.href)}
-              empty={
-                data.cases.length === 0 ? (
-                  <EmptyState
-                    title={t('physio.patients_patient_profile_page.no_cases_yet')}
-                    description={t('physio.patients_patient_profile_page.open_a_new_case_to_start_tracking_this')}
-                    icon={FolderIcon}
-                    size="compact"
-                  />
-                ) : (
-                  <EmptyState
-                    title={t('physio.patients_patient_profile_page.no_cases_match_your_search')}
-                    description={t('physio.patients_patient_profile_page.try_a_different_title_or_clear_the_search')}
-                    icon={SearchIcon}
-                    size="compact"
-                  />
-                )
-              }
-              pagination={pageCount > 1 ? { page: Math.min(casePage, pageCount), lastPage: pageCount, onPage: setCasePage } : undefined}
-              rowProps={(row) => ({ 'aria-label': t('physio.patients_patient_profile_page.view_case_value', { value: row.title || row.id }) })}
+        <SectionCard
+          anchorId="section-cases"
+          collapsible
+          open={casesOpen}
+          onOpenChange={setCasesOpen}
+          toggleLabel={t('physio.patients_patient_profile_page.toggle_cases_list')}
+          bodyLabel={t('physio.patients_patient_profile_page.cases_list')}
+          toolbarStart={(
+            <SearchInput
+              variant="record"
+              value={caseSearch}
+              placeholder={t('physio.patients_patient_profile_page.search_by_case_title')}
+              onChange={(value) => { setCaseSearch(value); setCasePage(1); }}
             />
-          </Card>
-        </div>
+          )}
+          toolbarEnd={(
+            <Button variant="primary" size="record" type="button" onClick={() => createCase.openWith()} icon={<Icon icon={PlusIcon} />}>{t('physio.patients_patient_profile_page.new_case')}</Button>
+          )}
+        >
+          <DataTable
+            columns={columns}
+            rows={pageRows}
+            rowKey={(row) => row.id}
+            onRowClick={(row) => navigate(row.href)}
+            headerTone="caps"
+            density="relaxed"
+            frame="flush"
+            mobile={(row) => (
+              <RecordCard
+                title={row.title || '—'}
+                subtitle={row.cause}
+                status={<CaseStatus status={row.status} size="md" />}
+                details={[row.body_area, severityLabel(row)]}
+                aside={formatDay(row.injury_date, locale) ?? '—'}
+                actions={caseActions(row)}
+                to={row.href}
+                label={t('physio.patients_patient_profile_page.view_case_value', { value: row.title || row.id })}
+                inactive={row.status !== 'active'}
+              />
+            )}
+            empty={
+              data.cases.length === 0 ? (
+                <EmptyState
+                  title={t('physio.patients_patient_profile_page.no_cases_yet')}
+                  description={t('physio.patients_patient_profile_page.open_a_new_case_to_start_tracking_this')}
+                  icon={FolderIcon}
+                  size="compact"
+                />
+              ) : (
+                <EmptyState
+                  title={t('physio.patients_patient_profile_page.no_cases_match_your_search')}
+                  description={t('physio.patients_patient_profile_page.try_a_different_title_or_clear_the_search')}
+                  icon={SearchIcon}
+                  size="compact"
+                />
+              )
+            }
+            pagination={{
+              page: currentPage,
+              lastPage: pageCount,
+              total: filtered.length,
+              perPage: PAGE_SIZE,
+              onPage: setCasePage,
+              summary: true,
+              label: t('physio.patients_patient_profile_page.cases_label'),
+            }}
+            rowProps={(row) => ({ 'aria-label': t('physio.patients_patient_profile_page.view_case_value', { value: row.title || row.id }) })}
+          />
+        </SectionCard>
       </Stack>
 
       <CaseFormModal title={t('physio.patients_patient_profile_page.new_case')} form={createCase} areas={data.body_areas} editing={false} />
@@ -366,7 +383,7 @@ export function PatientProfilePage() {
       </ConfirmModal>
 
       <DocumentsModal patientId={patientId} patientName={data.name} open={docsOpen} onClose={() => setDocsOpen(false)} />
-      <ExportModal patientId={patientId} name={data.name} fileNo={data.file_no} open={exportOpen} scope={exportScope} onScope={setExportScope} onClose={() => setExportOpen(false)} />
+      <ExportRecordModal patientId={patientId} name={data.name} fileNo={data.file_no} open={exportOpen} onClose={() => setExportOpen(false)} />
       <FormModal
         title={t('physio.patients_patient_profile_page.new_appointment')}
         subtitle={t('physio.patients_patient_profile_page.schedule_a_session')}
@@ -380,6 +397,104 @@ export function PatientProfilePage() {
         <BookingFields patientId={patientId} form={booking} />
       </FormModal>
     </Page>
+  );
+}
+
+/** The case title with its cause underneath (the production table title cell). */
+function CaseTitle({ row }: { row: ProfileCase }) {
+  return (
+    <div className="min-w-0">
+      <Text weight="medium">{row.title || '—'}</Text>
+      {row.cause ? <Text tone="muted" size="label">{row.cause}</Text> : null}
+    </div>
+  );
+}
+
+/**
+ * "Patient information": Identity and Contact boxes, then the shortcut tiles (Cases, Next visit, Subjective Info,
+ * Health Profile). Folds like the Filament card; closed by default on a phone, remembered per browser.
+ */
+function PatientInfoCard({ data, patientId, active, onCases, onBook }: {
+  data: PatientProfile;
+  patientId: string;
+  active: boolean;
+  onCases: () => void;
+  onBook: () => void;
+}) {
+  const { locale } = useLocale();
+  const isMobile = useIsMobile();
+  const id = encodeURIComponent(patientId);
+  const tel = data.phone ? data.phone.trim().replace(/\s+/g, '') : '';
+  const records = data.health_profile_count;
+  const next = data.next_appointment;
+  const nextLabel = next ? `${formatMonthDay(next.date, locale) ?? next.date}${next.time ? ` · ${next.time}` : ''}` : null;
+
+  return (
+    <SectionCard
+      eyebrow={t('physio.patients_patient_profile_page.patient_information')}
+      subtitle={t('physio.patients_patient_profile_page.demographics_and_contact')}
+      collapsedSubtitle={t('physio.patients_patient_profile_page.show_details')}
+      badge={<Badge tone={active ? 'success' : 'neutral'} appearance="record">{active ? t('physio.patients_patient_profile_page.active') : t('physio.patients_patient_profile_page.inactive')}</Badge>}
+      toggleLabel={active ? t('physio.patients_patient_profile_page.patient_information_active') : t('physio.patients_patient_profile_page.patient_information_inactive')}
+      collapsible
+      defaultOpen={!isMobile}
+      persistKey={INFO_OPEN_KEY}
+    >
+      <InfoGroups>
+        <InfoGroup
+          title={t('physio.patients_patient_profile_page.identity')}
+          rows={[
+            { label: t('physio.patients_patient_profile_page.file_number'), value: data.file_no },
+            { label: t('physio.patients_patient_profile_page.age'), value: data.age_years === null ? null : tChoice('physio.patients_patient_profile_page.age_years', data.age_years, { count: data.age_years }) },
+            { label: t('physio.patients_patient_profile_page.gender'), value: data.gender_key === null ? null : t(`physio.patients_patient_profile_page.${data.gender_key}`) },
+            { label: t('physio.patients_patient_profile_page.date_of_birth'), value: formatDay(data.date_of_birth, locale) },
+          ]}
+        />
+        <InfoGroup
+          title={t('physio.patients_patient_profile_page.contact')}
+          rows={[
+            {
+              label: t('physio.patients_patient_profile_page.phone'),
+              value: tel !== '' ? <InlineLink variant="info" dir="ltr" href={`tel:${tel}`}>{data.phone_display ?? data.phone}</InlineLink> : null,
+            },
+            {
+              label: t('physio.patients_patient_profile_page.email'),
+              value: data.email ? <InlineLink variant="info" truncate href={`mailto:${data.email}`}>{data.email}</InlineLink> : null,
+            },
+          ]}
+        />
+        <InfoActions label={t('physio.patients_patient_profile_page.patient_shortcuts')}>
+          <InfoChip
+            label={t('physio.patients_patient_profile_page.cases')}
+            value={data.total_cases > 0 ? t('physio.patients_patient_profile_page.cases_active', { count: data.active_cases }) : t('physio.patients_patient_profile_page.none_yet')}
+            suffix={data.total_cases > 0 && data.total_cases !== data.active_cases ? t('physio.patients_patient_profile_page.cases_of_total', { total: data.total_cases }) : undefined}
+            onClick={onCases}
+          />
+          {nextLabel !== null ? (
+            <InfoChip label={t('physio.patients_patient_profile_page.next_visit')} value={nextLabel} to={data.links.appointments} />
+          ) : (
+            <InfoChip label={t('physio.patients_patient_profile_page.next_visit')} value={t('physio.patients_patient_profile_page.book_now')} onClick={onBook} />
+          )}
+          <FolderTile
+            to={`/physio-dashboard/patients/subjective-info?patient_id=${id}`}
+            icon={FileTextIcon}
+            title={t('physio.patients_patient_profile_page.subjective_info')}
+            count={t('physio.patients_patient_profile_page.intake_forms')}
+            filled
+            tooltip={t('physio.patients_patient_profile_page.subjective_info_tooltip')}
+          />
+          <FolderTile
+            to={`/physio-dashboard/patients/medical-history?patient_id=${id}`}
+            icon={HeartIcon}
+            variant="medical"
+            title={t('physio.patients_patient_profile_page.health_profile')}
+            count={records > 0 ? tChoice('physio.patients_patient_profile_page.health_profile_records', records, { count: records }) : t('physio.patients_patient_profile_page.not_filled')}
+            filled={records > 0}
+            tooltip={t('physio.patients_patient_profile_page.health_profile_tooltip')}
+          />
+        </InfoActions>
+      </InfoGroups>
+    </SectionCard>
   );
 }
 
@@ -444,58 +559,6 @@ function CaseFormModal({ title, form, areas, editing }: {
           </Field>
         </Grid>
       </Fieldset>
-    </FormModal>
-  );
-}
-
-function ExportModal({ patientId, name, fileNo, open, scope, onScope, onClose }: {
-  patientId: string;
-  name: string;
-  fileNo: string | null;
-  open: boolean;
-  scope: 'full' | 'cases';
-  onScope: (scope: 'full' | 'cases') => void;
-  onClose: () => void;
-}) {
-  const exporter = useQueuePanelExport('/physio-dashboard/exports/patient-record');
-  const busy = exporter.isPending;
-  const sections = scope === 'full'
-    ? ['personal_info', 'referral', 'medications', 'medical_history', 'surgical_history', 'rehabilitation', 'cases', 'notes']
-    : ['cases', 'notes'];
-
-  return (
-    <FormModal
-      title={t('physio.patients_patient_profile_page.export_patient_record')}
-      subtitle={fileNo ? `${name} · ${t('physio.patients_patient_profile_page.file_no_value', { value: fileNo })}` : name}
-      dialogId="export-record-modal"
-      open={open}
-      locked={busy}
-      busy={busy}
-      busyLabel={t('physio.patients_patient_profile_page.generating')}
-      submitLabel={t('physio.patients_patient_profile_page.generate_pdf')}
-      formId="export-record-form"
-      onClose={onClose}
-    >
-      <form id="export-record-form" onSubmit={(event) => {
-        event.preventDefault();
-        exporter.mutate({ patient_id: patientId, sections }, { onSuccess: (queued) => { if (queued) onClose(); } });
-      }}>
-        <Stack gap="4">
-          <Field id="export-scope" label={t('physio.patients_patient_profile_page.scope')} hint={scope === 'full' ? t('physio.patients_patient_profile_page.includes_personal_info_history_cases_and_notes') : t('physio.patients_patient_profile_page.includes_cases_and_notes_only')}>
-            <div className="flex justify-center">
-              <SegmentedControl
-                label={t('physio.patients_patient_profile_page.export_scope')}
-                value={scope}
-                options={[
-                  { value: 'full', label: t('physio.patients_patient_profile_page.full_record') },
-                  { value: 'cases', label: t('physio.patients_patient_profile_page.cases_only') },
-                ]}
-                onChange={(next) => onScope(next === 'cases' ? 'cases' : 'full')}
-              />
-            </div>
-          </Field>
-        </Stack>
-      </form>
     </FormModal>
   );
 }

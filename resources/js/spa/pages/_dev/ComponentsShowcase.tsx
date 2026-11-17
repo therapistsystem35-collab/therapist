@@ -517,6 +517,7 @@ export function ComponentsShowcase() {
 
       <Section title={t('dev.components_showcase.navigation_hints_icons')}>
         <Breadcrumb items={[{ label: t('dev.components_showcase.home'), url: '/patient-dashboard' }, { label: t('dev.components_showcase.dr_demo'), url: '/patient-dashboard/therapist/x' }, { label: t('dev.components_showcase.shoulder_rehabilitation') }]} truncate />
+        <Breadcrumb appearance="page" items={[{ label: t('dev.components_showcase.home'), url: '/patient-dashboard' }, { label: t('dev.components_showcase.shoulder_rehabilitation') }]} truncate />
         <Pagination variant="numbered" total={240} perPage={25} currentPage={page} lastPage={10} onPage={setPage} label={t('dev.components_showcase.patients_2')} />
         <Pagination variant="footer" total={240} perPage={50} currentPage={2} hasMore hasPrev onNext={() => undefined} onPrev={() => undefined} label={t('dev.components_showcase.notifications')} />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 20 }}>

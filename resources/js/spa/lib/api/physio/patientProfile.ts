@@ -30,7 +30,8 @@ export type ProfileCase = {
   injury_type: string | null;
   notes: string | null;
   discharge_summary: string | null;
-  assessment: string;
+  /** A key: translate it, never print it. */
+  assessment: 'done' | 'pending';
   closed: boolean;
   href: string;
 };
@@ -44,12 +45,25 @@ export type PatientProfile = {
   reminders_locked_by: string | null;
   can_remove: boolean;
   activation: { can_send: boolean; can_resend: boolean; phone: string };
+  /** "36 yrs"; null without a birth date or under one year. */
   age: string | null;
+  /** Whole years for the localised "N yrs"; same null rule as `age`. */
+  age_years: number | null;
+  /** Locale-neutral gender for the localised label. */
+  gender_key: 'male' | 'female' | null;
+  /** ISO `Y-m-d`; format it in the user's locale. */
+  date_of_birth: string | null;
+  /** Medical, surgical and rehab history rows plus the patient's documents. */
+  health_profile_count: number;
   gender: string | null;
+  /** Raw, for `tel:` links. */
   phone: string | null;
+  /** The phone spaced for reading (PhoneDisplayFormatter). */
+  phone_display: string | null;
   email: string | null;
   active_cases: number;
   total_cases: number;
+  /** The first visit dated today or later that is not cancelled, whatever its time or status. */
   next_appointment: { date: string; time: string | null } | null;
   links: { appointments: string; patients: string };
   cases: ProfileCase[];

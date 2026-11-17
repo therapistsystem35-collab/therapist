@@ -12,6 +12,8 @@ import { Tooltip } from '@/components/common/Tooltip';
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import type { CaseDetail, CaseSession } from '../../../../lib/api/physio/cases';
 import { t } from '@/lib/i18n/t';
+import { formatServerDay } from '@/lib/dates/format';
+import { useLocale } from '@/lib/i18n/I18nProvider';
 import type { CaseForms } from './caseForms';
 
 export function CaseSessionsTab({ data, sessionId, session, sessionLoading, sessionFailed, onRetrySession, onSelect, forms, programExporting, onProgramPdf, onDeleteSession }: {
@@ -29,6 +31,7 @@ export function CaseSessionsTab({ data, sessionId, session, sessionLoading, sess
   onDeleteSession: () => void;
 }) {
   const { treatment, exercise, template, payment } = forms;
+  const { locale } = useLocale();
 
   return (
     <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -43,7 +46,7 @@ export function CaseSessionsTab({ data, sessionId, session, sessionLoading, sess
                 <RowButton
                   key={card.id}
                   selected={selected}
-                  title={card.date_label}
+                  title={formatServerDay(card.date_label, locale, card.date)}
                   meta={[
                     card.duration ? t('physio.patients_case_detail_page.minutes_short', { count: card.duration }) : '',
                     card.pain_before !== null || card.pain_after !== null
@@ -60,7 +63,7 @@ export function CaseSessionsTab({ data, sessionId, session, sessionLoading, sess
 
       {session ? (
         <Stack gap="4">
-          <Card title={session.date_label}>
+          <Card title={formatServerDay(session.date_label, locale, session.date)}>
             <Stack gap="4">
               <Subsection
                 title={t('physio.patients_case_detail_page.treatment')}

@@ -5,7 +5,7 @@ import { Select } from '@/components/common/Select';
 import { TimeField, type TimePeriod } from '@/components/common/TimeField';
 import { Textarea } from '@/components/common/Textarea';
 import { Grid } from '@/components/common/layout/layout';
-import { t } from '@/lib/i18n/t';
+import { t, tChoice } from '@/lib/i18n/t';
 
 /**
  * The fields of "book an appointment", shared by the Appointments calendar, the patient's Visits page and the
@@ -58,6 +58,23 @@ const SUFFIX: Record<keyof BookingFields, string> = {
 };
 
 const KEYS = Object.keys(SUFFIX) as Array<keyof BookingFields>;
+
+/** AppointmentType values → their labels; an unknown value keeps the label the server sent. */
+const TYPE_KEYS: Record<string, string> = {
+  initial: 'type_initial',
+  followup: 'type_followup',
+  reassessment: 'type_reassessment',
+  discharge: 'type_discharge',
+};
+
+/** The server's options print English ("45 min", "Follow-up"); show them in the app locale. */
+function durationLabel(value: string, label: string): string {
+  return /^\d+$/.test(value) ? tChoice('physio.booking_fields.duration_option', Number(value), { count: Number(value) }) : label;
+}
+
+function typeLabel(value: string, label: string): string {
+  return TYPE_KEYS[value] ? t(`physio.booking_fields.${TYPE_KEYS[value]}`) : label;
+}
 
 /** A page's form (`newDate`, `newTimeHour`, … or `bookingDate`, …) as `BookingFields`. */
 export function toBookingFields(prefix: 'new' | 'booking', form: object): BookingFields {
@@ -118,7 +135,7 @@ export function AppointmentBookingFields({ idPrefix, fields, onChange, options, 
         <Select id={`${idPrefix}-duration`} required disabled={disabled} value={fields.duration} onChange={(event) => onChange({ duration: event.target.value })}>
           {Object.entries(options.durations).map(([value, label]) => (
             <option key={value} value={value}>
-              {label}
+              {durationLabel(value, label)}
             </option>
           ))}
         </Select>
@@ -145,7 +162,7 @@ export function AppointmentBookingFields({ idPrefix, fields, onChange, options, 
         <Select id={`${idPrefix}-type`} required disabled={disabled} value={fields.type} onChange={(event) => onChange({ type: event.target.value })}>
           {Object.entries(options.types).map(([value, label]) => (
             <option key={value} value={value}>
-              {label}
+              {typeLabel(value, label)}
             </option>
           ))}
         </Select>

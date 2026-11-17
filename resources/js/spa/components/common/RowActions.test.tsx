@@ -83,4 +83,63 @@ describe('RowActions', () => {
     expect(byRole(page.root, 'button', 'View')).not.toBeNull();
     expect(byRole(page.root, 'button', /More actions/)).toBeNull();
   });
+  it('draws two outlined inline actions, each named after the row, a link and a button', async () => {
+    const onEdit = vi.fn();
+    const page = await renderPage(
+      <RowActions
+        variant="outlined"
+        label="Knee sprain"
+        primary={{ label: 'Edit case', icon: <span />, title: 'Edit case', onSelect: onEdit }}
+        secondary={{ label: 'View case details', icon: <span />, tone: 'view', to: '/physio-dashboard/patients/case?case_id=1' }}
+      />,
+      { path: '/physio-dashboard/patients/profile' },
+    );
+
+    const edit = byRole(page.root, 'button', 'Edit case: Knee sprain');
+    const view = byRole(page.root, 'link', 'View case details: Knee sprain');
+    expect(edit?.getAttribute('title')).toBe('Edit case');
+    expect(view?.getAttribute('href')).toBe('/physio-dashboard/patients/case?case_id=1');
+    expect(byRole(page.root, 'button', /More actions/)).toBeNull();
+
+    await press(edit);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    await press(view);
+    expect(page.location().pathname).toBe('/physio-dashboard/patients/case');
+  });
+
+  it('draws only the second action when the first is left out, and never draws a second one by default', async () => {
+    const outlined = await renderPage(
+      <RowActions variant="outlined" label="Old case" secondary={{ label: 'View', icon: <span />, tone: 'view', onSelect: () => undefined }} />,
+      { panel: null },
+    );
+    expect(allByRole(outlined.root, 'button').map((button) => button.getAttribute('aria-label'))).toEqual(['View: Old case']);
+    outlined.unmount();
+
+    const ghost = await renderPage(
+      <RowActions label="Ali" primary={{ label: 'Edit', icon: <span />, onSelect: () => undefined }} secondary={{ label: 'View', icon: <span />, onSelect: () => undefined }} />,
+      { panel: null },
+    );
+    expect(byRole(ghost.root, 'button', 'Edit: Ali')).not.toBeNull();
+    expect(byRole(ghost.root, 'button', 'View: Ali')).toBeNull();
+  });
+
+  it('draws further outlined squares from `more`, the danger one red, in order', async () => {
+    const onDelete = vi.fn();
+    const page = await renderPage(
+      <RowActions
+        variant="outlined"
+        label="scan.pdf"
+        primary={{ label: 'Download', icon: <span />, tone: 'view', onSelect: () => undefined }}
+        secondary={{ label: 'Edit', icon: <span />, tone: 'view', onSelect: () => undefined }}
+        more={[{ label: 'Delete', icon: <span />, tone: 'danger', onSelect: onDelete }]}
+      />,
+      { panel: null },
+    );
+
+    expect(allByRole(page.root, 'button').map((button) => button.getAttribute('aria-label'))).toEqual(['Download: scan.pdf', 'Edit: scan.pdf', 'Delete: scan.pdf']);
+    const remove = byRole(page.root, 'button', 'Delete: scan.pdf');
+    expect(remove?.className).toContain('text-destructive');
+    await press(remove);
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
 });

@@ -5,9 +5,11 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
  *
  * breadcrumbs: ordered root → current page (url => label); `url: null` renders as the current page.
  * With no breadcrumbs the header shows one crumb = the title (fallback: the panel label).
+ * `header: 'panel'` keeps the panel label in the top bar while `title` still names the document: for a page that
+ * draws its own trail in the body (the physio patient profile, as the Filament page did).
  */
 export type Breadcrumb = { url: string | null; label: string };
-export type PageMeta = { title?: string; breadcrumbs?: Breadcrumb[] };
+export type PageMeta = { title?: string; breadcrumbs?: Breadcrumb[]; header?: 'panel' };
 
 type PageMetaContextValue = { meta: PageMeta; setMeta: (meta: PageMeta) => void };
 
@@ -35,6 +37,9 @@ export function usePageMeta(meta: PageMeta): void {
 
 /** Header crumbs exactly as shell-open builds them. */
 export function headerCrumbs(meta: PageMeta, panelLabel: string): Breadcrumb[] {
+  if (meta.header === 'panel') {
+    return [{ url: null, label: panelLabel }];
+  }
   if (meta.breadcrumbs && meta.breadcrumbs.length > 0) {
     return meta.breadcrumbs;
   }

@@ -15,6 +15,13 @@ describe('visiblePageWindow', () => {
 });
 
 describe('Pagination (numbered)', () => {
+  it('prints the summary in Arabic', async () => {
+    const page = await renderPage(<Pagination variant="numbered" currentPage={1} lastPage={1} total={2} perPage={10} label="حالات" onPage={() => undefined} />, { locale: 'ar' });
+    expect(page.root.textContent).toContain('عرض ');
+    expect(page.root.textContent).toContain(' من ');
+    expect(page.root.textContent).not.toContain('Showing');
+  });
+
   it('shows the range, marks the current page and jumps to another', async () => {
     const onPage = vi.fn();
     const page = await renderPage(<Pagination variant="numbered" currentPage={10} lastPage={20} total={200} perPage={10} label="patients" onPage={onPage} />);
@@ -98,5 +105,14 @@ describe('Pagination without a total', () => {
     expect(hasText(footer.root, 'Page 2')).toBe(true);
     expect(hasText(footer.root, 'Showing')).toBe(false);
     expect(byRole(footer.root, 'button', 'Go to next page')?.hasAttribute('disabled')).toBe(false);
+  });
+});
+
+describe('Pagination (centred summary)', () => {
+  it('shows the summary on a single page with its label, and no page buttons', async () => {
+    const page = await renderPage(<Pagination currentPage={1} lastPage={1} total={2} perPage={10} label="cases" showSummary align="center" onPage={() => undefined} />);
+
+    expect(hasText(page.root, 'Showing 1–2 of 2 cases')).toBe(true);
+    expect(allByRole(page.root, 'button')).toEqual([]);
   });
 });

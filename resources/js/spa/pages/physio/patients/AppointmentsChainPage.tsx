@@ -4,7 +4,6 @@ import { isNotFound } from '@/lib/api/errors';
 import { Fieldset } from '@/components/common/Fieldset';
 import { MonthGrid } from '@/components/common/canvas/calendar/MonthGrid';
 import { InlineLink } from '@/components/common/InlineLink';
-import { MetaItem } from '@/components/common/MetaItem';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Popover } from '@/components/common/Popover';
 import { Button } from '@/components/common/Button';
@@ -12,11 +11,24 @@ import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingF
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Building2Icon, CalendarDaysIcon, ClockIcon, FileTextIcon, HouseIcon, Icon, SettingsIcon } from '@/components/common/icons';
+import {
+  AppointmentChain,
+  AppointmentChainNode,
+  AppointmentCountChip,
+  AppointmentCounts,
+  AppointmentFlag,
+  AppointmentManageButton,
+  AppointmentMeta,
+  AppointmentStatusPill,
+  AppointmentTypeBadge,
+} from '@/components/common/AppointmentChain';
+import { AppointmentLegend } from '@/components/common/AppointmentLegend';
+import { Breadcrumb } from '@/components/common/Breadcrumb';
+import { FilterPill, FilterPillGroup } from '@/components/common/FilterPill';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Alert } from '@/components/common/Alert';
 import { Badge } from '@/components/common/Badge';
-import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
 import {
@@ -28,12 +40,49 @@ import {
 } from '@/lib/api/physio/appointments';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { Page } from '@/components/common/layout/Page';
-import { PageHeader } from '@/components/common/layout/PageHeader';
-import { Timeline } from '@/components/common/Timeline';
+import { ToolbarHeader } from '@/components/common/layout/ToolbarHeader';
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import { PatientRecordNav } from './PatientRecordNav';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
-import { t } from '@/lib/i18n/t';
+import { formatClockLabel, formatDay, formatMonthYear, formatWeekdayDay } from '@/lib/dates/format';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
+import { useLocale } from '@/lib/i18n/I18nProvider';
+import { t, tChoice } from '@/lib/i18n/t';
+
+const PATIENTS_URL = '/physio-dashboard/patients';
+/** Production's record header and tabs switch at 1024px (Filament mobile-flow.css). */
+const WIDE = '(min-width: 1024px)';
+/** The header counts, in production's order (PatientAppointmentsChain::CHAIN_STATUSES); a zero count is not shown. */
+const COUNTED = ['completed', 'cancelled', 'missed'] as const;
+const countLabel = (status: (typeof COUNTED)[number], count: number): string => {
+  if (status === 'completed') return t('physio.patients_appointments_chain_page.count_completed', { count });
+  if (status === 'cancelled') return t('physio.patients_appointments_chain_page.count_cancelled', { count });
+  return t('physio.patients_appointments_chain_page.count_missed', { count });
+};
+
+/** AppointmentStatus values → the legend's labels; an unknown value keeps the label the server sent. */
+const STATUS_KEYS: Record<string, string> = {
+  scheduled: 'legend_scheduled',
+  completed: 'legend_completed',
+  missed: 'legend_missed',
+  cancelled: 'legend_cancelled',
+};
+/** AppointmentDetailPayload::typeClass values → the legend's labels; an unknown class keeps the server label. */
+const TYPE_KEYS: Record<string, string> = {
+  initial: 'legend_initial',
+  'follow-up': 'legend_follow_up',
+  followup: 'legend_follow_up',
+  're-assessment': 'legend_re_assessment',
+  reassessment: 'legend_re_assessment',
+  discharge: 'legend_discharge',
+};
+const chainText = (keys: Record<string, string>, value: string, fallback: string): string =>
+  (keys[value] ? t(`physio.patients_appointments_chain_page.${keys[value]}`) : fallback);
+/** The server prints AppointmentLocationType::label() ("Private", or "Clinic" when the clinic has no name). */
+const locationText = (detail: PatientAppointment['detail']): string => {
+  if (detail.is_private) return t('physio.patients_appointments_chain_page.legend_private');
+  return detail.location_label === 'Clinic' ? t('physio.patients_appointments_chain_page.legend_clinic') : detail.location_label;
+};
 
 function dateKey(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -74,16 +123,12 @@ const blankBooking = (today: string, locationId: string): PatientBookingFields =
 
 export function AppointmentsChainPage(): ReactNode {
   const [params] = useSearchParams();
+  const { locale } = useLocale();
+  const wide = useMediaQuery(WIDE);
   const patientId = params.get('patient_id') ?? '';
   const query = usePatientAppointments(patientId);
-  usePageMeta({
-    title: t('physio.patients_appointments_chain_page.appointments'),
-    breadcrumbs: [
-      { url: '/physio-dashboard/patients', label: t('physio.patients_appointments_chain_page.patients') },
-      { url: patientId === '' ? null : `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`, label: query.data?.name || t('physio.patients_appointments_chain_page.patient') },
-      { url: null, label: t('physio.patients_appointments_chain_page.appointments') },
-    ],
-  });
+  // The trail is drawn in the page body, so the top bar keeps the panel label ("Physio"), as on the Filament page.
+  usePageMeta({ title: t('physio.patients_appointments_chain_page.appointments'), header: 'panel' });
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterDate, setFilterDate] = useState<string | null>(null);
   const [cal, setCal] = useState<{ year: number; month: number } | null>(null);
@@ -103,12 +148,26 @@ export function AppointmentsChainPage(): ReactNode {
     );
   }
 
+  const profileUrl = `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`;
+  const name = query.data?.name || t('physio.patients_appointments_chain_page.patient');
+  const trail = (
+    <Breadcrumb
+      appearance="page"
+      truncate
+      items={[
+        { url: PATIENTS_URL, label: t('physio.patients_appointments_chain_page.patients') },
+        { url: profileUrl, label: name },
+        { url: null, label: t('physio.patients_appointments_chain_page.appointments') },
+      ]}
+    />
+  );
+
   if (!query.data) {
     return (
       <Page>
-        <Stack gap="6">
-          <PatientRecordNav patientId={patientId} current="visits" />
-          <PageHeader title={t('physio.patients_appointments_chain_page.appointments')} />
+        <Stack gap="3">
+          {trail}
+          <PatientRecordNav patientId={patientId} current="visits" compactOnly />
           {query.isPending ? (
             <PageSkeleton variant="list" />
           ) : query.isError && !isNotFound(query.error) ? (
@@ -128,9 +187,15 @@ export function AppointmentsChainPage(): ReactNode {
   const visible = data.appointments.filter((appointment) => filterDate === null || appointment.date === filterDate);
   const filterLabel = filterDate === null
     ? t('physio.patients_appointments_chain_page.filter_by_date')
-    : new Date(`${filterDate}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    : formatWeekdayDay(filterDate, locale) ?? filterDate;
   const filteredCount = filterDate === null ? 0 : (data.counts[filterDate] ?? 0);
-  const monthTitle = new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const monthTitle = formatMonthYear(`${year}-${String(month).padStart(2, '0')}-01`, locale) ?? '';
+  // Production counts the visits the date filter shows: the total, then each counted status that is not zero.
+  const counts = COUNTED.map((status) => ({ status, count: visible.filter((appointment) => appointment.status_value === status).length }))
+    .filter((part) => part.count > 0);
+
+  /** The day buttons' names keep the ISO day in English; Arabic reads the day in Arabic. */
+  const cellDay = (key: string): string => (locale === 'ar' ? (formatDay(key, locale) ?? key) : key);
 
   const shiftMonth = (step: number): void => {
     const next = new Date(year, month - 1 + step, 1);
@@ -149,130 +214,150 @@ export function AppointmentsChainPage(): ReactNode {
     return 'neutral';
   };
 
-  /** Card / rail color: scheduled gets a primary tint; sides come from Timeline (danger/warning → end). */
-  const statusSurface = (value: string): 'neutral' | 'primary' | 'success' | 'warning' | 'danger' => {
-    if (value === 'completed') return 'success';
-    if (value === 'scheduled') return 'primary';
-    if (value === 'missed') return 'danger';
-    if (value === 'cancelled') return 'warning';
-    return 'neutral';
-  };
-
   return (
     <Page>
-      <Stack gap="6">
-        <PatientRecordNav patientId={patientId} current="visits" />
-        <PageHeader
-          title={t('physio.patients_appointments_chain_page.appointments')}
-          subtitle={data.name}
-          meta={(
-            <Text as="span" tone="muted">
-              {data.appointments.length === 1 ? t('physio.patients_appointments_chain_page.one_visit') : t('physio.patients_appointments_chain_page.many_visits', { count: data.appointments.length })}
-              {data.file_no ? t('physio.patients_appointments_chain_page.file_no_file_no', { file_no: data.file_no }) : ''}
-            </Text>
+      <Stack gap="3">
+        {trail}
+        {/* Below 1024px the record header names the patient above the tabs; the count line then leaves the name out. */}
+        {wide ? null : <Text size="base" weight="semibold">{data.name}</Text>}
+        <PatientRecordNav patientId={patientId} current="visits" compactOnly />
+        <ToolbarHeader
+          eyebrow={t('physio.patients_appointments_chain_page.eyebrow_patient')}
+          title={t('physio.patients_appointments_chain_page.appointment_chain')}
+          subtitle={(
+            <AppointmentCounts name={data.name}>
+              <AppointmentCountChip status="all">
+                {visible.length === 1 ? t('physio.patients_appointments_chain_page.one_visit') : t('physio.patients_appointments_chain_page.many_visits', { count: visible.length })}
+              </AppointmentCountChip>
+              {counts.map((part) => (
+                <AppointmentCountChip key={part.status} status={part.status}>
+                  {countLabel(part.status, part.count)}
+                </AppointmentCountChip>
+              ))}
+            </AppointmentCounts>
           )}
+          tool={data.appointments.length > 0 ? (
+            <FilterPillGroup clear={filterDate ? { label: t('physio.patients_appointments_chain_page.clear'), onClick: () => { setFilterDate(null); setFilterOpen(false); } } : undefined}>
+              <Popover
+                id="chain-filter-calendar"
+                open={filterOpen}
+                onOpenChange={setFilterOpen}
+                align={wide ? 'center' : 'start'}
+                width="md"
+                label={t('physio.patients_appointments_chain_page.filter_appointments_by_date')}
+                trigger={(
+                  <FilterPill icon={CalendarDaysIcon} active={filterDate !== null} count={filteredCount}>
+                    {filterLabel}
+                  </FilterPill>
+                )}
+              >
+                <MonthGrid
+                  title={monthTitle}
+                  cells={cells}
+                  cellLabel={(cell) => (cell.count === 0
+                    ? t('physio.patients_appointments_chain_page.no_appointments_on', { date: cellDay(cell.key) })
+                    : cell.count === 1
+                      ? t('physio.patients_appointments_chain_page.one_appointment_on', { date: cellDay(cell.key) })
+                      : t('physio.patients_appointments_chain_page.many_appointments_on', { count: cell.count, date: cellDay(cell.key) }))}
+                  onPrevious={() => shiftMonth(-1)}
+                  onNext={() => shiftMonth(1)}
+                  onPick={(key) => { setFilterDate(key); setFilterOpen(false); }}
+                  hint={t('physio.patients_appointments_chain_page.days_with_visits_show_a_count_pick_a')}
+                />
+              </Popover>
+            </FilterPillGroup>
+          ) : undefined}
           actions={(
-            <Cluster>
-              {data.appointments.length > 0 ? (
-                <Cluster>
-                  <Popover
-                    id="chain-filter-calendar"
-                    open={filterOpen}
-                    onOpenChange={setFilterOpen}
-                    align="end"
-                    width="md"
-                    label={t('physio.patients_appointments_chain_page.filter_appointments_by_date')}
-                    trigger={(
-                      <Button variant="secondary" type="button">
-                        <Icon icon={CalendarDaysIcon} />
-                        {filterLabel}
-                        {filterDate && filteredCount > 0 ? ` (${filteredCount})` : ''}
-                      </Button>
-                    )}
-                  >
-                    <MonthGrid
-                      title={monthTitle}
-                      cells={cells}
-                      cellLabel={(cell) => (cell.count === 0
-                        ? t('physio.patients_appointments_chain_page.no_appointments_on', { date: cell.key })
-                        : cell.count === 1
-                          ? t('physio.patients_appointments_chain_page.one_appointment_on', { date: cell.key })
-                          : t('physio.patients_appointments_chain_page.many_appointments_on', { count: cell.count, date: cell.key }))}
-                      onPrevious={() => shiftMonth(-1)}
-                      onNext={() => shiftMonth(1)}
-                      onPick={(key) => { setFilterDate(key); setFilterOpen(false); }}
-                      hint={t('physio.patients_appointments_chain_page.days_with_visits_show_a_count_pick_a')}
-                    />
-                  </Popover>
-                  {filterDate ? (
-                    <Button variant="secondary" type="button" onClick={() => setFilterDate(null)}>{t('physio.patients_appointments_chain_page.clear')}</Button>
-                  ) : null}
-                </Cluster>
-              ) : null}
-
-              <Button variant="primary" type="button" onClick={openBooking}>
-                <Icon icon={CalendarDaysIcon} />{t('physio.patients_appointments_chain_page.schedule')}</Button>
-            </Cluster>
+            <>
+              <AppointmentLegend
+                label={t('physio.patients_appointments_chain_page.appointment_legends')}
+                headings={{
+                  status: t('physio.patients_appointments_chain_page.status'),
+                  type: t('physio.patients_appointments_chain_page.type'),
+                  location: t('physio.patients_appointments_chain_page.location'),
+                }}
+                statuses={[
+                  { status: 'scheduled', label: t('physio.patients_appointments_chain_page.legend_scheduled') },
+                  { status: 'completed', label: t('physio.patients_appointments_chain_page.legend_completed') },
+                  { status: 'missed', label: t('physio.patients_appointments_chain_page.legend_missed') },
+                  { status: 'cancelled', label: t('physio.patients_appointments_chain_page.legend_cancelled') },
+                ]}
+                types={[
+                  { type: 'initial', label: t('physio.patients_appointments_chain_page.legend_initial') },
+                  { type: 'followup', label: t('physio.patients_appointments_chain_page.legend_follow_up') },
+                  { type: 'reassessment', label: t('physio.patients_appointments_chain_page.legend_re_assessment') },
+                  { type: 'discharge', label: t('physio.patients_appointments_chain_page.legend_discharge') },
+                ]}
+                locations={[
+                  { location: 'clinic', label: t('physio.patients_appointments_chain_page.legend_clinic') },
+                  { location: 'private', label: t('physio.patients_appointments_chain_page.legend_private') },
+                ]}
+              />
+              <Button variant="tinted" size="record" type="button" onClick={openBooking} icon={<Icon icon={CalendarDaysIcon} />}>
+                {t('physio.patients_appointments_chain_page.schedule')}
+              </Button>
+            </>
           )}
         />
+      </Stack>
 
-        {data.appointments.length === 0 ? (
-          <EmptyState
-            title={t('physio.patients_appointments_chain_page.no_appointments_yet')}
-            description={t('physio.patients_appointments_chain_page.scheduled_visits_for_this_patient_will')}
-            icon={CalendarDaysIcon}
-            action={(
-              <Button variant="primary" type="button" onClick={openBooking}>
-                <Icon icon={CalendarDaysIcon} />{t('physio.patients_appointments_chain_page.schedule_first_visit')}</Button>
-            )}
-          />
-        ) : null}
+      {data.appointments.length === 0 ? (
+        <EmptyState
+          title={t('physio.patients_appointments_chain_page.no_appointments_yet')}
+          description={t('physio.patients_appointments_chain_page.scheduled_visits_for_this_patient_will')}
+          icon={CalendarDaysIcon}
+          action={(
+            <Button variant="tinted" size="record" type="button" onClick={openBooking} icon={<Icon icon={CalendarDaysIcon} />}>
+              {t('physio.patients_appointments_chain_page.schedule_first_visit')}
+            </Button>
+          )}
+        />
+      ) : null}
 
-        {filterDate && visible.length === 0 ? (
-          <EmptyState title={t('physio.patients_appointments_chain_page.no_visits_on_this_day')} description={t('physio.patients_appointments_chain_page.try_another_date_or_clear_the_filter_to_see')} icon={CalendarDaysIcon} />
-        ) : null}
+      {filterDate && visible.length === 0 ? (
+        <EmptyState title={t('physio.patients_appointments_chain_page.no_visits_on_this_day')} description={t('physio.patients_appointments_chain_page.try_another_date_or_clear_the_filter_to_see')} icon={CalendarDaysIcon} />
+      ) : null}
 
-        {visible.length > 0 ? (
-          <Timeline
-            layout="chain"
-            items={visible}
-            getTone={(appointment) => statusSurface(appointment.status_value)}
-            renderItem={(appointment) => (
-              <Card tone={statusSurface(appointment.status_value)}>
-                <Stack gap="3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 w-full min-w-0">
-                    <Cluster>
-                      <Text as="span" size="base" weight="semibold">
-                        <time dateTime={appointment.date}>
-                          {appointment.date_label}
-                          {appointment.time_label ? ` ${appointment.time_label}` : ''}
-                        </time>
-                      </Text>
-                      {appointment.is_today ? <Badge>{t('physio.patients_appointments_chain_page.today')}</Badge> : null}
-                      {appointment.is_upcoming && !appointment.is_today ? <Badge tone="success">{t('physio.patients_appointments_chain_page.upcoming')}</Badge> : null}
-                    </Cluster>
-                    <Cluster>
-                      <Badge tone={statusTone(appointment.status_value)}>{appointment.status_label}</Badge>
-                      <Badge>{appointment.type_label}</Badge>
-                    </Cluster>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 w-full min-w-0">
-                    <Cluster>
-                      {appointment.duration ? <MetaItem icon={ClockIcon}>{appointment.duration}{t('physio.patients_appointments_chain_page.min')}</MetaItem> : null}
-                      <MetaItem icon={appointment.is_private ? HouseIcon : Building2Icon}>{appointment.location_label}</MetaItem>
-                      {appointment.injury_title ? <MetaItem icon={FileTextIcon}>{appointment.injury_title}</MetaItem> : null}
-                    </Cluster>
-                    <Button variant="secondary" size="sm" type="button" onClick={() => setDetail(appointment)}>
-                      <Icon icon={SettingsIcon} />
-                      {t('physio.patients_appointments_chain_page.manage')}
-                    </Button>
-                  </div>
-                  {appointment.notes ? <Text>{appointment.notes}</Text> : null}
-                </Stack>
-              </Card>
-            )}
-          />
-        ) : null}
+      {visible.length > 0 ? (
+        <AppointmentChain label={t('physio.patients_appointments_chain_page.appointment_timeline')}>
+          {visible.map((appointment) => (
+            <AppointmentChainNode
+              key={appointment.id}
+              status={appointment.status_value}
+              today={appointment.is_today}
+              past={appointment.is_past}
+              date={<time dateTime={appointment.date}>{formatWeekdayDay(appointment.date, locale) ?? appointment.date_label}</time>}
+              time={appointment.time_label ? formatClockLabel(appointment.time_label, locale) : undefined}
+              flag={appointment.is_today
+                ? <AppointmentFlag tone="today">{t('physio.patients_appointments_chain_page.today')}</AppointmentFlag>
+                : appointment.is_upcoming && appointment.status_value === 'scheduled'
+                  ? <AppointmentFlag tone="upcoming">{t('physio.patients_appointments_chain_page.upcoming')}</AppointmentFlag>
+                  : undefined}
+              badges={(
+                <>
+                  <AppointmentStatusPill status={appointment.status_value}>{chainText(STATUS_KEYS, appointment.status_value, appointment.status_label)}</AppointmentStatusPill>
+                  <AppointmentTypeBadge type={appointment.type_class}>{chainText(TYPE_KEYS, appointment.type_class, appointment.type_label)}</AppointmentTypeBadge>
+                </>
+              )}
+              meta={(
+                <>
+                  {appointment.duration ? <AppointmentMeta icon={ClockIcon}>{tChoice('physio.patients_appointments_chain_page.duration_minutes', appointment.duration, { count: appointment.duration })}</AppointmentMeta> : null}
+                  <AppointmentMeta icon={appointment.is_private ? HouseIcon : Building2Icon}>
+                    {appointment.is_private ? t('physio.patients_appointments_chain_page.legend_private') : t('physio.patients_appointments_chain_page.legend_clinic')}
+                  </AppointmentMeta>
+                  {appointment.injury_title ? <AppointmentMeta icon={FileTextIcon} emphasis>{appointment.injury_title}</AppointmentMeta> : null}
+                </>
+              )}
+              action={(
+                <AppointmentManageButton icon={SettingsIcon} onClick={() => setDetail(appointment)}>
+                  {t('physio.patients_appointments_chain_page.manage')}
+                </AppointmentManageButton>
+              )}
+              notes={appointment.notes}
+            />
+          ))}
+        </AppointmentChain>
+      ) : null}
 
         <FormModal
           title={t('physio.patients_appointments_chain_page.new_appointment')}
@@ -299,7 +384,12 @@ export function AppointmentsChainPage(): ReactNode {
 
         <FormModal
           title={detail?.detail.patient_name || t('physio.patients_appointments_chain_page.appointment')}
-          subtitle={detail ? t('physio.patients_appointments_chain_page.date_label_time_label_duration_minutes_min', { date_label: detail.detail.date_label, time_label: detail.detail.time_label, duration_minutes: detail.detail.duration_minutes }) : ''}
+          subtitle={detail ? t('physio.patients_appointments_chain_page.date_label_time_label_duration_minutes_min', {
+            // English keeps the server's "D, M d"; Arabic reprints the day and the clock.
+            date_label: locale === 'ar' ? (formatWeekdayDay(detail.date, locale) ?? detail.detail.date_label) : detail.detail.date_label,
+            time_label: formatClockLabel(detail.detail.time_label, locale),
+            duration_minutes: detail.detail.duration_minutes,
+          }) : ''}
           dialogId="patient-chain-appointment-detail"
           size="md"
           open={detail !== null}
@@ -319,14 +409,14 @@ export function AppointmentsChainPage(): ReactNode {
           {detail ? (
             <Stack gap="4">
               <Cluster>
-                <Badge tone={statusTone(detail.detail.status_value)}>{detail.detail.status_label}</Badge>
-                <Badge>{detail.detail.type_label}</Badge>
+                <Badge tone={statusTone(detail.detail.status_value)}>{chainText(STATUS_KEYS, detail.detail.status_value, detail.detail.status_label)}</Badge>
+                <Badge>{chainText(TYPE_KEYS, detail.detail.type_class, detail.detail.type_label)}</Badge>
               </Cluster>
 
               <DescriptionList
                 columns={2}
                 items={[
-                  { label: t('physio.patients_appointments_chain_page.location'), value: detail.detail.location_label },
+                  { label: t('physio.patients_appointments_chain_page.location'), value: locationText(detail.detail) },
                   ...(detail.detail.phone_display ? [{
                     label: t('physio.patients_appointments_chain_page.phone'),
                     value: <InlineLink href={`tel:${detail.detail.phone ?? ''}`}>{detail.detail.phone_display}</InlineLink>,
@@ -375,10 +465,9 @@ export function AppointmentsChainPage(): ReactNode {
           confirmDisabled={remove.isPending || pendingDelete === null}
           variant="danger"
         >
-          <Text>{t('physio.patients_appointments_chain_page.are_you_sure_you_want_to_delete_the')}<Text as="strong" weight="semibold">{pendingDelete?.detail.patient_name || t('physio.patients_appointments_chain_page.this_patient')}</Text>?
+          <Text>{t('physio.patients_appointments_chain_page.are_you_sure_you_want_to_delete_the')}<Text as="strong" weight="semibold">{pendingDelete?.detail.patient_name || t('physio.patients_appointments_chain_page.this_patient')}</Text>{t('physio.patients_appointments_chain_page.delete_question_end')}
           </Text>
         </ConfirmModal>
-      </Stack>
     </Page>
   );
 }

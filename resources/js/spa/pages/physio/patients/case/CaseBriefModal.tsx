@@ -5,8 +5,19 @@ import { Tabs } from '@/components/common/Tabs';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { useCaseBrief, useStartCaseBrief, type CaseBriefUsage } from '../../../../lib/api/physio/cases';
 import { t } from '@/lib/i18n/t';
+import { useLocale } from '@/lib/i18n/I18nProvider';
 import { Alert } from '@/components/common/Alert';
 import { BriefDiff, BriefHistory, SectionCards } from '../CaseBriefExtras';
+
+/** CaseAgentBriefSheetQuery's button labels (English) by brief status: ready regenerates, failed tries again. */
+function generateLabels(status: string | undefined): { idle: string; busy: string } {
+  if (status === 'ready') return { idle: t('physio.patients_case_detail_page.regenerate'), busy: t('physio.patients_case_detail_page.regenerating') };
+  if (status === 'failed') return { idle: t('physio.patients_case_detail_page.try_again'), busy: t('physio.patients_case_detail_page.trying') };
+  return { idle: t('physio.patients_case_detail_page.start'), busy: t('physio.patients_case_detail_page.starting') };
+}
+
+/** The server's "out of requests" line; any other failure message is the model's and is shown as sent. */
+const OUT_OF_REQUESTS = /^You have used all (\d+) case brief requests\.$/;
 
 /** The AI case brief: usage, the brief itself, what changed since, and earlier briefs. Loads only while open. */
 export function CaseBriefModal({ patientId, caseId, usage, open, onClose }: {
@@ -20,6 +31,13 @@ export function CaseBriefModal({ patientId, caseId, usage, open, onClose }: {
   const brief = useCaseBrief(patientId, caseId, open);
   const startBrief = useStartCaseBrief(patientId, caseId);
   const usedOfLimit = t('physio.patients_case_detail_page.used_of_limit', { used: usage.used, limit: usage.limit });
+  const { locale } = useLocale();
+  const labels = generateLabels(brief.data?.status);
+  const failed = brief.data?.failed_message ?? '';
+  const outOfRequests = OUT_OF_REQUESTS.exec(failed);
+  const failedText = outOfRequests ? t('physio.patients_case_detail_page.used_all_brief_requests', { limit: outOfRequests[1] }) : failed;
+  // The brief is stored in both languages; Arabic shows the Arabic cards when the model wrote them.
+  const sections = locale === 'ar' && brief.data?.has_arabic ? brief.data.sections_ar : (brief.data?.sections_en ?? []);
 
   return (
     <FormModal title={t('physio.patients_case_detail_page.case_brief')} subtitle={usage.enabled ? usedOfLimit : t('physio.patients_case_detail_page.not_enabled')} open={open} dialogId="case-brief" size="wide" locked={startBrief.isPending} onClose={onClose}>
@@ -36,9 +54,9 @@ export function CaseBriefModal({ patientId, caseId, usage, open, onClose }: {
       >
         {briefTab === 'brief' ? (
           <>
-            {brief.data?.failed_message ? <Alert tone="danger">{brief.data.failed_message}</Alert> : null}
-            <SectionCards sections={brief.data?.sections_en ?? []} />
-            <Button variant="primary" type="button" disabled={startBrief.isPending || brief.data?.can_generate === false} onClick={() => startBrief.mutate()} busy={startBrief.isPending} busyLabel={brief.data?.generate_busy_label ?? t('physio.patients_case_detail_page.starting')}>{brief.data?.generate_label ?? t('physio.patients_case_detail_page.start')}</Button>
+            {failedText ? <Alert tone="danger">{failedText}</Alert> : null}
+            <SectionCards sections={sections} />
+            <Button variant="primary" type="button" disabled={startBrief.isPending || brief.data?.can_generate === false} onClick={() => startBrief.mutate()} busy={startBrief.isPending} busyLabel={labels.busy}>{labels.idle}</Button>
           </>
         ) : null}
         {briefTab === 'diff' ? <BriefDiff patientId={patientId} caseId={caseId} /> : null}

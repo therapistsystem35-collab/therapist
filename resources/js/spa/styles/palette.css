@@ -12,6 +12,14 @@
     /* The colored sidebar's gradient. */
     --brand-rail: #2080be;
     --brand-rail-accent: #4eae92;
+    /*
+     * Clinical blue's tint and outline steps, from the Filament patient record pages: the soft fill
+     * (--tl-panel-accent-soft-solid), the lighter hover tint, and the view button's outline and hover outline.
+     */
+    --brand-soft: #e8f2f8;
+    --brand-tint: #eef5fa;
+    --brand-line: #b5d4f4;
+    --brand-line-strong: #a8cce0;
 
     --dark-page: #0f172a;
     --dark-raised: #1e293b;
@@ -20,6 +28,11 @@
     --dark-muted: #94a3b8;
     --dark-line: rgba(148, 163, 184, 0.15);
     --dark-rail-line: rgba(255, 255, 255, 0.08);
+    /* Record pages in dark (Filament --tl-panel-table-head-bg, --tl-panel-border-strong, --tl-panel-text-soft). */
+    --dark-table-head: #111c34;
+    --dark-line-strong: rgba(148, 163, 184, 0.24);
+    --dark-soft-text: #64748b;
+    --dark-faint: #9ca3af;
     /* White text on these fills passes AA: physio 4.52:1, patient 4.54:1. */
     --dark-primary-physio: #2a7ac0;
     --dark-primary-patient: #0a7cbc;
@@ -35,6 +48,15 @@
     --dark-warning: #f59e0b;
     --dark-destructive: #fb7185;
     --dark-info: #60a5fa;
+    /*
+     * The record pages' status dot with text (Filament --tl-panel-status-* in dark; the on-hold text is amber-400),
+     * and the "Active" pill, which the Filament page keeps light in dark.
+     */
+    --dark-success-dot: #94c748;
+    --dark-success-dot-text: #b9de81;
+    --dark-warning-dot-text: #fbbf24;
+    --dark-success-pill: #d1fae5;
+    --dark-success-pill-text: #065f46;
     /* Violet action fill (analytics export); white text on light, dark-page text on dark. */
     --dark-violet: #a78bfa;
 }

@@ -18,7 +18,9 @@ use Illuminate\Support\Collection;
 /**
  * The patient header of the admin patient detail, the physio profile and subjective info: full name
  * (middle name included), initials, age ("36 yrs") and gender. Physio pages pass the cases and the next
- * visit ({@see AppointmentRepository::nextForPatient()}) for the case count and the next appointment.
+ * visit for the case count and the next appointment: subjective info passes
+ * {@see AppointmentRepository::nextForPatient()}, the profile
+ * {@see AppointmentRepository::nextNonCancelledForPatient()} (and overrides `age`).
  * Spread its `resolve()` into the page payload.
  *
  * @mixin User

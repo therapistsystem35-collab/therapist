@@ -1,13 +1,46 @@
 // @vitest-environment jsdom
 import { act } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { bodyOf, invalid, reply, type Handler, type RecordedRequest } from '@/test/api';
-import { byLabel, byRole, choose, hasText, press, submit, typeInto, waitFor } from '@/test/dom';
+import { byLabel, byRole, choose, hasText, press, submit, textOf, typeInto, waitFor } from '@/test/dom';
+import { mockMedia } from '@/test/media';
 import { renderPage } from '@/test/renderPage';
+import type { PatientProfile } from '../../../lib/api/physio/patientProfile';
 import type { SubjectiveInfo } from '../../../lib/api/physio/patientRecord';
 import { SubjectiveInfoPage } from './SubjectiveInfoPage';
 
 const SUBJECTIVE = '/physio/patients/p1/subjective';
+const PROFILE = 'GET /physio/patients/p1/profile';
+
+/** The patient information card reads the profile (file number, age, contact, cases, next visit). */
+function profile(extra: Partial<PatientProfile> = {}): PatientProfile {
+  return {
+    patient_id: 'p1',
+    name: 'Rana Haddad',
+    initials: 'RH',
+    file_no: 'F-1001',
+    reminders_enabled: true,
+    reminders_locked_by: null,
+    can_remove: true,
+    activation: { can_send: false, can_resend: false, phone: '' },
+    age: '34 yrs',
+    age_years: 34,
+    gender_key: 'female',
+    date_of_birth: '1992-03-04',
+    health_profile_count: 0,
+    gender: 'Female',
+    phone: '+96170123456',
+    phone_display: '+961 70 123 456',
+    email: 'rana@example.test',
+    active_cases: 1,
+    total_cases: 3,
+    next_appointment: null,
+    links: { appointments: '/physio-dashboard/patients/appointments?patient_id=p1', patients: '/physio-dashboard/patients' },
+    cases: [],
+    body_areas: [],
+    ...extra,
+  };
+}
 
 function info(extra: Partial<SubjectiveInfo> = {}): SubjectiveInfo {
   return {
@@ -32,7 +65,7 @@ function info(extra: Partial<SubjectiveInfo> = {}): SubjectiveInfo {
 }
 
 const open = (routes: Record<string, Handler> = {}, search = '?patient_id=p1') =>
-  renderPage(<SubjectiveInfoPage />, { path: `/physio-dashboard/patients/subjective-info${search}`, routes: { [`GET ${SUBJECTIVE}`]: { data: info() }, ...routes } });
+  renderPage(<SubjectiveInfoPage />, { path: `/physio-dashboard/patients/subjective-info${search}`, routes: { [`GET ${SUBJECTIVE}`]: { data: info() }, [PROFILE]: { data: profile() }, ...routes } });
 
 async function loaded(routes: Record<string, Handler> = {}) {
   const page = await open(routes);
@@ -44,16 +77,86 @@ const form = (root: HTMLElement) => root.querySelector('form');
 const saved = () => ({ data: { ...info(), saved: true } });
 
 describe('SubjectiveInfoPage', () => {
-  it('sums up the patient, and locks the fields this therapist may not change', async () => {
+  let restoreMedia: (() => void) | null = null;
+  afterEach(() => {
+    restoreMedia?.();
+    restoreMedia = null;
+  });
+
+  it('shows the production title with no summary line, and locks the fields this therapist may not change', async () => {
     const page = await loaded();
 
-    expect(hasText(page.root, '34 yrs · Female · Lebanese')).toBe(true);
-    expect(hasText(page.root, '1 active of 3 cases · Next Nov 9 10:00')).toBe(true);
+    expect(textOf(byRole(page.root, 'heading', 'Subjective Info'))).toBe('Subjective Info');
+    expect(hasText(page.root, '34 yrs · Female · Lebanese')).toBe(false);
+    expect(hasText(page.root, '1 active of 3 cases')).toBe(false);
     expect(hasText(page.root, 'Files access: Pending')).toBe(true);
     expect(byLabel(page.root, 'First name')?.hasAttribute('readonly')).toBe(true);
     expect(byLabel(page.root, 'Email')?.hasAttribute('readonly')).toBe(false);
     expect(byRole(page.root, 'link', 'Intake')?.getAttribute('aria-current')).toBe('page');
     expect(byRole(page.root, 'button', 'Save changes')?.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('draws the trail in the page (Patients / name / Subjective Info) and keeps the panel label in the top bar', async () => {
+    const page = await loaded();
+
+    expect(page.meta().header).toBe('panel');
+    expect(page.meta().breadcrumbs).toBeUndefined();
+    expect(byRole(page.root, 'link', 'Patients')?.getAttribute('href')).toContain('/physio-dashboard/patients');
+    expect(byRole(page.root, 'link', 'Rana Haddad')?.getAttribute('href')).toContain('/physio-dashboard/patients/profile?patient_id=p1');
+  });
+
+  it('shows the record tabs only below 1024px', async () => {
+    restoreMedia = mockMedia(['(min-width: 1024px)']);
+    const page = await loaded();
+
+    expect(byRole(page.root, 'link', 'Intake')).toBeNull();
+  });
+
+  it('sums up the patient in the information card: identity, contact, additional details, cases and next visit', async () => {
+    const page = await loaded({
+      [`GET ${SUBJECTIVE}`]: { data: info({ profileForm: { ...info().profileForm, address: 'Beirut', emergency_contact_name: 'Nadia', emergency_contact_relation: 'Mother', family_tel: '+96171000111' } }) },
+    });
+    const card = byRole(page.root, 'button', 'Patient information, Active patient')?.closest('section') as HTMLElement;
+
+    expect(byRole(page.root, 'button', 'Patient information, Active patient')?.getAttribute('aria-expanded')).toBe('true');
+    expect(hasText(card, 'Demographics, contact, and clinical details')).toBe(true);
+    expect(hasText(card, 'F-1001')).toBe(true);
+    expect(hasText(card, 'Additional details')).toBe(true);
+    expect(hasText(card, 'Lebanese')).toBe(true);
+    expect(hasText(card, 'O+')).toBe(true);
+    expect(hasText(card, 'Beirut')).toBe(true);
+    expect(hasText(card, 'Nadia · Mother')).toBe(true);
+    const phone = byRole(card, 'link', '+961 70 123 456');
+    expect(phone?.getAttribute('href')).toBe('tel:+96170123456');
+    expect(phone?.getAttribute('dir')).toBe('ltr');
+    expect(byRole(card, 'link', /Cases/)?.getAttribute('href')).toContain('/physio-dashboard/patients/profile?patient_id=p1');
+    expect(byRole(card, 'button', /Next visit/)).not.toBeNull();
+  });
+
+  it('links the next visit to the appointment chain when there is one', async () => {
+    const page = await loaded({ [PROFILE]: { data: profile({ next_appointment: { date: '2026-11-20', time: '10:00 AM' } }) } });
+
+    expect(byRole(page.root, 'link', /Next visit/)?.getAttribute('href')).toContain('/physio-dashboard/patients/appointments?patient_id=p1');
+  });
+
+  it('shows the identity lock line while a shared field is locked, and the edit line when every field is open', async () => {
+    const locked = await loaded();
+    expect(hasText(locked.root, 'Identity is locked. Ask admin to change it.')).toBe(true);
+    locked.unmount();
+
+    const unlocked = await loaded({
+      [`GET ${SUBJECTIVE}`]: { data: info({ editable: ['first_name', 'last_name', 'middle_name', 'date_of_birth', 'gender', 'nationality', 'phone', 'email', 'blood_type', 'address'] }) },
+    });
+    expect(hasText(unlocked.root, 'Identity is locked. Ask admin to change it.')).toBe(false);
+    expect(hasText(unlocked.root, 'Edit fields directly — save when something changes')).toBe(true);
+  });
+
+  it('colours the files access pill by its state', async () => {
+    const page = await loaded({ [`GET ${SUBJECTIVE}`]: { data: info({ reports_access: { label: 'Accepted', can_resend: false } }) } });
+
+    const pill = Array.from(page.root.querySelectorAll('[data-tone]')).find((node) => textOf(node).includes('Files access: Accepted'));
+    expect(pill?.getAttribute('data-tone')).toBe('success');
+    expect(byRole(page.root, 'button', 'Resend access request')).toBeNull();
   });
 
   it('keeps the record tabs and shows a busy form skeleton while it loads', async () => {
@@ -161,6 +264,72 @@ describe('SubjectiveInfoPage', () => {
 
     await waitFor(() => page.api.calls(`PUT ${SUBJECTIVE}/clinical`).length === 1);
     expect(bodyOf<{ profileForm: Record<string, unknown> }>(page.api.last(`PUT ${SUBJECTIVE}/clinical`)).profileForm).toMatchObject({ profession: 'Engineer', clinical_note: 'Prefers morning sessions.' });
+  });
+
+  /*
+   * Pinned before the production layout rebuild: the two saves keep their URL, method and body, and the
+   * unsaved-changes note keeps working the same way (one draft shared by both tabs).
+   */
+  describe('save contract', () => {
+    it('saves the overview with PUT …/subjective/overview: the whole form, the blood type and the handoff flag, nothing else', async () => {
+      const page = await loaded({ [`PUT ${SUBJECTIVE}/overview`]: saved() });
+
+      await typeInto(byLabel(page.root, 'Email'), 'rana.h@example.test');
+      await submit(form(page.root));
+      await waitFor(() => page.api.calls(`PUT ${SUBJECTIVE}/overview`).length === 1);
+
+      const request = page.api.last(`PUT ${SUBJECTIVE}/overview`)!;
+      expect(request.method).toBe('PUT');
+      expect(request.url).toBe(`${SUBJECTIVE}/overview`);
+      expect(request.data).toEqual({
+        profileForm: { ...info().profileForm, email: 'rana.h@example.test' },
+        form_blood_type: 'O+',
+        confirm_handoff: false,
+      });
+    });
+
+    it('saves the demographic tab with PUT …/subjective/clinical and the same body shape', async () => {
+      const page = await loaded({ [`PUT ${SUBJECTIVE}/clinical`]: saved() });
+
+      await press(byRole(page.root, 'tab', 'Demographic'));
+      await typeInto(byLabel(page.root, 'Profession'), 'Engineer');
+      await submit(form(page.root));
+      await waitFor(() => page.api.calls(`PUT ${SUBJECTIVE}/clinical`).length === 1);
+
+      const request = page.api.last(`PUT ${SUBJECTIVE}/clinical`)!;
+      expect(request.method).toBe('PUT');
+      expect(request.url).toBe(`${SUBJECTIVE}/clinical`);
+      expect(request.data).toEqual({
+        profileForm: { ...info().profileForm, profession: 'Engineer' },
+        form_blood_type: 'O+',
+        confirm_handoff: false,
+      });
+      expect(page.api.calls(`PUT ${SUBJECTIVE}/overview`)).toHaveLength(0);
+    });
+
+    it('says when there is something unsaved, offers Discard only then, and keeps the draft across the tabs', async () => {
+      const page = await loaded();
+
+      expect(hasText(page.root, 'No unsaved changes')).toBe(true);
+      expect(byRole(page.root, 'button', 'Save changes')?.hasAttribute('disabled')).toBe(true);
+      expect(byRole(page.root, 'button', 'Discard')).toBeNull();
+
+      await typeInto(byLabel(page.root, 'Email'), 'rana.h@example.test');
+      expect(hasText(page.root, 'Unsaved changes')).toBe(true);
+      expect(hasText(page.root, 'No unsaved changes')).toBe(false);
+      expect(byRole(page.root, 'button', 'Save changes')?.hasAttribute('disabled')).toBe(false);
+      expect(byRole(page.root, 'button', 'Discard')).not.toBeNull();
+
+      await press(byRole(page.root, 'tab', 'Demographic'));
+      expect(hasText(page.root, 'Unsaved changes')).toBe(true);
+      expect(hasText(page.root, 'No unsaved changes')).toBe(false);
+      await press(byRole(page.root, 'tab', 'Overview'));
+      expect((byLabel(page.root, 'Email') as HTMLInputElement).value).toBe('rana.h@example.test');
+
+      await press(byRole(page.root, 'button', 'Discard'));
+      expect(hasText(page.root, 'No unsaved changes')).toBe(true);
+      expect(byRole(page.root, 'button', 'Discard')).toBeNull();
+    });
   });
 
   it('says the patient is not on the list for a 404, offers a retry for other failures, and asks for a patient without one', async () => {

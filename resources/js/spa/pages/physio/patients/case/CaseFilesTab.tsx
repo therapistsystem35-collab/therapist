@@ -16,6 +16,8 @@ import { Select } from '@/components/common/Select';
 import { Text } from '@/components/common/Text';
 import { isNotFound } from '@/lib/api/errors';
 import { t } from '@/lib/i18n/t';
+import { useLocale } from '@/lib/i18n/I18nProvider';
+import { formatServerDay } from '@/lib/dates/format';
 import { useState, type FormEvent } from 'react';
 import { useCaseDocumentUrl, useCaseDocuments, useDeleteCaseDocument, useUploadCaseDocument, type CaseDocument } from '../../../../lib/api/physio/cases';
 
@@ -47,6 +49,7 @@ export function CaseFilesTab({
   onUploadOpenChange?: (open: boolean) => void;
 }) {
   const query = useCaseDocuments(patientId, caseId);
+  const { locale } = useLocale();
   const [category, setCategory] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [deleting, setDeleting] = useState<CaseDocument | null>(null);
@@ -88,6 +91,8 @@ export function CaseFilesTab({
 
   const data = query.data;
   const showUpload = uploadOpen && !data.closed;
+  /** A category picked from CATEGORIES is stored in English; it shows in the app locale (a typed one stays as is). */
+  const categoryKey = (value: string | null): string | undefined => CATEGORIES.find(([stored]) => stored === value)?.[1];
   const columns: DataTableColumn<CaseDocument>[] = [
     {
       key: 'file',
@@ -104,13 +109,13 @@ export function CaseFilesTab({
       hideBelow: 'lg',
       render: (document) => (
         <Text as="span" title={document.category_truncated ? document.category ?? undefined : undefined}>
-          {document.category_preview ?? '—'}
+          {categoryKey(document.category) ? t(`physio.patients_case_documents_page.${categoryKey(document.category)}`) : (document.category_preview ?? '—')}
         </Text>
       ),
     },
     { key: 'file_type', header: t('physio.patients_case_documents_page.type'), hideBelow: 'lg' },
     { key: 'size', header: t('physio.patients_case_documents_page.size'), hideBelow: 'xl' },
-    { key: 'date', header: t('physio.patients_case_documents_page.date'), hideBelow: 'lg' },
+    { key: 'date', header: t('physio.patients_case_documents_page.date'), hideBelow: 'lg', render: (document) => formatServerDay(document.date, locale) },
     {
       key: 'actions',
       header: <span className="sr-only">{t('physio.patients_case_documents_page.actions')}</span>,

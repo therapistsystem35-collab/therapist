@@ -38,7 +38,7 @@ export function PainMapModal({ data, painMap }: { data: CaseDetail; painMap: Cas
       />
       {painMap.errors.points ? <Text role="alert" tone="danger">{painMap.errors.points}</Text> : null}
       <Cluster>
-        <Text tone="muted">{painMap.fields.points.length}{t('physio.patients_case_detail_page.points')}</Text>
+        <Text tone="muted">{painMap.fields.points.length === 1 ? t('physio.patients_case_detail_page.one_point') : t('physio.patients_case_detail_page.many_points', { count: painMap.fields.points.length })}</Text>
         {!data.closed ? (
           <>
             <Button variant="secondary" type="button" onClick={() => painMap.set({ points: painMap.fields.points.slice(0, -1) })}>{t('physio.patients_case_detail_page.undo')}</Button>

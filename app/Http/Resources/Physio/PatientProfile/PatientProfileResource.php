@@ -11,14 +11,17 @@ use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\PatientPortal\DTO\PatientActivationFlagsData;
 use App\Domains\Patients\Actions\Patient\SetPatientAppointmentRemindersAction;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\PhoneDisplayFormatter;
+use App\Domains\Users\Enums\Gender;
 use App\Http\Resources\Shared\Patients\PatientHeaderResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 
 /**
- * The physio patient profile (F8): header, information card and the case table.
- * Intake and health profile live in the record tabs, not as cards here.
+ * The physio patient profile (F8): header, information card and the case table. Spreads the shared
+ * {@see PatientHeaderResource}, then overrides `age` with the profile's rule (no age without a birth
+ * date or under one year) and adds the profile-only keys.
  *
  * @mixin Patient
  */
@@ -26,11 +29,14 @@ final class PatientProfileResource extends JsonResource
 {
     /**
      * @param  Collection<int, Injury>  $cases  InjuryService::listForPatientProfile()
+     * @param  AppointmentSchedule|null  $nextAppointment  AppointmentRepository::nextNonCancelledForPatient()
+     * @param  int  $healthProfileCount  PatientService::healthProfileRecordCount()
      */
     public function __construct(
         Patient $patient,
         private readonly Collection $cases,
         private readonly ?AppointmentSchedule $nextAppointment,
+        private readonly int $healthProfileCount,
         private readonly bool $canRemove,
         private readonly PatientActivationFlagsData $activation,
     ) {
@@ -49,10 +55,18 @@ final class PatientProfileResource extends JsonResource
         $cases = $this->cases
             ->map(static fn (Injury $case): array => (new PatientProfileCaseResource($case, $id))->resolve($request))
             ->all();
+        $birthDate = $account?->date_of_birth;
+        $age = $birthDate?->age ?? 0;
+        $ageYears = $birthDate === null || $age <= 0 ? null : $age;
 
         return [
             'patient_id' => $id,
             ...(new PatientHeaderResource($account, $this->cases, $this->nextAppointment))->resolve($request),
+            'age' => $ageYears === null ? null : $ageYears.' yrs',
+            'age_years' => $ageYears,
+            'gender_key' => Gender::tryFromLoose($account?->gender)?->value,
+            'date_of_birth' => $birthDate?->format('Y-m-d'),
+            'health_profile_count' => $this->healthProfileCount,
             'file_no' => $patient->file_no,
             'reminders_enabled' => (bool) ($patient->appointment_reminders_enabled ?? true),
             'reminders_locked_by' => $this->remindersLockedBy($patient),
@@ -63,6 +77,7 @@ final class PatientProfileResource extends JsonResource
                 'phone' => $this->activation->phone,
             ],
             'phone' => $account?->phone,
+            'phone_display' => filled($account?->phone) ? app(PhoneDisplayFormatter::class)->format($account->phone) : null,
             'email' => filled($account?->email) ? (string) $account->email : null,
             'links' => [
                 'appointments' => '/physio-dashboard/patients/appointments?patient_id='.$id,

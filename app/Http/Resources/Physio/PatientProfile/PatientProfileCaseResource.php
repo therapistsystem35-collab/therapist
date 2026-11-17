@@ -13,7 +13,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * One row of the patient profile's case table; the edit modal reads the same fields.
+ * One row of the patient profile's case table; the edit modal reads the same fields. `assessment` is a
+ * key (`done` | `pending`) the client translates.
  *
  * @mixin Injury
  */
@@ -46,7 +47,7 @@ final class PatientProfileCaseResource extends JsonResource
             'injury_type' => $case->injury_type,
             'notes' => $case->notes,
             'discharge_summary' => $case->discharge_summary,
-            'assessment' => PhysicalExamSystemTemplates::isCompleted($case->formEntries) ? 'Done' : 'Pending',
+            'assessment' => PhysicalExamSystemTemplates::isCompleted($case->formEntries) ? 'done' : 'pending',
             'closed' => CaseMutationGuard::isClosed($case),
             'href' => '/physio-dashboard/patients/case?patient_id='.$this->patientId.'&case_id='.$caseId,
         ];

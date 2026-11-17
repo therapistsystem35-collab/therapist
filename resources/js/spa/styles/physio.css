@@ -12,6 +12,11 @@
     --primary: var(--brand);
     /* Clinical blue's darker step for small accent text (the Filament dashboard's --dash-accent-text). */
     --primary-ink: var(--brand-deep);
+    /* Clinical blue's soft fill, tint and outlines (the Filament record pages' exact steps); dark-theme.css mixes them from --primary. */
+    --primary-soft: var(--brand-soft);
+    --primary-tint: var(--brand-tint);
+    --primary-border: var(--brand-line);
+    --primary-border-strong: var(--brand-line-strong);
 }
 
 [data-portal="physio"][data-theme="dark"] {

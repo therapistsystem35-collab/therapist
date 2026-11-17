@@ -12,7 +12,8 @@ export interface MonthGridCell {
   isSelected: boolean;
 }
 
-const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+/** Sunday first; the labels are kit.calendar.weekday_0 … weekday_6. */
+const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 /** A small month of day buttons with per-day counts, for picking one date. */
 export function MonthGrid({
@@ -37,15 +38,15 @@ export function MonthGrid({
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <Button variant="secondary" type="button" aria-label={t('kit.calendar.previous_month')} onClick={onPrevious}>
-          <Icon icon={ChevronLeftIcon} />
+          <Icon icon={ChevronLeftIcon} mirrored />
         </Button>
         <p className="text-sm font-semibold text-foreground">{title}</p>
         <Button variant="secondary" type="button" aria-label={t('kit.calendar.next_month')} onClick={onNext}>
-          <Icon icon={ChevronRightIcon} />
+          <Icon icon={ChevronRightIcon} mirrored />
         </Button>
       </div>
       <div className="grid grid-cols-7 gap-1" aria-hidden="true">
-        {WEEKDAYS.map((label) => <span key={label} className="text-center text-label text-muted-foreground">{label}</span>)}
+        {WEEKDAYS.map((day) => <span key={day} className="text-center text-label text-muted-foreground">{t(`kit.calendar.weekday_${day}`)}</span>)}
       </div>
       <div className="grid grid-cols-7 gap-1" role="grid" aria-label={t('kit.calendar.month_days')}>
         {cells.map((cell) => (

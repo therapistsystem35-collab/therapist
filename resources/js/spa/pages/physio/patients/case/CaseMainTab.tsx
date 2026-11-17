@@ -12,9 +12,31 @@ import { ArchiveIcon, ArchiveRestoreIcon, DownloadIcon, EllipsisVerticalIcon, Ic
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import type { CaseDetail } from '../../../../lib/api/physio/cases';
 import { t } from '@/lib/i18n/t';
+import { formatServerDay } from '@/lib/dates/format';
+import { useLocale } from '@/lib/i18n/I18nProvider';
 import type { CaseForms } from './caseForms';
 
 type FieldRow = { label: string; value: string };
+
+/** CaseDetailResource prints its referral and activity labels in English; each maps to a key (unknown ones stay). */
+const FIELD_KEYS: Record<string, string> = {
+  'Referred by Dr.': 'referral_referred_by_dr',
+  'Date of referral': 'date_of_referral',
+  'Chief Complaint': 'referral_chief_complaint',
+  'Past Medical History': 'referral_pmh',
+  'Family History': 'referral_family_history',
+  'General Health Status': 'referral_general_health',
+  Medication: 'referral_medication',
+  'Referral Diagnosis': 'referral_diagnosis',
+  'Personal Activities': 'activities_personal',
+  'Occupational / Work Activities': 'activities_work',
+  'Leisure Activities': 'activities_leisure',
+  'Assistive / Adaptive Devices': 'activities_devices',
+};
+const fieldLabel = (label: string): string => (FIELD_KEYS[label] ? t(`physio.patients_case_detail_page.${FIELD_KEYS[label]}`) : label);
+/** CaseStatus / CaseSeverity values → their labels; the server's label is the fallback. */
+const STATUS_KEYS: Record<string, string> = { active: 'active', on_hold: 'on_hold', closed: 'closed' };
+const SEVERITY_KEYS: Record<string, string> = { mild: 'mild', moderate: 'moderate', severe: 'severe' };
 type ViewBlock =
   | { title: string; kind: 'text'; text: string }
   | { title: string; kind: 'fields'; fields: FieldRow[] };
@@ -29,10 +51,20 @@ export function CaseMainTab({ data, forms, onReopen, reopening, onDelete, onExpo
   exporting: boolean;
 }) {
   const { info, notes, referral, activities, discharge, closeCase, painMap } = forms;
-  const referralFields = data.referral.filter((field) => field.value);
+  const { locale } = useLocale();
+  const referralFields = data.referral
+    .filter((field) => field.value)
+    .map((field) => ({
+      label: fieldLabel(field.label),
+      value: field.label === 'Date of referral' ? formatServerDay(field.value, locale, data.referral_form.referred_date) : field.value,
+    }));
   const activityFields = data.activities
     .filter((field): field is { label: string; value: string } => Boolean(field.value))
-    .map((field) => ({ label: field.label, value: field.value }));
+    .map((field) => ({ label: fieldLabel(field.label), value: field.value }));
+  const statusText = STATUS_KEYS[data.status] ? t(`physio.patients_case_detail_page.${STATUS_KEYS[data.status]}`) : data.status_label;
+  const severityText = data.severity && SEVERITY_KEYS[data.severity] ? t(`physio.patients_case_detail_page.${SEVERITY_KEYS[data.severity]}`) : data.severity_label;
+  const injuryDay = data.injury_date_label ? formatServerDay(data.injury_date_label, locale, data.injury_date) : null;
+  const endDay = data.end_date_label ? formatServerDay(data.end_date_label, locale, data.end_date) : null;
   const [viewing, setViewing] = useState<ViewBlock | null>(null);
 
   function openEdit() {
@@ -48,9 +80,9 @@ export function CaseMainTab({ data, forms, onReopen, reopening, onDelete, onExpo
     });
   }
 
-  const timeline = data.end_date_label
-    ? `${data.injury_date_label ?? '—'} → ${data.end_date_label}`
-    : `${data.injury_date_label ?? '—'}${t('physio.patients_case_detail_page.ongoing')}`;
+  const timeline = endDay
+    ? `${injuryDay ?? '—'} → ${endDay}`
+    : `${injuryDay ?? '—'}${t('physio.patients_case_detail_page.ongoing')}`;
 
   return (
     <Stack gap="4">
@@ -103,8 +135,8 @@ export function CaseMainTab({ data, forms, onReopen, reopening, onDelete, onExpo
                     label: t('physio.patients_case_detail_page.diagnosis'),
                     value: data.diagnose || t('physio.patients_case_detail_page.no_diagnosis_yet'),
                   },
-                  { label: t('physio.patients_case_detail_page.status'), value: data.status_label },
-                  { label: t('physio.patients_case_detail_page.severity'), value: data.severity_label || '—' },
+                  { label: t('physio.patients_case_detail_page.status'), value: statusText },
+                  { label: t('physio.patients_case_detail_page.severity'), value: severityText || '—' },
                   { label: t('physio.patients_case_detail_page.body_area'), value: data.body_area || '—' },
                   { label: t('physio.patients_case_detail_page.timeline'), value: timeline },
                 ]}

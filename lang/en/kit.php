@@ -67,6 +67,13 @@ return [
         'previous_month' => 'Previous month',
         'next_month' => 'Next month',
         'month_days' => 'Month days',
+        'weekday_0' => 'Su',
+        'weekday_1' => 'Mo',
+        'weekday_2' => 'Tu',
+        'weekday_3' => 'We',
+        'weekday_4' => 'Th',
+        'weekday_5' => 'Fr',
+        'weekday_6' => 'Sa',
     ],
     'error_state' => [
         'load_title' => 'Couldn’t load this',
@@ -243,5 +250,15 @@ return [
         'label' => 'Save changes',
         'save' => 'Save',
         'unsaved' => 'You have unsaved changes',
+    ],
+    'section_card' => [
+        'toggle' => 'Show or hide this section',
+    ],
+    'file_type_mark' => [
+        'pdf' => 'PDF',
+        'image' => 'Image',
+        'file' => 'File',
+        'video' => 'Video',
+        'docs' => 'Docs',
     ],
 ];

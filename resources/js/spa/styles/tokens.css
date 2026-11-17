@@ -48,6 +48,40 @@
     --violet-soft-foreground: #5b21b6;
     --border: #e5e7eb;
     --input: #e5e7eb;
+    /*
+     * Quiet fills inside a card, from the Filament patient record pages: a grouped box (bg-subtle), a tile or
+     * icon well (bg-tile) and its hover (bg-tile-hover), a table header band or an outlined control's hover (bg-band).
+     * Not --muted: these sit between the card and --muted.
+     */
+    --subtle: #f8fafc;
+    --tile: #f1f5f9;
+    --tile-hover: #eef2f7;
+    --band: #f9fafb;
+    /* An outlined control's text and its stronger border (the hover border, the overflow button). */
+    --control-foreground: #374151;
+    --control-border: #d1d5db;
+    /* Quieter than muted: caps table headers and a neutral status dot. Never body copy. */
+    --faint-foreground: #9ca3af;
+    /* The dash of an empty value ("—"). Decorative: the label beside it carries the meaning. */
+    --empty-foreground: #d1d5db;
+    /*
+     * The portal accent as a soft fill, a lighter tint, an outline and a stronger outline (record tiles, the
+     * initials circle, the view button). Physio sets its clinical blue steps (physio.css).
+     */
+    --primary-soft: color-mix(in srgb, var(--primary) 10%, var(--background));
+    --primary-tint: color-mix(in srgb, var(--primary) 7%, var(--background));
+    --primary-border: color-mix(in srgb, var(--primary) 32%, var(--background));
+    --primary-border-strong: color-mix(in srgb, var(--primary) 40%, var(--background));
+    /*
+     * The record pages' status shapes (Filament patient profile): the "Active" pill (emerald-100 / emerald-800),
+     * and a status dot with text (case status: --tl-panel-status-success-*, amber-500 / amber-700).
+     */
+    --success-pill: #d1fae5;
+    --success-pill-foreground: #065f46;
+    --success-dot: #639922;
+    --success-dot-foreground: #3b6d11;
+    --warning-dot: #f59e0b;
+    --warning-dot-foreground: #b45309;
     --ring: var(--primary);
     /*
      * Shell sidebar. sidebar-accent is the hover row; sidebar-primary is the active row
@@ -120,6 +154,24 @@
     --color-violet-soft-foreground: var(--violet-soft-foreground);
     --color-border: var(--border);
     --color-input: var(--input);
+    --color-subtle: var(--subtle);
+    --color-tile: var(--tile);
+    --color-tile-hover: var(--tile-hover);
+    --color-band: var(--band);
+    --color-control-foreground: var(--control-foreground);
+    --color-control-border: var(--control-border);
+    --color-faint-foreground: var(--faint-foreground);
+    --color-empty-foreground: var(--empty-foreground);
+    --color-primary-soft: var(--primary-soft);
+    --color-primary-tint: var(--primary-tint);
+    --color-primary-border: var(--primary-border);
+    --color-primary-border-strong: var(--primary-border-strong);
+    --color-success-pill: var(--success-pill);
+    --color-success-pill-foreground: var(--success-pill-foreground);
+    --color-success-dot: var(--success-dot);
+    --color-success-dot-foreground: var(--success-dot-foreground);
+    --color-warning-dot: var(--warning-dot);
+    --color-warning-dot-foreground: var(--warning-dot-foreground);
     --color-ring: var(--ring);
     --color-chart-1: var(--chart-1);
     --color-chart-2: var(--chart-2);
@@ -186,6 +238,10 @@
     --shadow-elevated-soft: 0 18px 40px rgb(31 42 55 / 10%);
     /* Same ring as shadcn's focus-visible:ring-[3px] ring-ring/50, for kit parts not yet on ui/. */
     --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+    /* A record tile lifting on hover (Filament .pp-folder--compact), and its folder glyph's drop shadow at rest and on hover. */
+    --shadow-lift: 0 4px 10px rgb(15 23 42 / 6%);
+    --drop-shadow-folder: 0 1px 2px rgb(15 23 42 / 10%);
+    --drop-shadow-folder-hover: 0 2px 4px rgb(15 23 42 / 14%);
 }
 
 /* The marketing hero fill; --hero-gradient is declared in styles/site.css. */

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { bodyOf, invalid, reply, type Handler } from '@/test/api';
-import { byLabel, byRole, choose, hasText, press, typeInto, waitFor, waitForGone } from '@/test/dom';
+import { allByRole, byLabel, byRole, choose, hasText, key, press, textOf, typeInto, waitFor, waitForGone } from '@/test/dom';
+import { mockMedia } from '@/test/media';
 import { renderPage } from '@/test/renderPage';
 import type { PatientAppointment, PatientAppointments } from '../../../lib/api/physio/appointments';
 import { AppointmentsChainPage } from './AppointmentsChainPage';
@@ -71,14 +72,17 @@ function chain(appointments: PatientAppointment[], extra: Partial<PatientAppoint
 
 const visits = [visit('a1', '2026-11-09', 'Mon, Nov 9'), visit('a2', '2026-11-02', 'Mon, Nov 2', { status_value: 'completed', status_label: 'Completed', is_upcoming: false, is_past: true })];
 
-const open = (routes: Record<string, Handler> = {}, search = '?patient_id=p1') =>
-  renderPage(<AppointmentsChainPage />, { path: `/physio-dashboard/patients/appointments${search}`, routes: { [`GET ${APPOINTMENTS}`]: chain(visits), ...routes } });
+const open = (routes: Record<string, Handler> = {}, search = '?patient_id=p1', locale: 'en' | 'ar' = 'en') =>
+  renderPage(<AppointmentsChainPage />, { path: `/physio-dashboard/patients/appointments${search}`, locale, routes: { [`GET ${APPOINTMENTS}`]: chain(visits), ...routes } });
 
-async function loaded(routes: Record<string, Handler> = {}) {
-  const page = await open(routes);
-  await waitFor(() => byRole(page.root, 'navigation', 'Patient record sections'), 'the visits');
+async function loaded(routes: Record<string, Handler> = {}, locale: 'en' | 'ar' = 'en') {
+  const page = await open(routes, '?patient_id=p1', locale);
+  await waitFor(() => byRole(page.root, 'list', /Appointment timeline|المخطط الزمني للمواعيد/) ?? byRole(page.root, 'button', /Schedule first visit/), 'the visits');
   return page;
 }
+
+/** The timeline node of the visit on this day. */
+const node = (root: HTMLElement, day: string) => root.querySelector(`time[datetime="${day}"]`)?.closest('li') ?? null;
 
 async function filterBy(root: HTMLElement, day: string) {
   await press(byRole(root, 'button', /^Filter by date|^Mon/));
@@ -87,16 +91,176 @@ async function filterBy(root: HTMLElement, day: string) {
 }
 
 describe('AppointmentsChainPage', () => {
+  let restore: () => void = () => undefined;
+  afterEach(() => {
+    restore();
+    restore = () => undefined;
+  });
+
   it('shows the visits as a timeline with their status, and the visit count', async () => {
     const page = await loaded();
 
     expect(page.meta().title).toBe('Appointments');
-    expect(page.meta().breadcrumbs?.[1]).toEqual({ url: '/physio-dashboard/patients/profile?patient_id=p1', label: 'Rana Haddad' });
-    expect(hasText(page.root, '2 visits · File No F-102')).toBe(true);
     expect(hasText(page.root, 'Mon, Nov 9')).toBe(true);
     expect(hasText(page.root, 'Upcoming')).toBe(true);
     expect(hasText(page.root, 'Completed')).toBe(true);
     expect(byRole(page.root, 'link', 'Visits')?.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('draws the trail in the page and keeps the panel label in the top bar', async () => {
+    const page = await loaded();
+
+    expect(page.meta().header).toBe('panel');
+    expect(page.meta().breadcrumbs).toBeUndefined();
+    expect(byRole(page.root, 'link', 'Patients')?.getAttribute('href')).toBe('/physio-dashboard/patients');
+    expect(byRole(page.root, 'link', 'Rana Haddad')?.getAttribute('href')).toBe('/physio-dashboard/patients/profile?patient_id=p1');
+    const current = byRole(page.root, 'link', 'Appointments');
+    expect(current?.getAttribute('aria-current')).toBe('page');
+    expect(current?.hasAttribute('href')).toBe(false);
+  });
+
+  it('keeps the record tabs to tablet and phone widths', async () => {
+    restore = mockMedia(['(min-width: 1024px)']);
+    const wide = await loaded();
+    expect(byRole(wide.root, 'navigation', 'Patient record sections')).toBeNull();
+    wide.unmount();
+    restore();
+
+    restore = mockMedia([]);
+    const narrow = await loaded();
+    expect(byRole(narrow.root, 'link', 'Visits')?.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('heads the page with the chain title and the non-zero counts, without the file number', async () => {
+    const page = await loaded({
+      [`GET ${APPOINTMENTS}`]: chain([
+        ...visits,
+        visit('a3', '2026-10-26', 'Mon, Oct 26', { status_value: 'missed', status_label: 'Missed', is_upcoming: false, is_past: true }),
+        visit('a4', '2026-10-19', 'Mon, Oct 19', { status_value: 'missed', status_label: 'Missed', is_upcoming: false, is_past: true }),
+      ]),
+    });
+
+    expect(byRole(page.root, 'heading', 'Appointment chain')).not.toBeNull();
+    const counts = Array.from(page.root.querySelectorAll('[data-slot="appointment-count"]')).map((chip) => textOf(chip));
+    expect(counts).toEqual(['4 visits', '1 completed', '2 missed']);
+    expect(hasText(page.root, 'File No')).toBe(false);
+  });
+
+  it('counts the visits of the picked day only', async () => {
+    const page = await loaded();
+
+    await filterBy(page.root, '2026-11-02');
+    const counts = Array.from(page.root.querySelectorAll('[data-slot="appointment-count"]')).map((chip) => textOf(chip));
+    expect(counts).toEqual(['1 visit', '1 completed']);
+  });
+
+  it('opens the legend from the info button and closes it with Escape', async () => {
+    const page = await loaded();
+    const button = byRole(page.root, 'button', 'Appointment legends');
+    expect(button?.getAttribute('aria-expanded')).toBe('false');
+
+    await press(button);
+    const legend = await waitFor(() => byRole(page.root, 'dialog', 'Appointment legends'), 'the legend');
+    expect(button?.getAttribute('aria-expanded')).toBe('true');
+    expect(button?.getAttribute('aria-controls')).toBe(legend.id);
+    for (const label of ['Status', 'Scheduled', 'Completed', 'Missed', 'Cancelled', 'Type', 'Initial', 'Follow-up', 'Re-assessment', 'Discharge', 'Location', 'Clinic', 'Private']) {
+      expect(hasText(legend, label)).toBe(true);
+    }
+
+    await key(legend, 'Escape');
+    await waitForGone(() => byRole(page.root, 'dialog', 'Appointment legends'), 'the legend');
+    expect(button?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('puts missed and cancelled visits on the end side and the rest on the start side', async () => {
+    const page = await loaded({
+      [`GET ${APPOINTMENTS}`]: chain([
+        ...visits,
+        visit('a3', '2026-10-26', 'Mon, Oct 26', { status_value: 'missed', status_label: 'Missed', is_upcoming: false, is_past: true }),
+        visit('a4', '2026-11-16', 'Mon, Nov 16', { status_value: 'cancelled', status_label: 'Cancelled' }),
+      ]),
+    });
+
+    expect(node(page.root, '2026-11-09')?.dataset.side).toBe('start');
+    expect(node(page.root, '2026-11-02')?.dataset.side).toBe('start');
+    expect(node(page.root, '2026-10-26')?.dataset.side).toBe('end');
+    expect(node(page.root, '2026-11-16')?.dataset.side).toBe('end');
+    // Upcoming is a still-scheduled visit: a cancelled future one has no flag.
+    expect(hasText(node(page.root, '2026-11-16')!, 'Upcoming')).toBe(false);
+  });
+
+  it('shows the date, time, badges, duration, location, case and notes on each card', async () => {
+    const page = await loaded({ [`GET ${APPOINTMENTS}`]: chain([visit('a1', '2026-11-09', 'Mon, Nov 9', { notes: 'Bring the MRI' }), visit('a2', '2026-11-10', 'Tue, Nov 10', { is_private: true, location_label: 'Private', injury_title: null })]) });
+    const card = node(page.root, '2026-11-09')!;
+
+    expect(textOf(card.querySelector('time'))).toBe('Mon, Nov 9, 2026');
+    expect(hasText(card, '10:00 AM')).toBe(true);
+    expect(textOf(card.querySelector('[data-slot="appointment-status"]'))).toBe('Scheduled');
+    expect(card.querySelector('[data-slot="appointment-type"]')?.getAttribute('data-type')).toBe('followup');
+    expect(hasText(card, '45 min')).toBe(true);
+    expect(hasText(card, 'Clinic')).toBe(true);
+    expect(hasText(card, 'Knee pain')).toBe(true);
+    expect(hasText(card, 'Bring the MRI')).toBe(true);
+    expect(allByRole(card, 'button', 'Manage')).toHaveLength(1);
+    expect(hasText(node(page.root, '2026-11-10')!, 'Private')).toBe(true);
+  });
+
+  it('prints the dates and times in Arabic', async () => {
+    const page = await loaded({}, 'ar');
+    const card = node(page.root, '2026-11-09')!;
+
+    expect(textOf(card.querySelector('time'))).toContain('الاثنين');
+    expect(textOf(card.querySelector('time'))).toContain('٩');
+    expect(hasText(card, '١٠:٠٠ ص')).toBe(true);
+    expect(hasText(card, '10:00 AM')).toBe(false);
+  });
+
+  it('names the status, type, duration and place in Arabic, from the machine values', async () => {
+    const page = await loaded({
+      [`GET ${APPOINTMENTS}`]: chain([
+        visit('a1', '2026-11-09', 'Mon, Nov 9', { type_class: 'follow-up', detail: { ...visit('a1', '2026-11-09', 'Mon, Nov 9').detail, type_class: 'follow-up' } }),
+        visit('a2', '2026-11-02', 'Mon, Nov 2', { status_value: 'completed', status_label: 'Completed', type_class: 'initial', type_label: 'Initial', is_private: true, location_label: 'Private', is_upcoming: false, is_past: true }),
+        visit('a3', '2026-10-26', 'Mon, Oct 26', { status_value: 'rescheduled', status_label: 'Rescheduled', type_class: 'house-call', type_label: 'House call', is_upcoming: false, is_past: true }),
+      ]),
+    }, 'ar');
+
+    const next = node(page.root, '2026-11-09')!;
+    expect(textOf(next.querySelector('[data-slot="appointment-status"]'))).toBe('مجدول');
+    expect(textOf(next.querySelector('[data-slot="appointment-type"]'))).toBe('متابعة');
+    expect(hasText(next, '٤٥ دقيقة')).toBe(true);
+    expect(hasText(next, 'عيادة')).toBe(true);
+    expect(hasText(next, 'Scheduled')).toBe(false);
+    expect(hasText(next, 'Follow-up')).toBe(false);
+    expect(hasText(next, 'min')).toBe(false);
+
+    const done = node(page.root, '2026-11-02')!;
+    expect(textOf(done.querySelector('[data-slot="appointment-status"]'))).toBe('مكتمل');
+    expect(textOf(done.querySelector('[data-slot="appointment-type"]'))).toBe('أولي');
+    expect(hasText(done, 'خاص')).toBe(true);
+
+    // A value the client does not know keeps the label the server sent.
+    const other = node(page.root, '2026-10-26')!;
+    expect(textOf(other.querySelector('[data-slot="appointment-status"]'))).toBe('Rescheduled');
+    expect(textOf(other.querySelector('[data-slot="appointment-type"]'))).toBe('House call');
+  });
+
+  it('opens a visit in Arabic: status and type badges, place and day', async () => {
+    const page = await loaded({
+      [`GET ${APPOINTMENTS}`]: chain([
+        visit('a1', '2026-11-09', 'Mon, Nov 9', { is_private: true, location_label: 'Private', detail: { ...visit('a1', '2026-11-09', 'Mon, Nov 9').detail, is_private: true, location_label: 'Private', status_value: 'missed', status_label: 'Missed', type_class: 're-assessment', type_label: 'Re-assessment' } }),
+      ]),
+    }, 'ar');
+
+    await press(byRole(page.root, 'button', 'إدارة'));
+    const detail = await waitFor(() => byRole(page.root, 'dialog', /Rana Haddad/));
+    expect(hasText(detail, 'فائت')).toBe(true);
+    expect(hasText(detail, 'إعادة تقييم')).toBe(true);
+    expect(hasText(detail, 'خاص')).toBe(true);
+    expect(hasText(detail, '١٠:٠٠ ص')).toBe(true);
+    expect(hasText(detail, '٤٥ دقيقة')).toBe(true);
+    for (const english of ['Missed', 'Re-assessment', 'Private', 'Mon, Nov 9', '10:00 AM', 'min']) {
+      expect(hasText(detail, english)).toBe(false);
+    }
   });
 
   it('filters the timeline to one day, says when that day is empty, and clears', async () => {

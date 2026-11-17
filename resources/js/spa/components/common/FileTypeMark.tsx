@@ -1,4 +1,5 @@
 import { FileIcon, FileTextIcon, Icon, type IconComponent } from '@/components/common/icons';
+import { t } from '@/lib/i18n/t';
 
 export type FileKind = 'PDF' | 'Image' | 'File' | 'Video' | 'Docs';
 
@@ -36,6 +37,11 @@ const ICON = {
   lg: 'lg' as const,
 };
 
+/** The kind's visible name in the app locale ("PDF", "Image" / "صورة", …). */
+export function fileKindLabel(kind: FileKind): string {
+  return t(`kit.file_type_mark.${kind.toLowerCase()}`);
+}
+
 /** Colored file-type mark (PDF rose, image primary, …). `lg` is the preview hero. */
 export function FileTypeMark({
   kind,
@@ -51,7 +57,7 @@ export function FileTypeMark({
       <span className={`inline-flex items-center justify-center ${BOX[size]} ${BOX_TONE[kind]}`}>
         <Icon icon={GLYPH[kind]} size={ICON[size]} />
       </span>
-      {showLabel ? <span className={`text-sm font-semibold ${LABEL_TONE[kind]}`}>{kind}</span> : null}
+      {showLabel ? <span className={`text-sm font-semibold ${LABEL_TONE[kind]}`}>{fileKindLabel(kind)}</span> : null}
     </span>
   );
 }

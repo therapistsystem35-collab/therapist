@@ -85,7 +85,8 @@ final class PhysioPatientProfileController
         return (new PatientProfileResource(
             $record,
             cases: $this->injuries->listForPatientProfile((int) $record->user_id, (int) auth()->id()),
-            nextAppointment: $this->appointments->nextForPatient((int) $record->id),
+            nextAppointment: $this->appointments->nextNonCancelledForPatient((int) $record->id),
+            healthProfileCount: $this->patients->healthProfileRecordCount($record),
             canRemove: $this->patients->canUnlinkFromTherapist((int) $record->id),
             activation: $this->portal->physioActivationFlags($record),
         ))->response();

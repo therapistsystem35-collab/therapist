@@ -26,6 +26,8 @@ describe('Badge', () => {
 
     expect(dot?.getAttribute('aria-hidden')).toBe('true');
     expect(badge(page.root)?.textContent).toBe('Open');
+    // renderPage mounts into document.body, so the first badge must go before the plain one is checked.
+    page.unmount();
 
     const plain = await renderPage(<Badge tone="info">Open</Badge>, { panel: null });
     expect(plain.root.querySelector('[data-slot="badge-dot"]')).toBeNull();
@@ -35,5 +37,21 @@ describe('Badge', () => {
     const page = await renderPage(<Badge>Draft</Badge>, { panel: null });
 
     expect(badge(page.root)?.getAttribute('data-variant')).toBe('secondary');
+  });
+  it('draws the record pill with its own decorative dot, for success and neutral only', async () => {
+    const page = await renderPage(
+      <>
+        <Badge tone="success" appearance="record">Active</Badge>
+        <Badge tone="neutral" appearance="record">Inactive</Badge>
+        <Badge tone="info" appearance="record">Open</Badge>
+      </>,
+      { panel: null },
+    );
+
+    const badges = Array.from(page.root.querySelectorAll('[data-slot="badge"]'));
+    expect(badges.map((item) => item.textContent)).toEqual(['Active', 'Inactive', 'Open']);
+    expect(badges.map((item) => item.getAttribute('data-appearance'))).toEqual(['record', 'record', null]);
+    expect(badges.map((item) => item.querySelector('[data-slot="badge-dot"]')?.getAttribute('aria-hidden') ?? null)).toEqual(['true', 'true', null]);
+    expect(badges[2]?.getAttribute('data-variant')).toBe('info');
   });
 });

@@ -166,4 +166,85 @@ describe('DataTable', () => {
     expect(cells.map((cell) => cell.getAttribute('data-tone'))).toEqual(['muted', null]);
     expect(cells.map((cell) => cell.textContent)).toEqual(['1', 'Rana']);
   });
+  it('draws no summary footer on a single page unless the page asks for one', async () => {
+    const page = await renderPage(
+      <DataTable columns={columns} rows={rows} pagination={{ page: 1, lastPage: 1, total: 2, perPage: 10, onPage: () => undefined }} />,
+      { panel: null },
+    );
+
+    expect(hasText(page.root, 'Showing')).toBe(false);
+    expect(byRole(page.root, 'button', 'Go to next page')).toBeNull();
+  });
+  it('always shows the summary when the page asks, with its label, and page buttons only past one page', async () => {
+    const single = await renderPage(
+      <DataTable columns={columns} rows={rows} pagination={{ page: 1, lastPage: 1, total: 2, perPage: 10, onPage: () => undefined, summary: true, label: 'cases' }} />,
+      { panel: null },
+    );
+    expect(hasText(single.root, 'Showing 1–2 of 2 cases')).toBe(true);
+    expect(byRole(single.root, 'button', 'Go to next page')).toBeNull();
+    single.unmount();
+
+    const onPage = vi.fn();
+    const paged = await renderPage(
+      <DataTable columns={columns} rows={rows} frame="flush" pagination={{ page: 1, lastPage: 2, total: 12, perPage: 10, onPage, summary: true, label: 'cases' }} />,
+      { panel: null },
+    );
+    expect(hasText(paged.root, 'Showing 1–10 of 12 cases')).toBe(true);
+    await press(byRole(paged.root, 'button', 'Go to next page'));
+    expect(onPage).toHaveBeenCalledWith(2);
+  });
+
+  it('draws caps headers and relaxed cells with the same header text and cells', async () => {
+    const page = await renderPage(
+      <DataTable columns={[{ key: 'id', header: '#' }, { key: 'name', header: 'Case title' }]} rows={rows} headerTone="caps" density="relaxed" frame="flush" />,
+      { panel: null },
+    );
+
+    expect(page.root.querySelector('thead')?.getAttribute('data-header-tone')).toBe('caps');
+    expect(Array.from(page.root.querySelectorAll('th')).map((cell) => cell.textContent)).toEqual(['#', 'Case title']);
+    expect(Array.from(page.root.querySelectorAll('tbody tr:first-child td')).map((cell) => cell.textContent)).toEqual(['1', 'Rana']);
+    expect(page.root.querySelector('[data-slot="data-table-footer"]')).toBeNull();
+  });
+
+  it('lets relaxed body cells wrap while headers stay on one line', async () => {
+    const relaxed = await renderPage(<DataTable columns={columns} rows={rows} density="relaxed" />, { panel: null });
+    const relaxedCell = relaxed.root.querySelector('tbody td') as HTMLElement;
+    expect(relaxedCell.className).toContain('whitespace-normal');
+    expect(relaxedCell.className).not.toContain('whitespace-nowrap');
+    expect(relaxed.root.querySelector('th')?.className).not.toContain('whitespace-normal');
+  });
+
+  it('keeps default density body cells on one line', async () => {
+    const regular = await renderPage(<DataTable columns={columns} rows={rows} />, { panel: null });
+    const regularCell = regular.root.querySelector('tbody td') as HTMLElement;
+    expect(regularCell.className).toContain('whitespace-nowrap');
+    expect(regularCell.className).not.toContain('whitespace-normal');
+  });
+
+  it('lets a flush table scroll sideways inside its frame instead of clipping when it cannot fit', async () => {
+    const page = await renderPage(<DataTable columns={columns} rows={rows} frame="flush" />, { panel: null });
+    const scroller = page.root.querySelector('[data-slot="table-container"]') as HTMLElement;
+
+    expect(scroller.contains(page.root.querySelector('table'))).toBe(true);
+    expect(scroller.className).toContain('overflow-x-auto');
+    // The grid item holding the scroller must be allowed to shrink, or the table widens it and the card clips the overflow.
+    expect(scroller.parentElement?.className).toContain('min-w-0');
+  });
+
+  it('keeps an inline action click from opening the row', async () => {
+    const onRowClick = vi.fn();
+    const onEdit = vi.fn();
+    const page = await renderPage(
+      <DataTable
+        columns={[...columns, { key: 'actions', header: '', render: (row) => <button type="button" onClick={onEdit}>{`Edit: ${row.name}`}</button> }]}
+        rows={rows}
+        onRowClick={onRowClick}
+      />,
+      { panel: null },
+    );
+
+    await press(byRole(page.root, 'button', 'Edit: Rana'));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
 });
