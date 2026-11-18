@@ -11,7 +11,6 @@ export function AuthScreen({
   context,
   status,
   error,
-  beforeCard,
   footer,
   children,
 }: {
@@ -19,14 +18,13 @@ export function AuthScreen({
   context?: string;
   status?: string | null;
   error?: string | null;
-  beforeCard?: ReactNode;
   footer?: ReactNode;
   children?: ReactNode;
 }): ReactNode {
   return (
     <>
       <CssGate state="hidden" />
-      <AuthFrame title={title} context={context} status={status} error={error} beforeCard={beforeCard} footer={footer}>
+      <AuthFrame title={title} context={context} status={status} error={error} footer={footer}>
         {children}
       </AuthFrame>
     </>

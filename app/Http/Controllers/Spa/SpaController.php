@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Spa;
 
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Auth\Services\LoginAttemptService;
+use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Core\Spa\DTO\SpaDocumentData;
 use App\Core\Spa\PortalTheme;
 use App\Core\Spa\SpaDocument;
@@ -142,6 +143,7 @@ final class SpaController
 
         return $this->authDocument($this->spaConfig(null, [
             ...$this->turnstileSpaConfig(),
+            'maintenanceNotice' => $this->maintenanceNotice(),
             'login' => $this->loginBootstrap(),
         ]));
     }
@@ -341,6 +343,14 @@ final class SpaController
                 'old' => is_array($old) ? array_map(static fn (mixed $value): string => is_scalar($value) ? (string) $value : '', $old) : [],
             ], $extra),
         ]));
+    }
+
+    /** The notice the login page shows while maintenance mode blocks sign-in; null when it is off. */
+    private function maintenanceNotice(): ?string
+    {
+        $maintenance = app(MaintenanceModeLoginService::class);
+
+        return $maintenance->isMaintenanceModeEnabled() ? $maintenance->maintenanceBlockedMessage() : null;
     }
 
     /**

@@ -36,6 +36,8 @@ export type SpaConfig = {
   turnstileEnabled?: boolean;
   /** Public Cloudflare site key. Empty when Turnstile is disabled. */
   turnstileSiteKey?: string;
+  /** Shown on the login page while maintenance mode blocks sign-in. Null or absent otherwise. */
+  maintenanceNotice?: string | null;
   /** Flash + lockout the login page reads on render. Present on the login host only. */
   login?: {
     email: string;

@@ -11,7 +11,7 @@ vi.mock('../../lib/auth/login', () => ({ submitLogin: vi.fn() }));
 
 let assign: ReturnType<typeof vi.fn>;
 
-const open = (config: Partial<SpaConfig> = {}) => renderPage(<LoginPage />, { path: '/login', panel: null, config });
+const open = (config: Partial<SpaConfig> = {}, locale: 'en' | 'ar' = 'en') => renderPage(<LoginPage />, { path: '/login', panel: null, config, locale });
 const email = (root: HTMLElement) => byLabel(root, /^Email or Phone Number/) as HTMLInputElement;
 const password = (root: HTMLElement) => root.querySelector<HTMLInputElement>('input[name="password"]')!;
 const signIn = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('#loginBtn')!;
@@ -29,6 +29,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  document.cookie = 'tl_locale=; Max-Age=0; path=/';
   vi.unstubAllGlobals();
   window.sessionStorage.clear();
   delete window.turnstile;
@@ -70,6 +71,22 @@ describe('LoginPage', () => {
     expect(email(page.root).value).toBe('maya@example.test');
     expect(hasText(page.root, 'Your password has been reset.')).toBe(true);
     expect(hasText(page.root, 'Your session expired.')).toBe(true);
+  });
+
+  it('shows the maintenance notice from the server, after the header and before the banners', async () => {
+    const page = await open({ maintenanceNotice: 'The system is currently under maintenance. Please try again later.', login: { email: '', status: null, error: 'Your session expired.', lockout: null } });
+    const notice = page.root.querySelector('.tl-login__notice')!;
+
+    expect(notice.textContent).toBe('The system is currently under maintenance. Please try again later.');
+    expect(notice.getAttribute('role')).toBe('status');
+    expect(notice.closest('.tl-login')).not.toBeNull();
+    expect(notice.previousElementSibling?.tagName).toBe('HEADER');
+    expect(notice.nextElementSibling?.getAttribute('role')).toBe('alert');
+  });
+
+  it('shows no maintenance notice when the server sends none', async () => {
+    expect((await open()).root.querySelector('.tl-login__notice')).toBeNull();
+    expect((await open({ maintenanceNotice: null })).root.querySelector('.tl-login__notice')).toBeNull();
   });
 
   it('counts a lockout down on the button, and blocks a locked account for good', async () => {
@@ -123,6 +140,7 @@ describe('LoginPage', () => {
     const page = await open({ turnstileEnabled: true, turnstileSiteKey: 'site-key' });
 
     expect(signIn(page.root).hasAttribute('disabled')).toBe(true);
+    expect(options.language).toBe('en');
     expect(hasText(page.root, 'Checking that you are a person…')).toBe(true);
 
     await act(async () => options['timeout-callback']());
@@ -140,5 +158,163 @@ describe('LoginPage', () => {
 
     await press(byRole(page.root, 'link', 'Forgot password?'));
     expect(page.location().pathname).toBe('/forgot-password');
+  });
+  it('has a hidden main heading, and real links to the public home and contact pages', async () => {
+    const page = await open();
+
+    const heading = byRole(page.root, 'heading', 'Sign in to TheraLink');
+    expect(heading?.tagName).toBe('H1');
+    expect(heading?.className).toContain('sr-only');
+    expect(byRole(page.root, 'link', 'Back to home')?.getAttribute('href')).toBe('/en/home');
+    expect(byRole(page.root, 'link', 'Contact')?.getAttribute('href')).toBe('/en/contact');
+    expect(byRole(page.root, 'link', 'Back to home')?.tagName).toBe('A');
+  });
+
+  it('ties the labels to the inputs and marks a failed field for assistive tech', async () => {
+    vi.mocked(submitLogin).mockResolvedValue({ ok: false, message: 'Invalid.', password: 'The password is wrong.' });
+    const page = await open();
+
+    expect(byLabel(page.root, 'Password')).toBe(password(page.root));
+    await fillAndSubmit(page.root);
+    await waitFor(() => hasText(page.root, 'The password is wrong.'));
+    expect(password(page.root).getAttribute('aria-invalid')).toBe('true');
+    expect(password(page.root).getAttribute('aria-describedby')).toBe('passwordError');
+    expect(page.root.querySelector('#passwordError')?.textContent).toBe('The password is wrong.');
+
+    await typeInto(password(page.root), 'x');
+    expect(password(page.root).hasAttribute('aria-invalid')).toBe(false);
+    expect(page.root.querySelector('#passwordError')?.textContent).toBe('');
+  });
+
+  it('swaps the password toggle label and icon, and keeps the typed value', async () => {
+    const page = await open();
+    await typeInto(password(page.root), 'secret-pass');
+    const toggle = byRole(page.root, 'button', 'Show password')!;
+    const showIcon = toggle.innerHTML;
+
+    await press(toggle);
+
+    const hide = byRole(page.root, 'button', 'Hide password')!;
+    expect(hide.getAttribute('title')).toBe('Hide password');
+    expect(hide.innerHTML).not.toBe(showIcon);
+    expect(password(page.root).value).toBe('secret-pass');
+  });
+
+  it('shows the heartbeat loader on the Sign In button while it signs in, with no busy text', async () => {
+    let finish: (value: { ok: false; message: string }) => void = () => undefined;
+    vi.mocked(submitLogin).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const page = await open();
+
+    await fillAndSubmit(page.root);
+
+    const button = signIn(page.root);
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(button.hasAttribute('disabled')).toBe(true);
+    expect(button.classList.contains('is-loading')).toBe(true);
+    expect(button.querySelector('.tl-login__heartbeat svg')).not.toBeNull();
+    expect(byRole(button, 'status', 'Loading')).not.toBeNull();
+    expect(hasText(button, 'Signing in')).toBe(false);
+    expect(button.querySelector('.tl-login__button-label')?.textContent).toBe('Sign In');
+
+    await act(async () => finish({ ok: false, message: 'Nope.' }));
+    await waitFor(() => !signIn(page.root).hasAttribute('aria-busy'));
+    expect(button.querySelector('.tl-login__heartbeat')).toBeNull();
+  });
+
+  it('draws the login background on the body only while the page is mounted', async () => {
+    const styleTags = document.querySelectorAll('style').length;
+    const before = { html: document.documentElement.outerHTML.slice(0, 120), body: document.body.getAttribute('class') };
+    const page = await open();
+
+    expect(document.body.classList.contains('auth-theme-gradient')).toBe(true);
+    expect(document.body.classList.contains('tl-fit-viewport')).toBe(true);
+    expect(document.documentElement.classList.contains('tl-fit-viewport')).toBe(true);
+
+    page.unmount();
+
+    expect(document.body.classList.contains('auth-theme-gradient')).toBe(false);
+    expect(document.body.classList.contains('tl-fit-viewport')).toBe(false);
+    expect(document.documentElement.classList.contains('tl-fit-viewport')).toBe(false);
+    expect(document.body.getAttribute('class')).toBe(before.body);
+    expect(document.documentElement.outerHTML.slice(0, 120)).toBe(before.html);
+    expect(document.body.getAttribute('style')).toBeNull();
+    expect(document.documentElement.getAttribute('style')).toBeNull();
+    expect(document.querySelectorAll('style').length).toBe(styleTags);
+    expect(document.querySelector('.tl-login')).toBeNull();
+  });
+
+  describe('in Arabic', () => {
+    it('mirrors the page, sets the document language and direction, and puts them back on unmount', async () => {
+      document.documentElement.setAttribute('lang', 'en');
+      const page = await open({}, 'ar');
+      const root = page.root.querySelector('.tl-login')!;
+
+      expect(root.getAttribute('dir')).toBe('rtl');
+      expect(root.getAttribute('lang')).toBe('ar');
+      expect(document.documentElement.getAttribute('dir')).toBe('rtl');
+      expect(document.documentElement.getAttribute('lang')).toBe('ar');
+      expect(byRole(page.root, 'heading', 'تسجيل الدخول إلى TheraLink')).not.toBeNull();
+      expect(byLabel(page.root, 'البريد الإلكتروني أو رقم الهاتف')).not.toBeNull();
+      expect(byLabel(page.root, 'كلمة المرور')).not.toBeNull();
+      expect(hasText(page.root, 'نظام إدارة المعالجين')).toBe(true);
+      expect(hasText(page.root, 'دخول آمن للمعالجين والمرضى')).toBe(true);
+      expect(signIn(page.root).textContent).toBe('تسجيل الدخول');
+      expect(byRole(page.root, 'link', 'العودة إلى الرئيسية')?.getAttribute('href')).toBe('/ar/home');
+      expect(byRole(page.root, 'link', 'تواصل')?.getAttribute('href')).toBe('/ar/contact');
+      expect(byRole(page.root, 'button', 'إظهار كلمة المرور')).not.toBeNull();
+
+      page.unmount();
+      expect(document.documentElement.getAttribute('lang')).toBe('en');
+      expect(document.documentElement.hasAttribute('dir')).toBe(false);
+    });
+
+    it('keeps typed email and password values left-to-right', async () => {
+      const page = await open({}, 'ar');
+      const identity = byLabel(page.root, 'البريد الإلكتروني أو رقم الهاتف') as HTMLInputElement;
+
+      expect(identity.hasAttribute('dir')).toBe(false);
+      expect(password(page.root).getAttribute('dir')).toBe('ltr');
+      await typeInto(identity, 'maya@example.test');
+      expect(identity.getAttribute('dir')).toBe('ltr');
+    });
+
+    it('words the footer sentence for Arabic, keeping the single space before the administrator clause', async () => {
+      const page = await open({}, 'ar');
+      const footer = page.root.querySelector('.tl-login__footer')!;
+
+      expect(footer.textContent).toBe('تُنشأ الحسابات من قِبل مسؤولي العيادة. تواصل مع مسؤول العيادة للحصول على صلاحية الدخول.');
+      expect(footer.querySelector('a')?.textContent).toBe('تواصل');
+      expect(footer.querySelector('a')?.nextSibling?.textContent).toBe(' مع مسؤول العيادة للحصول على صلاحية الدخول.');
+    });
+
+    it('isolates the +961 part of the identity placeholder so it keeps its order in right-to-left', async () => {
+      const page = await open({}, 'ar');
+      const placeholder = page.root.querySelector<HTMLInputElement>('input[name="email"]')!.getAttribute('placeholder');
+
+      expect(placeholder).toBe('البريد الإلكتروني أو رقم الهاتف (\u2066+961...\u2069)');
+    });
+
+    it('translates the lockout button and the Turnstile text, and asks Turnstile for Arabic', async () => {
+      let given: Record<string, unknown> = {};
+      window.turnstile = { render: vi.fn((_element, options) => ((given = options as typeof given), 'w1')), remove: vi.fn() };
+      const page = await open({ turnstileEnabled: true, turnstileSiteKey: 'site-key', login: { email: '', status: null, error: null, lockout: { blocked: false, seconds_remaining: 65, message: 'x' } } }, 'ar');
+
+      expect(given.language).toBe('ar-eg');
+      expect(hasText(page.root, 'جارٍ التحقق من أنك شخص حقيقي…')).toBe(true);
+      expect(signIn(page.root).textContent).toBe('حاول مرة أخرى بعد 1:05');
+      page.unmount();
+
+      const blocked = await open({ login: { email: '', status: null, error: null, lockout: { blocked: true, seconds_remaining: 0, message: 'x' } } }, 'ar');
+      expect(signIn(blocked.root).textContent).toBe('تواصل مع المسؤول');
+    });
+
+    it('follows the tl_locale cookie when the document is English', async () => {
+      document.cookie = 'tl_locale=ar; path=/';
+      const page = await open();
+
+      await waitFor(() => byLabel(page.root, 'كلمة المرور'));
+      expect(page.root.querySelector('.tl-login')?.getAttribute('dir')).toBe('rtl');
+      expect(byRole(page.root, 'link', 'العودة إلى الرئيسية')?.getAttribute('href')).toBe('/ar/home');
+    });
   });
 });

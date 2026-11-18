@@ -25,7 +25,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('ForgotPasswordPage', () => {
   it('starts from the old input and the flash, and posts the phone or email', async () => {
     const page = await open(<ForgotPasswordPage />, flash({ old: { input: '+96170123456' }, errors: { input: ['We could not find that account.'] } }));
-    expect((byLabel(page.root, /^Phone or email/) as HTMLInputElement).value).toBe('+96170123456');
+    expect((byLabel(page.root, /^Phone or Email/) as HTMLInputElement).value).toBe('+96170123456');
     expect(hasText(page.root, 'We could not find that account.')).toBe(true);
 
     vi.mocked(postAuth).mockResolvedValue({ status: 'We sent a code if an account exists.', redirect: '/verify-reset-otp' });
@@ -42,42 +42,80 @@ describe('VerifyResetOtpPage', () => {
     vi.mocked(postAuth).mockResolvedValueOnce({ errors: { otp: ['The code is wrong.'] } });
     const page = await open(<VerifyResetOtpPage />);
 
-    await typeInto(byLabel(page.root, /^Code/), '123456');
+    await typeInto(byLabel(page.root, /^Verification Code/), '123456');
     await submit(form(page.root));
     expect(postAuth).toHaveBeenCalledWith('/verify-reset-otp', { otp: '123456' });
     await waitFor(() => hasText(page.root, 'The code is wrong.'));
 
     vi.mocked(postAuth).mockResolvedValueOnce({ status: 'A new code is on its way.' });
-    await press(byRole(page.root, 'button', 'Resend code'));
+    await submit(page.root.querySelector('.tl-login__resend'));
     expect(postAuth).toHaveBeenLastCalledWith('/verify-reset-otp/resend', {});
     await waitFor(() => hasText(page.root, 'A new code is on its way.'));
   });
 });
 
 describe('ResetPasswordPage', () => {
-  it('posts the token from the link with the new password, and shows the field errors', async () => {
-    vi.mocked(postAuth).mockResolvedValue({ errors: { password: ['The password must be at least 8 characters.'] } });
+  it('posts the token and address from the link with the new password, and shows the field errors', async () => {
+    vi.mocked(postAuth).mockResolvedValue({ errors: { password: ['The password must be at least 8 characters.'], password_confirmation: ['The confirmation does not match.'] } });
     const page = await open(<ResetPasswordPage />, flash({ email: 'maya@example.test', token: 'reset-token' }));
-    expect((byLabel(page.root, /^Email/) as HTMLInputElement).value).toBe('maya@example.test');
+    expect(byLabel(page.root, /^Email/)).toBeNull();
 
-    await typeInto(byLabel(page.root, /^New password/), 'short');
-    await typeInto(byLabel(page.root, /^Confirm password/), 'short');
+    await typeInto(byLabel(page.root, /^New Password/), 'short');
+    await typeInto(byLabel(page.root, /^Confirm Password/), 'short');
     await submit(form(page.root));
 
     expect(postAuth).toHaveBeenCalledWith('/reset-password', { token: 'reset-token', email: 'maya@example.test', password: 'short', password_confirmation: 'short' });
     await waitFor(() => hasText(page.root, 'The password must be at least 8 characters.'));
+    expect(hasText(page.root, 'The confirmation does not match.')).toBe(true);
+    expect((byLabel(page.root, /^New Password/) as HTMLInputElement).getAttribute('aria-invalid')).toBe('true');
+    expect((byLabel(page.root, /^New Password/) as HTMLInputElement).getAttribute('aria-describedby')).toBe('passwordError');
+  });
+
+  it('shows an error no field owns (a bad link or address) as the banner', async () => {
+    vi.mocked(postAuth).mockResolvedValue({ errors: { email: ['This password reset token is invalid.'] } });
+    const page = await open(<ResetPasswordPage />, flash({ email: 'maya@example.test', token: 'reset-token' }));
+
+    await typeInto(byLabel(page.root, /^New Password/), 'a-good-password');
+    await typeInto(byLabel(page.root, /^Confirm Password/), 'a-good-password');
+    await submit(form(page.root));
+
+    await waitFor(() => page.root.querySelector('.tl-login__banner--error')?.textContent === 'This password reset token is invalid.');
+  });
+
+  it('shows and hides each password field with its own eye button', async () => {
+    const page = await open(<ResetPasswordPage />, flash({ email: 'maya@example.test', token: 'reset-token' }));
+    const field = () => byLabel(page.root, /^New Password/) as HTMLInputElement;
+    const other = () => byLabel(page.root, /^Confirm Password/) as HTMLInputElement;
+    expect(field().type).toBe('password');
+
+    await press(page.root.querySelector('button[aria-label="Show password"]') as HTMLElement);
+    expect(field().type).toBe('text');
+    expect(other().type).toBe('password');
+
+    await press(page.root.querySelector('button[aria-label="Hide password"]') as HTMLElement);
+    expect(field().type).toBe('password');
   });
 });
 
-describe('password fields', () => {
-  it('can be shown and hidden', async () => {
-    const page = await open(<ResetPasswordPage />, flash({ email: 'maya@example.test', token: 'reset-token' }));
-    const field = () => byLabel(page.root, /^New password/) as HTMLInputElement;
-    expect(field().type).toBe('password');
+describe('recovery screens document', () => {
+  it('put the gradient body and no-scroll classes on while mounted, and take them all off after', async () => {
+    document.documentElement.removeAttribute('class');
+    document.body.removeAttribute('class');
+    const forgot = await open(<ForgotPasswordPage />);
+    expect(document.body.classList.contains('auth-theme-gradient')).toBe(true);
+    expect(document.body.classList.contains('tl-fit-viewport')).toBe(true);
+    expect(document.documentElement.classList.contains('tl-fit-viewport')).toBe(true);
+    forgot.unmount();
+    expect(document.body.getAttribute('class')).toBeNull();
+    expect(document.documentElement.classList.contains('tl-fit-viewport')).toBe(false);
 
-    await press(page.root.querySelector('button[aria-pressed]') as HTMLElement);
-
-    expect(field().type).toBe('text');
+    for (const element of [<VerifyResetOtpPage key="otp" />, <ResetPasswordPage key="reset" />]) {
+      const page = await open(element, flash({ token: 't', email: 'a@b.test' }));
+      expect(document.body.classList.contains('auth-theme-gradient')).toBe(true);
+      page.unmount();
+      expect(document.body.getAttribute('class')).toBeNull();
+      expect(document.documentElement.classList.contains('tl-fit-viewport')).toBe(false);
+    }
   });
 });
 

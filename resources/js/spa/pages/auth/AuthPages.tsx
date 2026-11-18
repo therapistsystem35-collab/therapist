@@ -10,6 +10,12 @@ import { spaConfig } from '../../lib/spaConfig';
 import { clearSessionUiPrefs } from '@/lib/uiPrefs/sessionStore';
 import { AuthButton, AuthScreen, firstError, useTurnstile } from './AuthScreen';
 import { t } from '@/lib/i18n/t';
+import { useT } from '@/lib/i18n/I18nProvider';
+import { directionOf, type Locale } from '@/lib/i18n/translator';
+import { AuthLocale } from '@/components/auth/AuthLocale';
+import { ForgotPasswordView, ResetPasswordView, VerifyResetOtpView } from '@/components/auth/RecoveryViews';
+import { useAuthDocument } from '@/components/auth/useAuthDocument';
+import './login.css';
 
 function useFlash(): { status: string | null; error: string | null; errors: Record<string, string[]> } {
   const auth = spaConfig().auth;
@@ -21,12 +27,28 @@ function useFlash(): { status: string | null; error: string | null; errors: Reco
   };
 }
 
+/** A server error that no field of the form owns shows as the banner, like the Blade views' `$errors->first()`. */
+function strayError(errors: Record<string, string[]>, owned: string[]): string {
+  const key = Object.keys(errors).find((name) => !owned.includes(name) && (errors[name]?.length ?? 0) > 0);
+
+  return key === undefined ? '' : (errors[key]?.[0] ?? '');
+}
+
 export function ForgotPasswordPage(): ReactNode {
+  return <AuthLocale render={(locale) => <ForgotPasswordScreen locale={locale} />} />;
+}
+
+function ForgotPasswordScreen({ locale }: { locale: Locale }): ReactNode {
+  const { t: translate } = useT();
+  const dir = directionOf(locale);
+  useAuthDocument(locale, dir);
   const flash = useFlash();
   const { token, failed } = useTurnstile('forgot-turnstile');
   const [input, setInput] = useState(spaConfig().auth?.old.input ?? '');
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<AuthResult>({});
+  const siteKey = spaConfig().turnstileSiteKey ?? '';
+  const turnstileOn = spaConfig().turnstileEnabled !== false && siteKey !== '';
 
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
@@ -38,67 +60,87 @@ export function ForgotPasswordPage(): ReactNode {
     followAuth(next);
   };
 
-  const error = result.error ?? flash.error;
-  const fieldError = firstError(result.errors ?? flash.errors, 'input');
+  const errors = result.errors ?? flash.errors;
 
   return (
-    <AuthScreen title={t('account.auth_pages.forgot_password')} context="Enter your phone number or email address" status={result.status ?? flash.status} error={error}>
-      <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
-        <Field id="input" label={t('account.auth_pages.phone_or_email')} required error={fieldError !== '' ? fieldError : null}>
-          <Input name="input" value={input} onChange={(event) => setInput(event.target.value)} autoComplete="username" required />
-        </Field>
-        <div id="forgot-turnstile" />
-        {failed ? <Alert tone="danger">{t('account.auth_pages.unable_to_verify_request_please_try_again')}</Alert> : null}
-        <AuthButton pending={pending}>{t('account.auth_pages.send_code')}</AuthButton>
-        <Link to="/login">{t('account.auth_pages.back_to_login')}</Link>
-      </form>
-    </AuthScreen>
+    <ForgotPasswordView
+      locale={locale}
+      dir={dir}
+      bannerStatus={result.status ?? flash.status ?? ''}
+      bannerError={result.error ?? flash.error ?? strayError(errors, ['input'])}
+      input={input}
+      inputError={firstError(errors, 'input')}
+      pending={pending}
+      turnstile={turnstileOn ? { elementId: 'forgot-turnstile', text: failed ? translate('account.auth_pages.unable_to_verify_request_please_try_again') : '', dummy: /^[123]x00000000000000000000/.test(siteKey) } : null}
+      onInputChange={setInput}
+      onSubmit={(event) => void submit(event)}
+    />
   );
 }
 
 export function VerifyResetOtpPage(): ReactNode {
+  return <AuthLocale render={(locale) => <VerifyResetOtpScreen locale={locale} />} />;
+}
+
+function VerifyResetOtpScreen({ locale }: { locale: Locale }): ReactNode {
+  const dir = directionOf(locale);
+  useAuthDocument(locale, dir);
   const flash = useFlash();
   const [otp, setOtp] = useState('');
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<'verify' | 'resend' | null>(null);
   const [result, setResult] = useState<AuthResult>({});
 
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
-    setPending(true);
+    setPending('verify');
     const next = await postAuth('/verify-reset-otp', { otp });
     setResult(next);
-    setPending(false);
+    setPending(null);
     followAuth(next);
   };
 
-  const resend = async (): Promise<void> => {
-    setPending(true);
+  const resend = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    setPending('resend');
     const next = await postAuth('/verify-reset-otp/resend', {});
     setResult(next);
-    setPending(false);
+    setPending(null);
     followAuth(next);
   };
 
-  const otpError = firstError(result.errors, 'otp');
+  const errors = result.errors ?? flash.errors;
 
   return (
-    <AuthScreen title={t('account.auth_pages.enter_the_code')} context="We sent a code if an account exists." status={result.status ?? flash.status} error={result.error ?? flash.error}>
-      <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
-        <Field id="otp" label={t('account.auth_pages.code')} required error={otpError !== '' ? otpError : null}>
-          <Input name="otp" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value)} required />
-        </Field>
-        <AuthButton pending={pending}>{t('account.auth_pages.verify')}</AuthButton>
-      </form>
-      <Button variant="ghost" type="button" disabled={pending} onClick={() => void resend()}>{t('account.auth_pages.resend_code')}</Button>
-    </AuthScreen>
+    <VerifyResetOtpView
+      locale={locale}
+      dir={dir}
+      bannerStatus={result.status ?? flash.status ?? ''}
+      bannerError={result.error ?? flash.error ?? strayError(errors, ['otp'])}
+      otp={otp}
+      otpError={firstError(errors, 'otp')}
+      pending={pending}
+      onOtpChange={setOtp}
+      onSubmit={(event) => void submit(event)}
+      onResend={(event) => void resend(event)}
+    />
   );
 }
 
 export function ResetPasswordPage(): ReactNode {
+  return <AuthLocale render={(locale) => <ResetPasswordScreen locale={locale} />} />;
+}
+
+function ResetPasswordScreen({ locale }: { locale: Locale }): ReactNode {
+  const dir = directionOf(locale);
+  useAuthDocument(locale, dir);
+  const flash = useFlash();
   const auth = spaConfig().auth;
-  const [email, setEmail] = useState(auth?.email ?? auth?.old.email ?? '');
+  // The address travels with the link; production keeps it in a hidden field.
+  const email = auth?.email ?? auth?.old.email ?? '';
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<AuthResult>({});
 
@@ -116,24 +158,27 @@ export function ResetPasswordPage(): ReactNode {
     followAuth(next);
   };
 
-  const emailError = firstError(result.errors, 'email');
-  const passwordError = firstError(result.errors, 'password');
+  const errors = result.errors ?? flash.errors;
 
   return (
-    <AuthScreen title={t('account.auth_pages.choose_a_new_password')} error={result.error} status={result.status}>
-      <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
-        <Field id="email" label={t('account.auth_pages.email')} required error={emailError !== '' ? emailError : null}>
-          <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-        </Field>
-        <Field id="password" label={t('account.auth_pages.new_password')} required error={passwordError !== '' ? passwordError : null}>
-          <PasswordInput value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required />
-        </Field>
-        <Field id="password_confirmation" label={t('account.auth_pages.confirm_password')} required>
-          <PasswordInput value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" required />
-        </Field>
-        <AuthButton pending={pending}>{t('account.auth_pages.save_password')}</AuthButton>
-      </form>
-    </AuthScreen>
+    <ResetPasswordView
+      locale={locale}
+      dir={dir}
+      bannerStatus={result.status ?? flash.status ?? ''}
+      bannerError={result.error ?? strayError(errors, ['password', 'password_confirmation'])}
+      password={password}
+      confirmation={confirmation}
+      showPassword={showPassword}
+      showConfirmation={showConfirmation}
+      passwordError={firstError(errors, 'password')}
+      confirmationError={firstError(errors, 'password_confirmation')}
+      pending={pending}
+      onPasswordChange={setPassword}
+      onConfirmationChange={setConfirmation}
+      onTogglePassword={() => setShowPassword((value) => !value)}
+      onToggleConfirmation={() => setShowConfirmation((value) => !value)}
+      onSubmit={(event) => void submit(event)}
+    />
   );
 }
 

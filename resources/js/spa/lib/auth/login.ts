@@ -65,7 +65,7 @@ function readFailure(error: unknown): Omit<LoginFailure, 'ok'> {
   const errors = body.errors !== null && typeof body.errors === 'object' ? (body.errors as Record<string, unknown>) : {};
   const email = firstMessage(errors.email);
   const password = firstMessage(errors.password);
-  const message = typeof body.message === 'string' && body.message !== '' ? body.message : 'Unable to sign in. Please try again.';
+  const message = typeof body.message === 'string' && body.message !== '' ? body.message : t('kit.lib_auth_login.unable_to_sign_in_please_try_again');
   const lockout = readLockout(body.lockout);
 
   return { message, email, password, lockout };

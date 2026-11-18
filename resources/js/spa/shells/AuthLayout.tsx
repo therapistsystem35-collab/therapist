@@ -38,7 +38,6 @@ export function AuthFrame({
   context,
   status,
   error,
-  beforeCard,
   footer,
   children,
 }: {
@@ -46,13 +45,11 @@ export function AuthFrame({
   context?: string;
   status?: string | null;
   error?: string | null;
-  beforeCard?: ReactNode;
   footer?: ReactNode;
   children?: ReactNode;
 }): ReactNode {
   return (
     <div className="flex w-full max-w-md flex-col gap-4">
-      {beforeCard}
       <Card
         title={
           <span className="flex flex-col items-center gap-3 text-center">

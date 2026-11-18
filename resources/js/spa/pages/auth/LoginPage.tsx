@@ -1,30 +1,23 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { Field } from '@/components/common/Field';
-import { Input } from '@/components/common/Input';
-import { Button } from '@/components/common/Button';
-import { PasswordInput } from '@/components/common/PasswordInput';
-import { ArrowLeftIcon, Icon } from '@/components/common/icons';
 import { submitLogin, type LoginLockoutBody } from '../../lib/auth/login';
 import { turnstileRenderOptions } from '../../lib/auth/turnstileOptions';
 import { spaConfig } from '../../lib/spaConfig';
 import { clearSessionUiPrefs } from '@/lib/uiPrefs/sessionStore';
-import { AuthScreen } from './AuthScreen';
-import { t } from '@/lib/i18n/t';
+import { useT } from '@/lib/i18n/I18nProvider';
+import { directionOf, type Locale } from '@/lib/i18n/translator';
+import { AuthLocale } from '@/components/auth/AuthLocale';
+import { LoginView } from '@/components/auth/LoginView';
+import { useAuthDocument } from '@/components/auth/useAuthDocument';
+import './login.css';
 
 /**
  * Login. Served at /login. Posts to Fortify POST /login.
+ * Looks like production's login page (public/css/login.css); the styles live in login.css under .tl-login.
  */
 
-const TURNSTILE_TEXT = {
-  checking: 'Checking that you are a person…',
-  interactive: 'Please complete the check above to continue.',
-  expired: 'The check ran out. Checking again…',
-  failed:
-    'We could not check that you are a person. Press Try again. If it keeps happening, check your connection and reload the page.',
-};
-
 type TurnstileState = 'checking' | 'interactive' | 'ready' | 'failed';
+
+type TurnstileStatus = '' | 'checking' | 'interactive' | 'expired' | 'failed';
 
 type TurnstileApi = {
   render: (element: HTMLElement, options: Record<string, unknown>) => string;
@@ -35,11 +28,6 @@ declare global {
   interface Window {
     turnstile?: TurnstileApi;
   }
-}
-
-function publicLocale(): 'en' | 'ar' {
-  const match = document.cookie.match(/(?:^|; )tl_locale=([^;]*)/);
-  return match?.[1] === 'ar' ? 'ar' : 'en';
 }
 
 function formatCountdown(totalSeconds: number): string {
@@ -86,25 +74,37 @@ function sessionRemove(key: string): void {
   }
 }
 
+/** Cloudflare's widget language for the page language (it lists Arabic as ar-eg). */
+function turnstileLanguage(locale: Locale): string {
+  return locale === 'ar' ? 'ar-eg' : 'en';
+}
+
+/** Login looks at the tl_locale cookie, like the public pages (see AuthLocale). */
 export function LoginPage(): ReactNode {
+  return <AuthLocale render={(locale) => <LoginScreen locale={locale} />} />;
+}
+
+function LoginScreen({ locale }: { locale: Locale }): ReactNode {
+  const { t } = useT();
+  const dir = directionOf(locale);
   const boot = spaConfig().login;
   // Off when the flag is false, or when there is no site key (disabled clears the key).
   // An empty key must not lock the form as "failed".
   const siteKeyRaw = spaConfig().turnstileSiteKey ?? '';
   const turnstileEnabled = spaConfig().turnstileEnabled !== false && siteKeyRaw !== '';
   const siteKey = turnstileEnabled ? siteKeyRaw : '';
-  const locale = publicLocale();
   const widgetRef = useRef<HTMLDivElement>(null);
 
   const [email, setEmail] = useState(boot?.email ?? '');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [bannerError, setBannerError] = useState(boot?.error ?? '');
   const bannerStatus = boot?.status ?? '';
   const [submitting, setSubmitting] = useState(false);
   const [turnstileState, setTurnstileState] = useState<TurnstileState>(turnstileEnabled ? 'checking' : 'ready');
-  const [turnstileStatus, setTurnstileStatus] = useState(turnstileEnabled ? TURNSTILE_TEXT.checking : '');
+  const [turnstileStatus, setTurnstileStatus] = useState<TurnstileStatus>(turnstileEnabled ? 'checking' : '');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [lockout, setLockout] = useState<LoginLockoutBody | null>(boot?.lockout && (boot.lockout.blocked || boot.lockout.seconds_remaining > 0) ? boot.lockout : null);
 
@@ -112,6 +112,8 @@ export function LoginPage(): ReactNode {
   const lockoutSeconds = lockoutBlocked ? 0 : Math.max(0, lockout?.seconds_remaining ?? 0);
   const lockoutActive = lockoutBlocked || lockoutSeconds > 0;
   const buttonDisabled = submitting || turnstileState !== 'ready' || lockoutActive;
+
+  useAuthDocument(locale, dir);
 
   useEffect(() => {
     if (!lockoutActive || lockoutBlocked) {
@@ -171,9 +173,8 @@ export function LoginPage(): ReactNode {
         return;
       }
 
-      widgetId = window.turnstile.render(
-        element,
-        turnstileRenderOptions(siteKey, {
+      widgetId = window.turnstile.render(element, {
+        ...turnstileRenderOptions(siteKey, {
           onToken: (token) => {
             setTurnstileToken(token);
             setTurnstileState('ready');
@@ -181,24 +182,25 @@ export function LoginPage(): ReactNode {
           },
           onInteractive: () => {
             setTurnstileState('interactive');
-            setTurnstileStatus(TURNSTILE_TEXT.interactive);
+            setTurnstileStatus('interactive');
           },
           onChecking: () => {
             setTurnstileState('checking');
-            setTurnstileStatus(TURNSTILE_TEXT.checking);
+            setTurnstileStatus('checking');
           },
           onExpired: () => {
             setTurnstileToken('');
             setTurnstileState('checking');
-            setTurnstileStatus(TURNSTILE_TEXT.expired);
+            setTurnstileStatus('expired');
           },
           onFailed: () => {
             setTurnstileToken('');
             setTurnstileState('failed');
-            setTurnstileStatus(TURNSTILE_TEXT.failed);
+            setTurnstileStatus('failed');
           },
         }),
-      );
+        language: turnstileLanguage(locale),
+      });
     };
 
     if (window.turnstile) {
@@ -231,18 +233,35 @@ export function LoginPage(): ReactNode {
         window.turnstile.remove(widgetId);
       }
     };
-  }, [siteKey]);
+  }, [siteKey, locale]);
 
   function buttonLabel(): string {
     if (lockoutBlocked) {
-      return 'Contact administrator';
+      return t('account.login_page.contact_administrator');
     }
 
     if (lockoutSeconds > 0) {
-      return `Try again in ${formatCountdown(lockoutSeconds)}`;
+      const time = formatCountdown(lockoutSeconds);
+
+      return t('account.login_page.try_again_in', { time });
     }
 
-    return 'Sign In';
+    return t('account.login_page.sign_in');
+  }
+
+  function turnstileText(): string {
+    switch (turnstileStatus) {
+      case 'checking':
+        return t('account.login_page.turnstile_checking');
+      case 'interactive':
+        return t('account.login_page.turnstile_interactive');
+      case 'expired':
+        return t('account.login_page.turnstile_expired');
+      case 'failed':
+        return t('account.login_page.turnstile_failed');
+      default:
+        return '';
+    }
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -291,72 +310,33 @@ export function LoginPage(): ReactNode {
   }
 
   return (
-    <AuthScreen
-      title={t('account.login_page.therapist_management_system')}
-      context="Secure access for therapists and patients"
-      status={bannerStatus !== '' ? bannerStatus : null}
-      error={bannerError !== '' ? bannerError : null}
-      beforeCard={
-        <div className="flex w-full justify-start">
-          <Button variant="ghost" type="button" size="sm" icon={<Icon icon={ArrowLeftIcon} mirrored />} onClick={() => { window.location.assign(`/${locale}/home`); }}>{t('account.login_page.back_to_home')}</Button>
-        </div>
-      }
-      footer={
-        <>{t('account.login_page.accounts_are_created_by_clinic')}{' '}
-          <a href={`/${locale}/contact`}>{t('account.login_page.contact')}</a>{t('account.login_page.your_administrator_for_access')}</>
-      }
-    >
-      <form id="loginForm" className="flex flex-col gap-3" data-turnstile-state={turnstileState} onSubmit={(event) => void onSubmit(event)}>
-        <Field id="email" label={t('account.login_page.email_or_phone_number')} required error={emailError !== '' ? emailError : null}>
-          <Input
-            type="text"
-            name="email"
-            value={email}
-            placeholder={t('account.login_page.email_or_phone_number_961')}
-            autoComplete="username"
-            required
-            maxLength={255}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              setEmailError('');
-            }}
-          />
-        </Field>
-
-        <Field id="password" label={t('account.login_page.password')} required error={passwordError !== '' ? passwordError : null}>
-          <PasswordInput
-            name="password"
-            value={password}
-            placeholder="••••••••"
-            autoComplete="current-password"
-            required
-            maxLength={255}
-            onChange={(event) => {
-              setPassword(event.target.value);
-              setPasswordError('');
-            }}
-          />
-        </Field>
-
-        <div className="flex w-full justify-end">
-          <Link to="/forgot-password">{t('account.login_page.forgot_password')}</Link>
-        </div>
-
-        {turnstileEnabled ? (
-          <div className="flex w-full flex-col gap-2">
-            <div ref={widgetRef} data-sitekey={siteKey} />
-            {turnstileStatus !== '' ? (
-              <p id="turnstile-status" role="status" aria-live="polite">
-                {turnstileStatus}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        <Button variant="primary" type="submit" id="loginBtn" disabled={buttonDisabled} busy={submitting} busyLabel={t('account.login_page.signing_in')}>
-          {buttonLabel()}
-        </Button>
-      </form>
-    </AuthScreen>
+    <LoginView
+      locale={locale}
+      dir={dir}
+      email={email}
+      password={password}
+      showPassword={showPassword}
+      emailError={emailError}
+      passwordError={passwordError}
+      maintenanceNotice={spaConfig().maintenanceNotice ?? ''}
+      bannerError={bannerError}
+      bannerStatus={bannerStatus}
+      submitting={submitting}
+      buttonDisabled={buttonDisabled}
+      buttonLabel={buttonLabel()}
+      turnstileState={turnstileState}
+      turnstile={turnstileEnabled ? { siteKey, text: turnstileText(), dummy: /^[123]x00000000000000000000/.test(siteKey) } : null}
+      widgetRef={widgetRef}
+      onEmailChange={(value) => {
+        setEmail(value);
+        setEmailError('');
+      }}
+      onPasswordChange={(value) => {
+        setPassword(value);
+        setPasswordError('');
+      }}
+      onTogglePassword={() => setShowPassword((current) => !current)}
+      onSubmit={(event) => void onSubmit(event)}
+    />
   );
 }

@@ -8,6 +8,8 @@ declare(strict_types=1);
  */
 
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
+use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Settings\Support\AdminSettingDefaults;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -177,6 +179,20 @@ it('serves the auth host to a guest without a panel shell', function (): void {
 
     expect($bootstrap['spa']['turnstileSiteKey'])->toBe('1x00000000000000000000AA')
         ->and($bootstrap['document']['loopbackRedirect'])->toBe(parse_url((string) config('app.url'), PHP_URL_HOST) === 'localhost');
+});
+
+it('hands the login page the maintenance notice only while maintenance mode is on', function (): void {
+    $setting = AdminSetting::query()->find(1) ?? new AdminSetting(['id' => 1] + AdminSettingDefaults::defaults());
+    $setting->id = 1;
+
+    $setting->maintenance_mode = false;
+    $setting->save();
+    expect(spaDocumentBootstrap($this->get('/login'))['spa']['maintenanceNotice'])->toBeNull();
+
+    $setting->maintenance_mode = true;
+    $setting->save();
+    expect(spaDocumentBootstrap($this->get('/login'))['spa']['maintenanceNotice'])
+        ->toBe('The system is currently under maintenance. Please try again later.');
 });
 
 it('sends a signed-in admin away from /login to the admin home', function (): void {
