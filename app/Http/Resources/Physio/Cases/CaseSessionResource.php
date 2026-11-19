@@ -55,7 +55,7 @@ final class CaseSessionResource extends JsonResource
             'id' => EncryptedId::encode((int) $session->id),
             'case_ordinal' => $this->caseOrdinal,
             'date' => $session->session_date->format('Y-m-d'),
-            'date_label' => $session->session_date->format(DisplayDate::FORMAT),
+            'date_label' => $session->session_date->format(DisplayDate::PADDED),
             'duration' => $session->duration_minutes,
             'pain_before' => $session->pain_level_before,
             'pain_after' => $session->pain_level_after,

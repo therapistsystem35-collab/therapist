@@ -563,6 +563,18 @@ describe('physio case: sessions', () => {
     expect(byRole(page.root, 'region', 'Session panel')).toBeNull();
   });
 
+  it('highlights the open card by case ordinal when the URL id is a stale encrypted one, and a click on it deselects', async () => {
+    const page = await open({}, `${URL}&session_id=stale-encrypted-id`, {
+      'GET /physio/patients/:id/cases/:case/sessions/:session': { data: { id: 'stale-encrypted-id', case_ordinal: 2 } },
+    });
+
+    await waitFor(() => allByRole(page.root, 'tab')[1]?.getAttribute('aria-selected') === 'true' || null, 'the ordinal-matched card');
+    expect(allByRole(page.root, 'tab')[0].getAttribute('aria-selected')).toBe('false');
+
+    await press(allByRole(page.root, 'tab')[1]);
+    expect(page.location().search).not.toContain('session_id');
+  });
+
   it('opens the session from a ?session_id link, passing the closed flag', async () => {
     const page = await open({ closed: true, status: 'closed' }, `${URL}&session_id=s1`);
 

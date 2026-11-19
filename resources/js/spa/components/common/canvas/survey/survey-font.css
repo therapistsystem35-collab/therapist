@@ -1,5 +1,6 @@
 /*
- * survey-core.min.css sets :root { --font-family: "Open Sans" }.
+ * survey-core.fontless.min.css (no Open Sans @font-face from fonts.gstatic.com, which the CSP blocks)
+ * still sets :root { --font-family: "Open Sans" }.
  * This file is imported after that sheet so the portal stays on Manrope.
  */
 :root {

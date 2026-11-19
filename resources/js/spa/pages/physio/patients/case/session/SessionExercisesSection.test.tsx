@@ -70,7 +70,7 @@ describe('Session exercises', () => {
   it('edits the dose of a row inline and saves it', async () => {
     const page = await open({ [`PUT ${BASE}/exercises/x1`]: { data: { updated: true } } });
 
-    await press(byRole(page.root, 'button', 'Edit: Squat'));
+    await press(byRole(page.root, 'button', 'Edit Squat'));
     const sets = await waitFor(() => byLabel(page.root, 'Sets'), 'the sets field');
     expect((sets as HTMLInputElement).value).toBe('3');
     await typeInto(sets, '4');
@@ -88,7 +88,7 @@ describe('Session exercises', () => {
   it('shows a row error and cancels an edit', async () => {
     const page = await open({ [`PUT ${BASE}/exercises/x1`]: invalid({ exerciseForm_sets: ['The sets must not be greater than 20.'] }) });
 
-    await press(byRole(page.root, 'button', 'Edit: Squat'));
+    await press(byRole(page.root, 'button', 'Edit Squat'));
     await typeInto(await waitFor(() => byLabel(page.root, 'Sets')), '99');
     await press(byRole(page.root, 'button', 'Save'));
     await waitFor(() => hasText(page.root, 'The sets must not be greater than 20.'), 'the error');
@@ -100,12 +100,12 @@ describe('Session exercises', () => {
   it('asks before removing an exercise, then removes it', async () => {
     const page = await open({ [`DELETE ${BASE}/exercises/x1`]: { data: { deleted: true } } });
 
-    await press(byRole(page.root, 'button', 'Remove: Squat'));
+    await press(byRole(page.root, 'button', 'Remove Squat'));
     expect(hasText(page.root, 'Remove Squat from this session?')).toBe(true);
     await press(byRole(page.root, 'button', 'Cancel'));
     expect(page.api.calls(`DELETE ${BASE}/exercises/x1`)).toHaveLength(0);
 
-    await press(byRole(page.root, 'button', 'Remove: Squat'));
+    await press(byRole(page.root, 'button', 'Remove Squat'));
     await press(byRole(page.root, 'button', 'Remove'));
     await waitFor(() => page.api.last(`DELETE ${BASE}/exercises/x1`), 'the delete');
   });
@@ -113,8 +113,8 @@ describe('Session exercises', () => {
   it('hides the row actions when the case is closed', async () => {
     const page = await open({}, true);
 
-    expect(byRole(page.root, 'button', 'Edit: Squat')).toBeNull();
-    expect(byRole(page.root, 'button', 'Remove: Squat')).toBeNull();
+    expect(byRole(page.root, 'button', 'Edit Squat')).toBeNull();
+    expect(byRole(page.root, 'button', 'Remove Squat')).toBeNull();
   });
 
   it('asks before downloading a program with exercises that have no dose', async () => {

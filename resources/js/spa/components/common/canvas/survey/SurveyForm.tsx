@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Model, settings } from 'survey-core';
 import { Survey } from 'survey-react-ui';
-import 'survey-core/survey-core.min.css';
+import 'survey-core/survey-core.fontless.min.css';
 import './surveyjs-physio.css';
 import './survey-font.css';
 

@@ -242,6 +242,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                       <RowActions
                         variant="outlined"
                         label={row.name}
+                        nameSeparator=" "
                         primary={{ label: panelText('edit'), icon: <Icon icon={PencilIcon} />, tone: 'view', title: panelText('edit'), onSelect: () => startEdit(row) }}
                         secondary={{ label: panelText('remove'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: panelText('remove'), onSelect: () => { setEditing(null); setRemoving(row.id); } }}
                       />

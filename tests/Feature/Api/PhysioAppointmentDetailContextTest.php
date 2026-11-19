@@ -86,7 +86,7 @@ it('scopes the last session to the acting therapist', function (): void {
     $this->actingAs($owner)->getJson($url)
         ->assertOk()
         ->assertJsonPath('data.last_session.date', '2026-10-01')
-        ->assertJsonPath('data.last_session.date_label', 'Oct 1, 2026');
+        ->assertJsonPath('data.last_session.date_label', 'Oct 01, 2026');
 });
 
 it('lists only this therapist\'s sessions of the appointment day, in id order', function (): void {

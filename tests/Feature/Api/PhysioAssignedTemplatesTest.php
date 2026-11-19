@@ -83,7 +83,8 @@ it('views, fills and deletes a case template', function (): void {
     $this->getJson($url)
         ->assertJsonPath('data.filled', true)
         ->assertJsonPath('data.answers.'.$field, 'Sore knee')
-        ->assertJsonPath('data.answers.field_'.$f['optional']->id, 'Left');
+        ->assertJsonPath('data.answers.field_'.$f['optional']->id, 'Left')
+        ->assertJsonPath('data.filled_at_label', $f['caseEntry']->fresh()->filled_at->format('M d, Y g:i A'));
 
     $this->putJson($url, ['answers' => [$field => 'Better', 'field_'.$f['optional']->id => '']])->assertOk();
     expect(FormAnswer::query()->where('form_entry_id', $f['caseEntry']->id)->count())->toBe(1);

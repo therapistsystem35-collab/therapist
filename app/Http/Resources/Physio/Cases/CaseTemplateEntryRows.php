@@ -24,8 +24,8 @@ final class CaseTemplateEntryRows
             'id' => EncryptedId::encode((int) $entry->id),
             'name' => (string) ($entry->template?->name ?? 'Template'),
             'filled' => $entry->filled_at !== null,
-            'assigned_at_label' => $entry->assigned_at?->format(DisplayDate::FORMAT),
-            'filled_at_label' => $entry->filled_at?->format(DisplayDate::FORMAT),
+            'assigned_at_label' => $entry->assigned_at?->format(DisplayDate::PADDED),
+            'filled_at_label' => $entry->filled_at?->format(DisplayDate::PADDED_TIME),
         ])->values()->all();
     }
 }

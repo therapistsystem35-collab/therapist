@@ -53,7 +53,7 @@ final class CaseDocumentsResource extends JsonResource
                     'category_truncated' => DocumentTablePreview::isCategoryTruncated(is_string($category) ? $category : null),
                     'file_type' => $extension !== '' ? strtoupper($extension) : '—',
                     'size' => $document->displayFileSize(),
-                    'date' => $document->created_at?->format(DisplayDate::FORMAT) ?? '',
+                    'date' => $document->created_at?->format(DisplayDate::PADDED) ?? '',
                 ];
             })->values()->all(),
         ];

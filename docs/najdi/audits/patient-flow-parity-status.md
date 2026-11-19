@@ -13,7 +13,7 @@ Reference: Filament production code at `origin/main` @ `7ed32dccd` (read-only sn
 | A. Panel shell | Out of scope (dropped by you) | Not touched, except one RTL sidebar bug fix |
 | B. Appointment details | Modal, both pages | Done, checked side by side |
 | C. New appointment | Patient booking modal | Done, checked side by side and live |
-| D. Health Profile | Medical history page | Done, checked side by side and live |
+| D. Health Profile | Medical history page | Done, checked side by side and live |/ac
 | E. New case | Create-case modal | Built and reviewed; 2 small fixes pending |
 | F. Case page | One long page, tabs removed | Built and reviewed; fixes pending |
 | G. Session panel | Panel under the session carousel | Built, tested, reviewed; fixes pending |

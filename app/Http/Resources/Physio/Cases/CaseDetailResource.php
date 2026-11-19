@@ -72,9 +72,9 @@ final class CaseDetailResource extends JsonResource
             'severity_label' => $severity?->label(),
             'body_area' => $case->body_area,
             'injury_date' => $case->injury_date?->format('Y-m-d'),
-            'injury_date_label' => $case->injury_date?->format(DisplayDate::FORMAT),
+            'injury_date_label' => $case->injury_date?->format(DisplayDate::PADDED),
             'end_date' => $case->end_date?->format('Y-m-d'),
-            'end_date_label' => $case->end_date?->format(DisplayDate::FORMAT),
+            'end_date_label' => $case->end_date?->format(DisplayDate::PADDED),
             'notes' => $case->notes,
             'discharge_summary' => $case->discharge_summary,
             'assessment_completed' => PhysicalExamSystemTemplates::isCompleted($this->entries),
@@ -110,7 +110,7 @@ final class CaseDetailResource extends JsonResource
             'sessions' => $this->sessions->map(static fn (WorkoutSession $session): array => [
                 'id' => EncryptedId::encode((int) $session->id),
                 'date' => $session->session_date?->format('Y-m-d'),
-                'date_label' => $session->session_date?->format(DisplayDate::FORMAT) ?? '—',
+                'date_label' => $session->session_date?->format(DisplayDate::PADDED) ?? '—',
                 'duration' => $session->duration_minutes,
                 'pain_before' => $session->pain_level_before,
                 'pain_after' => $session->pain_level_after,
@@ -139,7 +139,7 @@ final class CaseDetailResource extends JsonResource
     {
         return collect([
             ['label' => 'Referred by Dr.', 'value' => $case->referred_by_dr],
-            ['label' => 'Date of referral', 'value' => $case->date_of_referral?->format(DisplayDate::FORMAT)],
+            ['label' => 'Date of referral', 'value' => $case->date_of_referral?->format(DisplayDate::PADDED)],
             ['label' => 'Chief Complaint', 'value' => $case->chief_complaint],
             ['label' => 'Past Medical History', 'value' => $case->past_medical_history],
             ['label' => 'Family History', 'value' => $case->family_history],

@@ -98,7 +98,7 @@ final class MedicalHistoryResource extends JsonResource
                 'category' => $row->category,
                 'file_type' => $row->file_type,
                 'size' => $row->displayFileSize(),
-                'date' => $row->created_at?->format(DisplayDate::FORMAT),
+                'date' => $row->created_at?->format(DisplayDate::PADDED),
             ])->values()->all(),
         ];
     }
@@ -124,6 +124,6 @@ final class MedicalHistoryResource extends JsonResource
 
     private function label(mixed $value): ?string
     {
-        return $value instanceof CarbonInterface ? $value->format(DisplayDate::FORMAT) : null;
+        return $value instanceof CarbonInterface ? $value->format(DisplayDate::PADDED) : null;
     }
 }

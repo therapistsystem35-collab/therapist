@@ -35,7 +35,7 @@ final class AppointmentDetailContextResource extends JsonResource
         return [
             'last_session' => $last === null ? null : [
                 'date' => $last->session_date->format('Y-m-d'),
-                'date_label' => $last->session_date->format('M j, Y'),
+                'date_label' => $last->session_date->format('M d, Y'),
             ],
             'day_sessions' => $context->daySessions->map(fn ($session): array => [
                 'id' => EncryptedId::encode((int) $session->id),
