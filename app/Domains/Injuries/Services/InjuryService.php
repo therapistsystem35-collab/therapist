@@ -246,6 +246,9 @@ class InjuryService
             'activities_work' => $this->normalizeOptionalString($data->activitiesWork),
             'activities_leisure' => $this->normalizeOptionalString($data->activitiesLeisure),
             'activities_devices' => $this->normalizeOptionalString($data->activitiesDevices),
+            'referral_diagnosis' => $this->normalizeOptionalString($data->referralDiagnosis),
+            'family_history' => $this->normalizeOptionalString($data->familyHistory),
+            'referral_medication' => $this->normalizeOptionalString($data->referralMedication),
         ];
 
         $updated = $this->injuryRepository->updateReferralBackground($injury, $attributes);

@@ -17,6 +17,27 @@
     --primary-tint: var(--brand-tint);
     --primary-border: var(--brand-line);
     --primary-border-strong: var(--brand-line-strong);
+    /* The Filament physio components' own steps (physio-pcd-components.css, form-modal.css, appointments.css). */
+    --primary-hover: var(--brand-deep);
+    --physio-danger: var(--red-600);
+    --physio-danger-soft: var(--red-50);
+    --soft-info: var(--brand-tint);
+    --soft-info-foreground: var(--brand);
+    --soft-info-hover: var(--brand-mist);
+    --soft-info-hover-foreground: var(--brand-deep);
+    --soft-danger: var(--red-50);
+    --soft-danger-foreground: var(--red-700);
+    --soft-danger-border: color-mix(in srgb, var(--physio-danger) 28%, transparent);
+    --soft-danger-hover: var(--red-100);
+    --soft-danger-hover-foreground: var(--red-800);
+    --soft-danger-hover-border: color-mix(in srgb, var(--physio-danger) 42%, transparent);
+    --status-danger-dot: var(--physio-danger);
+    --kv-label-foreground: var(--brand-deep);
+    --control-quiet-hover-border: var(--brand-line-soft);
+    --session-head-info: var(--brand-session-head);
+    --session-line-info: var(--brand-session-line);
+    --session-line-exercises: var(--brand-exercises-line);
+    --session-line-treatment: var(--brand-treatment-line);
 }
 
 [data-portal="physio"][data-theme="dark"] {

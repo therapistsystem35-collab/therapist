@@ -48,6 +48,9 @@ const buttonVariants = cva(
         // radius; 44px targets below lg, as the record pages' phone and tablet layout has them
         record:
           "h-auto gap-1.5 rounded-sm px-[18px] py-2 text-[13px] max-lg:min-h-11 max-lg:min-w-11 max-lg:whitespace-normal [&_svg:not([class*='size-'])]:size-[13px]",
+        // app: the Health Profile card's "+ Add" header button (Filament .mh-btn-primary): 7px 16px, 13px/500, 8px radius
+        section:
+          "h-auto gap-1.5 rounded-sm px-4 py-[7px] text-[13px] font-medium max-lg:min-h-11 max-lg:min-w-11 max-lg:whitespace-normal",
         "icon-record":
           "h-auto rounded-sm px-2.5 py-[7px] text-[15px] max-lg:min-h-11 max-lg:min-w-11 [&_svg:not([class*='size-'])]:size-4",
       },
@@ -57,6 +60,7 @@ const buttonVariants = cva(
       // the deeper step is a light ink, so it keeps the 90% fill)
       { variant: "tinted", size: "record", class: "px-3.5 py-[7px]" },
       { variant: "default", size: "record", class: "hover:bg-primary-ink dark:hover:bg-primary/90" },
+      { variant: "default", size: "section", class: "hover:bg-primary-ink dark:hover:bg-primary/90" },
     ],
     defaultVariants: {
       variant: "default",

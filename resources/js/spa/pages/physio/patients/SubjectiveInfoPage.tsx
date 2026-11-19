@@ -5,14 +5,12 @@ import { Field } from '@/components/common/Field';
 import { Fieldset } from '@/components/common/Fieldset';
 import { LockedValue } from '@/components/common/LockedValue';
 import { Button } from '@/components/common/Button';
-import { Alert } from '@/components/common/Alert';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { FileTextIcon, Icon, SendIcon } from '@/components/common/icons';
 import { useSearchParams } from 'react-router-dom';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { NationalitySelect } from '@/components/common/NationalitySelect';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
-import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -40,13 +38,11 @@ import {
   type SubjectiveTab,
 } from '../../../lib/api/physio/patientRecord';
 import { usePatientProfile, type PatientProfile } from '../../../lib/api/physio/patientProfile';
-import { useBookPatientAppointment, usePatientAppointments, type PatientBookingFields } from '../../../lib/api/physio/appointments';
 import { formatTelInputDisplay, type PhoneCountryOption } from '../../../lib/phone';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
-import { useFormModal, type FormModalState } from '../../../lib/hooks/useFormModal';
 import { formatDay, formatMonthDay } from '../../../lib/dates/format';
 import { useLocale } from '../../../lib/i18n/I18nProvider';
-import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from '../../shared/appointments/AppointmentBookingFields';
+import { PatientBookingModal } from './PatientBookingModal';
 import { PatientRecordNav } from './PatientRecordNav';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t, tChoice } from '@/lib/i18n/t';
@@ -111,10 +107,6 @@ function lockedDob(value: string, age: string | null, locale: 'en' | 'ar'): stri
   return age ? `${label} · ${age}` : label;
 }
 
-function blankBooking(): PatientBookingFields {
-  return { bookingDate: todayIso(), bookingTimeHour: '9', bookingTimeMinute: '00', bookingTimePeriod: 'AM', bookingDuration: '45', bookingType: 'followup', bookingLocationType: 'clinic', bookingTherapistLocationId: '', bookingNotes: '' };
-}
-
 const caps = (text: string, hint?: string): ReactNode => <RecordFieldLabel hint={hint}>{text}</RecordFieldLabel>;
 
 export function SubjectiveInfoPage(): ReactNode {
@@ -124,7 +116,7 @@ export function SubjectiveInfoPage(): ReactNode {
   const profile = usePatientProfile(patientId);
   const resendAccess = useResendReportsAccess(patientId);
   const save = useSaveSubjectiveInfo(patientId);
-  const booking = useFormModal(useBookPatientAppointment(patientId), { empty: blankBooking, variables: (fields) => fields });
+  const [bookingOpen, setBookingOpen] = useState(false);
   const [tab, setTab] = useState<Tab>('overview');
   const [draft, setDraft] = useState<ProfileForm | null>(null);
   const [blood, setBlood] = useState<string | null>(null);
@@ -209,7 +201,7 @@ export function SubjectiveInfoPage(): ReactNode {
       <Page>
         <Stack gap="4">
           {trail}
-          <PatientRecordNav patientId={patientId} current="intake" profileUrl={profileUrl} compactOnly />
+          <PatientRecordNav patientId={patientId} current="intake" patientName={data?.name || profile.data?.name} profileUrl={profileUrl} compactOnly />
           {title}
           {query.isPending || (data && profile.isPending) ? (
             <PageSkeleton variant="form" />
@@ -245,11 +237,11 @@ export function SubjectiveInfoPage(): ReactNode {
     <Page>
       <Stack gap="4">
         {trail}
-        <PatientRecordNav patientId={patientId} current="intake" profileUrl={profileUrl} appointmentsUrl={data.links.appointments} compactOnly />
+        <PatientRecordNav patientId={patientId} current="intake" patientName={data?.name || profile.data?.name} profileUrl={profileUrl} appointmentsUrl={data.links.appointments} compactOnly />
         {title}
 
         {profile.data ? (
-          <SummaryCard info={data} profile={profile.data} onBook={() => booking.openWith()} />
+          <SummaryCard info={data} profile={profile.data} onBook={() => setBookingOpen(true)} />
         ) : (
           <ErrorState size="compact" onRetry={() => void profile.refetch()} retrying={profile.isFetching} />
         )}
@@ -426,18 +418,7 @@ export function SubjectiveInfoPage(): ReactNode {
         ) : null}
       </ConfirmModal>
 
-      <FormModal
-        title={t('physio.patients_patient_profile_page.new_appointment')}
-        subtitle={t('physio.patients_patient_profile_page.schedule_a_session')}
-        dialogId="booking"
-        size="md"
-        submitLabel={t('physio.patients_patient_profile_page.save_appointment')}
-        cancelLabel={t('physio.patients_patient_profile_page.cancel')}
-        busyLabel={t('physio.patients_patient_profile_page.saving')}
-        {...booking.modal}
-      >
-        <BookingFields patientId={patientId} form={booking} />
-      </FormModal>
+      <PatientBookingModal patientId={patientId} open={bookingOpen} onClose={() => setBookingOpen(false)} />
     </Page>
   );
 }
@@ -526,39 +507,6 @@ function SummaryCard({ info, profile, onBook }: { info: SubjectiveInfo; profile:
         </InfoActions>
       </InfoGroups>
     </SectionCard>
-  );
-}
-
-type BookingForm = Pick<FormModalState<PatientBookingFields, unknown>, 'fields' | 'set' | 'errors' | 'modal'>;
-
-/** The profile's booking modal body ("Book now"); mounts only while the modal is open, so the pickers load on demand. */
-function BookingFields({ patientId, form }: { patientId: string; form: BookingForm }) {
-  const options = usePatientAppointments(patientId);
-  const data = options.data;
-  const { fields, set } = form;
-  const defaultLocation = data?.default_location_id ?? '';
-
-  useEffect(() => {
-    if (fields.bookingLocationType === 'clinic' && fields.bookingTherapistLocationId === '' && defaultLocation !== '') set({ bookingTherapistLocationId: defaultLocation });
-  }, [defaultLocation, fields.bookingLocationType, fields.bookingTherapistLocationId, set]);
-
-  return (
-    <Fieldset disabled={form.modal.busy}>
-      <AppointmentBookingFields
-        idPrefix="booking"
-        fields={toBookingFields('booking', fields)}
-        onChange={(patch) => set(fromBookingPatch('booking', patch) as Partial<PatientBookingFields>)}
-        errors={toBookingErrors('booking', form.errors)}
-        options={{
-          durations: data?.durations ?? { '45': '45 min' },
-          types: data?.types ?? { followup: 'Follow-up' },
-          locations: data?.locations ?? [],
-          requiresClinicLocation: data?.requires_clinic_location ?? false,
-        }}
-        notesPlaceholder={t('physio.patients_patient_profile_page.notes_placeholder')}
-      />
-      {!data?.reminders_enabled && data ? <Alert tone="warning">{t('physio.patients_patient_profile_page.reminders_are_off_for_this_patient')}</Alert> : null}
-    </Fieldset>
   );
 }
 

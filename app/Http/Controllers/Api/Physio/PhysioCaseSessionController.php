@@ -18,6 +18,7 @@ use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\DTO\UpdateSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
+use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Domains\Sessions\Services\SessionExerciseService;
@@ -71,6 +72,8 @@ final class PhysioCaseSessionController
                 : $this->transactions->sumSessionPayments((int) auth()->id(), (int) $owner->id, $row->session_date->format('Y-m-d')),
             currency: (string) ($profile?->currency ?? 'USD'),
             lbpRate: (float) ($profile?->lbp_rate ?? 90000.0),
+            caseOrdinal: $this->sessions->caseOrdinal($row),
+            assignableTemplates: $this->templates->listAssignableToTherapist((int) auth()->id(), forCase: false),
         ))->response();
     }
 
@@ -189,6 +192,50 @@ final class PhysioCaseSessionController
         return MutationResultResource::created((int) $added->id);
     }
 
+    public function updateExercise(Request $request, string $patient, string $case, string $session, string $exercise): JsonResponse
+    {
+        $record = $this->records->openCase($patient, $case);
+        $row = $this->records->session($record, $session, 'update');
+        $logged = $this->sessionExercise($row, $exercise);
+        $rules = SessionFormRules::caseSessionExerciseRules();
+        $rules['exerciseForm_exercise_id'] = ['sometimes', 'string'];
+        $validated = $request->validate($rules, SessionFormRules::exerciseFormMessages('exerciseForm'));
+        $exerciseId = isset($validated['exerciseForm_exercise_id'])
+            ? $this->exerciseId((string) $validated['exerciseForm_exercise_id'])
+            : (int) $logged->exercise_id;
+
+        try {
+            $this->exercises->update($logged, new AddExerciseToSessionData(
+                sessionId: (int) $row->id,
+                exerciseId: $exerciseId,
+                sets: BlankToNull::int($validated['exerciseForm_sets'] ?? null),
+                reps: BlankToNull::int($validated['exerciseForm_reps'] ?? null),
+                weight: isset($validated['exerciseForm_weight']) ? (float) $validated['exerciseForm_weight'] : null,
+                durationSeconds: BlankToNull::int($validated['exerciseForm_duration_seconds'] ?? null),
+                equipment: BlankToNull::string($validated['exerciseForm_equipment'] ?? null),
+                notes: BlankToNull::string($validated['exerciseForm_notes'] ?? null),
+                timesPerDay: BlankToNull::int($validated['exerciseForm_times_per_day'] ?? null),
+                daysPerWeek: BlankToNull::int($validated['exerciseForm_days_per_week'] ?? null),
+                side: BlankToNull::string($validated['exerciseForm_side'] ?? null),
+            ));
+        } catch (InvalidSessionExerciseException $exception) {
+            throw ValidationException::withMessages([
+                'exerciseForm_exercise_id' => $exception->getMessage(),
+            ]);
+        }
+
+        return MutationResultResource::updated();
+    }
+
+    public function destroyExercise(string $patient, string $case, string $session, string $exercise): JsonResponse
+    {
+        $record = $this->records->openCase($patient, $case);
+        $row = $this->records->session($record, $session, 'update');
+        $this->exercises->remove($this->sessionExercise($row, $exercise));
+
+        return MutationResultResource::deleted();
+    }
+
     public function storePayment(Request $request, string $patient, string $case, string $session): JsonResponse
     {
         $record = $this->records->openCase($patient, $case);
@@ -247,10 +294,19 @@ final class PhysioCaseSessionController
         return MutationResultResource::updated();
     }
 
+    /** A logged exercise of `$session`; another session's row (or an unknown id) is a 404. */
+    private function sessionExercise(WorkoutSession $session, string $encrypted): SessionExercise
+    {
+        $row = $this->exercises->findById(EncryptedId::decode($encrypted));
+        abort_if($row === null || (int) $row->session_id !== (int) $session->id, 404);
+
+        return $row;
+    }
+
     private function exerciseId(string $value): int
     {
-        $id = ctype_digit($value) ? (int) $value : EncryptedId::decode($value);
-        if ($this->exerciseLibrary->findById($id) === null) {
+        $id = EncryptedId::tryDecode($value);
+        if ($id === null || ! $this->exerciseLibrary->isAssignableByPhysio((int) auth()->id(), $id)) {
             throw ValidationException::withMessages([
                 'exerciseForm_exercise_id' => 'The selected exercise is invalid.',
             ]);

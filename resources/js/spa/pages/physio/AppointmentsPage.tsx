@@ -17,8 +17,6 @@ import { Calendar } from '@/components/common/canvas/calendar/Calendar';
 import { CalendarFrame } from '@/components/common/canvas/calendar/CalendarFrame';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Alert } from '@/components/common/Alert';
-import { DescriptionList } from '@/components/common/DescriptionList';
 import { Drawer } from '@/components/common/Drawer';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Cluster, Stack } from '@/components/common/layout/layout';
@@ -33,8 +31,6 @@ import {
   useRejectBookingRequests,
   useRememberCalendarView,
   useResetRequestStrikes,
-  useSetAppointmentStatus,
-  type AppointmentStatusChoice,
   type BookingRequestRow,
   type CalendarAppointmentDetail,
   type CalendarBookingFields,
@@ -47,16 +43,11 @@ import { LegendGroup } from '@/components/common/LegendGroup';
 import { Popover } from '@/components/common/Popover';
 import { Page } from '@/components/common/layout/Page';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
-import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from '../shared/appointments/AppointmentBookingFields';
+import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from './appointments/CalendarBookingFields';
+import { AppointmentDetailModal } from './appointments/AppointmentDetailModal';
+import { fromCalendarDetail } from './appointments/appointmentDetail';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
-
-const STATUS_ACTIONS: { status: AppointmentStatusChoice; label: string }[] = [
-  { status: 'completed', label: 'complete' },
-  { status: 'missed', label: 'missed' },
-  { status: 'cancelled', label: 'cancel' },
-  { status: 'scheduled', label: 'scheduled' },
-];
 
 const VIEWS = { day: 'timeGridDay', week: 'timeGridWeek', month: 'dayGridMonth' } as const;
 
@@ -146,7 +137,6 @@ export function AppointmentsPage(): ReactNode {
   const createAppointment = useCreateCalendarAppointment();
   const move = useMoveCalendarAppointment();
   const remove = useDeleteCalendarAppointment();
-  const setStatus = useSetAppointmentStatus();
   const resetStrikes = useResetRequestStrikes();
   const acceptRequest = useAcceptBookingRequest();
   const reject = useRejectBookingRequests();
@@ -402,53 +392,14 @@ export function AppointmentsPage(): ReactNode {
         </Fieldset>
       </FormModal>
 
-      <FormModal
-        title={detail?.patientName || t('physio.appointments_page.appointment')}
-        subtitle={detail ? t('physio.appointments_page.date_label_time_label_duration_minutes_min', { date_label: detail.dateLabel, time_label: detail.timeLabel, duration_minutes: detail.durationMinutes }) : ''}
-        dialogId="appointment-detail"
-        size="md"
-        open={detail !== null}
+      <AppointmentDetailModal
+        variant="calendar"
+        detail={detail ? fromCalendarDetail(detail) : null}
         onClose={() => setDetail(null)}
-        footer={detail ? (
-          <Cluster>
-            {STATUS_ACTIONS
-              .filter((action) => detail.statusValue !== action.status && (action.status !== 'scheduled' || detail.canRevertToScheduled))
-              .map((action) => (
-                <Button
-                  key={action.status}
-                  variant={action.status === 'completed' ? 'primary' : 'secondary'}
-                  type="button"
-                  disabled={setStatus.isPending}
-                  busy={setStatus.isPending && setStatus.variables?.status === action.status}
-                  busyLabel={t('physio.appointment_status.updating')}
-                  onClick={() => setStatus.mutate({ id: detail.id, status: action.status }, {
-                    onSuccess: () => {
-                      setDetail(null);
-                      refetch();
-                    },
-                  })}
-                >{t(`physio.appointment_status.${action.label}`)}</Button>
-              ))}
-            <Button variant="danger" type="button" disabled={setStatus.isPending} onClick={() => setPendingDelete(detail)}>{t('physio.appointments_page.delete')}</Button>
-          </Cluster>
-        ) : null}
-      >
-        {detail ? (
-          <Stack gap="4">
-            <DescriptionList
-              columns={2}
-              items={[
-                { label: t('physio.appointments_page.type'), value: detail.typeLabel },
-                { label: t('physio.appointments_page.location'), value: detail.locationLabel },
-                { label: t('physio.appointments_page.status'), value: detail.statusLabel },
-                ...(detail.notes ? [{ label: t('physio.appointments_page.notes'), value: detail.notes }] : []),
-                ...(detail.timezoneFriendlyName ? [{ label: t('physio.appointments_page.time_zone'), value: detail.timezoneFriendlyName }] : []),
-              ]}
-            />
-            {detail.timezoneMismatchNote ? <Alert tone="warning">{detail.timezoneMismatchNote}</Alert> : null}
-          </Stack>
-        ) : null}
-      </FormModal>
+        onDelete={() => setPendingDelete(detail)}
+        deleting={remove.isPending}
+        onStatusChanged={refetch}
+      />
 
       {sheetOpen ? (
         <Drawer title={t('physio.appointments_page.booking_requests')} open={sheetOpen} onClose={() => setSheetOpen(false)}>

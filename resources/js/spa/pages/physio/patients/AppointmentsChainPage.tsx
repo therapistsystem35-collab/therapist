@@ -1,13 +1,11 @@
 import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
 import { isNotFound } from '@/lib/api/errors';
-import { Fieldset } from '@/components/common/Fieldset';
 import { MonthGrid } from '@/components/common/canvas/calendar/MonthGrid';
-import { InlineLink } from '@/components/common/InlineLink';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Popover } from '@/components/common/Popover';
 import { Button } from '@/components/common/Button';
-import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from '../../shared/appointments/AppointmentBookingFields';
+import { PatientBookingModal } from './PatientBookingModal';
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Building2Icon, CalendarDaysIcon, ClockIcon, FileTextIcon, HouseIcon, Icon, SettingsIcon } from '@/components/common/icons';
@@ -19,30 +17,24 @@ import {
   AppointmentFlag,
   AppointmentManageButton,
   AppointmentMeta,
-  AppointmentStatusPill,
-  AppointmentTypeBadge,
 } from '@/components/common/AppointmentChain';
+import { AppointmentStatusPill, AppointmentTypeBadge } from '@/components/common/Pill';
 import { AppointmentLegend } from '@/components/common/AppointmentLegend';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { FilterPill, FilterPillGroup } from '@/components/common/FilterPill';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
-import { FormModal } from '@/components/common/modal/FormModal';
-import { Alert } from '@/components/common/Alert';
-import { Badge } from '@/components/common/Badge';
-import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
 import {
-  useBookPatientAppointment,
   useDeletePatientAppointment,
   usePatientAppointments,
   type PatientAppointment,
-  type PatientBookingFields,
 } from '@/lib/api/physio/appointments';
-import { useFormModal } from '@/lib/hooks/useFormModal';
 import { Page } from '@/components/common/layout/Page';
 import { ToolbarHeader } from '@/components/common/layout/ToolbarHeader';
-import { Cluster, Stack } from '@/components/common/layout/layout';
+import { Stack } from '@/components/common/layout/layout';
 import { PatientRecordNav } from './PatientRecordNav';
+import { AppointmentDetailModal } from '../appointments/AppointmentDetailModal';
+import { chainText, fromPatientAppointment, STATUS_KEYS, TYPE_KEYS } from '../appointments/appointmentDetail';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { formatClockLabel, formatDay, formatMonthYear, formatWeekdayDay } from '@/lib/dates/format';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
@@ -58,30 +50,6 @@ const countLabel = (status: (typeof COUNTED)[number], count: number): string => 
   if (status === 'completed') return t('physio.patients_appointments_chain_page.count_completed', { count });
   if (status === 'cancelled') return t('physio.patients_appointments_chain_page.count_cancelled', { count });
   return t('physio.patients_appointments_chain_page.count_missed', { count });
-};
-
-/** AppointmentStatus values → the legend's labels; an unknown value keeps the label the server sent. */
-const STATUS_KEYS: Record<string, string> = {
-  scheduled: 'legend_scheduled',
-  completed: 'legend_completed',
-  missed: 'legend_missed',
-  cancelled: 'legend_cancelled',
-};
-/** AppointmentDetailPayload::typeClass values → the legend's labels; an unknown class keeps the server label. */
-const TYPE_KEYS: Record<string, string> = {
-  initial: 'legend_initial',
-  'follow-up': 'legend_follow_up',
-  followup: 'legend_follow_up',
-  're-assessment': 'legend_re_assessment',
-  reassessment: 'legend_re_assessment',
-  discharge: 'legend_discharge',
-};
-const chainText = (keys: Record<string, string>, value: string, fallback: string): string =>
-  (keys[value] ? t(`physio.patients_appointments_chain_page.${keys[value]}`) : fallback);
-/** The server prints AppointmentLocationType::label() ("Private", or "Clinic" when the clinic has no name). */
-const locationText = (detail: PatientAppointment['detail']): string => {
-  if (detail.is_private) return t('physio.patients_appointments_chain_page.legend_private');
-  return detail.location_label === 'Clinic' ? t('physio.patients_appointments_chain_page.legend_clinic') : detail.location_label;
 };
 
 function dateKey(date: Date): string {
@@ -109,18 +77,6 @@ function monthCells(year: number, month: number, counts: Record<string, number>,
   });
 }
 
-const blankBooking = (today: string, locationId: string): PatientBookingFields => ({
-  bookingDate: today,
-  bookingTimeHour: '9',
-  bookingTimeMinute: '00',
-  bookingTimePeriod: 'AM',
-  bookingDuration: '45',
-  bookingType: 'followup',
-  bookingLocationType: 'clinic',
-  bookingTherapistLocationId: locationId,
-  bookingNotes: '',
-});
-
 export function AppointmentsChainPage(): ReactNode {
   const [params] = useSearchParams();
   const { locale } = useLocale();
@@ -134,10 +90,7 @@ export function AppointmentsChainPage(): ReactNode {
   const [cal, setCal] = useState<{ year: number; month: number } | null>(null);
   const [detail, setDetail] = useState<PatientAppointment | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PatientAppointment | null>(null);
-  const booking = useFormModal(useBookPatientAppointment(patientId), {
-    empty: () => blankBooking('', ''),
-    variables: (fields) => fields,
-  });
+  const [bookingOpen, setBookingOpen] = useState(false);
   const remove = useDeletePatientAppointment(patientId);
 
   if (patientId === '') {
@@ -202,17 +155,7 @@ export function AppointmentsChainPage(): ReactNode {
     setCal({ year: next.getFullYear(), month: next.getMonth() + 1 });
   };
 
-  const openBooking = (): void => {
-    booking.openWith(blankBooking(data.today, data.default_location_id));
-  };
-
-  /** Badge tones stay on the kit set; cancelled is amber so it reads apart from missed. */
-  const statusTone = (value: string): 'neutral' | 'success' | 'warning' | 'danger' => {
-    if (value === 'completed') return 'success';
-    if (value === 'missed') return 'danger';
-    if (value === 'cancelled') return 'warning';
-    return 'neutral';
-  };
+  const openBooking = (): void => setBookingOpen(true);
 
   return (
     <Page>
@@ -220,7 +163,7 @@ export function AppointmentsChainPage(): ReactNode {
         {trail}
         {/* Below 1024px the record header names the patient above the tabs; the count line then leaves the name out. */}
         {wide ? null : <Text size="base" weight="semibold">{data.name}</Text>}
-        <PatientRecordNav patientId={patientId} current="visits" compactOnly />
+        <PatientRecordNav patientId={patientId} current="visits" patientName={query.data?.name} compactOnly />
         <ToolbarHeader
           eyebrow={t('physio.patients_appointments_chain_page.eyebrow_patient')}
           title={t('physio.patients_appointments_chain_page.appointment_chain')}
@@ -359,92 +302,15 @@ export function AppointmentsChainPage(): ReactNode {
         </AppointmentChain>
       ) : null}
 
-        <FormModal
-          title={t('physio.patients_appointments_chain_page.new_appointment')}
-          subtitle={t('physio.patients_appointments_chain_page.schedule_a_session')}
-          dialogId="patient-booking-appointment"
-          size="md"
-          submitLabel={t('physio.patients_appointments_chain_page.save_appointment')}
-          cancelLabel={t('physio.patients_appointments_chain_page.cancel')}
-          busyLabel={t('physio.patients_appointments_chain_page.saving')}
-          {...booking.modal}
-        >
-          <Fieldset disabled={booking.pending}>
-            <AppointmentBookingFields
-              idPrefix="booking"
-              fields={toBookingFields('booking', booking.fields)}
-              onChange={(patch) => booking.set(fromBookingPatch('booking', patch) as Partial<PatientBookingFields>)}
-              errors={toBookingErrors('booking', booking.errors)}
-              options={{ durations: data.durations, types: data.types, locations: data.locations, requiresClinicLocation: data.requires_clinic_location }}
-              notesPlaceholder={t('physio.patients_appointments_chain_page.notes_placeholder')}
-            />
-            {!data.reminders_enabled ? <Alert tone="warning">{t('physio.patients_appointments_chain_page.reminders_are_off_for_this_patient')}</Alert> : null}
-          </Fieldset>
-        </FormModal>
+        <PatientBookingModal patientId={patientId} open={bookingOpen} onClose={() => setBookingOpen(false)} />
 
-        <FormModal
-          title={detail?.detail.patient_name || t('physio.patients_appointments_chain_page.appointment')}
-          subtitle={detail ? t('physio.patients_appointments_chain_page.date_label_time_label_duration_minutes_min', {
-            // English keeps the server's "D, M d"; Arabic reprints the day and the clock.
-            date_label: locale === 'ar' ? (formatWeekdayDay(detail.date, locale) ?? detail.detail.date_label) : detail.detail.date_label,
-            time_label: formatClockLabel(detail.detail.time_label, locale),
-            duration_minutes: detail.detail.duration_minutes,
-          }) : ''}
-          dialogId="patient-chain-appointment-detail"
-          size="md"
-          open={detail !== null}
-          locked={remove.isPending}
+        <AppointmentDetailModal
+          variant="chain"
+          detail={detail ? fromPatientAppointment(detail) : null}
           onClose={() => setDetail(null)}
-          footer={detail ? (
-            <Cluster>
-              <Button variant="secondary" type="button" disabled={remove.isPending} onClick={() => setDetail(null)}>
-                {t('kit.close')}
-              </Button>
-              <Button variant="danger" type="button" disabled={remove.isPending} onClick={() => setPendingDelete(detail)}>
-                {t('physio.patients_appointments_chain_page.delete')}
-              </Button>
-            </Cluster>
-          ) : null}
-        >
-          {detail ? (
-            <Stack gap="4">
-              <Cluster>
-                <Badge tone={statusTone(detail.detail.status_value)}>{chainText(STATUS_KEYS, detail.detail.status_value, detail.detail.status_label)}</Badge>
-                <Badge>{chainText(TYPE_KEYS, detail.detail.type_class, detail.detail.type_label)}</Badge>
-              </Cluster>
-
-              <DescriptionList
-                columns={2}
-                items={[
-                  { label: t('physio.patients_appointments_chain_page.location'), value: locationText(detail.detail) },
-                  ...(detail.detail.phone_display ? [{
-                    label: t('physio.patients_appointments_chain_page.phone'),
-                    value: <InlineLink href={`tel:${detail.detail.phone ?? ''}`}>{detail.detail.phone_display}</InlineLink>,
-                  }] : []),
-                  ...(detail.detail.timezone_name ? [{
-                    label: t('physio.patients_appointments_chain_page.time_zone'),
-                    value: detail.detail.timezone_name,
-                  }] : []),
-                ]}
-              />
-
-              {detail.detail.timezone_note ? (
-                <Text tone="muted" weight="regular">{detail.detail.timezone_note}</Text>
-              ) : null}
-
-              {detail.detail.notes ? (
-                <Stack gap="2">
-                  <Text as="span" size="label" tone="muted" weight="medium">{t('physio.patients_appointments_chain_page.notes')}</Text>
-                  <Text preWrap>{detail.detail.notes}</Text>
-                </Stack>
-              ) : null}
-
-              {!detail.detail.reminders_enabled ? (
-                <Alert tone="warning">{t('physio.patients_appointments_chain_page.reminders_are_off_for_this_patient_2')}</Alert>
-              ) : null}
-            </Stack>
-          ) : null}
-        </FormModal>
+          onDelete={() => setPendingDelete(detail)}
+          deleting={remove.isPending}
+        />
 
         <ConfirmModal
           title={t('physio.patients_appointments_chain_page.delete_appointment')}

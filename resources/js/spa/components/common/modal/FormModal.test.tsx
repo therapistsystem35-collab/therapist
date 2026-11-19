@@ -59,6 +59,24 @@ describe('FormModal', () => {
     expect(onFormSubmit).not.toHaveBeenCalled();
   });
 
+  it('closes an edited form straight through onClose with confirmDiscard={false} (the modal keeps its own draft)', async () => {
+    const onClose = vi.fn();
+    const page = await renderPage(
+      <FormModal title="Edit patient" open onClose={onClose} confirmDiscard={false} submitLabel="Save">
+        <label>
+          Name
+          <input name="name" />
+        </label>
+      </FormModal>,
+      { panel: null },
+    );
+
+    await typeInto(byLabel(page.root, 'Name'), 'Rana');
+    await press(byRole(page.root, 'button', 'Close'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(byRole(page.root, 'button', 'Keep editing')).toBeNull();
+  });
+
   describe('footerCancel', () => {
     function withFooter(onClose: () => void, footerCancel?: boolean) {
       return (
@@ -97,4 +115,51 @@ describe('FormModal', () => {
       expect(byRole(page.root, 'button', 'Cancel')).toBeNull();
     });
   });
+
+  describe('frame="physio"', () => {
+    function physio(props: { size?: 'detail' | 'form'; mobileFullScreen?: boolean } = {}) {
+      return (
+        <FormModal title="Appointment" subtitle="Mon" open onClose={() => undefined} frame="physio" submitLabel="Save" {...props}>
+          <p>Body</p>
+        </FormModal>
+      );
+    }
+
+    it('names the close button "Close" and uses the physio header and unpadded body', async () => {
+      const page = await renderPage(physio(), { panel: null });
+      const dialog = byRole(page.root, 'dialog');
+      const body = page.root.querySelector('[data-modal-body]');
+
+      expect(byRole(page.root, 'button', 'Close')).not.toBeNull();
+      expect(dialog?.querySelector('.bg-modal-header')).not.toBeNull();
+      expect(body?.className).not.toMatch(/(?:^|\s)(?:p|px|py)-/);
+      expect(dialog?.className).toContain('rounded-modal');
+    });
+
+    it('takes the detail and form sizes', async () => {
+      const detail = await renderPage(physio({ size: 'detail' }), { panel: null });
+      expect(byRole(detail.root, 'dialog')?.className).toContain('sm:max-w-[620px]');
+      detail.unmount();
+
+      const form = await renderPage(physio({ size: 'form' }), { panel: null });
+      expect(byRole(form.root, 'dialog')?.className).toContain('sm:max-w-[680px]');
+    });
+
+    it('goes full screen below lg only with mobileFullScreen', async () => {
+      const page = await renderPage(physio({ mobileFullScreen: true }), { panel: null });
+      expect(byRole(page.root, 'dialog')?.className).toContain('max-lg:h-dvh');
+      page.unmount();
+
+      const plain = await renderPage(physio(), { panel: null });
+      expect(byRole(plain.root, 'dialog')?.className).not.toContain('max-lg:h-dvh');
+    });
+
+    it('keeps the default frame as before', async () => {
+      const page = await renderPage(modal({ formId: 'edit-patient', onFormSubmit: () => undefined }), { panel: null });
+
+      expect(byRole(page.root, 'dialog')?.className).toContain('rounded-lg');
+      expect(byRole(page.root, 'dialog')?.className).not.toContain('rounded-modal');
+    });
+  });
 });
+

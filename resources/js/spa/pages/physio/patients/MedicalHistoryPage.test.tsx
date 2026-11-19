@@ -13,7 +13,6 @@ function history(extra: Partial<MedicalHistory> = {}): { data: MedicalHistory } 
   return {
     data: {
       name: 'Rana Haddad',
-      sleep_pattern: 'Wakes twice a night.',
       categories: ['Lab result', 'Imaging'],
       chronic: [{ id: 'ch1', name: 'Hypertension', since: '2019-03-01', since_label: 'Mar 1, 2019', notes: 'On medication' }],
       allergies: [],
@@ -36,7 +35,7 @@ async function loaded(routes: Record<string, Handler> = {}) {
 }
 
 const headers = (root: ParentNode) => Array.from(root.querySelectorAll('th')).map((cell) => textOf(cell));
-/** The open inline row (add or edit): its Save sits there, not on the sleep pattern card. */
+/** The open inline row (add or edit). */
 const openRow = (root: HTMLElement) => root.querySelector<HTMLElement>('tr[data-state="add"], tr[data-state="edit"]')!;
 
 describe('MedicalHistoryPage: shell', () => {
@@ -54,10 +53,25 @@ describe('MedicalHistoryPage: shell', () => {
     expect(byRole(page.root, 'link', 'History')?.getAttribute('aria-current')).toBe('page');
   });
 
-  it('keeps the sleep pattern card', async () => {
+  it('has no sleep pattern card', async () => {
     const page = await loaded();
 
-    expect((byLabel(page.root, 'Sleep pattern') as HTMLTextAreaElement).value).toBe('Wakes twice a night.');
+    expect(hasText(page.root, 'Sleep pattern')).toBe(false);
+    expect(byLabel(page.root, 'Sleep pattern')).toBeNull();
+    expect(page.api.calls(`PUT /physio/patients/p1/sleep-pattern`)).toHaveLength(0);
+  });
+
+  it('marks the record tab bar and its tabs for the Filament styling, the active one selected', async () => {
+    const page = await loaded();
+
+    const bar = page.root.querySelector('[data-record-tabs]');
+    expect(bar).not.toBeNull();
+    const tabs = Array.from(page.root.querySelectorAll('[data-record-tab]'));
+    expect(tabs).toHaveLength(6);
+    expect(tabs.map((tab) => tab.getAttribute('data-state'))).toEqual(['active', 'inactive', 'inactive', 'inactive', 'inactive', 'inactive']);
+    expect(tabs[0]?.className).toContain('text-record-tab-foreground');
+    expect(tabs[0]?.className).toContain('data-[state=active]:text-primary-ink');
+    expect(tabs[0]?.className).toContain('data-[state=active]:bg-primary-soft');
   });
 });
 
@@ -68,7 +82,7 @@ describe('MedicalHistoryPage: records', () => {
     expect(byRole(page.root, 'heading', 'Chronic Conditions')).not.toBeNull();
     expect(headers(page.root)).toEqual(['#', 'Condition name', 'Since', 'Notes', '']);
     expect(hasText(page.root, '01 Mar 2019')).toBe(true);
-    expect(allByRole(page.root, 'button', 'Add condition')).toHaveLength(2);
+    expect(allByRole(page.root, 'button', '+ Add condition')).toHaveLength(2);
 
     await press(byRole(page.root, 'tab', 'Rehabilitation'));
     expect(byRole(page.root, 'heading', 'Previous Rehabilitation')).not.toBeNull();
@@ -80,7 +94,7 @@ describe('MedicalHistoryPage: records', () => {
 
     await press(byRole(page.root, 'tab', 'Chronic medication'));
     expect(headers(page.root)).toEqual(['#', 'Chronic medication', 'Start date', 'End date', 'Dose / freq.', 'Comments', '']);
-    expect(allByRole(page.root, 'button', 'Add chronic medication')).toHaveLength(2);
+    expect(allByRole(page.root, 'button', '+ Add chronic medication')).toHaveLength(2);
   });
 
   it('keeps the headers over an empty table, with the empty state and the quick add', async () => {
@@ -95,12 +109,61 @@ describe('MedicalHistoryPage: records', () => {
     expect(hasText(page.root, 'Chronic medication records will appear here.')).toBe(true);
   });
 
+  it('shows the Filament empty state and the dashed "+ Add" footer on every empty record tab', async () => {
+    const page = await open({ [`GET ${HISTORY}`]: history({ chronic: [], allergies: [], rehab: [], surgical: [], medications: [], documents: [] }) });
+    await waitFor(() => byRole(page.root, 'tab', 'Allergies'), 'the tabs');
+    const tabs: Array<[string, string, string, string?]> = [
+      ['Chronic Conditions', 'No chronic conditions yet', '+ Add condition'],
+      ['Allergies', 'No allergies yet', '+ Add allergy'],
+      ['Rehabilitation', 'No rehab records yet', '+ Add record'],
+      ['Surgical History', 'No surgical records yet', '+ Add record'],
+      ['Chronic medication', 'No medications yet', '+ Add chronic medication', 'Chronic medication records will appear here.'],
+    ];
+
+    for (const [tab, title, add, description] of tabs) {
+      await press(byRole(page.root, 'tab', tab));
+      await waitFor(() => hasText(page.root, title), `the ${tab} empty state`);
+      expect(hasText(page.root, description ?? '')).toBe(true);
+      const footer = page.root.querySelector<HTMLElement>('[data-record-add]');
+      expect(footer?.getAttribute('aria-label')).toBe(add);
+      expect(footer?.parentElement?.className).toContain('border-dashed');
+      expect(textOf(footer)).toContain(add.slice(2));
+      const icon = page.root.querySelector('[data-slot="empty-icon"]');
+      expect(icon?.className).toContain('text-empty-state-icon-foreground');
+      expect(icon?.className).toContain('rounded-lg');
+      expect(icon?.className).toContain('size-6');
+    }
+
+    await press(byRole(page.root, 'tab', 'Documents'));
+    expect(hasText(page.root, 'No documents uploaded yet.')).toBe(true);
+    expect(page.root.querySelector('[data-record-add]')).toBeNull();
+    expect(byRole(page.root, 'button', '+ Upload Document')).not.toBeNull();
+  });
+
+  it('opens the add row from the empty-state footer link', async () => {
+    const page = await loaded();
+
+    await press(byRole(page.root, 'tab', 'Allergies'));
+    await press(page.root.querySelector('[data-record-add]'));
+    expect(byLabel(page.root, /^Allergy name/)).not.toBeNull();
+  });
+
+  it('scopes the Filament inline input look to the add and edit row fields', async () => {
+    const page = await loaded();
+
+    await press(byRole(page.root, 'button', '+ Add condition'));
+    const field = byLabel(page.root, /^Condition name/)?.closest('[data-record-field]');
+    expect(field?.className).toContain('[&_input]:text-xs');
+    expect(field?.className).toContain('max-lg:[&_input]:min-h-11');
+    expect(field?.className).toContain('max-lg:[&_input]:text-base');
+  });
+
   it('adds a condition in an inline row with the create field names', async () => {
     const page = await loaded({ [`POST ${HISTORY}/chronic`]: { data: { id: 'ch2' } } });
 
-    await press(byRole(page.root, 'button', 'Add condition'));
+    await press(byRole(page.root, 'button', '+ Add condition'));
     expect(byRole(page.root, 'dialog')).toBeNull();
-    expect(byRole(page.root, 'button', 'Add condition')).toBeNull();
+    expect(byRole(page.root, 'button', '+ Add condition')).toBeNull();
     const name = byLabel(page.root, /^Condition name/) as HTMLInputElement;
     expect(name.getAttribute('aria-required')).toBe('true');
     expect(name.closest('tr')?.getAttribute('data-state')).toBe('add');
@@ -140,7 +203,7 @@ describe('MedicalHistoryPage: records', () => {
     const page = await loaded({ [`POST ${HISTORY}/allergy`]: invalid({ form_allergies: ['The allergy field is required.'] }) });
 
     await press(byRole(page.root, 'tab', 'Allergies'));
-    await press(byRole(page.root, 'button', 'Add allergy'));
+    await press(byRole(page.root, 'button', '+ Add allergy'));
     expect(hasText(page.root, 'No allergies yet')).toBe(false);
     await press(byRole(openRow(page.root), 'button', 'Save'));
 
@@ -183,7 +246,7 @@ describe('MedicalHistoryPage: records', () => {
     const page = await loaded({ [`POST ${HISTORY}/medications`]: { data: { id: 'm1' } } });
 
     await press(byRole(page.root, 'tab', 'Chronic medication'));
-    await press(byRole(page.root, 'button', 'Add chronic medication'));
+    await press(byRole(page.root, 'button', '+ Add chronic medication'));
     await typeInto(byLabel(page.root, /^Chronic medication/), 'Metformin');
     await typeInto(byLabel(page.root, /^Dose \/ freq\./), '500mg');
     await typeInto(byLabel(page.root, /^Comments/), 'Twice daily');
@@ -235,7 +298,7 @@ describe('MedicalHistoryPage: documents', () => {
     const page = await loaded({ [`POST ${HISTORY}/documents`]: { data: { id: 'doc2' } } });
     await press(byRole(page.root, 'tab', 'Documents'));
 
-    await press(byRole(page.root, 'button', 'Upload Document'));
+    await press(byRole(page.root, 'button', '+ Upload Document'));
     expect(byRole(page.root, 'dialog')).toBeNull();
     expect(hasText(page.root, 'Upload New Document')).toBe(true);
     expect(hasText(page.root, 'PDF, JPG, PNG, WEBP — max 20MB')).toBe(true);
@@ -293,18 +356,30 @@ describe('MedicalHistoryPage: documents', () => {
     expect(hasText(page.root, 'No documents uploaded yet.')).toBe(true);
     expect(hasText(page.root, 'Upload X-rays, referral letters, scan results, or any relevant files.')).toBe(true);
   });
+
+  it('zero-pads the day of a document date like Filament (Nov 04, 2026)', async () => {
+    const page = await loaded({
+      [`GET ${HISTORY}`]: history({ documents: [{ id: 'doc1', file_name: 'a.pdf', stem: 'a', category: null, file_type: 'pdf', size: '1 KB', date: 'Nov 4, 2026' }, { id: 'doc2', file_name: 'b.pdf', stem: 'b', category: null, file_type: 'pdf', size: '1 KB', date: 'Nov 14, 2026' }] }),
+    });
+    await press(byRole(page.root, 'tab', 'Documents'));
+
+    expect(hasText(page.root, 'Nov 04, 2026')).toBe(true);
+    expect(hasText(page.root, 'Nov 14, 2026')).toBe(true);
+    expect(hasText(page.root, 'Nov 4, 2026')).toBe(false);
+  });
 });
 
 describe('MedicalHistoryPage: unsaved changes', () => {
   it('asks before discarding an edited row, and keeps it on Keep editing', async () => {
     const page = await loaded();
 
-    await press(byRole(page.root, 'button', 'Add condition'));
+    await press(byRole(page.root, 'button', '+ Add condition'));
     await typeInto(byLabel(page.root, /^Condition name/), 'Diabetes');
     await press(byRole(page.root, 'button', 'Cancel'));
 
     const warn = await waitFor(() => byRole(page.root, 'alertdialog'), 'the discard warning');
-    expect(hasText(warn, 'Discard unsaved changes?')).toBe(true);
+    expect(hasText(warn, 'You have unsaved changes')).toBe(true);
+    expect(hasText(warn, 'Save them before leaving, or discard them.')).toBe(true);
     await press(byRole(warn, 'button', 'Keep editing'));
     expect((byLabel(page.root, /^Condition name/) as HTMLInputElement).value).toBe('Diabetes');
 
@@ -317,7 +392,7 @@ describe('MedicalHistoryPage: unsaved changes', () => {
   it('closes an untouched row without asking', async () => {
     const page = await loaded();
 
-    await press(byRole(page.root, 'button', 'Add condition'));
+    await press(byRole(page.root, 'button', '+ Add condition'));
     await press(byRole(page.root, 'button', 'Cancel'));
 
     await waitFor(() => byLabel(page.root, /^Condition name/) === null, 'the row to close');
@@ -327,13 +402,66 @@ describe('MedicalHistoryPage: unsaved changes', () => {
   it('asks before a tab switch drops an edited row', async () => {
     const page = await loaded();
 
-    await press(byRole(page.root, 'button', 'Add condition'));
+    await press(byRole(page.root, 'button', '+ Add condition'));
     await typeInto(byLabel(page.root, /^Condition name/), 'Diabetes');
     await press(byRole(page.root, 'tab', 'Allergies'));
 
     const warn = await waitFor(() => byRole(page.root, 'alertdialog'), 'the discard warning');
     await press(byRole(warn, 'button', 'Discard'));
     await waitFor(() => hasText(page.root, 'No allergies yet'), 'the allergies tab');
+  });
+});
+
+describe('MedicalHistoryPage: leaving with unsaved changes', () => {
+  it('registers a beforeunload guard only while a row holds edits', async () => {
+    const page = await loaded();
+    const unload = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(unload()).toBe(false);
+    await press(byRole(page.root, 'button', '+ Add condition'));
+    expect(unload()).toBe(false);
+    await typeInto(byLabel(page.root, /^Condition name/), 'Diabetes');
+    expect(unload()).toBe(true);
+    await typeInto(byLabel(page.root, /^Condition name/), '');
+    expect(unload()).toBe(false);
+  });
+
+  it('asks before an in-app navigation, and stays on Keep editing', async () => {
+    const page = await loaded();
+
+    await press(byRole(page.root, 'button', '+ Add condition'));
+    await typeInto(byLabel(page.root, /^Condition name/), 'Diabetes');
+    await page.visit('/physio-dashboard/patients');
+
+    const warn = await waitFor(() => byRole(page.root, 'alertdialog'), 'the leave warning');
+    expect(hasText(warn, 'You have unsaved changes')).toBe(true);
+    expect(page.location().pathname).toBe('/physio-dashboard/patients/medical-history');
+    await press(byRole(warn, 'button', 'Keep editing'));
+    expect(page.location().pathname).toBe('/physio-dashboard/patients/medical-history');
+    expect((byLabel(page.root, /^Condition name/) as HTMLInputElement).value).toBe('Diabetes');
+  });
+
+  it('leaves after Discard', async () => {
+    const page = await loaded();
+
+    await press(byRole(page.root, 'button', '+ Add condition'));
+    await typeInto(byLabel(page.root, /^Condition name/), 'Diabetes');
+    await page.visit('/physio-dashboard/patients');
+    await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog'), 'the leave warning'), 'button', 'Discard'));
+
+    await waitFor(() => page.location().pathname === '/physio-dashboard/patients', 'the navigation');
+  });
+
+  it('navigates freely when nothing is edited', async () => {
+    const page = await loaded();
+
+    await page.visit('/physio-dashboard/patients');
+    expect(byRole(page.root, 'alertdialog')).toBeNull();
+    expect(page.location().pathname).toBe('/physio-dashboard/patients');
   });
 });
 

@@ -12,8 +12,7 @@ import type { Created, Deleted, Updated } from '../types';
 /**
  * Physio patient profile: header, cases, reminders, activation, unlink and the global documents
  * modal's files (/api/physio/patients/{patient}/*; PhysioPatientProfileController), the booking
- * no-shows card (PhysioBookingStrikesController) and the health profile's sleep pattern
- * (PhysioSleepPatternController). Resources in app/Http/Resources/Physio/PatientProfile. Every write
+ * no-shows card (PhysioBookingStrikesController). Resources in app/Http/Resources/Physio/PatientProfile. Every write
  * refreshes everything about the patient (`queryKeys.physio.patientRoot`), patientRecord.ts included.
  */
 
@@ -93,6 +92,9 @@ export type CaseFields = {
   end_date: string;
 };
 
+/** The New case modal sends these only: the server starts every new case as active and open-ended. */
+export type NewCaseFields = Omit<CaseFields, 'discharge_summary' | 'status' | 'end_date'>;
+
 const fileUrl = (patientId: string, file: ProfileFile) => apiUrl(physioPatientUrl(patientId), 'documents', file.kind, file.id);
 const refreshPatient = (patientId: string) => [queryKeys.physio.patientRoot(patientId)] as const;
 
@@ -131,7 +133,7 @@ export function useProfileFileUrl(patientId: string) {
 
 export function useCreateCase(patientId: string) {
   return useApiMutation({
-    mutationFn: async (caseForm: CaseFields) =>
+    mutationFn: async (caseForm: NewCaseFields) =>
       (await api.post<Created>(`${physioPatientUrl(patientId)}/cases`, { caseForm })).data,
     invalidates: refreshPatient(patientId),
     success: t('physio.patients_patient_profile_page.case_created'),
@@ -231,17 +233,5 @@ export function useResetPatientStrikes(patientId: string) {
     invalidates: refreshPatient(patientId),
     success: t('physio.booking_strikes.reset_done'),
     failure: t('physio.booking_strikes.reset_failed'),
-  });
-}
-
-/** Saves the health profile's sleep pattern; the 422 key is `sleepPatternForm`. */
-export function useSaveSleepPattern(patientId: string) {
-  return useApiMutation({
-    mutationFn: async (sleepPatternForm: string) =>
-      (await api.put<{ data: { sleep_pattern: string | null } }>(`${physioPatientUrl(patientId)}/sleep-pattern`, { sleepPatternForm })).data,
-    invalidates: refreshPatient(patientId),
-    success: t('physio.sleep_pattern.saved'),
-    failure: t('physio.sleep_pattern.save_failed'),
-    form: true,
   });
 }

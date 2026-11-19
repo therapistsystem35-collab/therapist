@@ -62,7 +62,6 @@ export type HealthDocumentRow = { id: string; file_name: string; stem: string; c
 /** MedicalHistoryResource. */
 export type MedicalHistory = {
   name: string;
-  sleep_pattern: string | null;
   categories: string[];
   chronic: HistoryNamed[];
   allergies: HistoryNamed[];

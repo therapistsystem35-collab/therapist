@@ -7,6 +7,7 @@ use App\Domains\Blog\Enums\BlogPostStatus;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Storage;
 
 const BLOG_POST_OPTIONS_JSON = ['arabic_enabled', 'categories' => ['*' => ['id', 'name']], 'checklist' => ['*' => ['key', 'label']], 'host', 'media_template'];
 
@@ -74,6 +75,7 @@ it('saves a draft and rejects publish without a cover image', function (): void 
 });
 
 it('shows, updates, unpublishes and deletes a post', function (): void {
+    Storage::fake('r2');
     $admin = User::factory()->admin()->create();
     $category = blogPostsTestCategory();
     $categoryId = EncryptedId::encode((int) $category->id);
@@ -129,6 +131,7 @@ it('shows, updates, unpublishes and deletes a post', function (): void {
         ->assertExactJson(['data' => ['deleted' => true]]);
 
     expect(BlogPost::query()->find($post->id))->toBeNull();
+    Storage::disk((string) config('filesystems.blog_disk'))->assertMissing('blog/'.$post->uuid);
 });
 
 it('rejects an invalid post with data.* field names', function (): void {

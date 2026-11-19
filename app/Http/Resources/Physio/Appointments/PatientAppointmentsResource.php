@@ -21,6 +21,12 @@ use Illuminate\Support\Collection;
 final class PatientAppointmentsResource extends JsonResource
 {
     /**
+     * Keep array keys: the duration presets are keyed by minutes (30, 45, ...), and Laravel's resource filter
+     * would otherwise turn an all-numeric map into a list (the picker then read "0 min", "1 min", ...).
+     */
+    public bool $preserveKeys = true;
+
+    /**
      * @param  Collection<int, AppointmentSchedule>  $appointments  newest first
      */
     public function __construct(
@@ -85,6 +91,7 @@ final class PatientAppointmentsResource extends JsonResource
                     'phone_display' => $detail['phoneDisplay'],
                     'notes' => $detail['notes'] !== '' ? $detail['notes'] : null,
                     'reminders_enabled' => (bool) $detail['remindersEnabled'],
+                    'can_revert_to_scheduled' => (bool) $detail['canRevertToScheduled'],
                 ],
             ];
         })->values()->all();

@@ -11,7 +11,8 @@ import { useT } from '@/lib/i18n/I18nProvider';
  */
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'warning' | 'violet' | 'ghost' | 'soft' | 'tinted' | 'outlined';
 /** `record` is the physio record pages' 13px button on an 8px radius (with `primary`, `tinted` or `outlined`). */
-export type ButtonSize = 'sm' | 'md' | 'record';
+/** `section` is the Health Profile card's "+ Add" header button (7px 16px). */
+export type ButtonSize = 'sm' | 'md' | 'record' | 'section';
 
 const VARIANT = {
   primary: 'default',
@@ -43,6 +44,10 @@ function uiSize(size: ButtonSize, iconOnly: boolean) {
     return iconOnly ? 'icon-record' : 'record';
   }
 
+  if (size === 'section') {
+    return iconOnly ? 'icon-record' : 'section';
+  }
+
   if (iconOnly) {
     return size === 'sm' ? 'icon-sm' : 'icon';
   }
@@ -55,7 +60,7 @@ function uiSize(size: ButtonSize, iconOnly: boolean) {
  * so ICON_ONLY_CLASS (the bare glyph) does not apply to it.
  */
 function iconOnlyBare(size: ButtonSize, iconOnly: boolean) {
-  return iconOnly && size !== 'record';
+  return iconOnly && size !== 'record' && size !== 'section';
 }
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style'> & {

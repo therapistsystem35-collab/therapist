@@ -28,17 +28,15 @@ import type { IconComponent } from './icons';
 
 type Tone = 'records' | 'documents';
 
-/** Production's fixed column widths (Tailwind w-10, w-[100px] … w-[190px]; the documents actions column is 130px). */
-export type RecordTableWidth = 'index' | '100' | '120' | '140' | '160' | '180' | 'actions' | 'doc-actions';
+/*
+ * Production only ships the `w-10` utility (responsive-utils.css): the records table's `w-[180px]` … `w-[190px]` heads
+ * are never compiled, so under `table-layout: fixed` at 100% the other columns share what the 40px index leaves equally.
+ * Only the index width is applied to records; the documents table (auto layout) keeps its 130px actions column.
+ */
+export type RecordTableWidth = 'index' | 'doc-actions';
 
 const WIDTH: Record<RecordTableWidth, string> = {
   index: 'w-10',
-  '100': 'w-[100px]',
-  '120': 'w-[120px]',
-  '140': 'w-[140px]',
-  '160': 'w-[160px]',
-  '180': 'w-[180px]',
-  actions: 'w-[190px]',
   'doc-actions': 'w-[130px]',
 };
 
@@ -59,14 +57,14 @@ const HIDE = 'lg:max-xl:hidden';
 /* Below 1024px (mobile-flow.css .patient-mobile-table): the table, body and rows become blocks and grids. */
 const PHONE_TABLE = 'max-lg:block max-lg:w-full max-lg:min-w-0 max-lg:table-auto';
 const PHONE_HEAD = 'max-lg:sr-only';
-const PHONE_BODY = 'max-lg:grid max-lg:gap-3';
+const PHONE_BODY = 'max-lg:grid max-lg:gap-3 max-lg:[&_tr:last-child]:border';
 const PHONE_ROW = 'max-lg:grid max-lg:grid-cols-1 max-lg:rounded-[10px] max-lg:border max-lg:border-border max-lg:bg-card max-lg:p-2';
 const PHONE_CELL = 'max-lg:block max-lg:w-auto max-lg:max-w-full max-lg:min-w-0 max-lg:border-0 max-lg:p-2 max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]';
 const PHONE_LABEL =
   'max-lg:before:mb-1 max-lg:before:block max-lg:before:text-xs max-lg:before:font-semibold max-lg:before:text-muted-foreground max-lg:before:content-[attr(data-label)]';
 
 const HEAD = {
-  records: 'h-auto border-b border-muted px-3 py-2 text-start text-[11px] font-semibold tracking-[0.05em] whitespace-normal text-faint-foreground uppercase last:border-s last:ps-5 last:text-end dark:border-border',
+  records: 'h-auto border-b border-muted px-3 py-2 text-start text-[11px] font-semibold tracking-[0.05em] whitespace-nowrap text-faint-foreground uppercase last:border-s last:ps-5 last:text-end dark:border-border',
   documents: 'h-auto border-b border-muted bg-band px-3 py-2.5 text-start text-[11px] font-semibold tracking-[0.05em] whitespace-normal text-foreground uppercase first:ps-6 dark:border-border',
 } as const;
 
@@ -109,8 +107,8 @@ export function RecordTableCard({
 
   return (
     <section aria-labelledby={headingId} className={cn('rounded-lg border border-border bg-card pt-5 text-card-foreground', flush ? 'overflow-hidden' : 'px-6 pb-5')}>
-      <div className={cn('mb-4 flex flex-wrap items-center justify-between gap-3', flush && 'px-6')}>
-        <h2 id={headingId} className="m-0 inline-flex items-center gap-2.5 text-sm font-semibold tracking-[0.02em] text-foreground uppercase">
+      <div className={cn('mb-4 flex flex-wrap items-center justify-between gap-3 max-md:flex-nowrap', flush && 'px-6')}>
+        <h2 id={headingId} className="m-0 inline-flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-[0.02em] text-foreground uppercase">
           {title}
         </h2>
         {action !== undefined && action !== null ? <div className="shrink-0">{action}</div> : null}
@@ -155,7 +153,7 @@ export function RecordTable({
 export function RecordTableRow({ state = 'view', children }: { state?: RecordTableRowState; children?: ReactNode }) {
   return (
     <StateContext.Provider value={state}>
-      <TableRow data-state={state === 'view' ? undefined : state} className={cn('group/row border-b-0 hover:bg-transparent', ROW_STATE[state], PHONE_ROW)}>
+      <TableRow data-state={state === 'view' ? undefined : state} className={cn('group/row lg:border-b-0 hover:bg-transparent', ROW_STATE[state], PHONE_ROW)}>
         {children}
       </TableRow>
     </StateContext.Provider>
@@ -204,12 +202,12 @@ export function RecordTableActions({ children }: { children?: ReactNode }) {
   return <div className="inline-flex items-center justify-end gap-1.5 max-lg:flex-wrap max-lg:justify-start">{children}</div>;
 }
 
-/** The empty row: an EmptyState centred across every column, no rule on the actions side. */
+/** The empty row: an EmptyState centred across every column. Under 1024px it is a bordered rounded card like the records (mobile-flow.css). */
 export function RecordTableEmpty({ span, icon, title, description }: { span: number; icon?: IconComponent; title: ReactNode; description?: ReactNode }) {
   return (
-    <TableRow className={cn('border-b-0 hover:bg-transparent', PHONE_ROW, 'max-lg:border-0 max-lg:p-0')}>
+    <TableRow className={cn('lg:border-b-0 hover:bg-transparent', PHONE_ROW)}>
       <TableCell colSpan={span} data-label="" className={cn('px-4 py-7 text-center align-middle whitespace-normal', PHONE_CELL)}>
-        <EmptyState title={title} description={description} icon={icon} size="compact" />
+        <EmptyState appearance="physio" title={title} description={description} icon={icon} size="compact" />
       </TableCell>
     </TableRow>
   );
@@ -222,7 +220,8 @@ export function RecordTableQuickAdd({ label, onClick }: { label: string; onClick
       <button
         type="button"
         onClick={onClick}
-        aria-label={label}
+        aria-label={`+ ${label}`}
+        data-record-add=""
         className="inline-flex min-h-7 cursor-pointer items-center justify-center gap-1 rounded-sm border-0 bg-transparent px-2.5 py-1 text-xs leading-[1.4] font-medium tracking-[0.01em] text-primary transition-[color,background-color] duration-150 ease-[ease] outline-none hover:bg-primary-soft hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-lg:min-h-11 max-lg:min-w-11"
       >
         <span aria-hidden="true" className="text-[13px] leading-none font-semibold">+</span>
@@ -235,6 +234,13 @@ export function RecordTableQuickAdd({ label, onClick }: { label: string; onClick
 function formatCount(value: number, locale: string): string {
   return new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-arab' : 'en-US').format(value);
 }
+
+/*
+ * Filament .mh-inp on the records tables' inline add / edit controls: 12px text, 6px 8px padding, 6px radius, and
+ * under 1024px (mobile-flow.css) 44px tall with 16px text. Scoped to the field wrapper, so the global Input keeps its look.
+ */
+const INLINE_CONTROL =
+  '[&_input]:h-auto [&_input]:rounded-md [&_input]:px-2 [&_input]:py-1.5 [&_input]:text-xs [&_input]:leading-normal [&_input]:shadow-none [&_textarea]:rounded-md [&_textarea]:px-2 [&_textarea]:py-1.5 [&_textarea]:text-xs [&_textarea]:shadow-none [&_button[data-slot=button]]:h-auto [&_button[data-slot=button]]:rounded-md [&_button[data-slot=button]]:px-2 [&_button[data-slot=button]]:py-1.5 [&_button[data-slot=button]]:text-xs [&_button[data-slot=button]]:shadow-none max-lg:[&_input]:min-h-11 max-lg:[&_input]:text-base max-lg:[&_textarea]:min-h-11 max-lg:[&_textarea]:text-base max-lg:[&_button[data-slot=button]]:min-h-11 max-lg:[&_button[data-slot=button]]:text-base';
 
 /**
  * An inline control in a table cell: the control, its error, then (with `max` and `count`) the "12 / 255" counter,
@@ -255,13 +261,14 @@ export function RecordTableField({
   children: ReactNode;
 }) {
   const { locale } = useLocale();
+  const tone = useContext(ToneContext);
   const hasCounter = count !== undefined && max !== undefined;
   const limit = Math.max(1, max ?? 1);
   const atLimit = hasCounter && count >= limit;
   const nearLimit = hasCounter && !atLimit && count >= Math.floor(limit * 0.9);
 
   return (
-    <div className="grid min-w-0 gap-1 max-lg:w-full">
+    <div data-record-field="" className={cn('grid min-w-0 gap-1 max-lg:w-full', tone === 'records' && INLINE_CONTROL)}>
       {suffix !== undefined ? (
         <div className="flex min-w-0 items-center gap-1">
           {children}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Physio\Cases;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Templates\Models\FormEntry;
 use Illuminate\Support\Collection;
@@ -15,7 +16,7 @@ final class CaseTemplateEntryRows
 {
     /**
      * @param  Collection<int, FormEntry>  $entries
-     * @return list<array{id: string, name: string, filled: bool}>
+     * @return list<array{id: string, name: string, filled: bool, assigned_at_label: string|null, filled_at_label: string|null}>
      */
     public static function of(Collection $entries): array
     {
@@ -23,6 +24,8 @@ final class CaseTemplateEntryRows
             'id' => EncryptedId::encode((int) $entry->id),
             'name' => (string) ($entry->template?->name ?? 'Template'),
             'filled' => $entry->filled_at !== null,
+            'assigned_at_label' => $entry->assigned_at?->format(DisplayDate::FORMAT),
+            'filled_at_label' => $entry->filled_at?->format(DisplayDate::FORMAT),
         ])->values()->all();
     }
 }

@@ -70,4 +70,13 @@ describe('AppShell: page column', () => {
     expect(page.root.querySelector('[data-shell]')?.getAttribute('data-shell-variant')).toBe('inset');
     expect(page.root.querySelector('[data-slot="sidebar"]')?.getAttribute('data-variant')).toBe('inset');
   });
+
+  it('puts the sidebar on the side the locale reads from', async () => {
+    const ltr = await open();
+    expect(ltr.root.querySelector('[data-slot="sidebar"]')?.getAttribute('data-side')).toBe('left');
+    ltr.unmount();
+
+    const rtl = await renderPage(<AppShell shell={shell} />, { path: '/physio-dashboard', locale: 'ar' });
+    expect(rtl.root.querySelector('[data-slot="sidebar"]')?.getAttribute('data-side')).toBe('right');
+  });
 });

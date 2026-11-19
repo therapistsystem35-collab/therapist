@@ -21,7 +21,12 @@ import type { Created, Deleted, NamedOption, Updated } from '../types';
 
 export type CaseEntry = { id: string; name: string; filled: boolean };
 export type PainPoint = { x: number; y: number; severity: string };
-export type CaseSessionCard = { id: string; date: string | null; date_label: string; duration: number | null; pain_before: number | null; pain_after: number | null };
+export type CaseSessionCard = { id: string; date: string | null; date_label: string; duration: number | null; pain_before: number | null; pain_after: number | null; case_ordinal: number | null };
+/** An assigned template on the case page (Referral & Assessment block); the labels are server-formatted days. */
+export type CaseAssessment = CaseEntry & { assigned_at_label: string | null; filled_at_label: string | null };
+/** PainProgressionService::buildChartPayload: one point per session with pain data, in date order. */
+export type PainProgressionPoint = { label: string; ordinal: number; before: number | null; after: number | null; progression: string | null };
+export type PainProgression = { hasChart: boolean; points: PainProgressionPoint[]; totalSessions: number; sessionsWithPainData: number };
 export type CaseBriefUsage = { used: number; limit: number; remaining: number; percent: number; enabled: boolean };
 
 /** CaseDetailResource. */
@@ -52,17 +57,19 @@ export type CaseDetail = {
   activities: { label: string; value: string | null }[];
   activities_form: { personal: string | null; work: string | null; leisure: string | null; devices: string | null };
   pain_points: PainPoint[];
+  pain_progression: PainProgression;
   sessions: CaseSessionCard[];
-  assessments: CaseEntry[];
+  assessments: CaseAssessment[];
   assignable_templates: NamedOption[];
   links: { profile: string; documents: string; patients: string };
   brief_enabled: boolean;
   usage: CaseBriefUsage;
 };
 
-/** CaseSessionResource. */
+/** CaseSessionResource (the session panel extends it in caseSession.ts). */
 export type CaseSession = {
   id: string;
+  case_ordinal: number | null;
   date: string;
   date_label: string;
   duration: number | null;
@@ -158,15 +165,30 @@ export type CaseActivitiesFields = {
 export type CaseSessionFields = {
   sessionForm_date: string;
   sessionForm_duration: string;
+  sessionForm_progression: string;
   sessionForm_pain_before: string;
   sessionForm_pain_after: string;
   sessionForm_notes: string;
+  sessionForm_feedback: string;
+};
+
+/** GET /cases/{case}/templates/{entry}: one assigned template with its SurveyJS schema and saved answers. */
+export type CaseTemplateEntry = {
+  id: string;
+  name: string;
+  filled: boolean;
+  filled_at: string | null;
+  filled_at_label: string | null;
+  assigned_at: string | null;
+  assigned_at_label: string | null;
+  read_only: boolean;
+  schema: Record<string, unknown>;
+  answers: Record<string, unknown>;
 };
 
 type DeletedCase = { data: { deleted: true; redirect: string } };
 
 const caseUrl = (patientId: string, caseId: string) => apiUrl(physioPatientUrl(patientId), 'cases', caseId);
-const sessionUrl = (patientId: string, caseId: string, sessionId: string) => apiUrl(caseUrl(patientId, caseId), 'sessions', sessionId);
 const refreshArea = [queryKeys.physio.casesRoot] as const;
 const saveFailed = t('physio.case_toasts.could_not_save');
 
@@ -175,14 +197,6 @@ export function useCaseDetail(patientId: string, caseId: string) {
     queryKey: queryKeys.physio.caseDetail(patientId, caseId),
     enabled: patientId !== '' && caseId !== '',
     queryFn: async () => (await api.get<{ data: CaseDetail }>(caseUrl(patientId, caseId))).data.data,
-  });
-}
-
-export function useCaseSession(patientId: string, caseId: string, sessionId: string) {
-  return useQuery({
-    queryKey: queryKeys.physio.caseSession(patientId, caseId, sessionId),
-    enabled: patientId !== '' && caseId !== '' && sessionId !== '',
-    queryFn: async () => (await api.get<{ data: CaseSession }>(sessionUrl(patientId, caseId, sessionId))).data.data,
   });
 }
 
@@ -220,15 +234,6 @@ export function useCaseSuggestions(enabled: boolean): CaseSuggestions | undefine
   });
 
   return query.data;
-}
-
-/** Active exercises for the session "add exercise" picker (the physio exercise library, first page). */
-export function useSessionExerciseOptions(enabled: boolean) {
-  return useQuery({
-    queryKey: queryKeys.physio.caseExercisePicker,
-    enabled,
-    queryFn: async () => (await api.get<{ data: NamedOption[] }>('/physio/exercises', { params: { active_status: 'active' } })).data.data,
-  });
 }
 
 export function useCaseDocuments(patientId: string, caseId: string) {
@@ -329,15 +334,45 @@ export function useSaveCasePainMap(patientId: string, caseId: string) {
   });
 }
 
-/** To the case, or to a session when `sessionId` is set. */
+/** Assigns a template to the case (the session panel assigns to a session in caseSession.ts). */
 export function useAssignCaseTemplate(patientId: string, caseId: string) {
   return useApiMutation({
-    mutationFn: async ({ sessionId, template_id }: { sessionId: string | null; template_id: string }) =>
-      (await api.post<Updated>(`${sessionId === null ? caseUrl(patientId, caseId) : sessionUrl(patientId, caseId, sessionId)}/templates`, { template_id })).data,
+    mutationFn: async ({ template_id }: { template_id: string }) =>
+      (await api.post<Updated>(`${caseUrl(patientId, caseId)}/templates`, { template_id })).data,
     invalidates: refreshArea,
     success: t('physio.case_toasts.template_assigned'),
     failure: saveFailed,
     form: true,
+  });
+}
+
+/** Loaded while the fill / view modal is open. GET works on a closed case (`read_only`). */
+export function useCaseTemplateEntry(patientId: string, caseId: string, entryId: string | null) {
+  return useQuery({
+    queryKey: queryKeys.physio.caseTemplateEntry(patientId, caseId, entryId ?? ''),
+    enabled: entryId !== null && patientId !== '' && caseId !== '',
+    queryFn: async () => (await api.get<{ data: CaseTemplateEntry }>(apiUrl(caseUrl(patientId, caseId), 'templates', entryId ?? ''))).data.data,
+  });
+}
+
+/** The whole answers object (`field_{id}` → value); an empty value on an optional field deletes it. 422 keys are `answers.field_{id}`. */
+export function useSaveCaseTemplateEntry(patientId: string, caseId: string) {
+  return useApiMutation({
+    mutationFn: async ({ entryId, answers }: { entryId: string; answers: Record<string, unknown> }) =>
+      (await api.put<Updated>(apiUrl(caseUrl(patientId, caseId), 'templates', entryId), { answers })).data,
+    invalidates: refreshArea,
+    success: t('physio.case_toasts.template_saved'),
+    failure: saveFailed,
+    form: true,
+  });
+}
+
+export function useDeleteCaseTemplateEntry(patientId: string, caseId: string) {
+  return useApiMutation({
+    mutationFn: async (entryId: string) => (await api.delete<Deleted>(apiUrl(caseUrl(patientId, caseId), 'templates', entryId))).data,
+    invalidates: refreshArea,
+    success: t('physio.case_toasts.template_removed'),
+    failure: t('physio.case_toasts.could_not_delete'),
   });
 }
 
@@ -370,55 +405,12 @@ export function useAddCaseSession(patientId: string, caseId: string) {
         sessionForm_duration: fields.sessionForm_duration === '' ? null : Number(fields.sessionForm_duration),
         sessionForm_pain_before: Number(fields.sessionForm_pain_before),
         sessionForm_pain_after: Number(fields.sessionForm_pain_after),
+        sessionForm_progression: fields.sessionForm_progression,
         sessionForm_notes: fields.sessionForm_notes,
+        sessionForm_feedback: fields.sessionForm_feedback,
       })).data,
     invalidates: refreshArea,
     success: t('physio.case_toasts.session_added'),
-    failure: saveFailed,
-    form: true,
-  });
-}
-
-/** `confirm` must be the word DELETE. */
-export function useDeleteCaseSession(patientId: string, caseId: string) {
-  return useApiMutation({
-    mutationFn: async ({ sessionId, confirm }: { sessionId: string; confirm: string }) =>
-      (await api.delete<Deleted>(sessionUrl(patientId, caseId, sessionId), { data: { confirm } })).data,
-    invalidates: refreshArea,
-    success: t('physio.case_toasts.session_deleted'),
-    failure: t('physio.case_toasts.could_not_delete'),
-  });
-}
-
-export function useSaveSessionTreatment(patientId: string, caseId: string) {
-  return useApiMutation({
-    mutationFn: async ({ sessionId, ...fields }: { sessionId: string; sessionTreatmentDraft: string }) =>
-      (await api.put<Updated>(`${sessionUrl(patientId, caseId, sessionId)}/treatment`, fields)).data,
-    invalidates: refreshArea,
-    success: t('physio.case_toasts.treatment_saved'),
-    failure: saveFailed,
-    form: true,
-  });
-}
-
-export function useAddSessionExercise(patientId: string, caseId: string) {
-  return useApiMutation({
-    mutationFn: async ({ sessionId, ...fields }: { sessionId: string; exerciseForm_exercise_id: string }) =>
-      (await api.post<Created>(`${sessionUrl(patientId, caseId, sessionId)}/exercises`, fields)).data,
-    invalidates: refreshArea,
-    success: t('physio.case_toasts.exercise_added'),
-    failure: saveFailed,
-    form: true,
-  });
-}
-
-/** 422 keys are `paymentForm.amount` and `paymentForm.transactionDate`. */
-export function useRecordSessionPayment(patientId: string, caseId: string) {
-  return useApiMutation({
-    mutationFn: async ({ sessionId, amount, transactionDate }: { sessionId: string; amount: string; transactionDate: string }) =>
-      (await api.post<{ data: { recorded: true } }>(`${sessionUrl(patientId, caseId, sessionId)}/payment`, { paymentForm: { amount, transactionDate } })).data,
-    invalidates: refreshArea,
-    success: t('physio.case_toasts.payment_recorded'),
     failure: saveFailed,
     form: true,
   });

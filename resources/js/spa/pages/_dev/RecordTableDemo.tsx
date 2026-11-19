@@ -36,10 +36,10 @@ export function RecordTableDemo() {
   const [name, setName] = useState('');
   const columns = [
     { key: 'index', header: '#', width: 'index' as const },
-    { key: 'name', header: key('condition_name'), width: '180' as const },
-    { key: 'since', header: key('since'), width: '140' as const },
+    { key: 'name', header: key('condition_name') },
+    { key: 'since', header: key('since') },
     { key: 'notes', header: key('notes') },
-    { key: 'actions', header: '', width: 'actions' as const },
+    { key: 'actions', header: '' },
   ];
   const addButton = <Button variant="primary" size="record" icon={<Icon icon={PlusIcon} />} onClick={() => setAdding(true)}>{key('add_condition')}</Button>;
 

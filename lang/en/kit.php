@@ -245,6 +245,8 @@ return [
         'hour' => 'Hour',
         'minute' => 'Minute',
         'am_or_pm' => 'AM or PM',
+        'am' => 'AM',
+        'pm' => 'PM',
     ],
     'sticky_save_bar' => [
         'label' => 'Save changes',

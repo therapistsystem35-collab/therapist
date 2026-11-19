@@ -52,9 +52,14 @@ class SessionService
         );
     }
 
-    public function findLastSessionForPatient(int $patientUserId): ?WorkoutSession
+    public function findLastSessionForTherapistPatient(int $therapistId, int $patientUserId): ?WorkoutSession
     {
-        return $this->sessionRepository->findLastSessionForPatient($patientUserId);
+        return $this->sessionRepository->findLastSessionForTherapistPatient($therapistId, $patientUserId);
+    }
+
+    public function caseOrdinal(WorkoutSession $session): int
+    {
+        return $this->sessionRepository->caseOrdinal($session);
     }
 
     public function createForCase(CreateSessionData $data): WorkoutSession

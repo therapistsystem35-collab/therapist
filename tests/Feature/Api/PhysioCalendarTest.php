@@ -90,7 +90,7 @@ it('answers the calendar feed in its documented shape', function (): void {
     $this->actingAs($owner)->getJson('/api/physio/calendar?'.http_build_query(['start' => '2026-11-04T00:00:00', 'end' => '2026-11-05T00:00:00']))
         ->assertOk()
         ->assertJsonStructure(['data' => [
-            'events' => [['title', 'start', 'end', 'extendedProps' => ['appointment_id', 'detail' => ['id', 'patientName', 'dateLabel', 'timeLabel', 'statusValue', 'canRevertToScheduled']]]],
+            'events' => [['title', 'start', 'end', 'extendedProps' => ['appointment_id', 'detail' => ['id', 'patientName', 'dateLabel', 'timeLabel', 'statusValue', 'canRevertToScheduled', 'patientKey']]]],
             'labels' => ['onlineBooked', 'requestStatus', 'requestOpen'],
             'now',
             'stats' => ['today', 'remaining_week', 'missed_week'],

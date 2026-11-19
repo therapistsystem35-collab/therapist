@@ -10,7 +10,6 @@ use App\Domains\Injuries\Enums\CaseSeverity;
 use App\Domains\Injuries\Enums\CaseStatus;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseBodyAreas;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
@@ -31,6 +30,7 @@ final class CaseDetailResource extends JsonResource
      * @param  Collection<int, FormEntry>  $entries
      * @param  Collection<int, WorkoutSession>  $sessions
      * @param  Collection<int, Template>  $assignableTemplates
+     * @param  array<string, mixed>  $painProgression  PainProgressionService::buildChartPayload()
      */
     public function __construct(
         Injury $case,
@@ -40,6 +40,7 @@ final class CaseDetailResource extends JsonResource
         private readonly Collection $assignableTemplates,
         private readonly bool $briefEnabled,
         private readonly CaseBriefUsageResource $usage,
+        private readonly array $painProgression = [],
     ) {
         parent::__construct($case);
     }
@@ -78,16 +79,16 @@ final class CaseDetailResource extends JsonResource
             'discharge_summary' => $case->discharge_summary,
             'assessment_completed' => PhysicalExamSystemTemplates::isCompleted($this->entries),
             'body_areas' => CaseBodyAreas::values(),
-            'referral' => $this->referral($patient),
+            'referral' => $this->referral($case),
             'referral_form' => [
-                'reffered_by' => $patient?->reffered_by,
-                'referred_date' => $patient?->referred_date?->format('Y-m-d'),
-                'note' => $patient?->note,
-                'pmh' => $patient?->pmh,
-                'family_history' => $patient?->family_history,
-                'general_health_status' => $patient?->general_health_status,
-                'referral_medication' => $patient?->referral_medication,
-                'diagnosis' => $patient?->diagnosis,
+                'reffered_by' => $case->referred_by_dr,
+                'referred_date' => $case->date_of_referral?->format('Y-m-d'),
+                'note' => $case->chief_complaint,
+                'pmh' => $case->past_medical_history,
+                'family_history' => $case->family_history,
+                'general_health_status' => $case->general_health_status,
+                'referral_medication' => $case->referral_medication,
+                'diagnosis' => $case->referral_diagnosis,
             ],
             'activities' => [
                 ['label' => 'Personal Activities', 'value' => $case->activities_personal],
@@ -113,7 +114,9 @@ final class CaseDetailResource extends JsonResource
                 'duration' => $session->duration_minutes,
                 'pain_before' => $session->pain_level_before,
                 'pain_after' => $session->pain_level_after,
+                'case_ordinal' => $session->getAttribute('case_ordinal') !== null ? (int) $session->getAttribute('case_ordinal') : null,
             ])->values()->all(),
+            'pain_progression' => $this->painProgression,
             'assessments' => CaseTemplateEntryRows::of($this->entries),
             'assignable_templates' => $this->assignableTemplates->map(static fn (Template $template): array => [
                 'id' => EncryptedId::encode((int) $template->id),
@@ -132,21 +135,17 @@ final class CaseDetailResource extends JsonResource
     /**
      * @return list<array{label: string, value: string}>
      */
-    private function referral(?Patient $patient): array
+    private function referral(Injury $case): array
     {
-        if ($patient === null) {
-            return [];
-        }
-
         return collect([
-            ['label' => 'Referred by Dr.', 'value' => $patient->reffered_by],
-            ['label' => 'Date of referral', 'value' => $patient->referred_date?->format(DisplayDate::FORMAT)],
-            ['label' => 'Chief Complaint', 'value' => $patient->note],
-            ['label' => 'Past Medical History', 'value' => $patient->pmh],
-            ['label' => 'Family History', 'value' => $patient->family_history],
-            ['label' => 'General Health Status', 'value' => $patient->general_health_status],
-            ['label' => 'Medication', 'value' => $patient->referral_medication],
-            ['label' => 'Referral Diagnosis', 'value' => $patient->diagnosis],
+            ['label' => 'Referred by Dr.', 'value' => $case->referred_by_dr],
+            ['label' => 'Date of referral', 'value' => $case->date_of_referral?->format(DisplayDate::FORMAT)],
+            ['label' => 'Chief Complaint', 'value' => $case->chief_complaint],
+            ['label' => 'Past Medical History', 'value' => $case->past_medical_history],
+            ['label' => 'Family History', 'value' => $case->family_history],
+            ['label' => 'General Health Status', 'value' => $case->general_health_status],
+            ['label' => 'Medication', 'value' => $case->referral_medication],
+            ['label' => 'Referral Diagnosis', 'value' => $case->referral_diagnosis],
         ])->filter(static fn (array $field): bool => filled($field['value']))
             ->map(static fn (array $field): array => [
                 'label' => $field['label'],

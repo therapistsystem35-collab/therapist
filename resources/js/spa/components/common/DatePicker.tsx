@@ -34,6 +34,8 @@ export interface DatePickerProps {
   placeholder?: string;
   /** `dropdown` (default) shows month and year selects; `label` shows the month name with arrows. */
   captionLayout?: 'dropdown' | 'label';
+  /** Where the calendar icon sits. `end` is the native date input look (Filament): the text first, the icon at the end. Default `start`. */
+  iconPosition?: 'start' | 'end';
   'aria-label'?: string;
   'aria-describedby'?: string;
   'aria-invalid'?: boolean | 'true' | 'false';
@@ -56,6 +58,7 @@ export function DatePicker({
   invalid = false,
   placeholder,
   captionLayout = 'dropdown',
+  iconPosition = 'start',
   'aria-label': ariaLabel,
   'aria-describedby': ariaDescribedBy,
   'aria-invalid': ariaInvalid,
@@ -94,8 +97,9 @@ export function DatePicker({
             data-empty={selected ? undefined : true}
             className={cn('w-full justify-start gap-2 font-normal data-[empty=true]:text-muted-foreground')}
           >
-            <CalendarIcon aria-hidden="true" />
+            {iconPosition === 'start' ? <CalendarIcon aria-hidden="true" /> : null}
             {selected ? format(selected, 'PP') : placeholder}
+            {iconPosition === 'end' ? <CalendarIcon aria-hidden="true" className="ms-auto text-muted-foreground" /> : null}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">

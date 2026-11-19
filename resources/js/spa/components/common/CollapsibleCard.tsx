@@ -1,0 +1,70 @@
+import type { ReactNode } from 'react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { cn } from '@/lib/cn';
+import { ChevronDownIcon } from './icons';
+import { useCollapsiblePersist } from './useCollapsiblePersist';
+
+/**
+ * A record section that folds (Filament .pcd-section, patientCaseDetail.css): a subtle head with the title, a subtitle
+ * (or `collapsedSubtitle` while closed, "Tap to expand"), the header `actions`, and a rounded chevron.
+ * The actions sit outside the toggle, so a click on them does not fold the card. Radix wires aria-expanded and aria-controls.
+ */
+export function CollapsibleCard({
+  title,
+  subtitle,
+  collapsedSubtitle,
+  actions,
+  defaultOpen = false,
+  persistKey,
+  forceOpen = false,
+  id,
+  children,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  collapsedSubtitle?: ReactNode;
+  actions?: ReactNode;
+  defaultOpen?: boolean;
+  persistKey?: string | null;
+  forceOpen?: boolean;
+  id?: string;
+  children?: ReactNode;
+}) {
+  const [open, setOpen] = useCollapsiblePersist({ defaultOpen, persistKey, forceOpen });
+  const shownSubtitle = !open && collapsedSubtitle !== undefined && collapsedSubtitle !== null ? collapsedSubtitle : subtitle;
+  const hasSubtitle = shownSubtitle !== undefined && shownSubtitle !== null && shownSubtitle !== '';
+
+  return (
+    <Collapsible
+      id={id}
+      open={open}
+      onOpenChange={setOpen}
+      data-slot="collapsible-card"
+      className="overflow-hidden rounded-lg border border-border bg-card"
+    >
+      <div className="flex items-center gap-3 bg-subtle px-4 py-3">
+        <CollapsibleTrigger
+          className="group flex min-h-10 flex-1 items-center gap-3 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-[15px] font-semibold tracking-[0.04em] text-foreground uppercase">{title}</span>
+            {hasSubtitle ? <span className="text-xs leading-[1.35] font-medium text-section-subtitle">{shownSubtitle}</span> : null}
+          </span>
+          <span
+            aria-hidden="true"
+            className={cn(
+              'ms-auto inline-flex size-[30px] shrink-0 items-center justify-center rounded-[9px] border border-control-quiet-border bg-background text-control-quiet-foreground shadow-chevron transition-[transform,background,border-color,color] duration-[280ms] group-hover:text-primary',
+              open && 'rotate-180 border-control-quiet-open-border bg-control-quiet-open text-primary',
+            )}
+          >
+            <ChevronDownIcon className="size-4" />
+          </span>
+        </CollapsibleTrigger>
+        {actions !== undefined && actions !== null ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div> : null}
+      </div>
+      <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
+        {children}
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}

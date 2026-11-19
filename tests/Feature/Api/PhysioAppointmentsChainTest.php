@@ -84,7 +84,7 @@ it('answers the chain in its documented shape', function (): void {
             'appointments' => [[
                 'id', 'date', 'date_label', 'time_label', 'status_value', 'status_label', 'type_label', 'type_class',
                 'duration', 'location_label', 'is_private', 'injury_title', 'notes', 'is_today', 'is_upcoming', 'is_past',
-                'detail' => ['patient_name', 'date_label', 'time_label', 'duration_minutes', 'timezone_name', 'timezone_note', 'type_label', 'type_class', 'location_label', 'is_private', 'status_label', 'status_value', 'is_online', 'phone', 'phone_display', 'notes', 'reminders_enabled'],
+                'detail' => ['patient_name', 'date_label', 'time_label', 'duration_minutes', 'timezone_name', 'timezone_note', 'type_label', 'type_class', 'location_label', 'is_private', 'status_label', 'status_value', 'is_online', 'phone', 'phone_display', 'notes', 'reminders_enabled', 'can_revert_to_scheduled'],
             ]],
             'locations', 'default_location_id', 'requires_clinic_location', 'durations', 'types',
         ]])

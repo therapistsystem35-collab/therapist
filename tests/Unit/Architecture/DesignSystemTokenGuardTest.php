@@ -700,3 +700,127 @@ test('status badges are soft tints, never solid fills (Badge is the only status 
 
     expect($violations)->toBe([]);
 });
+
+/**
+ * A physio parity token as a plain #rrggbb, or null when it is a color-mix or unknown.
+ * Lookup order: physio.css [data-portal="physio"], appointment-palette.css :root, tokens.css :root, palette.css :root;
+ * `var()` references are followed through the same order.
+ */
+function physioParityColor(string $name, int $depth = 0): ?string
+{
+    if ($depth > 8) {
+        return null;
+    }
+
+    $root = dirname(__DIR__, 3).'/resources/js/spa/styles/';
+    $sources = [
+        ['physio', '[data-portal="physio"]'],
+        ['appointment-palette', ':root'],
+        ['tokens', ':root'],
+        ['palette', ':root'],
+    ];
+
+    foreach ($sources as [$sheet, $selector]) {
+        $css = (string) file_get_contents($root.$sheet.'.css');
+        if (preg_match('/'.preg_quote($selector, '/').'\s*\{([^}]*)\}/', $css, $block) !== 1) {
+            continue;
+        }
+
+        if (preg_match('/(?<![\w-])'.preg_quote($name, '/').':\s*([^;]+);/', $block[1], $declared) !== 1) {
+            continue;
+        }
+
+        $value = trim($declared[1]);
+        if (preg_match('/^#[0-9a-fA-F]{6}$/', $value) === 1) {
+            return strtolower($value);
+        }
+
+        if (preg_match('/^var\((--[\w-]+)\)$/', $value, $reference) === 1) {
+            return physioParityColor($reference[1], $depth + 1);
+        }
+
+        return null;
+    }
+
+    return null;
+}
+
+test('physio parity colors meet AA, or the Filament ratio they are pinned to', function (): void {
+    $failures = [];
+
+    $check = function (string $text, string $background, float $minimum) use (&$failures): void {
+        $textValue = physioParityColor($text);
+        $backgroundValue = physioParityColor($background);
+        if ($textValue === null || $backgroundValue === null) {
+            $failures[] = "{$text} or {$background} is not a plain color";
+
+            return;
+        }
+
+        $ratio = designSystemContrast($textValue, $backgroundValue);
+        if ($ratio < $minimum) {
+            $failures[] = sprintf('%s (%s) on %s (%s) is %.2f:1, needs %.2f', $text, $textValue, $background, $backgroundValue, $ratio, $minimum);
+        }
+    };
+
+    $aa = [
+        ['--soft-info-foreground', '--soft-info'],
+        ['--soft-info-hover-foreground', '--soft-info-hover'],
+        ['--soft-warning-foreground', '--soft-warning'],
+        ['--soft-warning-hover-foreground', '--soft-warning-hover'],
+        ['--soft-danger-foreground', '--soft-danger'],
+        ['--soft-danger-hover-foreground', '--soft-danger-hover'],
+        ['--status-success-foreground', '--status-success'],
+        ['--status-warning-foreground', '--status-warning'],
+        ['--status-danger-foreground', '--status-danger'],
+        ['--kv-label-foreground', '--kv-label'],
+        ['--kv-value', '--kv'],
+        ['--kv-value-muted', '--kv'],
+        ['--modal-title', '--modal-header'],
+        ['--modal-subtitle', '--modal-header'],
+        ['--choice-foreground', '--choice'],
+        ['--appt-day-paid-foreground', '--appt-day-paid'],
+        ['--appt-day-unpaid-foreground', '--appt-day-unpaid'],
+        ['--location-chip-foreground', '--location-chip'],
+        ['--appt-scheduled-pill-foreground', '--appt-scheduled-pill'],
+        ['--appt-completed-pill-foreground', '--appt-completed-pill'],
+        ['--appt-missed-pill-foreground', '--appt-missed-pill'],
+        ['--appt-initial-foreground', '--appt-initial'],
+        ['--appt-reassessment-foreground', '--appt-reassessment'],
+        ['--appt-discharge-foreground', '--appt-discharge'],
+        ['--empty-state-description', '--background'],
+    ];
+    foreach ($aa as [$text, $background]) {
+        $check($text, $background, 4.5);
+    }
+
+    // The selected choice is a 10% brand tint over white.
+    $brand = physioParityColor('--brand');
+    if ($brand === null) {
+        $failures[] = '--brand is not a plain color';
+    } else {
+        $ratio = designSystemContrast($brand, designSystemMix($brand, '#ffffff', 0.10));
+        if ($ratio < 4.5) {
+            $failures[] = sprintf('selected choice (--brand on its 10%% tint) is %.2f:1', $ratio);
+        }
+    }
+
+    // Filament parity (user decision 2026-11-19): drawn below AA on main; the floor stops it getting worse.
+    $pinned = [
+        ['--appt-cancelled-pill-foreground', '--appt-cancelled-pill', 4.35],
+        ['--payment-unpaid-foreground', '--payment-unpaid', 4.35],
+        ['--appt-complete-foreground', '--appt-complete', 2.2],
+        ['--label-section', '--background', 2.5],
+        ['--section-subtitle', '--modal-header', 2.4],
+    ];
+    foreach ($pinned as [$text, $background, $floor]) {
+        $check($text, $background, $floor);
+    }
+
+    // Dark tints are color-mix values the guard cannot measure; the plain dark text colors are checked on the page.
+    foreach (['--red-300', '--green-300', '--amber-300', '--dark-success-dot-text', '--dark-warning-dot-text'] as $text) {
+        $check($text, '--dark-page', 4.5);
+    }
+
+    expect($failures)->toBe([]);
+});

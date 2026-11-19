@@ -3,7 +3,7 @@ import { act, useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
-import { usePatientProfile, useSaveSleepPattern } from './patientProfile';
+import { usePatientProfile } from './patientProfile';
 import { useMedicalHistory, useUploadHealthDocument } from './patientRecord';
 
 /*
@@ -14,7 +14,7 @@ import { useMedicalHistory, useUploadHealthDocument } from './patientRecord';
 const PROFILE = 'GET /physio/patients/:id/profile';
 const HISTORY = 'GET /physio/patients/:id/medical-history';
 
-const writes: { upload?: ReturnType<typeof useUploadHealthDocument>; sleep?: ReturnType<typeof useSaveSleepPattern> } = {};
+const writes: { upload?: ReturnType<typeof useUploadHealthDocument> } = {};
 
 function PatientReads({ id }: { id: string }) {
   usePatientProfile(id);
@@ -24,10 +24,8 @@ function PatientReads({ id }: { id: string }) {
 
 function PatientWrites({ id }: { id: string }) {
   const upload = useUploadHealthDocument(id);
-  const sleep = useSaveSleepPattern(id);
   useEffect(() => {
     writes.upload = upload;
-    writes.sleep = sleep;
   });
   return null;
 }
@@ -44,7 +42,6 @@ async function mount() {
         [PROFILE]: { data: { name: 'Ali' } },
         [HISTORY]: { data: { name: 'Ali', documents: [] } },
         'POST /physio/patients/:id/medical-history/documents': { data: { id: 'd1' } },
-        'PUT /physio/patients/:id/sleep-pattern': { data: { sleep_pattern: 'Light' } },
       },
     },
   );
@@ -64,18 +61,6 @@ describe('physio per-patient cache root', () => {
     await waitFor(() => callsFor(PROFILE, 'p1') === 2, 'the profile to refetch');
     expect(callsFor(HISTORY, 'p1')).toBe(2);
     expect(callsFor(PROFILE, 'p2')).toBe(1);
-    expect(callsFor(HISTORY, 'p2')).toBe(1);
-  });
-
-  it('refetches the medical history after a sleep pattern save from the profile module', async () => {
-    const { callsFor } = await mount();
-
-    await act(async () => {
-      writes.sleep?.mutate('Light');
-    });
-
-    await waitFor(() => callsFor(HISTORY, 'p1') === 2, 'the medical history to refetch');
-    expect(callsFor(PROFILE, 'p1')).toBe(2);
     expect(callsFor(HISTORY, 'p2')).toBe(1);
   });
 });

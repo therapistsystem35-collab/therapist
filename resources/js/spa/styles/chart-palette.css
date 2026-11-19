@@ -51,6 +51,14 @@
     --chart-ink: #334155;
 }
 
+/* Physio's pain progression: the muted before / after series of the Filament case page (--pcd-pain-chart-*-color in patientCaseDetail.css). */
+[data-portal="physio"] {
+    --chart-pain-before: #d4846a;
+    --chart-pain-after: #4eae92;
+    --chart-pain-before-soft: color-mix(in srgb, var(--chart-pain-before) 10%, transparent);
+    --chart-pain-after-soft: color-mix(in srgb, var(--chart-pain-after) 10%, transparent);
+}
+
 /* Physio and Patient dark: chart chrome (grid, ticks, tooltip, empty cells) on the dark surfaces. Series colors stay. */
 [data-portal="physio"][data-theme="dark"],
 [data-portal="patient"][data-theme="dark"] {

@@ -14,9 +14,10 @@ import { Alert } from '@/components/common/Alert';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
+import { CountLine } from '@/components/common/CountLine';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
-import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
+import { Grid, Stack } from '@/components/common/layout/layout';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
@@ -265,11 +266,13 @@ export function PhysioPatientsPage() {
       <PageHeader
         title={t('physio.patients.patients')}
         subtitle={(
-          <Cluster>
-            <Badge tone="neutral">{tChoice('physio.patients.count_patients', caseload, { count: formatNumber(caseload) })}</Badge>
-            <Badge tone="info" dot>{t('physio.patients.count_open', { count: formatNumber(openCases) })}</Badge>
-            <Badge tone="neutral" dot>{t('physio.patients.count_closed', { count: formatNumber(closedCases) })}</Badge>
-          </Cluster>
+          <CountLine
+            items={[
+              { key: 'patients', tone: 'strong', text: tChoice('physio.patients.count_patients', caseload, { count: formatNumber(caseload) }) },
+              { key: 'open', tone: 'success', text: t('physio.patients.count_open', { count: formatNumber(openCases) }) },
+              { key: 'closed', tone: 'plain', text: t('physio.patients.count_closed', { count: formatNumber(closedCases) }) },
+            ]}
+          />
         )}
         subtitleLabel={t('physio.patients.caseload_summary')}
         subtitleLoading={list.isPending}

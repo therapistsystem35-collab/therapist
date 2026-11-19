@@ -1,68 +1,45 @@
+import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
-import { t, tChoice } from '@/lib/i18n/t';
+import { Text } from '@/components/common/Text';
+import { t } from '@/lib/i18n/t';
 
-export type CaseConfirm = 'delete' | 'delete-session' | 'program-pdf' | null;
+const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
 
-/** Delete the case or the session (both need DELETE typed exactly), and the program PDF warning. */
-export function CaseConfirms({ confirm, onClose, deleteText, onDeleteText, deleting, onDeleteCase, onDeleteSession, programExporting, onProgramPdf, exercisesWithoutDose }: {
-  confirm: CaseConfirm;
+/** "Delete Case": the typed DELETE confirmation (Filament delete-case-confirm-modal). */
+export function CaseConfirms({ open, onClose, deleteText, onDeleteText, deleting, onDeleteCase }: {
+  open: boolean;
   onClose: () => void;
   deleteText: string;
   onDeleteText: (value: string) => void;
   deleting: boolean;
   onDeleteCase: () => void;
-  onDeleteSession: () => void;
-  programExporting: boolean;
-  onProgramPdf: () => void;
-  exercisesWithoutDose: number;
 }) {
-  return (
-    <>
-      <ConfirmModal
-        title={t('physio.patients_case_detail_page.delete_case_2')}
-        open={confirm === 'delete'}
-        dialogId="delete-case"
-        locked={deleting}
-        busy={deleting}
-        busyLabel={t('physio.patients_case_detail_page.deleting')}
-        onClose={onClose}
-        onConfirm={onDeleteCase}
-        confirmDisabled={deleteText !== 'DELETE' || deleting}
-        variant="danger"
-      >
-        <p>{t('physio.patients_case_detail_page.type_delete_to_remove_this_case')}</p>
-        <Input aria-label={t('physio.patients_case_detail_page.type_delete')} placeholder={t('physio.patients_case_detail_page.delete_word')} value={deleteText} onChange={(event) => onDeleteText(event.target.value)} />
-      </ConfirmModal>
-      <ConfirmModal
-        title={t('physio.patients_case_detail_page.delete_session_2')}
-        open={confirm === 'delete-session'}
-        dialogId="delete-session"
-        locked={deleting}
-        busy={deleting}
-        busyLabel={t('physio.patients_case_detail_page.deleting')}
-        onClose={onClose}
-        onConfirm={onDeleteSession}
-        confirmDisabled={deleteText !== 'DELETE' || deleting}
-        variant="danger"
-      >
-        <p>{t('physio.patients_case_detail_page.type_delete_to_remove_this_session')}</p>
-        <Input aria-label={t('physio.patients_case_detail_page.type_delete')} placeholder={t('physio.patients_case_detail_page.delete_word')} value={deleteText} onChange={(event) => onDeleteText(event.target.value)} />
-      </ConfirmModal>
+  const [before, after] = text('delete_case_body', { word: '\u0000' }).split('\u0000');
 
-      <ConfirmModal
-        title={t('physio.case_export.program_title')}
-        dialogId="program-pdf-confirm"
-        open={confirm === 'program-pdf'}
-        locked={programExporting}
-        onClose={onClose}
-        onConfirm={onProgramPdf}
-        confirmLabel={t('physio.case_export.download')}
-        busy={programExporting}
-        busyLabel={t('physio.case_export.queuing')}
-      >
-        <p>{tChoice('physio.case_export.program_body', exercisesWithoutDose, { count: exercisesWithoutDose })}</p>
-      </ConfirmModal>
-    </>
+  return (
+    <ConfirmModal
+      title={text('delete_case')}
+      subtitle={text('delete_case_subtitle')}
+      open={open}
+      dialogId="delete-case"
+      locked={deleting}
+      busy={deleting}
+      busyLabel={text('deleting')}
+      onClose={onClose}
+      onConfirm={onDeleteCase}
+      confirmLabel={text('delete_case')}
+      confirmDisabled={deleteText !== 'DELETE' || deleting}
+      variant="alert"
+    >
+      <Text>
+        {before}
+        <strong>{text('delete_word')}</strong>
+        {after ?? ''}
+      </Text>
+      <Field id="delete-case-confirm-input" label={text('confirmation')}>
+        <Input autoComplete="off" placeholder={text('type_delete_here')} value={deleteText} onChange={(event) => onDeleteText(event.target.value)} />
+      </Field>
+    </ConfirmModal>
   );
 }

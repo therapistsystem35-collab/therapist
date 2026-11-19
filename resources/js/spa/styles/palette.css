@@ -20,6 +20,11 @@
     --brand-tint: #eef5fa;
     --brand-line: #b5d4f4;
     --brand-line-strong: #a8cce0;
+    /* The session panel's section heads (patientSessionDetail.css): Info tint and outline, Exercises and Treatment / Templates outlines. */
+    --brand-session-head: #eef6fb;
+    --brand-session-line: #cfe4f4;
+    --brand-exercises-line: #cdeadf;
+    --brand-treatment-line: rgba(26, 107, 158, 0.28);
 
     --dark-page: #0f172a;
     --dark-raised: #1e293b;
@@ -59,4 +64,42 @@
     --dark-success-pill-text: #065f46;
     /* Violet action fill (analytics export); white text on light, dark-page text on dark. */
     --dark-violet: #a78bfa;
+
+    /* Tailwind-scale steps the Filament physio components use (modals, soft buttons, status and day pills). */
+    --white: #ffffff;
+    --gray-500: #6b7280;
+    --gray-900: #111827;
+    --slate-200: #e2e8f0;
+    --slate-400: #94a3b8;
+    --slate-500: #64748b;
+    --red-50: #fef2f2;
+    --red-100: #fee2e2;
+    --red-300: #fca5a5;
+    --red-400: #f87171;
+    --red-600: #dc2626;
+    --red-700: #b91c1c;
+    --red-800: #991b1b;
+    --green-300: #86efac;
+    --green-500: #22c55e;
+    --green-600: #16a34a;
+    --emerald-50: #ecfdf5;
+    --emerald-700: #047857;
+    --amber-50: #fffbeb;
+    --amber-100: #fef3c7;
+    --amber-300: #fcd34d;
+    --amber-600: #d97706;
+    --amber-700: #b45309;
+    --amber-800: #92400e;
+    /* Clinical blue's mist fill and soft line (Filament soft-info hover, quiet control hover border). */
+    --brand-mist: #d6e8f2;
+    --brand-line-soft: #c5dce6;
+    /* Filament status colors (theme-tokens.css): success, warning and danger tints with their ink and dots. */
+    --clinical-success: #eaf3de;
+    --clinical-success-ink: #3b6d11;
+    --clinical-warning: #faeeda;
+    --clinical-warning-ink: #854f0b;
+    --clinical-warning-line: #ef9f27;
+    --clinical-warning-dot: #b8791f;
+    --clinical-danger: #fcebeb;
+    --clinical-danger-ink: #a32d2d;
 }

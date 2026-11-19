@@ -19,6 +19,15 @@ describe('PatientRecordNav', () => {
     ]);
   });
 
+  it('shows the patient name above the nav on the sub-pages, never on the overview', async () => {
+    const history = await renderPage(<PatientRecordNav patientId="p1" current="history" patientName="James Demo" />);
+    expect(history.root.querySelector('[data-record-nav-name]')?.textContent).toBe('James Demo');
+    history.unmount();
+
+    const overview = await renderPage(<PatientRecordNav patientId="p1" current="overview" patientName="James Demo" />);
+    expect(overview.root.querySelector('[data-record-nav-name]')).toBeNull();
+  });
+
   it('adds the case and files tabs when a case is open, with the urls the page gives', async () => {
     const page = await renderPage(
       <PatientRecordNav patientId="p1" current="files" profileUrl="/physio-dashboard/patients/profile?patient_id=p1#cases" caseUrl="/physio-dashboard/patients/case?patient_id=p1&case_id=c1" documentsUrl="/physio-dashboard/patients/case-documents?patient_id=p1&case_id=c1" />,

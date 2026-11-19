@@ -17,7 +17,7 @@ import {
 const COLUMNS = [
   { key: 'index', header: '#', width: 'index' as const },
   { key: 'name', header: 'Condition name' },
-  { key: 'actions', header: '', width: 'actions' as const },
+  { key: 'actions', header: '' },
 ];
 
 describe('RecordTable', () => {
@@ -81,9 +81,32 @@ describe('RecordTable', () => {
       { panel: null },
     );
 
-    await press(byRole(page.root, 'button', 'Add condition'));
+    await press(byRole(page.root, 'button', '+ Add condition'));
     expect(onAdd).toHaveBeenCalledTimes(1);
     const busy = byRole(page.root, 'button', 'Saving…');
     expect(busy?.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('keeps the records headers on one line and scopes the Filament inline input look to records tables only', async () => {
+    const page = await renderPage(
+      <RecordTable columns={COLUMNS} label="Conditions">
+        <RecordTableRow>
+          <RecordTableCell label="Name"><RecordTableField><input aria-label="Name" /></RecordTableField></RecordTableCell>
+        </RecordTableRow>
+      </RecordTable>,
+      { panel: null },
+    );
+    expect(page.root.querySelector('th')?.className).toContain('whitespace-nowrap');
+    expect(page.root.querySelector('[data-record-field]')?.className).toContain('[&_input]:text-xs');
+
+    const docs = await renderPage(
+      <RecordTable columns={COLUMNS} label="Docs" tone="documents">
+        <RecordTableRow>
+          <RecordTableCell label="Name"><RecordTableField><input aria-label="Name" /></RecordTableField></RecordTableCell>
+        </RecordTableRow>
+      </RecordTable>,
+      { panel: null },
+    );
+    expect(Array.from(docs.root.querySelectorAll('[data-record-field]')).pop()?.className).not.toContain('[&_input]:text-xs');
   });
 });

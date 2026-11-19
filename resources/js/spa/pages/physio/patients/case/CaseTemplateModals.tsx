@@ -1,0 +1,201 @@
+import { useMemo, useState } from 'react';
+import { Combobox } from '@/components/common/Combobox';
+import { ErrorState } from '@/components/common/ErrorState';
+import { Field } from '@/components/common/Field';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { SurveyForm } from '@/components/common/canvas/survey/SurveyForm';
+import { ModalBodyPad } from '@/components/common/casepage/ModalBodyPad';
+import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
+import { FormModal } from '@/components/common/modal/FormModal';
+import { ModalHint, PhysioModalForm } from '@/components/common/modal/PhysioModalForm';
+import { ModalSection } from '@/components/common/SectionLabel';
+import { SoftButton } from '@/components/common/SoftButton';
+import { Text } from '@/components/common/Text';
+import { t } from '@/lib/i18n/t';
+import {
+  useCaseTemplateEntry,
+  useDeleteCaseTemplateEntry,
+  useSaveCaseTemplateEntry,
+  type CaseAssessment,
+  type CaseDetail,
+} from '../../../../lib/api/physio/cases';
+import type { FormModalState } from '../../../../lib/hooks/useFormModal';
+import { useFieldsDirty } from './useFieldsDirty';
+
+const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
+
+/** Assign template (Filament's assign dialog) and the "Template assigned" step that offers the templates block. */
+export function AssignTemplateModal({ data, form, successOpen, onSuccessClose, onViewTemplates }: {
+  data: CaseDetail;
+  form: FormModalState<{ template_id: string }, never>;
+  successOpen: boolean;
+  onSuccessClose: () => void;
+  onViewTemplates: () => void;
+}) {
+  const dirty = useFieldsDirty(form.open, form.fields);
+  const count = data.assignable_templates.length;
+
+  return (
+    <>
+      <FormModal
+        title={text('assign_template')}
+        subtitle={text('assign_template_subtitle')}
+        dialogId="assign-template"
+        size="form"
+        frame="physio"
+        mobileFullScreen
+        submitLabel={text('assign')}
+        busyLabel={text('assigning')}
+        formId="assign-form"
+        dirty={dirty}
+        {...form.modal}
+      >
+        <PhysioModalForm id="assign-form" pending={form.pending} onSubmit={form.submit}>
+          <ModalSection>
+            <Text weight="medium">{text('assign_template_lead')}</Text>
+            <ModalHint>{text('assign_template_copy')}</ModalHint>
+            <Field id="assign-select" label={text('template')} required error={form.errors.template_id}>
+              <Combobox
+                id="assign-select"
+                options={data.assignable_templates}
+                getKey={(row) => row.id}
+                value={form.fields.template_id}
+                onChange={(row) => form.set({ template_id: row.id })}
+                matches={(row, query) => row.name.toLowerCase().includes(query)}
+                placeholder={text('select_a_template')}
+                searchPlaceholder={text('search_templates_by_name')}
+                emptyText={text('no_templates_match_that_name')}
+                invalid={Boolean(form.errors.template_id)}
+                renderValue={(row) => row.name}
+                renderOption={(row) => row.name}
+              />
+            </Field>
+            <ModalHint>{count === 1 ? text('templates_available_one') : text('templates_available_many', { count })}</ModalHint>
+          </ModalSection>
+        </PhysioModalForm>
+      </FormModal>
+
+      <ConfirmModal
+        title={text('template_assigned')}
+        subtitle={text('template_assigned_subtitle')}
+        dialogId="assign-success"
+        variant="celebration"
+        open={successOpen}
+        onClose={onSuccessClose}
+        cancelLabel={text('no_thank_you')}
+        confirmLabel={text('view_it_now')}
+        onConfirm={() => {
+          onSuccessClose();
+          onViewTemplates();
+        }}
+      >
+        <Text>{text('view_case_templates_question')}</Text>
+      </ConfirmModal>
+    </>
+  );
+}
+
+export type TemplateTarget = { entry: CaseAssessment; mode: 'fill' | 'view' };
+
+/** Fill or view one assigned template: its SurveyJS form in a modal. Viewing and closed cases are read-only. */
+export function TemplateEntryModal({ patientId, caseId, target, onClose }: {
+  patientId: string;
+  caseId: string;
+  target: TemplateTarget | null;
+  onClose: () => void;
+}) {
+  const entry = useCaseTemplateEntry(patientId, caseId, target?.entry.id ?? null);
+  const save = useSaveCaseTemplateEntry(patientId, caseId);
+  const [answers, setAnswers] = useState<Record<string, unknown> | null>(null);
+  const loaded = entry.data;
+  const canEdit = target?.mode === 'fill' && loaded !== undefined && !loaded.read_only;
+  const dirty = answers !== null;
+  const subtitle = canEdit ? text('fill_subtitle') : loaded?.read_only ? text('preview_closed_subtitle') : text('preview_subtitle');
+
+  // The server keys its 422s `answers.field_{id}`; the survey names its questions `field_{id}`.
+  const errors = useMemo(
+    () => Object.fromEntries(Object.entries(save.fieldErrors).map(([key, message]) => [key.replace(/^answers\./, ''), message])),
+    [save.fieldErrors],
+  );
+
+  const close = () => {
+    if (save.isPending) return;
+    save.reset();
+    setAnswers(null);
+    onClose();
+  };
+
+  const submit = () => {
+    if (!target || save.isPending) return;
+    save.mutate({ entryId: target.entry.id, answers: answers ?? loaded?.answers ?? {} }, {
+      onSuccess: () => {
+        setAnswers(null);
+        onClose();
+      },
+    });
+  };
+
+  return (
+    <FormModal
+      title={loaded?.name ?? target?.entry.name ?? text('template_details')}
+      subtitle={subtitle}
+      dialogId="case-entry-modal"
+      size="lg"
+      frame="physio"
+      mobileFullScreen
+      open={target !== null}
+      onClose={close}
+      busy={save.isPending}
+      locked={save.isPending}
+      dirty={dirty}
+      footer={canEdit ? (
+        <SoftButton tone="primary" size="modal" busy={save.isPending} busyLabel={text('saving')} onClick={submit}>{text('save_answers')}</SoftButton>
+      ) : undefined}
+      footerCancel={canEdit}
+    >
+      <ModalBodyPad>
+        {loaded !== undefined ? (
+          <SurveyForm key={loaded.id} schema={loaded.schema} data={loaded.answers} errors={errors} readOnly={!canEdit} onChange={canEdit ? setAnswers : undefined} />
+        ) : entry.isError ? (
+          <ErrorState size="compact" onRetry={() => void entry.refetch()} retrying={entry.isFetching} />
+        ) : (
+          <PageSkeleton variant="form" />
+        )}
+      </ModalBodyPad>
+    </FormModal>
+  );
+}
+
+/** "Remove assigned template": the name, and that its answers go with it. */
+export function RemoveTemplateModal({ patientId, caseId, entry, onClose }: {
+  patientId: string;
+  caseId: string;
+  entry: CaseAssessment | null;
+  onClose: () => void;
+}) {
+  const remove = useDeleteCaseTemplateEntry(patientId, caseId);
+  const [before, after] = text('remove_template_lead', { name: '\u0000' }).split('\u0000');
+
+  return (
+    <ConfirmModal
+      title={text('remove_template_title')}
+      subtitle={text('remove_template_subtitle')}
+      dialogId="remove-assignment"
+      variant="danger"
+      open={entry !== null}
+      locked={remove.isPending}
+      busy={remove.isPending}
+      busyLabel={text('removing')}
+      onClose={onClose}
+      confirmLabel={text('remove_template')}
+      onConfirm={() => { if (entry) remove.mutate(entry.id, { onSuccess: onClose }); }}
+    >
+      <Text>
+        {before}
+        <strong>{entry?.name ?? ''}</strong>
+        {after ?? ''}
+      </Text>
+      <Text tone="muted">{text('remove_template_copy')}</Text>
+    </ConfirmModal>
+  );
+}

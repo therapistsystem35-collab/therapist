@@ -26,9 +26,8 @@ use App\Domains\Injuries\Requests\UpdateCaseRules;
 use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Injuries\Support\CaseUpdateDataBuilder;
-use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
-use App\Domains\Patients\Support\PatientProfileSectionAttributes;
+use App\Domains\Sessions\Services\PainProgressionService;
 use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
@@ -56,11 +55,11 @@ final class PhysioCaseDetailController
         private readonly InjuryService $injuries,
         private readonly PhysioCaseSessionGuard $guard,
         private readonly SessionService $sessions,
+        private readonly PainProgressionService $painProgression,
         private readonly FormEntryService $entries,
         private readonly TemplateService $templates,
         private readonly SavePainMapAction $painMap,
         private readonly DeleteCaseAction $deleteCase,
-        private readonly UpdatePatientProfileDetailsAction $profileDetails,
         private readonly UpdateCaseReferralBackgroundAction $activities,
         private readonly CaseAgentBriefRepository $briefs,
         private readonly CaseAgentBriefUsageRepository $briefUsage,
@@ -73,15 +72,17 @@ final class PhysioCaseDetailController
         $record = $this->records->case($patient, $case);
         $record->loadMissing(['patient', 'painPoints']);
         $therapistId = (int) auth()->id();
+        $sessions = $this->sessions->listForCase((int) $record->id);
 
         return (new CaseDetailResource(
             $record,
             closed: $this->guard->isCaseClosed($record),
             entries: $this->entries->listForCase((int) $record->id),
-            sessions: $this->sessions->listForCase((int) $record->id),
+            sessions: $sessions,
             assignableTemplates: $this->templates->listAssignableToTherapist($therapistId, forCase: true),
             briefEnabled: $this->briefUsage->isEnabled($therapistId),
             usage: $this->usage(),
+            painProgression: $this->painProgression->buildChartPayload($sessions),
         ))->response();
     }
 
@@ -117,23 +118,22 @@ final class PhysioCaseDetailController
     public function updateReferral(Request $request, string $patient, string $case): JsonResponse
     {
         $record = $this->records->openCase($patient, $case);
-        $owner = $record->patient;
-        abort_if($owner === null, 404);
-        Gate::authorize('update', $owner);
-        $validated = $request->validate(
-            UpdatePhysioPatientProfileRules::caseDetailReferralRules(),
-            UpdatePhysioPatientProfileRules::messages(),
-        );
-        $this->profileDetails->executeAttributes($owner, PatientProfileSectionAttributes::onlyAllowed([
-            'reffered_by' => BlankToNull::string($validated['caseReferralEdit_reffered_by'] ?? null),
-            'referred_date' => BlankToNull::string($validated['caseReferralEdit_referred_date'] ?? null),
-            'note' => BlankToNull::string($validated['caseReferralEdit_note'] ?? null),
-            'pmh' => BlankToNull::string($validated['caseReferralEdit_pmh'] ?? null),
-            'family_history' => BlankToNull::string($validated['caseReferralEdit_family_history'] ?? null),
-            'general_health_status' => BlankToNull::string($validated['caseReferralEdit_general_health_status'] ?? null),
-            'referral_medication' => BlankToNull::string($validated['caseReferralEdit_referral_medication'] ?? null),
-            'diagnosis' => BlankToNull::string($validated['caseReferralEdit_diagnosis'] ?? null),
-        ]));
+        Gate::authorize('update', $record);
+        $validated = $request->validate(UpdateCaseRules::detailReferralRules());
+        $this->activities->execute($record, new UpdateCaseReferralBackgroundData(
+            referredByDr: BlankToNull::string($validated['caseReferralEdit_reffered_by'] ?? null),
+            dateOfReferral: BlankToNull::string($validated['caseReferralEdit_referred_date'] ?? null),
+            chiefComplaint: BlankToNull::string($validated['caseReferralEdit_note'] ?? null),
+            pastMedicalHistory: BlankToNull::string($validated['caseReferralEdit_pmh'] ?? null),
+            generalHealthStatus: BlankToNull::string($validated['caseReferralEdit_general_health_status'] ?? null),
+            activitiesPersonal: $record->activities_personal,
+            activitiesWork: $record->activities_work,
+            activitiesLeisure: $record->activities_leisure,
+            activitiesDevices: $record->activities_devices,
+            referralDiagnosis: BlankToNull::string($validated['caseReferralEdit_diagnosis'] ?? null),
+            familyHistory: BlankToNull::string($validated['caseReferralEdit_family_history'] ?? null),
+            referralMedication: BlankToNull::string($validated['caseReferralEdit_referral_medication'] ?? null),
+        ), auth()->id() !== null ? (int) auth()->id() : null);
 
         return MutationResultResource::updated();
     }
@@ -155,6 +155,9 @@ final class PhysioCaseDetailController
             activitiesWork: $validated['caseActivitiesEdit_activities_work'] ?? null,
             activitiesLeisure: $validated['caseActivitiesEdit_activities_leisure'] ?? null,
             activitiesDevices: $validated['caseActivitiesEdit_activities_devices'] ?? null,
+            referralDiagnosis: $record->referral_diagnosis,
+            familyHistory: $record->family_history,
+            referralMedication: $record->referral_medication,
         ), auth()->id() !== null ? (int) auth()->id() : null);
 
         return MutationResultResource::updated();

@@ -16,6 +16,12 @@ use Illuminate\Http\Resources\Json\JsonResource;
 final class CalendarFeedResource extends JsonResource
 {
     /**
+     * Keep array keys: the duration presets are keyed by minutes (30, 45, ...), and Laravel's resource filter
+     * would otherwise turn an all-numeric map into a list (the picker then read "0 min", "1 min", ...).
+     */
+    public bool $preserveKeys = true;
+
+    /**
      * @param  list<array<string, mixed>>  $events  AppointmentCalendarFeed::events()
      */
     public function __construct(
@@ -71,6 +77,9 @@ final class CalendarFeedResource extends JsonResource
         if (is_array($props['detail'] ?? null)) {
             $detail = $props['detail'];
             $detail['id'] = $detail['editId'] ?? null;
+            $detail['patientKey'] = (($detail['patientId'] ?? 0) > 0 && ! ($detail['isGuest'] ?? false))
+                ? EncryptedId::encode((int) $detail['patientId'])
+                : null;
             unset($detail['editId'], $detail['patientId'], $detail['injuryId'], $detail['therapistLocationId'], $detail['patientUrl']);
             $props['detail'] = $detail;
         }

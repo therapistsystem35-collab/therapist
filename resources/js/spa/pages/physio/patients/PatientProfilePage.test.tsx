@@ -140,30 +140,28 @@ describe('physio patient profile: cases', () => {
     expect(page.location().search).toContain('case_id=c1');
   });
 
-  it('creates a case with the form nested under caseForm, and shows field errors from a 422', async () => {
+  it('creates a case with the form nested under caseForm and no status, and shows field errors from a 422', async () => {
     const page = await open();
     page.api.on('POST /physio/patients/:id/cases', invalid({ 'caseForm.title': ['The title is required.'] }));
 
     await press(byRole(page.root, 'button', 'New case'));
-    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'New case'));
-    await press(byRole(dialog, 'button', 'Save changes'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', /New case/));
+    await press(byRole(dialog, 'button', 'Create case'));
 
     await waitFor(() => hasText(dialog, 'The title is required.'));
     expect(page.api.last('POST /physio/patients/:id/cases')?.url).toBe(`/physio/patients/${encodeURIComponent(PID)}/cases`);
     expect(Object.keys(page.api.last('POST /physio/patients/:id/cases')?.data as object)).toEqual(['caseForm']);
 
     page.api.on('POST /physio/patients/:id/cases', {});
-    await typeInto(byLabel(dialog, 'Title'), 'Ankle sprain');
-    await choose(byLabel(dialog, 'Severity'), 'moderate');
-    await press(byRole(dialog, 'button', 'Save changes'));
+    await typeInto(byLabel(dialog, /^Case title/), 'Ankle sprain');
+    await press(byRole(dialog, 'radio', 'Moderate'));
+    await press(byRole(dialog, 'button', 'Create case'));
 
     await waitFor(() => page.api.calls('POST /physio/patients/:id/cases').length === 2);
-    expect(bodyOf<{ caseForm: Record<string, string> }>(page.api.last('POST /physio/patients/:id/cases')).caseForm).toMatchObject({
-      title: 'Ankle sprain',
-      severity: 'moderate',
-      status: 'active',
-      end_date: '',
-    });
+    const form = bodyOf<{ caseForm: Record<string, string> }>(page.api.last('POST /physio/patients/:id/cases')).caseForm;
+    expect(form).toMatchObject({ title: 'Ankle sprain', severity: 'moderate' });
+    expect(form).not.toHaveProperty('status');
+    expect(form).not.toHaveProperty('end_date');
     await waitFor(() => byRole(page.root, 'dialog') === null, 'the modal to close');
   });
 
@@ -286,9 +284,10 @@ describe('physio patient profile: schedule, export, documents', () => {
 
     await press(byRole(page.root, 'button', 'Schedule'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', /New appointment/));
-    await waitFor(() => (byLabel(dialog, /^Appointment type/) as HTMLSelectElement | null)?.value === 'followup');
-    expect(byLabel(dialog, /^Clinic location/)).toBeNull();
-    await typeInto(byLabel(dialog, 'Notes'), 'Bring MRI');
+    await waitFor(() => byRole(dialog, 'radio', 'Follow-up')?.getAttribute('aria-checked') === 'true', 'the pickers');
+    await waitFor(() => hasText(dialog, 'Ali Haddad'), 'the patient');
+    expect(byLabel(dialog, 'Select clinic location')).toBeNull();
+    await typeInto(byLabel(dialog, 'Pre-session notes'), 'Bring MRI');
     await press(byRole(dialog, 'button', 'Save appointment'));
 
     await waitFor(() => page.api.last('POST /physio/patients/:id/appointments'));
@@ -317,11 +316,10 @@ describe('physio patient profile: schedule, export, documents', () => {
 
     await press(byRole(page.root, 'button', 'Schedule'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', /New appointment/));
-    const clinic = await waitFor(() => byLabel(dialog, /^Clinic location/) as HTMLSelectElement | null, 'the clinic picker');
+    const clinic = await waitFor(() => byLabel(dialog, 'Select clinic location') as HTMLSelectElement | null, 'the clinic picker');
     expect(clinic?.value).toBe('L1');
 
-    await choose(byLabel(dialog, /^Location\b/), 'private');
-    expect(byLabel(dialog, /^Clinic location/)).toBeNull();
+    await press(byRole(dialog, 'radio', 'Private'));
     await press(byRole(dialog, 'button', 'Save appointment'));
 
     await waitFor(() => page.api.last('POST /physio/patients/:id/appointments'));

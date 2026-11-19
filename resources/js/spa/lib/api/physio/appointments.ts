@@ -31,6 +31,7 @@ export type BookingFormOptions = {
 export type CalendarAppointmentDetail = {
   id: string;
   patientName: string;
+  date: string;
   dateLabel: string;
   timeLabel: string;
   durationMinutes: number;
@@ -39,6 +40,7 @@ export type CalendarAppointmentDetail = {
   typeLabel: string;
   typeClass: string;
   locationLabel: string;
+  isPrivateLocation: boolean;
   statusLabel: string;
   statusValue: string;
   displayStatusValue: string;
@@ -47,6 +49,8 @@ export type CalendarAppointmentDetail = {
   phoneDisplay: string | null;
   notes: string | null;
   remindersEnabled: boolean;
+  /** The patient's encrypted id; null for a walk-in. */
+  patientKey: string | null;
 };
 
 export type CalendarEvent = EventInput & {
@@ -126,6 +130,7 @@ export type PatientAppointmentDetail = {
   is_private: boolean;
   status_label: string;
   status_value: string;
+  can_revert_to_scheduled: boolean;
   is_online: boolean;
   phone: string | null;
   phone_display: string | null;
@@ -151,6 +156,14 @@ export type PatientAppointment = {
   is_upcoming: boolean;
   is_past: boolean;
   detail: PatientAppointmentDetail;
+};
+
+/** AppointmentDetailContextResource: what the detail modal loads when it opens. */
+export type AppointmentDetailContext = {
+  last_session: { date: string; date_label: string } | null;
+  day_sessions: { id: string; case_title: string | null }[];
+  day_paid: boolean;
+  day_paid_total_label: string | null;
 };
 
 export type PatientAppointments = BookingFormOptions & {
@@ -210,11 +223,21 @@ export function useBookingRequests(enabled: boolean) {
   });
 }
 
-export function usePatientAppointments(patientId: string) {
+export function usePatientAppointments(patientId: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.physio.patientAppointments(patientId),
-    enabled: patientId !== '',
+    enabled: enabled && patientId !== '',
     queryFn: async () => (await api.get<{ data: PatientAppointments }>(patientUrl(patientId))).data.data,
+  });
+}
+
+/** The sessions of the visit's day and the last session, loaded when the detail modal opens. A failure leaves those rows out. */
+export function useAppointmentDetailContext(id: string | null) {
+  return useQuery({
+    queryKey: queryKeys.physio.appointmentContext(id ?? ''),
+    enabled: id !== null && id !== '',
+    retry: false,
+    queryFn: async () => (await api.get<{ data: AppointmentDetailContext }>(`${appointmentUrl(id ?? '')}/context`)).data.data,
   });
 }
 

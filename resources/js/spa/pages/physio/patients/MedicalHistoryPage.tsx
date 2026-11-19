@@ -1,6 +1,6 @@
 import { ErrorState } from '@/components/common/ErrorState';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useBlocker, useSearchParams } from 'react-router-dom';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { Button } from '@/components/common/Button';
 import { DatePicker } from '@/components/common/DatePicker';
@@ -25,7 +25,6 @@ import {
   RecordTableRow,
   RecordTag,
   type RecordTableColumn,
-  type RecordTableWidth,
 } from '@/components/common/RecordTable';
 import { RowActions } from '@/components/common/RowActions';
 import { Select } from '@/components/common/Select';
@@ -34,16 +33,15 @@ import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';
 import {
   CircleAlertIcon,
-  CopyIcon,
   DownloadIcon,
   FileIcon,
   FileTextIcon,
+  FilesIcon,
   FlaskConicalIcon,
   HeartIcon,
   Icon,
   ImageIcon,
   PencilIcon,
-  PlusIcon,
   RefreshCwIcon,
   ScissorsIcon,
   Trash2Icon,
@@ -74,7 +72,6 @@ import type { Locale } from '@/lib/i18n/translator';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 import { PatientRecordNav } from './PatientRecordNav';
-import { SleepPatternCard } from './SleepPatternCard';
 
 type Tab = 'chronic' | 'allergy' | 'rehab' | 'surgical' | 'medications' | 'documents';
 
@@ -92,6 +89,11 @@ const PATIENTS_URL = '/physio-dashboard/patients';
 
 const tr = (key: string, replace?: Record<string, string>) => t(`physio.patients_medical_history_page.${key}`, replace);
 const hp = (key: string, replace?: Record<string, string>) => t(`physio.health_profile_record.${key}`, replace);
+
+/** The API's "Nov 4, 2026" as Filament's `M d, Y` ("Nov 04, 2026"): the day is zero-padded. */
+export function documentDate(value: string | null): string | null {
+  return value === null ? null : value.replace(/^([A-Za-z]{3}) (\d),/, '$1 0$2,');
+}
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 
@@ -118,7 +120,6 @@ type Guard = (action: () => void) => void;
 type RecordColumn<Row> = {
   key: string;
   header: string;
-  width?: RecordTableWidth;
   show: (row: Row) => ReactNode;
   tone?: 'default' | 'faint';
   input?: {
@@ -170,7 +171,6 @@ function namedSpec(kind: 'chronic' | 'allergy', locale: Locale): RecordSpec<Hist
       {
         key: 'name',
         header: nameHeader,
-        width: '180',
         show: (row) => row.name,
         input: {
           kind: 'text',
@@ -187,7 +187,6 @@ function namedSpec(kind: 'chronic' | 'allergy', locale: Locale): RecordSpec<Hist
       {
         key: 'since',
         header: tr('since'),
-        width: '140',
         show: (row) => formatDayMonthYear(row.since, locale) ?? '—',
         input: { kind: 'date', store: `form_${kind}_since`, edit: `editForm_${kind}_since`, value: (row) => row.since, pastOnly: true },
       },
@@ -211,10 +210,9 @@ function namedSpec(kind: 'chronic' | 'allergy', locale: Locale): RecordSpec<Hist
 }
 
 function rehabSpec(): RecordSpec<HistoryRehab> {
-  const plain = (key: string, header: string, store: string, edit: string, value: (row: HistoryRehab) => string | null, max: number, width?: RecordTableWidth): RecordColumn<HistoryRehab> => ({
+  const plain = (key: string, header: string, store: string, edit: string, value: (row: HistoryRehab) => string | null, max: number): RecordColumn<HistoryRehab> => ({
     key,
     header,
-    width,
     show: (row) => dash(value(row)),
     input: { kind: 'text', store, edit, value, max, addPlaceholder: header, editPlaceholder: header },
   });
@@ -232,7 +230,6 @@ function rehabSpec(): RecordSpec<HistoryRehab> {
       {
         key: 'condition',
         header: tr('condition'),
-        width: '160',
         show: (row) => row.condition,
         input: {
           kind: 'text',
@@ -246,9 +243,9 @@ function rehabSpec(): RecordSpec<HistoryRehab> {
           editPlaceholder: hp('condition_required_placeholder'),
         },
       },
-      plain('treatment', tr('treatment_type'), 'form_treatment_type', 'editForm_treatment_type', (row) => row.treatment_type, SHORT_MAX, '140'),
-      plain('duration', tr('duration'), 'form_duration', 'editForm_duration', (row) => row.duration, DURATION_MAX, '100'),
-      plain('clinic', tr('clinic_facility'), 'form_clinic', 'editForm_clinic', (row) => row.clinic, SHORT_MAX, '140'),
+      plain('treatment', tr('treatment_type'), 'form_treatment_type', 'editForm_treatment_type', (row) => row.treatment_type, SHORT_MAX),
+      plain('duration', tr('duration'), 'form_duration', 'editForm_duration', (row) => row.duration, DURATION_MAX),
+      plain('clinic', tr('clinic_facility'), 'form_clinic', 'editForm_clinic', (row) => row.clinic, SHORT_MAX),
       {
         key: 'notes',
         header: tr('notes'),
@@ -273,7 +270,6 @@ function surgicalSpec(locale: Locale): RecordSpec<HistorySurgery> {
       {
         key: 'name',
         header: hp('surgery_name'),
-        width: '160',
         show: (row) => row.name,
         input: {
           kind: 'text',
@@ -290,21 +286,18 @@ function surgicalSpec(locale: Locale): RecordSpec<HistorySurgery> {
       {
         key: 'date',
         header: tr('date'),
-        width: '140',
         show: (row) => formatDayMonthYear(row.date, locale) ?? '—',
         input: { kind: 'date', store: 'form_surgery_date', edit: 'editForm_surgery_date', value: (row) => row.date, pastOnly: true },
       },
       {
         key: 'hospital',
         header: tr('hospital'),
-        width: '140',
         show: (row) => dash(row.hospital),
         input: { kind: 'text', store: 'form_hospital', edit: 'editForm_hospital', value: (row) => row.hospital, max: SHORT_MAX, addPlaceholder: tr('hospital'), editPlaceholder: tr('hospital') },
       },
       {
         key: 'surgeon',
         header: tr('surgeon'),
-        width: '140',
         show: (row) => dash(row.surgeon),
         input: { kind: 'text', store: 'form_surgeon', edit: 'editForm_surgeon', value: (row) => row.surgeon, max: SHORT_MAX, addPlaceholder: tr('surgeon'), editPlaceholder: tr('surgeon') },
       },
@@ -333,7 +326,6 @@ function medicationSpec(locale: Locale): RecordSpec<HistoryMedication> {
       {
         key: 'name',
         header: tr('chronic_medication'),
-        width: '160',
         show: (row) => row.name,
         input: {
           kind: 'text',
@@ -348,21 +340,18 @@ function medicationSpec(locale: Locale): RecordSpec<HistoryMedication> {
       {
         key: 'start',
         header: hp('start_date'),
-        width: '120',
         show: (row) => formatDay(row.start_date, locale) ?? '—',
         input: { kind: 'date', store: 'medForm_start_date', edit: 'medEditForm_start_date', value: (row) => row.start_date },
       },
       {
         key: 'end',
         header: hp('end_date'),
-        width: '120',
         show: (row) => formatDay(row.end_date, locale) ?? '—',
         input: { kind: 'date', store: 'medForm_end_date', edit: 'medEditForm_end_date', value: (row) => row.end_date },
       },
       {
         key: 'dose',
         header: hp('dose_freq'),
-        width: '160',
         show: (row) => `${dash(row.dosage)}${row.frequency ? ` · ${row.frequency}` : ''}`,
         input: { kind: 'text', store: 'medForm_dosage', edit: 'medEditForm_dosage', value: (row) => row.dosage, addPlaceholder: hp('dose_placeholder'), editPlaceholder: hp('dose_placeholder') },
       },
@@ -389,6 +378,16 @@ export function MedicalHistoryPage() {
 
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
+  // Leaving the page (a sidebar link, back) with unsaved edits asks first, as Filament's unsaved-changes store does.
+  const blocker = useBlocker(dirty);
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const onLeave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', onLeave);
+    return () => window.removeEventListener('beforeunload', onLeave);
+  }, [dirty]);
   const guard: Guard = (action) => {
     if (dirty) {
       setPending(() => action);
@@ -413,7 +412,7 @@ export function MedicalHistoryPage() {
       ]}
     />
   );
-  const nav = <PatientRecordNav patientId={patientId} current="history" profileUrl={profileUrl} compactOnly />;
+  const nav = <PatientRecordNav patientId={patientId} current="history" patientName={data?.name} profileUrl={profileUrl} compactOnly />;
 
   if (data === undefined) {
     return (
@@ -443,7 +442,6 @@ export function MedicalHistoryPage() {
         {trail}
         {nav}
         <RecordTitle>{tr('health_profile')}</RecordTitle>
-        <SleepPatternCard key={data.sleep_pattern ?? ''} patientId={patientId} saved={data.sleep_pattern} />
         <Tabs appearance="record" tabs={tabs} value={tab} onChange={(id) => guard(() => setTab(id as Tab))} label={tr('medical_history_sections')}>
           {tab === 'chronic' && <RecordSection key="chronic" spec={namedSpec('chronic', locale)} rows={data.chronic} {...shared} />}
           {tab === 'allergy' && <RecordSection key="allergy" spec={namedSpec('allergy', locale)} rows={data.allergies} {...shared} />}
@@ -455,21 +453,25 @@ export function MedicalHistoryPage() {
       </Stack>
 
       <ConfirmModal
-        title={t('kit.unsaved_title')}
+        title={hp('leave_title')}
         dialogId="history-discard"
-        open={pending !== null}
-        onClose={() => setPending(null)}
+        open={pending !== null || blocker.state === 'blocked'}
+        onClose={() => {
+          setPending(null);
+          if (blocker.state === 'blocked') blocker.reset();
+        }}
         onConfirm={() => {
           const action = pending;
           setPending(null);
           setDirty(false);
           action?.();
+          if (blocker.state === 'blocked') blocker.proceed();
         }}
         confirmLabel={t('kit.discard')}
         cancelLabel={t('kit.keep_editing')}
         variant="danger"
       >
-        <Text>{t('kit.unsaved_body')}</Text>
+        <Text>{hp('leave_body')}</Text>
       </ConfirmModal>
     </Page>
   );
@@ -558,8 +560,8 @@ function RecordSection<Row extends { id: string }>({
 
   const header: RecordTableColumn[] = [
     { key: 'index', header: '#', width: 'index' },
-    ...spec.columns.map((column) => ({ key: column.key, header: column.header, width: column.width })),
-    { key: 'actions', header: '', width: 'actions' },
+    ...spec.columns.map((column) => ({ key: column.key, header: column.header })),
+    { key: 'actions', header: '' },
   ];
 
   const editCells = (state: 'add' | 'edit') =>
@@ -615,7 +617,7 @@ function RecordSection<Row extends { id: string }>({
     <RecordTableCard
       title={spec.title}
       action={blocked ? null : (
-        <Button variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={startAdd}>{spec.addLabel}</Button>
+        <Button variant="primary" size="section" type="button" onClick={startAdd}>+ {spec.addLabel}</Button>
       )}
       footer={blocked ? null : <RecordTableQuickAdd label={spec.addLabel} onClick={startAdd} />}
       pagination={lastPage > 1 ? <Pagination page={page} lastPage={lastPage} total={rows.length} perPage={PAGE_SIZE} onPage={setPage} label={spec.pagerLabel} /> : null}
@@ -781,7 +783,7 @@ function DocumentsSection({
       flush
       title={tr('documents')}
       action={blocked ? null : (
-        <Button variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={openUpload}>{hp('upload_document')}</Button>
+        <Button variant="primary" size="section" type="button" onClick={openUpload}>+ {hp('upload_document')}</Button>
       )}
       pagination={lastPage > 1 ? <Pagination page={page} lastPage={lastPage} total={rows.length} perPage={PAGE_SIZE} onPage={setPage} label={hp('documents_label')} /> : null}
     >
@@ -822,7 +824,7 @@ function DocumentsSection({
             const shown = row.file_name === '' ? hp('unknown_file') : preview(row.file_name);
             const typeCell = <RecordTableCell label={tr('type')} tone="caps">{dash(row.file_type)}</RecordTableCell>;
             const sizeCell = <RecordTableCell label={tr('size')} hideBelow="xl">{row.size}</RecordTableCell>;
-            const dateCell = <RecordTableCell label={tr('date')} tone="muted">{dash(row.date)}</RecordTableCell>;
+            const dateCell = <RecordTableCell label={tr('date')} tone="muted">{dash(documentDate(row.date))}</RecordTableCell>;
 
             if (deletingId === row.id) {
               return (
@@ -918,7 +920,7 @@ function DocumentsSection({
           })}
         </RecordTable>
       ) : uploading ? null : (
-        <EmptyState title={tr('no_documents_uploaded_yet')} description={hp('no_documents_description')} icon={CopyIcon} size="compact" />
+        <EmptyState appearance="physio" title={tr('no_documents_uploaded_yet')} description={hp('no_documents_description')} icon={FilesIcon} size="compact" />
       )}
     </RecordTableCard>
   );

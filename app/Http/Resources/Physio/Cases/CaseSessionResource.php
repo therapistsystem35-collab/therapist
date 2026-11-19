@@ -11,6 +11,7 @@ use App\Domains\Finance\Support\CurrencyFormatter;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Models\FormEntry;
+use App\Domains\Templates\Models\Template;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -25,6 +26,7 @@ final class CaseSessionResource extends JsonResource
     /**
      * @param  Collection<int, SessionExercise>  $exercises
      * @param  Collection<int, FormEntry>  $templates
+     * @param  Collection<int, Template>  $assignableTemplates  templates assignable to a session
      * @param  array{total: float, count: int}  $payments  stored (USD) amounts, shown in the therapist's currency
      */
     public function __construct(
@@ -35,6 +37,8 @@ final class CaseSessionResource extends JsonResource
         private readonly array $payments,
         private readonly string $currency,
         private readonly float $lbpRate,
+        private readonly ?int $caseOrdinal = null,
+        private readonly Collection $assignableTemplates = new Collection,
     ) {
         parent::__construct($session);
     }
@@ -49,6 +53,7 @@ final class CaseSessionResource extends JsonResource
 
         return [
             'id' => EncryptedId::encode((int) $session->id),
+            'case_ordinal' => $this->caseOrdinal,
             'date' => $session->session_date->format('Y-m-d'),
             'date_label' => $session->session_date->format(DisplayDate::FORMAT),
             'duration' => $session->duration_minutes,
@@ -63,11 +68,22 @@ final class CaseSessionResource extends JsonResource
             'exercises' => $this->exercises->map(static fn (SessionExercise $row): array => [
                 'id' => EncryptedId::encode((int) $row->id),
                 'name' => (string) ($row->exercise?->name ?? 'Exercise'),
+                'body_area' => $row->exercise?->body_area,
                 'sets' => $row->sets,
                 'reps' => $row->reps,
+                'weight' => $row->weight,
+                'duration_seconds' => $row->duration_seconds,
+                'times_per_day' => $row->times_per_day,
+                'days_per_week' => $row->days_per_week,
+                'side' => $row->side?->value,
+                'equipment' => $row->eequipment,
                 'notes' => $row->notes,
             ])->values()->all(),
             'templates' => CaseTemplateEntryRows::of($this->templates),
+            'assignable_templates' => $this->assignableTemplates->map(static fn (Template $template): array => [
+                'id' => EncryptedId::encode((int) $template->id),
+                'name' => (string) $template->name,
+            ])->values()->all(),
             'payment' => [
                 'total' => CurrencyFormatter::format((float) $this->payments['total'], $this->currency, $this->lbpRate),
                 'count' => (int) $this->payments['count'],

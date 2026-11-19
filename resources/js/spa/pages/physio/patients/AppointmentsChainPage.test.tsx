@@ -8,6 +8,8 @@ import type { PatientAppointment, PatientAppointments } from '../../../lib/api/p
 import { AppointmentsChainPage } from './AppointmentsChainPage';
 
 const APPOINTMENTS = '/physio/patients/p1/appointments';
+const CONTEXT = '/physio/calendar/appointments/:id/context';
+const STATUS = '/physio/calendar/appointments/:id/status';
 
 const visit = (id: string, date: string, label: string, extra: Partial<PatientAppointment> = {}): PatientAppointment => ({
   id,
@@ -39,6 +41,7 @@ const visit = (id: string, date: string, label: string, extra: Partial<PatientAp
     is_private: false,
     status_label: 'Scheduled',
     status_value: 'scheduled',
+    can_revert_to_scheduled: false,
     is_online: false,
     phone: '+96170123456',
     phone_display: '+961 70 123 456',
@@ -73,12 +76,18 @@ function chain(appointments: PatientAppointment[], extra: Partial<PatientAppoint
 const visits = [visit('a1', '2026-11-09', 'Mon, Nov 9'), visit('a2', '2026-11-02', 'Mon, Nov 2', { status_value: 'completed', status_label: 'Completed', is_upcoming: false, is_past: true })];
 
 const open = (routes: Record<string, Handler> = {}, search = '?patient_id=p1', locale: 'en' | 'ar' = 'en') =>
-  renderPage(<AppointmentsChainPage />, { path: `/physio-dashboard/patients/appointments${search}`, locale, routes: { [`GET ${APPOINTMENTS}`]: chain(visits), ...routes } });
+  renderPage(<AppointmentsChainPage />, { path: `/physio-dashboard/patients/appointments${search}`, locale, routes: { [`GET ${APPOINTMENTS}`]: chain(visits), [`GET ${CONTEXT}`]: { data: { last_session: null, day_sessions: [], day_paid: false, day_paid_total_label: null } }, ...routes } });
 
 async function loaded(routes: Record<string, Handler> = {}, locale: 'en' | 'ar' = 'en') {
   const page = await open(routes, '?patient_id=p1', locale);
   await waitFor(() => byRole(page.root, 'list', /Appointment timeline|المخطط الزمني للمواعيد/) ?? byRole(page.root, 'button', /Schedule first visit/), 'the visits');
   return page;
+}
+
+/** Delete lives in the detail modal's actions menu. */
+async function chooseDelete(root: HTMLElement, detail: HTMLElement) {
+  await key(byRole(detail, 'button', 'Appointment actions'), 'Enter');
+  await press(await waitFor(() => byRole(root, 'menuitem', 'Delete'), 'the actions menu'));
 }
 
 /** The timeline node of the visit on this day. */
@@ -282,11 +291,11 @@ describe('AppointmentsChainPage', () => {
 
     await press(byRole(page.root, 'button', 'Schedule'));
     const form = await waitFor(() => byRole(page.root, 'dialog', /New appointment/));
-    expect((byLabel(form, 'Clinic location') as HTMLSelectElement).value).toBe('loc1');
+    expect((byLabel(form, 'Select clinic location') as HTMLSelectElement).value).toBe('loc1');
     await typeInto(byLabel(form, 'Hour'), '11');
-    await choose(byLabel(form, /^Appointment type/), 'initial');
-    await choose(byLabel(form, 'Clinic location'), 'loc2');
-    await typeInto(byLabel(form, /^Notes/), 'First assessment');
+    await press(byRole(form, 'radio', 'Initial'));
+    await choose(byLabel(form, 'Select clinic location'), 'loc2');
+    await typeInto(byLabel(form, 'Pre-session notes'), 'First assessment');
     await press(byRole(form, 'button', 'Save appointment'));
 
     await waitFor(() => page.api.calls(`POST ${APPOINTMENTS}`).length === 1);
@@ -309,8 +318,8 @@ describe('AppointmentsChainPage', () => {
 
     await press(byRole(page.root, 'button', 'Schedule'));
     const form = await waitFor(() => byRole(page.root, 'dialog', /New appointment/));
-    await choose(byLabel(form, /^Location\b/), 'private');
-    expect(byLabel(form, 'Clinic location')).toBeNull();
+    await press(byRole(form, 'radio', 'Private'));
+    expect(byRole(form, 'radio', 'Private')?.getAttribute('aria-checked')).toBe('true');
     await press(byRole(form, 'button', 'Save appointment'));
 
     await waitFor(() => page.api.calls(`POST ${APPOINTMENTS}`).length === 1);
@@ -337,7 +346,7 @@ describe('AppointmentsChainPage', () => {
     expect(byRole(detail, 'link', '+961 70 123 456')?.getAttribute('href')).toBe('tel:+96170123456');
     expect(hasText(detail, 'Bring the MRI')).toBe(true);
 
-    await press(byRole(detail, 'button', 'Delete'));
+    await chooseDelete(page.root, detail);
     const confirm = await waitFor(() => byRole(page.root, 'alertdialog'));
     await press(byRole(confirm, 'button', 'Delete'));
 
@@ -345,11 +354,35 @@ describe('AppointmentsChainPage', () => {
     await waitForGone(() => byRole(page.root, 'dialog', /Rana Haddad/), 'the visit detail');
   });
 
-  it('hides the clinic picker with one location, and shows it when the server requires one', async () => {
+  it('sets a visit\'s status from the detail modal, then closes it', async () => {
+    const page = await loaded({ [`POST ${STATUS}`]: { data: { saved: true } } });
+
+    await press(byRole(page.root, 'button', 'Manage'));
+    const detail = await waitFor(() => byRole(page.root, 'dialog', /Rana Haddad/));
+    expect(byRole(detail, 'button', 'Scheduled')).toBeNull();
+    await press(byRole(detail, 'button', '✓ Complete'));
+
+    await waitFor(() => page.api.calls(`POST ${STATUS}`).length === 1);
+    expect(page.api.last(`POST ${STATUS}`)?.url).toBe('/physio/calendar/appointments/a1/status');
+    expect(bodyOf(page.api.last(`POST ${STATUS}`))).toEqual({ status: 'completed' });
+    await waitForGone(() => byRole(page.root, 'dialog', /Rana Haddad/), 'the visit detail');
+  });
+
+  it('offers only Delete in the chain actions menu', async () => {
+    const page = await loaded();
+
+    await press(byRole(page.root, 'button', 'Manage'));
+    const detail = await waitFor(() => byRole(page.root, 'dialog', /Rana Haddad/));
+    await key(byRole(detail, 'button', 'Appointment actions'), 'Enter');
+    const menu = await waitFor(() => byRole(page.root, 'menu', 'Appointment actions'), 'the actions menu');
+    expect(allByRole(menu, 'menuitem').map((item) => item.textContent)).toEqual(['Delete']);
+  });
+
+  it('shows the clinic picker only with several locations, even when the server requires one', async () => {
     const single = await loaded({ [`GET ${APPOINTMENTS}`]: chain(visits, { locations: [{ id: 'loc1', name: 'Hamra Clinic' }] }), [`POST ${APPOINTMENTS}`]: { data: { id: 'a3' } } });
     await press(byRole(single.root, 'button', 'Schedule'));
     const form = await waitFor(() => byRole(single.root, 'dialog', /New appointment/));
-    expect(byLabel(form, /^Clinic location/)).toBeNull();
+    expect(byLabel(form, 'Select clinic location')).toBeNull();
     await press(byRole(form, 'button', 'Save appointment'));
     await waitFor(() => single.api.calls(`POST ${APPOINTMENTS}`).length === 1);
     expect(bodyOf(single.api.last(`POST ${APPOINTMENTS}`))).toMatchObject({ bookingLocationType: 'clinic', bookingTherapistLocationId: 'loc1' });
@@ -358,7 +391,8 @@ describe('AppointmentsChainPage', () => {
     const required = await loaded({ [`GET ${APPOINTMENTS}`]: chain(visits, { locations: [{ id: 'loc1', name: 'Hamra Clinic' }], requires_clinic_location: true }) });
     await press(byRole(required.root, 'button', 'Schedule'));
     const requiredForm = await waitFor(() => byRole(required.root, 'dialog', /New appointment/));
-    expect((byLabel(requiredForm, /^Clinic location/) as HTMLSelectElement).value).toBe('loc1');
+    expect(byLabel(requiredForm, 'Select clinic location')).toBeNull();
+    expect(hasText(requiredForm, 'Rana Haddad')).toBe(true);
   });
 
   it('keeps the visit open when the delete fails', async () => {
@@ -366,7 +400,7 @@ describe('AppointmentsChainPage', () => {
 
     await press(byRole(page.root, 'button', 'Manage'));
     const detail = await waitFor(() => byRole(page.root, 'dialog', /Rana Haddad/));
-    await press(byRole(detail, 'button', 'Delete'));
+    await chooseDelete(page.root, detail);
     await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog')), 'button', 'Delete'));
 
     await waitFor(() => page.api.calls(`DELETE ${APPOINTMENTS}/a1`).length === 1);

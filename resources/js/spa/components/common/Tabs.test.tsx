@@ -162,6 +162,11 @@ describe('Tabs appearance="record"', () => {
     expect(recordList.closest('[data-appearance="record"]')).not.toBeNull();
     expect(recordList.className).not.toContain('bg-muted');
     expect(byRole(record.root, 'tab', 'Notes3')).not.toBeNull();
+    expect(recordList.hasAttribute('data-record-tabs')).toBe(true);
+    const recordTab = recordList.querySelector<HTMLElement>('[role="tab"]')!;
+    expect(recordTab.hasAttribute('data-record-tab')).toBe(true);
+    expect(recordTab.className).toContain('text-record-tab-foreground');
+    expect(recordTab.className).toContain('focus-visible:ring-0');
     expect(byRole(record.root, 'tabpanel')).toBeNull();
   });
 });

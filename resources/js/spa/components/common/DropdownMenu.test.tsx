@@ -67,4 +67,27 @@ describe('DropdownMenu', () => {
     await press(byRole(menu, 'menuitemradio', 'Dark'));
     expect(onTheme).toHaveBeenCalledWith('dark');
   });
+
+  it('draws the physio appearance and its danger item', async () => {
+    const page = await renderPage(
+      <DropdownMenu trigger={<Button>Options</Button>} label="Patient options" appearance="physio">
+        <DropdownMenuItem>Edit</DropdownMenuItem>
+        <DropdownMenuItem tone="danger">Delete</DropdownMenuItem>
+      </DropdownMenu>,
+    );
+    const menu = await openMenu(page.root);
+
+    expect(menu.className).toContain('min-w-[11.5rem]');
+    expect(byRole(menu, 'menuitem', 'Edit')?.className).toContain('text-[13px]');
+    expect(byRole(menu, 'menuitem', 'Delete')?.className).toContain('text-physio-danger');
+  });
+
+  it('leaves the default appearance as it was', async () => {
+    const page = await renderPage(<Menu />);
+    const menu = await openMenu(page.root);
+
+    expect(menu.className).toContain('min-w-56');
+    expect(byRole(menu, 'menuitem', 'Edit')?.className).not.toContain('text-[13px]');
+  });
 });
+

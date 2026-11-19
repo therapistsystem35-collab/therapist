@@ -55,6 +55,20 @@
     /* A card's notes: the hairline above them and their text (.pac-card__notes). */
     --appt-divider: #f3f4f6;
     --appt-notes-foreground: #4b5563;
+
+    /* Detail modal: the Complete action, the location chip, and the "sessions this day" rows and pills. */
+    --appt-complete: var(--green-500);
+    --appt-complete-hover: var(--green-600);
+    --appt-complete-foreground: var(--white);
+    --location-chip: var(--appt-type);
+    --location-chip-foreground: var(--appt-type-foreground);
+    --location-chip-icon: var(--gray-500);
+    --appt-day-paid: var(--emerald-50);
+    --appt-day-paid-foreground: var(--emerald-700);
+    --appt-day-unpaid: var(--red-50);
+    --appt-day-unpaid-foreground: var(--red-700);
+    --appt-day-session: var(--band);
+    --appt-day-session-border: var(--tile);
 }
 
 /* Dark: the chain's rail is the panel border; pills and badges take the shared dark overrides; dots keep their fallbacks. */
@@ -102,6 +116,19 @@
     --appt-today-ring: transparent;
     --appt-divider: var(--border);
     --appt-notes-foreground: var(--muted-foreground);
+
+    --appt-complete: var(--green-500);
+    --appt-complete-hover: var(--green-600);
+    --appt-complete-foreground: var(--white);
+    --location-chip: var(--appt-type);
+    --location-chip-foreground: var(--appt-type-foreground);
+    --location-chip-icon: var(--muted-foreground);
+    --appt-day-paid: color-mix(in srgb, var(--dark-success) 12%, transparent);
+    --appt-day-paid-foreground: var(--green-300);
+    --appt-day-unpaid: color-mix(in srgb, var(--red-400) 14%, transparent);
+    --appt-day-unpaid-foreground: var(--red-300);
+    --appt-day-session: color-mix(in srgb, var(--dark-muted) 8%, transparent);
+    --appt-day-session-border: var(--border);
 }
 
 @theme inline {
@@ -136,6 +163,18 @@
     --color-appt-card-past: var(--appt-card-past);
     --color-appt-divider: var(--appt-divider);
     --color-appt-notes-foreground: var(--appt-notes-foreground);
+    --color-appt-complete: var(--appt-complete);
+    --color-appt-complete-hover: var(--appt-complete-hover);
+    --color-appt-complete-foreground: var(--appt-complete-foreground);
+    --color-location-chip: var(--location-chip);
+    --color-location-chip-foreground: var(--location-chip-foreground);
+    --color-location-chip-icon: var(--location-chip-icon);
+    --color-appt-day-paid: var(--appt-day-paid);
+    --color-appt-day-paid-foreground: var(--appt-day-paid-foreground);
+    --color-appt-day-unpaid: var(--appt-day-unpaid);
+    --color-appt-day-unpaid-foreground: var(--appt-day-unpaid-foreground);
+    --color-appt-day-session: var(--appt-day-session);
+    --color-appt-day-session-border: var(--appt-day-session-border);
 }
 
 @theme {

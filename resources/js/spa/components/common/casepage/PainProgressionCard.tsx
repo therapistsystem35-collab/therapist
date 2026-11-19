@@ -1,0 +1,163 @@
+import { useMemo, type ReactNode } from 'react';
+import type { ChartConfiguration } from 'chart.js';
+import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
+import { cssVar } from '@/lib/theme/cssVar';
+import { useDocumentTheme } from '@/lib/theme/useDocumentTheme';
+
+/** One session with pain data (PainProgressionService::buildChartPayload). */
+export type PainChartPoint = { label: string; ordinal: number; before: number | null; after: number | null; progression: string | null };
+
+type Palette = Record<'before' | 'after' | 'beforeSoft' | 'afterSoft' | 'grid' | 'tick' | 'tickSoft' | 'muted' | 'tooltipBg' | 'tooltipText' | 'tooltipBorder', string>;
+
+/** The chart tokens of the current theme (styles/chart-palette.css); read when the chart is built, so a theme switch re-reads them. */
+function readPalette(): Palette {
+  return {
+    before: cssVar('--chart-pain-before'),
+    after: cssVar('--chart-pain-after'),
+    beforeSoft: cssVar('--chart-pain-before-soft'),
+    afterSoft: cssVar('--chart-pain-after-soft'),
+    grid: cssVar('--chart-grid'),
+    tick: cssVar('--chart-tick'),
+    tickSoft: cssVar('--chart-tick-soft'),
+    muted: cssVar('--chart-text-muted'),
+    tooltipBg: cssVar('--chart-tooltip-bg'),
+    tooltipText: cssVar('--chart-tooltip-text'),
+    tooltipBorder: cssVar('--chart-tooltip-border'),
+  };
+}
+
+function series(label: string, data: Array<number | null>, color: string, soft: string) {
+  return {
+    label,
+    data,
+    borderColor: color,
+    backgroundColor: soft,
+    pointBackgroundColor: color,
+    pointBorderColor: color,
+    pointHoverBackgroundColor: color,
+    pointHoverBorderColor: color,
+    pointRadius: 2.5,
+    pointHoverRadius: 5,
+    pointHitRadius: 12,
+    tension: 0.3,
+    spanGaps: false,
+    borderWidth: 2,
+  };
+}
+
+export function painChartConfig(points: PainChartPoint[], labels: { before: string; after: string; progression: (value: string) => string }, palette: Palette): ChartConfiguration<'line'> {
+  return {
+    type: 'line',
+    data: {
+      labels: points.map((point) => (point.ordinal ? `#${point.ordinal}` : point.label)),
+      datasets: [
+        series(labels.before, points.map((point) => point.before), palette.before, palette.beforeSoft),
+        series(labels.after, points.map((point) => point.after), palette.after, palette.afterSoft),
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        y: {
+          beginAtZero: true,
+          min: 0,
+          max: 10,
+          ticks: { stepSize: 1, padding: 8, color: palette.tickSoft, font: { size: 11, weight: 500 } },
+          grid: { color: palette.grid, lineWidth: 1, drawTicks: false },
+          border: { display: false },
+        },
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8, color: palette.tick, font: { size: 11, weight: 600 }, padding: 6 },
+        },
+      },
+      plugins: {
+        legend: {
+          display: true,
+          position: 'bottom',
+          align: 'start',
+          labels: { boxWidth: 8, boxHeight: 8, padding: 18, usePointStyle: true, pointStyle: 'circle', color: palette.muted, font: { size: 12, weight: 500 } },
+        },
+        tooltip: {
+          enabled: true,
+          position: 'nearest',
+          caretPadding: 8,
+          padding: { top: 10, right: 12, bottom: 10, left: 12 },
+          cornerRadius: 8,
+          usePointStyle: true,
+          boxWidth: 8,
+          boxHeight: 8,
+          boxPadding: 4,
+          backgroundColor: palette.tooltipBg,
+          titleColor: palette.tooltipText,
+          bodyColor: palette.muted,
+          borderColor: palette.tooltipBorder,
+          borderWidth: 1,
+          titleFont: { size: 12, weight: 600 },
+          bodyFont: { size: 12, weight: 500 },
+          callbacks: {
+            title: (items) => {
+              const item = items[0];
+              const point = item ? points[item.dataIndex] : undefined;
+              return point?.label ?? item?.label ?? '';
+            },
+            afterBody: (items) => {
+              const item = items[0];
+              const progression = item ? points[item.dataIndex]?.progression : null;
+              return progression ? labels.progression(progression) : undefined;
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+/**
+ * "Pain progression" (Filament .pcd-pain-chart-card): the title and its line, then the before / after chart
+ * (a 232px tall canvas) or the `empty` state when there are fewer than two points to draw.
+ */
+export function PainProgressionCard({
+  title,
+  subtitle,
+  chartLabel,
+  points,
+  hasChart,
+  labels,
+  empty,
+}: {
+  title: string;
+  subtitle: string;
+  chartLabel: string;
+  points: PainChartPoint[];
+  hasChart: boolean;
+  labels: { before: string; after: string; progression: (value: string) => string };
+  empty: ReactNode;
+}) {
+  const theme = useDocumentTheme();
+  // The palette is read from the document's tokens; `theme` is the dependency that re-reads it on a theme switch.
+  const config = useMemo(
+    () => painChartConfig(points, labels, readPalette()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- labels is rebuilt each render; its strings only change with the locale
+    [points, theme, labels.before, labels.after],
+  );
+
+  return (
+    <div className="mx-4 mt-3.5 mb-3.5 pb-0.5 md:mx-5 md:mt-4 md:mb-4">
+      <div className="mb-3">
+        <p className="m-0 text-xs font-semibold tracking-[0.06em] text-primary uppercase">{title}</p>
+        <p className="m-0 mt-0.5 text-xs leading-[1.35] font-medium text-section-subtitle">{subtitle}</p>
+      </div>
+      {hasChart ? (
+        <div className="relative h-[232px] pt-1 pb-1.5">
+          <ChartJs lazy config={config} role="img" aria-label={chartLabel} />
+        </div>
+      ) : (
+        empty
+      )}
+    </div>
+  );
+}

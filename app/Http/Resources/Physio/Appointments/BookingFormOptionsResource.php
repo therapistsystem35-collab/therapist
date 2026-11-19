@@ -17,6 +17,12 @@ use Illuminate\Support\Collection;
 final class BookingFormOptionsResource extends JsonResource
 {
     /**
+     * Keep array keys: the duration presets are keyed by minutes (30, 45, ...), and Laravel's resource filter
+     * would otherwise turn an all-numeric map into a list (the picker then read "0 min", "1 min", ...).
+     */
+    public bool $preserveKeys = true;
+
+    /**
      * @param  Collection<int, mixed>  $locations  default location first
      */
     public function __construct(Collection $locations, private readonly bool $requiresClinicLocation)

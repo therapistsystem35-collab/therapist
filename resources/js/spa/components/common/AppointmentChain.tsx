@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Icon, type IconComponent } from './icons';
+import { APPOINTMENT_PILL, isAppointmentStatus, type AppointmentStatus } from './Pill';
+
+export type { AppointmentStatus } from './Pill';
 
 /*
  * One patient's visits as a timeline (Filament .pac-chain on the physio appointment chain page,
  * public/css/filament/Physio/Patient/patientAppointmentsChain.css). Colors: styles/appointment-palette.css.
  */
-
-/** The display status of a visit (PatientAppointmentsResource `status_value`). Anything else is drawn grey. */
-export type AppointmentStatus = 'scheduled' | 'completed' | 'missed' | 'cancelled';
 
 const DOT: Record<AppointmentStatus, string> = {
   scheduled: 'bg-appt-scheduled shadow-[0_0_0_2px_var(--appt-scheduled-ring)]',
@@ -18,58 +18,12 @@ const DOT: Record<AppointmentStatus, string> = {
 };
 const DOT_OTHER = 'bg-appt-cancelled shadow-[0_0_0_2px_var(--appt-rail)]';
 
-const PILL: Record<AppointmentStatus, string> = {
-  scheduled: 'bg-appt-scheduled-pill text-appt-scheduled-pill-foreground',
-  completed: 'bg-appt-completed-pill text-appt-completed-pill-foreground',
-  missed: 'bg-appt-missed-pill text-appt-missed-pill-foreground',
-  cancelled: 'bg-appt-cancelled-pill text-appt-cancelled-pill-foreground',
-};
-
-/** Type badges by PatientAppointmentsResource `type_class` (.d-type-badge.*). */
-const TYPE: Record<string, string> = {
-  initial: 'bg-appt-initial text-appt-initial-foreground',
-  'follow-up': 'bg-appt-scheduled-pill text-appt-scheduled-pill-foreground',
-  're-assessment': 'bg-appt-reassessment text-appt-reassessment-foreground',
-  discharge: 'bg-appt-discharge text-appt-discharge-foreground',
-};
-const TYPE_OTHER = 'bg-appt-type text-appt-type-foreground';
-
 /** The 13px glyph of the chain's small controls (.pp-icon--sm). */
 const SMALL_ICON = 'inline-flex shrink-0 [&_svg]:size-[13px]';
-
-function isStatus(value: string): value is AppointmentStatus {
-  return value === 'scheduled' || value === 'completed' || value === 'missed' || value === 'cancelled';
-}
 
 /** Missed and cancelled visits branch to the end side; the active path stays on the start side. */
 function branches(status: string): boolean {
   return status === 'missed' || status === 'cancelled';
-}
-
-/** A visit's status pill (.d-status-pill): 11px semibold on its status tint. */
-export function AppointmentStatusPill({ status, children }: { status: string; children?: ReactNode }) {
-  return (
-    <span
-      data-slot="appointment-status"
-      data-status={status}
-      className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] leading-[1.4] font-semibold', isStatus(status) ? PILL[status] : TYPE_OTHER)}
-    >
-      {children}
-    </span>
-  );
-}
-
-/** A visit's type badge (.d-type-badge): 11px semibold on a 6px radius, colored by type. */
-export function AppointmentTypeBadge({ type, children }: { type: string; children?: ReactNode }) {
-  return (
-    <span
-      data-slot="appointment-type"
-      data-type={type}
-      className={cn('inline-flex items-center rounded-[6px] px-2 py-0.5 text-[11px] font-semibold', TYPE[type] ?? TYPE_OTHER)}
-    >
-      {children}
-    </span>
-  );
 }
 
 /**
@@ -83,7 +37,7 @@ export function AppointmentCountChip({ status, children }: { status: Appointment
       data-status={status}
       className={cn(
         'inline-flex min-h-7 items-center rounded-full px-[0.7rem] py-[0.15rem] text-[0.8125rem] leading-[1.2] font-semibold whitespace-nowrap max-lg:min-h-9 max-lg:px-[0.85rem]',
-        status === 'all' ? 'bg-muted-foreground/12 text-foreground' : PILL[status],
+        status === 'all' ? 'bg-muted-foreground/12 text-foreground' : APPOINTMENT_PILL[status],
       )}
     >
       {children}
@@ -208,7 +162,7 @@ export function AppointmentChainNode({
           className={cn(
             'relative z-[1] shrink-0 rounded-full border-2 border-appt-dot-border',
             today ? 'mt-[0.95rem] size-[0.9rem]' : 'mt-[1.05rem] size-3',
-            isStatus(status) ? DOT[status] : DOT_OTHER,
+            isAppointmentStatus(status) ? DOT[status] : DOT_OTHER,
           )}
         />
       </div>

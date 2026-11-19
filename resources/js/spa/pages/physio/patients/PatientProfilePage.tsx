@@ -8,7 +8,6 @@ import { Field } from '@/components/common/Field';
 import { Button } from '@/components/common/Button';
 import { BulletList } from '@/components/common/BulletList';
 import { Fieldset } from '@/components/common/Fieldset';
-import { Alert } from '@/components/common/Alert';
 import { useEffect, useMemo, useState } from 'react';
 import { BellIcon, BellOffIcon, CalendarDaysIcon, DownloadIcon, EllipsisVerticalIcon, EyeIcon, FileTextIcon, FolderIcon, HeartIcon, Icon, PencilIcon, PlusIcon, SearchIcon, SendIcon, UnlinkIcon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -27,7 +26,8 @@ import { RowActions } from '@/components/common/RowActions';
 import { SectionCard } from '@/components/common/SectionCard';
 import { StatusDot, type StatusDotTone } from '@/components/common/StatusDot';
 import { useCollapsiblePersist } from '@/components/common/useCollapsiblePersist';
-import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from '../../shared/appointments/AppointmentBookingFields';
+import { NewCaseModal } from './NewCaseModal';
+import { PatientBookingModal } from './PatientBookingModal';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
 import { PanelLink } from '@/lib/navigation/PanelLink';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -35,7 +35,6 @@ import { Grid, Stack } from '@/components/common/layout/layout';
 import { PageIdentityHeader } from '@/components/common/layout/PageIdentityHeader';
 import {
   unlinkBlockedReasons,
-  useCreateCase,
   usePatientProfile,
   useSendPatientActivation,
   useSetPatientReminders,
@@ -47,7 +46,6 @@ import {
 } from '@/lib/api/physio/patientProfile';
 import { DocumentsModal } from './DocumentsModal';
 import { ExportRecordModal } from './ExportRecordModal';
-import { useBookPatientAppointment, usePatientAppointments, type PatientBookingFields } from '@/lib/api/physio/appointments';
 import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import { useIsMobile } from '@/lib/hooks/use-mobile';
 import { formatDay, formatMonthDay } from '@/lib/dates/format';
@@ -81,18 +79,12 @@ function CaseStatus({ status, size }: { status: string; size?: 'sm' | 'md' }) {
 const severityLabel = (row: ProfileCase): string | null =>
   row.severity && SEVERITY.has(row.severity) ? t(`physio.patients_patient_profile_page.${row.severity}`) : null;
 
-const today = (): string => new Date().toISOString().slice(0, 10);
-
 function blankCase(): CaseFields {
-  return { title: '', body_area: '', severity: '', injury_type: '', cause: '', injury_date: today(), diagnose: '', notes: '', discharge_summary: '', status: 'active', end_date: '' };
+  return { title: '', body_area: '', severity: '', injury_type: '', cause: '', injury_date: '', diagnose: '', notes: '', discharge_summary: '', status: 'active', end_date: '' };
 }
 
 function caseFields(row: ProfileCase): CaseFields {
   return { title: row.title, body_area: row.body_area ?? '', severity: row.severity ?? '', injury_type: row.injury_type ?? '', cause: row.cause ?? '', injury_date: row.injury_date ?? '', diagnose: row.diagnose ?? '', notes: row.notes ?? '', discharge_summary: row.discharge_summary ?? '', status: row.status, end_date: row.end_date ?? '' };
-}
-
-function blankBooking(): PatientBookingFields {
-  return { bookingDate: today(), bookingTimeHour: '9', bookingTimeMinute: '00', bookingTimePeriod: 'AM', bookingDuration: '45', bookingType: 'followup', bookingLocationType: 'clinic', bookingTherapistLocationId: '', bookingNotes: '' };
 }
 
 export function PatientProfilePage() {
@@ -139,15 +131,12 @@ export function PatientProfilePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.patient_id]);
 
-  const createCase = useFormModal(useCreateCase(patientId), { empty: blankCase, variables: (fields) => fields });
   const editCase = useFormModal(useUpdateCase(patientId), {
     empty: blankCase,
     variables: (fields, row: ProfileCase | null) => ({ ...fields, id: row?.id ?? '' }),
   });
-  const booking = useFormModal(useBookPatientAppointment(patientId), {
-    empty: blankBooking,
-    variables: (fields) => fields,
-  });
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [newCaseOpen, setNewCaseOpen] = useState(false);
   const reminders = useSetPatientReminders(patientId);
   const unlink = useUnlinkPatient(patientId);
   const activation = useSendPatientActivation(patientId);
@@ -281,13 +270,13 @@ export function PatientProfilePage() {
           badges={!data.reminders_enabled ? <Badge tone="warning">{t('physio.patients_patient_profile_page.reminders_off')}</Badge> : undefined}
           actions={(
             <>
-              <Button variant="tinted" size="record" type="button" onClick={() => booking.openWith()} icon={<Icon icon={CalendarDaysIcon} />}>{t('physio.patients_patient_profile_page.schedule')}</Button>
+              <Button variant="tinted" size="record" type="button" onClick={() => setBookingOpen(true)} icon={<Icon icon={CalendarDaysIcon} />}>{t('physio.patients_patient_profile_page.schedule')}</Button>
               {moreActions}
             </>
           )}
         />
 
-        <PatientInfoCard data={data} patientId={patientId} active={active} onCases={scrollToCases} onBook={() => booking.openWith()} />
+        <PatientInfoCard data={data} patientId={patientId} active={active} onCases={scrollToCases} onBook={() => setBookingOpen(true)} />
 
         <BookingStrikesCard patientId={patientId} />
 
@@ -307,7 +296,7 @@ export function PatientProfilePage() {
             />
           )}
           toolbarEnd={(
-            <Button variant="primary" size="record" type="button" onClick={() => createCase.openWith()} icon={<Icon icon={PlusIcon} />}>{t('physio.patients_patient_profile_page.new_case')}</Button>
+            <Button variant="primary" size="record" type="button" onClick={() => setNewCaseOpen(true)} icon={<Icon icon={PlusIcon} />}>{t('physio.patients_patient_profile_page.new_case')}</Button>
           )}
         >
           <DataTable
@@ -362,8 +351,8 @@ export function PatientProfilePage() {
         </SectionCard>
       </Stack>
 
-      <CaseFormModal title={t('physio.patients_patient_profile_page.new_case')} form={createCase} areas={data.body_areas} editing={false} />
-      <CaseFormModal title={t('physio.patients_patient_profile_page.edit_case')} form={editCase} areas={data.body_areas} editing />
+      <NewCaseModal patientId={patientId} areas={data.body_areas} open={newCaseOpen} onClose={() => setNewCaseOpen(false)} />
+      <CaseFormModal title={t('physio.patients_patient_profile_page.edit_case')} form={editCase} areas={data.body_areas} />
 
       <ConfirmModal title={remindersNext ? t('physio.patients_patient_profile_page.turn_reminders_on') : t('physio.patients_patient_profile_page.turn_reminders_off')} dialogId="reminders" open={remindersOpen} locked={reminders.isPending} onClose={() => setRemindersOpen(false)} onConfirm={() => reminders.mutate(remindersNext, { onSuccess: () => setRemindersOpen(false) })} confirmLabel={t('physio.patients_patient_profile_page.confirm')} busy={reminders.isPending} busyLabel={t('physio.patients_patient_profile_page.saving')} confirmDisabled={reminders.isPending}>
         <p>{remindersNext ? t('physio.patients_patient_profile_page.upcoming_appointments_can_send_reminders_again') : t('physio.patients_patient_profile_page.scheduled_reminders_for_upcoming_appointments_will_be_cancelled')}</p>
@@ -384,18 +373,7 @@ export function PatientProfilePage() {
 
       <DocumentsModal patientId={patientId} patientName={data.name} open={docsOpen} onClose={() => setDocsOpen(false)} />
       <ExportRecordModal patientId={patientId} name={data.name} fileNo={data.file_no} open={exportOpen} onClose={() => setExportOpen(false)} />
-      <FormModal
-        title={t('physio.patients_patient_profile_page.new_appointment')}
-        subtitle={t('physio.patients_patient_profile_page.schedule_a_session')}
-        dialogId="booking"
-        size="md"
-        submitLabel={t('physio.patients_patient_profile_page.save_appointment')}
-        cancelLabel={t('physio.patients_patient_profile_page.cancel')}
-        busyLabel={t('physio.patients_patient_profile_page.saving')}
-        {...booking.modal}
-      >
-        <BookingFields patientId={patientId} form={booking} />
-      </FormModal>
+      <PatientBookingModal patientId={patientId} open={bookingOpen} onClose={() => setBookingOpen(false)} />
     </Page>
   );
 }
@@ -500,17 +478,16 @@ function PatientInfoCard({ data, patientId, active, onCases, onBook }: {
 
 type FormParts<TFields> = Pick<FormModalState<TFields, unknown>, 'open' | 'fields' | 'set' | 'errors' | 'modal'>;
 
-function CaseFormModal({ title, form, areas, editing }: {
+function CaseFormModal({ title, form, areas }: {
   title: string;
   form: FormParts<CaseFields>;
   areas: string[];
-  editing: boolean;
 }) {
   const { fields, set } = form;
   const field = (key: keyof CaseFields) => form.errors[`caseForm.${key}`];
   const suggestions = useCaseSuggestions(form.open);
   return (
-    <FormModal title={title} dialogId={editing ? 'edit-case' : 'create-case'} submitLabel={t('physio.patients_patient_profile_page.save_changes')} busyLabel={t('physio.patients_patient_profile_page.saving')} {...form.modal}>
+    <FormModal title={title} dialogId="edit-case" submitLabel={t('physio.patients_patient_profile_page.save_changes')} busyLabel={t('physio.patients_patient_profile_page.saving')} {...form.modal}>
       <Fieldset disabled={form.modal.busy}>
         <Grid>
           <Field id="case-title" label={t('physio.patients_patient_profile_page.title')} error={field('title')} full>
@@ -543,10 +520,10 @@ function CaseFormModal({ title, form, areas, editing }: {
             <Select id="case-status" value={fields.status} onChange={(event) => set({ status: event.target.value })}>
               <option value="active">{t('physio.patients_patient_profile_page.active')}</option>
               <option value="on_hold">{t('physio.patients_patient_profile_page.on_hold_2')}</option>
-              {editing ? <option value="closed">{t('physio.patients_patient_profile_page.closed')}</option> : null}
+              <option value="closed">{t('physio.patients_patient_profile_page.closed')}</option>
             </Select>
           </Field>
-          {editing && fields.status === 'closed' ? (
+          {fields.status === 'closed' ? (
             <Field id="case-end" label={t('physio.patients_patient_profile_page.end_date')}>
               <DatePicker id="case-end" value={fields.end_date} onChange={(value) => set({ end_date: value })} />
             </Field>
@@ -560,36 +537,5 @@ function CaseFormModal({ title, form, areas, editing }: {
         </Grid>
       </Fieldset>
     </FormModal>
-  );
-}
-
-/** Mounts only while the booking modal is open, so the pickers load on demand. */
-function BookingFields({ patientId, form }: { patientId: string; form: FormParts<PatientBookingFields> }) {
-  const options = usePatientAppointments(patientId);
-  const data = options.data;
-  const { fields, set } = form;
-  const defaultLocation = data?.default_location_id ?? '';
-
-  useEffect(() => {
-    if (fields.bookingLocationType === 'clinic' && fields.bookingTherapistLocationId === '' && defaultLocation !== '') set({ bookingTherapistLocationId: defaultLocation });
-  }, [defaultLocation, fields.bookingLocationType, fields.bookingTherapistLocationId, set]);
-
-  return (
-    <Fieldset disabled={form.modal.busy}>
-      <AppointmentBookingFields
-        idPrefix="booking"
-        fields={toBookingFields('booking', fields)}
-        onChange={(patch) => set(fromBookingPatch('booking', patch) as Partial<PatientBookingFields>)}
-        errors={toBookingErrors('booking', form.errors)}
-        options={{
-          durations: data?.durations ?? { '45': '45 min' },
-          types: data?.types ?? { followup: 'Follow-up' },
-          locations: data?.locations ?? [],
-          requiresClinicLocation: data?.requires_clinic_location ?? false,
-        }}
-        notesPlaceholder={t('physio.patients_patient_profile_page.notes_placeholder')}
-      />
-      {!data?.reminders_enabled && data ? <Alert tone="warning">{t('physio.patients_patient_profile_page.reminders_are_off_for_this_patient')}</Alert> : null}
-    </Fieldset>
   );
 }

@@ -98,6 +98,123 @@
     /* shadcn base radius. rounded-sm/md/lg/xl and the control/card radii derive from it. */
     --radius: 0.75rem;
 
+    /*
+     * Physio parity tokens (Filament detail modal, soft buttons, status pills, key/value table). Light defaults here;
+     * physio.css sets the clinical-blue and red steps, dark-theme.css the dark values. Only the physio components read them.
+     */
+    --physio-danger: var(--destructive);
+    --physio-danger-soft: color-mix(in srgb, var(--destructive) 8%, var(--background));
+    --primary-hover: color-mix(in srgb, var(--primary) 82%, var(--dark-page));
+
+    /* Soft buttons: a tinted fill, text and outline, and a deeper hover. */
+    --soft-info: var(--primary-tint);
+    --soft-info-foreground: var(--primary);
+    --soft-info-border: color-mix(in srgb, var(--primary) 32%, transparent);
+    --soft-info-hover: var(--primary-soft);
+    --soft-info-hover-foreground: var(--primary-ink);
+    --soft-info-hover-border: color-mix(in srgb, var(--primary) 48%, transparent);
+    --soft-warning: var(--amber-50);
+    --soft-warning-foreground: var(--amber-700);
+    --soft-warning-border: color-mix(in srgb, var(--amber-600) 32%, transparent);
+    --soft-warning-hover: var(--amber-100);
+    --soft-warning-hover-foreground: var(--amber-800);
+    --soft-warning-hover-border: color-mix(in srgb, var(--amber-600) 48%, transparent);
+    --soft-danger: color-mix(in srgb, var(--destructive) 8%, var(--background));
+    --soft-danger-foreground: var(--destructive-soft-foreground);
+    --soft-danger-border: color-mix(in srgb, var(--destructive) 28%, transparent);
+    --soft-danger-hover: color-mix(in srgb, var(--destructive) 14%, var(--background));
+    --soft-danger-hover-foreground: var(--soft-danger-foreground);
+    --soft-danger-hover-border: color-mix(in srgb, var(--destructive) 42%, transparent);
+
+    /* Status pills (Filament --clinical-*): a tint, its ink and its dot. */
+    --status-success: var(--clinical-success);
+    --status-success-foreground: var(--clinical-success-ink);
+    --status-success-dot: var(--success-dot);
+    --status-warning: var(--clinical-warning);
+    --status-warning-foreground: var(--clinical-warning-ink);
+    --status-warning-dot: var(--clinical-warning-dot);
+    --status-danger: var(--clinical-danger);
+    --status-danger-foreground: var(--clinical-danger-ink);
+    --status-danger-dot: var(--destructive);
+    --status-danger-hover: color-mix(in srgb, var(--status-danger) 72%, var(--status-danger-dot));
+
+    /* Severity choices: the selected fill, text and outline. */
+    --severity-mild: var(--status-success);
+    --severity-mild-foreground: var(--status-success-foreground);
+    --severity-mild-border: var(--success-dot);
+    --severity-moderate: var(--status-warning);
+    --severity-moderate-foreground: var(--status-warning-foreground);
+    --severity-moderate-border: var(--clinical-warning-line);
+    --severity-severe: var(--status-danger);
+    --severity-severe-foreground: var(--status-danger-foreground);
+    --severity-severe-border: var(--status-danger-dot);
+
+    /* Session panel section heads and their open outlines (Info, Exercises, Treatment / Templates). */
+    --session-head-info: var(--primary-tint);
+    --session-line-info: var(--primary-border);
+    --session-line-exercises: var(--primary-border);
+    --session-line-treatment: var(--primary-border);
+
+    /* Payment pill (session detail). */
+    --payment-paid: var(--status-success);
+    --payment-paid-foreground: var(--status-success-foreground);
+    --payment-unpaid: var(--secondary);
+    --payment-unpaid-foreground: var(--gray-500);
+
+    /* Segmented choice cells. */
+    --choice: var(--band);
+    --choice-foreground: var(--gray-500);
+    --choice-border: var(--border);
+    --choice-hover: var(--secondary);
+    --choice-hover-foreground: var(--control-foreground);
+    --choice-selected: color-mix(in srgb, var(--primary) 10%, var(--background));
+    --choice-selected-foreground: var(--primary);
+    --choice-selected-border: var(--primary);
+
+    /* Physio modal frame. */
+    --modal-header: var(--subtle);
+    --modal-divider: var(--tile);
+    --modal-border: var(--border);
+    --modal-title: var(--gray-900);
+    --modal-subtitle: var(--gray-500);
+    --modal-close: var(--gray-500);
+    --modal-close-hover: var(--tile);
+    --modal-menu-hover: var(--tile-hover);
+    --modal-menu-hover-foreground: var(--control-foreground);
+    --modal-scrollbar: var(--primary);
+    --modal-scrollbar-hover: var(--primary-hover);
+    --modal-shadow: 0 24px 60px rgb(15 23 42 / 15%);
+
+    /* Section labels. */
+    --label-section: var(--faint-foreground);
+    --label-heading: var(--gray-900);
+    --section-subtitle: var(--slate-400);
+
+    /* Key/value table (appointment detail). */
+    --kv-border: var(--border);
+    --kv: var(--background);
+    --kv-label: var(--subtle);
+    --kv-label-foreground: var(--primary-ink);
+    --kv-value: var(--control-foreground);
+    --kv-value-muted: var(--gray-500);
+
+    /* Quiet icon button and collapsible chevron. */
+    --control-quiet-border: var(--slate-200);
+    --control-quiet-foreground: var(--slate-500);
+    --control-quiet-hover: var(--primary-tint);
+    --control-quiet-hover-border: color-mix(in srgb, var(--primary) 25%, var(--background));
+    --control-quiet-hover-foreground: var(--primary);
+    --control-quiet-open: color-mix(in srgb, var(--primary) 10%, var(--background));
+    --control-quiet-open-border: color-mix(in srgb, var(--primary) 35%, var(--background));
+
+    /* Empty state. */
+    --empty-state-icon: var(--secondary);
+    --empty-state-icon-foreground: var(--faint-foreground);
+    --empty-state-title: var(--gray-900);
+    --empty-state-description: var(--gray-500);
+    /* An inactive record tab (Filament .mh-tab #6b7280; --muted-foreground is the darker #667085 for AA on --muted). */
+    --record-tab-foreground: var(--gray-500);
+
     /* The portal accent; data-portal sits on <html>, so this resolves per portal. */
     --chart-1: var(--primary);
     --chart-2: var(--chart-panel-success);
@@ -166,6 +283,10 @@
     --color-primary-tint: var(--primary-tint);
     --color-primary-border: var(--primary-border);
     --color-primary-border-strong: var(--primary-border-strong);
+    --color-session-head-info: var(--session-head-info);
+    --color-session-line-info: var(--session-line-info);
+    --color-session-line-exercises: var(--session-line-exercises);
+    --color-session-line-treatment: var(--session-line-treatment);
     --color-success-pill: var(--success-pill);
     --color-success-pill-foreground: var(--success-pill-foreground);
     --color-success-dot: var(--success-dot);
@@ -190,6 +311,92 @@
     --spacing-page-gutter: var(--page-gutter);
     --container-content: var(--content-max);
     --container-content-wide: var(--content-max-wide);
+    /* Physio parity colors (tokens above): bg-soft-info, text-status-success-foreground, border-kv-border, … */
+    --color-physio-danger: var(--physio-danger);
+    --color-physio-danger-soft: var(--physio-danger-soft);
+    --color-primary-hover: var(--primary-hover);
+    --color-soft-info: var(--soft-info);
+    --color-soft-info-foreground: var(--soft-info-foreground);
+    --color-soft-info-border: var(--soft-info-border);
+    --color-soft-info-hover: var(--soft-info-hover);
+    --color-soft-info-hover-foreground: var(--soft-info-hover-foreground);
+    --color-soft-info-hover-border: var(--soft-info-hover-border);
+    --color-soft-warning: var(--soft-warning);
+    --color-soft-warning-foreground: var(--soft-warning-foreground);
+    --color-soft-warning-border: var(--soft-warning-border);
+    --color-soft-warning-hover: var(--soft-warning-hover);
+    --color-soft-warning-hover-foreground: var(--soft-warning-hover-foreground);
+    --color-soft-warning-hover-border: var(--soft-warning-hover-border);
+    --color-soft-danger: var(--soft-danger);
+    --color-soft-danger-foreground: var(--soft-danger-foreground);
+    --color-soft-danger-border: var(--soft-danger-border);
+    --color-soft-danger-hover: var(--soft-danger-hover);
+    --color-soft-danger-hover-foreground: var(--soft-danger-hover-foreground);
+    --color-soft-danger-hover-border: var(--soft-danger-hover-border);
+    --color-status-success: var(--status-success);
+    --color-status-success-foreground: var(--status-success-foreground);
+    --color-status-success-dot: var(--status-success-dot);
+    --color-status-warning: var(--status-warning);
+    --color-status-warning-foreground: var(--status-warning-foreground);
+    --color-status-warning-dot: var(--status-warning-dot);
+    --color-status-danger: var(--status-danger);
+    --color-status-danger-foreground: var(--status-danger-foreground);
+    --color-status-danger-dot: var(--status-danger-dot);
+    --color-status-danger-hover: var(--status-danger-hover);
+    --color-severity-mild: var(--severity-mild);
+    --color-severity-mild-foreground: var(--severity-mild-foreground);
+    --color-severity-mild-border: var(--severity-mild-border);
+    --color-severity-moderate: var(--severity-moderate);
+    --color-severity-moderate-foreground: var(--severity-moderate-foreground);
+    --color-severity-moderate-border: var(--severity-moderate-border);
+    --color-severity-severe: var(--severity-severe);
+    --color-severity-severe-foreground: var(--severity-severe-foreground);
+    --color-severity-severe-border: var(--severity-severe-border);
+    --color-payment-paid: var(--payment-paid);
+    --color-payment-paid-foreground: var(--payment-paid-foreground);
+    --color-payment-unpaid: var(--payment-unpaid);
+    --color-payment-unpaid-foreground: var(--payment-unpaid-foreground);
+    --color-choice: var(--choice);
+    --color-choice-foreground: var(--choice-foreground);
+    --color-choice-border: var(--choice-border);
+    --color-choice-hover: var(--choice-hover);
+    --color-choice-hover-foreground: var(--choice-hover-foreground);
+    --color-choice-selected: var(--choice-selected);
+    --color-choice-selected-foreground: var(--choice-selected-foreground);
+    --color-choice-selected-border: var(--choice-selected-border);
+    --color-modal-header: var(--modal-header);
+    --color-modal-divider: var(--modal-divider);
+    --color-modal-border: var(--modal-border);
+    --color-modal-title: var(--modal-title);
+    --color-modal-subtitle: var(--modal-subtitle);
+    --color-modal-close: var(--modal-close);
+    --color-modal-close-hover: var(--modal-close-hover);
+    --color-modal-menu-hover: var(--modal-menu-hover);
+    --color-modal-menu-hover-foreground: var(--modal-menu-hover-foreground);
+    --color-modal-scrollbar: var(--modal-scrollbar);
+    --color-modal-scrollbar-hover: var(--modal-scrollbar-hover);
+    --color-label-section: var(--label-section);
+    --color-label-heading: var(--label-heading);
+    --color-section-subtitle: var(--section-subtitle);
+    --color-kv-border: var(--kv-border);
+    --color-kv: var(--kv);
+    --color-kv-label: var(--kv-label);
+    --color-kv-label-foreground: var(--kv-label-foreground);
+    --color-kv-value: var(--kv-value);
+    --color-kv-value-muted: var(--kv-value-muted);
+    --color-control-quiet-border: var(--control-quiet-border);
+    --color-control-quiet-foreground: var(--control-quiet-foreground);
+    --color-control-quiet-hover: var(--control-quiet-hover);
+    --color-control-quiet-hover-border: var(--control-quiet-hover-border);
+    --color-control-quiet-hover-foreground: var(--control-quiet-hover-foreground);
+    --color-control-quiet-open: var(--control-quiet-open);
+    --color-control-quiet-open-border: var(--control-quiet-open-border);
+    --color-empty-state-icon: var(--empty-state-icon);
+    --color-empty-state-icon-foreground: var(--empty-state-icon-foreground);
+    --color-empty-state-title: var(--empty-state-title);
+    --color-empty-state-description: var(--empty-state-description);
+    --color-record-tab-foreground: var(--record-tab-foreground);
+    --shadow-modal: var(--modal-shadow);
     /* Site-only colors (marketing, blog, site errors): declared in styles/site.css on [data-portal='site']. */
     --color-site-accent: var(--site-accent);
     --color-site-accent-bright: var(--site-accent-bright);
@@ -206,6 +413,7 @@
     --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
     --radius-xl: calc(var(--radius) + 4px);
+    --radius-modal: 1.25rem;
 
     --text-label: 0.78rem;
     --text-label--line-height: 1.1rem;
@@ -239,6 +447,7 @@
     /* Same ring as shadcn's focus-visible:ring-[3px] ring-ring/50, for kit parts not yet on ui/. */
     --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
     /* A record tile lifting on hover (Filament .pp-folder--compact), and its folder glyph's drop shadow at rest and on hover. */
+    --shadow-chevron: 0 1px 2px rgb(15 23 42 / 4%);
     --shadow-lift: 0 4px 10px rgb(15 23 42 / 6%);
     --drop-shadow-folder: 0 1px 2px rgb(15 23 42 / 10%);
     --drop-shadow-folder-hover: 0 2px 4px rgb(15 23 42 / 14%);
@@ -259,4 +468,29 @@
 @keyframes loading-table-slide {
     0% { transform: translateX(-100%); }
     100% { transform: translateX(350%); }
+}
+
+/* The physio modal's body scrollbar (Filament form-modal.css): a thin primary thumb. */
+@utility modal-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--modal-scrollbar) transparent;
+
+    &::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        border: 2px solid transparent;
+        border-radius: 9999px;
+        background-color: var(--modal-scrollbar);
+        background-clip: content-box;
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+        background-color: var(--modal-scrollbar-hover);
+    }
 }

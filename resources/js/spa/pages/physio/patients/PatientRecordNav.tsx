@@ -18,6 +18,7 @@ export function PatientRecordNav({
   appointmentsUrl,
   caseUrl,
   documentsUrl,
+  patientName,
   compactOnly = false,
 }: {
   patientId: string;
@@ -26,6 +27,8 @@ export function PatientRecordNav({
   appointmentsUrl?: string;
   caseUrl?: string;
   documentsUrl?: string;
+  /** The name shown above the nav on the sub-pages (Filament .patient-mobile-context__name); not on the overview. */
+  patientName?: string;
   compactOnly?: boolean;
 }) {
   const wide = useMediaQuery(WIDE);
@@ -49,5 +52,12 @@ export function PatientRecordNav({
     return null;
   }
 
-  return <TabLinks tabs={tabs} current={current} label={t('physio.patients_patient_record_nav.patient_record_sections')} />;
+  return (
+    <TabLinks
+      tabs={tabs}
+      current={current}
+      label={t('physio.patients_patient_record_nav.patient_record_sections')}
+      heading={current === 'overview' ? undefined : patientName}
+    />
+  );
 }

@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import type { CalendarAppointmentDetail, PatientAppointment } from '@/lib/api/physio/appointments';
+import { detailActions, fromCalendarDetail, fromPatientAppointment, locationText } from './appointmentDetail';
+
+const calendar: CalendarAppointmentDetail = {
+  id: 'a1',
+  patientName: 'Ali Haddad',
+  date: '2026-06-10',
+  dateLabel: 'Wed, Jun 10',
+  timeLabel: '9:00 AM',
+  durationMinutes: 45,
+  timezoneFriendlyName: 'Beirut',
+  timezoneMismatchNote: 'Different zone.',
+  typeLabel: 'Follow-up',
+  typeClass: 'follow-up',
+  locationLabel: 'Hamra Clinic',
+  isPrivateLocation: false,
+  statusLabel: 'Scheduled',
+  statusValue: 'scheduled',
+  displayStatusValue: 'missed',
+  canRevertToScheduled: true,
+  phone: '+96170123456',
+  phoneDisplay: '+961 70 123 456',
+  notes: 'Bring the MRI',
+  remindersEnabled: false,
+  patientKey: 'enc/p+1=',
+};
+
+const visit = {
+  id: 'a2',
+  date: '2026-11-09',
+  detail: {
+    patient_name: 'Rana Haddad',
+    date_label: 'Mon, Nov 9',
+    time_label: '10:00 AM',
+    duration_minutes: 30,
+    timezone_name: null,
+    timezone_note: null,
+    type_label: 'Initial',
+    type_class: 'initial',
+    location_label: 'Private',
+    is_private: true,
+    status_label: 'Completed',
+    status_value: 'completed',
+    can_revert_to_scheduled: true,
+    is_online: false,
+    phone: null,
+    phone_display: null,
+    notes: null,
+    reminders_enabled: true,
+  },
+} as PatientAppointment;
+
+describe('appointment detail adapters', () => {
+  it('reads a calendar event, with the patient file link built from the patient key', () => {
+    const view = fromCalendarDetail(calendar);
+
+    expect(view).toMatchObject({
+      id: 'a1',
+      patientName: 'Ali Haddad',
+      date: '2026-06-10',
+      timezoneName: 'Beirut',
+      timezoneNote: 'Different zone.',
+      isPrivate: false,
+      statusValue: 'scheduled',
+      displayStatusValue: 'missed',
+      canRevertToScheduled: true,
+      remindersEnabled: false,
+    });
+    expect(view.patientProfileUrl).toBe('/physio-dashboard/patients/profile?patient_id=enc%2Fp%2B1%3D');
+  });
+
+  it('has no patient file link for a walk-in', () => {
+    expect(fromCalendarDetail({ ...calendar, patientKey: null }).patientProfileUrl).toBeNull();
+  });
+
+  it('reads a chain visit, dated from the visit and without a patient link', () => {
+    const view = fromPatientAppointment(visit);
+
+    expect(view).toMatchObject({
+      id: 'a2',
+      patientName: 'Rana Haddad',
+      date: '2026-11-09',
+      dateLabel: 'Mon, Nov 9',
+      timeLabel: '10:00 AM',
+      durationMinutes: 30,
+      typeClass: 'initial',
+      isPrivate: true,
+      statusValue: 'completed',
+      displayStatusValue: 'completed',
+      canRevertToScheduled: true,
+      patientProfileUrl: null,
+    });
+  });
+
+  it('prints the clinic name as sent, and "Clinic" and "Private" from the legend', () => {
+    expect(locationText({ isPrivate: false, locationLabel: 'Hamra Clinic' })).toBe('Hamra Clinic');
+    expect(locationText({ isPrivate: false, locationLabel: 'Clinic' })).toBe('Clinic');
+    expect(locationText({ isPrivate: true, locationLabel: 'Private' })).toBe('Private');
+  });
+});
+
+describe('detailActions', () => {
+  it('offers every status but the current one, in Filament order', () => {
+    expect(detailActions('scheduled', false)).toEqual(['completed', 'missed', 'cancelled']);
+    expect(detailActions('completed', false)).toEqual(['missed', 'cancelled']);
+    expect(detailActions('missed', false)).toEqual(['completed', 'cancelled']);
+    expect(detailActions('cancelled', false)).toEqual(['completed', 'missed']);
+  });
+
+  it('adds Scheduled last, only when the visit can revert and is not scheduled', () => {
+    expect(detailActions('scheduled', true)).toEqual(['completed', 'missed', 'cancelled']);
+    expect(detailActions('completed', true)).toEqual(['missed', 'cancelled', 'scheduled']);
+    expect(detailActions('missed', true)).toEqual(['completed', 'cancelled', 'scheduled']);
+    expect(detailActions('cancelled', true)).toEqual(['completed', 'missed', 'scheduled']);
+  });
+});

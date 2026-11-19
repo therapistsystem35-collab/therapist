@@ -116,6 +116,7 @@ export const queryKeys = {
     /** Prefix of every appointments key (lib/api/physio/appointments.ts): invalidating it refreshes the calendar search, the booking requests and every patient's visits. */
     appointmentsRoot: ['physio', 'appointments'] as const,
     patientAppointments: (patientId: string) => ['physio', 'appointments', 'chain', patientId] as const,
+    appointmentContext: (id: string) => ['physio', 'appointments', 'context', id] as const,
     calendarPatients: (term: string) => ['physio', 'appointments', 'calendar-patients', term] as const,
     bookingRequests: ['physio', 'appointments', 'booking-requests'] as const,
     /** Prefix of every subscription key (lib/api/physio/subscription.ts): checkout and cancel invalidate it. */
@@ -155,11 +156,11 @@ export const queryKeys = {
     caseDetail: (patientId: string, caseId: string) => ['physio', 'cases', 'detail', patientId, caseId] as const,
     caseSession: (patientId: string, caseId: string, sessionId: string) => ['physio', 'cases', 'session', patientId, caseId, sessionId] as const,
     caseDocuments: (patientId: string, caseId: string) => ['physio', 'cases', 'documents', patientId, caseId] as const,
+    caseTemplateEntry: (patientId: string, caseId: string, entryId: string) => ['physio', 'cases', 'template-entry', patientId, caseId, entryId] as const,
     caseBrief: (patientId: string, caseId: string) => ['physio', 'cases', 'brief', patientId, caseId] as const,
     caseBriefDiff: (patientId: string, caseId: string) => ['physio', 'cases', 'brief-diff', patientId, caseId] as const,
     caseBriefEntry: (patientId: string, caseId: string, briefId: string) => ['physio', 'cases', 'brief-entry', patientId, caseId, briefId] as const,
     caseSuggestions: ['physio', 'cases', 'suggestions'] as const,
-    caseExercisePicker: ['physio', 'cases', 'exercise-picker'] as const,
     /**
      * Prefix of every key about one patient (lib/api/physio/patientProfile.ts, patientRecord.ts): the
      * profile, its files, no-shows, subjective info and medical history. Every write about the patient,

@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/sidebar';
 import { ChevronRightIcon } from '../icons';
 import { useCollapsiblePersist } from '../useCollapsiblePersist';
-import { useT } from '@/lib/i18n/I18nProvider';
+import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 
 export { useSidebar };
 
@@ -121,8 +121,9 @@ export function SidebarProvider({
 
 /** Left rail: 16rem open, 3rem icon rail when collapsed, an 18rem sheet below 768px. */
 export function Sidebar({ variant = 'sidebar', children }: { variant?: SidebarVariant; children?: ReactNode }) {
+  const { dir } = useLocale();
   return (
-    <SidebarRoot collapsible="icon" variant={variant} data-shell-sidebar="" className="border-sidebar-border">
+    <SidebarRoot side={dir === 'rtl' ? 'right' : 'left'} collapsible="icon" variant={variant} data-shell-sidebar="" className="border-sidebar-border">
       {children}
     </SidebarRoot>
   );

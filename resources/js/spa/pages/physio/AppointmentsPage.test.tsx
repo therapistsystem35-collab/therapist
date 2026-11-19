@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { invalid, type RecordedRequest } from '@/test/api';
-import { allByRole, byLabel, byRole, choose, flush, hasText, press, typeInto, waitFor } from '@/test/dom';
+import { allByRole, byLabel, byRole, choose, flush, hasText, key, press, typeInto, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { AppointmentsPage } from './AppointmentsPage';
 
@@ -17,6 +17,7 @@ const FEED = 'GET /physio/calendar';
 const detail = (extra: Record<string, unknown> = {}) => ({
   id: 'a1',
   patientName: 'Ali Haddad',
+  date: '2026-06-10',
   dateLabel: 'Wed, 10 Jun 2026',
   timeLabel: '9:00 AM',
   durationMinutes: 45,
@@ -25,6 +26,7 @@ const detail = (extra: Record<string, unknown> = {}) => ({
   typeLabel: 'Follow-up',
   typeClass: 'followup',
   locationLabel: 'Clinic',
+  isPrivateLocation: false,
   statusLabel: 'Scheduled',
   statusValue: 'scheduled',
   displayStatusValue: 'scheduled',
@@ -33,6 +35,7 @@ const detail = (extra: Record<string, unknown> = {}) => ({
   phoneDisplay: null,
   notes: null,
   remindersEnabled: true,
+  patientKey: 'p1',
   ...extra,
 });
 
@@ -64,6 +67,7 @@ async function open(extra: Record<string, unknown> = {}, path = URL) {
       [FEED]: feed(extra),
       'POST /physio/calendar/view': { data: { saved: true } },
       'GET /physio/booking-requests': requestSheet([]),
+      'GET /physio/calendar/appointments/:id/context': { data: { last_session: null, day_sessions: [], day_paid: false, day_paid_total_label: null } },
     },
   });
   await waitFor(() => page.root.querySelector('.fc-event'), 'the calendar event');
@@ -262,9 +266,9 @@ describe('physio appointments: one appointment', () => {
   it('offers every status except the current one, and only reverting when allowed', async () => {
     const { dialog } = await openDetail();
 
-    expect(byRole(dialog, 'button', 'Complete')).not.toBeNull();
+    expect(byRole(dialog, 'button', '✓ Complete')).not.toBeNull();
     expect(byRole(dialog, 'button', 'Missed')).not.toBeNull();
-    expect(byRole(dialog, 'button', 'Cancel appointment')).not.toBeNull();
+    expect(byRole(dialog, 'button', 'Cancel')).not.toBeNull();
     expect(byRole(dialog, 'button', 'Scheduled')).toBeNull();
   });
 
@@ -273,7 +277,7 @@ describe('physio appointments: one appointment', () => {
     page.api.on('POST /physio/calendar/appointments/:id/status', { data: { saved: true } });
     const before = page.api.calls(FEED).length;
 
-    await press(byRole(dialog, 'button', 'Complete'));
+    await press(byRole(dialog, 'button', '✓ Complete'));
 
     await waitFor(() => page.api.last('POST /physio/calendar/appointments/:id/status'));
     expect(page.api.last('POST /physio/calendar/appointments/:id/status')?.url).toBe('/physio/calendar/appointments/a1/status');
@@ -286,7 +290,8 @@ describe('physio appointments: one appointment', () => {
     const { page, dialog } = await openDetail();
     page.api.on('DELETE /physio/calendar/appointments/:id', { data: { deleted: true } });
 
-    await press(byRole(dialog, 'button', 'Delete'));
+    await key(byRole(dialog, 'button', 'Appointment actions'), 'Enter');
+    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Delete'), 'the actions menu'));
     expect(page.api.calls('DELETE /physio/calendar/appointments/:id')).toHaveLength(0);
 
     const ask = await waitFor(() => allByRole(page.root, 'alertdialog')[0] ?? null, 'the delete confirmation');

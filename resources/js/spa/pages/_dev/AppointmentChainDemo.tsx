@@ -7,9 +7,8 @@ import {
   AppointmentFlag,
   AppointmentManageButton,
   AppointmentMeta,
-  AppointmentStatusPill,
-  AppointmentTypeBadge,
 } from '@/components/common/AppointmentChain';
+import { AppointmentStatusPill, AppointmentTypeBadge } from '@/components/common/Pill';
 import { AppointmentLegend } from '@/components/common/AppointmentLegend';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';

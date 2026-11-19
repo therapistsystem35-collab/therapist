@@ -42,6 +42,14 @@ abstract class TestCase extends BaseTestCase
             ]);
         }
 
+        // Safety net: no test may reach a real remote disk (r2 is the PRODUCTION bucket).
+        // Every s3-driver disk is replaced by a local fake; tests may fake again themselves.
+        foreach (config('filesystems.disks', []) as $name => $diskConfig) {
+            if (($diskConfig['driver'] ?? null) === 's3') {
+                \Illuminate\Support\Facades\Storage::fake($name);
+            }
+        }
+
         $this->withoutMiddleware([
             ValidateCsrfToken::class,
             VerifyCsrfToken::class,

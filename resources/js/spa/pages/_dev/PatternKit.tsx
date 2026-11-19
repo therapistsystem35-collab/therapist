@@ -38,7 +38,7 @@ import { EntityHeader } from '@/components/common/layout/EntityHeader';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { PageIdentityHeader } from '@/components/common/layout/PageIdentityHeader';
 import { Stack } from '@/components/common/layout/layout';
-import { AppointmentBookingFields, blankBookingFields } from '../shared/appointments/AppointmentBookingFields';
+import { AppointmentBookingFields, blankBookingFields } from '../physio/appointments/CalendarBookingFields';
 import { t } from '@/lib/i18n/t';
 import { AppointmentChainDemo } from './AppointmentChainDemo';
 import { RecordFormDemo } from './RecordFormDemo';
