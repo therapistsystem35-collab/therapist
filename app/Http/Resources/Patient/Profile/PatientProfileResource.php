@@ -70,7 +70,7 @@ final class PatientProfileResource extends JsonResource
                 return [
                     'patientId' => EncryptedId::encode((int) $patient->id),
                     'userId' => EncryptedId::encode((int) $patient->user_id),
-                    'name' => $name !== null ? $name : 'Patient',
+                    'name' => $name,
                     'initials' => $user?->initials() ?? '?',
                     'isSelf' => (int) $patient->user_id === (int) $viewer->id,
                 ];

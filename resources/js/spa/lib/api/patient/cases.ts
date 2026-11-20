@@ -35,12 +35,14 @@ export type PatientCaseStatus = 'active' | 'on_hold' | 'closed';
 
 /** PatientCaseDetailResource. */
 export type PatientCaseDetail = {
-  case: { title: string; pageTitle: string; status: PatientCaseStatus; subtitle: string };
-  therapist: { name: string; encryptedPatientId: string };
+  /** Day labels are the API's English `M j, Y`; the `*Iso` twin (`Y-m-d`) is what Arabic reprints. */
+  case: { title: string | null; status: PatientCaseStatus; injuryDate: string | null; injuryDateIso: string | null; endDate: string | null; endDateIso: string | null };
+  therapist: { name: string | null; encryptedPatientId: string };
   totalSessions: number;
   shownSessions: number;
   capped: boolean;
-  latestSession: string;
+  latestSession: string | null;
+  latestSessionIso: string | null;
   sessions: CaseSessionRow[];
   pain: PainChart;
 };

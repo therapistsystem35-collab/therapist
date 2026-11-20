@@ -38,10 +38,10 @@ final class PatientTherapistDetailResource extends JsonResource
         $rawName = trim(collect([$therapist?->first_name, $therapist?->last_name])->filter()->implode(' '));
 
         return [
-            'pageTitle' => $rawName !== '' ? $rawName : 'Therapist',
+            'pageTitle' => $rawName !== '' ? $rawName : null,
             'therapist' => [
-                'name' => $rawName !== '' ? Str::title($rawName) : 'Your therapist',
-                'type' => $therapist?->therapistProfile?->type?->value ?? 'Therapist',
+                'name' => $rawName !== '' ? Str::title($rawName) : null,
+                'type' => $therapist?->therapistProfile?->type?->value,
                 'phone' => $therapist?->phone,
                 'phoneDisplay' => filled($therapist?->phone) ? $this->phones->format($therapist->phone) : null,
                 'email' => $therapist?->email,
@@ -53,7 +53,7 @@ final class PatientTherapistDetailResource extends JsonResource
 
                 return [
                     'encryptedId' => EncryptedId::encode((int) $injury->id),
-                    'title' => $injury->title ?: 'Untitled case',
+                    'title' => $injury->title ?: null,
                     'status' => (CaseStatus::tryFrom((string) $injury->status) ?? CaseStatus::Active)->value,
                     'injuryDate' => $injury->injury_date?->format(DisplayDate::FORMAT),
                     'endDate' => $injury->end_date?->format(DisplayDate::FORMAT),

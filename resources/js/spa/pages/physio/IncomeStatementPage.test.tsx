@@ -306,13 +306,19 @@ describe('IncomeStatementPage', () => {
     }
   });
 
-  it('shows the totals, a one-decimal margin and the Revenue vs Expenses empty state in the Analytics view', async () => {
+  it('shows the totals, a one-decimal margin and the Revenue vs Expenses empty state below Quick Entry on the Accounting tab', async () => {
     const page = await loaded();
 
-    await press(byRole(page.root, 'radio', 'Analytics'));
-    await waitFor(() => hasText(page.root, 'Total Revenue'), 'the analytics view');
+    await press(byRole(page.root, 'radio', 'Accounting'));
+    await waitFor(() => hasText(page.root, 'Total Revenue'), 'the analytics section on the Accounting tab');
 
+    expect(hasText(page.root, 'Quick Entry')).toBe(true);
     expect(hasText(page.root, 'Total Revenue')).toBe(true);
+    const quickEntry = [...page.root.querySelectorAll('*')].find((node) => node.children.length === 0 && textOf(node) === 'Quick Entry');
+    const revenue = [...page.root.querySelectorAll('*')].find((node) => node.children.length === 0 && textOf(node) === 'Total Revenue');
+    expect(quickEntry && revenue && (quickEntry.compareDocumentPosition(revenue) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
+    expect(byRole(page.root, 'radio', 'Analytics')).toBeNull();
+    expect(page.root.querySelectorAll('[role="radio"]').length).toBe(2);
     expect(hasText(page.root, '$1,800.00')).toBe(true);
     expect(hasText(page.root, '75.0% margin')).toBe(true);
     expect(hasText(page.root, 'Trend')).toBe(true);
@@ -328,8 +334,8 @@ describe('IncomeStatementPage', () => {
       statement: { totalRevenue: 0, totalExpenses: 400, netProfit: -400, marginPercent: 0, revenue: '$0.00', expenses: '$400.00', profit: '-$400.00' },
     }));
 
-    await press(byRole(page.root, 'radio', 'Analytics'));
-    await waitFor(() => hasText(page.root, 'Total Revenue'), 'the analytics view');
+    await press(byRole(page.root, 'radio', 'Accounting'));
+    await waitFor(() => hasText(page.root, 'Total Revenue'), 'the analytics section on the Accounting tab');
 
     expect(hasText(page.root, '-$400.00')).toBe(true);
     expect(hasText(page.root, 'margin')).toBe(false);
@@ -340,8 +346,8 @@ describe('IncomeStatementPage', () => {
       statement: { totalRevenue: 100, totalExpenses: 150, netProfit: -50, marginPercent: -50, revenue: '$100.00', expenses: '$150.00', profit: '-$50.00' },
     }));
 
-    await press(byRole(page.root, 'radio', 'Analytics'));
-    await waitFor(() => hasText(page.root, 'Total Revenue'), 'the analytics view');
+    await press(byRole(page.root, 'radio', 'Accounting'));
+    await waitFor(() => hasText(page.root, 'Total Revenue'), 'the analytics section on the Accounting tab');
 
     expect(hasText(page.root, '-50.0% margin')).toBe(true);
   });
@@ -351,8 +357,8 @@ describe('IncomeStatementPage', () => {
       statement: { expenseBreakdown: [{ category: 'Rent', total: 400 }, { category: 'Supplies', total: 80.5 }], expenses: '$480.50' },
     }));
 
-    await press(byRole(page.root, 'radio', 'Analytics'));
-    await waitFor(() => hasText(page.root, 'Total Revenue'), 'the analytics view');
+    await press(byRole(page.root, 'radio', 'Accounting'));
+    await waitFor(() => hasText(page.root, 'Total Revenue'), 'the analytics section on the Accounting tab');
 
     const items = [...page.root.querySelectorAll('li')].map((item) => textOf(item));
     expect(items).toEqual(['Rent$400.00', 'Supplies$80.50']);
@@ -367,8 +373,8 @@ describe('IncomeStatementPage', () => {
       statement: { expenseBreakdown: [{ category: 'Rent', total: 2 }, { category: 'Supplies', total: 0.5 }], expenses: '225,000 L.L' },
     }));
 
-    await press(byRole(page.root, 'radio', 'Analytics'));
-    await waitFor(() => hasText(page.root, 'Total Revenue'), 'the analytics view');
+    await press(byRole(page.root, 'radio', 'Accounting'));
+    await waitFor(() => hasText(page.root, 'Total Revenue'), 'the analytics section on the Accounting tab');
 
     const items = [...page.root.querySelectorAll('li')].map((item) => textOf(item));
     expect(items).toEqual(['Rent180,000 L.L', 'Supplies45,000 L.L']);
@@ -392,6 +398,15 @@ describe('IncomeStatementPage', () => {
     const page = await loaded();
     expect(byRole(page.root, 'radio', 'Sessions')?.getAttribute('aria-checked')).toBe('true');
     expect(hasText(page.root, 'Quick Entry')).toBe(false);
+  });
+
+  it('maps a stale analytics tab value to Accounting', async () => {
+    writeSessionPref('income-statement.view', 'analytics');
+
+    const page = await loaded();
+    await waitFor(() => hasText(page.root, 'Quick Entry'), 'the accounting tab');
+    expect(byRole(page.root, 'radio', 'Accounting')?.getAttribute('aria-checked')).toBe('true');
+    expect(hasText(page.root, 'Total Revenue')).toBe(true);
   });
 
   it('queues the PDF with the period and the currency', async () => {

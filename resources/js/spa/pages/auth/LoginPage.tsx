@@ -79,7 +79,7 @@ function turnstileLanguage(locale: Locale): string {
   return locale === 'ar' ? 'ar-eg' : 'en';
 }
 
-/** Login looks at the tl_locale cookie, like the public pages (see AuthLocale). */
+/** Login follows the document locale the server set from the tl_locale cookie (see AuthLocale). */
 export function LoginPage(): ReactNode {
   return <AuthLocale render={(locale) => <LoginScreen locale={locale} />} />;
 }

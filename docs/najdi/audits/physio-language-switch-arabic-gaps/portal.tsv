@@ -1,0 +1,65 @@
+# portal: Arabic value identical to English
+# total keys: 130, identical: 61, identical with English words: 59, missing in ar: 0
+# columns: flag<TAB>key<TAB>value   (flag EN = English words left, OK = no English words, likely fine)
+
+EN	portal.pages_public_exercise_share_page.save_to_phone	Save to phone
+EN	portal.pages_public_exercise_share_page.your_therapist_will_show_you_how_to_do_this	Your therapist will show you how to do this one.
+EN	portal.pages_public_exercise_share_page.how_to_do_it	How to do it
+EN	portal.pages_public_exercise_share_page.if_pain_gets_worse_stop_and_call_your	If pain gets worse, stop and call your therapist.
+EN	portal.pages_shared_exercises_exercise_cover.no_cover_image	No cover image
+EN	portal.pages_shared_exercises_exercise_attachments.title	Attachments
+EN	portal.pages_shared_exercises_exercise_attachments.subtitle	Images, PDFs, and documents. Maximum :max per exercise.
+EN	portal.pages_shared_exercises_exercise_attachments.upload	Upload attachment
+EN	portal.pages_shared_exercises_exercise_attachments.upload_subtitle	Add a PDF, JPEG, PNG, or WebP file.
+EN	portal.pages_shared_exercises_exercise_attachments.upload_submit	Upload
+EN	portal.pages_shared_exercises_exercise_attachments.uploading	Uploading…
+EN	portal.pages_shared_exercises_exercise_attachments.uploaded	Attachment uploaded
+EN	portal.pages_shared_exercises_exercise_attachments.upload_failed	Upload failed
+EN	portal.pages_shared_exercises_exercise_attachments.file	File
+EN	portal.pages_shared_exercises_exercise_attachments.file_hint	PDF, JPEG, PNG, or WebP. Maximum 20 MB.
+EN	portal.pages_shared_exercises_exercise_attachments.empty	No attachments yet.
+EN	portal.pages_shared_exercises_exercise_attachments.remove_title	Delete attachment?
+EN	portal.pages_shared_exercises_exercise_attachments.remove_body	Delete :name permanently?
+EN	portal.pages_shared_exercises_exercise_attachments.remove	Delete
+EN	portal.pages_shared_exercises_exercise_attachments.removing	Deleting…
+EN	portal.pages_shared_exercises_exercise_attachments.removed	Attachment deleted
+EN	portal.pages_shared_exercises_exercise_attachments.remove_failed	Could not delete the attachment
+EN	portal.pages_shared_exercises_exercise_detail_fields.exercise_details	Exercise details
+EN	portal.pages_shared_exercises_exercise_detail_fields.name	Name
+EN	portal.pages_shared_exercises_exercise_detail_fields.exercise_name	Exercise name
+EN	portal.pages_shared_exercises_exercise_detail_fields.description	Description
+EN	portal.pages_shared_exercises_exercise_detail_fields.short_description	Short description
+EN	portal.pages_shared_exercises_exercise_detail_fields.target_muscle	Target muscle
+EN	portal.pages_shared_exercises_exercise_detail_fields.equipment	Equipment
+EN	portal.pages_shared_exercises_exercise_detail_fields.equipment_example	e.g. Resistance band
+EN	portal.pages_shared_exercises_exercise_detail_fields.body_area	Body area
+EN	portal.pages_shared_exercises_exercise_detail_fields.difficulty	Difficulty
+EN	portal.pages_shared_exercises_exercise_detail_fields.instructions	Instructions
+EN	portal.pages_shared_exercises_exercise_detail_fields.therapist_instructions	Therapist instructions
+EN	portal.pages_shared_exercises_exercise_detail_fields.video_url	Video URL
+EN	portal.pages_shared_exercises_exercise_detail_fields.https	https://…
+EN	portal.pages_shared_exercises_exercise_detail_fields.not_specified	Not specified
+EN	portal.shells_shared_account_menu.account_menu	Account menu
+EN	portal.shells_shared_account_menu.sign_out	Sign out
+EN	portal.shells_shared_mobile_nav.mobile_navigation	Mobile navigation
+EN	portal.shells_shared_mobile_nav.more	More
+EN	portal.shells_shared_mobile_nav.sign_out	Sign out
+EN	portal.shells_shared_panel_page_search.search_pages	Search pages…
+EN	portal.shells_shared_panel_page_search.search_pages_2	Search pages
+EN	portal.shells_shared_sidebar_account_footer.sign_out	Sign out
+OK	portal.shells_shared_sidebar_brand_header.theralink	TheraLink
+EN	portal.shells_shared_sidebar_nav_groups.upgrading	Upgrading
+EN	portal.shells_shared_theme_selector.panel_theme	Panel theme
+EN	portal.shells_shared_theme_selector.theme	Theme
+EN	portal.patient_shell.treatment	Treatment
+EN	portal.physio_global_popups.a_gift_from_the_thera_link_team	A gift from the TheraLink team
+EN	portal.physio_global_popups.action_required_on_your_account	Action required on your account
+EN	portal.physio_global_popups.1_day	1 day
+EN	portal.shared_panel_page_search.no_pages_match_try_a_different_search_term	No pages match. Try a different search term.
+OK	portal.shared_sidebar_brand_header.thera_link_panel_label	TheraLink · :panel_label
+EN	portal.shared_theme_selector.system	System
+EN	portal.shared_theme_selector.light	Light
+EN	portal.shared_theme_selector.dark	Dark
+EN	portal.shared_theme_selector.colored	Colored
+EN	portal.shared_theme_selector.theme_save_failed	Theme save failed
+EN	portal.shared_theme_selector.something_went_wrong_while_saving_your_theme_please	Something went wrong while saving your theme. Please try again.

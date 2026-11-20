@@ -244,9 +244,9 @@ final class SpaShellBuilder
                 ['label' => 'System', 'collapsible' => true, 'collapsed' => true],
             ],
             'physio' => [
-                ['label' => 'Clinical', 'collapsible' => false, 'collapsed' => false],
-                ['label' => 'Business', 'collapsible' => false, 'collapsed' => false],
-                ['label' => 'Account', 'collapsible' => false, 'collapsed' => false],
+                ['label' => 'Clinical', 'collapsible' => true, 'collapsed' => false],
+                ['label' => 'Business', 'collapsible' => true, 'collapsed' => false],
+                ['label' => 'Account', 'collapsible' => true, 'collapsed' => false],
             ],
             default => [
                 ['label' => null, 'collapsible' => false, 'collapsed' => false],

@@ -9,12 +9,12 @@ export function SettingsSwitchRow({ title, description, checked, disabled = fals
   const titleId = useId();
 
   return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="grid min-w-0 gap-0.5">
-        <p id={titleId} className="text-sm font-semibold text-foreground">{title}</p>
-        {description !== undefined && description !== null ? <p className="text-label text-muted-foreground">{description}</p> : null}
+    <div className="flex max-w-[36rem] items-start justify-between gap-4">
+      <div className="grid min-w-0 gap-1.5">
+        <p id={titleId} className="text-sm font-medium text-foreground">{title}</p>
+        {description !== undefined && description !== null ? <p className="max-w-[60ch] text-xs text-muted-foreground">{description}</p> : null}
       </div>
-      <Switch labelledBy={titleId} checked={checked} disabled={disabled} onChange={onChange} />
+      <span className="mt-0.5 flex"><Switch labelledBy={titleId} checked={checked} disabled={disabled} onChange={onChange} /></span>
     </div>
   );
 }
@@ -22,8 +22,8 @@ export function SettingsSwitchRow({ title, description, checked, disabled = fals
 /** One fact of a "How it works" card: a small uppercase primary label, then what it means. */
 export function SettingsFact({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <li className="grid gap-0.5 text-sm text-foreground">
-      <span className="text-[11px] font-semibold tracking-[0.05em] text-primary-ink uppercase">{label}</span>
+    <li className="grid gap-[0.1rem] text-sm leading-normal text-foreground">
+      <span className="text-xs font-bold tracking-[0.04em] text-primary-ink uppercase">{label}</span>
       <span>{children}</span>
     </li>
   );
@@ -31,5 +31,5 @@ export function SettingsFact({ label, children }: { label: ReactNode; children: 
 
 /** The facts of a "How it works" card, one under the other. */
 export function SettingsFacts({ children }: { children: ReactNode }) {
-  return <ul className="grid gap-3">{children}</ul>;
+  return <ul className="grid gap-[0.85rem]">{children}</ul>;
 }

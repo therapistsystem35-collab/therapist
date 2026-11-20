@@ -9,7 +9,7 @@ export function LibraryPanel({ enabled }: { enabled: boolean }) {
   const toggle = useSetDefaultLibrary();
 
   return (
-    <Stack gap="6">
+    <Stack gap="3">
       <SettingsCard title={t('physio.settings_exercises_tab.exercise_library')} description={t('physio.settings_exercises_tab.choose_which_exercises_appear_when_you')}>
         <SettingsSwitchRow
           title={t('physio.settings_exercises_tab.use_the_default_exercise_library')}

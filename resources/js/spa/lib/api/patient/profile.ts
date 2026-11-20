@@ -27,7 +27,7 @@ export type ProfileForm = {
   address: string;
 };
 
-export type ProfileIdentity = { patientId: string; userId: string; name: string; initials: string; isSelf: boolean };
+export type ProfileIdentity = { patientId: string; userId: string; name: string | null; initials: string; isSelf: boolean };
 
 /** PatientProfileResource. */
 export type PatientProfile = {

@@ -78,7 +78,7 @@ final class PatientHomeResource extends JsonResource
             'encryptedId' => EncryptedId::encode((int) $patient->id),
             'status' => $patient->reports_access_status->value,
             'therapist' => [
-                'name' => $name !== '' ? Str::title($name) : 'Your therapist',
+                'name' => $name !== '' ? Str::title($name) : null,
                 'type' => $therapist?->therapistProfile?->type?->value,
                 'phone' => $therapist?->phone,
                 'phoneDisplay' => $this->phones->format($therapist?->phone),

@@ -81,7 +81,11 @@ describe('patient case detail API', function (): void {
             ->assertOk()
             ->assertJsonPath('data.case.title', 'Left shoulder')
             ->assertJsonPath('data.case.status', 'active')
-            ->assertJsonPath('data.case.subtitle', 'Active since Jan 15, 2026')
+            ->assertJsonPath('data.case.injuryDate', 'Jan 15, 2026')
+            ->assertJsonPath('data.case.injuryDateIso', '2026-01-15')
+            ->assertJsonPath('data.case.endDate', null)
+            ->assertJsonPath('data.latestSession', 'Mar 2, 2026')
+            ->assertJsonPath('data.latestSessionIso', '2026-03-02')
             ->assertJsonPath('data.therapist.name', 'Jane Doe')
             ->assertJsonPath('data.totalSessions', 1)
             ->assertJsonPath('data.capped', false)
@@ -92,12 +96,13 @@ describe('patient case detail API', function (): void {
             ->assertJsonPath('data.pain.sessionsWithPainData', 1)
             ->assertJsonPath('data.pain.hasChart', false)
             ->assertJsonStructure(['data' => [
-                'case' => ['title', 'pageTitle', 'status', 'subtitle'],
+                'case' => ['title', 'status', 'injuryDate', 'injuryDateIso', 'endDate', 'endDateIso'],
                 'therapist' => ['name', 'encryptedPatientId'],
                 'totalSessions',
                 'shownSessions',
                 'capped',
                 'latestSession',
+                'latestSessionIso',
                 'sessions' => [['encryptedId', 'ordinal', 'date', 'durationMinutes', 'exercises', 'paid', 'painDot', 'viewPath']],
                 'pain' => ['hasChart', 'points', 'totalSessions', 'sessionsWithPainData'],
             ]]);
@@ -136,11 +141,34 @@ describe('patient case detail API', function (): void {
             ->getJson(patientCaseUrl((int) $case->id))
             ->assertOk()
             ->assertJsonPath('data.case.status', 'on_hold')
-            ->assertJsonPath('data.case.subtitle', 'On hold · opened Jan 15, 2026');
+            ->assertJsonPath('data.case.injuryDate', 'Jan 15, 2026')
+            ->assertJsonPath('data.case.injuryDateIso', '2026-01-15');
 
         $this->postJson('/api/patient/exports/case/'.rawurlencode(EncryptedId::encode((int) $case->id)))
             ->assertForbidden();
         expect(PatientExportRequest::query()->where('patient_user_id', $patientUser->id)->exists())->toBeFalse();
+    });
+
+    it('sends raw nulls, not English fallbacks, for an untitled closed case with no sessions', function (): void {
+        ['patientUser' => $patientUser, 'patient' => $patient] = patientCaseContext();
+        $case = Injury::factory()->forPatient($patient)->create([
+            'title' => null,
+            'status' => 'closed',
+            'injury_date' => '2026-01-15',
+            'end_date' => '2026-02-20',
+        ]);
+
+        $this->actingAs($patientUser)
+            ->getJson(patientCaseUrl((int) $case->id))
+            ->assertOk()
+            ->assertJsonPath('data.case.title', null)
+            ->assertJsonPath('data.case.status', 'closed')
+            ->assertJsonPath('data.case.endDate', 'Feb 20, 2026')
+            ->assertJsonPath('data.case.endDateIso', '2026-02-20')
+            ->assertJsonPath('data.latestSession', null)
+            ->assertJsonPath('data.latestSessionIso', null)
+            ->assertJsonMissingPath('data.case.pageTitle')
+            ->assertJsonMissingPath('data.case.subtitle');
     });
 
     it('refuses a case the viewer does not own and a missing document', function (): void {

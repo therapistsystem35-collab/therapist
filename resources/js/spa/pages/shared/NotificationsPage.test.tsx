@@ -113,7 +113,7 @@ describe('NotificationsPage', () => {
 
   it('marks the picked rows read, or every matching row when all are picked', async () => {
     const page = await loaded({ [`POST ${INBOX}/read`]: { data: { updated: true } } });
-    expect(byRole(page.root, 'button', 'Mark read')).toBeNull();
+    expect(byRole(page.root, 'button', 'Mark read')?.hasAttribute('disabled')).toBe(true);
 
     await pick(page.root, 1);
     expect(hasText(page.root, '1 selected')).toBe(true);

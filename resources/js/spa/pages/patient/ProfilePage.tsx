@@ -190,7 +190,7 @@ export function ProfilePage() {
                 <Button key={identity.patientId} variant={active ? 'primary' : 'secondary'} type="button" onClick={() => setSelectedId(identity.patientId)}>
                   <Avatar fallback={identity.initials || '?'} />
                   <span>
-                    {identity.name}
+                    {identity.name ?? t('patient.profile_page.patient')}
                     <span className="sr-only">. </span>
                     {identity.isSelf ? t('patient.profile_page.your_account') : t('patient.profile_page.managed_profile')}
                     {active ? t('patient.profile_page.selected') : ''}

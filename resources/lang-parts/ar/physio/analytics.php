@@ -175,7 +175,6 @@ return [
         'queuing' => 'Queuing…',
         'sessions' => 'Sessions',
         'accounting' => 'Accounting',
-        'analytics' => 'Analytics',
         'value_margin' => ':value% margin',
         'date' => 'Date',
         'description' => 'Description',

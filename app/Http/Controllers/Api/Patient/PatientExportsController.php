@@ -57,8 +57,8 @@ final class PatientExportsController
 
         return MutationResultResource::of([
             'queued' => true,
-            'title' => 'Preparing your PDF',
-            'message' => 'You will get a notification with a download link when it is ready.',
+            'title' => __('patient.messages.export_preparing_title'),
+            'message' => __('patient.messages.export_preparing_body'),
         ], 202);
     }
 }

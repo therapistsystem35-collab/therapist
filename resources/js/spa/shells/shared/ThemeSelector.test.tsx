@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { Button } from '@/components/common/Button';
-import { DropdownMenu } from '@/components/common/DropdownMenu';
 import { bodyOf, reply } from '@/test/api';
-import { byRole, key, press, waitFor } from '@/test/dom';
+import { allByRole, byRole, key, press, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { ThemeSelector, visualTheme, writeDataTheme } from './ThemeSelector';
 
@@ -41,19 +39,25 @@ describe('visualTheme and writeDataTheme', () => {
   });
 });
 
-describe('ThemeSelector (physio)', () => {
+describe('ThemeSelector (physio select)', () => {
   async function pick(theme: string, answer: unknown) {
     document.documentElement.setAttribute('data-theme', 'colored');
-    const page = await renderPage(
-      <DropdownMenu align="end" label="Account" trigger={<Button variant="ghost" size="sm">Account</Button>}>
-        <ThemeSelector panel="physio" />
-      </DropdownMenu>,
-      { routes: { 'PUT /physio/panel-theme': answer } },
-    );
-    await key(byRole(page.root, 'button', 'Account'), 'Enter');
+    const page = await renderPage(<ThemeSelector panel="physio" />, { routes: { 'PUT /physio/panel-theme': answer } });
+    await key(byRole(page.root, 'button', /Colored/), 'Enter');
     await press(await waitFor(() => byRole(page.root, 'menuitemradio', theme), 'the theme menu'));
     return page;
   }
+
+  it('shows the label and the current theme, and offers Colored, White and Dark', async () => {
+    document.documentElement.setAttribute('data-theme', 'colored');
+    const page = await renderPage(<ThemeSelector panel="physio" />);
+
+    expect(byRole(page.root, 'button', 'Theme Colored')).not.toBeNull();
+    await key(byRole(page.root, 'button', /Colored/), 'Enter');
+    const menu = await waitFor(() => byRole(page.root, 'menu', 'Panel theme'), 'the theme menu');
+    expect(allByRole(menu, 'menuitemradio').map((item) => item.textContent)).toEqual(['Colored', 'White', 'Dark']);
+    expect(byRole(menu, 'menuitemradio', 'Colored')?.getAttribute('data-state')).toBe('checked');
+  });
 
   it('applies the theme at once and saves it', async () => {
     const page = await pick('Dark', { data: { theme: 'dark' } });

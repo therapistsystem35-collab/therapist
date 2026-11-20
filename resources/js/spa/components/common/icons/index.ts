@@ -74,6 +74,7 @@ export {
   InboxIcon,
   InfoIcon,
   LayersIcon,
+  LinkIcon,
   LayoutGridIcon,
   ListChecksIcon,
   ListIcon,

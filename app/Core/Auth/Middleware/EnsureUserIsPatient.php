@@ -29,7 +29,7 @@ class EnsureUserIsPatient
                 'middleware' => class_basename(static::class),
             ]);
 
-            abort(403, 'Access denied. Patient access only.');
+            abort(403, __('patient.messages.access_denied'));
         }
 
         if (! $user->is_active) {
@@ -42,11 +42,11 @@ class EnsureUserIsPatient
             }
 
             if ($request->expectsJson()) {
-                return response()->json(['message' => 'Your account is inactive. Please contact your therapist.'], 401);
+                return response()->json(['message' => __('patient.messages.account_inactive')], 401);
             }
 
             return redirect('/login')
-                ->with('error', 'Your account is inactive. Please contact your therapist.');
+                ->with('error', __('patient.messages.account_inactive'));
         }
 
         return $next($request);

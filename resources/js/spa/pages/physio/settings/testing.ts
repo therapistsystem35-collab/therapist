@@ -37,7 +37,7 @@ export function settingsPayload(extra: Partial<SettingsPayload> = {}): SettingsP
     devices: [],
     library_enabled: true,
     reminders_enabled: true,
-    reminders: { mode: 'relative', time: '18:00', display_name: 'Dr. Maya', timezone_label: 'Beirut (UTC+2)' },
+    reminders: { mode: 'relative', time: '18:00', display_name: 'Dr. Maya', timezone_label: 'Beirut (UTC+2)', preview: { sample_date: 'Nov 22, 2026', sample_time: '2:30 PM', sample_date_ar: '22 تشرين الثاني 2026', sample_time_ar: '2:30 م', therapist_name: 'Dr. Maya', locations: [] } },
     booking_enabled: true,
     phone_countries: PHONE_COUNTRIES,
     ...extra,

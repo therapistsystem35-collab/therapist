@@ -44,7 +44,7 @@ export function PasswordForm() {
           description={t('physio.settings_security_tab.update_your_password_to_keep_your_account')}
           actions={<Button variant="primary" type="submit">{t('physio.settings_security_tab.change_password')}</Button>}
         >
-          <Stack gap="4">
+          <div className="flex max-w-[28rem] flex-col gap-[0.9rem]">
             <PasswordField
               id="current-password"
               label={t('physio.settings_security_tab.current_password')}
@@ -76,8 +76,8 @@ export function PasswordForm() {
               onChange={setConfirmation}
               onGenerate={fillGenerated}
             />
-            {match && <Text as="span" role="status" tone={password === confirmation ? 'success' : 'danger'}>{password === confirmation ? t('physio.settings_security_tab.passwords_match') : t('physio.settings_security_tab.passwords_do_not_match')}</Text>}
-          </Stack>
+            {match && <span role="status" className={`-mt-[0.75rem] block text-xs leading-[1.35] font-semibold ${password === confirmation ? 'text-[#3b6d11] dark:text-[#b9de81]' : 'text-[#dc2626] dark:text-[#fca5a5]'}`}>{password === confirmation ? t('physio.settings_security_tab.passwords_match') : t('physio.settings_security_tab.passwords_do_not_match')}</span>}
+          </div>
         </SettingsCard>
       </form>
       <ConfirmModal
@@ -114,10 +114,11 @@ export function DevicesPanel({ devices }: { devices: SettingsDevice[] }) {
           {devices.map((device) => (
             <BoxRow
               key={device.id}
+              variant="muted"
               trailing={device.is_revocable ? <DangerOutlineButton onClick={() => setPending(device)}>{t('physio.settings_security_tab.log_out')}</DangerOutlineButton> : undefined}
             >
               <Cluster>
-                {device.label}
+                <span className="text-small font-semibold text-foreground">{device.label}</span>
                 {device.is_current && <Badge tone="success">{t('physio.settings_security_tab.this_device')}</Badge>}
               </Cluster>
             </BoxRow>

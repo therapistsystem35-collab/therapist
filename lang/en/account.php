@@ -71,4 +71,10 @@ return [
     'shell_auth_layout' => [
         'theralink_logo' => 'TheraLink Logo',
     ],
+    'messages' => [
+        'account_suspended' => 'Your account is suspended. Contact your administrator.',
+        'max_devices' => 'Maximum devices reached. Please logout from another device first.',
+        'no_app_access' => 'Your account does not have access to this application.',
+        'account_set_up' => 'Your account is set up — log in to continue',
+    ],
 ];

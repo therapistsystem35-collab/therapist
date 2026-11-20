@@ -27,6 +27,7 @@ function routes(extra: Record<string, Handler> = {}): Record<string, Handler> {
 
     'GET /physio/popups': { data: { referral_gift: false, expiry_notice: null, daily_briefing_seen_today: true } },
     'GET /physio/notifications/unread-count': { data: { unread_count: 2 } },
+    'PUT /locale': { data: { locale: 'ar' } },
     ...extra,
   };
 }
@@ -60,7 +61,9 @@ describe('PhysioShell', () => {
 
     expect(byRole(page.root, 'link', 'Patients')?.getAttribute('aria-current')).toBe('page');
     expect(byRole(page.root, 'link', 'Dashboard')?.hasAttribute('aria-current')).toBe(false);
-    expect(byRole(page.root, 'link', /^Notifications2$/)).not.toBeNull();
+    const notifications = byRole(page.root, 'link', /^Notifications/);
+    expect(notifications).not.toBeNull();
+    expect(notifications?.closest('li')?.textContent).toContain('2');
   });
 
   it('uses the inset shell frame so the page card floats beside the rail', async () => {
@@ -113,16 +116,49 @@ describe('PhysioShell', () => {
     expect(byRole(appointments.root, 'button', 'Account menu')).not.toBeNull();
   });
 
-  it('puts the theme control in the account menu, not the header', async () => {
+  it('places the language switch between the briefing and the account menu, except in the template editor', async () => {
+    const page = await open();
+    await waitFor(() => byRole(page.root, 'button', 'Account menu'));
+    const names = allByRole(page.root.querySelector('[data-shell-header]')!, 'button').map((button) => button.getAttribute('aria-label') ?? button.textContent ?? '');
+    const at = (name: string) => names.findIndex((label) => label.includes(name));
+    expect(at('Daily briefing')).toBeGreaterThanOrEqual(0);
+    expect(at('Daily briefing')).toBeLessThan(at('Switch to Arabic'));
+    expect(at('Switch to Arabic')).toBeLessThan(at('Account menu'));
+    page.unmount();
+
+    const editor = await open('/physio-dashboard/templates/create');
+    await waitFor(() => byRole(editor.root, 'button', 'Account menu'));
+    expect(byRole(editor.root, 'button', 'Switch to Arabic')).toBeNull();
+  });
+
+  it('puts the theme select in the header before the avatar, and leaves only Sign out in the account menu', async () => {
+    const page = await open();
+    await waitFor(() => byRole(page.root, 'button', 'Account menu'));
+    const bar = page.root.querySelector('[data-shell-header]') as HTMLElement;
+
+    const names = allByRole(bar, 'button').map((button) => button.getAttribute('aria-label') ?? button.textContent ?? '');
+    const theme = names.findIndex((label) => label.includes('Colored'));
+    expect(theme).toBeGreaterThan(names.findIndex((label) => label.includes('Switch to Arabic')));
+    expect(theme).toBeLessThan(names.indexOf('Account menu'));
+    expect(hasText(bar, 'Theme')).toBe(true);
+
+    await key(byRole(bar, 'button', /Colored/), 'Enter');
+    const themes = await waitFor(() => byRole(page.root, 'menu', 'Panel theme'), 'the theme menu');
+    expect(allByRole(themes, 'menuitemradio').map((item) => item.textContent)).toEqual(['Colored', 'White', 'Dark']);
+    await key(themes, 'Escape');
+
+    await key(byRole(page.root, 'button', 'Account menu'), 'Enter');
+    const menu = await waitFor(() => byRole(page.root, 'menu', 'Account menu'), 'the account menu');
+    expect(allByRole(menu, 'menuitem').map((item) => item.textContent)).toEqual(['Sign out']);
+    expect(allByRole(menu, 'menuitemradio')).toHaveLength(0);
+  });
+
+  it('keeps the toggle in the sidebar and calls the first phone tab Home', async () => {
     const page = await open();
     await waitFor(() => byRole(page.root, 'button', 'Account menu'));
 
-    expect(byRole(page.root.querySelector('[data-shell-header]')!, 'button', 'Colored')).toBeNull();
-
-    await key(byRole(page.root, 'button', 'Account menu'), 'Enter');
-    const menu = await waitFor(() => byRole(page.root, 'menu'), 'the account menu');
-    expect(allByRole(menu, 'menuitemradio').map((item) => item.textContent)).toEqual(['Colored', 'White', 'Dark']);
-    expect(byRole(menu, 'menuitem', 'Sign out')).not.toBeNull();
+    expect(byRole(page.root.querySelector('[data-slot="sidebar-header"]') as HTMLElement, 'button', 'Toggle sidebar')).not.toBeNull();
+    expect(byRole(byRole(page.root, 'navigation', 'Mobile navigation')!, 'link', 'Home')).not.toBeNull();
   });
 
   it('signs out through the logout form from the account menu', async () => {

@@ -1,0 +1,198 @@
+# patient: Arabic value identical to English
+# total keys: 202, identical: 194, identical with English words: 193, missing in ar: 0
+# columns: flag<TAB>key<TAB>value   (flag EN = English words left, OK = no English words, likely fine)
+
+EN	patient.book_appointment_page.book_an_appointment	Book an appointment
+EN	patient.book_appointment_page.available_times	Available times
+EN	patient.book_appointment_page.book_appointment	Book appointment
+EN	patient.book_appointment_page.home	Home
+EN	patient.book_appointment_page.back_to_your_treatment	Back to your treatment
+EN	patient.book_appointment_page.choose_a_time_with_your_therapist	Choose a time with your therapist.
+EN	patient.book_appointment_page.cancel_appointment	Cancel appointment
+EN	patient.book_appointment_page.cancel_request	Cancel request
+EN	patient.book_appointment_page.cancelling	Cancelling…
+EN	patient.case_detail_page.pain	Pain: 
+EN	patient.case_detail_page.session	Session 
+EN	patient.case_detail_page.back_to_treatment_cases	Back to treatment cases
+EN	patient.case_detail_page.download_full_case_report_pdf	Download full case report PDF
+EN	patient.case_detail_page.download_case_report	Download case report
+EN	patient.case_detail_page.latest_session	Latest session
+EN	patient.case_detail_page.pain_progression	Pain progression
+EN	patient.case_detail_page.before_and_after_pain_levels_across_sessions	Before and after pain levels across sessions
+EN	patient.case_detail_page.pain_levels_before_and_after_across_your	Pain levels before and after across your treatment sessions
+EN	patient.case_detail_page.session_history	Session history
+EN	patient.case_detail_page.no_sessions_yet	No sessions yet
+EN	patient.case_detail_page.sessions_for_this_case_will_appear_here_once	Sessions for this case will appear here once your therapist logs them.
+EN	patient.case_detail_page.session_exercises	Session exercises
+EN	patient.case_detail_page.select_a_session	Select a session
+EN	patient.case_detail_page.choose_exercises_on_a_session_row_to_load	Choose Exercises on a session row to load details.
+EN	patient.case_detail_page.no_exercises_yet	No exercises yet
+EN	patient.case_detail_page.no_exercises_recorded_for_this_session	No exercises recorded for this session.
+EN	patient.case_detail_page.watch_video	Watch video
+EN	patient.case_detail_page.close	Close
+EN	patient.case_detail_page.session_actions	Session actions
+EN	patient.case_detail_page.view_report	View report
+EN	patient.case_detail_page.download_pdf	Download PDF
+EN	patient.case_detail_page.exercises	Exercises
+EN	patient.case_detail_page.pain_before	Pain before
+EN	patient.case_detail_page.pain_after	Pain after
+EN	patient.case_detail_page.export_already_in_progress	Export already in progress
+EN	patient.case_detail_page.case	Case
+EN	patient.case_detail_page.home	Home
+EN	patient.case_detail_page.therapist	Therapist
+EN	patient.case_detail_page.date	Date
+EN	patient.case_detail_page.duration	Duration
+EN	patient.case_detail_page.payment	Payment
+EN	patient.case_detail_page.paid	Paid
+EN	patient.case_detail_page.not_paid	Not paid
+EN	patient.case_detail_page.actions	Actions
+EN	patient.case_detail_page.active	Active
+EN	patient.case_detail_page.on_hold	On hold
+EN	patient.case_detail_page.closed	Closed
+EN	patient.case_detail_page.newest_shown_sessions_of_total_sessions	Newest :shown_sessions of :total_sessions
+EN	patient.case_detail_page.newest_first	Newest first
+EN	patient.case_detail_page.session_ordinalvalue	Session :ordinal:value
+EN	patient.case_detail_page.sets_reps_and_attachments_for_this_session	Sets, reps, and attachments for this session.
+EN	patient.case_detail_page.session_2	Session
+EN	patient.case_detail_page.session_notes	Session notes
+EN	patient.case_detail_page.feedback	Feedback
+EN	patient.case_detail_page.treatment	Treatment
+EN	patient.case_detail_page.sets	Sets
+EN	patient.case_detail_page.repetitions	Repetitions
+EN	patient.case_detail_page.duration_sec	Duration (sec)
+EN	patient.case_detail_page.weight_kg	Weight (kg)
+EN	patient.case_detail_page.equipment	Equipment
+EN	patient.case_detail_page.notes	Notes
+EN	patient.home_page.viewing	Viewing:
+EN	patient.home_page.s_account	’s account
+EN	patient.home_page.care_team_notices	Care team notices
+EN	patient.home_page.dismiss_notice	Dismiss notice
+EN	patient.home_page.got_it	Got it
+EN	patient.home_page.your_treatment	Your treatment
+EN	patient.home_page.book_an_appointment	Book an appointment
+EN	patient.home_page.with_active_care	With active care
+EN	patient.home_page.files	Files
+EN	patient.home_page.your_care_team	 Your care team
+EN	patient.home_page.no_reports_yet	No reports yet
+EN	patient.home_page.your_therapist_hasn_t_shared_any_reports	Your therapist hasn't shared any reports with you yet. Reports will appear here once they're available.
+EN	patient.home_page.waiting_for_therapist	Waiting for therapist
+EN	patient.home_page.active	Active
+EN	patient.home_page.inactive	Inactive
+EN	patient.home_page.access_approved	Access approved
+EN	patient.home_page.pending_approval	Pending approval
+EN	patient.home_page.access_declined	Access declined
+EN	patient.home_page.phone	Phone: 
+EN	patient.home_page.email	Email: 
+EN	patient.home_page.no_records_yet	No records yet
+EN	patient.home_page.cases_and_shared_reports_will_appear_here	Cases and shared reports will appear here once your therapist adds them.
+EN	patient.home_page.decline	Decline
+EN	patient.home_page.approve	Approve
+EN	patient.home_page.expired	Expired
+EN	patient.home_page.awaiting_access	Awaiting access
+EN	patient.home_page.unavailable	Unavailable
+EN	patient.home_page.home	Home
+EN	patient.home_page.reports_access_approved	Reports access approved
+EN	patient.home_page.reports_access_declined	Reports access declined
+EN	patient.home_page.reports_from_this_therapist_will_not_appear_in	Reports from this therapist will not appear in your portal.
+EN	patient.home_page.follow_your_care_review_your_sessions_and_find	Follow your care, review your sessions, and find your exercises.
+EN	patient.home_page.therapist	Therapist
+EN	patient.home_page.therapists	Therapists
+EN	patient.home_page.view_treatment_cases_with_name	View treatment cases with :name
+EN	patient.home_page.view_past_record_for_name	View past record for :name
+EN	patient.home_page.view_treatment	View treatment
+EN	patient.home_page.view_past_record	View past record
+EN	patient.home_page.1_case_on_record	1 case on record
+EN	patient.profile_page.editing	Editing:
+EN	patient.profile_page.s_profile	’s profile
+EN	patient.profile_page.profile	Profile
+EN	patient.profile_page.whose_profile_are_you_editing	Whose profile are you editing?
+EN	patient.profile_page.identity_contact	Identity & Contact
+EN	patient.profile_page.first_name	First name
+EN	patient.profile_page.last_name	Last name
+EN	patient.profile_page.middle_name	Middle name
+EN	patient.profile_page.date_of_birth	Date of birth
+EN	patient.profile_page.gender	Gender
+EN	patient.profile_page.select	— Select —
+EN	patient.profile_page.male	Male
+EN	patient.profile_page.female	Female
+EN	patient.profile_page.email	Email
+EN	patient.profile_page.you_example_com	you@example.com
+EN	patient.profile_page.nationality	Nationality
+EN	patient.profile_page.blood_type	Blood type
+EN	patient.profile_page.address	Address
+EN	patient.profile_page.e_g_tripoli_mina_district_corniche_st	e.g. Tripoli, Mina District, Corniche St, Building Nour, Floor 2
+EN	patient.profile_page.save_changes	Save changes
+EN	patient.profile_page.change_password	Change Password
+EN	patient.profile_page.current_password	Current password
+EN	patient.profile_page.enter_current_password	Enter current password
+EN	patient.profile_page.new_password	New password
+EN	patient.profile_page.enter_new_password	Enter new password
+EN	patient.profile_page.confirm_new_password	Confirm new password
+EN	patient.profile_page.repeat_new_password	Repeat new password
+EN	patient.profile_page.update_password	Update password
+EN	patient.profile_page.appointment_reminders	Appointment reminders
+EN	patient.profile_page.get_a_whatsapp_message_before_each	Get a WhatsApp message before each appointment.
+EN	patient.profile_page.reminders	Reminders
+EN	patient.profile_page.appearance	Appearance
+EN	patient.profile_page.choose_a_comfortable_theme_for_your_account	Choose a comfortable theme for your account.
+EN	patient.profile_page.guardian_access	Guardian access
+EN	patient.profile_page.end_my_access_to_this_profile	End my access to this profile
+EN	patient.profile_page.add_a_complete_patient_phone_number_e_g	Add a complete patient phone number (e.g. +96170123456) above to enable this action.
+EN	patient.profile_page.transfer_portal_login	Transfer portal login?
+EN	patient.profile_page.are_you_sure_you_want_to_add_this_phone	Are you sure you want to add this phone number? This will move portal login to 
+EN	patient.profile_page.and_you_will_no_longer_be_able_to_log_in	 and you will no longer be able to log in with
+EN	patient.profile_page.show	Show
+EN	patient.profile_page.no_changes_to_save	No changes to save.
+EN	patient.profile_page.profile_updated	Profile updated
+EN	patient.profile_page.confirm_the_phone_transfer_to_finish_moving_portal	Confirm the phone transfer to finish moving portal login to the patient.
+EN	patient.profile_page.profile_updated_successfully	Profile updated successfully.
+EN	patient.profile_page.profile_could_not_be_saved	Profile could not be saved.
+EN	patient.profile_page.password_updated_successfully	Password updated successfully.
+EN	patient.profile_page.password_could_not_be_updated	Password could not be updated.
+EN	patient.profile_page.appointment_reminders_are_on	Appointment reminders are on.
+EN	patient.profile_page.appointment_reminders_are_off	Appointment reminders are off.
+EN	patient.profile_page.reminders_could_not_be_updated	Reminders could not be updated.
+EN	patient.profile_page.access_transferred	Access transferred
+EN	patient.profile_page.portal_access_has_moved_to_the_patient_s	Portal access has moved to the patient's phone number. They will receive a WhatsApp activation link.
+EN	patient.profile_page.access_could_not_be_transferred	Access could not be transferred.
+EN	patient.profile_page.manage_your_identity_contact_details_and_account_password	Manage your identity, contact details, and account password.
+EN	patient.profile_page.your_account	 Your account
+EN	patient.profile_page.managed_profile	 Managed profile
+EN	patient.profile_page.selected	 (selected)
+EN	patient.profile_page.update_your_name_contact_details_nationality_and_address	Update your name, contact details, nationality, and address
+EN	patient.profile_page.tap_to_expand	Tap to expand
+EN	patient.profile_page.collapse	Collapse
+EN	patient.profile_page.expand	Expand
+EN	patient.profile_page.phone_optional	Phone (optional)
+EN	patient.profile_page.phone	Phone
+EN	patient.profile_page.town_district_caza_street_building_floor	Town · District / Caza · Street · Building · Floor
+EN	patient.profile_page.saving	Saving…
+EN	patient.profile_page.update_your_account_password	Update your account password
+EN	patient.profile_page.updating	Updating…
+EN	patient.profile_page.to_end_your_access_to_value_s_account	To end your access to :value's account, first enter their phone number in the form above. Portal login will move to that number and they will receive a WhatsApp activation link.
+EN	patient.profile_page.confirm_transfer	Confirm transfer
+EN	patient.profile_page.transferring	Transferring…
+EN	patient.therapist_detail_page.back_to_your_treatment	Back to your treatment
+EN	patient.therapist_detail_page.access_approved	Access approved
+EN	patient.therapist_detail_page.file_number	File number 
+EN	patient.therapist_detail_page.contact_therapist	Contact therapist
+EN	patient.therapist_detail_page.treatment_cases	Treatment cases
+EN	patient.therapist_detail_page.no_cases_yet	No cases yet
+EN	patient.therapist_detail_page.cases_opened_by_your_therapist_will_appear	Cases opened by your therapist will appear here.
+EN	patient.therapist_detail_page.view_sessions_progress	View sessions & progress
+EN	patient.therapist_detail_page.latest_session	Latest session: 
+EN	patient.therapist_detail_page.therapist	Therapist
+EN	patient.therapist_detail_page.home	Home
+EN	patient.therapist_detail_page.active_treatment	Active treatment
+EN	patient.therapist_detail_page.past_treatment	Past treatment
+EN	patient.therapist_detail_page.phone	Phone
+EN	patient.therapist_detail_page.email	Email
+EN	patient.therapist_detail_page.active	Active
+EN	patient.therapist_detail_page.inactive	Inactive
+EN	patient.therapist_detail_page.on_hold	On hold
+EN	patient.therapist_detail_page.closed	Closed
+EN	patient.therapist_detail_page.since_value	Since :value
+EN	patient.therapist_detail_page.closed_value	Closed :value
+OK	patient.shell_patient_shell.theralink	TheraLink 
+EN	patient.shell_patient_shell.your_treatment_portal	Your treatment portal
+EN	patient.shell_patient_shell.profile_appearance	Profile & appearance

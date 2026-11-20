@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BellIcon, DownloadIcon, Icon, MegaphoneIcon, TriangleAlertIcon } from '@/components/common/icons';
+import { BellIcon, CheckIcon, DownloadIcon, Icon, MegaphoneIcon, SlidersHorizontalIcon, TriangleAlertIcon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
 import { FilterBar } from '@/components/common/FilterBar';
 import { FilterChips } from '@/components/common/FilterSelect';
@@ -38,6 +38,15 @@ import { BroadcastModal, useBroadcastForm } from '../admin/BroadcastModal';
 import { DatePicker } from '@/components/common/DatePicker';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
+
+// Filament .notif-page .tm-btn--compact: 32px, 12px padding, 13px / 600, 8px radius, 5.6px gap, 14px glyph.
+const COMPACT = 'h-8 gap-[0.35rem] rounded-[0.5rem] px-3 py-0 text-[13px] font-semibold [&_svg]:size-3.5';
+// Filament .fi-panel-physio .notif-page .tm-btn--secondary: primary text, 45% primary border, 12% tint.
+const TINTED = `${COMPACT} border-primary/45 text-primary hover:border-primary hover:text-primary-ink dark:[[data-portal=patient]_&]:text-white`;
+// Filament .notif-controls__search-field: 40.4px tall, 12px radius, grey border, 1px shadow, 24rem wide, 3px primary ring on focus.
+const SEARCH_GROUP = '[&_[data-slot=input-group]]:h-[2.525rem] [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-[#e5e7eb] [&_[data-slot=input-group]]:shadow-[0_1px_2px_rgba(15,23,42,0.04)] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/22 [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-[3px] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/8 [&_div:has(>[data-slot=input-group])]:sm:w-96 dark:[&_[data-slot=input-group]]:border-border dark:[&_[data-slot=input-group]]:shadow-none dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/28 dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/18 dark:[[data-portal=patient]_&]:[&_[data-slot=input-group]]:border-[rgba(255,255,255,0.28)]';
+// Filament .notif-section-label: 0.72rem / 700, 0.08em tracking, uppercase, 0.75rem above and 0.5rem below.
+const SECTION_LABEL = 'mb-2 mt-3 text-[0.72rem] font-bold uppercase tracking-[0.08em] text-[#6b7280] dark:text-muted-foreground dark:[[data-portal=patient]_&]:text-white';
 
 /**
  * Shared notifications inbox. One page for Patient, Physio and Admin. Admin broadcast stays BroadcastModal.
@@ -209,7 +218,11 @@ export function NotificationsPage() {
       />
       {panel === 'admin' ? <BroadcastModal form={broadcast} /> : null}
 
+      <div className={`rounded-xl border border-[#e5e7eb] bg-card px-4 py-[0.85rem] shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-border dark:shadow-none dark:[[data-portal=patient]_&]:bg-[#111c34] dark:[[data-portal=patient]_&]:border-[rgba(255,255,255,0.28)] ${SEARCH_GROUP}`}>
       <FilterBar
+        moreIconOnly
+        moreIcon={SlidersHorizontalIcon}
+        moreLook="notif"
         search={{ value: searchInput, onChange: setSearchInput, placeholder: t('portal.pages_shared_notifications_page.search_notifications') }}
         moreWidth="lg"
         more={(
@@ -263,30 +276,30 @@ export function NotificationsPage() {
         }}
         busy={inboxQuery.isFetching}
         actions={
-          hasSelection ? (
-            <>
-              <Badge tone="neutral">{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : t('portal.notifications_page.value_selected', { value: selected.length })}</Badge>
-              <Button variant="secondary" type="button" disabled={markRead.isPending} onClick={markSelectedRead}>{t('portal.pages_shared_notifications_page.mark_read')}</Button>
-              <Button variant="ghost" type="button" onClick={clearSelection}>{t('portal.pages_shared_notifications_page.cancel')}</Button>
-              <Button variant="danger" type="button" onClick={() => setDeleteOpen(true)}>{t('portal.pages_shared_notifications_page.delete')}</Button>
-            </>
-          ) : (
-            <>
-              {(inbox?.globalUnread ?? 0) > 0 ? (
-                <Button variant="secondary" type="button" data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>{t('portal.pages_shared_notifications_page.mark_all_as_read')}</Button>
-              ) : null}
-            </>
-          )
+          <>
+            <Button variant="soft" size="record" className={TINTED} type="button" icon={<Icon icon={CheckIcon} />} disabled={!hasSelection || markRead.isPending} onClick={markSelectedRead}>{t('portal.pages_shared_notifications_page.mark_read')}</Button>
+            {hasSelection ? (
+              <>
+                <Badge tone="neutral">{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : t('portal.notifications_page.value_selected', { value: selected.length })}</Badge>
+                <Button variant="danger" size="record" className={COMPACT} type="button" onClick={() => setDeleteOpen(true)}>{t('portal.pages_shared_notifications_page.delete')}</Button>
+                <Button variant="ghost" size="record" className={COMPACT} type="button" onClick={clearSelection}>{t('portal.pages_shared_notifications_page.cancel')}</Button>
+              </>
+            ) : null}
+            {(inbox?.globalUnread ?? 0) > 0 ? (
+              <Button variant="soft" size="record" className={TINTED} type="button" icon={<Icon icon={CheckIcon} />} data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>{t('portal.pages_shared_notifications_page.mark_all_as_read')}</Button>
+            ) : null}
+          </>
         }
       />
+      </div>
       {searchInput.trim().length === 1 ? <Text tone="muted">{t('portal.pages_shared_notifications_page.type_at_least_2_characters_to_search')}</Text> : null}
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
         {inboxQuery.isPending ? <NotificationRowSkeleton /> : null}
 
         {pinned.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            <h2>{t('portal.pages_shared_notifications_page.security_alerts')}</h2>
+          <div className="flex flex-col [&_[data-slot=item-separator]]:hidden">
+            <h2 className={SECTION_LABEL}>{t('portal.pages_shared_notifications_page.security_alerts')}</h2>
             <List label={t('portal.pages_shared_notifications_page.security_alerts')}>
               {pinned.map((row) => (
                 <NotificationRow key={row.id} row={row} picked={isPicked(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => openRow(row)} />
@@ -296,19 +309,21 @@ export function NotificationsPage() {
         ) : null}
 
         {grouped.map((group, index) => (
-          <div key={group.label} className="flex flex-col gap-2">
-            <h2>{groupLabel[group.label]}</h2>
-            {index === 0 && rows.length > 0 ? (
-              <label className="flex items-center gap-2">
-                <Checkbox id="notifications-select-all" size="md" aria-label={t('portal.pages_shared_notifications_page.select_all_notifications')} checked={selectAll} onCheckedChange={toggleSelectAll} />
-                {selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : t('portal.notifications_page.select_all_value_notifications', { value: inbox?.meta.total ?? 0 })}
-              </label>
-            ) : null}
-            <List label={groupLabel[group.label]}>
-              {group.rows.map((row) => (
-                <NotificationRow key={row.id} row={row} picked={isPicked(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => openRow(row)} />
-              ))}
-            </List>
+          <div key={group.label} className="flex flex-col">
+            <h2 className={SECTION_LABEL}>{groupLabel[group.label]}</h2>
+            <div className="overflow-hidden rounded-lg border bg-card dark:[[data-portal=patient]_&]:bg-[#111c34] dark:[[data-portal=patient]_&]:border-[rgba(255,255,255,0.28)] [&_[data-slot=item-separator]]:hidden">
+              {index === 0 && rows.length > 0 ? (
+                <div className="flex min-h-11 cursor-pointer items-center gap-2 border-b border-[#e5e7eb] bg-[#f9fafb] py-2 ps-4 pe-3 text-[13px] font-normal text-muted-foreground dark:border-border dark:bg-muted dark:[[data-portal=patient]_&]:bg-[#111c34] dark:[[data-portal=patient]_&]:text-white" onClick={toggleSelectAll}>
+                  <Checkbox id="notifications-select-all" size="md" aria-label={t('portal.pages_shared_notifications_page.select_all_notifications')} checked={selectAll} onClick={(event) => event.stopPropagation()} onCheckedChange={toggleSelectAll} />
+                  <span>{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : t('portal.notifications_page.select_all_value_notifications', { value: inbox?.meta.total ?? 0 })}</span>
+                </div>
+              ) : null}
+              <List frame="flush" label={groupLabel[group.label]}>
+                {group.rows.map((row) => (
+                  <NotificationRow key={row.id} row={row} picked={isPicked(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => openRow(row)} />
+                ))}
+              </List>
+            </div>
           </div>
         ))}
 

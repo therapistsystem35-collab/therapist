@@ -492,6 +492,22 @@ it('tells the therapist in-app when a request expires unanswered, from the sweep
     Mail::assertNothingQueued();
 });
 
+it('keeps the expired notice in English when the therapist UI locale is Arabic', function (): void {
+    [$therapist, [$location]] = notifySetUp(['response_window_hours' => 2]);
+    $request = acceptPending($therapist, $location, '71 100 003', 'Lina Saab');
+    Mail::fake();
+
+    $this->travel(3)->hours();
+    app()->setLocale('ar');
+    app(ExpireBookingRequestsAction::class)->execute();
+
+    $note = Notification::query()->where('type', 'booking_request_expired')->sole();
+    expect($note->title)->toBe(trans('booking_mail.expired.subject', [], 'en'))
+        ->and($note->title)->not->toBe(trans('booking_mail.expired.subject', [], 'ar'))
+        ->and($note->message)->toContain('expired before it was answered')
+        ->and($note->message)->toContain('Lina Saab')->not->toContain('تشرين');
+});
+
 it('sends no expired notice when that notice is off, and none for an expiry that rolled back', function (): void {
     [$therapist, [$location]] = notifySetUp(['response_window_hours' => 2]);
     $request = acceptPending($therapist, $location);

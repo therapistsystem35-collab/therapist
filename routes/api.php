@@ -53,6 +53,7 @@ use App\Http\Controllers\Api\Admin\AdminUserController;
 use App\Http\Controllers\Api\Admin\AdminWhishPayController;
 use App\Http\Controllers\Api\Admin\ContactSubmissionUnviewedCountController;
 use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\LocaleController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MeNotificationsController;
 use App\Http\Controllers\Api\MePasswordController;
@@ -121,6 +122,7 @@ $shellRoutes = static function (string $panel): void {
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($shellRoutes): void {
     Route::get('/me', MeController::class)->name('api.me');
     Route::put('/me/password', MePasswordController::class)->name('api.me.password');
+    Route::put('/locale', LocaleController::class)->name('api.locale');
     Route::get('/me/notifications', [MeNotificationsController::class, 'index'])->name('api.me.notifications.index');
     Route::post('/me/notifications/read', [MeNotificationsController::class, 'read'])->name('api.me.notifications.read');
     Route::post('/me/notifications/read-all', [MeNotificationsController::class, 'readAll'])->name('api.me.notifications.read-all');

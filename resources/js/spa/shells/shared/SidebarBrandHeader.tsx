@@ -20,16 +20,22 @@ export function SidebarBrandHeader({ shell, toggle = false }: { shell: ShellData
   const logo = light && brand.logo_light ? brand.logo_light : brand.logo;
   const icon = light && brand.icon_light ? brand.icon_light : brand.icon;
 
+  const physio = shell.panel === 'physio';
+
   return (
-    <div className={`flex items-center gap-1 px-2 py-3 ${collapsed ? 'flex-col' : ''}`}>
-      <ShellLink href={shell.urls.dashboard} className="flex min-w-0 flex-1 items-center" title={t('portal.shared_sidebar_brand_header.thera_link_panel_label', { panel_label: shell.panel_label })}>
+    <div className={`flex items-center gap-1 px-2 py-(--shell-brand-pad-y) ${collapsed ? 'flex-col' : 'h-(--shell-brand-row-h) box-content'}`}>
+      <ShellLink
+        href={shell.urls.dashboard}
+        className={`flex min-w-0 flex-1 items-center ${physio ? 'justify-center' : ''}`}
+        title={t('portal.shared_sidebar_brand_header.thera_link_panel_label', { panel_label: shell.panel_label })}
+      >
         {collapsed ? (
-          <img src={icon} alt="" aria-hidden="true" className="size-8 object-contain" width={32} height={32} />
+          <img src={icon} alt="" aria-hidden="true" className="size-(--shell-logo-icon) object-contain" width={32} height={32} />
         ) : (
-          <img src={logo} alt={t('portal.shells_shared_sidebar_brand_header.theralink')} className="h-8 w-auto max-w-full object-contain" width={LOGO_WIDTH} height={LOGO_HEIGHT} />
+          <img src={logo} alt={t('portal.shells_shared_sidebar_brand_header.theralink')} className="h-(--shell-logo-h) w-auto max-w-(--shell-logo-max-w) object-contain" width={LOGO_WIDTH} height={LOGO_HEIGHT} />
         )}
       </ShellLink>
-      {toggle ? <SidebarTrigger inSidebar /> : null}
+      {toggle ? <SidebarTrigger inSidebar className={physio ? 'max-md:hidden' : undefined} /> : null}
     </div>
   );
 }

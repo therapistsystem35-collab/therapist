@@ -198,3 +198,33 @@ it('redirects the settings page to the preview and still mounts in Livewire', fu
     $this->get('/physio-dashboard/settings?section=security')
         ->assertOk()->assertSee('id="root"', false);
 });
+
+it('returns the WhatsApp reminder preview data with the settings', function (): void {
+    $this->partialMock(\App\Domains\Subscriptions\Services\FeatureAccessService::class, function ($mock): void {
+        $mock->shouldReceive('hasAutomation')->andReturn(true);
+    });
+    $user = User::factory()->therapist()->create(['phone' => '+96170222333']);
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create(['reminder_display_name' => 'Dr. Maya']);
+    $withDetails = TherapistLocation::factory()->create([
+        'therapist_profile_id' => $profile->id,
+        'name' => 'Hamra clinic', 'address' => '123 Hamra Street, Beirut', 'phone' => '+96170111111', 'is_default' => true,
+    ]);
+    TherapistLocation::factory()->create([
+        'therapist_profile_id' => $profile->id,
+        'name' => 'Home visits', 'address' => null, 'phone' => null, 'is_default' => false,
+    ]);
+
+    $response = $this->actingAs($user)->getJson('/api/physio/settings?section=reminders')->assertOk();
+
+    $response->assertJsonStructure(['data' => ['reminders' => ['preview' => [
+        'sample_date', 'sample_time', 'sample_date_ar', 'sample_time_ar', 'therapist_name',
+        'locations' => ['*' => ['id', 'name', 'location_line', 'phone_line']],
+    ]]]])
+        ->assertJsonPath('data.reminders.preview.sample_time', '2:30 PM')
+        ->assertJsonPath('data.reminders.preview.therapist_name', 'Dr. Maya')
+        ->assertJsonPath('data.reminders.preview.locations.0.id', EncryptedId::encode((int) $withDetails->id))
+        ->assertJsonPath('data.reminders.preview.locations.0.location_line', '123 Hamra Street, Beirut')
+        ->assertJsonPath('data.reminders.preview.locations.0.phone_line', '+961 70 111 111')
+        ->assertJsonPath('data.reminders.preview.locations.1.location_line', 'Not set')
+        ->assertJsonPath('data.reminders.preview.locations.1.phone_line', '+961 70 222 333');
+});

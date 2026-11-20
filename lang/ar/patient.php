@@ -76,6 +76,10 @@ return [
         'weight_kg' => 'Weight (kg)',
         'equipment' => 'Equipment',
         'notes' => 'Notes',
+        'untitled_case' => 'حالة بدون عنوان',
+        'active_since' => 'نشطة منذ :date',
+        'on_hold_opened' => 'قيد الإيقاف · فُتحت في :date',
+        'closed_on' => 'أُغلقت في :date',
     ],
     'home_page' => [
         'viewing' => 'Viewing:',
@@ -120,6 +124,7 @@ return [
         'view_treatment' => 'View treatment',
         'view_past_record' => 'View past record',
         '1_case_on_record' => '1 case on record',
+        'your_therapist' => 'معالجك',
     ],
     'profile_page' => [
         'editing' => 'Editing:',
@@ -192,6 +197,7 @@ return [
         'to_end_your_access_to_value_s_account' => 'To end your access to :value\'s account, first enter their phone number in the form above. Portal login will move to that number and they will receive a WhatsApp activation link.',
         'confirm_transfer' => 'Confirm transfer',
         'transferring' => 'Transferring…',
+        'patient' => 'المريض',
     ],
     'therapist_detail_page' => [
         'back_to_your_treatment' => 'Back to your treatment',
@@ -215,10 +221,19 @@ return [
         'closed' => 'Closed',
         'since_value' => 'Since :value',
         'closed_value' => 'Closed :value',
+        'your_therapist' => 'معالجك',
+        'untitled_case' => 'حالة بدون عنوان',
     ],
     'shell_patient_shell' => [
         'theralink' => 'TheraLink ',
         'your_treatment_portal' => 'Your treatment portal',
         'profile_appearance' => 'Profile & appearance',
+    ],
+    'messages' => [
+        'export_preparing_title' => 'جارٍ تجهيز ملف PDF',
+        'export_preparing_body' => 'سيصلك إشعار يتضمن رابط التنزيل عندما يصبح الملف جاهزًا.',
+        'export_in_progress' => 'هناك عملية تصدير قيد التنفيذ بالفعل: :message',
+        'access_denied' => 'تعذّر الوصول. هذه الصفحة مخصّصة للمرضى فقط.',
+        'account_inactive' => 'حسابك غير مفعّل. يُرجى التواصل مع معالجك.',
     ],
 ];

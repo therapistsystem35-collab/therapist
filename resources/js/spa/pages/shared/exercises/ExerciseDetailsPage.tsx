@@ -33,6 +33,9 @@ import {
 } from '@/lib/api/shared/exercises';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal } from '@/lib/hooks/useFormModal';
+import { intlLocale } from '@/lib/dates/format';
+import { useLocale } from '@/lib/i18n/I18nProvider';
+import type { Locale } from '@/lib/i18n/translator';
 import { t } from '@/lib/i18n/t';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 import { ExerciseAttachments } from './ExerciseAttachments';
@@ -61,6 +64,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
   const [params] = useSearchParams();
   const id = params.get('exercise') ?? '';
   const navigate = useNavigate();
+  const { locale } = useLocale();
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState('');
   const [debounced] = useDebouncedValue(search);
@@ -250,8 +254,8 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
             <Card title={t('admin.exercise_details.audit')}>
               <DescriptionList
                 items={[
-                  { label: t('admin.exercise_details.created'), value: formatStamp(adminData.created_at) },
-                  { label: t('admin.exercise_details.last_updated'), value: formatStamp(adminData.updated_at) },
+                  { label: t('admin.exercise_details.created'), value: formatStamp(adminData.created_at, locale) },
+                  { label: t('admin.exercise_details.last_updated'), value: formatStamp(adminData.updated_at, locale) },
                 ]}
               />
             </Card>
@@ -390,8 +394,8 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
   );
 }
 
-function formatStamp(value: string | null): string {
+function formatStamp(value: string | null, locale: Locale): string {
   if (!value) return dash;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? dash : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? dash : date.toLocaleString(intlLocale(locale));
 }

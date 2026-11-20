@@ -146,6 +146,7 @@ function TherapistCard({
 }) {
   const navigate = useNavigate();
   const { therapist, status, isActive, caseCount, countdown, expired } = relationship;
+  const therapistName = therapist.name ?? t('patient.home_page.your_therapist');
   const recordUrl = `/patient-dashboard/therapist/${encodeURIComponent(relationship.encryptedId)}`;
 
   const statusBadges = (
@@ -179,13 +180,13 @@ function TherapistCard({
   if (status === 'approved') {
     return (
       <Card
-        title={therapist.name}
+        title={therapistName}
         subtitle={therapist.type ?? t('patient.home_page.therapist')}
         actions={
           caseCount === 0 ? undefined : (
             <Button
               variant="primary"
-              aria-label={isActive ? t('patient.home_page.view_treatment_cases_with_name', { name: therapist.name }) : t('patient.home_page.view_past_record_for_name', { name: therapist.name })}
+              aria-label={isActive ? t('patient.home_page.view_treatment_cases_with_name', { name: therapistName }) : t('patient.home_page.view_past_record_for_name', { name: therapistName })}
               onClick={() => navigate(recordUrl)}
             >
               {isActive ? t('patient.home_page.view_treatment') : t('patient.home_page.view_past_record')}
@@ -210,7 +211,7 @@ function TherapistCard({
 
   return (
     <Card
-      title={therapist.name}
+      title={therapistName}
       subtitle={therapist.type ?? t('patient.home_page.therapist')}
       actions={
         status === 'pending' && !expired ? (

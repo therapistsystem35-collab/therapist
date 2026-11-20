@@ -72,4 +72,10 @@ return [
     'shell_auth_layout' => [
         'theralink_logo' => 'TheraLink Logo',
     ],
+    'messages' => [
+        'account_suspended' => 'تم تعليق حسابك. يُرجى التواصل مع المسؤول.',
+        'max_devices' => 'تم بلوغ الحد الأقصى للأجهزة. يُرجى تسجيل الخروج من جهاز آخر أولًا.',
+        'no_app_access' => 'ليس لحسابك صلاحية الدخول إلى هذا التطبيق.',
+        'account_set_up' => 'تم إعداد حسابك. سجّل الدخول للمتابعة.',
+    ],
 ];

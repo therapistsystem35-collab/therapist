@@ -63,6 +63,8 @@ export function SidebarNavGroups({ shell }: { shell: ShellData }) {
 
 function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell: ShellData; active: boolean; collapsed: boolean }) {
   const label = item.ghost ? 'Upgrading' : item.label;
+  // Physio draws the notification count as a red pill at the end of the row, a sibling of the link.
+  const physioBadge = shell.panel === 'physio' && item.badge === 'notifications';
 
   if (item.ghost) {
     return (
@@ -89,10 +91,11 @@ function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell
         >
           <NavIcon name={item.icon} size="sm" />
           <span className="truncate">{item.label}</span>
-          {collapsed ? null : item.badge === 'notifications' ? <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} /> : null}
+          {collapsed || physioBadge ? null : item.badge === 'notifications' ? <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} /> : null}
           {collapsed ? null : item.badge === 'contact-submissions' ? <ContactSubmissionBadge initial={shell.badges.contact_submissions} /> : null}
         </ShellLink>
       </SidebarMenuButton>
+      {collapsed || !physioBadge ? null : <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} />}
     </SidebarMenuItem>
   );
 }

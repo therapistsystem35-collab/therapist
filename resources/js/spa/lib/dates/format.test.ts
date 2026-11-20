@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatClockLabel, formatDay, formatMonthDay, formatMonthYear, formatServerDay, formatWeekdayDay } from './format';
+import { formatClockLabel, intlLocale, formatDay, formatMonthDay, formatMonthYear, formatServerDay, formatWeekdayDay } from './format';
 
 describe('formatDay', () => {
   it("prints PHP's M d, Y in English, day zero-padded", () => {
@@ -95,5 +95,12 @@ describe('formatServerDay', () => {
   it('returns any other shape unchanged', () => {
     expect(formatServerDay('—', 'ar')).toBe('—');
     expect(formatServerDay(null, 'ar')).toBe('');
+  });
+});
+
+describe('intlLocale', () => {
+  it('maps the app locale to its Intl tag, Arabic with Arabic digits', () => {
+    expect(intlLocale('en')).toBe('en-US');
+    expect(intlLocale('ar')).toBe('ar-u-nu-arab');
   });
 });

@@ -86,14 +86,14 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
     >
       <div className="min-w-0 w-full" data-tab={active}>
         {active === 'security' && (
-          <Stack gap="6">
+          <Stack gap="3">
             <PasswordForm />
             <DevicesPanel devices={payload.devices} />
           </Stack>
         )}
         {active === 'reminders' && payload.reminders && <RemindersForm reminders={payload.reminders} therapistName={`${payload.profile.first_name} ${payload.profile.last_name}`.trim()} />}
         {active === 'practice' && (
-          <Stack gap="6">
+          <Stack gap="3">
             <LocationsPanel locations={payload.locations} reminders={payload.reminders_enabled} countries={payload.phone_countries} />
             <PracticeForm payload={payload} />
           </Stack>

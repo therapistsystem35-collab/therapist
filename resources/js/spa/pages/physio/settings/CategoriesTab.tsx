@@ -9,14 +9,12 @@ import { Icon, PencilIcon, PlusIcon, TagIcon, Trash2Icon } from '@/components/co
 import { Input } from '@/components/common/Input';
 import { LabelledRowCard } from '@/components/common/LabelledRowCard';
 import { Stack } from '@/components/common/layout/layout';
-import { Toolbar } from '@/components/common/layout/Toolbar';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Popover } from '@/components/common/Popover';
 import { RowActions } from '@/components/common/RowActions';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
-import { SettingsCard } from '@/components/common/SettingsCard';
 import { Text } from '@/components/common/Text';
 import { useDeleteCategory, useSaveCategory, useSettingsCategories, type SettingsCategory, type SettingsCategoryType } from '../../../lib/api/physio/settings';
 import { useFormModal } from '@/lib/hooks/useFormModal';
@@ -68,10 +66,13 @@ export function CategoriesPanel() {
   );
 
   return (
-    <SettingsCard layout="stacked" title={t('physio.settings_categories_tab.categories')} description={t('physio.settings_categories_tab.manage_income_and_expense_categories_used_in')}>
-      <Toolbar
-        actions={(
-          <>
+    <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card px-6 py-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-sm font-semibold text-foreground">{t('physio.settings_categories_tab.categories')}</h2>
+          <p className="mt-1 text-small leading-[1.45] text-muted-foreground">{t('physio.settings_categories_tab.manage_income_and_expense_categories_used_in')}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
             <Popover
               align="end"
               width="sm"
@@ -90,9 +91,8 @@ export function CategoriesPanel() {
             <Button variant="secondary" size="section" type="button" icon={<Icon icon={PlusIcon} />} onClick={openAdd}>
               {t('physio.settings_categories_tab.add_category')}
             </Button>
-          </>
-        )}
-      />
+        </div>
+      </div>
       {categories.isError && !categories.data ? (
         <ErrorState size="compact" onRetry={() => void categories.refetch()} retrying={categories.isFetching} />
       ) : (
@@ -163,7 +163,7 @@ export function CategoriesPanel() {
       >
         <Text>{t('physio.settings_categories_tab.delete_confirm_before')}<Text as="strong" weight="semibold">{pendingDelete?.name}</Text>{t('physio.settings_categories_tab.delete_confirm_after')}</Text>
       </ConfirmModal>
-    </SettingsCard>
+    </section>
   );
 }
 

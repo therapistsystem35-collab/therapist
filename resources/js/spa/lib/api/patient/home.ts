@@ -19,7 +19,7 @@ export type ReportsAccessStatus = 'approved' | 'pending' | 'declined' | 'not_app
 export type HomeRelationship = {
   encryptedId: string;
   status: ReportsAccessStatus;
-  therapist: { name: string; type: string | null; phone: string | null; phoneDisplay: string; email: string | null };
+  therapist: { name: string | null; type: string | null; phone: string | null; phoneDisplay: string; email: string | null };
   isActive: boolean;
   caseCount: number;
   countdown: string | null;
@@ -39,7 +39,7 @@ export type PatientHome = {
 
 export type TherapistCase = {
   encryptedId: string;
-  title: string;
+  title: string | null;
   status: PatientCaseStatus;
   injuryDate: string | null;
   endDate: string | null;
@@ -49,8 +49,8 @@ export type TherapistCase = {
 
 /** PatientTherapistDetailResource. */
 export type TherapistDetail = {
-  pageTitle: string;
-  therapist: { name: string; type: string; phone: string | null; phoneDisplay: string | null; email: string | null };
+  pageTitle: string | null;
+  therapist: { name: string | null; type: string | null; phone: string | null; phoneDisplay: string | null; email: string | null };
   fileNo: string | null;
   isActive: boolean;
   cases: TherapistCase[];

@@ -68,6 +68,25 @@ test('attributes and the title are escaped', function (): void {
         ->and($html)->not->toContain('onload="alert');
 });
 
+test('an Arabic panel document carries lang and dir on the html tag', function (): void {
+    $directories = spaDocumentUnitDirectories('<html <!--app-html-attrs-->><head><!--app-head--></head><body <!--app-body-attrs-->></body></html>');
+    $document = new SpaDocument(app(Vite::class), $directories['built'], $directories['source']);
+    $data = new SpaDocumentData(
+        lang: 'ar',
+        dir: 'rtl',
+        portal: 'physio',
+        theme: 'colored',
+        title: 'TheraLink',
+        bodyClass: null,
+        viteEntries: ['resources/js/spa/main.tsx'],
+        favicon: 'panel',
+        spa: ['panel' => 'physio'],
+    );
+
+    expect((string) $document->render(SpaHost::App, $data)->getContent())
+        ->toContain('<html lang="ar" dir="rtl" data-portal="physio" data-theme="colored">');
+});
+
 test('the built template is used when it exists', function (): void {
     $directories = spaDocumentUnitDirectories('<html <!--app-html-attrs-->><head><script>built()</script><!--app-head--></head><body <!--app-body-attrs-->></body></html>');
     $document = new SpaDocument(app(Vite::class), $directories['built'], $directories['source']);

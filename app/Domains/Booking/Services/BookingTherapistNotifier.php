@@ -17,6 +17,7 @@ use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Therapists\Models\TherapistLocation;
+use App\Support\Localization\PublicLocale;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Cache;
@@ -140,13 +141,15 @@ final class BookingTherapistNotifier
             return;
         }
 
-        $this->announce($requestId, SystemNotificationType::BOOKING_REQUEST_EXPIRED, 'expired', false);
+        // Pinned to the default so the therapist's UI language (tl_locale) does not change the stored notice (outbound text does not follow the cookie yet).
+        $this->announce($requestId, SystemNotificationType::BOOKING_REQUEST_EXPIRED, 'expired', false, [], PublicLocale::DEFAULT);
     }
 
     /**
      * @param  array<string, string>  $extra  more placeholders for the line
+     * @param  string|null  $pinnedLocale  fixed locale for this notice; null follows the runtime app locale
      */
-    private function announce(int $requestId, SystemNotificationType $type, string $kind, bool $email, array $extra = []): void
+    private function announce(int $requestId, SystemNotificationType $type, string $kind, bool $email, array $extra = [], ?string $pinnedLocale = null): void
     {
         $request = $this->requests->findById($requestId);
 
@@ -154,7 +157,7 @@ final class BookingTherapistNotifier
             return;
         }
 
-        $locale = BookingMessageText::normalizeLocale(config('app.locale'));
+        $locale = BookingMessageText::normalizeLocale($pinnedLocale ?? config('app.locale'));
         $facts = $this->facts($request, $locale);
         [$name, $date, $time, $location] = $facts;
 

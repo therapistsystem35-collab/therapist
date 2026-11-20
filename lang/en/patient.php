@@ -75,6 +75,10 @@ return [
         'weight_kg' => 'Weight (kg)',
         'equipment' => 'Equipment',
         'notes' => 'Notes',
+        'untitled_case' => 'Untitled case',
+        'active_since' => 'Active since :date',
+        'on_hold_opened' => 'On hold · opened :date',
+        'closed_on' => 'Closed :date',
     ],
     'home_page' => [
         'viewing' => 'Viewing:',
@@ -119,6 +123,7 @@ return [
         'view_treatment' => 'View treatment',
         'view_past_record' => 'View past record',
         '1_case_on_record' => '1 case on record',
+        'your_therapist' => 'Your therapist',
     ],
     'profile_page' => [
         'editing' => 'Editing:',
@@ -191,6 +196,7 @@ return [
         'to_end_your_access_to_value_s_account' => 'To end your access to :value\'s account, first enter their phone number in the form above. Portal login will move to that number and they will receive a WhatsApp activation link.',
         'confirm_transfer' => 'Confirm transfer',
         'transferring' => 'Transferring…',
+        'patient' => 'Patient',
     ],
     'therapist_detail_page' => [
         'back_to_your_treatment' => 'Back to your treatment',
@@ -214,10 +220,19 @@ return [
         'closed' => 'Closed',
         'since_value' => 'Since :value',
         'closed_value' => 'Closed :value',
+        'your_therapist' => 'Your therapist',
+        'untitled_case' => 'Untitled case',
     ],
     'shell_patient_shell' => [
         'theralink' => 'TheraLink ',
         'your_treatment_portal' => 'Your treatment portal',
         'profile_appearance' => 'Profile & appearance',
+    ],
+    'messages' => [
+        'export_preparing_title' => 'Preparing your PDF',
+        'export_preparing_body' => 'You will get a notification with a download link when it is ready.',
+        'export_in_progress' => 'Export already in progress: :message',
+        'access_denied' => 'Access denied. Patient access only.',
+        'account_inactive' => 'Your account is inactive. Please contact your therapist.',
     ],
 ];

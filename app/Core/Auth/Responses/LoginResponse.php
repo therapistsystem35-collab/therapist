@@ -121,8 +121,8 @@ class LoginResponse implements LoginResponseContract
                 $request,
                 redirect('/login')
                     ->withInput($request->only('email'))
-                    ->with('error', 'Your account is suspended. Contact your administrator.'),
-                'Your account is suspended. Contact your administrator.',
+                    ->with('error', __('account.messages.account_suspended')),
+                __('account.messages.account_suspended'),
             );
         }
 
@@ -135,8 +135,8 @@ class LoginResponse implements LoginResponseContract
 
                 return $this->finish(
                     $request,
-                    redirect('/login')->with('error', 'Maximum devices reached. Please logout from another device first.'),
-                    'Maximum devices reached. Please logout from another device first.',
+                    redirect('/login')->with('error', __('account.messages.max_devices')),
+                    __('account.messages.max_devices'),
                 );
             }
         }
@@ -166,8 +166,8 @@ class LoginResponse implements LoginResponseContract
 
         return $this->finish(
             $request,
-            redirect('/login')->with('error', 'Your account does not have access to this application.'),
-            'Your account does not have access to this application.',
+            redirect('/login')->with('error', __('account.messages.no_app_access')),
+            __('account.messages.no_app_access'),
         );
     }
 

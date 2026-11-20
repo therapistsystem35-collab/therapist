@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Resources\Physio\Settings;
 
 use App\Core\Support\ByteFormatter;
+use App\Core\Support\EncryptedId;
+use App\Domains\Appointments\Support\LevantineArabicDate;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Support\PhoneCountryHelper;
+use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Therapists\Devices\DTO\DeviceSessionData;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Therapists\Support\LbpRate;
 use App\Domains\Users\Enums\Gender;
 use App\Domains\Users\Models\User;
@@ -129,7 +133,11 @@ final class PhysioSettingsResource extends JsonResource
     }
 
     /**
-     * @return array{mode: string, time: string, display_name: string, timezone_label: string}|null
+     * `preview` feeds the WhatsApp phone preview: the sample appointment (tomorrow 2:30 PM in the practice
+     * zone, English and Levantine Arabic), the therapist name the message shows, and per location the address
+     * line and phone line as the message prints them ("Not set" when empty; the location phone, then the therapist's own).
+     *
+     * @return array{mode: string, time: string, display_name: string, timezone_label: string, preview: array<string, mixed>}|null
      */
     private function reminders(User $user): ?array
     {
@@ -146,6 +154,42 @@ final class PhysioSettingsResource extends JsonResource
             'timezone_label' => TherapistTimezone::label(
                 $profile === null ? TherapistTimezone::DEFAULT : TherapistTimezone::current($profile),
             ),
+            'preview' => $this->reminderPreview($user),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function reminderPreview(User $user): array
+    {
+        $profile = $user->therapistProfile;
+        $zone = $profile === null ? TherapistTimezone::DEFAULT : TherapistTimezone::current($profile);
+        $sample = now($zone)->addDay()->setTime(14, 30);
+        $phones = app(PhoneDisplayFormatter::class);
+        $ownPhone = trim((string) ($user->phone ?? ''));
+
+        return [
+            'sample_date' => $sample->format('M j, Y'),
+            'sample_time' => $sample->format('g:i A'),
+            'sample_date_ar' => LevantineArabicDate::date($sample),
+            'sample_time_ar' => LevantineArabicDate::time($sample),
+            'therapist_name' => TherapistProfilePresenter::reminderDisplayName($profile, $user),
+            'locations' => $this->locations
+                ->sortByDesc('is_default')
+                ->values()
+                ->map(function (TherapistLocation $location) use ($phones, $ownPhone): array {
+                    $address = trim((string) ($location->address ?? ''));
+                    $phone = trim((string) ($location->phone ?? '')) ?: $ownPhone;
+
+                    return [
+                        'id' => EncryptedId::encode((int) $location->id),
+                        'name' => (string) $location->name,
+                        'location_line' => $address !== '' ? $address : 'Not set',
+                        'phone_line' => $phone !== '' ? $phones->format($phone) : 'Not set',
+                    ];
+                })
+                ->all(),
         ];
     }
 }

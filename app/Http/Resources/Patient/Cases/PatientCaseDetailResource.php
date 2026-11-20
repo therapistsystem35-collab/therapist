@@ -47,28 +47,26 @@ final class PatientCaseDetailResource extends JsonResource
         $therapist = $this->relationship->therapist;
         $therapistName = trim(collect([$therapist?->first_name, $therapist?->last_name])->filter()->implode(' '));
         $status = CaseStatus::tryFrom((string) $case->status) ?? CaseStatus::Active;
-        $opened = $case->injury_date?->format(DisplayDate::FORMAT) ?? '—';
         $paid = $this->paid;
 
         return [
             'case' => [
-                'title' => $case->title ?: 'Untitled case',
-                'pageTitle' => $case->title ?: 'Case',
+                'title' => $case->title ?: null,
                 'status' => $status->value,
-                'subtitle' => match ($status) {
-                    CaseStatus::Active => 'Active since '.$opened,
-                    CaseStatus::OnHold => 'On hold · opened '.$opened,
-                    CaseStatus::Closed => 'Closed '.($case->end_date?->format(DisplayDate::FORMAT) ?? '—'),
-                },
+                'injuryDate' => $case->injury_date?->format(DisplayDate::FORMAT),
+                'injuryDateIso' => $case->injury_date?->format('Y-m-d'),
+                'endDate' => $case->end_date?->format(DisplayDate::FORMAT),
+                'endDateIso' => $case->end_date?->format('Y-m-d'),
             ],
             'therapist' => [
-                'name' => $therapistName !== '' ? $therapistName : 'Therapist',
+                'name' => $therapistName !== '' ? $therapistName : null,
                 'encryptedPatientId' => EncryptedId::encode((int) $this->relationship->id),
             ],
             'totalSessions' => $total,
             'shownSessions' => $sessions->count(),
             'capped' => $total > PortalCaseDetailLimits::MAX_SESSIONS,
-            'latestSession' => $sessions->first()?->session_date?->format(DisplayDate::FORMAT) ?? 'No sessions yet',
+            'latestSession' => $sessions->first()?->session_date?->format(DisplayDate::FORMAT),
+            'latestSessionIso' => $sessions->first()?->session_date?->format('Y-m-d'),
             'sessions' => $sessions->map(static function (WorkoutSession $session, int $index) use ($paid, $total): array {
                 $dateKey = $session->session_date?->format('Y-m-d');
                 $after = $session->pain_level_after;

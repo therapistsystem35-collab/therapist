@@ -2,14 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/common/Alert';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
-import { DescriptionList } from '@/components/common/DescriptionList';
 import { Field as KitField } from '@/components/common/Field';
 import { InfoTip } from '@/components/common/InfoTip';
 import { Label } from '@/components/common/Label';
 import { Meter, type MeterTone } from '@/components/common/Meter';
 import { SettingsCard } from '@/components/common/SettingsCard';
-import { Text } from '@/components/common/Text';
-import { Cluster, Stack } from '@/components/common/layout/layout';
 import { SettingsSaveConfirmModal } from '@/components/common/modal/SettingsSaveConfirmModal';
 import { AffixInput } from '@/components/common/practice/AffixInput';
 import { InlineSaveRow } from '@/components/common/practice/InlineSaveRow';
@@ -82,30 +79,42 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
             )}
             action={<Button variant="primary" type="submit" disabled={saveZone.isPending} busy={saveZone.isPending} busyLabel={text('saving')}>{text('save_time_zone')}</Button>}
           />
-          <Text size="label" tone="muted">{text('appointments_and_reminders_are_scheduled_in')}</Text>
+          <p className="mt-2 text-small leading-[1.45] text-slate-600 dark:text-muted-foreground">{text('appointments_and_reminders_are_scheduled_in')}</p>
         </form>
       </SettingsCard>
 
       {storage && (
         <SettingsCard title={text('storage')} description={text('patient_files_and_documents_uploaded_to_your')}>
-          <Stack gap="3">
-            <Cluster>
-              <Text weight="medium">{storage.used_label}</Text>
-              <Text tone="muted">{storage.used_percent}%</Text>
-              <Badge tone={STORAGE_TONE[storage.status] ?? 'success'}>{storage.status.toUpperCase()}</Badge>
-            </Cluster>
-            <Meter value={storage.used_percent} tone={STORAGE_METER[storage.status]} label={text('storage_used')} valueText={`${storage.used_label} (${storage.used_percent}%)`} />
-            <DescriptionList
-              columns={3}
-              items={[
+          <div className="flex flex-col gap-[0.65rem]">
+            <div className="flex items-center gap-4 max-[640px]:flex-col max-[640px]:items-start max-[640px]:gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="mb-1 flex items-center justify-between">
+                  <span className="text-small font-medium text-foreground">{storage.used_label}</span>
+                  <span className="text-small font-bold text-foreground">{storage.used_percent}%</span>
+                </div>
+                <div className="mt-2">
+                  <Meter value={storage.used_percent} tone={STORAGE_METER[storage.status]} label={text('storage_used')} valueText={`${storage.used_label} (${storage.used_percent}%)`} />
+                </div>
+              </div>
+              <div className="shrink-0">
+                <Badge tone={STORAGE_TONE[storage.status] ?? 'success'}>{storage.status.toUpperCase()}</Badge>
+              </div>
+            </div>
+            <dl className="m-0 mt-[0.65rem] grid grid-cols-3 gap-2 border-t border-border pt-[0.55rem]">
+              {[
                 { label: text('used'), value: storage.used_compact },
                 { label: text('files'), value: storage.file_count.toLocaleString() },
                 { label: text('remaining'), value: storage.remaining_label },
-              ]}
-            />
+              ].map((item) => (
+                <div key={item.label} className="min-w-0 rounded-lg border border-border bg-muted/50 px-2 py-[0.4rem]">
+                  <dt className="mb-1 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{item.label}</dt>
+                  <dd className="m-0 text-sm font-semibold text-foreground">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
             {storage.status === 'warning' && <Alert tone="warning">{text('you_are_approaching_your_storage_limit')}</Alert>}
             {storage.status === 'full' && <Alert tone="danger">{text('your_storage_is_full_new_file_uploads_are')}</Alert>}
-          </Stack>
+          </div>
         </SettingsCard>
       )}
 

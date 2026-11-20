@@ -308,13 +308,13 @@ describe('LoginPage', () => {
       expect(signIn(blocked.root).textContent).toBe('تواصل مع المسؤول');
     });
 
-    it('follows the tl_locale cookie when the document is English', async () => {
+    it('ignores a tl_locale cookie in the browser: the server document decides', async () => {
       document.cookie = 'tl_locale=ar; path=/';
       const page = await open();
 
-      await waitFor(() => byLabel(page.root, 'كلمة المرور'));
-      expect(page.root.querySelector('.tl-login')?.getAttribute('dir')).toBe('rtl');
-      expect(byRole(page.root, 'link', 'العودة إلى الرئيسية')?.getAttribute('href')).toBe('/ar/home');
+      await waitFor(() => byLabel(page.root, 'Password'));
+      expect(hasText(page.root, 'كلمة المرور')).toBe(false);
+      expect(byRole(page.root, 'link', /home/i)?.getAttribute('href')).toBe('/en/home');
     });
   });
 });

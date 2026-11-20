@@ -12,6 +12,7 @@ import { Text } from '@/components/common/Text';
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import { useSaveReminders, type SettingsReminders } from '../../../lib/api/physio/settings';
 import { t } from '@/lib/i18n/t';
+import { RemindersPreview } from './RemindersPreview';
 
 type Mode = 'relative' | 'fixed_time';
 
@@ -34,8 +35,10 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
 
   return (
     <>
-      <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) setConfirmSave(true); }}>
+      <div className="grid items-start gap-6 min-[1500px]:grid-cols-[minmax(0,1fr)_minmax(24rem,30rem)]">
+      <form className="min-w-0 min-[1500px]:sticky min-[1500px]:top-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) setConfirmSave(true); }}>
         <SettingsCard layout="stacked" title={t('physio.settings_reminders_tab.whatsapp_reminders')}>
+          <div className="grid gap-6">
           <Stack gap="2">
             <Text weight="semibold">{t('physio.settings_reminders_tab.when_to_send')}</Text>
             <SettingsRadioPills
@@ -51,7 +54,7 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
           {mode === 'fixed_time' ? (
             <KitField
               id="reminder-time"
-              label={t('physio.settings_reminders_tab.daily_send_time')}
+              label={<span className="text-sm font-semibold">{t('physio.settings_reminders_tab.daily_send_time')}</span>}
               required
               hint={t('physio.settings_reminders_tab.time_zone_hint', { zone: reminders.timezone_label })}
               error={save.fieldErrors.formReminderTime || save.fieldErrors.formReminderMode || null}
@@ -61,7 +64,7 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
           ) : null}
           <Stack gap="2">
             <Cluster>
-              <Label htmlFor="reminder-display-name">{t('physio.settings_reminders_tab.name_on_the_message')}</Label>
+              <Label htmlFor="reminder-display-name"><span className="text-sm font-semibold">{t('physio.settings_reminders_tab.name_on_the_message')}</span></Label>
               <InfoTip label={t('physio.settings_reminders_tab.name_tip_label')}>{t('physio.settings_reminders_tab.name_tip')}</InfoTip>
             </Cluster>
             <KitField id="reminder-display-name" error={save.fieldErrors.formReminderDisplayName || null}>
@@ -71,8 +74,13 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
           <div className="flex w-full">
             <Button variant="primary" type="submit">{t('physio.settings_reminders_tab.save')}</Button>
           </div>
+          </div>
         </SettingsCard>
       </form>
+      <div className="min-w-0 min-[1500px]:sticky min-[1500px]:top-4">
+        <RemindersPreview preview={reminders.preview} draftName={name} />
+      </div>
+      </div>
       <SettingsSaveConfirmModal
         dialogId="reminders-save-confirm"
         open={confirmSave}

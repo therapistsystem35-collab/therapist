@@ -1,0 +1,23 @@
+# account: Arabic value identical to English
+# total keys: 57, identical: 19, identical with English words: 19, missing in ar: 0
+# columns: flag<TAB>key<TAB>value   (flag EN = English words left, OK = no English words, likely fine)
+
+EN	account.auth_pages.unable_to_verify_request_please_try_again	Unable to verify request. Please try again.
+EN	account.auth_pages.code	Code
+EN	account.auth_pages.confirm_password	Confirm password
+EN	account.auth_pages.two_factor_authentication	Two-factor authentication
+EN	account.auth_pages.continue	Continue
+EN	account.auth_pages.password	Password
+EN	account.auth_pages.confirm	Confirm
+EN	account.auth_pages.verify_your_email	Verify your email
+EN	account.auth_pages.resend_email	Resend email
+EN	account.auth_pages.log_out	Log out
+EN	account.auth_pages.this_link_has_expired	This link has expired
+EN	account.auth_pages.this_link_was_already_used	This link was already used
+EN	account.auth_pages.log_in	Log in
+EN	account.auth_pages.set_up_your_account	Set up your account
+EN	account.auth_pages.activate_account	Activate account
+EN	account.auth_pages.recovery_code	Recovery code
+EN	account.auth_pages.use_an_authentication_code	Use an authentication code
+EN	account.auth_pages.use_a_recovery_code	Use a recovery code
+EN	account.shell_auth_layout.theralink_logo	TheraLink Logo

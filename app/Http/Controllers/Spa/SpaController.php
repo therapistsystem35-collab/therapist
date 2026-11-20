@@ -7,10 +7,12 @@ namespace App\Http\Controllers\Spa;
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
+use App\Core\Render\Support\LocaleDirection;
 use App\Core\Spa\DTO\SpaDocumentData;
 use App\Core\Spa\PortalTheme;
 use App\Core\Spa\SpaDocument;
 use App\Core\Spa\SpaHost;
+use App\Support\Localization\PublicLocale;
 use App\Core\Support\EncryptedId;
 use App\Domains\PatientPortal\Enums\ActivationTokenStatus;
 use App\Domains\PatientPortal\Services\AccountActivationService;
@@ -47,14 +49,17 @@ final class SpaController
 
         return SpaDocument::make(SpaHost::App, new SpaDocumentData(
             lang: str_replace('_', '-', app()->getLocale()),
-            dir: 'ltr',
+            dir: LocaleDirection::for(app()->getLocale()),
             portal: $panel,
             theme: PortalTheme::for($panel, $request->user()),
             title: $panel === 'patient' ? 'TheraLink · Patient Portal' : 'TheraLink',
             bodyClass: null,
             viteEntries: ["resources/js/spa/styles/{$panel}.css", self::MAIN_ENTRY],
             favicon: 'panel',
-            spa: $this->spaConfig($panel),
+            spa: $this->spaConfig($panel, [
+                'locale' => app()->getLocale(),
+                'dir' => LocaleDirection::for(app()->getLocale()),
+            ]),
             document: ['favicons' => PortalTheme::favicons($panel)],
             preloadImages: [PortalTheme::versionedAsset('Images/Logo-dashboards.svg')],
         ));
@@ -141,7 +146,7 @@ final class SpaController
             return redirect('/login')->with('error', 'Your account does not have access to this application.');
         }
 
-        return $this->authDocument($this->spaConfig(null, [
+        return $this->authDocument($request, $this->spaConfig(null, [
             ...$this->turnstileSpaConfig(),
             'maintenanceNotice' => $this->maintenanceNotice(),
             'login' => $this->loginBootstrap(),
@@ -264,11 +269,15 @@ final class SpaController
      *
      * @param  array<string, mixed>  $spa
      */
-    private function authDocument(array $spa): Response
+    private function authDocument(Request $request, array $spa): Response
     {
+        $locale = PublicLocale::fromCookie($request);
+        $dir = LocaleDirection::for($locale);
+        $spa = [...$spa, 'locale' => $locale, 'dir' => $dir];
+
         return SpaDocument::make(SpaHost::Auth, new SpaDocumentData(
-            lang: 'en',
-            dir: null,
+            lang: $locale,
+            dir: $dir,
             portal: 'auth',
             theme: null,
             title: 'Login — TheraLink',
@@ -334,7 +343,7 @@ final class SpaController
         $errors = session('errors');
         $old = $request->session()->getOldInput();
 
-        return $this->authDocument($this->spaConfig(null, [
+        return $this->authDocument($request, $this->spaConfig(null, [
             ...$this->turnstileSpaConfig(),
             'auth' => array_merge([
                 'status' => is_string(session('status')) ? session('status') : null,

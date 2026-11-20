@@ -57,7 +57,7 @@ export function BookingPanel() {
   };
 
   return (
-    <Stack gap="4">
+    <Stack gap="3">
       <StatusCard server={server} draft={draft} dirty={dirty} onEnabled={(enabled) => form({ enabled })} />
       <WhereWhenCard draft={draft} timezone={settings.data?.timezone} onEdit={edit} />
       <SessionCard draft={draft} onForm={form} />

@@ -47,7 +47,7 @@ export function NotificationRow({ checkbox, from, subject, preview = '', subject
   };
 
   return (
-    <div role="listitem">
+    <div role="listitem" className="border-b border-[#f3f4f6] last:border-b-0 dark:border-[rgba(148,163,184,0.12)] dark:[[data-portal=patient]_&]:border-[rgba(255,255,255,0.28)]">
       <div
         role="button"
         tabIndex={0}
@@ -58,9 +58,10 @@ export function NotificationRow({ checkbox, from, subject, preview = '', subject
         onClick={onOpen}
         onKeyDown={onKeyDown}
         className={cn(
-          'relative grid min-h-12 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 px-3 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:grid-cols-[auto_minmax(7rem,11rem)_minmax(0,1fr)_auto_auto] max-[1100px]:min-h-[68px] max-[1100px]:py-2.5',
-          unread && "before:absolute before:inset-y-0 before:start-0 before:w-[3px] before:bg-primary before:content-['']",
-          selected && 'bg-primary-soft hover:bg-primary-soft',
+          'relative grid min-h-12 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 px-3 transition-colors hover:bg-[#f8fafc] dark:hover:bg-muted dark:[[data-portal=patient]_&]:hover:bg-[#182744] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:grid-cols-[auto_minmax(7rem,11rem)_minmax(0,1fr)_auto_auto] max-[1100px]:min-h-[68px] max-[1100px]:py-2.5',
+          // Main: patient/admin unread rows are a 4% red tint; only physio has white rows with a 3px inset primary bar.
+          unread && "bg-[color-mix(in_srgb,#dc2626_4%,white)] hover:bg-[color-mix(in_srgb,#dc2626_8%,white)] dark:bg-primary-soft dark:hover:bg-primary-soft [[data-portal=physio]_&]:bg-card [[data-portal=physio]_&]:hover:bg-[#f8fafc] dark:[[data-portal=physio]_&]:bg-card dark:[[data-portal=physio]_&]:hover:bg-muted [[data-portal=physio]_&]:before:absolute [[data-portal=physio]_&]:before:inset-y-0 [[data-portal=physio]_&]:before:start-0 [[data-portal=physio]_&]:before:w-[3px] [[data-portal=physio]_&]:before:bg-primary [[data-portal=physio]_&]:before:content-[''] dark:[[data-portal=patient]_&]:bg-[#1f3354] dark:[[data-portal=patient]_&]:hover:bg-[#284268]",
+          selected && 'bg-primary-soft! hover:bg-primary-soft!',
           tone !== undefined && TONE[tone],
         )}
       >
@@ -68,21 +69,21 @@ export function NotificationRow({ checkbox, from, subject, preview = '', subject
         <div className="flex items-center justify-center max-[1100px]:size-11" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
           {checkbox}
         </div>
-        <span title={from} className={cn('hidden min-w-0 truncate text-sm text-foreground sm:block', unread && 'font-bold')}>{from}</span>
-        <div className="flex min-w-0 flex-col text-sm leading-snug text-muted-foreground min-[1101px]:flex-row min-[1101px]:items-baseline min-[1101px]:gap-1.5">
-          <span className={cn('flex min-w-0 items-center gap-1.5 truncate text-foreground min-[1101px]:max-w-[45%] min-[1101px]:shrink-0', unread && 'font-bold')}>
-            {subjectIcon !== undefined ? <span aria-hidden="true" className="inline-flex size-4 shrink-0 items-center justify-center">{subjectIcon}</span> : null}
+        <span title={from} className={cn('hidden min-w-0 truncate text-sm sm:block text-[#202124] dark:text-foreground dark:[[data-portal=patient]_&]:text-white', unread && 'font-bold dark:[[data-portal=physio]_&]:text-[#f8fafc]')}>{from}</span>
+        <div className="flex min-w-0 flex-col text-sm leading-snug text-[#5f6368] dark:text-foreground dark:[[data-portal=patient]_&]:text-white min-[1101px]:flex-row min-[1101px]:items-baseline min-[1101px]:gap-1.5">
+          <span className={cn('flex min-w-0 items-center gap-1.5 truncate text-[#202124] dark:text-foreground dark:[[data-portal=patient]_&]:text-white min-[1101px]:max-w-[45%] min-[1101px]:shrink-0', unread && 'font-bold dark:[[data-portal=physio]_&]:text-[#f8fafc]')}>
+            {subjectIcon !== undefined ? <span aria-hidden="true" className={cn('inline-flex size-4 shrink-0 items-center justify-center', tone === 'export-ready' && 'text-primary-ink dark:text-primary', tone === 'export-failed' && 'text-[#b91c1c] dark:text-destructive')}>{subjectIcon}</span> : null}
             <span className="truncate">{subject}</span>
           </span>
           {preview !== '' ? (
             <>
-              <span aria-hidden="true" className="hidden shrink-0 text-muted-foreground/70 min-[1101px]:inline">—</span>
-              <span className={cn('min-w-0 truncate', unread && 'text-foreground/80')}>{preview}</span>
+              <span aria-hidden="true" className="hidden shrink-0 text-[#9aa0a6] dark:text-muted-foreground dark:[[data-portal=patient]_&]:text-white min-[1101px]:inline">—</span>
+              <span className={cn('min-w-0 truncate', unread && 'text-[#3c4043] dark:[[data-portal=physio]_&]:text-[#dbeafe] dark:[[data-portal=patient]_&]:text-white')}>{preview}</span>
             </>
           ) : null}
         </div>
-        <time dateTime={dateTime} title={dateTitle} className={cn('min-w-[4.5rem] whitespace-nowrap ps-2 text-end text-xs text-muted-foreground max-[1100px]:inline-flex max-[1100px]:min-h-11 max-[1100px]:items-center max-[1100px]:justify-end', unread && 'font-bold text-foreground')}>{dateLabel}</time>
-        <span aria-hidden="true" className="inline-flex w-5 shrink-0 items-center justify-center text-muted-foreground/70 max-[1100px]:min-h-11">
+        <time dateTime={dateTime} title={dateTitle} className={cn('min-w-[4.5rem] whitespace-nowrap ps-2 text-end text-xs text-[#5f6368] dark:text-muted-foreground dark:[[data-portal=patient]_&]:text-white max-[1100px]:inline-flex max-[1100px]:min-h-11 max-[1100px]:items-center max-[1100px]:justify-end', unread && 'font-bold text-[#202124] dark:[[data-portal=physio]_&]:text-[#f8fafc] dark:[[data-portal=patient]_&]:text-white')}>{dateLabel}</time>
+        <span aria-hidden="true" className="inline-flex w-5 shrink-0 items-center justify-center text-[#9ca3af] dark:text-foreground dark:[[data-portal=patient]_&]:text-white max-[1100px]:min-h-11">
           <Icon icon={ChevronRightIcon} size="sm" mirrored />
         </span>
       </div>

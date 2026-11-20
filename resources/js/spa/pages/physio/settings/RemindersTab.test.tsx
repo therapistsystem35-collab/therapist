@@ -5,7 +5,18 @@ import { byLabel, byRole, hasText, press, typeInto, waitFor, waitForGone } from 
 import { renderPage } from '@/test/renderPage';
 import { RemindersForm } from './RemindersTab';
 
-const reminders = { mode: 'relative', time: '18:00', display_name: 'Dr. Maya', timezone_label: 'Beirut (UTC+2)' };
+const preview = {
+  sample_date: 'Nov 22, 2026',
+  sample_time: '2:30 PM',
+  sample_date_ar: '22 تشرين الثاني 2026',
+  sample_time_ar: '2:30 م',
+  therapist_name: 'Dr. Maya',
+  locations: [
+    { id: 'loc-1', name: 'Hamra clinic', location_line: '123 Hamra Street, Beirut', phone_line: '+961 70 111 111' },
+    { id: 'loc-2', name: 'Achrafieh', location_line: 'Not set', phone_line: '+961 70 222 333' },
+  ],
+};
+const reminders = { mode: 'relative', time: '18:00', display_name: 'Dr. Maya', timezone_label: 'Beirut (UTC+2)', preview };
 const routes = { 'PUT /physio/settings/reminders': { data: { saved: true } } };
 
 async function confirmSave(root: HTMLElement) {
@@ -89,5 +100,46 @@ describe('RemindersForm', () => {
     await confirmSave(page.root);
     await waitFor(() => hasText(page.root, 'Pick a time between 07:00 and 21:00.'));
     await waitForGone(() => byRole(page.root, 'alertdialog'), 'the confirm to close');
+  });
+
+  it('previews the message beside the settings, with the clinic address and a Clinic / Private switch', async () => {
+    const page = await renderPage(<RemindersForm reminders={reminders} therapistName="Rana Haddad" />, { routes });
+    const message = page.root.querySelector('[data-preview-message]') as HTMLElement;
+
+    expect(hasText(page.root, 'Preview')).toBe(true);
+    expect(hasText(message, '123 Hamra Street, Beirut')).toBe(true);
+    expect(hasText(message, '+961 70 111 111')).toBe(true);
+    expect(hasText(message, 'Nov 22, 2026')).toBe(true);
+    expect(hasText(message, 'Please arrive on time.')).toBe(true);
+    expect(page.root.querySelector('[data-preview-button="map"]')).not.toBeNull();
+
+    await press(byRole(page.root, 'radio', 'Private'));
+    expect(hasText(message, 'Please be ready on time.')).toBe(true);
+    expect(hasText(message, 'Location:')).toBe(false);
+    expect(page.root.querySelector('[data-preview-button="map"]')).toBeNull();
+    expect(page.root.querySelector('[data-preview-button="contact"]')).not.toBeNull();
+  });
+
+  it('follows the location select and the typed name, falling back to the saved name when it is empty', async () => {
+    const page = await renderPage(<RemindersForm reminders={reminders} therapistName="Rana Haddad" />, { routes });
+    const message = page.root.querySelector('[data-preview-message]') as HTMLElement;
+
+    await typeInto(byLabel(page.root, /^Name on the message/) as HTMLInputElement, 'Dr. Rana');
+    expect(hasText(message, 'Dr. Rana')).toBe(true);
+    await typeInto(byLabel(page.root, /^Name on the message/) as HTMLInputElement, '');
+    expect(hasText(message, 'Dr. Maya')).toBe(true);
+
+    const select = byLabel(page.root, /^Preview location/) as HTMLSelectElement;
+    select.value = 'loc-2';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await waitFor(() => hasText(message, '+961 70 222 333'));
+    expect(hasText(message, 'Not set')).toBe(true);
+  });
+
+  it('asks for a location when there is none to preview', async () => {
+    const page = await renderPage(<RemindersForm reminders={{ ...reminders, preview: { ...preview, locations: [] } }} therapistName="Rana Haddad" />, { routes });
+
+    expect(hasText(page.root, 'Add a clinic location to preview')).toBe(true);
+    expect(page.root.querySelector('[data-preview-message]')).toBeNull();
   });
 });

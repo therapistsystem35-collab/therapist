@@ -18,6 +18,11 @@ function parse(value: string | null | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/** The Intl tag of the app locale, with Arabic digits as the formatters below use. */
+export function intlLocale(locale: Locale): string {
+  return locale === 'ar' ? 'ar-u-nu-arab' : 'en-US';
+}
+
 function format(value: string | null | undefined, locale: Locale, options: Intl.DateTimeFormatOptions): string | null {
   const date = parse(value);
   if (date === null) {

@@ -40,6 +40,17 @@ const BODY_WIDTH = {
 type ShellWidth = keyof typeof BODY_WIDTH;
 
 /**
+ * The Physio top bar (production physio-panel.css): start | search | end, the outer two equal so the search is centred.
+ * From 1024 to 1280px it wraps: the trail takes the first row, search and actions share the second.
+ * Every size is a --shell-* variable (styles/tokens.css).
+ */
+const PHYSIO_BAR =
+  'flex shrink-0 items-center gap-x-(--shell-topbar-gap) border-b border-border bg-background min-h-(--shell-topbar-min-h) px-(--shell-topbar-pad-x) py-(--shell-topbar-pad-y) md:rounded-t-(--shell-panel-radius) lg:max-[1280px]:flex-wrap lg:max-[1280px]:gap-y-(--shell-topbar-row-gap)';
+const PHYSIO_BAR_START = 'flex min-w-0 flex-[1_1_0] items-center gap-2 overflow-hidden lg:max-[1280px]:basis-full';
+const PHYSIO_BAR_SEARCH = 'flex min-w-0 flex-[0_1_var(--shell-search-w)] justify-center max-lg:hidden lg:max-[1280px]:flex-[1_1_auto]';
+const PHYSIO_BAR_END = 'flex min-w-min flex-[1_1_0] items-center justify-end gap-(--shell-topbar-gap) lg:max-[1280px]:ms-auto lg:max-[1280px]:flex-none';
+
+/**
  * Shared panel chrome: sidebar, top bar, and the page column.
  * Each portal passes its nav (via shell data), brand, and the extras that belong only to that portal.
  * The header and the page body use the same side gutter, so their left edges line up.
@@ -64,6 +75,9 @@ export function AppShell({
   patientFlow = false,
   fill = false,
   theme,
+  sidebarToggle = 'header',
+  tabletCollapsed = false,
+  themeControl,
 }: {
   shell: ShellData;
   width?: ShellWidth;
@@ -83,9 +97,15 @@ export function AppShell({
   /** From lg up the page column becomes a flex column that fills the body, so a page can stretch to the window (the Appointments calendar). */
   fill?: boolean;
   theme?: string;
+  /** Where the collapse button lives: the top bar (default), or the sidebar's brand row, leaving the top bar one only below 768px (Physio). */
+  sidebarToggle?: 'header' | 'sidebar';
+  /** At 768-1023px the sidebar starts collapsed when no choice is stored (Physio). */
+  tabletCollapsed?: boolean;
+  /** The theme control, shown in the top bar just before the account menu. */
+  themeControl?: ReactNode;
 }) {
   return (
-    <SidebarProvider cookieName={COOKIE[shell.panel]} theme={theme} variant={variant}>
+    <SidebarProvider cookieName={COOKIE[shell.panel]} theme={theme} variant={variant} tabletCollapsed={tabletCollapsed}>
       <AppShellLayout
         shell={shell}
         width={width}
@@ -102,6 +122,8 @@ export function AppShell({
         homeLabel={homeLabel}
         patientFlow={patientFlow}
         fill={fill}
+        sidebarToggle={sidebarToggle}
+        themeControl={themeControl}
       />
     </SidebarProvider>
   );
@@ -123,16 +145,28 @@ function AppShellLayout(props: {
   homeLabel?: string;
   patientFlow: boolean;
   fill: boolean;
+  sidebarToggle: 'header' | 'sidebar';
+  themeControl?: ReactNode;
 }) {
-  const { shell, width, showSearch, header, variant, sidebarExtra, headerStart, headerEnd, accountBefore, relabel, mobile, mobilePrimary, homeLabel, patientFlow, fill } = props;
+  const { shell, width, showSearch, header, variant, sidebarExtra, headerStart, headerEnd, accountBefore, relabel, mobile, mobilePrimary, homeLabel, patientFlow, fill, sidebarToggle, themeControl } = props;
   const collapsed = useSidebarCollapsed();
   const crumbs = headerCrumbs(useCurrentPageMeta(), shell.panel_label);
+  const physio = shell.panel === 'physio';
+  const accountMenu = <AccountMenu name={shell.user.name} avatarUrl={shell.user.avatar_url} logoutUrl={shell.urls.logout} before={accountBefore} physio={physio} />;
+  // With the toggle in the sidebar, the top bar keeps one only below 768px, so a phone can still open the drawer.
+  const toggle = (
+    <>
+      <SidebarTrigger />
+      <Separator orientation="vertical" />
+    </>
+  );
+  const headerToggle = sidebarToggle === 'sidebar' ? <div className="flex items-center gap-2 md:hidden">{toggle}</div> : toggle;
 
   return (
     <>
         <Sidebar variant={variant}>
           <SidebarHeader>
-            <SidebarBrandHeader shell={shell} toggle={header === 'none'} />
+            <SidebarBrandHeader shell={shell} toggle={header === 'none' || sidebarToggle === 'sidebar'} />
           </SidebarHeader>
           <SidebarContent>
             <SidebarNavGroups shell={shell} />
@@ -147,15 +181,34 @@ function AppShellLayout(props: {
           {header === 'none' ? null : header === 'compact' ? (
             <header data-shell-header className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-page-gutter py-1.5">
               <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                <SidebarTrigger />
+                {sidebarToggle === 'sidebar' ? <div className="md:hidden"><SidebarTrigger /></div> : <SidebarTrigger />}
                 {crumbs.length > 1 ? (
                   <>
                     <Separator orientation="vertical" />
-                    <HeaderBreadcrumb crumbs={crumbs} relabel={relabel} />
+                    <HeaderBreadcrumb crumbs={crumbs} relabel={relabel} physio={physio} />
                   </>
                 ) : null}
               </div>
-              <AccountMenu name={shell.user.name} avatarUrl={shell.user.avatar_url} logoutUrl={shell.urls.logout} before={accountBefore} />
+              {themeControl}
+              {accountMenu}
+            </header>
+          ) : physio ? (
+            <header data-shell-header className={PHYSIO_BAR}>
+              <div className={PHYSIO_BAR_START}>
+                {headerToggle}
+                {headerStart}
+                <HeaderBreadcrumb crumbs={crumbs} relabel={relabel} physio />
+              </div>
+              {showSearch ? (
+                <div data-shell-search className={PHYSIO_BAR_SEARCH}>
+                  <PanelPageSearch shell={shell} physio />
+                </div>
+              ) : null}
+              <div className={PHYSIO_BAR_END}>
+                {headerEnd}
+                {themeControl}
+                {accountMenu}
+              </div>
             </header>
           ) : (
             // With search: three columns on desktop (trail | search | actions), the outer two equal so the search sits
@@ -165,8 +218,7 @@ function AppShellLayout(props: {
               className={`flex shrink-0 items-center gap-2 border-b border-border bg-background px-page-gutter py-3 ${showSearch ? 'md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4' : ''}`}
             >
               <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                <SidebarTrigger />
-                <Separator orientation="vertical" />
+                {headerToggle}
                 {headerStart}
                 <HeaderBreadcrumb crumbs={crumbs} relabel={relabel} />
               </div>
@@ -177,14 +229,15 @@ function AppShellLayout(props: {
               ) : null}
               <div className="flex shrink-0 items-center justify-end gap-2">
                 {headerEnd}
-                <AccountMenu name={shell.user.name} avatarUrl={shell.user.avatar_url} logoutUrl={shell.urls.logout} before={accountBefore} />
+                {themeControl}
+                {accountMenu}
               </div>
             </header>
           )}
 
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background pb-16 md:pb-0 ${fill ? 'lg:flex lg:flex-col ' : ''}${BODY_WIDTH[width]}`}>
-              <div className={`box-border w-full min-w-0 px-page-gutter py-4${fill ? ' lg:flex lg:flex-1 lg:flex-col lg:pt-3' : ''}`}>
+            <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${physio ? 'bg-(--shell-body-bg) pb-[calc(var(--shell-bottom-nav-h)+env(safe-area-inset-bottom))]' : 'bg-background pb-16'} md:pb-0 ${fill ? 'lg:flex lg:flex-col ' : ''}${BODY_WIDTH[width]}`}>
+              <div className={`box-border w-full min-w-0 ${physio ? 'px-(--shell-page-pad-x) pt-(--shell-page-pad-top) pb-(--shell-page-pad-bottom)' : 'px-page-gutter py-4'}${fill ? ` lg:flex lg:flex-1 lg:flex-col${physio ? '' : ' lg:pt-3'}` : ''}`}>
                 {header === 'none' ? <PageBreadcrumb /> : null}
                 <Outlet />
               </div>

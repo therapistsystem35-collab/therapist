@@ -43,7 +43,17 @@ export type SettingsCategoryType = 'income' | 'expense';
 
 export type SettingsStorage = { used_label: string; used_percent: number; status: string; used_compact: string; file_count: number; remaining_label: string };
 
-export type SettingsReminders = { mode: string; time: string; display_name: string; timezone_label: string };
+/** The phone preview: the sample appointment, the saved therapist name and, per location, the address and phone lines the message prints. */
+export type SettingsReminderPreview = {
+  sample_date: string;
+  sample_time: string;
+  sample_date_ar: string;
+  sample_time_ar: string;
+  therapist_name: string;
+  locations: { id: string; name: string; location_line: string; phone_line: string }[];
+};
+
+export type SettingsReminders = { mode: string; time: string; display_name: string; timezone_label: string; preview: SettingsReminderPreview };
 
 /** PhysioSettingsResource. */
 export type SettingsPayload = {

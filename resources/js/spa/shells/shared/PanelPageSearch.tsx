@@ -13,7 +13,14 @@ import { t } from '@/lib/i18n/t';
  */
 const MOBILE_QUERY = '(max-width: 1023px)';
 
-export function PanelPageSearch({ shell }: { shell: ShellData }) {
+/**
+ * Production Physio bar: up to --shell-search-w, --shell-search-h tall, the full row at 1024-1280px where the bar wraps.
+ * The kit Button takes no className, so its look is set from this wrapper.
+ */
+const PHYSIO_WRAP =
+  'w-[min(var(--shell-search-w),100%)] lg:max-[1280px]:w-full [&>button]:h-(--shell-search-h) [&>button]:rounded-(--shell-search-radius) [&>button]:bg-background [&>button]:text-sm [&>button]:font-normal [&>button]:shadow-chevron [&>button_svg]:size-4';
+
+export function PanelPageSearch({ shell, physio = false }: { shell: ShellData; physio?: boolean }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [mobileCollapsed, setMobileCollapsed] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
@@ -58,7 +65,7 @@ export function PanelPageSearch({ shell }: { shell: ShellData }) {
   };
 
   return (
-    <div className="min-w-0 md:w-72 lg:w-80 [&>button]:w-full [&>button]:justify-start">
+    <div className={`min-w-0 [&>button]:w-full [&>button]:justify-start ${physio ? PHYSIO_WRAP : 'md:w-72 lg:w-80'}`}>
       <Button variant="secondary" icon={<SearchIcon aria-hidden="true" />} aria-keyshortcuts="Control+K Meta+K" onClick={() => setOpen(true)}>{t('portal.shells_shared_panel_page_search.search_pages')}</Button>
       <CommandPalette open={open} onOpenChange={setOpen} items={items} onSelect={go} title={t('portal.shells_shared_panel_page_search.search_pages_2')} placeholder={t('portal.shells_shared_panel_page_search.search_pages')} emptyText={t('portal.shared_panel_page_search.no_pages_match_try_a_different_search_term')} />
     </div>

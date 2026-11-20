@@ -28,6 +28,8 @@ import {
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { useDocumentTheme } from '@/lib/theme/useDocumentTheme';
 import { t } from '@/lib/i18n/t';
+import { useLocale } from '@/lib/i18n/I18nProvider';
+import { formatServerDay } from '@/lib/dates/format';
 
 /**
  * Patient case detail. Kit components own the look; the pain chart is a Chart.js canvas.
@@ -194,6 +196,7 @@ function plural(count: number, word: string): string {
 
 export function CaseDetailPage() {
   const { encryptedInjuryId = '' } = useParams();
+  const { locale } = useLocale();
   const detailQuery = usePatientCase(encryptedInjuryId);
   const queueExport = useQueueCaseExport();
   const exportTarget = queueExport.isPending ? queueExport.variables : undefined;
@@ -204,12 +207,19 @@ export function CaseDetailPage() {
   const status = detail?.case.status;
   const therapistHref = detail ? `/patient-dashboard/therapist/${encodeURIComponent(detail.therapist.encryptedPatientId)}` : '/patient-dashboard';
 
+  const day = (label: string | null, iso: string | null) => (label ? formatServerDay(label, locale, iso) : '—');
+  const subtitle = detail
+    ? detail.case.status === 'closed'
+      ? t('patient.case_detail_page.closed_on', { date: day(detail.case.endDate, detail.case.endDateIso) })
+      : t(detail.case.status === 'on_hold' ? 'patient.case_detail_page.on_hold_opened' : 'patient.case_detail_page.active_since', { date: day(detail.case.injuryDate, detail.case.injuryDateIso) })
+    : undefined;
+
   usePageMeta({
-    title: detail?.case.pageTitle ?? t('patient.case_detail_page.case'),
+    title: detail?.case.title ?? t('patient.case_detail_page.case'),
     breadcrumbs: [
       { url: '/patient-dashboard', label: t('patient.case_detail_page.home') },
       { url: detail ? therapistHref : null, label: detail?.therapist.name ?? t('patient.case_detail_page.therapist') },
-      { url: null, label: detail?.case.pageTitle ?? t('patient.case_detail_page.case') },
+      { url: null, label: detail?.case.title ?? t('patient.case_detail_page.case') },
     ],
   });
 
@@ -325,8 +335,8 @@ export function CaseDetailPage() {
         <>
           <EntityHeader
             back={{ to: therapistHref, label: t('patient.case_detail_page.back_to_treatment_cases') }}
-            title={detail.case.title}
-            meta={detail.case.subtitle}
+            title={detail.case.title ?? t('patient.case_detail_page.untitled_case')}
+            meta={subtitle}
             badges={
               status === 'closed' ? <Badge tone="neutral">{t('patient.case_detail_page.closed')}</Badge>
                 : status === 'on_hold' ? <Badge tone="warning">{t('patient.case_detail_page.on_hold')}</Badge>
@@ -343,7 +353,7 @@ export function CaseDetailPage() {
             label={t('patient.case_detail_page.session_history')}
             items={[
               { label: `${plural(detail.totalSessions, 'Session')} recorded`, value: detail.totalSessions },
-              { label: t('patient.case_detail_page.latest_session'), value: detail.latestSession },
+              { label: t('patient.case_detail_page.latest_session'), value: detail.latestSession ? formatServerDay(detail.latestSession, locale, detail.latestSessionIso) : t('patient.case_detail_page.no_sessions_yet') },
               ...(detail.pain.sessionsWithPainData > 0 ? [{ label: `${plural(detail.pain.sessionsWithPainData, 'Session')} with pain data`, value: detail.pain.sessionsWithPainData }] : []),
             ]}
           />

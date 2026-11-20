@@ -77,7 +77,7 @@ final class ActivateAccountController extends Controller
         }
 
         return AuthSpaResponse::fromRedirect(redirect('/login')
-            ->with('status', 'Your account is set up — log in to continue'));
+            ->with('status', __('account.messages.account_set_up')));
     }
 
     private function jsonStatus(ActivationTokenStatus $status): JsonResponse

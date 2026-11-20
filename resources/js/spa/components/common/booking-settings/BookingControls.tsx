@@ -1,26 +1,89 @@
 import { useId, useState, type ReactNode } from 'react';
-import { InfoTip } from '@/components/common/InfoTip';
-import { Icon, PencilIcon } from '@/components/common/icons';
-import { Input } from '@/components/common/Input';
-import { Select } from '@/components/common/Select';
-import { Switch } from '@/components/common/Switch';
+import { Icon, MinusIcon, PlusIcon, SquarePenIcon } from '@/components/common/icons';
+import { Input as ControlInput } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { cn } from '@/lib/cn';
 import { BookingError } from './BookingCard';
+import { BookingInfo } from './BookingInfo';
+import { BOOKING_CONTROL, BOOKING_SELECT } from './classes';
 
 export type BookingChoice = { value: string; label: string };
 
 /** A label with the small (i) after it. `infoLabel` names the (i) button; `hint` is the bubble. */
-function LabelRow({ htmlFor, id, label, hint, infoLabel }: { htmlFor?: string; id?: string; label: string; hint?: string; infoLabel?: string }) {
+function LabelRow({ htmlFor, id, label, hint, infoLabel, strong = false }: { htmlFor?: string; id?: string; label: string; hint?: string; infoLabel?: string; strong?: boolean }) {
+  const text = cn('text-sm text-foreground', strong ? 'font-semibold' : 'font-medium');
+
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
-      <label id={id} htmlFor={htmlFor} className="text-sm font-medium text-foreground">
-        {label}
-      </label>
-      {hint !== undefined ? <InfoTip label={infoLabel ?? label}>{hint}</InfoTip> : null}
+      {htmlFor !== undefined || id === undefined ? (
+        <label id={id} htmlFor={htmlFor} className={text}>
+          {label}
+        </label>
+      ) : (
+        <span id={id} className={text}>
+          {label}
+        </span>
+      )}
+      {hint !== undefined ? <BookingInfo label={infoLabel ?? label}>{hint}</BookingInfo> : null}
     </span>
   );
 }
 
-/** A dropdown row: label and (i), the select, and a suffix ("before the session") in a joined box. */
+const SWITCH_SIZE = {
+  default: '[--sw-w:2.5rem] [--sw-h:1.5rem]',
+  sm: '[--sw-w:2.25rem] [--sw-h:1.375rem]',
+  lg: '[--sw-w:3rem] [--sw-h:1.75rem]',
+} as const;
+
+/** The tab's switch (Filament .bkset__switch): 40x24, `sm` 36x22, `lg` 48x28; the knob moves on the inline axis, so it needs no RTL rule. */
+export function BookingSwitch({
+  id,
+  checked,
+  disabled = false,
+  size = 'default',
+  label,
+  labelledBy,
+  describedBy,
+  onChange,
+}: {
+  id: string;
+  checked: boolean;
+  disabled?: boolean;
+  size?: keyof typeof SWITCH_SIZE;
+  label?: string;
+  labelledBy?: string;
+  describedBy?: string;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <input
+      id={id}
+      type="checkbox"
+      role="switch"
+      checked={checked}
+      disabled={disabled}
+      aria-checked={checked}
+      aria-label={label}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      onChange={(event) => onChange(event.target.checked)}
+      className={cn(
+        'relative m-0 h-(--sw-h) w-(--sw-w) shrink-0 cursor-pointer appearance-none rounded-full bg-[#cbd5e1] transition-colors duration-200 outline-none dark:bg-[#475569]',
+        'checked:bg-primary not-checked:hover:bg-[#b6c2d1] dark:not-checked:hover:bg-[#64748b] focus-visible:ring-[3px] focus-visible:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-45',
+        'after:absolute after:start-[0.1875rem] after:top-[0.1875rem] after:size-[calc(var(--sw-h)-0.375rem)] after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(15,23,42,0.25)] after:transition-[inset-inline-start] after:duration-200 after:content-[""]',
+        'checked:after:start-[calc(var(--sw-w)-var(--sw-h)+0.1875rem)] motion-reduce:transition-none motion-reduce:after:transition-none',
+        SWITCH_SIZE[size],
+      )}
+    />
+  );
+}
+
+/** The grid of dropdowns: one column, two from a 36rem tab, three (`cols3`) from 56rem. */
+export function BookingFields({ cols3 = false, children }: { cols3?: boolean; children?: ReactNode }) {
+  return <div className={cn('grid grid-cols-1 gap-x-5 gap-y-4 @xl:grid-cols-2', cols3 && '@4xl:grid-cols-3')}>{children}</div>;
+}
+
+/** A dropdown row: label and (i), the select, and a suffix ("before the session") joined to it. */
 export function BookingSelect({
   id,
   label,
@@ -47,16 +110,22 @@ export function BookingSelect({
       <LabelRow htmlFor={id} label={label} hint={hint} infoLabel={infoLabel} />
       <div className="flex min-w-0 items-stretch">
         <div className="min-w-0 flex-1">
-          <Select id={id} value={value} aria-describedby={suffix !== undefined ? `${id}-suffix` : undefined} onChange={(event) => onChange(event.target.value)}>
+          <NativeSelect
+            id={id}
+            value={value}
+            aria-describedby={suffix !== undefined ? `${id}-suffix` : undefined}
+            onChange={(event) => onChange(event.target.value)}
+            className={cn(BOOKING_SELECT, suffix !== undefined && 'rounded-e-none')}
+          >
             {choices.map((choice) => (
               <option key={choice.value} value={choice.value}>
                 {choice.label}
               </option>
             ))}
-          </Select>
+          </NativeSelect>
         </div>
         {suffix !== undefined ? (
-          <span id={`${id}-suffix`} className="inline-flex shrink-0 items-center whitespace-nowrap rounded-e-md border border-s-0 border-input bg-muted px-3 text-small text-muted-foreground">
+          <span id={`${id}-suffix`} className="inline-flex shrink-0 items-center whitespace-nowrap rounded-e-[0.6rem] border border-s-0 border-control-border bg-muted px-3 text-small text-muted-foreground">
             {suffix}
           </span>
         ) : null}
@@ -100,7 +169,7 @@ export function BookingNumber({
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <LabelRow htmlFor={id} label={label} hint={hint} infoLabel={infoLabel} />
-      <Input
+      <ControlInput
         id={id}
         type="number"
         inputMode="numeric"
@@ -108,6 +177,8 @@ export function BookingNumber({
         max={max}
         step={1}
         value={text}
+        className={cn(BOOKING_CONTROL, '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none')}
+        aria-invalid={error !== undefined || undefined}
         onChange={(event) => {
           setText(event.target.value);
           if (event.target.value.trim() !== '' && Number.isFinite(Number(event.target.value))) onChange(Number(event.target.value));
@@ -119,24 +190,34 @@ export function BookingNumber({
   );
 }
 
-/** Several dropdowns, one per place, under one label. */
+/** Several dropdowns, one per place, under one label; it takes the whole row. */
 export function BookingGroup({ label, hint, infoLabel, children }: { label: string; hint?: string; infoLabel?: string; children?: ReactNode }) {
   const labelId = useId();
 
   return (
-    <div role="group" aria-labelledby={labelId} className="flex min-w-0 flex-col gap-2 @[26rem]:col-span-full">
+    <div role="group" aria-labelledby={labelId} className="col-span-full flex min-w-0 flex-col gap-2">
       <LabelRow id={labelId} label={label} hint={hint} infoLabel={infoLabel} />
-      <div className="grid gap-x-5 gap-y-3 rounded-[0.625rem] border border-border bg-muted px-4 py-3.5 @[26rem]:grid-cols-2 @[40rem]:grid-cols-3">{children}</div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-x-5 gap-y-3 rounded-[0.625rem] border border-[#eef1f5] bg-muted px-4 py-3.5 dark:border-white/10 [&_label]:font-normal">{children}</div>
     </div>
   );
 }
 
 /** A label with its (i) at the start and a switch at the end. */
-export function BookingSwitchRow({ id, label, hint, infoLabel, checked, disabled = false, onChange }: { id: string; label: string; hint?: string; infoLabel?: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
+export function BookingSwitchRow({ id, label, hint, infoLabel, checked, disabled = false, describedBy, onChange }: { id: string; label: string; hint?: string; infoLabel?: string; checked: boolean; disabled?: boolean; describedBy?: string; onChange: (checked: boolean) => void }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <LabelRow id={`${id}-label`} label={label} hint={hint} infoLabel={infoLabel} />
-      <Switch id={id} labelledBy={`${id}-label`} checked={checked} disabled={disabled} onChange={onChange} />
+      <LabelRow id={`${id}-label`} htmlFor={id} label={label} hint={hint} infoLabel={infoLabel} />
+      <BookingSwitch id={id} labelledBy={`${id}-label`} describedBy={describedBy} checked={checked} disabled={disabled} onChange={onChange} />
+    </div>
+  );
+}
+
+/** The master switch in the first card's header: bold label, its (i), and the large switch, 0.75rem apart. */
+export function BookingMasterSwitch({ id, label, hint, infoLabel, checked, disabled = false, describedBy, onChange }: { id: string; label: string; hint: string; infoLabel: string; checked: boolean; disabled?: boolean; describedBy?: string; onChange: (checked: boolean) => void }) {
+  return (
+    <div className="inline-flex items-center gap-3 max-sm:w-full max-sm:justify-between">
+      <LabelRow id={`${id}-label`} htmlFor={id} label={label} hint={hint} infoLabel={infoLabel} strong />
+      <BookingSwitch id={id} size="lg" labelledBy={`${id}-label`} describedBy={describedBy} checked={checked} disabled={disabled} onChange={onChange} />
     </div>
   );
 }
@@ -144,9 +225,14 @@ export function BookingSwitchRow({ id, label, hint, infoLabel, checked, disabled
 /** A switch with its text beside it and the (i) after, as the "Offered online" toggle of a place. */
 export function BookingInlineSwitch({ id, label, hint, infoLabel, checked, onChange }: { id: string; label: string; hint: string; infoLabel: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm font-medium">
-      <Switch id={id} checked={checked} onChange={onChange} label={label} />
-      <InfoTip label={infoLabel}>{hint}</InfoTip>
+    <span className="inline-flex items-center gap-1.5">
+      <label htmlFor={id} className="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-foreground">
+        <BookingSwitch id={id} checked={checked} onChange={onChange} />
+        <span>{label}</span>
+      </label>
+      <BookingInfo label={infoLabel} align="end">
+        {hint}
+      </BookingInfo>
     </span>
   );
 }
@@ -206,7 +292,7 @@ export function BookingDuration({
       <span id={`${id}-label`} className="text-sm font-medium text-foreground">
         {label}
       </span>
-      <div role="radiogroup" aria-labelledby={`${id}-label`} className="flex flex-wrap gap-2">
+      <div role="radiogroup" aria-labelledby={`${id}-label`} className="flex flex-wrap gap-1.5">
         {presets.map((preset) => (
           <Pill
             key={preset}
@@ -218,46 +304,45 @@ export function BookingDuration({
             }}
           >
             {preset}
-            <span className="font-normal text-muted-foreground"> {unit}</span>
+            <span data-unit className="font-normal text-muted-foreground"> {unit}</span>
           </Pill>
         ))}
         <Pill name={id} checked={custom} onPick={() => setCustomOpen(true)}>
-          <Icon icon={PencilIcon} />
+          <Icon icon={SquarePenIcon} />
           {customLabel}
         </Pill>
       </div>
       {custom ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-[0.625rem] bg-muted px-2.5 py-2">
+          <div className="inline-flex items-stretch overflow-hidden rounded-[0.625rem] border border-border bg-card transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/20">
             <StepButton label={lessLabel} disabled={value <= MIN_MINUTES} onClick={() => nudge(-STEP_MINUTES)}>
-              <span aria-hidden="true">−</span>
+              <Icon icon={MinusIcon} />
             </StepButton>
-            <div className="w-20">
-              <Input
-                id={`${id}-manual`}
-                type="number"
-                inputMode="numeric"
-                min={MIN_MINUTES}
-                max={MAX_MINUTES}
-                step={STEP_MINUTES}
-                aria-label={inputLabel}
-                aria-describedby={`${id}-range`}
-                value={value}
-                onChange={(event) => {
-                  setEdited(true);
-                  onChange(Number(event.target.value));
-                }}
-                onBlur={() => {
-                  if (edited) onChange(Number.isFinite(value) ? fit(value) : 60);
-                }}
-              />
-            </div>
+            <input
+              id={`${id}-manual`}
+              type="number"
+              inputMode="numeric"
+              min={MIN_MINUTES}
+              max={MAX_MINUTES}
+              step={STEP_MINUTES}
+              aria-label={inputLabel}
+              aria-describedby={`${id}-range`}
+              value={value}
+              className="w-[3.75rem] border-0 border-x border-[#eef1f5] bg-transparent p-0 text-center text-[0.9375rem] font-semibold text-foreground tabular-nums outline-none [appearance:textfield] dark:border-white/10 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              onChange={(event) => {
+                setEdited(true);
+                onChange(Number(event.target.value));
+              }}
+              onBlur={() => {
+                if (edited) onChange(Number.isFinite(value) ? fit(value) : 60);
+              }}
+            />
             <StepButton label={moreLabel} disabled={value >= MAX_MINUTES} onClick={() => nudge(STEP_MINUTES)}>
-              <span aria-hidden="true">+</span>
+              <Icon icon={PlusIcon} />
             </StepButton>
           </div>
-          <span className="text-small text-muted-foreground">{minutesLabel}</span>
-          <span id={`${id}-range`} className="text-small text-muted-foreground">
+          <span className="whitespace-nowrap text-[0.8125rem] text-muted-foreground">{minutesLabel}</span>
+          <span id={`${id}-range`} className="text-[0.8125rem] leading-[1.45] text-muted-foreground">
             {rangeHint}
           </span>
         </div>
@@ -271,7 +356,7 @@ function Pill({ name, checked, onPick, children }: { name: string; checked: bool
   return (
     <label className="relative inline-flex cursor-pointer">
       <input type="radio" name={name} checked={checked} onChange={onPick} className="peer sr-only" />
-      <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-control-border bg-background px-3.5 py-1.5 text-small font-semibold text-control-foreground transition-colors hover:border-primary-border-strong hover:bg-primary-soft peer-checked:border-primary-border-strong peer-checked:bg-primary-soft peer-checked:text-primary-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary max-lg:min-h-11">
+      <span className="inline-flex min-h-9 items-center gap-[0.3rem] rounded-full border border-border bg-card px-3 text-[0.8125rem] font-medium whitespace-nowrap text-foreground tabular-nums transition-colors hover:border-primary-border hover:bg-primary-soft peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:shadow-[0_2px_8px_rgba(26,107,158,0.25)] peer-checked:[&>[data-unit]]:text-primary-foreground/80 peer-checked:hover:bg-primary peer-focus-visible:ring-[3px] peer-focus-visible:ring-primary/25 max-lg:min-h-11 [&_svg]:size-[0.9375rem]">
         {children}
       </span>
     </label>
@@ -285,7 +370,7 @@ function StepButton({ label, disabled, onClick, children }: { label: string; dis
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input bg-background text-foreground transition-colors hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary max-lg:size-11"
+      className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-foreground transition-colors hover:bg-primary-soft hover:text-primary-ink disabled:cursor-not-allowed disabled:text-[#cbd5e1] disabled:hover:bg-transparent focus-visible:bg-primary-soft focus-visible:outline-none"
     >
       {children}
     </button>

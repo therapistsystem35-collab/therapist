@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { cn } from './cn';
 import { formatNumber } from './format';
 
@@ -21,5 +21,14 @@ describe('formatNumber', () => {
     expect(formatNumber(1234567.6)).toBe('1,234,568');
     expect(formatNumber(999.4)).toBe('999');
     expect(formatNumber(-1500)).toBe('-1,500');
+  });
+
+  it('uses Arabic digits when the page language is Arabic', () => {
+    vi.stubGlobal('document', { documentElement: { lang: 'ar' } });
+    try {
+      expect(formatNumber(1234)).toBe((1234).toLocaleString('ar-u-nu-arab'));
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

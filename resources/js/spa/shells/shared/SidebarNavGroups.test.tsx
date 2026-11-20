@@ -57,3 +57,32 @@ describe('SidebarNavGroups', () => {
     expect(page.location().pathname).toBe('/physio-dashboard');
   });
 });
+
+describe('SidebarNavGroups on Physio', () => {
+  const physio = shellData('physio', {
+    badges: { notifications: 3, contact_submissions: null },
+    navigation: [
+      navGroup('Clinical', [navItem('Patients', '/physio-dashboard/patients')], { collapsible: true, persist_key: 'physio.nav.clinical' }),
+      navGroup('Account', [navItem('Notifications', '/physio-dashboard/notifications', { badge: 'notifications' })], { collapsible: true, persist_key: 'physio.nav.account' }),
+    ],
+  });
+
+  it('folds each group and remembers it', async () => {
+    const page = await renderPage(<AppShell shell={physio} />, { path: '/physio-dashboard', route: '/physio-dashboard/*' });
+
+    expect(byRole(sidebar(page.root), 'link', 'Patients')).not.toBeNull();
+    await press(byRole(sidebar(page.root), 'button', 'Clinical'));
+    expect(hasText(sidebar(page.root), 'Patients')).toBe(false);
+    expect(window.localStorage.getItem('physio.nav.clinical')).toBe('false');
+  });
+
+  it('draws the notification count as a sibling of the link, at the end of the row', async () => {
+    const page = await renderPage(<AppShell shell={physio} />, { path: '/physio-dashboard', route: '/physio-dashboard/*' });
+    const link = byRole(sidebar(page.root), 'link', 'Notifications');
+    const badge = sidebar(page.root).querySelector<HTMLElement>('[data-sidebar="menu-badge"]');
+
+    expect(link?.textContent).toBe('Notifications');
+    expect(badge?.textContent).toBe('3');
+    expect(badge?.parentElement).toBe(link?.parentElement);
+  });
+});

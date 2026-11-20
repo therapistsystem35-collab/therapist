@@ -7,11 +7,10 @@ import { Input } from '@/components/common/Input';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { ModalFieldGrid, PhysioModalForm } from '@/components/common/modal/PhysioModalForm';
 import { ModalSection } from '@/components/common/SectionLabel';
-import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { Textarea } from '@/components/common/Textarea';
 import { useLocationPin, type LocationFields, type SettingsLocation } from '../../../lib/api/physio/settings';
 import type { FormModalState } from '@/lib/hooks/useFormModal';
-import type { PhoneCountryOption } from '../../../lib/phone';
+import { formatTelInputDisplay, type PhoneCountryOption } from '../../../lib/phone';
 import { Field } from '@/components/common/Field';
 import { t } from '@/lib/i18n/t';
 
@@ -58,7 +57,7 @@ const writtenFromPin = (fields: LocationFields) =>
   fields.latitude !== '' && fields.longitude !== '' && fields.maps_url === pinMapsUrl(fields.latitude, fields.longitude) ? fields.maps_url : '';
 
 /** The fields of the form. Mounted per opening, so the pin state starts clean every time. */
-function LocationFormFields({ form, reminders, countries }: { form: LocationForm; reminders: boolean; countries: PhoneCountryOption[] }) {
+function LocationFormFields({ form, reminders }: { form: LocationForm; reminders: boolean }) {
   const { fields, errors } = form;
   const capture = usePinCapture();
   const lookup = useLocationPin();
@@ -143,7 +142,7 @@ function LocationFormFields({ form, reminders, countries }: { form: LocationForm
             <Input required minLength={2} maxLength={120} placeholder={text('name_placeholder')} value={fields.name} onChange={(event) => form.set({ name: event.target.value })} />
           </Field>
           <Field id="location-phone" label={text('clinic_phone')} error={errors.phone || null}>
-            <PhoneCountryInput id="location-phone" ltr options={countries} value={fields.phone} error={errors.phone} placeholder={text('phone_placeholder')} onChange={(phone) => form.set({ phone })} />
+            <Input type="tel" dir="ltr" maxLength={40} placeholder={text('phone_placeholder')} value={formatTelInputDisplay(fields.phone)} onChange={(event) => form.set({ phone: event.target.value.replace(/\s+/g, '') })} />
           </Field>
           <Field id="location-address" label={text('address')} error={errors.address || null} full>
             <Textarea rows={3} maxLength={500} placeholder={text('address_placeholder')} value={fields.address} onChange={(event) => form.set({ address: event.target.value })} />
@@ -194,7 +193,7 @@ export function LocationFormModal({ form, reminders, countries }: { form: Locati
       busyLabel={text('saving')}
       {...form.modal}
     >
-      <LocationFormFields form={form} reminders={reminders} countries={countries} />
+      <LocationFormFields form={form} reminders={reminders} />
     </FormModal>
   );
 }

@@ -11,14 +11,14 @@ export function BriefUsageMeter() {
   }
 
   return (
-    <div className="px-2 pb-2">
-      <div className="flex items-center justify-between gap-2 text-label text-muted-foreground">
-        <span>{t('physio.shell_brief_usage_meter.case_briefs')}</span>
-        <span>
+    <div data-brief-usage="">
+      <div className="flex items-center justify-between gap-2">
+        <span data-brief-usage-label="">{t('physio.shell_brief_usage_meter.case_briefs')}</span>
+        <span data-brief-usage-count="">
           {data.used} / {data.limit}
         </span>
       </div>
-      <div className="mt-1">
+      <div className="mt-1.5">
         <Meter
           value={data.percent}
           label={t('physio.shell_brief_usage_meter.case_brief_usage')}

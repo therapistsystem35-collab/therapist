@@ -55,6 +55,27 @@ describe('MobileNav (more)', () => {
   });
 });
 
+describe('MobileNav (Physio look)', () => {
+  it('labels the first tab with the home label and sizes the bar from the shell variables', async () => {
+    const page = await renderPage(<AppShell shell={shell} mobile="more" homeLabel="Home" />, { path: '/physio-dashboard/patients', route: '/physio-dashboard/*' });
+
+    expect(allByRole(bar(page.root), 'link').map((link) => link.textContent)).toEqual(['Home', 'Patients', 'Appointments']);
+    expect(bar(page.root).className).toContain('min-h-[calc(var(--shell-bottom-nav-h)+env(safe-area-inset-bottom))]');
+    expect(byRole(bar(page.root), 'link', 'Patients')?.className).toContain('bg-tile');
+    expect(byRole(bar(page.root), 'link', 'Patients')?.className).toContain('min-h-(--shell-bottom-nav-item-min-h)');
+  });
+
+  it('keeps the Admin bar and More drawer as they were', async () => {
+    const admin = { ...shell, panel: 'admin' as const };
+    const page = await renderPage(<AppShell shell={admin} mobile="more" />, { path: '/physio-dashboard', route: '/physio-dashboard/*' });
+
+    expect(bar(page.root).className).toBe('fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-background md:hidden');
+    await press(byRole(bar(page.root), 'button', 'More'));
+    const drawer = await waitFor(() => byRole(page.root, 'dialog', /More/), 'the More drawer');
+    expect(byRole(drawer, 'button', 'Sign out')).not.toBeNull();
+  });
+});
+
 describe('MobileNav (all)', () => {
   it('lists every page and has no More', async () => {
     const page = await renderPage(<AppShell shell={shell} mobile="all" />, { path: '/physio-dashboard', route: '/physio-dashboard/*' });

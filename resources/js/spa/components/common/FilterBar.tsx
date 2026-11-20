@@ -40,6 +40,8 @@ export interface FilterBarProps {
    * "More filters" button so list pages stay the same.
    */
   moreIconOnly?: boolean;
+  /** The glyph on the `moreIconOnly` button (default: the funnel). */
+  moreIcon?: typeof FunnelIcon;
   /** How the `moreIconOnly` button looks (see ToolbarIconButton); only the Appointments toolbar changes it. */
   moreLook?: ToolbarIconLook;
   /** Anything is filtered. Shows the one Clear button. */
@@ -114,7 +116,7 @@ function FilterSearch({ search, onSubmit, touch }: { search: FilterBarSearch; on
  * list's own actions. Immediate mode (no `onApply`) is the default for new lists; apply mode exists so a page can
  * move over without changing its behaviour in the same step.
  */
-export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'md', moreIconOnly = false, moreLook = 'default', collapseOnMobile = false, active = false, onClear, onApply, busy = false, actions, touch = false }: FilterBarProps) {
+export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'md', moreIconOnly = false, moreIcon = FunnelIcon, moreLook = 'default', collapseOnMobile = false, active = false, onClear, onApply, busy = false, actions, touch = false }: FilterBarProps) {
   const { t } = useT();
   const isMobile = useIsMobile();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -127,7 +129,7 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'm
   const moreButton = moreIconOnly ? (
     <ToolbarIconButton
       label={moreLabel}
-      icon={FunnelIcon}
+      icon={moreIcon}
       look={moreLook}
       active={moreCount > 0}
       count={moreCount}

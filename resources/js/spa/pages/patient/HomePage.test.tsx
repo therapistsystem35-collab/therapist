@@ -55,6 +55,13 @@ describe('patient HomePage', () => {
     expect(page.location().pathname).toBe('/patient-dashboard/therapist/enc%2Fr1');
   });
 
+  it('names a therapist without a name "Your therapist"', async () => {
+    const base = relationship('enc/r1', 'x');
+    const page = await loaded({ [HOME]: home({ relationships: [{ ...base, therapist: { ...base.therapist, name: null } }] }) });
+
+    expect(byRole(page.root, 'button', 'View treatment cases with Your therapist')).not.toBeNull();
+  });
+
   it('goes to booking only when the patient can book', async () => {
     const page = await loaded();
     await press(byRole(page.root, 'button', 'Book an appointment'));

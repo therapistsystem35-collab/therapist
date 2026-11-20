@@ -1,5 +1,7 @@
 import * as React from "react"
 import { cn } from "@/lib/cn"
+import { intlLocale } from "@/lib/dates/format"
+import { useLocale } from "@/lib/i18n/I18nProvider"
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -26,6 +28,7 @@ function Calendar({
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
 }) {
   const defaultClassNames = getDefaultClassNames()
+  const { locale } = useLocale()
 
   return (
     <DayPicker
@@ -39,7 +42,7 @@ function Calendar({
       captionLayout={captionLayout}
       formatters={{
         formatMonthDropdown: (date) =>
-          date.toLocaleString("default", { month: "short" }),
+          date.toLocaleString(intlLocale(locale), { month: "short" }),
         ...formatters,
       }}
       classNames={{
@@ -195,7 +198,7 @@ function CalendarDayButton({
       ref={ref}
       variant="ghost"
       size="icon"
-      data-day={day.date.toLocaleDateString()}
+      data-day={`${day.date.getFullYear()}-${String(day.date.getMonth() + 1).padStart(2, "0")}-${String(day.date.getDate()).padStart(2, "0")}`}
       data-selected-single={
         modifiers.selected &&
         !modifiers.range_start &&

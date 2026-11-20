@@ -28,12 +28,13 @@ const session = (id: string, ordinal: number, extra: Partial<CaseSessionRow> = {
 function detail(extra: Partial<PatientCaseDetail> = {}): { data: PatientCaseDetail } {
   return {
     data: {
-      case: { title: 'Knee pain', pageTitle: 'Knee pain', status: 'active', subtitle: 'Since Oct 1, 2026' },
+      case: { title: 'Knee pain', status: 'active', injuryDate: 'Oct 1, 2026', injuryDateIso: '2026-10-01', endDate: null, endDateIso: null },
       therapist: { name: 'Dr. Maya Saab', encryptedPatientId: 'rel/1' },
       totalSessions: 2,
       shownSessions: 2,
       capped: false,
       latestSession: 'Nov 2, 2026',
+      latestSessionIso: '2026-11-02',
       sessions: [session('s2', 2), session('s1', 1)],
       pain: { hasChart: true, points: [{ label: 'Nov 1', ordinal: 1, before: 7, after: 5, progression: null }], totalSessions: 2, sessionsWithPainData: 1 },
       ...extra,
@@ -78,6 +79,8 @@ describe('patient CaseDetailPage', () => {
       { url: '/patient-dashboard/therapist/rel%2F1', label: 'Dr. Maya Saab' },
       { url: null, label: 'Knee pain' },
     ]);
+    expect(hasText(page.root, 'Active since Oct 1, 2026')).toBe(true);
+    expect(hasText(page.root, 'Latest sessionNov 2, 2026')).toBe(true);
     expect(hasText(page.root, 'Sessions recorded2')).toBe(true);
     expect(hasText(page.root, 'Session with pain data1')).toBe(true);
     expect(hasText(page.root, 'Pain progression')).toBe(true);
@@ -101,10 +104,11 @@ describe('patient CaseDetailPage', () => {
   it('offers the case report on a closed case, and warns when it is already being prepared', async () => {
     const base = detail().data;
     const page = await loaded({
-      [`GET ${CASE}`]: { data: { ...base, case: { ...base.case, status: 'closed' } } },
+      [`GET ${CASE}`]: { data: { ...base, case: { ...base.case, status: 'closed', endDate: 'Feb 20, 2026', endDateIso: '2026-02-20' } } },
       'POST /patient/exports/case/inj1': reply(409, { message: 'Your report is still being prepared.' }),
     });
     expect(hasText(page.root, 'Closed')).toBe(true);
+    expect(hasText(page.root, 'Closed Feb 20, 2026')).toBe(true);
 
     await press(byRole(page.root, 'button', 'Download case report'));
 
@@ -139,5 +143,21 @@ describe('patient CaseDetailPage', () => {
 
     const capped = await loaded({ [`GET ${CASE}`]: detail({ capped: true, shownSessions: 2, totalSessions: 40 }) });
     expect(hasText(capped.root, 'Newest 2 of 40')).toBe(true);
+  });
+
+  it('words the on-hold subtitle and falls back for a missing title, therapist and latest session', async () => {
+    const base = detail().data;
+    const page = await open({
+      [`GET ${CASE}`]: { data: { ...base, case: { ...base.case, title: null, status: 'on_hold' }, therapist: { ...base.therapist, name: null }, latestSession: null, latestSessionIso: null, sessions: [] } },
+    });
+    await waitFor(() => byRole(page.root, 'heading', 'Untitled case'), 'the untitled case');
+
+    expect(hasText(page.root, 'On hold · opened Oct 1, 2026')).toBe(true);
+    expect(hasText(page.root, 'Latest sessionNo sessions yet')).toBe(true);
+    expect(page.meta().breadcrumbs).toEqual([
+      { url: '/patient-dashboard', label: 'Home' },
+      { url: '/patient-dashboard/therapist/rel%2F1', label: 'Therapist' },
+      { url: null, label: 'Case' },
+    ]);
   });
 });

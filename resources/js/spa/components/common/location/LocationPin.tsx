@@ -1,8 +1,9 @@
+import type * as React from 'react';
 import { Button } from '@/components/common/Button';
 import { Field } from '@/components/common/Field';
-import { Input } from '@/components/common/Input';
-import { ArrowUpRightIcon, CheckIcon, CircleCheckIcon, Icon, MapPinIcon, RefreshCwIcon, Trash2Icon, TriangleAlertIcon, XIcon } from '@/components/common/icons';
+import { ArrowUpRightIcon, CheckIcon, CircleCheckIcon, Icon, LinkIcon, MapPinIcon, RefreshCwIcon, Trash2Icon, TriangleAlertIcon, XIcon } from '@/components/common/icons';
 import { buttonVariants } from '@/components/ui/button';
+import { Input as UiInput } from '@/components/ui/input';
 import { pinLabel, pinMapsUrl } from './pin';
 import type { PinCapture } from './usePinCapture';
 
@@ -51,6 +52,16 @@ export interface LocationPinProps {
 const CARD = 'flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-band px-3.5 py-3';
 const NOTICE = 'mt-2 flex items-start gap-1.5 text-label text-warning';
 const COORDS = 'text-label text-muted-foreground [unicode-bidi:plaintext]';
+/** The link field with a chain icon at its start (main's `appt-location-pin__input-wrap`). */
+function LinkInput({ invalid, ...rest }: React.ComponentProps<'input'> & { invalid?: boolean }) {
+  return (
+    <div className="relative">
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-muted-foreground"><Icon icon={LinkIcon} /></span>
+      <UiInput {...rest} aria-invalid={invalid || rest['aria-invalid'] || undefined} className="ps-9" />
+    </div>
+  );
+}
+
 const ICON_LINK = buttonVariants({ variant: 'outline', size: 'icon-sm' });
 
 /**
@@ -62,15 +73,15 @@ export function LocationPin({ id, labels, capture, failureMessage, pin, onCaptur
   const confirming = capture.status === 'confirm';
 
   return (
-    <section aria-labelledby={`${id}-title`} className="rounded-2xl border border-border p-4">
-      <header className="mb-3 flex items-center gap-2">
-        <Icon icon={MapPinIcon} />
-        <h3 id={`${id}-title`} className="text-sm font-semibold text-foreground">{labels.title}</h3>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-[0.7rem] font-semibold text-muted-foreground">{labels.optional}</span>
+    <section aria-labelledby={`${id}-title`} className="grid gap-[0.9rem] rounded-2xl border border-border bg-background px-[1.15rem] py-4">
+      <header className="flex items-center gap-[0.55rem]">
+        <span aria-hidden="true" className="inline-flex size-[1.9rem] items-center justify-center rounded-[9px] bg-primary/12 text-primary"><Icon icon={MapPinIcon} /></span>
+        <h3 id={`${id}-title`} className="m-0 text-[0.92rem] font-semibold text-foreground">{labels.title}</h3>
+        <span className="rounded-full bg-muted px-2 py-[0.1rem] text-xs font-medium text-muted-foreground">{labels.optional}</span>
       </header>
 
-      <div className="grid gap-3">
-        <div className="grid gap-1.5">
+      <div className="grid gap-[0.6rem]">
+        <div className="grid gap-[0.45rem]">
           <span className="text-label font-medium text-foreground">{labels.currentLocation}</span>
 
           {confirming ? (
@@ -112,9 +123,16 @@ export function LocationPin({ id, labels, capture, failureMessage, pin, onCaptur
               </div>
             </div>
           ) : (
-            <Button variant="secondary" disabled={locating} aria-busy={locating ? 'true' : 'false'} icon={<Icon icon={locating ? RefreshCwIcon : MapPinIcon} />} onClick={onCapture}>
+            <button
+              type="button"
+              disabled={locating}
+              aria-busy={locating ? 'true' : 'false'}
+              onClick={onCapture}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-dashed border-primary/28 bg-primary/8 px-[0.9rem] py-[0.55rem] text-[0.86rem] font-semibold text-primary transition-colors hover:border-solid hover:bg-primary/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-progress disabled:opacity-75"
+            >
+              <Icon icon={locating ? RefreshCwIcon : MapPinIcon} />
               {locating ? labels.locating : labels.useCurrent}
-            </Button>
+            </button>
           )}
 
           {capture.status === 'failed' ? (
@@ -125,13 +143,13 @@ export function LocationPin({ id, labels, capture, failureMessage, pin, onCaptur
           ) : null}
         </div>
 
-        <div aria-hidden="true" className="flex items-center gap-3 text-label text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+        <div aria-hidden="true" className="flex items-center gap-[0.6rem] text-xs font-medium uppercase tracking-[0.04em] text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
           <span>{labels.or}</span>
         </div>
 
-        <div className="grid gap-1.5">
+        <div className="grid gap-[0.45rem]">
           <Field id={`${id}-link`} label={labels.linkLabel} error={link.error ?? null}>
-            <Input type="url" dir="ltr" maxLength={2048} placeholder={labels.linkPlaceholder} value={link.value} onChange={(event) => link.onChange(event.target.value)} />
+            <LinkInput type="url" dir="ltr" maxLength={2048} placeholder={labels.linkPlaceholder} value={link.value} onChange={(event) => link.onChange(event.target.value)} />
           </Field>
           {link.status === 'resolving' ? (
             <p role="status" className="flex items-center gap-1.5 text-label text-muted-foreground">

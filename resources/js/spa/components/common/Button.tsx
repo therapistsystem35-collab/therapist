@@ -80,6 +80,8 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | '
    * the card's 16px padding) so the visible text lines up with the content edge. The 44px target is kept.
    */
   trailing?: boolean;
+  /** Extra classes, merged last (they win over the variant). */
+  className?: string;
 };
 
 export function Button({
@@ -93,6 +95,7 @@ export function Button({
   icon,
   touch = false,
   trailing = false,
+  className,
   children,
   ...rest
 }: ButtonProps) {
@@ -106,7 +109,7 @@ export function Button({
       size={uiSize(size, iconOnly)}
       disabled={disabled || busy}
       aria-busy={busy ? 'true' : undefined}
-      className={cn(iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), touch && TOUCH_CLASS, trailing && variant === 'ghost' && size === 'record' && TRAILING_CLASS) || undefined}
+      className={cn(iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), touch && TOUCH_CLASS, trailing && variant === 'ghost' && size === 'record' && TRAILING_CLASS, className) || undefined}
       {...rest}
     >
       {busy ? <Spinner role="presentation" aria-label={undefined} aria-hidden="true" /> : icon}

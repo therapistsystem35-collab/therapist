@@ -64,12 +64,12 @@ final class PatientExportController extends Controller
                 payload: $payload,
             ));
         } catch (PatientExportAlreadyInProgressException $exception) {
-            session()->flash('status', 'Export already in progress: '.$exception->getMessage());
+            session()->flash('status', __('patient.messages.export_in_progress', ['message' => $exception->getMessage()]));
 
             return back();
         }
 
-        session()->flash('status', 'Preparing your PDF: You will get a notification with a download link when it is ready.');
+        session()->flash('status', __('patient.messages.export_preparing_title').': '.__('patient.messages.export_preparing_body'));
 
         return back();
     }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
+import { cn } from '@/lib/cn';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   Sidebar as SidebarRoot,
@@ -10,6 +11,7 @@ import {
   SidebarHeader as SidebarHeaderPrimitive,
   SidebarInset as SidebarInsetPrimitive,
   SidebarMenu as SidebarMenuPrimitive,
+  SidebarMenuBadge as SidebarMenuBadgePrimitive,
   SidebarMenuButton as SidebarMenuButtonPrimitive,
   SidebarMenuItem as SidebarMenuItemPrimitive,
   SidebarProvider as SidebarProviderPrimitive,
@@ -42,15 +44,24 @@ function readCookie(name: string): string | null {
   return match ? decodeURIComponent(match.slice(name.length + 1)) : null;
 }
 
-function initialOpen(cookieName: string): boolean {
-  let open = readCookie(cookieName) !== 'false';
+const TABLET_QUERY = '(min-width: 768px) and (max-width: 1023px)';
+
+/** The stored choice wins (localStorage over cookie). With none, `tabletCollapsed` starts the rail closed on a tablet. */
+function initialOpen(cookieName: string, tabletCollapsed: boolean): boolean {
+  const cookie = readCookie(cookieName);
+  let open = cookie !== 'false';
+  let stored: string | null = null;
   try {
-    const stored = window.localStorage.getItem(`${cookieName}_desktop_open`);
+    stored = window.localStorage.getItem(`${cookieName}_desktop_open`);
     if (stored === 'true' || stored === 'false') {
       open = stored === 'true';
     }
   } catch {
     // private mode / blocked storage
+  }
+  const hasChoice = cookie !== null || stored === 'true' || stored === 'false';
+  if (!hasChoice && tabletCollapsed && window.matchMedia(TABLET_QUERY).matches) {
+    return false;
   }
   return open;
 }
@@ -83,15 +94,18 @@ export function SidebarProvider({
   cookieName,
   theme,
   variant = 'sidebar',
+  tabletCollapsed = false,
   children,
 }: {
   cookieName: string;
   theme?: string;
   /** `inset` paints the frame with the sidebar surface so the page card can float inside it. */
   variant?: SidebarVariant;
+  /** With nothing stored, start the rail collapsed at 768-1023px. A stored choice always wins. */
+  tabletCollapsed?: boolean;
   children?: ReactNode;
 }) {
-  const [open, setOpen] = useState(() => initialOpen(cookieName));
+  const [open, setOpen] = useState(() => initialOpen(cookieName, tabletCollapsed));
   const onOpenChange = useCallback(
     (value: boolean) => {
       setOpen(value);
@@ -119,7 +133,7 @@ export function SidebarProvider({
   );
 }
 
-/** Left rail: 16rem open, 3rem icon rail when collapsed, an 18rem sheet below 768px. */
+/** Left rail: --shell-sidebar-w open, --shell-sidebar-w-icon when collapsed, a --shell-sidebar-w-mobile sheet below 768px. */
 export function Sidebar({ variant = 'sidebar', children }: { variant?: SidebarVariant; children?: ReactNode }) {
   const { dir } = useLocale();
   return (
@@ -134,7 +148,7 @@ export function SidebarHeader({ children }: { children?: ReactNode }) {
 }
 
 export function SidebarContent({ children }: { children?: ReactNode }) {
-  return <SidebarContentPrimitive className="gap-0 overscroll-contain py-1">{children}</SidebarContentPrimitive>;
+  return <SidebarContentPrimitive className="gap-(--shell-group-gap) overscroll-contain pt-(--shell-content-pad-top) pb-1">{children}</SidebarContentPrimitive>;
 }
 
 export function SidebarFooter({ children }: { children?: ReactNode }) {
@@ -155,7 +169,7 @@ export function SidebarInset({ patientFlow = false, children }: { patientFlow?: 
 }
 
 export function SidebarGroup({ children }: { children?: ReactNode }) {
-  return <SidebarGroupPrimitive className="py-1">{children}</SidebarGroupPrimitive>;
+  return <SidebarGroupPrimitive className="py-(--shell-group-pad-y)">{children}</SidebarGroupPrimitive>;
 }
 
 export function SidebarGroupLabel({ children }: { children?: ReactNode }) {
@@ -183,11 +197,11 @@ export function SidebarCollapsibleGroup({
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="group/collapsible">
-      <SidebarGroupPrimitive className="py-1">
+      <SidebarGroupPrimitive className="py-(--shell-group-pad-y)">
         <SidebarGroupLabelPrimitive asChild>
           <CollapsibleTrigger className="w-full text-start hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
             <span className="truncate">{label}</span>
-            <ChevronRightIcon aria-hidden="true" className="ms-auto transition-transform rtl:-scale-x-100 group-data-[state=open]/collapsible:rotate-90" />
+            <ChevronRightIcon aria-hidden="true" className="ms-auto transition-transform duration-200 ease-out rtl:-scale-x-100 group-data-[state=open]/collapsible:rotate-90 rtl:group-data-[state=open]/collapsible:-rotate-90!" />
           </CollapsibleTrigger>
         </SidebarGroupLabelPrimitive>
         <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
@@ -199,7 +213,7 @@ export function SidebarCollapsibleGroup({
 }
 
 export function SidebarMenu({ children }: { children?: ReactNode }) {
-  return <SidebarMenuPrimitive className="gap-0.5">{children}</SidebarMenuPrimitive>;
+  return <SidebarMenuPrimitive className="gap-(--shell-nav-row-gap)">{children}</SidebarMenuPrimitive>;
 }
 
 export function SidebarMenuItem({ children }: { children?: ReactNode }) {
@@ -209,6 +223,11 @@ export function SidebarMenuItem({ children }: { children?: ReactNode }) {
 type SidebarMenuButtonProps = Omit<ComponentProps<typeof SidebarMenuButtonPrimitive>, 'className' | 'style' | 'variant' | 'size' | 'tooltip'> & {
   tooltip?: string;
 };
+
+/** Count pill at the end of a nav row. Render it as a sibling of the row's link, inside the SidebarMenuItem. */
+export function SidebarMenuBadge({ className, children }: { className?: string; children?: ReactNode }) {
+  return <SidebarMenuBadgePrimitive className={className}>{children}</SidebarMenuBadgePrimitive>;
+}
 
 /**
  * Nav row. `asChild` wraps a link. `tooltip` shows on the collapsed rail only.
@@ -227,12 +246,12 @@ export function SidebarMenuButton(props: SidebarMenuButtonProps) {
  * Opens the sheet on phones, collapses the rail on desktop. Ctrl/Cmd+B does the same.
  * `inSidebar` is the copy that sits on the rail itself: it takes the sidebar's colors, not the page's.
  */
-export function SidebarTrigger({ inSidebar = false }: { inSidebar?: boolean }) {
+export function SidebarTrigger({ inSidebar = false, className }: { inSidebar?: boolean; className?: string }) {
   const { t } = useT();
   return (
     <SidebarTriggerPrimitive
       aria-label={t('kit.toggle_sidebar')}
-      className={inSidebar ? 'shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' : undefined}
+      className={cn(inSidebar && 'size-(--shell-toggle-size) shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground', className) || undefined}
     />
   );
 }

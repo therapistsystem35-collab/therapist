@@ -3,6 +3,7 @@ import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
+import arLocale from '@fullcalendar/core/locales/ar';
 import type { CalendarOptions, DatesSetArg, DayHeaderContentArg, EventContentArg, EventMountArg } from '@fullcalendar/core';
 import './fullcalendar.css';
 
@@ -83,11 +84,15 @@ function eventTooltip(onlineLabel: string | undefined) {
 }
 
 export function calendarDefaults(): CalendarOptions {
+  const arabic = locale() === 'ar';
   return {
     plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
     initialView: 'timeGridWeek',
     timeZone: 'UTC',
     headerToolbar: false,
+    locale: arabic ? arLocale : 'en',
+    direction: arabic ? 'rtl' : 'ltr',
+    // Overrides the Arabic locale's Saturday start so the grid matches the English one.
     firstDay: 0,
     showNonCurrentDates: !phone(),
     fixedWeekCount: !phone(),

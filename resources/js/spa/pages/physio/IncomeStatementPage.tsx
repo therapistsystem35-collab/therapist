@@ -25,13 +25,16 @@ import { IncomeTransactionsPanel } from './income/IncomeTransactionsPanel';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
-const INCOME_VIEWS = ['sessions', 'accounting', 'analytics'] as const;
+const INCOME_VIEWS = ['sessions', 'accounting'] as const;
 type IncomeView = (typeof INCOME_VIEWS)[number];
 const INCOME_VIEW_KEY = 'income-statement.view';
 
 function initialIncomeView(): IncomeView {
-  const stored = readSessionPref(INCOME_VIEW_KEY, INCOME_VIEWS);
-  return stored === null ? 'sessions' : (stored as IncomeView);
+  const stored = readSessionPref(INCOME_VIEW_KEY);
+  if (stored === 'analytics') {
+    return 'accounting';
+  }
+  return (INCOME_VIEWS as readonly string[]).includes(stored ?? '') ? (stored as IncomeView) : 'sessions';
 }
 
 export function IncomeStatementPage() {
@@ -118,7 +121,7 @@ export function IncomeStatementPage() {
           fillBelow
           label={t('physio.income_statement_page.income_statement_sections')}
           value={view}
-          options={[{ value: 'sessions', label: t('physio.income_statement_page.sessions') }, { value: 'accounting', label: t('physio.income_statement_page.accounting') }, { value: 'analytics', label: t('physio.income_statement_page.analytics') }]}
+          options={[{ value: 'sessions', label: t('physio.income_statement_page.sessions') }, { value: 'accounting', label: t('physio.income_statement_page.accounting') }]}
           onChange={chooseView}
         />
         <IncomeFilterMenu
@@ -134,67 +137,6 @@ export function IncomeStatementPage() {
       </div>
       <TabPanelFade viewKey={view}>
       {loadFailed ? <ErrorState onRetry={() => void income.refetch()} retrying={income.isFetching} /> : null}
-      {view === 'analytics' && !loadFailed ? (
-        <InsightRegion busy={refreshing} busyLabel={t('physio.income_statement_page.applying')}>
-          <FinanceStatGrid>
-            <StatCard variant="finance" loading={income.isPending} icon={<Icon icon={TrendingUpIcon} />} tone="primary" label={t('physio.income_statement_page.total_revenue')} value={data?.statement.revenue ?? '—'} />
-            <StatCard variant="finance" loading={income.isPending} icon={<Icon icon={TrendingDownIcon} />} tone="danger" label={t('physio.income_statement_page.total_expenses')} value={data?.statement.expenses ?? '—'} />
-            <StatCard
-              variant="finance"
-              loading={income.isPending}
-              icon={<Icon icon={BanknoteIcon} />}
-              tone={profitable ? 'success' : 'danger'}
-              valueTone={profitable ? 'success' : 'danger'}
-              label={t('physio.income_statement_page.net_profit')}
-              value={data?.statement.profit ?? '—'}
-              hint={margin}
-            />
-          </FinanceStatGrid>
-          <InsightRow layout="income">
-            <InsightCard
-              density="roomy"
-              eyebrow={t('physio.income_statement_page.eyebrow_trend')}
-              title={t('physio.income_statement_page.revenue_vs_expenses')}
-              legend={<InsightLegend spacing="tight" items={[{ swatch: 'volume', label: t('physio.income_statement_page.legend_revenue') }, { swatch: 'expense', label: t('physio.income_statement_page.legend_expenses') }]} />}
-            >
-              <ChartSlot preset="income-series">
-                {seriesConfig ? (
-                  <ChartJs config={seriesConfig} role="img" aria-label={t('physio.income_statement_page.revenue_vs_expenses')} />
-                ) : (
-                  <EmptyState
-                    title={t('physio.income_statement_page.no_transactions_in_this_period')}
-                    description={t('physio.income_statement_page.add_income_or_expense_entries_to_see_the')}
-                    icon={ChartLineIcon}
-                    size="compact"
-                  />
-                )}
-              </ChartSlot>
-            </InsightCard>
-            <InsightCard
-              density="roomy"
-              eyebrow={t('physio.income_statement_page.eyebrow_breakdown')}
-              title={t('physio.income_statement_page.expense_breakdown')}
-            >
-              {breakdownConfig && statement ? (
-                <DonutPanel
-                  config={breakdownConfig}
-                  label={t('physio.income_statement_page.expense_breakdown')}
-                  centerLabel={t('physio.income_statement_page.total_expenses')}
-                  centerValue={statement.expenses}
-                  items={statement.expenseBreakdown.map((row) => ({ label: row.category, value: formatStatementAmount(row.total, currency, lbpRate) }))}
-                />
-              ) : (
-                <EmptyState
-                  title={t('physio.income_statement_page.no_expense_data_yet')}
-                  description={t('physio.income_statement_page.add_expense_transactions_to_see_the_breakdown')}
-                  icon={ChartPieIcon}
-                  size="compact"
-                />
-              )}
-            </InsightCard>
-          </InsightRow>
-        </InsightRegion>
-      ) : null}
       {view === 'sessions' && !loadFailed ? (
         <IncomeTransactionsPanel
           statement={data}
@@ -212,7 +154,70 @@ export function IncomeStatementPage() {
           onChanged={backToFirstPage}
         />
       ) : null}
-      {view === 'accounting' && !loadFailed ? <IncomeQuickEntry currency={currency} onSaved={backToFirstPage} /> : null}
+      {view === 'accounting' && !loadFailed ? (
+        <div className="flex flex-col gap-6">
+          <IncomeQuickEntry currency={currency} onSaved={backToFirstPage} />
+          <InsightRegion busy={refreshing} busyLabel={t('physio.income_statement_page.applying')}>
+            <FinanceStatGrid>
+              <StatCard variant="finance" loading={income.isPending} icon={<Icon icon={TrendingUpIcon} />} tone="primary" label={t('physio.income_statement_page.total_revenue')} value={data?.statement.revenue ?? '—'} />
+              <StatCard variant="finance" loading={income.isPending} icon={<Icon icon={TrendingDownIcon} />} tone="danger" label={t('physio.income_statement_page.total_expenses')} value={data?.statement.expenses ?? '—'} />
+              <StatCard
+                variant="finance"
+                loading={income.isPending}
+                icon={<Icon icon={BanknoteIcon} />}
+                tone={profitable ? 'success' : 'danger'}
+                valueTone={profitable ? 'success' : 'danger'}
+                label={t('physio.income_statement_page.net_profit')}
+                value={data?.statement.profit ?? '—'}
+                hint={margin}
+              />
+            </FinanceStatGrid>
+            <InsightRow layout="income">
+              <InsightCard
+                density="roomy"
+                eyebrow={t('physio.income_statement_page.eyebrow_trend')}
+                title={t('physio.income_statement_page.revenue_vs_expenses')}
+                legend={<InsightLegend spacing="tight" items={[{ swatch: 'volume', label: t('physio.income_statement_page.legend_revenue') }, { swatch: 'expense', label: t('physio.income_statement_page.legend_expenses') }]} />}
+              >
+                <ChartSlot preset="income-series">
+                  {seriesConfig ? (
+                    <ChartJs config={seriesConfig} role="img" aria-label={t('physio.income_statement_page.revenue_vs_expenses')} />
+                  ) : (
+                    <EmptyState
+                      title={t('physio.income_statement_page.no_transactions_in_this_period')}
+                      description={t('physio.income_statement_page.add_income_or_expense_entries_to_see_the')}
+                      icon={ChartLineIcon}
+                      size="compact"
+                    />
+                  )}
+                </ChartSlot>
+              </InsightCard>
+              <InsightCard
+                density="roomy"
+                eyebrow={t('physio.income_statement_page.eyebrow_breakdown')}
+                title={t('physio.income_statement_page.expense_breakdown')}
+              >
+                {breakdownConfig && statement ? (
+                  <DonutPanel
+                    config={breakdownConfig}
+                    label={t('physio.income_statement_page.expense_breakdown')}
+                    centerLabel={t('physio.income_statement_page.total_expenses')}
+                    centerValue={statement.expenses}
+                    items={statement.expenseBreakdown.map((row) => ({ label: row.category, value: formatStatementAmount(row.total, currency, lbpRate) }))}
+                  />
+                ) : (
+                  <EmptyState
+                    title={t('physio.income_statement_page.no_expense_data_yet')}
+                    description={t('physio.income_statement_page.add_expense_transactions_to_see_the_breakdown')}
+                    icon={ChartPieIcon}
+                    size="compact"
+                  />
+                )}
+              </InsightCard>
+            </InsightRow>
+          </InsightRegion>
+        </div>
+      ) : null}
       </TabPanelFade>
     </Page>
   );

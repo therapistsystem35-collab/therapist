@@ -75,4 +75,15 @@ describe('patient TherapistDetailPage', () => {
     expect(hasText(page.root, 'Contact therapist')).toBe(false);
     expect(hasText(page.root, 'File number')).toBe(false);
   });
+
+  it('falls back for a missing therapist name and type, and an untitled case', async () => {
+    const base = detail().data;
+    const page = await open({
+      data: { ...base, pageTitle: null, therapist: { ...base.therapist, name: null, type: null }, cases: [{ ...base.cases[0], title: null }] },
+    });
+    await waitFor(() => byRole(page.root, 'heading', 'Your therapist'));
+
+    expect(hasText(page.root, 'Untitled case')).toBe(true);
+    expect(page.meta().title).toBe('Therapist');
+  });
 });

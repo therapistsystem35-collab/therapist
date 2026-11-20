@@ -72,6 +72,12 @@ return Application::configure(basePath: dirname(__DIR__))
             prepend: \App\Http\Middleware\PrivatePageHeaders::class,
         );
 
+        // Keep the locale cookie reader ahead of BookingPublicPage in the priority sort, else it runs last and resets the locale.
+        $middleware->appendToPriorityList(
+            after: \Illuminate\Cookie\Middleware\EncryptCookies::class,
+            append: \App\Http\Middleware\ApplyLocaleFromCookie::class,
+        );
+
         $middleware->web(prepend: [
             \App\Http\Middleware\ForceHttpsUrls::class,
         ]);
@@ -81,12 +87,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
 
         $middleware->api(append: [
+            \App\Http\Middleware\ApplyLocaleFromCookie::class,
             \App\Http\Middleware\PreventSensitiveResponseCaching::class,
             \App\Core\Auth\Middleware\RejectSoftDeletedAuthenticatedUser::class,
             \App\Core\Auth\Middleware\RecordUserLastSeen::class,
         ]);
 
         $middleware->web(append: [
+            \App\Http\Middleware\ApplyLocaleFromCookie::class,
             \App\Http\Middleware\AssignCspNonce::class,
             \App\Http\Middleware\ApplyContentSecurityPolicy::class,
             \App\Http\Middleware\PreventSensitiveResponseCaching::class,

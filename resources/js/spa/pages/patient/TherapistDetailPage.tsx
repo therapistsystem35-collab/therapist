@@ -67,8 +67,8 @@ export function TherapistDetailPage() {
         <>
           <EntityHeader
             back={{ to: '/patient-dashboard', label: t('patient.therapist_detail_page.back_to_your_treatment') }}
-            title={detail.therapist.name}
-            meta={detail.therapist.type}
+            title={detail.therapist.name ?? t('patient.therapist_detail_page.your_therapist')}
+            meta={detail.therapist.type ?? t('patient.therapist_detail_page.therapist')}
             badges={
               <>
                 <Badge tone={detail.isActive ? 'success' : 'neutral'}>{detail.isActive ? t('patient.therapist_detail_page.active') : t('patient.therapist_detail_page.inactive')}</Badge>
@@ -107,7 +107,7 @@ export function TherapistDetailPage() {
                       {cards.map((item) => (
                         <Card
                           key={item.encryptedId}
-                          title={item.title}
+                          title={item.title ?? t('patient.therapist_detail_page.untitled_case')}
                           actions={
                             <Button
                               variant="secondary"
