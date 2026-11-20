@@ -4,6 +4,8 @@
  * `*SolidIcon` are the filled "on" states (pinned, bookmarked).
  */
 export {
+  AccessibilityIcon,
+  ActivityIcon,
   AlignLeftIcon,
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -16,6 +18,8 @@ export {
   BellIcon,
   BellOffIcon,
   BellRingIcon,
+  BikeIcon,
+  BriefcaseIcon,
   Building2Icon,
   CalendarDaysIcon,
   CalendarIcon,
@@ -83,6 +87,7 @@ export {
   PencilIcon,
   PhoneIcon,
   PhoneOutgoingIcon,
+  PlayIcon,
   PlusIcon,
   ReceiptTextIcon,
   RefreshCwIcon,
@@ -99,6 +104,7 @@ export {
   SquareCheckIcon,
   SquareIcon,
   SquarePenIcon,
+  StethoscopeIcon,
   TableIcon,
   TagIcon,
   TextIcon,
@@ -110,6 +116,7 @@ export {
   UploadIcon,
   UserIcon,
   UserPlusIcon,
+  UserRoundIcon,
   UsersIcon,
   UsersRoundIcon,
   WrenchIcon,

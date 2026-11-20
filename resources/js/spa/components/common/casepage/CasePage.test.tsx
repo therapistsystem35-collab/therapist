@@ -5,7 +5,7 @@ import { mockMedia } from '@/test/media';
 import { renderPage } from '@/test/renderPage';
 import { Tabs } from '@/components/common/Tabs';
 import { CaseClosedNotice, CaseHeader, CaseMetaSeparator, CaseStickyScope } from './CasePageParts';
-import { CaseEmptyLine, CaseReadField, CaseReadList, CaseTabGrid, PainMapThumbButton } from './CaseRead';
+import { CaseEmptyLine, CaseMissingLine, CaseReadField, CaseReadList, CaseTabGrid, PainMapThumbButton } from './CaseRead';
 import { CaseSessionList, CaseSessionNav, CaseSessionRow, CaseSessionView, CaseSplitView, scrollUnderCaseHeader } from './CaseSessionList';
 import { PainProgressionCard } from './PainProgressionCard';
 
@@ -155,6 +155,22 @@ describe('CaseRead', () => {
 
     expect(hasText(page.root, '3 fields empty')).toBe(true);
     expect(hasText(page.root, '1 field empty')).toBe(true);
+    expect(allByRole(page.root, 'button')).toHaveLength(1);
+    await press(byRole(page.root, 'button', 'Add referral details'));
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows missing fields as a warning badge, with the action only when there is one', async () => {
+    const add = vi.fn();
+    const page = await renderPage(
+      <>
+        <CaseMissingLine action="Add" actionLabel="Add referral details" onAction={add}>3 fields empty</CaseMissingLine>
+        <CaseMissingLine>1 field empty</CaseMissingLine>
+      </>,
+      { panel: null },
+    );
+
+    expect([...page.root.querySelectorAll('[data-slot="badge"]')].map((badge) => badge.textContent)).toEqual(['3 fields empty', '1 field empty']);
     expect(allByRole(page.root, 'button')).toHaveLength(1);
     await press(byRole(page.root, 'button', 'Add referral details'));
     expect(add).toHaveBeenCalledTimes(1);

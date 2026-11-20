@@ -7,7 +7,7 @@ import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
 import { Field } from '@/components/common/Field';
 import { Fieldset } from '@/components/common/Fieldset';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { EventClickArg, EventDropArg, EventSourceFuncArg, EventInput } from '@fullcalendar/core';
 import type { DateClickArg, EventResizeDoneArg } from '@fullcalendar/interaction';
@@ -38,12 +38,16 @@ import {
   type CalendarView,
 } from '@/lib/api/physio/appointments';
 import { useFormModal } from '@/lib/hooks/useFormModal';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { LegendGroup } from '@/components/common/LegendGroup';
 import { Page } from '@/components/common/layout/Page';
 import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from './appointments/CalendarBookingFields';
 import { AppointmentDetailModal } from './appointments/AppointmentDetailModal';
-import { AppointmentsHeader } from './appointments/AppointmentsHeader';
-import { AppointmentsToolbar } from './appointments/AppointmentsToolbar';
+import { AppointmentsHeader } from '@/components/common/appointments/AppointmentsHeader';
+import { AppointmentsToolbar } from '@/components/common/appointments/AppointmentsToolbar';
+import { MonthAgenda } from '@/components/common/appointments/MonthAgenda';
+import { WeekAgenda, WeekLayoutSwitch, type WeekLayout } from '@/components/common/appointments/WeekAgenda';
+import { effectiveDay, monthDays, toAgendaItems, weekDays, type AgendaItem } from '@/components/common/appointments/agendaModel';
 import { periodLabel, type CalendarPeriod } from './appointments/periodLabel';
 import { fromCalendarDetail } from './appointments/appointmentDetail';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -92,6 +96,11 @@ export function AppointmentsPage(): ReactNode {
   const [detail, setDetail] = useState<CalendarAppointmentDetail | null>(null);
   const [pendingDelete, setPendingDelete] = useState<CalendarAppointmentDetail | null>(null);
   const [sheetOpen, setSheetOpen] = useState(params.get('booking_requests') === '1');
+  // Below lg the week opens as a per-day agenda; below md the month is count buttons with the chosen day's list.
+  const belowLg = useMediaQuery('(max-width: 1023px)');
+  const phone = useMediaQuery('(max-width: 767px)');
+  const [weekLayout, setWeekLayout] = useState<WeekLayout>('agenda');
+  const [chosenDay, setChosenDay] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string[]>([]);
   const [reason, setReason] = useState('time_unavailable');
   const [reasonText, setReasonText] = useState('');
@@ -203,6 +212,30 @@ export function AppointmentsPage(): ReactNode {
     rememberView.mutate(next);
   };
 
+  const openItem = (item: AgendaItem): void => {
+    if (item.status === 'pending') {
+      setSheetOpen(true);
+    } else if (item.detail) {
+      setDetail(item.detail);
+    }
+  };
+
+  // The agendas list the events the calendar already loaded for the visible range, so the filters apply and nothing is fetched twice.
+  const agendaItems = useMemo(() => toAgendaItems(meta?.events ?? [], meta?.labels), [meta]);
+  const today = meta?.now.slice(0, 10) ?? '';
+  const weekSwitch = view === 'week' && belowLg;
+  const agendaWeek = weekSwitch && weekLayout === 'agenda' && period?.view === 'week';
+  const countMonth = view === 'month' && phone && period?.view === 'month';
+  const monthSelection = period?.view === 'month' ? effectiveDay(chosenDay, monthDays(period.start), today) : '';
+  const calendarHidden = (weekSwitch && weekLayout === 'agenda') || (view === 'month' && phone);
+
+  // The calendar keeps its size while hidden; measure it again when it comes back.
+  useEffect(() => {
+    if (!calendarHidden) {
+      calendarRef.current?.getApi().updateSize();
+    }
+  }, [calendarHidden]);
+
   const form = booking.fields;
   const errors = booking.errors;
   const moreCount = (filter.status !== 'all' ? 1 : 0) + (filter.location !== 'all' ? 1 : 0) + (filter.source !== 'all' ? 1 : 0);
@@ -309,7 +342,24 @@ export function AppointmentsPage(): ReactNode {
       >
         {feedFailed ? <ErrorState size="compact" onRetry={refetch} /> : null}
 
-        <div id="appointments-calendar">
+        {weekSwitch ? <WeekLayoutSwitch layout={weekLayout} onChange={setWeekLayout} /> : null}
+        {agendaWeek && period ? (
+          <WeekAgenda days={weekDays(period.start)} items={agendaItems} today={today} onOpen={openItem} onlineLabel={t('physio.appointments_page.online_booked')} />
+        ) : null}
+        {countMonth && period ? (
+          <MonthAgenda
+            days={monthDays(period.start)}
+            items={agendaItems}
+            selectedDay={monthSelection}
+            today={today}
+            onSelect={setChosenDay}
+            onOpen={openItem}
+            onAdd={() => openBooking(monthSelection)}
+            onlineLabel={t('physio.appointments_page.online_booked')}
+          />
+        ) : null}
+
+        <div id="appointments-calendar" hidden={calendarHidden}>
           <Calendar
             ref={calendarRef}
             onlineLabel={t('physio.appointments_page.online_booked')}

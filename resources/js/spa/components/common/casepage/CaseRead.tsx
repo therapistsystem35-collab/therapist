@@ -144,17 +144,23 @@ export function CaseCardTitle({ icon, children }: { icon: IconComponent; childre
   );
 }
 
-/** Fact tiles side by side from 640px (a `<dl>`); `CaseFactTile` and `CaseActivityTile` sit inside it. */
-export function CaseTileGrid({ children }: { children?: ReactNode }) {
-  return <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</dl>;
+const TILE_COLUMNS = {
+  2: 'grid-cols-1 sm:grid-cols-2',
+  3: 'grid-cols-1 sm:grid-cols-3',
+  4: 'grid-cols-2 sm:grid-cols-4',
+} as const;
+
+/** Fact tiles side by side from 640px (a `<dl>`); `CaseFactTile` and `CaseActivityTile` sit inside it. `columns`: how many across from 640px (default 2). */
+export function CaseTileGrid({ columns = 2, children }: { columns?: keyof typeof TILE_COLUMNS; children?: ReactNode }) {
+  return <dl className={`m-0 grid gap-3 ${TILE_COLUMNS[columns]}`}>{children}</dl>;
 }
 
-/** A short fact in a quiet tile: label over value. */
-export function CaseFactTile({ label, children }: { label: ReactNode; children?: ReactNode }) {
+/** A short fact in a quiet tile: label over value. `stat` sets the value large and bold, for a number ("3 kg"). */
+export function CaseFactTile({ label, stat = false, children }: { label: ReactNode; stat?: boolean; children?: ReactNode }) {
   return (
-    <div className="min-w-0 rounded-lg border bg-tile px-3 py-2.5">
+    <div data-slot="case-fact-tile" className="min-w-0 rounded-lg border bg-tile px-3 py-2.5">
       <dt className="text-label font-medium text-muted-foreground">{label}</dt>
-      <dd className="m-0 mt-0.5 text-sm leading-normal font-medium text-foreground [overflow-wrap:anywhere]">{children}</dd>
+      <dd className={stat ? 'm-0 mt-0.5 text-base leading-normal font-semibold text-foreground tabular-nums [overflow-wrap:anywhere]' : 'm-0 mt-0.5 text-sm leading-normal font-medium text-foreground [overflow-wrap:anywhere]'}>{children}</dd>
     </div>
   );
 }
@@ -163,7 +169,7 @@ export function CaseFactTile({ label, children }: { label: ReactNode; children?:
 export function CaseHighlightField({ label, children }: { label: ReactNode; children?: ReactNode }) {
   return (
     <dl className="m-0">
-      <div className="min-w-0 rounded-lg border border-soft-info-border bg-soft-info px-3 py-2.5">
+      <div data-slot="case-highlight" className="min-w-0 rounded-lg border border-soft-info-border bg-soft-info px-3 py-2.5">
         <dt className="text-label font-semibold text-primary-ink">{label}</dt>
         <dd className="m-0 mt-0.5 text-sm leading-normal whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]">{children}</dd>
       </div>
@@ -174,7 +180,7 @@ export function CaseHighlightField({ label, children }: { label: ReactNode; chil
 /** One filled activity: a tile with a leading primary icon, label over value; `wide` spans both columns from 640px. */
 export function CaseActivityTile({ icon, label, wide = false, children }: { icon: IconComponent; label: ReactNode; wide?: boolean; children?: ReactNode }) {
   return (
-    <div className={wide ? 'flex min-w-0 gap-3 rounded-lg border bg-tile px-3 py-3 sm:col-span-2' : 'flex min-w-0 gap-3 rounded-lg border bg-tile px-3 py-3'}>
+    <div data-slot="case-activity-tile" className={wide ? 'flex min-w-0 gap-3 rounded-lg border bg-tile px-3 py-3 sm:col-span-2' : 'flex min-w-0 gap-3 rounded-lg border bg-tile px-3 py-3'}>
       <span aria-hidden="true" className="mt-0.5 inline-flex shrink-0 text-primary">
         <Icon icon={icon} />
       </span>

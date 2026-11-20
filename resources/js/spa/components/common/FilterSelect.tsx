@@ -23,6 +23,7 @@ export function FilterSelect({
   compact = false,
   valuePrefix,
   defaultValue,
+  touch = false,
 }: {
   value: string;
   options: FilterOption[];
@@ -31,6 +32,8 @@ export function FilterSelect({
   compact?: boolean;
   valuePrefix?: string;
   defaultValue?: string;
+  /** 44px tall below lg (the default is unchanged). */
+  touch?: boolean;
 }) {
   const id = useId();
   const { t } = useT();
@@ -46,8 +49,8 @@ export function FilterSelect({
       onChange={(event) => onChange(event.target.value)}
       className={
         valuePrefix === undefined
-          ? `${compact ? 'min-w-32' : 'min-w-44'} data-[active]:border-primary data-[active]:bg-primary/12`
-          : 'border-0 bg-transparent ps-1 shadow-none focus-visible:ring-0 dark:bg-transparent'
+          ? `${compact ? 'min-w-32' : 'min-w-44'} data-[active]:border-primary data-[active]:bg-primary/12${touch ? ' max-lg:h-11' : ''}`
+          : `border-0 bg-transparent ps-1 shadow-none focus-visible:ring-0 dark:bg-transparent${touch ? ' max-lg:h-11' : ''}`
       }
     >
       {options.map((option) => (

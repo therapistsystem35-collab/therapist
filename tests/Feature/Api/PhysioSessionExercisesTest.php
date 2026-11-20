@@ -47,7 +47,7 @@ it('lists every dose field of a session exercise with its encrypted id', functio
 
     $response = $this->actingAs($owner)->getJson($url)
         ->assertOk()
-        ->assertJsonPath('data.exercises.0.body_area', 'lower_back')
+        ->assertJsonPath('data.exercises.0.body_area', 'Lower Back')
         ->assertJsonPath('data.exercises.0.sets', 3)
         ->assertJsonPath('data.exercises.0.reps', 10)
         ->assertJsonPath('data.exercises.0.weight', 12.5)

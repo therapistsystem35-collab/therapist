@@ -11,11 +11,12 @@ import { FilterSelect } from '@/components/common/FilterSelect';
 import { EllipsisVerticalIcon, Icon, LayoutGridIcon, ListIcon, PlusIcon, TableIcon } from '@/components/common/icons';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
+import { ExerciseActions, ExerciseCard, labelOf, type ExerciseActionHandlers, type ExerciseChoices } from '@/components/common/exercises/ExerciseCard';
+import { ExerciseGrid, ExerciseGridSkeleton, LargeScreenOnly } from '@/components/common/exercises/ExerciseGrid';
+import { ExerciseSelectBar } from '@/components/common/exercises/ExerciseSelectBar';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Tabs } from '@/components/common/Tabs';
-import { Text } from '@/components/common/Text';
-import { Skeleton } from '@/components/common/Skeleton';
 import {
   usePhysioExercises,
   usePreviewPhysioExercisesActive,
@@ -42,7 +43,6 @@ import {
   type ExerciseFormTarget,
   type ExerciseFormValues,
 } from '../../shared/exercises/ExerciseFormFields';
-import { ExerciseActions, ExerciseCard, labelOf, type ExerciseActionHandlers, type ExerciseChoices } from './ExerciseCard';
 import { ExerciseBulkModal } from './ExerciseBulkModal';
 import { DEFAULT_FILTERS, countSelectFilters, useExerciseFilters, type ExerciseFilters } from './exerciseFilters';
 
@@ -60,24 +60,6 @@ function useLatest<T>(value: T | undefined): T | undefined {
     setKept(value);
   }
   return value ?? kept;
-}
-
-/** Grid placeholders while the first page loads, laid out like the cards. */
-function ExerciseGridSkeleton() {
-  return (
-    <div aria-busy="true" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-      <span className="sr-only">{t('kit.loading')}</span>
-      {Array.from({ length: 10 }, (_, index) => (
-        <div key={index} className="overflow-hidden rounded-lg border border-border bg-card">
-          <div className="aspect-[3/2] bg-primary/5" />
-          <div className="grid gap-2 p-2.5">
-            <Skeleton width="sm" />
-            <Skeleton width="lg" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 /**
@@ -269,11 +251,11 @@ export function PhysioExercisesPage() {
         subtitle={t('physio.exercises.manage_your_exercise_library_and_assign_to_patients')}
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('physio.exercises.new_exercise')}</Button>
+            <Button variant="primary" touch icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('physio.exercises.new_exercise')}</Button>
             <DropdownMenu
               align="end"
               trigger={(
-                <Button variant="ghost" size="sm" iconOnly aria-label={t('physio.exercises.exercise_actions')} icon={<EllipsisVerticalIcon aria-hidden="true" />}>{t('physio.exercises.exercise_actions')}</Button>
+                <Button variant="ghost" size="sm" touch iconOnly aria-label={t('physio.exercises.exercise_actions')} icon={<EllipsisVerticalIcon aria-hidden="true" />}>{t('physio.exercises.exercise_actions')}</Button>
               )}
             >
               <DropdownMenuLinkItem>
@@ -291,7 +273,7 @@ export function PhysioExercisesPage() {
         value={filters.source}
         onChange={(source) => changeFilters({ source: source as ExerciseFilters['source'] })}
         actions={(
-          <div className="hidden lg:block">
+          <LargeScreenOnly>
             <SegmentedControl
               label={t('physio.exercises.exercise_layout')}
               value={view}
@@ -301,7 +283,7 @@ export function PhysioExercisesPage() {
                 { value: 'table', label: (<><Icon icon={TableIcon} size="sm" /><span className="sr-only">{t('physio.exercises.table')}</span></>) },
               ]}
             />
-          </div>
+          </LargeScreenOnly>
         )}
       />
 
@@ -311,11 +293,13 @@ export function PhysioExercisesPage() {
         onClear={clearFilters}
         busy={list.isFetching}
         collapseOnMobile
+        touch
         moreCount={countSelectFilters(filters)}
         filters={(
           <>
             <FilterSelect
               compact
+              touch
               label={t('physio.exercises.body_area')}
               value={filters.body_area}
               defaultValue=""
@@ -324,6 +308,7 @@ export function PhysioExercisesPage() {
             />
             <FilterSelect
               compact
+              touch
               label={t('physio.exercises.target_muscle')}
               value={filters.target_muscle}
               defaultValue=""
@@ -332,6 +317,7 @@ export function PhysioExercisesPage() {
             />
             <FilterSelect
               compact
+              touch
               label={t('physio.exercises.difficulty')}
               value={filters.difficulty}
               defaultValue=""
@@ -340,6 +326,7 @@ export function PhysioExercisesPage() {
             />
             <FilterSelect
               compact
+              touch
               label={t('physio.exercises.status')}
               value={filters.active_status}
               defaultValue={DEFAULT_FILTERS.active_status}
@@ -348,6 +335,7 @@ export function PhysioExercisesPage() {
             />
             <FilterSelect
               compact
+              touch
               label={t('physio.exercises.sort')}
               value={filters.sort}
               defaultValue={DEFAULT_FILTERS.sort}
@@ -356,35 +344,14 @@ export function PhysioExercisesPage() {
             />
           </>
         )}
-        actions={!selecting ? <Button variant="secondary" onClick={() => setSelecting(true)}>{t('physio.exercises.select')}</Button> : undefined}
+        actions={!selecting ? <Button variant="secondary" touch onClick={() => setSelecting(true)}>{t('physio.exercises.select')}</Button> : undefined}
       />
-
-      {selecting ? (
-        <div
-          role="toolbar"
-          aria-label={t('physio.exercises.selected_exercises')}
-          className="sticky bottom-16 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 shadow-card md:bottom-4"
-        >
-          <Text tone="muted">{t('physio.exercises.n_selected', { count: selected.length })}</Text>
-          {selectedRows.some((row) => !row.is_active) ? (
-            <Button variant="secondary" disabled={active.isPending} onClick={() => setSelectedActive(true)}>{t('physio.exercises.activate')}</Button>
-          ) : null}
-          {selectedRows.some((row) => row.is_active) ? (
-            <Button variant="danger" disabled={active.isPending} onClick={() => setSelectedActive(false)}>{t('physio.exercises.deactivate')}</Button>
-          ) : null}
-          <Button variant="danger" onClick={() => openBulk(false)}>{t('physio.exercise_visibility.deactivate_all')}</Button>
-          {filters.active_status !== 'active' ? (
-            <Button variant="secondary" onClick={() => openBulk(true)}>{t('physio.exercise_visibility.activate_all')}</Button>
-          ) : null}
-          <Button variant="ghost" onClick={endSelecting}>{t('kit.cancel')}</Button>
-        </div>
-      ) : null}
 
       <div className="flex w-full min-w-0 flex-col gap-4">
         {list.isPending ? <ExerciseGridSkeleton /> : null}
 
         {hasRows ? (
-          <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 ${view === 'table' ? 'lg:hidden' : ''}`}>
+          <ExerciseGrid tableOnLarge={view === 'table'}>
             {rows.map((row) => (
               <ExerciseCard
                 key={row.id}
@@ -396,13 +363,13 @@ export function PhysioExercisesPage() {
                 onSelect={toggleSelected}
               />
             ))}
-          </div>
+          </ExerciseGrid>
         ) : null}
 
         {hasRows && view === 'table' ? (
-          <div className="hidden lg:block">
+          <LargeScreenOnly>
             <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} loading={list.isFetching} />
-          </div>
+          </LargeScreenOnly>
         ) : null}
 
         {list.hasNextPage ? (
@@ -422,6 +389,21 @@ export function PhysioExercisesPage() {
             action={narrowed
               ? <Button variant="secondary" onClick={clearAll}>{t('physio.exercises.clear_filters')}</Button>
               : <Button variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('physio.exercises.new_exercise')}</Button>}
+          />
+        ) : null}
+
+        {selecting ? (
+          <ExerciseSelectBar
+            count={selected.length}
+            canActivate={selectedRows.some((row) => !row.is_active)}
+            canDeactivate={selectedRows.some((row) => row.is_active)}
+            showActivateAll={filters.active_status !== 'active'}
+            busy={active.isPending}
+            onActivate={() => setSelectedActive(true)}
+            onDeactivate={() => setSelectedActive(false)}
+            onDeactivateAll={() => openBulk(false)}
+            onActivateAll={() => openBulk(true)}
+            onCancel={endSelecting}
           />
         ) : null}
       </div>

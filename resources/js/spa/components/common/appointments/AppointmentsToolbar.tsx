@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Button } from '@/components/common/Button';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
 import { InfoIcon, Icon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, SearchIcon, XIcon } from '@/components/common/icons';
 import { Popover } from '@/components/common/Popover';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ToolbarIconButton, ToolbarSpinner } from '@/components/common/ToolbarIconButton';
+import { Button as UiButton } from '@/components/ui/button';
 import type { CalendarSearchHit, CalendarView } from '@/lib/api/physio/appointments';
 import { t } from '@/lib/i18n/t';
+
+/** The toolbar's text buttons (Add Appointment, Today): 13px on a 8px radius, 44px tall below lg for touch. */
+const TOOLBAR_BUTTON = 'rounded-lg text-[13px] font-medium max-lg:h-11';
 
 export type PatientSearch = {
   term: string;
@@ -122,9 +125,10 @@ export function AppointmentsToolbar({
     <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2 max-md:w-full">
         <div className="max-md:flex-1 max-md:[&>button]:w-full">
-          <Button icon={<Icon icon={PlusIcon} />} onClick={onAdd}>
+          <UiButton type="button" className={`${TOOLBAR_BUTTON} h-9 px-4 has-[>svg]:px-4`} onClick={onAdd}>
+            <Icon icon={PlusIcon} />
             {t('physio.appointments_page.add_appointment')}
-          </Button>
+          </UiButton>
         </div>
         <PatientSearchControl search={search} />
         {filters}
@@ -143,9 +147,9 @@ export function AppointmentsToolbar({
         <ToolbarIconButton label={t('physio.appointments_page.previous')} icon={ChevronLeftIcon} mirrored onClick={onPrevious} mobileOrder={2} />
         <ToolbarIconButton label={t('physio.appointments_page.next')} icon={ChevronRightIcon} mirrored onClick={onNext} mobileOrder={3} />
         <div className="max-md:order-1">
-          <Button variant="secondary" size="sm" onClick={onToday}>
+          <UiButton type="button" variant="outline" className={`${TOOLBAR_BUTTON} h-8 px-3`} onClick={onToday}>
             {t('physio.appointments_page.today')}
-          </Button>
+          </UiButton>
         </div>
         <span className="inline-flex min-w-0 items-center gap-2 max-md:order-4">
           <span className="whitespace-nowrap text-[13px] font-semibold text-foreground" title={period.full} aria-live="polite">{period.label}</span>

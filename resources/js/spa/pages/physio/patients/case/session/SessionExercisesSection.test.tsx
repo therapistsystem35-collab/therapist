@@ -183,7 +183,10 @@ describe('Session exercises', () => {
       expect(dialog.textContent).toContain(notes);
       expect(hasText(dialog, '2 times a day, 5 days a week')).toBe(true);
       await waitFor(() => hasText(dialog, 'Builds quad strength.'), 'the library details');
-      expect(allByRole(dialog, 'listitem').map(textOf)).toEqual(['Lean on the wall.', 'Slide down.']);
+      const tiles = Array.from(dialog.querySelectorAll('[data-slot="case-fact-tile"]')).map((tile) => textOf(tile));
+      expect(tiles).toEqual(expect.arrayContaining(['Sets3', 'Reps12', 'Weight5 kg', 'Duration60 sec', 'How often2 times a day, 5 days a week', 'SideLeft side', 'EquipmentBand']));
+      expect(dialog.querySelector('[data-slot="case-highlight"]')?.textContent).toContain(notes);
+      expect(allByRole(dialog, 'listitem').map((item) => item.textContent)).toEqual(['1Lean on the wall.', '2Slide down.']);
       expect(byRole(dialog, 'link', 'Watch exercise video')).not.toBeNull();
       expect(byRole(dialog, 'link', 'Open in library')?.getAttribute('href')).toContain('/physio-dashboard/exercises/details?exercise=lib-x1');
 

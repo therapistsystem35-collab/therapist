@@ -1166,8 +1166,9 @@ describe('physio case: Background', () => {
     expect(term('Referred by Dr.')?.nextElementSibling?.textContent).toBe('Dr. Saad');
     expect(term('Date of referral')?.nextElementSibling?.textContent).toBe('Apr 20, 2026');
     expect(term('Referral Diagnosis')?.nextElementSibling?.textContent).toContain('Suspected ACL tear');
-    expect(term('Referral Diagnosis')?.parentElement?.className).toContain('bg-soft-info');
-    expect(page.root.querySelector('[data-slot="badge"]')?.textContent).toBe('4 fields empty');
+    expect(term('Referral Diagnosis')?.closest('[data-slot="case-highlight"]')).not.toBeNull();
+    expect(term('Date of referral')?.closest('[data-slot="case-fact-tile"]')).not.toBeNull();
+    expect([...page.root.querySelectorAll('[data-slot="badge"]')].some((badge) => badge.textContent === '4 fields empty')).toBe(true);
     expect(byRole(page.root, 'button', 'Add referral details')).not.toBeNull();
   });
 

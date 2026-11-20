@@ -13,7 +13,7 @@ import {
   CaseTabGrid,
   CaseTileGrid,
 } from '@/components/common/casepage/CaseRead';
-import { Building2Icon, ClipboardListIcon, HeartIcon, HouseIcon, PartyPopperIcon, WrenchIcon, type IconComponent } from '@/components/common/icons';
+import { AccessibilityIcon, ActivityIcon, BikeIcon, BriefcaseIcon, StethoscopeIcon, UserRoundIcon, type IconComponent } from '@/components/common/icons';
 import { ClampedText } from '@/components/common/session/SessionText';
 import { formatServerDay } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
@@ -30,10 +30,10 @@ const REFERRED_BY = 'Referred by Dr.';
 const REFERRAL_DATE = 'Date of referral';
 const REFERRAL_DIAGNOSIS = 'Referral Diagnosis';
 const ACTIVITY_ICONS: Record<string, IconComponent> = {
-  'Personal Activities': HouseIcon,
-  'Occupational / Work Activities': Building2Icon,
-  'Leisure Activities': PartyPopperIcon,
-  'Assistive / Adaptive Devices': WrenchIcon,
+  'Personal Activities': UserRoundIcon,
+  'Occupational / Work Activities': BriefcaseIcon,
+  'Leisure Activities': BikeIcon,
+  'Assistive / Adaptive Devices': AccessibilityIcon,
 };
 
 /*
@@ -113,7 +113,7 @@ export function CaseBackgroundTab({ data, onEditReferral, onEditActivities }: { 
       main={(
         <BackgroundCard
           title={text('reason_for_referral')}
-          icon={ClipboardListIcon}
+          icon={StethoscopeIcon}
           hasFields={filled.length > 0}
           empty={emptyCount(data.referral_form)}
           emptyText={text('no_referral_details')}
@@ -149,7 +149,7 @@ export function CaseBackgroundTab({ data, onEditReferral, onEditActivities }: { 
       side={(
         <BackgroundCard
           title={text('activities')}
-          icon={HeartIcon}
+          icon={ActivityIcon}
           hasFields={activities.length > 0}
           empty={emptyCount(data.activities_form)}
           emptyText={text('no_activities_details')}
@@ -160,7 +160,7 @@ export function CaseBackgroundTab({ data, onEditReferral, onEditActivities }: { 
         >
           <CaseTileGrid>
             {activities.map((field) => (
-              <CaseActivityTile key={field.label} icon={ACTIVITY_ICONS[field.label] ?? HeartIcon} label={fieldLabel(field.label)} wide={isWide(field.value)}>
+              <CaseActivityTile key={field.label} icon={ACTIVITY_ICONS[field.label] ?? ActivityIcon} label={fieldLabel(field.label)} wide={isWide(field.value)}>
                 <ClampedText expandable>{field.value}</ClampedText>
               </CaseActivityTile>
             ))}

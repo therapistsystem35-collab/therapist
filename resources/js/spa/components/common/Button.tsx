@@ -35,6 +35,8 @@ const ICON_ONLY_CLASS =
   'border-0 bg-transparent shadow-none hover:bg-transparent dark:bg-transparent dark:hover:bg-transparent text-muted-foreground hover:text-foreground aria-pressed:text-primary [&_svg]:size-5! [&_svg]:stroke-[1.5]';
 const ICON_ONLY_DANGER_CLASS = 'text-destructive/80 hover:text-destructive';
 
+const TOUCH_CLASS = 'max-lg:min-h-11 max-lg:min-w-11';
+
 function iconOnlyClass(variant: ButtonVariant) {
   return cn(ICON_ONLY_CLASS, variant === 'danger' && ICON_ONLY_DANGER_CLASS);
 }
@@ -70,6 +72,8 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | '
   busy?: boolean;
   busyLabel?: ReactNode;
   icon?: ReactNode;
+  /** Touch target: at least 44px tall and wide below lg (the default is unchanged). */
+  touch?: boolean;
 };
 
 export function Button({
@@ -81,6 +85,7 @@ export function Button({
   busy = false,
   busyLabel,
   icon,
+  touch = false,
   children,
   ...rest
 }: ButtonProps) {
@@ -94,7 +99,7 @@ export function Button({
       size={uiSize(size, iconOnly)}
       disabled={disabled || busy}
       aria-busy={busy ? 'true' : undefined}
-      className={iconOnlyBare(size, iconOnly) ? iconOnlyClass(variant) : undefined}
+      className={cn(iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), touch && TOUCH_CLASS) || undefined}
       {...rest}
     >
       {busy ? <Spinner role="presentation" aria-label={undefined} aria-hidden="true" /> : icon}

@@ -52,10 +52,12 @@ export interface FilterBarProps {
   busy?: boolean;
   /** Buttons that belong to the list (export, view switch), pushed to the end of the row. */
   actions?: ReactNode;
+  /** Touch targets: the search box, "More filters", Apply and Clear are 44px tall below lg (the default is unchanged). */
+  touch?: boolean;
 }
 
 /** The search box, with the typed text kept locally so a debounce never fights the keyboard. */
-function FilterSearch({ search, onSubmit }: { search: FilterBarSearch; onSubmit?: () => void }) {
+function FilterSearch({ search, onSubmit, touch }: { search: FilterBarSearch; onSubmit?: () => void; touch: boolean }) {
   const { value, onChange, placeholder, debounceMs = 0 } = search;
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
@@ -88,6 +90,7 @@ function FilterSearch({ search, onSubmit }: { search: FilterBarSearch; onSubmit?
 
   return (
     <SearchInput
+      touch={touch}
       value={text}
       placeholder={placeholder}
       onChange={(next) => {
@@ -109,7 +112,7 @@ function FilterSearch({ search, onSubmit }: { search: FilterBarSearch; onSubmit?
  * list's own actions. Immediate mode (no `onApply`) is the default for new lists; apply mode exists so a page can
  * move over without changing its behaviour in the same step.
  */
-export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'md', moreIconOnly = false, collapseOnMobile = false, active = false, onClear, onApply, busy = false, actions }: FilterBarProps) {
+export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'md', moreIconOnly = false, collapseOnMobile = false, active = false, onClear, onApply, busy = false, actions, touch = false }: FilterBarProps) {
   const { t } = useT();
   const isMobile = useIsMobile();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -129,14 +132,14 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'm
       onClick={isMobile ? () => setMoreOpen(true) : undefined}
     />
   ) : (
-    <Button variant="secondary" icon={<Icon icon={FunnelIcon} />} aria-expanded={isMobile ? moreOpen : undefined} onClick={isMobile ? () => setMoreOpen(true) : undefined}>
+    <Button variant="secondary" touch={touch} icon={<Icon icon={FunnelIcon} />} aria-expanded={isMobile ? moreOpen : undefined} onClick={isMobile ? () => setMoreOpen(true) : undefined}>
       {moreLabel}
     </Button>
   );
 
   return (
     <Toolbar
-      search={search ? <FilterSearch key={cleared} search={search} onSubmit={onApply} /> : undefined}
+      search={search ? <FilterSearch key={cleared} search={search} onSubmit={onApply} touch={touch} /> : undefined}
       filters={
         <>
           {collapsed ? null : filters}
@@ -164,13 +167,14 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'm
             )
           ) : null}
           {onApply ? (
-            <Button variant="secondary" disabled={busy} onClick={onApply}>
+            <Button variant="secondary" touch={touch} disabled={busy} onClick={onApply}>
               {t('kit.filter_bar.apply')}
             </Button>
           ) : null}
           {active && onClear ? (
             <Button
               variant="ghost"
+              touch={touch}
               disabled={busy}
               onClick={() => {
                 setCleared((count) => count + 1);

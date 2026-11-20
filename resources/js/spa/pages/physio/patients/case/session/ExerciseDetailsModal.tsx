@@ -1,5 +1,6 @@
-import { ButtonLink } from '@/components/common/Button';
-import { DescriptionList, type DescriptionItem } from '@/components/common/DescriptionList';
+import { ButtonAnchor, ButtonLink } from '@/components/common/Button';
+import { CaseFactTile, CaseHighlightField, CaseTileGrid } from '@/components/common/casepage/CaseRead';
+import { Icon, PlayIcon } from '@/components/common/icons';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { ModalSection } from '@/components/common/SectionLabel';
 import { SessionMutedText } from '@/components/common/session/SessionSection';
@@ -14,19 +15,28 @@ const libraryUrl = (id: string): string => `/physio-dashboard/exercises/details?
 
 const present = (text: string | null | undefined): text is string => text !== null && text !== undefined && text.trim() !== '';
 
-/** The dose of the logged row: only the values that were set. */
-function prescriptionItems(row: SessionExerciseRow): DescriptionItem[] {
+type Fact = { label: string; value: string };
+
+const facts = (items: (Fact | null)[]): Fact[] => items.filter((item): item is Fact => item !== null);
+
+/** The numbers of the logged row, as stat tiles with their unit in the value. */
+const doseStats = (row: SessionExerciseRow): Fact[] =>
+  facts([
+    row.sets !== null ? { label: panelText('col_sets'), value: String(row.sets) } : null,
+    row.reps !== null ? { label: panelText('col_reps'), value: String(row.reps) } : null,
+    row.weight !== null ? { label: panelText('col_weight'), value: panelText('weight_kg', { count: row.weight }) } : null,
+    row.duration_seconds !== null ? { label: panelText('col_duration'), value: panelText('duration_sec', { count: row.duration_seconds }) } : null,
+  ]);
+
+/** How often, the side and the equipment, when they were set. */
+function scheduleFacts(row: SessionExerciseRow): Fact[] {
   const often = frequencyParts({ ...row, side: null });
 
-  return [
-    row.sets !== null ? { label: panelText('field_sets'), value: String(row.sets) } : null,
-    row.reps !== null ? { label: panelText('field_reps'), value: String(row.reps) } : null,
-    row.weight !== null ? { label: panelText('field_weight'), value: String(row.weight) } : null,
-    row.duration_seconds !== null ? { label: panelText('field_duration'), value: String(row.duration_seconds) } : null,
+  return facts([
     often.length > 0 ? { label: panelText('how_often'), value: often.join(', ') } : null,
     row.side !== null ? { label: panelText('field_side'), value: panelText(SIDE_KEYS[row.side]) } : null,
     present(row.equipment) ? { label: panelText('field_equipment'), value: row.equipment } : null,
-  ].filter((item): item is DescriptionItem => item !== null);
+  ]);
 }
 
 function LibraryDetails({ exerciseId }: { exerciseId: string | null }) {
@@ -40,11 +50,11 @@ function LibraryDetails({ exerciseId }: { exerciseId: string | null }) {
     return <SessionMutedText>{panelText('library_loading')}</SessionMutedText>;
   }
 
-  const facts: DescriptionItem[] = [
+  const details = facts([
     present(data.target_muscle_label) ? { label: t('physio.exercise_details.target_muscle'), value: data.target_muscle_label } : null,
     present(data.difficulty_label) ? { label: t('physio.exercise_details.difficulty'), value: data.difficulty_label } : null,
     present(data.equipment_needed) ? { label: t('physio.exercise_details.equipment'), value: data.equipment_needed } : null,
-  ].filter((item): item is DescriptionItem => item !== null);
+  ]);
   const steps = data.instruction_steps.filter(present);
 
   return (
@@ -54,18 +64,27 @@ function LibraryDetails({ exerciseId }: { exerciseId: string | null }) {
         <p className="m-0 text-sm leading-normal whitespace-pre-wrap [overflow-wrap:anywhere]">{present(data.desc) ? data.desc : t('physio.exercise_details.no_description_provided')}</p>
       </div>
       {steps.length > 0 ? (
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-2">
           <h4 className="m-0 text-label font-medium text-muted-foreground">{t('physio.exercise_details.exercise_flow')}</h4>
-          <ol className="m-0 list-decimal space-y-1 ps-5 text-sm leading-normal [overflow-wrap:anywhere]">
-            {steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
+          <ol className="m-0 flex list-none flex-col gap-2 p-0 text-sm leading-normal [overflow-wrap:anywhere]">
+            {steps.map((step, index) => (
+              <li key={`${index}-${step}`} className="flex items-start gap-2.5">
+                <span aria-hidden="true" className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-semibold text-primary-ink">{index + 1}</span>
+                <span className="min-w-0">{step}</span>
+              </li>
+            ))}
           </ol>
         </div>
       ) : null}
-      {facts.length > 0 ? <DescriptionList columns={2} items={facts} /> : null}
+      {details.length > 0 ? (
+        <CaseTileGrid columns={3}>
+          {details.map((fact) => <CaseFactTile key={fact.label} label={fact.label}>{fact.value}</CaseFactTile>)}
+        </CaseTileGrid>
+      ) : null}
       {present(data.video_url) ? (
-        <p className="m-0 text-sm">
-          <a href={data.video_url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline-offset-2 hover:underline">{t('physio.exercise_details.watch_exercise_video')}</a>
-        </p>
+        <div>
+          <ButtonAnchor href={data.video_url} variant="tinted" size="record" icon={<Icon icon={PlayIcon} />} target="_blank" rel="noopener noreferrer">{t('physio.exercise_details.watch_exercise_video')}</ButtonAnchor>
+        </div>
       ) : null}
     </div>
   );
@@ -77,7 +96,8 @@ function LibraryDetails({ exerciseId }: { exerciseId: string | null }) {
  * when the library exercise is known.
  */
 export function ExerciseDetailsModal({ row, onClose }: { row: SessionExerciseRow | null; onClose: () => void }) {
-  const items = row === null ? [] : prescriptionItems(row);
+  const stats = row === null ? [] : doseStats(row);
+  const schedule = row === null ? [] : scheduleFacts(row);
   const notes = row !== null && present(row.notes) ? row.notes : null;
   const exerciseId = row?.exercise_id ?? null;
 
@@ -98,17 +118,21 @@ export function ExerciseDetailsModal({ row, onClose }: { row: SessionExerciseRow
       {row !== null ? (
         <div className="pb-5">
           <ModalSection label={panelText('prescription')} labelId={`${DIALOG_ID}-prescription`}>
-            {items.length === 0 && notes === null ? (
+            {stats.length === 0 && schedule.length === 0 && notes === null ? (
               <SessionMutedText>{panelText('no_dose_set')}</SessionMutedText>
             ) : (
-              <div className="flex min-w-0 flex-col gap-4">
-                {items.length > 0 ? <DescriptionList columns={2} items={items} /> : null}
-                {notes !== null ? (
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <h4 className="m-0 text-label font-medium text-muted-foreground">{panelText('field_notes')}</h4>
-                    <p className="m-0 text-sm leading-normal whitespace-pre-wrap [overflow-wrap:anywhere]">{notes}</p>
-                  </div>
+              <div className="flex min-w-0 flex-col gap-3">
+                {stats.length > 0 ? (
+                  <CaseTileGrid columns={4}>
+                    {stats.map((fact) => <CaseFactTile key={fact.label} label={fact.label} stat>{fact.value}</CaseFactTile>)}
+                  </CaseTileGrid>
                 ) : null}
+                {schedule.length > 0 ? (
+                  <CaseTileGrid>
+                    {schedule.map((fact) => <CaseFactTile key={fact.label} label={fact.label}>{fact.value}</CaseFactTile>)}
+                  </CaseTileGrid>
+                ) : null}
+                {notes !== null ? <CaseHighlightField label={panelText('field_notes')}>{notes}</CaseHighlightField> : null}
               </div>
             )}
           </ModalSection>

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { invalid, type RecordedRequest } from '@/test/api';
-import { allByRole, byLabel, byRole, choose, flush, hasText, key, press, typeInto, waitFor } from '@/test/dom';
+import { allByRole, byLabel, byRole, choose, flush, hasText, key, nameOf, press, typeInto, waitFor } from '@/test/dom';
+import { mockMedia } from '@/test/media';
 import { renderPage } from '@/test/renderPage';
 import { AppointmentsPage } from './AppointmentsPage';
 
@@ -440,5 +441,91 @@ describe('physio appointments: booking requests', () => {
     await press(resets[0]);
     await waitFor(() => page.api.last('POST /physio/booking-requests/:id/reset-strikes'));
     expect(page.api.last('POST /physio/booking-requests/:id/reset-strikes')?.url).toBe('/physio/booking-requests/r1/reset-strikes');
+  });
+});
+
+describe('physio appointments: small-screen agendas', () => {
+  const BELOW_LG = '(max-width: 1023px)';
+  const PHONE = '(max-width: 767px)';
+  const events = [
+    { id: 'a1', title: 'Ali Haddad', start: '2026-06-10T09:00:00', end: '2026-06-10T09:45:00', extendedProps: { appointment_id: 'a1', detail: detail() } },
+    { id: 'a2', title: 'Omar Fares', start: '2026-06-11T14:30:00', end: '2026-06-11T15:00:00', extendedProps: { appointment_id: 'a2', detail: detail({ id: 'a2', patientName: 'Omar Fares', date: '2026-06-11' }) } },
+  ];
+  let restore = () => {};
+  afterEach(() => restore());
+
+  it('opens the week as a per-day agenda below 1024, with a day section for every day of the week', async () => {
+    restore = mockMedia([BELOW_LG], 800);
+    const page = await open({ events });
+
+    const sections = allByRole(page.root, 'region');
+    expect(sections.map((section) => nameOf(section)).filter((name) => /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), Jun/.test(name))).toHaveLength(7);
+    expect(hasText(page.root, 'Appointments grouped by day. Tap an appointment for details.')).toBe(true);
+    expect([...page.root.querySelectorAll('p')].filter((node) => node.textContent === 'No appointments')).toHaveLength(5);
+    expect(page.root.querySelector('#appointments-calendar')?.hasAttribute('hidden')).toBe(true);
+  });
+
+  it('opens the same detail as the calendar chip from an agenda row', async () => {
+    restore = mockMedia([BELOW_LG], 800);
+    const page = await open({ events });
+
+    await press(byRole(page.root, 'button', '9:00 AM, Ali Haddad, Follow-up, Scheduled'));
+
+    const dialog = await waitFor(() => byRole(page.root, 'dialog'), 'the detail modal');
+    expect(hasText(dialog, 'Ali Haddad')).toBe(true);
+  });
+
+  it('switches to the week grid and back to the agenda', async () => {
+    restore = mockMedia([BELOW_LG], 800);
+    const page = await open({ events });
+
+    await press(byRole(page.root, 'radio', 'Week grid'));
+    expect(page.root.querySelector('#appointments-calendar')?.hasAttribute('hidden')).toBe(false);
+    expect(byRole(page.root, 'button', '9:00 AM, Ali Haddad, Follow-up, Scheduled')).toBeNull();
+
+    await press(byRole(page.root, 'radio', 'Agenda'));
+    expect(page.root.querySelector('#appointments-calendar')?.hasAttribute('hidden')).toBe(true);
+    expect(byRole(page.root, 'button', '9:00 AM, Ali Haddad, Follow-up, Scheduled')).not.toBeNull();
+  });
+
+  it('keeps the grid without a switch from 1024', async () => {
+    restore = mockMedia([], 1280);
+    const page = await open({ events });
+
+    expect(byRole(page.root, 'radio', 'Week grid')).toBeNull();
+    expect(page.root.querySelector('#appointments-calendar')?.hasAttribute('hidden')).toBe(false);
+  });
+
+  it('shows count buttons in the phone month, lists the chosen day and opens a row', async () => {
+    restore = mockMedia([BELOW_LG, PHONE], 390);
+    const page = await open({ events });
+    await press(byRole(page.root, 'radio', 'Month'));
+
+    const day = await waitFor(() => byRole(page.root, 'button', /^Thu, Jun 11, 1 appointment$/), 'the 11 June count button');
+    // Today (10 June) is chosen by default.
+    expect(byRole(page.root, 'button', /^Wed, Jun 10/)?.getAttribute('aria-pressed')).toBe('true');
+    expect(byRole(page.root, 'button', '9:00 AM, Ali Haddad, Follow-up, Scheduled')).not.toBeNull();
+
+    await press(day);
+    expect(day.getAttribute('aria-pressed')).toBe('true');
+    expect(byRole(page.root, 'dialog')).toBeNull();
+    await press(byRole(page.root, 'button', '2:30 PM, Omar Fares, Follow-up, Scheduled'));
+    expect(await waitFor(() => byRole(page.root, 'dialog'), 'the detail modal')).not.toBeNull();
+  });
+
+  it('books for the chosen day from the phone month', async () => {
+    restore = mockMedia([BELOW_LG, PHONE], 390);
+    const page = await open({ events });
+    await press(byRole(page.root, 'radio', 'Month'));
+    await press(await waitFor(() => byRole(page.root, 'button', /^Thu, Jun 11/), 'the 11 June count button'));
+
+    await press(byRole(byRole(page.root, 'region', 'Appointments on the selected day') as HTMLElement, 'button', 'Add Appointment'));
+
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'New appointment'), 'the booking form');
+    page.api.on('POST /physio/calendar/appointments', { saved: true });
+    await typeInto(byLabel(dialog, /^Patient/), 'Walk-in Wael');
+    await press(byRole(dialog, 'button', 'Save appointment'));
+    await waitFor(() => page.api.last('POST /physio/calendar/appointments'));
+    expect(page.api.last('POST /physio/calendar/appointments')?.data).toMatchObject({ newDate: '2026-06-11' });
   });
 });

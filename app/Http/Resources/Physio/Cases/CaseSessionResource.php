@@ -7,6 +7,7 @@ namespace App\Http\Resources\Physio\Cases;
 use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
+use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Finance\Support\CurrencyFormatter;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -69,7 +70,7 @@ final class CaseSessionResource extends JsonResource
                 'id' => EncryptedId::encode((int) $row->id),
                 'exercise_id' => $row->exercise !== null ? EncryptedId::encode((int) $row->exercise->id) : null,
                 'name' => (string) ($row->exercise?->name ?? 'Exercise'),
-                'body_area' => $row->exercise?->body_area,
+                'body_area' => filled($row->exercise?->body_area) ? ExerciseBodyAreas::label((string) $row->exercise->body_area) : null,
                 'sets' => $row->sets,
                 'reps' => $row->reps,
                 'weight' => $row->weight,
