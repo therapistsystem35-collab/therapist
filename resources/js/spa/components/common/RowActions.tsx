@@ -33,8 +33,8 @@ export interface RowActionsProps {
    */
   secondary?: RowAction;
   /**
-   * `outlined` draws the inline actions as the record pages' 32px outlined squares (Filament .cl-icon-btn; `tone: 'view'`
-   * is the accent one) and allows `secondary`. Default `ghost` (unchanged: one bare inline action).
+   * `outlined` draws the inline actions as the record pages' 32px outlined squares, 44px below 1024px (Filament
+   * .cl-icon-btn; `tone: 'view'` is the accent one) and allows `secondary`. Default `ghost` (unchanged: one bare inline action).
    */
   variant?: 'ghost' | 'outlined';
   /** Everything else, in the ⋯ menu. Destructive items always end up last, after a separator. */
@@ -55,7 +55,7 @@ export interface RowActionsProps {
  * Replaces the six ways pages laid these out (eye plus red trash, text View / Edit / Delete, and so on).
  */
 const OUTLINED =
-  'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-sm border bg-background no-underline outline-none transition-[background-color,border-color,color] duration-150 ease-[ease] focus-visible:shadow-focus disabled:pointer-events-none disabled:opacity-50 max-md:min-h-11 max-md:min-w-11 [&_svg]:size-[0.9375rem]';
+  'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-sm border bg-background no-underline outline-none transition-[background-color,border-color,color] duration-150 ease-[ease] focus-visible:shadow-focus disabled:pointer-events-none disabled:opacity-50 max-lg:size-11 [&_svg]:size-[0.9375rem]';
 
 /** `danger` is the record pages' red trash square (Filament .pcd-icon-btn--danger); other tones as before. */
 const OUTLINED_TONE = {

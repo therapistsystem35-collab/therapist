@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Table as TablePrimitive, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/cn';
@@ -31,28 +31,110 @@ type Tone = 'records' | 'documents';
 /*
  * Production only ships the `w-10` utility (responsive-utils.css): the records table's `w-[180px]` … `w-[190px]` heads
  * are never compiled, so under `table-layout: fixed` at 100% the other columns share what the 40px index leaves equally.
- * Only the index width is applied to records; the documents table (auto layout) keeps its 130px actions column.
+ * The health profile applies only the index width to records; the documents table (auto layout) keeps its 130px
+ * actions column. The case page sizes every column but one (`number` … `icon-actions`), so its unsized column (the
+ * name) takes the free width: `count` for a small number (sets), `icon-actions` for two 32px outlined squares.
  */
-export type RecordTableWidth = 'index' | 'doc-actions';
+export type RecordTableWidth = 'index' | 'number' | 'count' | 'date' | 'short' | 'actions' | 'icon-actions' | 'doc-actions';
 
 const WIDTH: Record<RecordTableWidth, string> = {
   index: 'w-10',
+  number: 'w-12 whitespace-nowrap',
+  count: 'w-20',
+  date: 'w-[8.5rem]',
+  short: 'w-24',
+  actions: 'w-44',
+  'icon-actions': 'w-28',
   'doc-actions': 'w-[130px]',
 };
+
+/*
+ * `hideBelow`: `xl` hides a column from 1024px to 1279px (the viewport). The `@…` values hide it from 1024px while
+ * the table's own width (a container query: an open sidebar or a split view counts) is under 42rem (`@2xl`), 48rem
+ * (`@3xl`) or 64rem (`@5xl`); the row then shows the value in its name cell with `RecordTableFolded`. Phones show
+ * every cell either way.
+ */
+export type RecordTableHide = 'xl' | '@2xl' | '@3xl' | '@5xl';
+
+const HIDE: Record<RecordTableHide, string> = {
+  xl: 'lg:max-xl:hidden',
+  '@2xl': 'lg:@max-2xl:hidden',
+  '@3xl': 'lg:@max-3xl:hidden',
+  '@5xl': 'lg:@max-5xl:hidden',
+};
+
+/* Where a hidden column's value shows instead: only from 1024px, and only while the column is hidden. */
+export type RecordTableFold = Exclude<RecordTableHide, 'xl'>;
+
+const FOLDED_INLINE: Record<RecordTableFold, string> = {
+  '@2xl': 'hidden lg:@max-2xl:inline',
+  '@3xl': 'hidden lg:@max-3xl:inline',
+  '@5xl': 'hidden lg:@max-5xl:inline',
+};
+
+const FOLDED_BLOCK: Record<RecordTableFold, string> = {
+  '@2xl': 'hidden lg:@max-2xl:block',
+  '@3xl': 'hidden lg:@max-3xl:block',
+  '@5xl': 'hidden lg:@max-5xl:block',
+};
+
+/* The container sizes behind the `@…` tiers, in rem (Tailwind's @2xl, @3xl, @5xl). */
+const FOLD_REM: Record<RecordTableFold, number> = { '@2xl': 42, '@3xl': 48, '@5xl': 64 };
+
+/*
+ * How many container-hidden columns the table drops right now. A spanning cell (`span`, the empty row) covers every
+ * column, hidden ones included, so it gives up that many: a colspan past the visible columns would add empty columns
+ * that squeeze the free one. Measured as the CSS decides it: from 1024px, the wrapper's width against each tier.
+ */
+function useFoldedCount(ref: RefObject<HTMLDivElement | null>, columns: RecordTableColumn[]): number {
+  const [count, setCount] = useState(0);
+  const tiers = columns.flatMap((column) => (column.hideBelow !== undefined && column.hideBelow !== 'xl' ? [column.hideBelow] : [])).join(',');
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (element === null || tiers === '' || typeof ResizeObserver === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const wide = window.matchMedia('(min-width: 64rem)');
+    const measure = () => {
+      const width = element.getBoundingClientRect().width;
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const hidden = wide.matches && width > 0 ? tiers.split(',').filter((tier) => width < FOLD_REM[tier as RecordTableFold] * rem).length : 0;
+      setCount(hidden);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    wide.addEventListener('change', measure);
+
+    return () => {
+      observer.disconnect();
+      wide.removeEventListener('change', measure);
+    };
+  }, [ref, tiers]);
+
+  return count;
+}
+
+const FoldedContext = createContext(0);
+
+const spanOf = (span: number | undefined, folded: number) => (span === undefined ? undefined : Math.max(1, span - folded));
 
 export interface RecordTableColumn {
   key: string;
   /** Header text. Leave empty for the actions column (production draws no header there). */
   header: ReactNode;
   width?: RecordTableWidth;
-  /** `xl`: hidden from 1024px to 1279px (the documents' Size column, `hidden xl:table-cell`). Phones show every cell. */
-  hideBelow?: 'xl';
+  /**
+   * `xl`: hidden from 1024px to 1279px (the documents' Size column, `hidden xl:table-cell`). `@2xl` / `@3xl` / `@5xl`:
+   * hidden from 1024px while the table is narrower than 42 / 48 / 64rem. Phones show every cell.
+   */
+  hideBelow?: RecordTableHide;
 }
 
 const ToneContext = createContext<Tone>('records');
 const StateContext = createContext<RecordTableRowState>('view');
 
-const HIDE = 'lg:max-xl:hidden';
 
 /* Below 1024px (mobile-flow.css .patient-mobile-table): the table, body and rows become blocks and grids. */
 const PHONE_TABLE = 'max-lg:block max-lg:w-full max-lg:min-w-0 max-lg:table-auto';
@@ -79,6 +161,7 @@ const ROW_STATE = {
   edit: 'lg:bg-band/80',
   add: 'lg:bg-subtle [&>td:first-child]:shadow-[inset_3px_0_0_var(--primary)] rtl:[&>td:first-child]:shadow-[inset_-3px_0_0_var(--primary)]',
   delete: 'lg:bg-destructive/5',
+  selected: 'bg-subtle [&>td:first-child]:shadow-[inset_3px_0_0_var(--primary)] rtl:[&>td:first-child]:shadow-[inset_-3px_0_0_var(--primary)]',
 } as const;
 
 export type RecordTableRowState = keyof typeof ROW_STATE;
@@ -132,20 +215,30 @@ export function RecordTable({
   tone?: Tone;
   children?: ReactNode;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const folded = useFoldedCount(containerRef, columns);
+  const table = (
+    <TablePrimitive aria-label={label} className={cn('border-collapse', tone === 'records' ? 'table-fixed' : 'min-w-[900px]', PHONE_TABLE)}>
+      <TableHeader className={cn('[&_tr]:border-b-0', PHONE_HEAD)}>
+        <TableRow className="border-b-0 hover:bg-transparent">
+          {columns.map((column) => (
+            <TableHead key={column.key} scope="col" className={cn(HEAD[tone], column.width !== undefined && WIDTH[column.width], column.hideBelow !== undefined && HIDE[column.hideBelow])}>
+              {column.header}
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody className={PHONE_BODY}>{children}</TableBody>
+    </TablePrimitive>
+  );
+  // Only a table with container-keyed columns becomes a size container (the health profile's tables stay as they are).
+  const containerAware = columns.some((column) => column.hideBelow !== undefined && column.hideBelow !== 'xl');
+
   return (
     <ToneContext.Provider value={tone}>
-      <TablePrimitive aria-label={label} className={cn('border-collapse', tone === 'records' ? 'table-fixed' : 'min-w-[900px]', PHONE_TABLE)}>
-        <TableHeader className={cn('[&_tr]:border-b-0', PHONE_HEAD)}>
-          <TableRow className="border-b-0 hover:bg-transparent">
-            {columns.map((column) => (
-              <TableHead key={column.key} scope="col" className={cn(HEAD[tone], column.width !== undefined && WIDTH[column.width], column.hideBelow === 'xl' && HIDE)}>
-                {column.header}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody className={PHONE_BODY}>{children}</TableBody>
-      </TablePrimitive>
+      <FoldedContext.Provider value={folded}>
+        {containerAware ? <div ref={containerRef} className="@container">{table}</div> : table}
+      </FoldedContext.Provider>
     </ToneContext.Provider>
   );
 }
@@ -165,21 +258,26 @@ export function RecordTableCell({
   span,
   tone = 'default',
   hideBelow,
+  nowrap = false,
   children,
 }: {
   /** The column name shown above the value on phones. Leave empty for a cell that spans a message. */
   label: string;
+  /** Columns spanned, counting container-hidden ones: a spanning cell must cover every column a narrow table hides. */
   span?: number;
   /** `muted`: the row number; `caps`: the uppercase file type; `danger`: the delete question; `faint`: an empty value. */
   tone?: 'default' | 'muted' | 'caps' | 'danger' | 'faint';
-  hideBelow?: 'xl';
+  hideBelow?: RecordTableHide;
+  /** Keep the value on one line (a `number` or `index` column: "#12"). */
+  nowrap?: boolean;
   children?: ReactNode;
 }) {
   const tableTone = useContext(ToneContext);
+  const folded = useContext(FoldedContext);
 
   return (
     <TableCell
-      colSpan={span}
+      colSpan={spanOf(span, folded)}
       data-label={label}
       className={cn(
         CELL[tableTone],
@@ -187,7 +285,8 @@ export function RecordTableCell({
         tone === 'caps' && 'uppercase',
         tone === 'faint' && 'text-faint-foreground',
         tone === 'danger' && (tableTone === 'documents' ? 'px-6 py-3 text-destructive' : 'text-destructive'),
-        hideBelow === 'xl' && HIDE,
+        hideBelow !== undefined && HIDE[hideBelow],
+        nowrap && 'lg:whitespace-nowrap',
         PHONE_CELL,
         label !== '' && PHONE_LABEL,
       )}
@@ -197,16 +296,57 @@ export function RecordTableCell({
   );
 }
 
-/** The row's buttons: Save + Cancel, Delete + Cancel, or the medication rows' Edit + Delete (.pcd-row-actions). */
-export function RecordTableActions({ children }: { children?: ReactNode }) {
-  return <div className="inline-flex items-center justify-end gap-1.5 max-lg:flex-wrap max-lg:justify-start">{children}</div>;
+const ACTIONS_SPACING = { default: 'gap-1.5', comfortable: 'gap-2' } as const;
+
+/**
+ * The row's buttons: Save + Cancel, Delete + Cancel, or the medication rows' Edit + Delete (.pcd-row-actions).
+ * `spacing="comfortable"` puts 8px between them (touch targets that need the 8px rule) instead of the default 6px.
+ * `wrap`: the buttons wrap onto a second line when the column is narrower than them (an `icon-actions` column whose
+ * edit row shows Save + Cancel). Default: one line from 1024px.
+ */
+export function RecordTableActions({ spacing = 'default', wrap = false, children }: { spacing?: keyof typeof ACTIONS_SPACING; wrap?: boolean; children?: ReactNode }) {
+  return <div className={cn('inline-flex items-center justify-end max-lg:flex-wrap max-lg:justify-start', wrap && 'flex-wrap', ACTIONS_SPACING[spacing])}>{children}</div>;
+}
+
+/**
+ * The values of the row's container-hidden columns, as one wrapping line under the name (from 1024px, while one of
+ * them is hidden; phones show the cells themselves). Pass only `RecordTableFolded` children, and render it only when
+ * at least one of them has a value.
+ */
+export function RecordTableFoldedLine({ children }: { children: ReactNode }) {
+  return <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground max-lg:hidden">{children}</span>;
+}
+
+/**
+ * One hidden column's value in the name cell: its `label` then the value ("Weight 2.5 kg"), shown exactly while the
+ * column hidden with the same `below` is. `field`: the column's inline edit control instead (in the edit row's second
+ * line), a block with the column name above it in place of the hidden header (the control keeps its own accessible name).
+ */
+export function RecordTableFolded({ below, label, field = false, children }: { below: RecordTableFold; label?: string; field?: boolean; children: ReactNode }) {
+  if (field) {
+    return (
+      <div className={FOLDED_BLOCK[below]}>
+        {label !== undefined ? <span aria-hidden="true" className="mb-1 block text-start text-xs font-medium text-muted-foreground">{label}</span> : null}
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <span className={cn(FOLDED_INLINE[below], 'min-w-0 [overflow-wrap:anywhere]')}>
+      {label !== undefined ? <span className="font-medium">{label} </span> : null}
+      {children}
+    </span>
+  );
 }
 
 /** The empty row: an EmptyState centred across every column. Under 1024px it is a bordered rounded card like the records (mobile-flow.css). */
 export function RecordTableEmpty({ span, icon, title, description }: { span: number; icon?: IconComponent; title: ReactNode; description?: ReactNode }) {
+  const folded = useContext(FoldedContext);
+
   return (
     <TableRow className={cn('lg:border-b-0 hover:bg-transparent', PHONE_ROW)}>
-      <TableCell colSpan={span} data-label="" className={cn('px-4 py-7 text-center align-middle whitespace-normal', PHONE_CELL)}>
+      <TableCell colSpan={spanOf(span, folded)} data-label="" className={cn('px-4 py-7 text-center align-middle whitespace-normal', PHONE_CELL)}>
         <EmptyState appearance="physio" title={title} description={description} icon={icon} size="compact" />
       </TableCell>
     </TableRow>
@@ -288,6 +428,7 @@ export function RecordTableField({
 }
 
 const BUTTON_TONE = {
+  secondary: 'bg-muted text-control-foreground hover:bg-muted/70',
   primary: 'bg-primary text-primary-foreground hover:bg-primary/90',
   ghost: 'bg-transparent text-muted-foreground hover:text-control-foreground',
   danger: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
@@ -300,6 +441,7 @@ export function RecordTableButton({
   busy = false,
   busyLabel,
   disabled = false,
+  label,
   onClick,
   children,
 }: {
@@ -307,12 +449,15 @@ export function RecordTableButton({
   busy?: boolean;
   busyLabel?: ReactNode;
   disabled?: boolean;
+  /** The accessible name when the visible text is shared by every row ("Download report.pdf"); it should start with the visible text. */
+  label?: string;
   onClick?: () => void;
   children: ReactNode;
 }) {
   return (
     <button
       type="button"
+      aria-label={label}
       onClick={onClick}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
@@ -361,14 +506,8 @@ export function RecordTag({ title, children }: { title?: string; children: React
   );
 }
 
-/**
- * A notes cell: two lines, then "Show more" / "Show less" when the text runs longer (x-ui.truncated-notes,
- * .mh-notes-preview). An empty value is a quiet dash.
- */
-export function RecordNotes({ text }: { text: string | null }) {
-  const { t } = useT();
-  const ref = useRef<HTMLParagraphElement>(null);
-  const [open, setOpen] = useState(false);
+/** True while the clamped element's text runs past its clamp (re-measured on resize and when `deps` change); paused while `open`. */
+export function useClampOverflow(ref: RefObject<HTMLElement | null>, open: boolean, text: string | null | undefined): boolean {
   const [overflow, setOverflow] = useState(false);
 
   useLayoutEffect(() => {
@@ -385,7 +524,20 @@ export function RecordNotes({ text }: { text: string | null }) {
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, [open, text]);
+  }, [ref, open, text]);
+
+  return overflow;
+}
+
+/**
+ * A notes cell: two lines, then "Show more" / "Show less" when the text runs longer (x-ui.truncated-notes,
+ * .mh-notes-preview). An empty value is a quiet dash.
+ */
+export function RecordNotes({ text }: { text: string | null }) {
+  const { t } = useT();
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const overflow = useClampOverflow(ref, open, text);
 
   if (text === null || text.trim() === '') {
     return <span className="block max-w-full text-muted-foreground">—</span>;

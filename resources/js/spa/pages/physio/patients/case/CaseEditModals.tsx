@@ -1,3 +1,4 @@
+import { CaseModalEmptyLine } from '@/components/common/casepage/CaseRead';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Field } from '@/components/common/Field';
 import { FormFieldError } from '@/components/common/FormFieldError';
@@ -28,8 +29,16 @@ export type CaseEditForms = {
   closeCase: FormModalState<{ closeCaseForm_end_date: string }, never>;
 };
 
-/** Edit Case, Edit Referral, Edit Activities, Edit Notes, Edit Discharge Summary and Close case (Filament edit-case-*-modal, close-case-modal). */
-export function CaseEditModals({ data, forms, suggestions }: { data: CaseDetail; forms: CaseEditForms; suggestions: CaseSuggestions | undefined }) {
+/**
+ * Edit Case, Edit Referral, Edit Activities, Edit Notes, Edit Discharge Summary and Close case (Filament edit-case-*-modal,
+ * close-case-modal). `onWriteDischarge` is the Close case form's "Write discharge summary first" link.
+ */
+export function CaseEditModals({ data, forms, suggestions, onWriteDischarge }: {
+  data: CaseDetail;
+  forms: CaseEditForms;
+  suggestions: CaseSuggestions | undefined;
+  onWriteDischarge: () => void;
+}) {
   return (
     <>
       <EditCaseModal data={data} form={forms.info} suggestions={suggestions} />
@@ -55,7 +64,7 @@ export function CaseEditModals({ data, forms, suggestions }: { data: CaseDetail;
         placeholder={text('edit_discharge_placeholder')}
         submitLabel={text('save_summary')}
       />
-      <CloseCaseModal data={data} form={forms.closeCase} />
+      <CloseCaseModal data={data} form={forms.closeCase} onWriteDischarge={onWriteDischarge} />
     </>
   );
 }
@@ -292,7 +301,8 @@ function TextModal<TField extends string>({
   );
 }
 
-function CloseCaseModal({ data, form }: { data: CaseDetail; form: CaseEditForms['closeCase'] }) {
+/** Close case: the end date only (one request). With no discharge summary yet, one line offers to write it first. */
+function CloseCaseModal({ data, form, onWriteDischarge }: { data: CaseDetail; form: CaseEditForms['closeCase']; onWriteDischarge: () => void }) {
   const dirty = useFieldsDirty(form.open, form.fields);
 
   return (
@@ -312,6 +322,11 @@ function CloseCaseModal({ data, form }: { data: CaseDetail; form: CaseEditForms[
       <PhysioModalForm id="close-patient-case-form" pending={form.pending} onSubmit={form.submit}>
         <ModalSection label={text('section_closure_details')} labelId="close-case-section">
           <ModalHint>{text('close_case_copy')}</ModalHint>
+          {data.discharge_summary ? null : (
+            <CaseModalEmptyLine action={text('write_discharge_first')} onAction={onWriteDischarge}>
+              {text('no_discharge_yet')}
+            </CaseModalEmptyLine>
+          )}
           <ModalFieldGrid>
             <div className="min-w-0">
               <Field id="close-case-end-date" label={text('end_date')} required error={form.errors.closeCaseForm_end_date}>

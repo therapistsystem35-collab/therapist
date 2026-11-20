@@ -149,12 +149,6 @@
     --severity-severe-foreground: var(--status-danger-foreground);
     --severity-severe-border: var(--status-danger-dot);
 
-    /* Session panel section heads and their open outlines (Info, Exercises, Treatment / Templates). */
-    --session-head-info: var(--primary-tint);
-    --session-line-info: var(--primary-border);
-    --session-line-exercises: var(--primary-border);
-    --session-line-treatment: var(--primary-border);
-
     /* Payment pill (session detail). */
     --payment-paid: var(--status-success);
     --payment-paid-foreground: var(--status-success-foreground);
@@ -230,6 +224,11 @@
     --page-gutter: 1rem;
     --content-max: 80rem;
     --content-max-wide: 96rem;
+    /*
+     * Height of a sticky page header that a sticky tab bar sits under (Tabs `sticky`, STICKY_HEADER_VAR). 0px until a
+     * header publishes its own height on a shared ancestor (CaseStickyScope).
+     */
+    --sticky-header-h: 0px;
 }
 
 @media (width >= 48rem) {
@@ -283,10 +282,6 @@
     --color-primary-tint: var(--primary-tint);
     --color-primary-border: var(--primary-border);
     --color-primary-border-strong: var(--primary-border-strong);
-    --color-session-head-info: var(--session-head-info);
-    --color-session-line-info: var(--session-line-info);
-    --color-session-line-exercises: var(--session-line-exercises);
-    --color-session-line-treatment: var(--session-line-treatment);
     --color-success-pill: var(--success-pill);
     --color-success-pill-foreground: var(--success-pill-foreground);
     --color-success-dot: var(--success-dot);

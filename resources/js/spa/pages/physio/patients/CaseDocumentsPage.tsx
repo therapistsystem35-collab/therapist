@@ -17,7 +17,7 @@ export function CaseDocumentsPage(): ReactNode {
   const next = new URLSearchParams({
     patient_id: patientId,
     case_id: caseId,
-    section: 'files',
+    tab: 'files',
   });
   if (action !== null && action !== '') {
     next.set('action', action);

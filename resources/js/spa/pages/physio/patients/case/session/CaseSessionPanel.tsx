@@ -1,21 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
-import { CalendarDaysIcon, Icon, PencilIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
-import { SessionPanelFrame, SessionToolbar } from '@/components/common/session/SessionSection';
-import { SoftButton } from '@/components/common/SoftButton';
+import { CalendarDaysIcon } from '@/components/common/icons';
+import { SessionPanelFrame } from '@/components/common/session/SessionSection';
 import { useSessionPanel } from '@/lib/api/physio/caseSession';
 import { isNotFound } from '@/lib/api/errors';
 import { AddPaymentModal } from './AddPaymentModal';
 import { DeleteSessionModal } from './DeleteSessionModal';
 import { EditSessionModal } from './EditSessionModal';
 import { SessionExercisesSection } from './SessionExercisesSection';
-import { SessionInfoSection } from './SessionInfoSection';
+import { SessionHeading } from './SessionHeading';
+import { SessionNotesSection } from './SessionNotesSection';
 import { SessionTemplatesSection } from './SessionTemplatesSection';
 import { SessionTreatmentSection } from './SessionTreatmentSection';
 import { panelText } from './sessionFormat';
 import { useSessionLayout } from './useSessionLayout';
-import { TextPreviewModal, type TextPreview } from './TextPreviewModal';
 
 export type CaseSessionPanelProps = {
   /** Encrypted patient id. */
@@ -24,33 +23,47 @@ export type CaseSessionPanelProps = {
   caseId: string;
   /** Encrypted id of the selected session. */
   sessionId: string;
-  /** Hides the toolbar and every edit action. */
+  /** Hides the heading actions and every edit action. */
   caseClosed: boolean;
-  /** The therapist's currency code, for the Add Payment amount label. */
+  /** The therapist's currency code, for the Add payment amount label. */
   currency?: string;
   /** After a successful delete: the page clears the selection and reloads the case. */
   onDeleted: () => void;
-  /** After a save that changes what the carousel shows (date, duration, pain). */
+  /** After a save that changes what the session list shows (date, duration, pain). */
   onChanged: () => void;
+  /** Called once with the "Session 7" h2 when it mounts after the session loads, so the page can scroll to it and focus it. */
+  onHeadingReady?: (heading: HTMLElement) => void;
 };
 
 /**
- * The selected session of the physio case page (Filament CaseSessionPanel): the toolbar and the Info, Treatment,
- * Exercises and Assigned templates sections. It loads its own data; its unsaved texts register with the case page's guard.
+ * The selected session of the physio case page: the heading row (title, quiet facts line, Edit session, Add payment and
+ * the More menu with Delete session), then the Notes and feedback, Treatment, Exercises and Session assessments cards.
+ * It loads its own data; its unsaved texts register with the case page's guard. The list and the session navigation
+ * are the page's.
  */
 export function CaseSessionPanel(props: CaseSessionPanelProps) {
   // A new session starts with closed dialogs and no half-written treatment.
   return <SessionPanelBody key={props.sessionId} {...props} />;
 }
 
-function SessionPanelBody({ patientId, caseId, sessionId, caseClosed, currency, onDeleted, onChanged }: CaseSessionPanelProps) {
+function SessionPanelBody({ patientId, caseId, sessionId, caseClosed, currency, onDeleted, onChanged, onHeadingReady }: CaseSessionPanelProps) {
   const query = useSessionPanel(patientId, caseId, sessionId);
   const [editOpen, setEditOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [preview, setPreview] = useState<TextPreview | null>(null);
   const session = query.data;
   const layout = useSessionLayout();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const reported = useRef(false);
+  const loaded = session !== undefined;
+
+  useEffect(() => {
+    if (!loaded || reported.current || heading.current === null) {
+      return;
+    }
+    reported.current = true;
+    onHeadingReady?.(heading.current);
+  }, [loaded, onHeadingReady]);
 
   if (session === undefined) {
     return (
@@ -65,19 +78,21 @@ function SessionPanelBody({ patientId, caseId, sessionId, caseClosed, currency, 
   }
 
   const closed = caseClosed || session.closed;
+  const openEdit = () => setEditOpen(true);
 
   return (
     <SessionPanelFrame>
-      {closed ? null : (
-        <SessionToolbar>
-          <SoftButton tone="warning" icon={<Icon icon={PlusIcon} />} onClick={() => setPaymentOpen(true)}>{panelText('add_payment')}</SoftButton>
-          <SoftButton tone="info" icon={<Icon icon={PencilIcon} />} onClick={() => setEditOpen(true)}>{panelText('edit_session')}</SoftButton>
-          <SoftButton tone="danger" icon={<Icon icon={Trash2Icon} />} onClick={() => setDeleteOpen(true)}>{panelText('delete_session')}</SoftButton>
-        </SessionToolbar>
-      )}
+      <SessionHeading
+        session={session}
+        closed={closed}
+        headingRef={heading}
+        onEdit={openEdit}
+        onAddPayment={() => setPaymentOpen(true)}
+        onDelete={() => setDeleteOpen(true)}
+      />
 
-      <SessionInfoSection session={session} onPreview={setPreview} />
-      {layout.showTreatment ? <SessionTreatmentSection patientId={patientId} caseId={caseId} session={session} closed={closed} onPreview={setPreview} /> : null}
+      <SessionNotesSection session={session} closed={closed} onEdit={openEdit} />
+      {layout.showTreatment ? <SessionTreatmentSection patientId={patientId} caseId={caseId} session={session} closed={closed} /> : null}
       {layout.showExercises ? <SessionExercisesSection patientId={patientId} caseId={caseId} session={session} closed={closed} /> : null}
       {layout.showTemplates ? <SessionTemplatesSection patientId={patientId} caseId={caseId} session={session} closed={closed} /> : null}
 
@@ -88,7 +103,6 @@ function SessionPanelBody({ patientId, caseId, sessionId, caseClosed, currency, 
           <DeleteSessionModal patientId={patientId} caseId={caseId} sessionId={session.id} open={deleteOpen} onClose={() => setDeleteOpen(false)} onDeleted={onDeleted} />
         </>
       )}
-      <TextPreviewModal preview={preview} onClose={() => setPreview(null)} />
     </SessionPanelFrame>
   );
 }

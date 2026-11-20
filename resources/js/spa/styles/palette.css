@@ -20,11 +20,6 @@
     --brand-tint: #eef5fa;
     --brand-line: #b5d4f4;
     --brand-line-strong: #a8cce0;
-    /* The session panel's section heads (patientSessionDetail.css): Info tint and outline, Exercises and Treatment / Templates outlines. */
-    --brand-session-head: #eef6fb;
-    --brand-session-line: #cfe4f4;
-    --brand-exercises-line: #cdeadf;
-    --brand-treatment-line: rgba(26, 107, 158, 0.28);
 
     --dark-page: #0f172a;
     --dark-raised: #1e293b;

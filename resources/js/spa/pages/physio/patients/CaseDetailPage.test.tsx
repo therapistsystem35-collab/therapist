@@ -1,26 +1,43 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { invalid, reply } from '@/test/api';
-import { allByRole, byLabel, byRole, choose, hasText, key, press, typeInto, waitFor, waitForGone } from '@/test/dom';
+import { allByRole, byLabel, byRole, choose, hasText, key, nameOf, press, textOf, typeInto, waitFor, waitForGone } from '@/test/dom';
+import { mockMedia } from '@/test/media';
 import { renderPage } from '@/test/renderPage';
 import { CaseDetailPage } from './CaseDetailPage';
 
 /*
- * The Physio case page as Filament draws it: one long page (no tabs). The header and its gear menu for open and
- * closed cases, the info card, Referral & Assessment (collapsed by default), the sessions carousel with the pain
- * chart, every modal and the writes they send. The session panel is Agent-5 territory: it is mocked here and only
- * its props are asserted. Reads answer inside `data`, as the Resources do. Modals are found by their title.
+ * The Physio case page: a sticky header (title, status, meta line, Add session, Case brief from 1024px, the More menu)
+ * over five tabs (Overview, Sessions, Assessments, Background, Files) whose active tab lives in `?tab=`. Every form
+ * and the request it sends (same endpoint, same payload as before the tabs), the URL rules (deep links, legacy hashes,
+ * one-shot `?action=`), the unsaved-changes guard on tab and session switches, and what each tab shows for open and
+ * closed cases. The session panel is out of scope: it is mocked here (its props, its heading, its dirty report). Reads
+ * answer inside `data`, as the Resources do. Modals are found by their title. jsdom is 1024px wide for `useIsMobile`
+ * but matches no media query, so the page is in its below-1024px layout (and the Sessions tab one pane at a time)
+ * unless a test mocks `(min-width: 1024px)` or `(min-width: 1280px)`.
  */
 
 const panel = vi.hoisted(() => ({ props: [] as Array<Record<string, unknown>>, dirty: false }));
 
+// The panel's contract with the page: its props, an h2 heading (tabIndex -1) handed over through `onHeadingReady` once
+// it is drawn, and its unsaved edits reported under 'session-treatment'.
 vi.mock('@/pages/physio/patients/case/session/CaseSessionPanel', async () => {
+  const { useEffect, useRef } = await import('react');
   const { useCaseUnsaved: report } = await import('./case/caseUnsaved');
   return {
     CaseSessionPanel: (props: Record<string, unknown>) => {
       panel.props.push(props);
       report('session-treatment', panel.dirty);
-      return <div role="region" aria-label="Session panel">{`panel ${String(props.sessionId)}`}</div>;
+      const heading = useRef<HTMLHeadingElement>(null);
+      const ready = props.onHeadingReady as ((element: HTMLElement) => void) | undefined;
+      useEffect(() => {
+        if (heading.current !== null) ready?.(heading.current);
+      }, [ready]);
+      return (
+        <div role="region" aria-label="Session panel">
+          <h2 ref={heading} tabIndex={-1}>{`Session ${String(props.sessionId)}`}</h2>
+        </div>
+      );
     },
   };
 });
@@ -28,8 +45,10 @@ vi.mock('@/pages/physio/patients/case/session/CaseSessionPanel', async () => {
 const PID = 'pat/1';
 const CID = 'case+1';
 const BASE = `/physio/patients/${encodeURIComponent(PID)}/cases/${encodeURIComponent(CID)}`;
-const URL = `/physio-dashboard/patients/case?patient_id=${encodeURIComponent(PID)}&case_id=${encodeURIComponent(CID)}`;
+const PATH = '/physio-dashboard/patients/case';
+const URL = `${PATH}?patient_id=${encodeURIComponent(PID)}&case_id=${encodeURIComponent(CID)}`;
 const CASE = 'GET /physio/patients/:id/cases/:case';
+const DOCS = 'GET /physio/patients/:id/cases/:case/documents';
 const ok = { data: { updated: true } };
 
 function casePayload(extra: Record<string, unknown> = {}) {
@@ -74,6 +93,8 @@ function casePayload(extra: Record<string, unknown> = {}) {
   };
 }
 
+const CLOSED = { closed: true, status: 'closed', status_label: 'Closed', end_date: '2026-05-20', end_date_label: 'May 20, 2026' };
+
 const REFERRAL = [
   { label: 'Referred by Dr.', value: 'Dr. Saad' },
   { label: 'Date of referral', value: 'Apr 20, 2026' },
@@ -81,20 +102,41 @@ const REFERRAL = [
   { label: 'Referral Diagnosis', value: 'Suspected ACL tear' },
 ];
 
+const REFERRAL_FORM = { reffered_by: 'Dr. Saad', referred_date: '2026-04-20', note: 'Knee gave way', pmh: null, family_history: null, general_health_status: null, referral_medication: null, diagnosis: 'Suspected ACL tear' };
+
 const ASSESSMENTS = [
   { id: 'a1', name: 'Knee exam', filled: false, assigned_at_label: 'May 1, 2026', filled_at_label: null },
   { id: 'a2', name: 'Pain scale', filled: true, assigned_at_label: 'May 1, 2026', filled_at_label: 'May 3, 2026' },
 ];
 
-async function open(payload: Record<string, unknown> = {}, path = URL, routes: Record<string, unknown> = {}) {
-  const page = await renderPage(<CaseDetailPage />, {
+const CHART = {
+  hasChart: true,
+  points: [
+    { label: 'May 2', ordinal: 1, before: 6, after: 3, progression: null },
+    { label: 'May 9', ordinal: 2, before: 4, after: 2, progression: 'Improving' },
+  ],
+  totalSessions: 2,
+  sessionsWithPainData: 2,
+};
+
+const DOC = { id: 'd1', file_name: 'xray.pdf', file_name_preview: 'xray.pdf', file_name_truncated: false, category: 'X-ray', category_preview: 'X-ray', category_truncated: false, file_type: 'PDF', size: '200 KB', date: 'May 3, 2026' };
+
+const docsPayload = (documents: unknown[] = []) => ({ data: { patient_id: PID, patient_name: 'Ali Haddad', case_id: CID, title: 'Knee sprain', closed: false, documents } });
+
+function render(path: string, payload: Record<string, unknown> = {}, routes: Record<string, unknown> = {}) {
+  return renderPage(<CaseDetailPage />, {
     path,
     routes: {
       [CASE]: { data: casePayload(payload) },
+      [DOCS]: docsPayload(),
       'GET /physio/case-suggestions': { data: { titles: [], injury_types: [], causes: [] } },
       ...routes,
     } as never,
   });
+}
+
+async function open(payload: Record<string, unknown> = {}, path = URL, routes: Record<string, unknown> = {}) {
+  const page = await render(path, payload, routes);
   await waitFor(() => byRole(page.root, 'heading', payload.title ? String(payload.title) : 'Knee sprain'), 'the case page');
   return page;
 }
@@ -103,15 +145,31 @@ type Page = Awaited<ReturnType<typeof open>>;
 
 const dialogTitled = (page: Page, title: string) => waitFor(() => byRole(page.root, 'dialog', title) ?? byRole(page.root, 'alertdialog', title), `the "${title}" dialog`);
 
-async function gear(page: Page) {
-  await key(byRole(page.root, 'button', 'Case actions'), 'Enter');
-  return waitFor(() => byRole(page.root, 'menu'), 'the case actions menu');
+const param = (page: Page, name: string) => new URLSearchParams(page.location().search).get(name);
+
+const tabNames = (page: Page) => allByRole(page.root, 'tab').map(nameOf);
+
+/** The selected tab's name; read straight from the DOM, so it also works while a modal hides the page from queries. */
+const selectedTab = (page: Page) => nameOf(page.root.querySelector('[role="tab"][aria-selected="true"]') as HTMLElement);
+
+const panelOf = (page: Page) => byRole(page.root, 'tabpanel') as HTMLElement;
+
+/** The h2 card and section titles of the open tab, in document order. */
+const panelHeadings = (page: Page) => allByRole(panelOf(page), 'heading').filter((heading) => heading.tagName === 'H2').map((heading) => textOf(heading));
+
+async function openTab(page: Page, name: RegExp) {
+  await press(byRole(page.root, 'tab', name));
+  await waitFor(() => byRole(page.root, 'tab', name)?.getAttribute('aria-selected') === 'true' || null, `the ${String(name)} tab`);
 }
 
-async function expandReferral(page: Page) {
-  await press(byRole(page.root, 'button', /Referral & Assessment/));
-  await waitFor(() => hasText(page.root, 'Reason for Referral'), 'the referral blocks');
+async function more(page: Page) {
+  await key(byRole(page.root, 'button', 'More case actions'), 'Enter');
+  return waitFor(() => byRole(page.root, 'menu'), 'the More menu');
 }
+
+const menuItems = (menu: HTMLElement) => allByRole(menu, 'menuitem').map((item) => item.textContent);
+
+let restoreMedia: (() => void) | undefined;
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -119,17 +177,25 @@ beforeEach(() => {
   panel.dirty = false;
 });
 
+afterEach(() => {
+  restoreMedia?.();
+  restoreMedia = undefined;
+});
+
 describe('physio case: loading', () => {
-  it('reads both ids from the URL and titles the page with the case; the trail is drawn in the page', async () => {
+  it('reads both ids from the URL, loads the case and its documents, and titles the page with the case; the trail is drawn in the page', async () => {
     const page = await open();
 
     expect(page.api.last(CASE)?.url).toBe(BASE);
+    await waitFor(() => page.api.last(DOCS));
+    expect(page.api.last(DOCS)?.url).toBe(`${BASE}/documents`);
     expect(page.meta().title).toBe('Knee sprain');
     const trail = byRole(page.root, 'navigation', 'breadcrumb');
     expect(trail?.textContent).toContain('Patients');
     expect(trail?.textContent).toContain('Ali Haddad');
     expect(trail?.textContent).toContain('Knee sprain');
     expect(byRole(page.root, 'heading', 'Knee sprain')?.tagName).toBe('H1');
+    expect(page.api.unmatched).toEqual([]);
   });
 
   it('sends no request without both ids, and says where to open a case', async () => {
@@ -139,32 +205,22 @@ describe('physio case: loading', () => {
     expect(hasText(page.root, 'Open a case from a patient profile.')).toBe(true);
   });
 
-  it('is one page: no section tabs, the phone anchor nav and the record strip instead', async () => {
-    const page = await open();
-
-    expect(allByRole(page.root, 'tab', /^(Main|Assessments|Files)$/)).toEqual([]);
-    const anchors = byRole(page.root, 'navigation', 'Case sections');
-    expect(allByRole(anchors as HTMLElement, 'link').map((link) => link.textContent)).toEqual(['Overview', 'Sessions']);
-    expect(allByRole(anchors as HTMLElement, 'button').map((button) => button.textContent)).toEqual(['Templates', 'Files']);
-    expect(byRole(page.root, 'navigation', 'Patient record sections')?.textContent).toContain('Visits');
-  });
-
   it('shows a busy skeleton while the case loads, and says when it is not found', async () => {
     let release: (value: unknown) => void = () => undefined;
-    const page = await renderPage(<CaseDetailPage />, { path: URL, routes: { [CASE]: () => new Promise((resolve) => { release = resolve; }) } as never });
+    const page = await render(URL, {}, { [CASE]: () => new Promise((resolve) => { release = resolve; }) });
 
     expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
     release({ data: casePayload() });
     await waitFor(() => byRole(page.root, 'heading', 'Knee sprain'));
     page.unmount();
 
-    const missing = await renderPage(<CaseDetailPage />, { path: URL, routes: { [CASE]: reply(404, {}) } });
+    const missing = await render(URL, {}, { [CASE]: reply(404, {}) });
     await waitFor(() => hasText(missing.root, 'Case not found'));
     expect(byRole(missing.root, 'button', 'Try again')).toBeNull();
   });
 
   it('shows a retryable error when the case fails to load', async () => {
-    const page = await renderPage(<CaseDetailPage />, { path: URL, routes: { [CASE]: reply(500, {}) } });
+    const page = await render(URL, {}, { [CASE]: reply(500, {}) });
 
     await waitFor(() => byRole(page.root, 'alert'));
     page.api.on(CASE, { data: casePayload() });
@@ -173,468 +229,711 @@ describe('physio case: loading', () => {
   });
 });
 
-describe('physio case: header and the gear menu', () => {
-  it('lets an open case add a session, upload and be edited, closed and deleted, but not reopened', async () => {
+describe('physio case: tabs and the URL', () => {
+  it('has five tabs in order, Overview selected by default, one panel, and neither the record nav nor an anchor nav', async () => {
     const page = await open();
 
-    expect(byRole(page.root, 'button', 'Add session')).not.toBeNull();
-    expect(byRole(page.root, 'button', 'Upload doc')).not.toBeNull();
-    expect(byRole(page.root, 'button', 'Case brief')).toBeNull();
-    expect(hasText(page.root, 'This case is closed.')).toBe(false);
-    const menu = await gear(page);
-    expect(allByRole(menu, 'menuitem').map((item) => item.textContent)).toEqual(['Templates', 'Documents', 'Page layout', 'Edit Case', 'Export case', 'Close Case', 'Delete Case']);
-    expect(byRole(menu, 'menuitem', 'Documents')?.getAttribute('href')).toBe('/physio-dashboard/patients/case-documents?patient_id=p');
+    expect(byRole(page.root, 'tablist', 'Case sections')).not.toBeNull();
+    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Assessments', 'Background', 'Files']);
+    expect(selectedTab(page)).toBe('Overview');
+    expect(allByRole(page.root, 'tabpanel')).toHaveLength(1);
+    expect(nameOf(panelOf(page))).toBe('Overview');
+    expect(page.location().search).not.toContain('tab=');
+    expect(byRole(page.root, 'navigation', 'Patient record sections')).toBeNull();
+    expect(byRole(page.root, 'navigation', 'Case sections')).toBeNull();
   });
 
-  it('locks a closed case: the notice, no add or upload, and Reopen Case takes over', async () => {
-    const page = await open({ closed: true, status: 'closed', status_label: 'Closed', end_date: '2026-05-20', end_date_label: 'May 20, 2026' });
+  it('counts sessions, filled over assigned assessments and files, and hides a count at zero', async () => {
+    const page = await open({ assessments: ASSESSMENTS }, URL, { [DOCS]: docsPayload([DOC]) });
+
+    await waitFor(() => byRole(page.root, 'tab', 'Files 1'), 'the files count');
+    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Assessments 1/2', 'Background', 'Files 1']);
+    page.unmount();
+
+    const empty = await open({ sessions: [], pain_progression: { hasChart: false, points: [], totalSessions: 0, sessionsWithPainData: 0 } });
+    await waitFor(() => empty.api.last(DOCS));
+    expect(tabNames(empty)).toEqual(['Overview', 'Sessions', 'Assessments', 'Background', 'Files']);
+  });
+
+  it('writes the tab to the URL on a switch, keeps it on a refresh, and does not refetch what is loaded', async () => {
+    const page = await open();
+    await waitFor(() => page.api.last(DOCS));
+    const reads = [page.api.calls(CASE).length, page.api.calls(DOCS).length];
+
+    await openTab(page, /^Background/);
+    expect(param(page, 'tab')).toBe('background');
+    expect(panelHeadings(page)).toEqual(['Reason for referral', 'Activities']);
+    await openTab(page, /^Files/);
+    expect(param(page, 'tab')).toBe('files');
+    await openTab(page, /^Overview/);
+    expect(param(page, 'tab')).toBe('overview');
+    await openTab(page, /^Assessments/);
+    expect([page.api.calls(CASE).length, page.api.calls(DOCS).length]).toEqual(reads);
+
+    const at = `${page.location().pathname}${page.location().search}`;
+    page.unmount();
+    const again = await open({}, at);
+    expect(selectedTab(again)).toBe('Assessments');
+    expect(panelHeadings(again)).toEqual(['Pain map']);
+  });
+
+  it('opens the tab a ?tab= link names, follows the URL when it changes, and treats an unknown tab as Overview', async () => {
+    const page = await open({}, `${URL}&tab=background`);
+    expect(selectedTab(page)).toBe('Background');
+
+    await page.visit(`${URL}&tab=sessions`);
+    await waitFor(() => selectedTab(page) === 'Sessions 2' || null, 'the Sessions tab');
+    page.unmount();
+
+    const bogus = await open({}, `${URL}&tab=bogus`);
+    expect(selectedTab(bogus)).toBe('Overview');
+    await waitFor(() => param(bogus, 'tab') === 'overview' || null, 'the tab rewritten');
+  });
+
+  it('maps the old hash links to their tab and drops the hash', async () => {
+    const sessions = await open({}, `${URL}#patient-case-sessions`);
+    await waitFor(() => sessions.location().hash === '' || null, 'the hash dropped');
+    expect(param(sessions, 'tab')).toBe('sessions');
+    expect(selectedTab(sessions)).toBe('Sessions 2');
+    sessions.unmount();
+
+    const info = await open({}, `${URL}#case-info-section`);
+    await waitFor(() => info.location().hash === '' || null, 'the hash dropped');
+    expect(param(info, 'tab')).toBe('overview');
+    expect(selectedTab(info)).toBe('Overview');
+  });
+
+  it('opens the Sessions tab for a ?session_id link without a tab, and leaves the URL as it is', async () => {
+    const page = await open({}, `${URL}&session_id=s1`);
+
+    await waitFor(() => byRole(page.root, 'region', 'Session panel'));
+    expect(selectedTab(page)).toBe('Sessions 2');
+    expect(param(page, 'tab')).toBeNull();
+    expect(param(page, 'session_id')).toBe('s1');
+  });
+
+  it('drops the open session when leaving the Sessions tab', async () => {
+    const page = await open({}, `${URL}&tab=sessions&session_id=s1`);
+    await waitFor(() => byRole(page.root, 'region', 'Session panel'));
+
+    await openTab(page, /^Overview/);
+    expect(param(page, 'tab')).toBe('overview');
+    expect(param(page, 'session_id')).toBeNull();
+  });
+
+  it('asks before switching tab while the session panel has unsaved edits: Keep editing stays, Discard switches', async () => {
+    panel.dirty = true;
+    const page = await open({}, `${URL}&tab=sessions&session_id=s1`);
+    await waitFor(() => byRole(page.root, 'region', 'Session panel'));
+
+    await press(byRole(page.root, 'tab', 'Overview'));
+    const ask = await dialogTitled(page, 'Discard unsaved changes?');
+    expect(param(page, 'tab')).toBe('sessions');
+    await press(byRole(ask, 'button', 'Keep editing'));
+    await waitForGone(() => byRole(page.root, 'alertdialog'), 'the prompt');
+    expect(param(page, 'tab')).toBe('sessions');
+    expect(param(page, 'session_id')).toBe('s1');
+    expect(selectedTab(page)).toBe('Sessions 2');
+
+    await press(byRole(page.root, 'tab', 'Overview'));
+    await press(byRole(await dialogTitled(page, 'Discard unsaved changes?'), 'button', 'Discard'));
+    await waitFor(() => param(page, 'tab') === 'overview' || null, 'the Overview tab');
+    expect(param(page, 'session_id')).toBeNull();
+    expect(selectedTab(page)).toBe('Overview');
+    // Confirmed once: the tab switch is not asked again by the leave blocker.
+    await waitForGone(() => byRole(page.root, 'alertdialog'), 'the prompt');
+  });
+
+  it('asks before the browser Back changes the tab while the session has unsaved edits, once', async () => {
+    const page = await open({}, URL);
+    panel.dirty = true;
+    await press(byRole(page.root, 'button', 'Open session #2'));
+    await waitFor(() => byRole(page.root, 'heading', 'Session s2'));
+
+    await page.visit(-1 as unknown as string);
+    const ask = await dialogTitled(page, 'Discard unsaved changes?');
+    expect(param(page, 'tab')).toBe('sessions');
+    await press(byRole(ask, 'button', 'Discard'));
+    await waitFor(() => selectedTab(page) === 'Overview' || null, 'the Overview tab');
+    await waitForGone(() => byRole(page.root, 'alertdialog'), 'the prompt');
+  });
+
+  it('shows no eye (view full) buttons and no "New Session" on any tab', async () => {
+    const page = await open({ referral: REFERRAL, assessments: ASSESSMENTS, discharge_summary: 'Back to sport.' });
+
+    for (const name of [/^Overview/, /^Sessions/, /^Assessments/, /^Background/, /^Files/]) {
+      await openTab(page, name);
+      expect(allByRole(page.root, 'button', /^View full/), String(name)).toEqual([]);
+      expect(hasText(page.root, 'New Session'), String(name)).toBe(false);
+    }
+  });
+});
+
+describe('physio case: header and the More menu', () => {
+  it('draws the title, the status and the meta line; an open case adds a session and has the full menu', async () => {
+    const page = await open();
+    const header = byRole(page.root, 'heading', 'Knee sprain')?.closest('header') as HTMLElement;
+
+    expect(hasText(header, 'Active')).toBe(true);
+    expect(textOf(header.querySelector('[data-case-meta]'))).toBe('Sprain · Mild · Knee · since May 01, 2026 · Ongoing');
+    expect(byRole(page.root, 'button', 'Add session')).not.toBeNull();
+    expect(byRole(page.root, 'button', 'Upload doc')).toBeNull();
+    expect(byRole(page.root, 'button', 'Case brief')).toBeNull();
+    expect(hasText(page.root, 'This case is closed.')).toBe(false);
+    expect(byRole(page.root, 'button', 'More case actions')?.textContent).toBe('More');
+    const menu = await more(page);
+    expect(menuItems(menu)).toEqual(['Upload document', 'Export case', 'Discharge summary', 'Edit case details', 'Close Case', 'Delete Case']);
+  });
+
+  it('locks a closed case: the notice, the range in the meta line, no Add session, and Reopen Case (no confirm) takes over', async () => {
+    const page = await open(CLOSED);
     page.api.on('POST /physio/patients/:id/cases/:case/reopen', ok);
 
     expect(hasText(byRole(page.root, 'status') as HTMLElement, 'This case is closed. Data is read-only. Use Reopen Case to make changes.')).toBe(true);
+    expect(textOf(page.root.querySelector('[data-case-meta]'))).toBe('Sprain · Mild · Knee · May 01, 2026 to May 20, 2026');
+    expect(hasText(byRole(page.root, 'heading', 'Knee sprain')?.closest('header') as HTMLElement, 'Closed')).toBe(true);
     expect(byRole(page.root, 'button', 'Add session')).toBeNull();
-    expect(byRole(page.root, 'button', 'Upload doc')).toBeNull();
-    const menu = await gear(page);
-    expect(allByRole(menu, 'menuitem').map((item) => item.textContent)).toEqual(['Templates', 'Documents', 'Page layout', 'Export case', 'Reopen Case']);
+    const menu = await more(page);
+    expect(menuItems(menu)).toEqual(['Export case', 'Reopen Case']);
 
     await press(byRole(menu, 'menuitem', 'Reopen Case'));
     await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/reopen'));
     expect(page.api.last('POST /physio/patients/:id/cases/:case/reopen')?.url).toBe(`${BASE}/reopen`);
   });
 
-  it('shows the case brief button only when the brief is enabled, and loads it on open', async () => {
+  it('puts the case brief in the header from 1024px, loading it only on open; never when the brief is off', async () => {
+    restoreMedia = mockMedia(['(min-width: 1024px)']);
     const off = await open();
     expect(byRole(off.root, 'button', 'Case brief')).toBeNull();
+    expect(menuItems(await more(off))).not.toContain('Case brief');
     off.unmount();
 
     const on = await open({ brief_enabled: true }, URL, {
       'GET /physio/patients/:id/cases/:case/brief': { data: { status: 'none', failed_message: '', can_generate: true, generate_label: 'Generate', generate_busy_label: 'Generating…', sections_en: [], at_limit: false, usage: casePayload().usage, history: [] } },
     });
     expect(on.api.calls('GET /physio/patients/:id/cases/:case/brief')).toHaveLength(0);
+    expect(menuItems(await more(on))).not.toContain('Case brief');
+    await key(byRole(on.root, 'menu'), 'Escape');
+    await waitForGone(() => byRole(on.root, 'menu'), 'the menu');
     await press(byRole(on.root, 'button', 'Case brief'));
     await waitFor(() => on.api.last('GET /physio/patients/:id/cases/:case/brief'));
     expect(on.api.last('GET /physio/patients/:id/cases/:case/brief')?.url).toBe(`${BASE}/brief`);
   });
 
-  it('keeps the case brief on a closed case', async () => {
-    const page = await open({ closed: true, status: 'closed', brief_enabled: true });
+  it('moves the case brief into the More menu below 1024px', async () => {
+    const page = await open({ brief_enabled: true }, URL, {
+      'GET /physio/patients/:id/cases/:case/brief': { data: { status: 'none', failed_message: '', can_generate: true, generate_label: 'Generate', generate_busy_label: 'Generating…', sections_en: [], at_limit: false, usage: casePayload().usage, history: [] } },
+    });
 
-    expect(byRole(page.root, 'button', 'Case brief')).not.toBeNull();
+    expect(byRole(page.root, 'button', 'Case brief')).toBeNull();
+    const menu = await more(page);
+    expect(menuItems(menu)[0]).toBe('Case brief');
+    await press(byRole(menu, 'menuitem', 'Case brief'));
+    await waitFor(() => page.api.last('GET /physio/patients/:id/cases/:case/brief'));
+  });
+
+  it('keeps the case brief on a closed case, in the header and in the menu', async () => {
+    const narrow = await open({ ...CLOSED, brief_enabled: true });
+    expect(menuItems(await more(narrow))).toEqual(['Case brief', 'Export case', 'Reopen Case']);
+    narrow.unmount();
+
+    restoreMedia = mockMedia(['(min-width: 1024px)']);
+    const wide = await open({ ...CLOSED, brief_enabled: true });
+    expect(byRole(wide.root, 'button', 'Case brief')).not.toBeNull();
   });
 
   it('queues the case export for this case only', async () => {
     const page = await open({}, URL, { 'POST /physio-dashboard/exports/case-report': { status: 'queued' } });
 
-    await press(byRole(await gear(page), 'menuitem', 'Export case'));
+    await press(byRole(await more(page), 'menuitem', 'Export case'));
 
     await waitFor(() => page.api.last('POST /physio-dashboard/exports/case-report'));
     expect(page.api.last('POST /physio-dashboard/exports/case-report')?.data).toEqual({ patient_id: PID, case_id: CID, sections: ['cases'] });
   });
 
-  it('opens the Page layout modal from the menu', async () => {
-    const page = await open();
+  it('opens the discharge summary form from the menu on its current text', async () => {
+    const page = await open({ discharge_summary: 'Back to sport.' });
 
-    await press(byRole(await gear(page), 'menuitem', 'Page layout'));
-    const dialog = await dialogTitled(page, 'Page layout');
-    expect(allByRole(dialog, 'switch')).toHaveLength(5);
+    await press(byRole(await more(page), 'menuitem', 'Discharge summary'));
+    const dialog = await dialogTitled(page, 'Edit Discharge Summary');
+    expect((byLabel(dialog, 'Discharge summary') as HTMLTextAreaElement).value).toBe('Back to sport.');
   });
 });
 
-describe('physio case: info card', () => {
-  it('shows every fact, the diagnosis, the timeline and the notes cells', async () => {
+describe('physio case: Overview', () => {
+  const full = { assessments: ASSESSMENTS, diagnose: null, discharge_summary: 'Back to sport.' };
+
+  it('stacks the cards in priority order below 1024px', async () => {
+    const page = await open(full);
+
+    expect(panelHeadings(page)).toEqual(['To do', 'Pain trend', 'Last session', 'Diagnosis and cause', 'Notes', 'Discharge summary', 'Pain map']);
+  });
+
+  it('puts trend, diagnosis, notes and discharge in the main column and to do, last session and pain map beside them from 1024px', async () => {
+    restoreMedia = mockMedia(['(min-width: 1024px)']);
+    const page = await open(full);
+
+    expect(panelHeadings(page)).toEqual(['Pain trend', 'Diagnosis and cause', 'Notes', 'Discharge summary', 'To do', 'Last session', 'Pain map']);
+  });
+
+  it('lists what is left to do: the unfilled assessments (to the Assessments tab) and a missing diagnosis (to the Edit Case form)', async () => {
+    const page = await open({ assessments: ASSESSMENTS, diagnose: null });
+
+    expect(hasText(page.root, 'Diagnosis not written yet')).toBe(true);
+    await press(byRole(page.root, 'button', '1 assessment to fill'));
+    await waitFor(() => param(page, 'tab') === 'assessments' || null, 'the Assessments tab');
+    expect(selectedTab(page)).toBe('Assessments 1/2');
+
+    await openTab(page, /^Overview/);
+    await press(byRole(page.root, 'button', 'Add diagnosis'));
+    await dialogTitled(page, 'Edit Case');
+  });
+
+  it('counts several unfilled assessments, and hides To do when nothing is left or the case is closed', async () => {
+    const many = await open({ assessments: [ASSESSMENTS[0], { ...ASSESSMENTS[0], id: 'a3' }] });
+    expect(byRole(many.root, 'button', '2 assessments to fill')).not.toBeNull();
+    expect(hasText(many.root, 'Diagnosis not written yet')).toBe(false);
+    many.unmount();
+
+    const done = await open();
+    expect(panelHeadings(done)).not.toContain('To do');
+    done.unmount();
+
+    const closed = await open({ ...CLOSED, assessments: ASSESSMENTS, diagnose: null });
+    expect(panelHeadings(closed)).not.toContain('To do');
+  });
+
+  it('summarises the pain trend above the chart, or says how to get one', async () => {
+    const page = await open({ pain_progression: CHART });
+
+    expect(hasText(page.root, 'Pain 6 to 2 across 2 sessions')).toBe(true);
+    expect(byRole(page.root, 'img', 'Pain levels before and after across treatment sessions')).not.toBeNull();
+    expect(hasText(page.root, 'Log two sessions with pain levels to see the trend.')).toBe(false);
+    page.unmount();
+
+    const none = await open();
+    expect(hasText(none.root, 'Log two sessions with pain levels to see the trend.')).toBe(true);
+    expect(byRole(none.root, 'img', 'Pain levels before and after across treatment sessions')).toBeNull();
+  });
+
+  it('shows the newest session on one line with its pain, and opens it on the Sessions tab with focus on its heading', async () => {
     const page = await open();
-    const info = byRole(page.root, 'region', 'Case info') as HTMLElement;
+    const text = textOf(panelOf(page));
 
-    for (const text of ['Case type', 'Sprain', 'Cause', 'Football', 'Diagnosis', 'Grade 2 sprain', 'Status', 'Active', 'Severity', 'Mild', 'Body area', 'Knee', 'Timeline', 'May 01, 2026', 'Ongoing', 'Notes', 'Warm up first.', 'Discharge summary', 'Pain map', 'Not yet assessed']) {
-      expect(hasText(info, text), text).toBe(true);
-    }
-    expect(hasText(info, 'No diagnosis yet')).toBe(false);
+    expect(text).toContain('Session 2, May 9, 2026, 30 min');
+    expect(text).toContain('Pain before 4, after 2');
+    // No stacked Number / Date / Duration labels: the only labelled fields left are the diagnosis card's.
+    expect([...panelOf(page).querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Diagnosis', 'Cause']);
+    await press(byRole(page.root, 'button', 'Open session #2'));
+    await waitFor(() => byRole(page.root, 'region', 'Session panel'));
+    expect(param(page, 'tab')).toBe('sessions');
+    expect(param(page, 'session_id')).toBe('s2');
+    expect(selectedTab(page)).toBe('Sessions 2');
+    await waitFor(() => document.activeElement === byRole(page.root, 'heading', 'Session s2') || null, 'focus on the session heading');
   });
 
-  it('writes "—" for empty facts, "No diagnosis yet" with the hint, "No notes", and a closed timeline as start → end', async () => {
-    const page = await open({ injury_type: null, cause: null, diagnose: null, severity: null, severity_label: null, body_area: null, notes: null, assessment_completed: false, end_date: '2026-05-20', end_date_label: 'May 20, 2026' });
-    const info = byRole(page.root, 'region', 'Case info') as HTMLElement;
+  it('leaves out what the newest session lacks from its line', async () => {
+    const page = await open({ sessions: [{ id: 's3', date: '2026-05-10', date_label: 'May 10, 2026', duration: null, pain_before: null, pain_after: null, case_ordinal: null }] });
 
-    expect(hasText(info, 'No diagnosis yet')).toBe(true);
-    expect(hasText(info, 'Assign and fill a physical examination template first, then write the diagnosis here.')).toBe(true);
-    expect(hasText(info, 'No notes')).toBe(true);
-    expect(hasText(info, 'May 01, 2026 → May 20, 2026')).toBe(true);
-    expect(hasText(info, 'Ongoing')).toBe(false);
-    expect((info.textContent ?? '').match(/—/g)?.length).toBeGreaterThanOrEqual(5);
+    expect(textOf(panelOf(page))).toContain('May 10, 2026');
+    expect(textOf(panelOf(page))).not.toContain('min');
+    expect(byRole(page.root, 'button', 'Open session')).not.toBeNull();
   });
 
-  it('hides the diagnosis hint once a physical examination is complete', async () => {
-    const page = await open({ diagnose: null });
+  it('moves Last session to the top of the side column when there is nothing to do', async () => {
+    restoreMedia = mockMedia(['(min-width: 1024px)']);
+    const page = await open();
+
+    expect(panelHeadings(page)).toEqual(['Pain trend', 'Diagnosis and cause', 'Notes', 'Last session', 'Pain map']);
+  });
+
+  it('offers Add session when there is no session yet (open case only)', async () => {
+    const page = await open({ sessions: [] });
+
+    expect(hasText(panelOf(page), 'No sessions yet')).toBe(true);
+    expect(byRole(panelOf(page), 'button', 'Add session')).not.toBeNull();
+    page.unmount();
+
+    const closed = await open({ ...CLOSED, sessions: [] });
+    expect(hasText(panelOf(closed), 'No sessions yet')).toBe(true);
+    expect(byRole(closed.root, 'button', 'Add session')).toBeNull();
+  });
+
+  it('shows the diagnosis and cause, and one Edit that opens the Edit Case form', async () => {
+    const page = await open();
+
+    expect(hasText(panelOf(page), 'Grade 2 sprain')).toBe(true);
+    expect(hasText(panelOf(page), 'Football')).toBe(true);
+    expect(hasText(panelOf(page), 'field empty')).toBe(false);
+    await press(byRole(page.root, 'button', 'Edit case details'));
+    await dialogTitled(page, 'Edit Case');
+  });
+
+  it('says "No diagnosis yet" with the hint until a physical examination is complete, and collapses an empty cause into one line', async () => {
+    const page = await open({ diagnose: null, cause: null, assessment_completed: false });
 
     expect(hasText(page.root, 'No diagnosis yet')).toBe(true);
-    expect(hasText(page.root, 'Assign and fill a physical examination template first')).toBe(false);
+    expect(hasText(page.root, 'Assign and fill a physical examination template first, then write the diagnosis here.')).toBe(true);
+    expect(hasText(page.root, '1 field empty')).toBe(true);
+    const add = byRole(page.root, 'button', 'Add cause') as HTMLElement;
+    expect(add.textContent).toBe('Add');
+    await press(add);
+    await dialogTitled(page, 'Edit Case');
+    page.unmount();
+
+    const complete = await open({ diagnose: null });
+    expect(hasText(complete.root, 'No diagnosis yet')).toBe(true);
+    expect(hasText(complete.root, 'Assign and fill a physical examination template first')).toBe(false);
   });
 
-  it('opens the full notes and discharge text from the eye buttons', async () => {
-    const page = await open({ notes: 'Warm up first.\nThen stretch.' });
+  it('shows the notes or "No notes"', async () => {
+    const page = await open({ notes: null });
 
-    await press(byRole(page.root, 'button', 'View full notes'));
-    const dialog = await dialogTitled(page, 'Notes');
-    expect(dialog.textContent).toContain('Then stretch.');
-    await press(byRole(dialog, 'button', 'Close'));
-    await waitFor(() => !byRole(page.root, 'dialog', 'Notes'));
+    expect(hasText(page.root, 'No notes')).toBe(true);
+    page.unmount();
 
-    await press(byRole(page.root, 'button', 'View full discharge summary'));
-    expect(hasText(await dialogTitled(page, 'Discharge summary'), '—')).toBe(true);
+    const notes = await open();
+    expect(hasText(panelOf(notes), 'Warm up first.')).toBe(true);
+  });
+
+  it('shows the discharge card only when the case is closed or a summary is written', async () => {
+    const openNone = await open();
+    expect(panelHeadings(openNone)).not.toContain('Discharge summary');
+    openNone.unmount();
+
+    const openWritten = await open({ discharge_summary: 'Back to sport.' });
+    expect(panelHeadings(openWritten)).toContain('Discharge summary');
+    expect(hasText(panelOf(openWritten), 'Back to sport.')).toBe(true);
+    expect(byRole(openWritten.root, 'button', 'Edit discharge summary')).not.toBeNull();
+    openWritten.unmount();
+
+    const closedNone = await open(CLOSED);
+    expect(panelHeadings(closedNone)).toContain('Discharge summary');
+    expect(hasText(panelOf(closedNone), 'No discharge summary')).toBe(true);
+    closedNone.unmount();
+
+    const closedWritten = await open({ ...CLOSED, discharge_summary: 'Back to sport.' });
+    expect(hasText(panelOf(closedWritten), 'Back to sport.')).toBe(true);
   });
 
   it('shows the edit buttons only while the case is open', async () => {
-    const open_ = await open();
-    expect(byRole(open_.root, 'button', 'Edit notes')).not.toBeNull();
-    expect(byRole(open_.root, 'button', 'Edit discharge summary')).not.toBeNull();
-    open_.unmount();
+    const openCase = await open({ discharge_summary: 'Back to sport.', cause: null });
+    for (const name of ['Edit case details', 'Edit notes', 'Edit discharge summary', 'Edit pain map', 'Add cause']) {
+      expect(byRole(openCase.root, 'button', name), name).not.toBeNull();
+    }
+    openCase.unmount();
 
-    const closed = await open({ closed: true, status: 'closed' });
-    expect(byRole(closed.root, 'button', 'Edit notes')).toBeNull();
-    expect(byRole(closed.root, 'button', 'Edit discharge summary')).toBeNull();
-    expect(byRole(closed.root, 'button', 'View full notes')).not.toBeNull();
+    const closed = await open({ ...CLOSED, discharge_summary: 'Back to sport.', cause: null });
+    for (const name of ['Edit case details', 'Edit notes', 'Edit discharge summary', 'Edit pain map', 'Add cause']) {
+      expect(byRole(closed.root, 'button', name), name).toBeNull();
+    }
+    expect(byRole(closed.root, 'button', 'View pain map')).not.toBeNull();
   });
 
   it('saves the pain map from its modal, and shows it read-only on a closed case', async () => {
     const point = { x: 0.5, y: 0.5, severity: 'mild' };
     const page = await open({ pain_points: [point] }, URL, { 'PUT /physio/patients/:id/cases/:case/pain-map': ok });
 
-    expect(hasText(page.root, 'Pain map')).toBe(true);
-    await press(byRole(page.root, 'button', 'View pain map'));
+    expect(hasText(panelOf(page), '1 point marked')).toBe(true);
+    await press(byRole(page.root, 'button', 'Edit pain map'));
     const dialog = await dialogTitled(page, 'Pain Map');
     expect(hasText(dialog, '1 point marked')).toBe(true);
     await press(byRole(dialog, 'button', 'Clear all'));
     await press(byRole(dialog, 'button', 'Save'));
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/pain-map'));
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/pain-map')?.url).toBe(`${BASE}/pain-map`);
     expect(page.api.last('PUT /physio/patients/:id/cases/:case/pain-map')?.data).toEqual({ points: [] });
     page.unmount();
 
-    const closed = await open({ closed: true, status: 'closed', pain_points: [point] });
+    const closed = await open({ ...CLOSED, pain_points: [point] });
     await press(byRole(closed.root, 'button', 'View pain map'));
     const readOnly = await dialogTitled(closed, 'Pain Map');
     expect(byRole(readOnly, 'button', 'Save')).toBeNull();
     expect(byRole(readOnly, 'button', 'Clear all')).toBeNull();
     expect(byRole(readOnly, 'button', 'Close')).not.toBeNull();
   });
-});
 
-describe('physio case: referral and assessment', () => {
-  it('is collapsed by default and opens on a click', async () => {
-    const page = await open({ referral: REFERRAL });
-
-    expect(byRole(page.root, 'button', /Referral & Assessment/)?.getAttribute('aria-expanded')).toBe('false');
-    expect(hasText(page.root, 'Tap to expand')).toBe(true);
-    expect(hasText(page.root, 'Reason for Referral')).toBe(false);
-
-    await expandReferral(page);
-    expect(byRole(page.root, 'button', /Referral & Assessment/)?.getAttribute('aria-expanded')).toBe('true');
-  });
-
-  it('shows only the filled referral fields, in Filament order, with the date in the page language', async () => {
-    const page = await open({ referral: REFERRAL, activities: [{ label: 'Personal Activities', value: 'Stairs' }, { label: 'Leisure Activities', value: null }] });
-    await expandReferral(page);
-    const text = page.root.textContent ?? '';
-
-    const order = ['Referred by Dr.', 'Date of referral', 'Chief Complaint', 'Referral Diagnosis'].map((label) => text.indexOf(label));
-    expect(order.every((position) => position >= 0)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(hasText(page.root, 'Past Medical History')).toBe(false);
-    expect(hasText(page.root, 'Dr. Saad')).toBe(true);
-    expect(hasText(page.root, 'Personal Activities')).toBe(true);
-    expect(hasText(page.root, 'Leisure Activities')).toBe(false);
-  });
-
-  it('says what is empty', async () => {
-    const page = await open();
-    await expandReferral(page);
-
-    expect(hasText(page.root, 'No referral details')).toBe(true);
-    expect(hasText(page.root, 'No activities details')).toBe(true);
-    expect(hasText(page.root, 'No templates assigned yet.')).toBe(true);
-  });
-
-  it('is forced open by ?action=assign, which also opens the assign dialog, then drops the parameter', async () => {
-    const page = await renderPage(<CaseDetailPage />, { path: `${URL}&action=assign`, routes: { [CASE]: { data: casePayload() } } as never });
-
-    await dialogTitled(page, 'Assign template');
-    expect(page.root.querySelector('[aria-controls][aria-expanded="true"]')?.textContent).toContain('Referral & Assessment');
-    expect(page.location().search).not.toContain('action');
-  });
-
-  it('opens the card from the Templates menu item', async () => {
+  it('captions an empty pain map "Not yet assessed"', async () => {
     const page = await open();
 
-    await press(byRole(await gear(page), 'menuitem', 'Templates'));
-    await waitFor(() => byRole(page.root, 'button', /Referral & Assessment/)?.getAttribute('aria-expanded') === 'true' || null, 'the card open');
-  });
-
-  it('edits the referral (all eight fields go) and the activities', async () => {
-    const page = await open({ referral: REFERRAL }, URL, { 'PUT /physio/patients/:id/cases/:case/referral': ok, 'PUT /physio/patients/:id/cases/:case/activities': ok });
-    await expandReferral(page);
-
-    await press(byRole(page.root, 'button', 'Edit referral'));
-    const referral = await dialogTitled(page, 'Edit Referral');
-    expect(hasText(referral, 'Referral and reason for referral apply to this case only.')).toBe(true);
-    await typeInto(byLabel(referral, /^Referred by Dr\./), 'Dr. Saad');
-    await press(byRole(referral, 'button', 'Save changes'));
-    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/referral'));
-    const sent = page.api.last('PUT /physio/patients/:id/cases/:case/referral')?.data as Record<string, unknown>;
-    expect(sent.caseReferralEdit_reffered_by).toBe('Dr. Saad');
-    expect(Object.keys(sent)).toHaveLength(8);
-
-    await waitFor(() => !byRole(page.root, 'dialog', 'Edit Referral'), 'the referral dialog to close');
-    await press(byRole(page.root, 'button', 'Edit activities'));
-    const activities = await dialogTitled(page, 'Edit Activities');
-    await typeInto(byLabel(activities, /^Personal Activities/), 'Climbs stairs slowly');
-    await press(byRole(activities, 'button', 'Save changes'));
-    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/activities'));
-    expect(page.api.last('PUT /physio/patients/:id/cases/:case/activities')?.data).toMatchObject({ caseActivitiesEdit_activities_personal: 'Climbs stairs slowly' });
-  });
-
-  it('previews the referral as text', async () => {
-    const page = await open({ referral: REFERRAL });
-    await expandReferral(page);
-
-    await press(byRole(page.root, 'button', 'View full referral'));
-    const dialog = await dialogTitled(page, 'Reason for Referral');
-    expect(dialog.textContent).toContain('Referred by Dr.: Dr. Saad');
-    expect(dialog.textContent).toContain('Chief Complaint:');
-  });
-
-  it('lists the assigned templates with their badges and actions: Fill for unfilled, View and Delete for filled', async () => {
-    const page = await open({ assessments: ASSESSMENTS });
-    await expandReferral(page);
-
-    expect(hasText(page.root, 'Knee exam')).toBe(true);
-    expect(hasText(page.root, 'Not yet filled')).toBe(true);
-    expect(hasText(page.root, 'Filled')).toBe(true);
-    expect(hasText(page.root, 'Last filled May 3, 2026')).toBe(true);
-    expect(allByRole(page.root, 'button', 'Fill')).toHaveLength(1);
-    expect(allByRole(page.root, 'button', 'View')).toHaveLength(1);
-    expect(allByRole(page.root, 'button', 'Delete')).toHaveLength(1);
-  });
-
-  it('offers no template actions but View on a closed case', async () => {
-    const page = await open({ closed: true, status: 'closed', assessments: ASSESSMENTS });
-    await expandReferral(page);
-
-    expect(byRole(page.root, 'button', 'Assign template')).toBeNull();
-    expect(byRole(page.root, 'button', 'Fill')).toBeNull();
-    expect(byRole(page.root, 'button', 'Delete')).toBeNull();
-    expect(byRole(page.root, 'button', 'View')).not.toBeNull();
-  });
-
-  it('assigns a template, then offers to show the templates', async () => {
-    const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/templates': ok });
-    await expandReferral(page);
-
-    await press(byRole(page.root, 'button', 'Assign template'));
-    const dialog = await dialogTitled(page, 'Assign template');
-    await press(byRole(dialog, 'combobox', 'Select a template'));
-    await press(await waitFor(() => byRole(page.root, 'option', 'Knee exam'), 'the option'));
-    await press(byRole(dialog, 'button', 'Assign'));
-
-    await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/templates'));
-    expect(page.api.last('POST /physio/patients/:id/cases/:case/templates')?.url).toBe(`${BASE}/templates`);
-    expect(page.api.last('POST /physio/patients/:id/cases/:case/templates')?.data).toEqual({ template_id: 't1' });
-    const done = await dialogTitled(page, 'Template assigned');
-    expect(hasText(done, 'Would you like to view the case templates now?')).toBe(true);
-  });
-
-  const entry = (extra: Record<string, unknown> = {}) => ({
-    data: {
-      id: 'a1',
-      name: 'Knee exam',
-      filled: false,
-      filled_at: null,
-      filled_at_label: null,
-      assigned_at: '2026-05-01',
-      assigned_at_label: 'May 1, 2026',
-      read_only: false,
-      schema: { pages: [{ elements: [{ type: 'text', name: 'field_1', title: 'Findings' }] }] },
-      answers: {},
-      ...extra,
-    },
-  });
-
-  it('fills a template in a modal and saves the whole answers object', async () => {
-    const page = await open({ assessments: ASSESSMENTS }, URL, {
-      'GET /physio/patients/:id/cases/:case/templates/:entry': entry(),
-      'PUT /physio/patients/:id/cases/:case/templates/:entry': ok,
-    });
-    await expandReferral(page);
-
-    await press(byRole(page.root, 'button', 'Fill'));
-    const dialog = await dialogTitled(page, 'Knee exam');
-    await waitFor(() => dialog.querySelector('input[type="text"], textarea'), 'the survey');
-    expect(hasText(dialog, 'Fill any questions that are still open.')).toBe(true);
-    await press(byRole(dialog, 'button', 'Save answers'));
-
-    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/templates/:entry'));
-    expect(page.api.last('GET /physio/patients/:id/cases/:case/templates/:entry')?.url).toBe(`${BASE}/templates/a1`);
-    expect(page.api.last('PUT /physio/patients/:id/cases/:case/templates/:entry')?.data).toEqual({ answers: {} });
-    await waitFor(() => !byRole(page.root, 'dialog', 'Knee exam'));
-  });
-
-  it('views a filled template read-only, with no save', async () => {
-    const page = await open({ assessments: ASSESSMENTS }, URL, {
-      'GET /physio/patients/:id/cases/:case/templates/:entry': entry({ id: 'a2', name: 'Pain scale', filled: true, answers: { field_1: 'Swollen' } }),
-    });
-    await expandReferral(page);
-
-    await press(byRole(page.root, 'button', 'View'));
-    const dialog = await dialogTitled(page, 'Pain scale');
-    expect(hasText(dialog, 'Review the saved answers.')).toBe(true);
-    expect(byRole(dialog, 'button', 'Save answers')).toBeNull();
-  });
-
-  it('deletes an assigned template after confirming', async () => {
-    const page = await open({ assessments: ASSESSMENTS }, URL, { 'DELETE /physio/patients/:id/cases/:case/templates/:entry': { data: { deleted: true } } });
-    await expandReferral(page);
-
-    await press(byRole(page.root, 'button', 'Delete'));
-    const ask = await dialogTitled(page, 'Remove assigned template');
-    expect(hasText(ask, 'Pain scale')).toBe(true);
-    await press(byRole(ask, 'button', 'Remove template'));
-
-    await waitFor(() => page.api.last('DELETE /physio/patients/:id/cases/:case/templates/:entry'));
-    expect(page.api.last('DELETE /physio/patients/:id/cases/:case/templates/:entry')?.url).toBe(`${BASE}/templates/a2`);
+    expect(hasText(panelOf(page), 'Not yet assessed')).toBe(true);
   });
 });
 
-describe('physio case: closed case discharge card', () => {
-  it('shows the collapsible Discharge summary, open by default, only for a closed case with a summary', async () => {
-    const closed = await open({ closed: true, status: 'closed', discharge_summary: 'Back to sport.' });
+describe('physio case: Sessions', () => {
+  const sessionsUrl = `${URL}&tab=sessions`;
+  const SPLIT = ['(min-width: 1280px)', '(min-width: 1024px)'];
+  const ROW_2 = '#2, May 9, 2026, 30 min, Pain before 4, after 2';
+  const ROW_1 = '#1, May 2, 2026, 45 min, Pain before 6, after 3';
 
-    const toggle = byRole(closed.root, 'button', /^Discharge summary/);
-    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
-    expect(hasText(closed.root, 'Final notes for this closed case')).toBe(true);
-    expect(hasText(closed.root, 'Back to sport.')).toBe(true);
-    closed.unmount();
+  const list = (page: Page) => byRole(page.root, 'list', 'Sessions');
+  const rows = (page: Page) => allByRole(list(page) as HTMLElement, 'button');
+  const current = (page: Page) => rows(page).filter((row) => row.getAttribute('aria-current') === 'true').map(nameOf);
+  const heading = (page: Page, id: string) => byRole(page.root, 'heading', `Session ${id}`);
+  const bar = (page: Page) => byRole(page.root, 'navigation', 'Session navigation');
 
-    const noSummary = await open({ closed: true, status: 'closed' });
-    expect(byRole(noSummary.root, 'button', /^Discharge summary/)).toBeNull();
-    noSummary.unmount();
+  it('lists the sessions newest first, each row one button (number, date, duration, pain), with no heading and no second Add session', async () => {
+    const page = await open({}, sessionsUrl);
 
-    const openCase = await open({ discharge_summary: 'Back to sport.' });
-    expect(byRole(openCase.root, 'button', /^Discharge summary/)).toBeNull();
-  });
-});
-
-describe('physio case: sessions', () => {
-  it('lists the sessions as cards with the ordinal, date and pain, open by default', async () => {
-    const page = await open();
-
-    expect(byRole(page.root, 'button', /^Sessions/)?.getAttribute('aria-expanded')).toBe('true');
-    expect(hasText(page.root, 'Treatment sessions for this case')).toBe(true);
-    const cards = allByRole(page.root, 'tab');
-    expect(cards.map((card) => card.textContent)).toEqual(['#1May 2, 202645 min · Pain 6→3', '#2May 9, 202630 min · Pain 4→2']);
-    expect(byRole(page.root, 'button', 'New Session')).not.toBeNull();
-    expect(hasText(page.root, 'Pain progression')).toBe(true);
-    expect(hasText(page.root, 'Not enough pain data yet')).toBe(true);
+    expect(panelHeadings(page)).toEqual([]);
+    expect(rows(page).map(nameOf)).toEqual([ROW_2, ROW_1]);
+    expect(textOf(rows(page)[0])).toContain('#2');
+    expect(textOf(rows(page)[0])).toContain('May 9, 2026');
+    expect(textOf(rows(page)[0])).toContain('30 min');
+    expect(textOf(rows(page)[1])).toContain('45 min');
+    expect(current(page)).toEqual([]);
+    expect(byRole(page.root, 'table', 'Sessions')).toBeNull();
+    expect(allByRole(panelOf(page), 'button', 'Add session')).toHaveLength(0);
+    expect(allByRole(page.root, 'button', 'Add session')).toHaveLength(1);
+    expect(allByRole(page.root, 'button', /^Open session/)).toEqual([]);
   });
 
-  it('says there are no sessions yet, and offers no chart', async () => {
-    const page = await open({ sessions: [], pain_progression: { hasChart: false, points: [], totalSessions: 0, sessionsWithPainData: 0 } });
+  it('says there are no sessions yet, with the one Add session of the empty state on an open case only', async () => {
+    const page = await open({ sessions: [] }, sessionsUrl);
 
     expect(hasText(page.root, 'No sessions yet')).toBe(true);
     expect(hasText(page.root, 'Add the first session to start tracking progress.')).toBe(true);
-    expect(hasText(page.root, 'Pain progression')).toBe(false);
+    expect(list(page)).toBeNull();
+    expect(allByRole(panelOf(page), 'button', 'Add session')).toHaveLength(1);
+    page.unmount();
+
+    const closed = await open({ ...CLOSED, sessions: [] }, sessionsUrl);
+    expect(byRole(closed.root, 'button', 'Add session')).toBeNull();
   });
 
-  it('hides New Session on a closed case', async () => {
-    const page = await open({ closed: true, status: 'closed' });
+  it('shows the empty state across the tab from 1280px too, and picks nothing', async () => {
+    restoreMedia = mockMedia(SPLIT);
+    const page = await open({ sessions: [] }, sessionsUrl);
 
-    expect(byRole(page.root, 'button', 'New Session')).toBeNull();
-    expect(allByRole(page.root, 'tab')).toHaveLength(2);
+    expect(hasText(panelOf(page), 'No sessions yet')).toBe(true);
+    expect(list(page)).toBeNull();
+    expect(param(page, 'session_id')).toBeNull();
   });
 
-  it('mounts the session panel for the card clicked, and a second click on it deselects', async () => {
-    const page = await open();
-    expect(byRole(page.root, 'region', 'Session panel')).toBeNull();
+  it('keeps the rows on a closed case, with no Add session', async () => {
+    const page = await open(CLOSED, sessionsUrl);
 
-    await press(allByRole(page.root, 'tab')[1]);
-    expect(page.location().search).toContain('session_id=s2');
-    await waitFor(() => byRole(page.root, 'region', 'Session panel'));
-    expect(panel.props.at(-1)).toMatchObject({ patientId: PID, caseId: CID, sessionId: 's2', caseClosed: false });
-    expect(allByRole(page.root, 'tab')[1].getAttribute('aria-selected')).toBe('true');
-
-    await press(allByRole(page.root, 'tab')[1]);
-    expect(page.location().search).not.toContain('session_id');
-    expect(byRole(page.root, 'region', 'Session panel')).toBeNull();
+    expect(byRole(page.root, 'button', 'Add session')).toBeNull();
+    expect(rows(page)).toHaveLength(2);
   });
 
-  it('highlights the open card by case ordinal when the URL id is a stale encrypted one, and a click on it deselects', async () => {
-    const page = await open({}, `${URL}&session_id=stale-encrypted-id`, {
-      'GET /physio/patients/:id/cases/:case/sessions/:session': { data: { id: 'stale-encrypted-id', case_ordinal: 2 } },
+  describe('below 1280px: one pane at a time', () => {
+    it('does not pick a session by itself', async () => {
+      const page = await open({}, sessionsUrl);
+      await waitFor(() => page.api.last(DOCS));
+
+      expect(param(page, 'session_id')).toBeNull();
+      expect(byRole(page.root, 'region', 'Session panel')).toBeNull();
     });
 
-    await waitFor(() => allByRole(page.root, 'tab')[1]?.getAttribute('aria-selected') === 'true' || null, 'the ordinal-matched card');
-    expect(allByRole(page.root, 'tab')[0].getAttribute('aria-selected')).toBe('false');
+    it('opens a row as the session alone, under Back to sessions and previous / next, and focuses its heading', async () => {
+      const page = await open({}, sessionsUrl);
 
-    await press(allByRole(page.root, 'tab')[1]);
-    expect(page.location().search).not.toContain('session_id');
+      await press(byRole(page.root, 'button', ROW_2));
+      expect(param(page, 'session_id')).toBe('s2');
+      expect(param(page, 'tab')).toBe('sessions');
+      await waitFor(() => byRole(page.root, 'region', 'Session panel'));
+      expect(panel.props.at(-1)).toMatchObject({ patientId: PID, caseId: CID, sessionId: 's2', caseClosed: false });
+      expect(list(page)).toBeNull();
+      await waitFor(() => document.activeElement === heading(page, 's2') || null, 'focus on the session heading');
+
+      const nav = bar(page) as HTMLElement;
+      expect(allByRole(nav, 'button').map(nameOf)).toEqual(['Back to sessions', 'Previous session', 'Next session']);
+      expect((byRole(nav, 'button', 'Previous session') as HTMLButtonElement).disabled).toBe(false);
+      expect((byRole(nav, 'button', 'Next session') as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('steps to the previous (older) and next (newer) session, disabled at the ends, without adding history', async () => {
+      const page = await open({}, sessionsUrl);
+      await press(byRole(page.root, 'button', ROW_2));
+      await waitFor(() => heading(page, 's2'));
+
+      await press(byRole(page.root, 'button', 'Previous session'));
+      await waitFor(() => heading(page, 's1'), 'the older session');
+      expect(param(page, 'session_id')).toBe('s1');
+      expect((byRole(page.root, 'button', 'Previous session') as HTMLButtonElement).disabled).toBe(true);
+      expect((byRole(page.root, 'button', 'Next session') as HTMLButtonElement).disabled).toBe(false);
+      await waitFor(() => document.activeElement === heading(page, 's1') || null, 'focus on the new heading');
+
+      await press(byRole(page.root, 'button', 'Next session'));
+      await waitFor(() => heading(page, 's2'), 'the newer session');
+
+      // Back from a session returns to the list: previous / next replaced the entry the row opened.
+      await page.visit(-1 as unknown as string);
+      await waitFor(() => list(page), 'the list again');
+      expect(param(page, 'session_id')).toBeNull();
+      expect(param(page, 'tab')).toBe('sessions');
+    });
+
+    it('goes back to the list with Back to sessions, focus on the row it came from', async () => {
+      const page = await open({}, `${sessionsUrl}&session_id=s1`);
+      await waitFor(() => heading(page, 's1'));
+
+      await press(byRole(page.root, 'button', 'Back to sessions'));
+      await waitFor(() => list(page), 'the list');
+      expect(param(page, 'session_id')).toBeNull();
+      expect(byRole(page.root, 'region', 'Session panel')).toBeNull();
+      expect(document.activeElement).toBe(byRole(page.root, 'button', ROW_1));
+    });
+
+    it('focuses the heading of a ?session_id deep link, and finds the open row by case ordinal for a stale id', async () => {
+      const page = await open({}, `${URL}&session_id=stale-encrypted-id`, {
+        'GET /physio/patients/:id/cases/:case/sessions/:session': { data: { id: 'stale-encrypted-id', case_ordinal: 2 } },
+      });
+
+      await waitFor(() => document.activeElement === heading(page, 'stale-encrypted-id') || null, 'focus on the heading');
+      await waitFor(() => (byRole(page.root, 'button', 'Previous session') as HTMLButtonElement | null)?.disabled === false || null, 'the ordinal-matched position');
+      expect((byRole(page.root, 'button', 'Next session') as HTMLButtonElement).disabled).toBe(true);
+    });
+  });
+
+  describe('from 1280px: list and session side by side', () => {
+    it('opens the latest session when none is in the URL, replacing the URL entry, without moving focus', async () => {
+      restoreMedia = mockMedia(SPLIT);
+      const page = await open();
+
+      await page.visit(sessionsUrl);
+      await waitFor(() => param(page, 'session_id') === 's2' || null, 'the latest session picked');
+      await waitFor(() => heading(page, 's2'));
+      expect(current(page)).toEqual([ROW_2]);
+      expect(list(page)).not.toBeNull();
+      expect(bar(page)).toBeNull();
+      expect(document.activeElement).not.toBe(heading(page, 's2'));
+
+      // Replaced, not pushed: Back leaves the Sessions tab.
+      await page.visit(-1 as unknown as string);
+      await waitFor(() => selectedTab(page) === 'Overview' || null, 'the Overview tab');
+    });
+
+    it('opens another row beside the list, marks it current and focuses its heading', async () => {
+      restoreMedia = mockMedia(SPLIT);
+      const page = await open({}, sessionsUrl);
+      await waitFor(() => heading(page, 's2'));
+
+      await press(byRole(page.root, 'button', ROW_1));
+      await waitFor(() => heading(page, 's1'));
+      expect(param(page, 'session_id')).toBe('s1');
+      expect(current(page)).toEqual([ROW_1]);
+      await waitFor(() => document.activeElement === heading(page, 's1') || null, 'focus on the heading');
+
+      // The open row again brings its heading back, without a new history entry or a remount.
+      (document.activeElement as HTMLElement).blur();
+      const mounts = panel.props.length;
+      await press(byRole(page.root, 'button', ROW_1));
+      expect(document.activeElement).toBe(heading(page, 's1'));
+      expect(param(page, 'session_id')).toBe('s1');
+      expect(panel.props.length - mounts).toBeLessThanOrEqual(1);
+    });
+
+    it('marks the open row by case ordinal when the URL id is a stale encrypted one', async () => {
+      restoreMedia = mockMedia(SPLIT);
+      const page = await open({}, `${URL}&session_id=stale-encrypted-id`, {
+        'GET /physio/patients/:id/cases/:case/sessions/:session': { data: { id: 'stale-encrypted-id', case_ordinal: 2 } },
+      });
+
+      await waitFor(() => current(page).length > 0 || null, 'the ordinal-matched row');
+      expect(current(page)).toEqual([ROW_2]);
+      expect(param(page, 'session_id')).toBe('stale-encrypted-id');
+    });
   });
 
   it('opens the session from a ?session_id link, passing the closed flag', async () => {
-    const page = await open({ closed: true, status: 'closed' }, `${URL}&session_id=s1`);
+    const page = await open(CLOSED, `${URL}&tab=sessions&session_id=s1`);
 
     await waitFor(() => byRole(page.root, 'region', 'Session panel'));
     expect(panel.props.at(-1)).toMatchObject({ sessionId: 's1', caseClosed: true });
+    expect(selectedTab(page)).toBe('Sessions 2');
   });
 
   it('refetches the case when the panel reports a change, and clears the selection when it deleted the session', async () => {
-    const page = await open({}, `${URL}&session_id=s1`);
+    const page = await open({}, `${URL}&tab=sessions&session_id=s1`);
     await waitFor(() => byRole(page.root, 'region', 'Session panel'));
     const props = panel.props.at(-1) as { onChanged: () => void; onDeleted: () => void };
     const before = page.api.calls(CASE).length;
 
     await waitFor(() => { props.onChanged(); return page.api.calls(CASE).length > before || null; }, 'a refetch');
     props.onDeleted();
-    await waitFor(() => !page.location().search.includes('session_id') || null, 'the selection cleared');
+    await waitFor(() => param(page, 'session_id') === null || null, 'the selection cleared');
+    expect(param(page, 'tab')).toBe('sessions');
   });
 
-  it('asks before switching sessions while the panel has unsaved edits, and keeps the selection on Keep editing', async () => {
-    panel.dirty = true;
-    const page = await open({}, `${URL}&session_id=s1`);
-    await waitFor(() => byRole(page.root, 'region', 'Session panel'));
+  describe('unsaved edits in the session', () => {
+    const ask = (page: Page) => dialogTitled(page, 'Discard unsaved changes?');
+    const prompts = (page: Page) => allByRole(page.root, 'alertdialog', 'Discard unsaved changes?');
 
-    await press(allByRole(page.root, 'tab')[1]);
-    const ask = await dialogTitled(page, 'Discard unsaved changes?');
-    expect(page.location().search).toContain('session_id=s1');
-    await press(byRole(ask, 'button', 'Keep editing'));
-    await waitFor(() => !byRole(page.root, 'alertdialog'));
-    expect(page.location().search).toContain('session_id=s1');
+    it('asks before opening another row (from 1280px): Keep editing stays, Discard switches, once', async () => {
+      restoreMedia = mockMedia(SPLIT);
+      panel.dirty = true;
+      const page = await open({}, `${URL}&tab=sessions&session_id=s1`);
+      await waitFor(() => heading(page, 's1'));
 
-    await press(allByRole(page.root, 'tab')[1]);
-    await press(byRole(await dialogTitled(page, 'Discard unsaved changes?'), 'button', 'Discard'));
-    await waitFor(() => page.location().search.includes('session_id=s2') || null, 'the new selection');
-  });
+      await press(byRole(page.root, 'button', ROW_2));
+      await press(byRole(await ask(page), 'button', 'Keep editing'));
+      await waitForGone(() => byRole(page.root, 'alertdialog'), 'the prompt');
+      expect(param(page, 'session_id')).toBe('s1');
 
-  it('draws the pain chart when there are two points with data', async () => {
-    const page = await open({
-      pain_progression: {
-        hasChart: true,
-        points: [
-          { label: 'May 2', ordinal: 1, before: 6, after: 3, progression: null },
-          { label: 'May 9', ordinal: 2, before: 4, after: 2, progression: 'Improving' },
-        ],
-        totalSessions: 2,
-        sessionsWithPainData: 2,
-      },
+      await press(byRole(page.root, 'button', ROW_2));
+      await press(byRole(await ask(page), 'button', 'Discard'));
+      await waitFor(() => param(page, 'session_id') === 's2' || null, 'the new selection');
+      await waitForGone(() => byRole(page.root, 'alertdialog'), 'the prompt, not asked again');
     });
 
-    expect(byRole(page.root, 'img', 'Pain levels before and after across treatment sessions')).not.toBeNull();
-    expect(hasText(page.root, 'Not enough pain data yet')).toBe(false);
+    it('asks before previous, next and Back to sessions', async () => {
+      panel.dirty = true;
+      const page = await open({}, `${URL}&tab=sessions&session_id=s2`);
+      await waitFor(() => heading(page, 's2'));
+
+      await press(byRole(page.root, 'button', 'Previous session'));
+      await press(byRole(await ask(page), 'button', 'Keep editing'));
+      await waitForGone(() => byRole(page.root, 'alertdialog'), 'the prompt');
+      expect(param(page, 'session_id')).toBe('s2');
+
+      await press(byRole(page.root, 'button', 'Back to sessions'));
+      await press(byRole(await ask(page), 'button', 'Keep editing'));
+      await waitForGone(() => byRole(page.root, 'alertdialog'), 'the prompt');
+      expect(param(page, 'session_id')).toBe('s2');
+
+      await press(byRole(page.root, 'button', 'Previous session'));
+      await press(byRole(await ask(page), 'button', 'Discard'));
+      await waitFor(() => param(page, 'session_id') === 's1' || null, 'the older session');
+      await waitForGone(() => byRole(page.root, 'alertdialog'), 'the prompt, not asked again');
+
+      await press(byRole(page.root, 'button', 'Back to sessions'));
+      await press(byRole(await ask(page), 'button', 'Discard'));
+      await waitFor(() => list(page), 'the list');
+      expect(prompts(page)).toHaveLength(0);
+    });
+
+    it('asks before the browser Back leaves the session: Keep editing stays, Discard goes back to the list', async () => {
+      const page = await open({}, sessionsUrl);
+      // The panel mounts with unsaved edits.
+      panel.dirty = true;
+      await press(byRole(page.root, 'button', ROW_2));
+      await waitFor(() => heading(page, 's2'));
+
+      await page.visit(-1 as unknown as string);
+      await press(byRole(await ask(page), 'button', 'Keep editing'));
+      await waitForGone(() => byRole(page.root, 'alertdialog'), 'the prompt');
+      expect(param(page, 'session_id')).toBe('s2');
+      expect(heading(page, 's2')).not.toBeNull();
+
+      await page.visit(-1 as unknown as string);
+      await press(byRole(await ask(page), 'button', 'Discard'));
+      await waitFor(() => list(page), 'back on the list');
+      expect(param(page, 'session_id')).toBeNull();
+      expect(prompts(page)).toHaveLength(0);
+    });
   });
 });
 
-describe('physio case: Log Session', () => {
-  it('opens with Filament defaults and sends every field, then selects the new session', async () => {
+describe('physio case: Add session', () => {
+  it('opens with Filament defaults and sends every field, then opens the new session on the Sessions tab', async () => {
     const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/sessions': { data: { id: 's9' } } });
 
     await press(byRole(page.root, 'button', 'Add session'));
-    const dialog = await dialogTitled(page, 'Log Session');
-    expect(hasText(dialog, 'New Session')).toBe(true);
+    const dialog = await dialogTitled(page, 'Add session');
+    expect(hasText(dialog, 'New Session')).toBe(false);
+    expect(hasText(dialog, 'Log Session')).toBe(false);
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     expect(dialog.querySelector('input[type="hidden"]')).toBeNull();
@@ -661,26 +960,286 @@ describe('physio case: Log Session', () => {
       sessionForm_notes: 'Good range',
       sessionForm_feedback: 'Felt easier',
     });
-    await waitFor(() => page.location().search.includes('session_id=s9') || null, 'session_id in the URL');
+    await waitFor(() => param(page, 'session_id') === 's9' || null, 'session_id in the URL');
+    expect(param(page, 'tab')).toBe('sessions');
   });
 
-  it('opens from the New Session button too, and keeps the modal open with the server messages on a 422', async () => {
-    const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/sessions': invalid({ sessionForm_date: ['The date is required.'] }) });
+  it('opens from the empty Sessions tab too, and keeps the modal open with the server messages on a 422', async () => {
+    const page = await open({ sessions: [] }, `${URL}&tab=sessions`, { 'POST /physio/patients/:id/cases/:case/sessions': invalid({ sessionForm_date: ['The date is required.'] }) });
 
-    await press(byRole(page.root, 'button', 'New Session'));
-    const dialog = await dialogTitled(page, 'Log Session');
+    await press(byRole(panelOf(page), 'button', 'Add session'));
+    const dialog = await dialogTitled(page, 'Add session');
     await press(byRole(dialog, 'button', 'Save session'));
 
     await waitFor(() => hasText(dialog, 'The date is required.'));
-    expect(byRole(page.root, 'dialog', 'Log Session')).not.toBeNull();
+    expect(byRole(page.root, 'dialog', 'Add session')).not.toBeNull();
+  });
+});
+
+describe('physio case: Assessments', () => {
+  const assessmentsUrl = `${URL}&tab=assessments`;
+
+  const entry = (extra: Record<string, unknown> = {}) => ({
+    data: {
+      id: 'a1',
+      name: 'Knee exam',
+      filled: false,
+      filled_at: null,
+      filled_at_label: null,
+      assigned_at: '2026-05-01',
+      assigned_at_label: 'May 1, 2026',
+      read_only: false,
+      schema: { pages: [{ elements: [{ type: 'text', name: 'field_1', title: 'Findings' }] }] },
+      answers: {},
+      ...extra,
+    },
+  });
+
+  it('lists one row per template (the shared template table) with its assigned date, one status, the last filled date and its actions', async () => {
+    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl);
+    const table = byRole(page.root, 'table', 'Assessments') as HTMLElement;
+    const [unfilled, filled] = allByRole(table, 'row').slice(1);
+
+    // No "Assessments" heading in the tab: the tab names it. The pain map card keeps its title.
+    expect(panelHeadings(page)).toEqual(['Pain map']);
+    expect([...table.querySelectorAll('th')].map((head) => textOf(head))).toEqual(['Template', 'Assigned', 'Status', 'Last filled', '']);
+    expect(textOf(unfilled)).toContain('Knee exam');
+    expect(textOf(unfilled)).toContain('May 1, 2026');
+    expect(textOf(unfilled).match(/Not filled/g)).toHaveLength(1);
+    expect(allByRole(unfilled, 'button').map(nameOf)).toEqual(['Fill Knee exam, assigned May 1, 2026']);
+    expect(textOf(filled)).toContain('Pain scale');
+    expect(textOf(filled)).toContain('May 3, 2026');
+    expect(textOf(filled).match(/Filled/g)).toHaveLength(1);
+    expect(allByRole(filled, 'button').map(nameOf)).toEqual(['View Pain scale, assigned May 1, 2026', 'Delete Pain scale, assigned May 1, 2026']);
+    expect(hasText(page.root, 'Not yet filled')).toBe(false);
+    expect(byRole(panelOf(page), 'button', 'Assign template')).not.toBeNull();
+  });
+
+  it('says no template is assigned yet, with Assign template', async () => {
+    const page = await open({}, assessmentsUrl);
+
+    expect(hasText(page.root, 'No templates assigned yet.')).toBe(true);
+    expect(allByRole(panelOf(page), 'button', 'Assign template')).toHaveLength(1);
+  });
+
+  it('offers no template actions but View on a closed case, and the pain map read-only', async () => {
+    const page = await open({ ...CLOSED, assessments: ASSESSMENTS }, assessmentsUrl);
+
+    expect(byRole(page.root, 'button', 'Assign template')).toBeNull();
+    expect(byRole(page.root, 'button', /^Fill /)).toBeNull();
+    expect(byRole(page.root, 'button', /^Delete /)).toBeNull();
+    expect(allByRole(byRole(page.root, 'table', 'Assessments') as HTMLElement, 'button').map(nameOf)).toEqual(['View Pain scale, assigned May 1, 2026']);
+    expect(byRole(page.root, 'button', 'Edit pain map')).toBeNull();
+    expect(byRole(page.root, 'button', 'View pain map')).not.toBeNull();
+  });
+
+  it('shows the full pain map, edited in the pain map dialog', async () => {
+    const page = await open({ pain_points: [{ x: 0.5, y: 0.5, severity: 'mild' }] }, assessmentsUrl);
+
+    expect(panelOf(page).querySelector('img[alt="Pain map body chart"]')).not.toBeNull();
+    await press(byRole(page.root, 'button', 'Edit pain map'));
+    await dialogTitled(page, 'Pain Map');
+  });
+
+  it('assigns a template, then "View it now" lands on the Assessments tab', async () => {
+    const page = await open({}, assessmentsUrl, { 'POST /physio/patients/:id/cases/:case/templates': ok });
+
+    await press(byRole(page.root, 'button', 'Assign template'));
+    const dialog = await dialogTitled(page, 'Assign template');
+    await press(byRole(dialog, 'combobox', 'Select a template'));
+    await press(await waitFor(() => byRole(page.root, 'option', 'Knee exam'), 'the option'));
+    await press(byRole(dialog, 'button', 'Assign'));
+
+    await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/templates'));
+    expect(page.api.last('POST /physio/patients/:id/cases/:case/templates')?.url).toBe(`${BASE}/templates`);
+    expect(page.api.last('POST /physio/patients/:id/cases/:case/templates')?.data).toEqual({ template_id: 't1' });
+    const done = await dialogTitled(page, 'Template assigned');
+    expect(hasText(done, 'Would you like to view the case templates now?')).toBe(true);
+    await press(byRole(done, 'button', 'View it now'));
+    await waitForGone(() => byRole(page.root, 'alertdialog', 'Template assigned'), 'the success step');
+    expect(param(page, 'tab')).toBe('assessments');
+    expect(selectedTab(page)).toBe('Assessments');
+  });
+
+  it('opens on the Assessments tab with the assign dialog from ?action=assign, then drops the parameter', async () => {
+    const page = await render(`${URL}&action=assign`);
+
+    await dialogTitled(page, 'Assign template');
+    await waitFor(() => !page.location().search.includes('action') || null, 'the parameter dropped');
+    expect(param(page, 'tab')).toBe('assessments');
+    expect(selectedTab(page)).toBe('Assessments');
+  });
+
+  it('fills a template in a modal and saves the whole answers object', async () => {
+    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, {
+      'GET /physio/patients/:id/cases/:case/templates/:entry': entry(),
+      'PUT /physio/patients/:id/cases/:case/templates/:entry': ok,
+    });
+
+    await press(byRole(page.root, 'button', /^Fill Knee exam/));
+    const dialog = await dialogTitled(page, 'Knee exam');
+    await waitFor(() => dialog.querySelector('input[type="text"], textarea'), 'the survey');
+    expect(hasText(dialog, 'Fill any questions that are still open.')).toBe(true);
+    await press(byRole(dialog, 'button', 'Save answers'));
+
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/templates/:entry'));
+    expect(page.api.last('GET /physio/patients/:id/cases/:case/templates/:entry')?.url).toBe(`${BASE}/templates/a1`);
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/templates/:entry')?.url).toBe(`${BASE}/templates/a1`);
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/templates/:entry')?.data).toEqual({ answers: {} });
+    await waitFor(() => !byRole(page.root, 'dialog', 'Knee exam'));
+  });
+
+  it('views a filled template read-only, with no save', async () => {
+    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, {
+      'GET /physio/patients/:id/cases/:case/templates/:entry': entry({ id: 'a2', name: 'Pain scale', filled: true, answers: { field_1: 'Swollen' } }),
+    });
+
+    await press(byRole(page.root, 'button', /^View Pain scale/));
+    const dialog = await dialogTitled(page, 'Pain scale');
+    expect(hasText(dialog, 'Review the saved answers.')).toBe(true);
+    expect(byRole(dialog, 'button', 'Save answers')).toBeNull();
+  });
+
+  it('deletes an assigned template after confirming', async () => {
+    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, { 'DELETE /physio/patients/:id/cases/:case/templates/:entry': { data: { deleted: true } } });
+
+    await press(byRole(page.root, 'button', /^Delete Pain scale/));
+    const ask = await dialogTitled(page, 'Remove assigned template');
+    expect(hasText(ask, 'Pain scale')).toBe(true);
+    await press(byRole(ask, 'button', 'Remove template'));
+
+    await waitFor(() => page.api.last('DELETE /physio/patients/:id/cases/:case/templates/:entry'));
+    expect(page.api.last('DELETE /physio/patients/:id/cases/:case/templates/:entry')?.url).toBe(`${BASE}/templates/a2`);
+  });
+});
+
+describe('physio case: Background', () => {
+  const backgroundUrl = `${URL}&tab=background`;
+
+  it('shows only the filled referral and activity fields, in server order, and counts the empty ones', async () => {
+    const page = await open(
+      {
+        referral: REFERRAL,
+        referral_form: REFERRAL_FORM,
+        activities: [{ label: 'Personal Activities', value: 'Stairs' }, { label: 'Leisure Activities', value: null }],
+        activities_form: { personal: 'Stairs', work: null, leisure: null, devices: null },
+      },
+      backgroundUrl,
+    );
+    const text = textOf(panelOf(page));
+
+    expect(panelHeadings(page)).toEqual(['Reason for referral', 'Activities']);
+    const order = ['Referred by Dr.', 'Date of referral', 'Chief Complaint', 'Referral Diagnosis'].map((label) => text.indexOf(label));
+    expect(order.every((position) => position >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(hasText(page.root, 'Dr. Saad')).toBe(true);
+    expect(hasText(page.root, 'Apr 20, 2026')).toBe(true);
+    expect(hasText(page.root, 'Past Medical History')).toBe(false);
+    expect(hasText(page.root, 'Personal Activities')).toBe(true);
+    expect(hasText(page.root, 'Leisure Activities')).toBe(false);
+    expect(hasText(page.root, '4 fields empty')).toBe(true);
+    expect(hasText(page.root, '3 fields empty')).toBe(true);
+    expect(byRole(page.root, 'button', 'Add referral details')?.textContent).toBe('Add');
+    expect(byRole(page.root, 'button', 'Add activities details')?.textContent).toBe('Add');
+  });
+
+  it('keeps both sections and a long value whole, with the two sections side by side from 1280px', async () => {
+    restoreMedia = mockMedia(['(min-width: 1280px)', '(min-width: 1024px)']);
+    const long = 'Knee gave way on the stairs twice last week, with swelling the next morning and pain on kneeling.';
+    const page = await open({ referral: [{ label: 'Chief Complaint', value: long }], referral_form: { ...REFERRAL_FORM, note: long } }, backgroundUrl);
+
+    expect(panelHeadings(page)).toEqual(['Reason for referral', 'Activities']);
+    expect(hasText(panelOf(page), long)).toBe(true);
+  });
+
+  it('says what is empty, and Add opens the section form', async () => {
+    const page = await open({}, backgroundUrl);
+
+    expect(hasText(page.root, 'No referral details')).toBe(true);
+    expect(hasText(page.root, 'No activities details')).toBe(true);
+    await press(byRole(page.root, 'button', 'Add referral details'));
+    await dialogTitled(page, 'Edit Referral');
+  });
+
+  it('offers no Edit or Add on a closed case', async () => {
+    const page = await open({ ...CLOSED, referral: REFERRAL, referral_form: REFERRAL_FORM }, backgroundUrl);
+
+    for (const name of ['Edit referral', 'Edit activities', 'Add referral details', 'Add activities details']) {
+      expect(byRole(page.root, 'button', name), name).toBeNull();
+    }
+    expect(hasText(page.root, '4 fields empty')).toBe(true);
+  });
+
+  it('edits the referral: all eight fields go, on the current values', async () => {
+    const page = await open({ referral: REFERRAL, referral_form: REFERRAL_FORM }, backgroundUrl, { 'PUT /physio/patients/:id/cases/:case/referral': ok });
+
+    await press(byRole(page.root, 'button', 'Edit referral'));
+    const referral = await dialogTitled(page, 'Edit Referral');
+    expect(hasText(referral, 'Referral and reason for referral apply to this case only.')).toBe(true);
+    await typeInto(byLabel(referral, /^Referred by Dr\./), 'Dr. Salem');
+    await press(byRole(referral, 'button', 'Save changes'));
+
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/referral'));
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/referral')?.url).toBe(`${BASE}/referral`);
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/referral')?.data).toEqual({
+      caseReferralEdit_reffered_by: 'Dr. Salem',
+      caseReferralEdit_referred_date: '2026-04-20',
+      caseReferralEdit_note: 'Knee gave way',
+      caseReferralEdit_pmh: '',
+      caseReferralEdit_family_history: '',
+      caseReferralEdit_general_health_status: '',
+      caseReferralEdit_referral_medication: '',
+      caseReferralEdit_diagnosis: 'Suspected ACL tear',
+    });
+  });
+
+  it('edits the activities: all four fields go', async () => {
+    const page = await open({ activities_form: { personal: null, work: 'Desk job', leisure: null, devices: null } }, backgroundUrl, { 'PUT /physio/patients/:id/cases/:case/activities': ok });
+
+    await press(byRole(page.root, 'button', 'Edit activities'));
+    const activities = await dialogTitled(page, 'Edit Activities');
+    await typeInto(byLabel(activities, /^Personal Activities/), 'Climbs stairs slowly');
+    await press(byRole(activities, 'button', 'Save changes'));
+
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/activities'));
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/activities')?.url).toBe(`${BASE}/activities`);
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/activities')?.data).toEqual({
+      caseActivitiesEdit_activities_personal: 'Climbs stairs slowly',
+      caseActivitiesEdit_activities_work: 'Desk job',
+      caseActivitiesEdit_activities_leisure: '',
+      caseActivitiesEdit_activities_devices: '',
+    });
+  });
+});
+
+describe('physio case: Files', () => {
+  it('lists the case documents with Upload document in the head', async () => {
+    const page = await open({}, `${URL}&tab=files`, { [DOCS]: docsPayload([DOC]) });
+
+    await waitFor(() => byRole(page.root, 'table', 'Files'), 'the files table');
+    expect(panelHeadings(page)).toEqual([]);
+    expect(hasText(panelOf(page), 'xray.pdf')).toBe(true);
+    expect(byRole(page.root, 'button', 'Download xray.pdf')).not.toBeNull();
+    expect(byRole(page.root, 'button', 'Delete xray.pdf')).not.toBeNull();
+    expect(byRole(panelOf(page), 'button', 'Upload document')).not.toBeNull();
+  });
+
+  it('says there are no files yet, and its Upload document opens the upload dialog', async () => {
+    const page = await open({}, `${URL}&tab=files`);
+
+    await waitFor(() => hasText(page.root, 'No files yet.') || null, 'the empty state');
+    expect(panelHeadings(page)).toEqual([]);
+    expect(allByRole(panelOf(page), 'button', 'Upload document')).toHaveLength(1);
+    await press(byRole(panelOf(page), 'button', 'Upload document'));
+    await dialogTitled(page, 'Upload document');
   });
 });
 
 describe('physio case: case writes', () => {
-  it('edits the case: Filament fields, severity click-to-clear, every caseEdit_ field', async () => {
+  it('edits the case from the menu: Filament fields, severity click-to-clear, every caseEdit_ field', async () => {
     const page = await open({}, URL, { 'PUT /physio/patients/:id/cases/:case/info': ok });
 
-    await press(byRole(await gear(page), 'menuitem', 'Edit Case'));
+    await press(byRole(await more(page), 'menuitem', 'Edit case details'));
     const dialog = await dialogTitled(page, 'Edit Case');
     expect(hasText(dialog, 'Use Close Case to discharge and close this case.')).toBe(true);
     await typeInto(byLabel(dialog, /^Diagnosis/), 'Grade 3 sprain');
@@ -703,7 +1262,7 @@ describe('physio case: case writes', () => {
   });
 
   it('edits the notes and the discharge summary in their own dialogs (6 rows)', async () => {
-    const page = await open({}, URL, { 'PUT /physio/patients/:id/cases/:case/notes': ok, 'PUT /physio/patients/:id/cases/:case/discharge': ok });
+    const page = await open({ discharge_summary: 'Back to sport.' }, URL, { 'PUT /physio/patients/:id/cases/:case/notes': ok, 'PUT /physio/patients/:id/cases/:case/discharge': ok });
 
     await press(byRole(page.root, 'button', 'Edit notes'));
     const notes = await dialogTitled(page, 'Edit Notes');
@@ -713,11 +1272,25 @@ describe('physio case: case writes', () => {
     await typeInto(byLabel(notes, 'Notes'), 'Warm up for ten minutes.');
     await press(byRole(notes, 'button', 'Save notes'));
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/notes'));
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/notes')?.url).toBe(`${BASE}/notes`);
     expect(page.api.last('PUT /physio/patients/:id/cases/:case/notes')?.data).toEqual({ caseFieldEdit_notes: 'Warm up for ten minutes.' });
 
     await waitFor(() => !byRole(page.root, 'dialog', 'Edit Notes'), 'the notes dialog to close');
     await press(byRole(page.root, 'button', 'Edit discharge summary'));
     const discharge = await dialogTitled(page, 'Edit Discharge Summary');
+    await typeInto(byLabel(discharge, 'Discharge summary'), 'Back to work.');
+    await press(byRole(discharge, 'button', 'Save summary'));
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/discharge'));
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/discharge')?.url).toBe(`${BASE}/discharge`);
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/discharge')?.data).toEqual({ caseFieldEdit_discharge_summary: 'Back to work.' });
+  });
+
+  it('writes the discharge summary from the menu when none exists yet', async () => {
+    const page = await open({}, URL, { 'PUT /physio/patients/:id/cases/:case/discharge': ok });
+
+    await press(byRole(await more(page), 'menuitem', 'Discharge summary'));
+    const discharge = await dialogTitled(page, 'Edit Discharge Summary');
+    expect((byLabel(discharge, 'Discharge summary') as HTMLTextAreaElement).value).toBe('');
     await typeInto(byLabel(discharge, 'Discharge summary'), 'Back to sport.');
     await press(byRole(discharge, 'button', 'Save summary'));
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/discharge'));
@@ -725,23 +1298,39 @@ describe('physio case: case writes', () => {
   });
 
   it('closes the case with the Filament copy and an end date that defaults to today', async () => {
-    const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/close': ok });
+    const page = await open({ discharge_summary: 'Back to sport.' }, URL, { 'POST /physio/patients/:id/cases/:case/close': ok });
 
-    await press(byRole(await gear(page), 'menuitem', 'Close Case'));
+    await press(byRole(await more(page), 'menuitem', 'Close Case'));
     const dialog = await dialogTitled(page, 'Close case');
     expect(hasText(dialog, 'Closing a case locks sessions, documents, and assessments as read-only.')).toBe(true);
+    expect(hasText(dialog, 'This case has no discharge summary yet.')).toBe(false);
+    expect(byRole(dialog, 'button', 'Write discharge summary first')).toBeNull();
     await press(byRole(dialog, 'button', 'Close case'));
 
     await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/close'));
     expect(page.api.last('POST /physio/patients/:id/cases/:case/close')?.url).toBe(`${BASE}/close`);
-    const sent = page.api.last('POST /physio/patients/:id/cases/:case/close')?.data as { closeCaseForm_end_date: string };
+    const sent = page.api.last('POST /physio/patients/:id/cases/:case/close')?.data as Record<string, string>;
+    expect(Object.keys(sent)).toEqual(['closeCaseForm_end_date']);
     expect(sent.closeCaseForm_end_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('offers "Write discharge summary first" in the close form when the summary is empty, which opens the discharge form', async () => {
+    const page = await open();
+
+    await press(byRole(await more(page), 'menuitem', 'Close Case'));
+    const dialog = await dialogTitled(page, 'Close case');
+    expect(hasText(dialog, 'This case has no discharge summary yet.')).toBe(true);
+    await press(byRole(dialog, 'button', 'Write discharge summary first'));
+
+    await dialogTitled(page, 'Edit Discharge Summary');
+    await waitForGone(() => byRole(page.root, 'dialog', 'Close case'), 'the close form');
+    expect(page.api.calls('POST /physio/patients/:id/cases/:case/close')).toHaveLength(0);
   });
 
   it('deletes the case only once DELETE is typed exactly, and follows the redirect', async () => {
     const page = await open({}, URL, { 'DELETE /physio/patients/:id/cases/:case': { data: { deleted: true, redirect: '/physio-dashboard/patients' } } });
 
-    await press(byRole(await gear(page), 'menuitem', 'Delete Case'));
+    await press(byRole(await more(page), 'menuitem', 'Delete Case'));
     const ask = await dialogTitled(page, 'Delete Case');
     expect(hasText(ask, 'This action cannot be undone')).toBe(true);
     const confirm = () => byRole(ask, 'button', 'Delete Case') as HTMLButtonElement;
@@ -753,14 +1342,13 @@ describe('physio case: case writes', () => {
     await press(confirm());
 
     await waitFor(() => page.api.last('DELETE /physio/patients/:id/cases/:case'));
+    expect(page.api.last('DELETE /physio/patients/:id/cases/:case')?.url).toBe(BASE);
     expect(page.api.last('DELETE /physio/patients/:id/cases/:case')?.data).toEqual({ confirm: 'DELETE' });
     await waitFor(() => page.location().pathname === '/physio-dashboard/patients');
   });
 });
 
-describe('physio case: upload doc', () => {
-  const listResponse = { data: { patient_id: PID, patient_name: 'Ali Haddad', case_id: CID, title: 'Knee sprain', closed: false, documents: [] } };
-
+describe('physio case: upload document', () => {
   async function pickFile(dialog: HTMLElement) {
     const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
     const file = new File(['%PDF'], 'referral.pdf', { type: 'application/pdf' });
@@ -770,10 +1358,11 @@ describe('physio case: upload doc', () => {
     return file;
   }
 
-  it('uploads a file with its category, then offers the case documents', async () => {
-    const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/documents': listResponse });
+  it('uploads a file with its category from the More menu, then "View it now" lands on the Files tab', async () => {
+    const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/documents': docsPayload([DOC]) });
+    page.api.on(DOCS, docsPayload([DOC]));
 
-    await press(byRole(page.root, 'button', 'Upload doc'));
+    await press(byRole(await more(page), 'menuitem', 'Upload document'));
     const dialog = await dialogTitled(page, 'Upload document');
     expect(hasText(dialog, 'Attach a file to this case.')).toBe(true);
     expect(hasText(dialog, 'PDF, JPG, PNG, WebP — max 20MB')).toBe(true);
@@ -785,6 +1374,7 @@ describe('physio case: upload doc', () => {
     await press(byRole(dialog, 'button', 'Upload'));
 
     await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/documents'));
+    expect(page.api.last('POST /physio/patients/:id/cases/:case/documents')?.url).toBe(`${BASE}/documents`);
     const body = page.api.last('POST /physio/patients/:id/cases/:case/documents')?.data as FormData;
     expect(body.get('caseUploadFile')).toBe(file);
     expect(body.get('caseUploadCategory')).toBe('Referral letter');
@@ -792,57 +1382,48 @@ describe('physio case: upload doc', () => {
     const done = await dialogTitled(page, 'Document uploaded');
     expect(hasText(done, 'Would you like to view the case documents now?')).toBe(true);
     await press(byRole(done, 'button', 'View it now'));
-    await waitFor(() => page.location().pathname === '/physio-dashboard/patients/case-documents' || null, 'the documents page');
+    await waitFor(() => param(page, 'tab') === 'files' || null, 'the Files tab');
+    expect(page.location().pathname).toBe(PATH);
+    await waitForGone(() => byRole(page.root, 'alertdialog', 'Document uploaded'), 'the success step');
+    expect(selectedTab(page)).toBe('Files 1');
+    expect(hasText(panelOf(page), 'xray.pdf')).toBe(true);
   });
 
   it('keeps the modal open with the 422 under the file, and "No thank you" closes the success step', async () => {
     const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/documents': invalid({ caseUploadFile: ['The file may not be greater than 20 MB.'] }) });
 
-    await press(byRole(page.root, 'button', 'Upload doc'));
+    await press(byRole(await more(page), 'menuitem', 'Upload document'));
     const dialog = await dialogTitled(page, 'Upload document');
     await press(byRole(dialog, 'button', 'Upload'));
 
     await waitFor(() => hasText(dialog, 'The file may not be greater than 20 MB.'));
     expect(byRole(page.root, 'dialog', 'Upload document')).not.toBeNull();
 
-    page.api.on('POST /physio/patients/:id/cases/:case/documents', listResponse);
+    page.api.on('POST /physio/patients/:id/cases/:case/documents', docsPayload());
     await pickFile(dialog);
     await press(byRole(dialog, 'button', 'Upload'));
     const done = await dialogTitled(page, 'Document uploaded');
     await press(byRole(done, 'button', 'No thank you'));
     await waitForGone(() => byRole(page.root, 'alertdialog', 'Document uploaded'));
-    expect(page.location().pathname).toBe('/physio-dashboard/patients/case');
+    expect(page.location().pathname).toBe(PATH);
+    expect(param(page, 'tab')).toBeNull();
   });
 
-  it('opens from ?action=upload and drops the parameter', async () => {
-    const page = await renderPage(<CaseDetailPage />, { path: `${URL}&action=upload`, routes: { [CASE]: { data: casePayload() } } as never });
+  it('opens from ?action=upload on the Overview tab and drops the parameter', async () => {
+    const page = await render(`${URL}&action=upload`);
 
     await dialogTitled(page, 'Upload document');
+    await waitFor(() => !page.location().search.includes('action') || null, 'the parameter dropped');
+    expect(param(page, 'tab')).toBeNull();
+    expect(selectedTab(page)).toBe('Overview');
+  });
+
+  it('opens on the Files tab with the upload dialog from the old documents link (?section=files&action=upload)', async () => {
+    const page = await render(`${URL}&section=files&action=upload`);
+
+    await dialogTitled(page, 'Upload document');
+    await waitFor(() => param(page, 'tab') === 'files' || null, 'the Files tab');
     expect(page.location().search).not.toContain('action');
+    expect(page.location().search).not.toContain('section');
   });
 });
-
-describe('physio case: page layout', () => {
-  it('hides Referral & Assessment and the pain chart, and remembers it in this browser', async () => {
-    const page = await open();
-
-    await press(byRole(await gear(page), 'menuitem', 'Page layout'));
-    const dialog = await dialogTitled(page, 'Page layout');
-    expect(hasText(dialog, 'Overview and Sessions stay visible.')).toBe(true);
-    await press(byRole(dialog, 'switch', 'Show Referral & Assessment'));
-    await press(byRole(dialog, 'switch', 'Show Pain progression'));
-
-    expect(byRole(page.root, 'button', /Referral & Assessment/)).toBeNull();
-    expect(hasText(page.root, 'Not enough pain data yet')).toBe(false);
-    expect(window.localStorage.getItem('theralink.physio.caseDetail.showReferral')).toBe('false');
-    expect(window.localStorage.getItem('theralink.physio.caseDetail.showPainProgression')).toBe('false');
-    expect(window.localStorage.getItem('theralink.physio.sessionPanel.showTreatment')).toBeNull();
-
-    await press(byRole(dialog, 'button', 'Done'));
-    page.unmount();
-    const again = await open();
-    expect(byRole(again.root, 'button', /Referral & Assessment/)).toBeNull();
-    expect(byRole(again.root, 'button', /^Sessions/)).not.toBeNull();
-  });
-});
-

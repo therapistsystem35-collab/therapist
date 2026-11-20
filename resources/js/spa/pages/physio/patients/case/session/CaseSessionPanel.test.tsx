@@ -2,7 +2,8 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { invalid, reply, bodyOf, type Handler } from '@/test/api';
-import { allByRole, byLabel, byRole, hasText, press, typeInto, waitFor, waitForGone } from '@/test/dom';
+import { allByRole, byLabel, byRole, hasText, key, nameOf, press, textOf, typeInto, waitFor, waitForGone } from '@/test/dom';
+import { mockMedia } from '@/test/media';
 import { LAYOUT_CHANGED_EVENT } from '../caseLayoutPrefs';
 import { renderPage } from '@/test/renderPage';
 import { CaseUnsavedProvider, useCaseHasUnsaved } from '../caseUnsaved';
@@ -41,133 +42,228 @@ async function open(over: Partial<CaseSessionPanelProps> = {}, routes: Record<st
       },
     },
   );
-  await waitFor(() => hasText(page.root, 'Session Info') || hasText(page.root, 'Session not found') || hasText(page.root, 'معلومات الجلسة') || byRole(page.root, 'alert'), 'the panel');
+  await waitFor(() => byRole(page.root, 'heading', /^(Session|الجلسة)/) ?? (hasText(page.root, 'Session not found') || byRole(page.root, 'alert')), 'the panel');
   return { page, given };
 }
 
+const dirty = (root: HTMLElement) => root.querySelector('output')?.textContent;
+
+async function openMore(root: HTMLElement, label = 'More session actions') {
+  await key(byRole(root, 'button', label), 'Enter');
+  return waitFor(() => byRole(root, 'menu', label), 'the More menu');
+}
+
 describe('CaseSessionPanel', () => {
-  it('shows the toolbar and the four sections open by default', async () => {
+  describe('heading', () => {
+    it('titles the session by its case number and hands the h2 to the page once', async () => {
+      const onHeadingReady = vi.fn();
+      const { page } = await open({ onHeadingReady });
+
+      const heading = byRole(page.root, 'heading', 'Session 2')!;
+      expect(heading.tagName).toBe('H2');
+      expect(heading.getAttribute('tabindex')).toBe('-1');
+      await waitFor(() => onHeadingReady.mock.calls.length > 0, 'onHeadingReady');
+      expect(onHeadingReady).toHaveBeenCalledTimes(1);
+      expect(onHeadingReady).toHaveBeenCalledWith(heading);
+    });
+
+    it('falls back to "Session" when the session has no case number', async () => {
+      const { page } = await open({}, { [`GET ${BASE}`]: session({ case_ordinal: null }) });
+
+      expect(byRole(page.root, 'heading', 'Session')).not.toBeNull();
+    });
+
+    it('puts the date, duration, pain before and after and the payment on one quiet line', async () => {
+      const { page } = await open({}, { [`GET ${BASE}`]: session({ payment: { total: '1,800,000 L.L', count: 2 } }) });
+      const line = byRole(page.root, 'heading', 'Session 2')!.nextElementSibling!;
+
+      expect(hasText(line, 'Nov 5, 2026 · 45 min')).toBe(true);
+      expect(hasText(line, 'Pain before 6, after 3')).toBe(true);
+      expect(hasText(line, 'Paid: 1,800,000 L.L (2 payments)')).toBe(true);
+    });
+
+    it('leaves out a missing duration and pain, and says "Not paid yet"', async () => {
+      const { page } = await open({}, { [`GET ${BASE}`]: session({ duration: null, pain_before: null, pain_after: null, payment: { total: '$0.00', count: 0 } }) });
+      const line = byRole(page.root, 'heading', 'Session 2')!.nextElementSibling!;
+
+      expect(hasText(line, 'Nov 5, 2026')).toBe(true);
+      expect(hasText(line, 'Not paid yet')).toBe(true);
+      expect(hasText(line, '·')).toBe(false);
+      expect(hasText(line, 'min')).toBe(false);
+      expect(hasText(line, 'Pain before')).toBe(false);
+    });
+
+    it('offers Edit session, Add payment and a More menu that holds Delete session', async () => {
+      const { page } = await open();
+
+      expect(byRole(page.root, 'button', 'Edit session')).not.toBeNull();
+      expect(byRole(page.root, 'button', 'Add payment')).not.toBeNull();
+      expect(byRole(page.root, 'button', 'Delete session')).toBeNull();
+
+      const menu = await openMore(page.root);
+      expect(allByRole(menu, 'menuitem').map(nameOf)).toEqual(['Delete session']);
+    });
+
+    it('below 768px keeps only Edit session on the row and moves Add payment into the More menu', async () => {
+      const restore = mockMedia(['(max-width: 767px)'], 390);
+      try {
+        const { page } = await open({}, { [`POST ${BASE}/payment`]: reply(201, { data: { recorded: true } }) });
+
+        expect(byRole(page.root, 'button', 'Edit session')).not.toBeNull();
+        expect(byRole(page.root, 'button', 'Add payment')).toBeNull();
+        const menu = await openMore(page.root);
+        expect(allByRole(menu, 'menuitem').map(nameOf)).toEqual(['Add payment', 'Delete session']);
+
+        await press(byRole(menu, 'menuitem', 'Add payment'));
+        await waitFor(() => byRole(page.root, 'dialog', 'Add payment'), 'the payment modal');
+      } finally {
+        restore();
+      }
+    });
+
+    it('hides the heading actions and every edit action when the case is closed', async () => {
+      const { page } = await open({ caseClosed: true });
+
+      for (const name of ['Edit session', 'Add payment', 'More session actions', 'Edit treatment', 'Edit notes and feedback', 'Add exercise', 'Create exercise', 'Assign template']) {
+        expect(byRole(page.root, 'button', name)).toBeNull();
+      }
+      expect(byRole(page.root, 'button', 'Download PDF')).not.toBeNull();
+    });
+
+    it('hides the heading actions when the session itself is closed', async () => {
+      const { page } = await open({}, { [`GET ${BASE}`]: session({ closed: true }) });
+
+      expect(byRole(page.root, 'button', 'Edit session')).toBeNull();
+      expect(byRole(page.root, 'button', 'More session actions')).toBeNull();
+    });
+  });
+
+  it('shows the sections as plain cards with sentence-case titles and no toggles', async () => {
     const { page } = await open();
 
-    expect(byRole(page.root, 'button', 'Add Payment')).not.toBeNull();
-    expect(byRole(page.root, 'button', 'Edit Session')).not.toBeNull();
-    expect(byRole(page.root, 'button', 'Delete Session')).not.toBeNull();
-    for (const title of ['Session Info', 'Treatment', 'Exercises', 'Assigned Templates']) {
-      expect(hasText(page.root, title)).toBe(true);
+    expect(allByRole(page.root, 'heading').map(nameOf)).toEqual(['Session 2', 'Notes and feedback', 'Notes', 'Feedback', 'Treatment', 'Exercises', 'Session assessments']);
+    for (const title of ['Notes and feedback', 'Treatment', 'Exercises', 'Session assessments']) {
+      expect(byRole(page.root, 'region', title)).not.toBeNull();
     }
-    expect(hasText(page.root, 'Date, duration, notes, feedback, and payment status')).toBe(true);
-    expect(hasText(page.root, 'Treatment recorded for this session')).toBe(true);
-    expect(hasText(page.root, 'Exercise assignments for this patient')).toBe(true);
-    expect(hasText(page.root, 'Re-assessment for this session')).toBe(true);
-    expect(allByRole(page.root, 'button').filter((b) => b.getAttribute('aria-expanded') === 'true').length).toBeGreaterThanOrEqual(4);
+    expect(allByRole(page.root, 'button').filter((button) => button.hasAttribute('aria-expanded') && button.getAttribute('aria-haspopup') === null)).toHaveLength(0);
   });
 
-  it('says "Tap to expand" on a closed section', async () => {
-    const { page } = await open();
+  describe('notes and feedback', () => {
+    it('shows the notes and the feedback side by side, with an Edit that opens Edit session', async () => {
+      const { page } = await open();
+      const card = byRole(page.root, 'region', 'Notes and feedback')!;
 
-    await press(byRole(page.root, 'button', 'Toggle Session Info'));
+      expect(hasText(card, 'Warm up first')).toBe(true);
+      expect(hasText(card, 'Felt better')).toBe(true);
 
-    expect(hasText(page.root, 'Tap to expand')).toBe(true);
-    expect(hasText(page.root, 'Date, duration, notes, feedback, and payment status')).toBe(false);
+      await press(byRole(card, 'button', 'Edit notes and feedback'));
+      await waitFor(() => byRole(page.root, 'dialog', 'Edit session'), 'the edit modal');
+    });
+
+    it('says which one is empty when only one was written', async () => {
+      const { page } = await open({}, { [`GET ${BASE}`]: session({ feedback: null }) });
+      const card = byRole(page.root, 'region', 'Notes and feedback')!;
+
+      expect(hasText(card, 'Warm up first')).toBe(true);
+      expect(hasText(card, 'No feedback recorded for this session.')).toBe(true);
+    });
+
+    it('collapses to one line with an Add link that opens Edit session when both are empty', async () => {
+      const { page } = await open({}, { [`GET ${BASE}`]: session({ feedback: null, notes: '  ' }) });
+      const card = byRole(page.root, 'region', 'Notes and feedback')!;
+
+      expect(hasText(card, 'No notes or feedback yet')).toBe(true);
+      expect(byRole(card, 'heading', 'Notes')).toBeNull();
+      expect(byRole(card, 'button', 'Edit notes and feedback')).toBeNull();
+      const add = byRole(card, 'button', 'Add notes or feedback')!;
+      expect(textOf(add)).toBe('Add');
+
+      await press(add);
+      await waitFor(() => byRole(page.root, 'dialog', 'Edit session'), 'the edit modal');
+    });
+
+    it('has no Add link on a closed case', async () => {
+      const { page } = await open({ caseClosed: true }, { [`GET ${BASE}`]: session({ feedback: null, notes: null }) });
+
+      expect(hasText(page.root, 'No notes or feedback yet')).toBe(true);
+      expect(byRole(page.root, 'button', 'Add notes or feedback')).toBeNull();
+    });
   });
 
-  it('lists the date, duration and payment in the therapist currency', async () => {
-    const { page } = await open({}, { [`GET ${BASE}`]: session({ payment: { total: '1,800,000 L.L', count: 2 }, duration: null }) });
+  describe('treatment', () => {
+    it('writes the treatment inline and registers the unsaved text with the page', async () => {
+      const { page } = await open({}, { [`PUT ${BASE}/treatment`]: { data: { updated: true } } });
+      expect(dirty(page.root)).toBe('clean');
+      expect(hasText(byRole(page.root, 'region', 'Treatment')!, 'Electrotherapy and mobilisation')).toBe(true);
 
-    expect(hasText(page.root, 'Nov 5, 2026')).toBe(true);
-    expect(hasText(page.root, 'Paid: 1,800,000 L.L (2 payments)')).toBe(true);
-    expect(hasText(page.root, '—')).toBe(true);
+      await press(byRole(page.root, 'button', 'Edit treatment'));
+      const field = await waitFor(() => byLabel(page.root, 'Treatment'), 'the editor');
+      expect((field as HTMLTextAreaElement).value).toBe('Electrotherapy and mobilisation');
+      expect(byRole(page.root, 'button', 'Edit treatment')).toBeNull();
+
+      await typeInto(field, 'Ultrasound');
+      expect(dirty(page.root)).toBe('dirty');
+
+      await press(byRole(page.root, 'button', 'Save treatment'));
+      await waitFor(() => page.api.last(`PUT ${BASE}/treatment`), 'the save');
+      expect(bodyOf(page.api.last(`PUT ${BASE}/treatment`))).toEqual({ sessionTreatmentDraft: 'Ultrasound' });
+      await waitForGone(() => byRole(page.root, 'button', 'Save treatment'));
+      expect(dirty(page.root)).toBe('clean');
+    });
+
+    it('cancels the treatment edit without saving', async () => {
+      const { page } = await open();
+
+      await press(byRole(page.root, 'button', 'Edit treatment'));
+      await typeInto(await waitFor(() => byLabel(page.root, 'Treatment')), 'Draft');
+      expect(dirty(page.root)).toBe('dirty');
+      await press(byRole(page.root, 'button', 'Cancel'));
+
+      expect(byRole(page.root, 'button', 'Save treatment')).toBeNull();
+      expect(page.api.calls(`PUT ${BASE}/treatment`)).toHaveLength(0);
+      expect(dirty(page.root)).toBe('clean');
+    });
+
+    it('when empty, shows one line and a single "Write treatment" button that opens the editor', async () => {
+      const { page } = await open({}, { [`GET ${BASE}`]: session({ treatment: null }) });
+      const card = byRole(page.root, 'region', 'Treatment')!;
+
+      expect(hasText(card, 'No treatment recorded yet')).toBe(true);
+      expect(card.querySelector('img, svg[role="img"]')).toBeNull();
+      expect(allByRole(page.root, 'button', 'Write treatment')).toHaveLength(1);
+
+      await press(byRole(card, 'button', 'Write treatment'));
+      expect(byLabel(page.root, 'Treatment')).not.toBeNull();
+    });
+
+    it('says nothing was documented on a closed case, with no button', async () => {
+      const { page } = await open({ caseClosed: true }, { [`GET ${BASE}`]: session({ treatment: null }) });
+
+      expect(hasText(page.root, 'Nothing was documented for this session.')).toBe(true);
+      expect(byRole(page.root, 'button', 'Write treatment')).toBeNull();
+    });
+
+    it('keeps a long treatment whole in the page, cut by the clamp instead of a preview modal', async () => {
+      const long = 'Mobilisation '.repeat(30);
+      const { page } = await open({}, { [`GET ${BASE}`]: session({ treatment: long }) });
+
+      expect(hasText(byRole(page.root, 'region', 'Treatment')!, long.trim())).toBe(true);
+      expect(byRole(page.root, 'button', 'View full')).toBeNull();
+    });
   });
 
-  it('says "Not paid yet" and shows the empty feedback and notes texts', async () => {
-    const { page } = await open({}, { [`GET ${BASE}`]: session({ payment: { total: '$0.00', count: 0 }, feedback: null, notes: null }) });
-
-    expect(hasText(page.root, 'Not paid yet')).toBe(true);
-    expect(hasText(page.root, 'No feedback recorded for this session.')).toBe(true);
-    expect(hasText(page.root, 'No notes for this session.')).toBe(true);
-  });
-
-  it('previews the full feedback in a read-only modal', async () => {
-    const { page } = await open();
-
-    await press(byRole(page.root, 'button', 'View full feedback'));
-
-    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Feedback'), 'the preview');
-    expect(dialog.textContent).toContain('Felt better');
-    await press(byRole(dialog, 'button', 'Close'));
-    await waitForGone(() => byRole(page.root, 'dialog', 'Feedback'));
-  });
-
-  it('hides the toolbar and every edit action when the case is closed', async () => {
-    const { page } = await open({ caseClosed: true });
-
-    for (const name of ['Add Payment', 'Edit Session', 'Delete Session', 'Edit', 'Add Exercise', 'Create exercise', 'Assign Template']) {
-      expect(byRole(page.root, 'button', name)).toBeNull();
-    }
-    expect(byRole(page.root, 'button', 'Download PDF')).not.toBeNull();
-  });
-
-  it('writes the treatment inline and registers the unsaved text with the page', async () => {
-    const { page } = await open({}, { [`PUT ${BASE}/treatment`]: { data: { updated: true } } });
-    expect(page.root.querySelector('output')?.textContent).toBe('clean');
-
-    await press(byRole(page.root, 'button', 'Edit'));
-    const field = await waitFor(() => byLabel(page.root, 'Treatment'), 'the editor');
-    expect((field as HTMLTextAreaElement).value).toBe('Electrotherapy and mobilisation');
-    expect(hasText(page.root, 'Save or cancel your changes below')).toBe(true);
-
-    await typeInto(field, 'Ultrasound');
-    expect(page.root.querySelector('output')?.textContent).toBe('dirty');
-
-    await press(byRole(page.root, 'button', 'Save treatment'));
-    await waitFor(() => page.api.last(`PUT ${BASE}/treatment`), 'the save');
-    expect(bodyOf(page.api.last(`PUT ${BASE}/treatment`))).toEqual({ sessionTreatmentDraft: 'Ultrasound' });
-    await waitForGone(() => byRole(page.root, 'button', 'Save treatment'));
-    expect(page.root.querySelector('output')?.textContent).toBe('clean');
-  });
-
-  it('cancels the treatment edit without saving', async () => {
-    const { page } = await open();
-
-    await press(byRole(page.root, 'button', 'Edit'));
-    await typeInto(await waitFor(() => byLabel(page.root, 'Treatment')), 'Draft');
-    await press(byRole(page.root, 'button', 'Cancel'));
-
-    expect(byRole(page.root, 'button', 'Save treatment')).toBeNull();
-    expect(page.api.calls(`PUT ${BASE}/treatment`)).toHaveLength(0);
-  });
-
-  it('offers "Write treatment" and the empty text when nothing was recorded', async () => {
-    const { page } = await open({}, { [`GET ${BASE}`]: session({ treatment: null }) });
-
-    expect(hasText(page.root, 'No treatment recorded')).toBe(true);
-    expect(hasText(page.root, 'Document techniques, equipment, and interventions for this session.')).toBe(true);
-    expect(allByRole(page.root, 'button', 'Write treatment').length).toBeGreaterThan(0);
-    expect(hasText(page.root, 'What was done in this session')).toBe(true);
-  });
-
-  it('cuts a long treatment and opens it in full from "View full"', async () => {
-    const long = 'Mobilisation '.repeat(30);
-    const { page } = await open({}, { [`GET ${BASE}`]: session({ treatment: long }) });
-
-    await press(byRole(page.root, 'button', 'View full'));
-
-    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Treatment'), 'the preview');
-    expect(dialog.textContent).toContain(long.trim());
-  });
-
-  it('edits the session through the Edit Session modal', async () => {
+  it('edits the session through the Edit session modal', async () => {
     const { page, given } = await open({}, { [`PUT ${BASE}`]: { data: { updated: true } } });
 
-    await press(byRole(page.root, 'button', 'Edit Session'));
-    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit Session'), 'the modal');
+    await press(byRole(page.root, 'button', 'Edit session'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit session'), 'the modal');
     expect(hasText(dialog, 'Update the details for this treatment session.')).toBe(true);
     expect(hasText(dialog, 'Session details')).toBe(true);
     expect((byLabel(dialog, /Duration/) as HTMLInputElement).value).toBe('45');
 
     await typeInto(byLabel(dialog, /Duration/), '60');
     await typeInto(byLabel(dialog, 'Notes'), 'New notes');
-    expect(page.root.querySelector('output')?.textContent).toBe('dirty');
+    expect(dirty(page.root)).toBe('dirty');
     await press(byRole(dialog, 'button', 'Save changes'));
 
     await waitFor(() => page.api.last(`PUT ${BASE}`), 'the save');
@@ -181,14 +277,14 @@ describe('CaseSessionPanel', () => {
       sessionEdit_feedback: 'Felt better',
     });
     await waitFor(() => (given.onChanged as ReturnType<typeof vi.fn>).mock.calls.length > 0, 'onChanged');
-    await waitForGone(() => byRole(page.root, 'dialog', 'Edit Session'));
+    await waitForGone(() => byRole(page.root, 'dialog', 'Edit session'));
   });
 
   it('records a payment with its category and date', async () => {
     const { page } = await open({ currency: 'LBP' }, { [`POST ${BASE}/payment`]: reply(201, { data: { recorded: true } }) });
 
-    await press(byRole(page.root, 'button', 'Add Payment'));
-    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Add Payment'), 'the modal');
+    await press(byRole(page.root, 'button', 'Add payment'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Add payment'), 'the modal');
     expect(hasText(dialog, 'Log a session fee for this visit.')).toBe(true);
     expect(hasText(dialog, 'Payment details')).toBe(true);
     expect(hasText(dialog, 'Session Fees')).toBe(true);
@@ -198,6 +294,7 @@ describe('CaseSessionPanel', () => {
     expect(hasText(dialog, 'Amount (L.L)')).toBe(true);
 
     await typeInto(amount, '25.5');
+    expect(dirty(page.root)).toBe('dirty');
     await press(byRole(dialog, 'button', 'Save payment'));
 
     await waitFor(() => page.api.last(`POST ${BASE}/payment`), 'the save');
@@ -207,66 +304,72 @@ describe('CaseSessionPanel', () => {
   it('shows the server error under the amount and keeps the modal open', async () => {
     const { page } = await open({}, { [`POST ${BASE}/payment`]: invalid({ 'paymentForm.amount': ['Amount must be greater than zero.'] }) });
 
-    await press(byRole(page.root, 'button', 'Add Payment'));
-    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Add Payment'), 'the modal');
+    await press(byRole(page.root, 'button', 'Add payment'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Add payment'), 'the modal');
     await typeInto(byLabel(dialog, /^Amount/), '0.5');
     await press(byRole(dialog, 'button', 'Save payment'));
 
     await waitFor(() => hasText(dialog, 'Amount must be greater than zero.'), 'the error');
-    expect(byRole(page.root, 'dialog', 'Add Payment')).not.toBeNull();
+    expect(byRole(page.root, 'dialog', 'Add payment')).not.toBeNull();
   });
 
-  it('deletes the session only after DELETE is typed', async () => {
+  it('deletes the session from the More menu only after DELETE is typed', async () => {
     const { page, given } = await open({}, { [`DELETE ${BASE}`]: { data: { deleted: true } } });
 
-    await press(byRole(page.root, 'button', 'Delete Session'));
-    const dialog = await waitFor(() => byRole(page.root, 'alertdialog', 'Delete Session'), 'the confirm');
+    const menu = await openMore(page.root);
+    await press(byRole(menu, 'menuitem', 'Delete session'));
+    const dialog = await waitFor(() => byRole(page.root, 'alertdialog', 'Delete session'), 'the confirm');
     expect(hasText(dialog, 'This action cannot be undone')).toBe(true);
     expect(hasText(dialog, 'This will permanently delete the session and all its exercises. Type DELETE to confirm.')).toBe(true);
-    const confirm = byRole(dialog, 'button', 'Delete Session') as HTMLButtonElement;
+    const confirm = byRole(dialog, 'button', 'Delete session') as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);
 
     await typeInto(byLabel(dialog, 'Confirmation'), 'delete');
-    expect((byRole(dialog, 'button', 'Delete Session') as HTMLButtonElement).disabled).toBe(true);
+    expect((byRole(dialog, 'button', 'Delete session') as HTMLButtonElement).disabled).toBe(true);
     await typeInto(byLabel(dialog, 'Confirmation'), 'DELETE');
-    await press(byRole(dialog, 'button', 'Delete Session'));
+    await press(byRole(dialog, 'button', 'Delete session'));
 
     await waitFor(() => page.api.last(`DELETE ${BASE}`), 'the delete');
     expect(bodyOf(page.api.last(`DELETE ${BASE}`))).toEqual({ confirm: 'DELETE' });
     await waitFor(() => (given.onDeleted as ReturnType<typeof vi.fn>).mock.calls.length > 0, 'onDeleted');
   });
 
-  it('says so when the session does not exist', async () => {
-    const { page } = await open({}, { [`GET ${BASE}`]: reply(404, { message: 'Not found' }) });
+  it('says so when the session does not exist, and never reports a heading', async () => {
+    const onHeadingReady = vi.fn();
+    const { page } = await open({ onHeadingReady }, { [`GET ${BASE}`]: reply(404, { message: 'Not found' }) });
 
     expect(hasText(page.root, 'Session not found')).toBe(true);
-    expect(byRole(page.root, 'button', 'Edit Session')).toBeNull();
+    expect(byRole(page.root, 'button', 'Edit session')).toBeNull();
+    expect(onHeadingReady).not.toHaveBeenCalled();
   });
 
   it('reads in Arabic with the Arabic copy', async () => {
     const { page } = await open({}, {}, 'ar');
 
-    for (const text of ['معلومات الجلسة', 'التمارين', 'النماذج المسندة', 'مدفوع: $20.00 (دفعة واحدة)']) {
+    expect(byRole(page.root, 'heading', 'الجلسة ٢')).not.toBeNull();
+    for (const text of ['الملاحظات وآراء المريض', 'التمارين', 'تقييمات الجلسة', 'مدفوع: $20.00 (دفعة واحدة)']) {
       expect(hasText(page.root, text)).toBe(true);
     }
-    expect(byRole(page.root, 'button', 'إضافة دفعة')).not.toBeNull();
     expect(byRole(page.root, 'button', 'تعديل الجلسة')).not.toBeNull();
-    expect(byRole(page.root, 'button', 'حذف الجلسة')).not.toBeNull();
+    expect(byRole(page.root, 'button', 'إضافة دفعة')).not.toBeNull();
+    const menu = await openMore(page.root, 'المزيد من إجراءات الجلسة');
+    expect(byRole(menu, 'menuitem', 'حذف الجلسة')).not.toBeNull();
     expect(page.api.unmatched.filter((request) => !request.url.includes('/physio/exercises'))).toEqual([]);
   });
 
   describe('page layout', () => {
     afterEach(() => window.localStorage.clear());
 
-    it('hides the sections the stored layout turns off, keeping Session Info', async () => {
+    it('hides the sections the stored layout turns off, keeping the heading and notes', async () => {
       window.localStorage.setItem('theralink.physio.sessionPanel.showTreatment', 'false');
       window.localStorage.setItem('theralink.physio.sessionPanel.showTemplates', 'false');
       const { page } = await open();
 
-      expect(hasText(page.root, 'Session Info')).toBe(true);
-      expect(byRole(page.root, 'button', 'Toggle Treatment')).toBeNull();
-      expect(byRole(page.root, 'button', 'Toggle Assigned Templates')).toBeNull();
-      expect(byRole(page.root, 'button', 'Toggle Exercises')).not.toBeNull();
+      expect(byRole(page.root, 'heading', 'Session 2')).not.toBeNull();
+      expect(byRole(page.root, 'region', 'Notes and feedback')).not.toBeNull();
+      expect(byRole(page.root, 'region', 'Treatment')).toBeNull();
+      expect(byRole(page.root, 'region', 'Session assessments')).toBeNull();
+      expect(byRole(page.root, 'region', 'Exercises')).not.toBeNull();
     });
 
     it('follows the case page layout event', async () => {
@@ -274,19 +377,21 @@ describe('CaseSessionPanel', () => {
       const detail = { showReferral: true, showPainProgression: true, showTreatment: true, showExercises: false, showTemplates: true };
 
       act(() => { window.dispatchEvent(new CustomEvent(LAYOUT_CHANGED_EVENT, { detail })); });
-      await waitFor(() => (byRole(page.root, 'button', 'Toggle Exercises') === null ? true : null), 'Exercises to hide');
-      expect(byRole(page.root, 'button', 'Toggle Treatment')).not.toBeNull();
+      await waitFor(() => (byRole(page.root, 'region', 'Exercises') === null ? true : null), 'Exercises to hide');
+      expect(byRole(page.root, 'region', 'Treatment')).not.toBeNull();
 
       act(() => { window.dispatchEvent(new CustomEvent(LAYOUT_CHANGED_EVENT, { detail: { ...detail, showExercises: true, showTreatment: false } })); });
-      await waitFor(() => byRole(page.root, 'button', 'Toggle Exercises'), 'Exercises to return');
-      expect(byRole(page.root, 'button', 'Toggle Treatment')).toBeNull();
+      await waitFor(() => byRole(page.root, 'region', 'Exercises'), 'Exercises to return');
+      expect(byRole(page.root, 'region', 'Treatment')).toBeNull();
     });
 
     it('shows every section when storage is unreadable', async () => {
       const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
       try {
         const { page } = await open();
-        expect(byRole(page.root, 'button', 'Toggle Treatment')).not.toBeNull();
+        for (const title of ['Treatment', 'Exercises', 'Session assessments']) {
+          expect(byRole(page.root, 'region', title)).not.toBeNull();
+        }
       } finally {
         spy.mockRestore();
       }

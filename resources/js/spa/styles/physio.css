@@ -34,10 +34,6 @@
     --status-danger-dot: var(--physio-danger);
     --kv-label-foreground: var(--brand-deep);
     --control-quiet-hover-border: var(--brand-line-soft);
-    --session-head-info: var(--brand-session-head);
-    --session-line-info: var(--brand-session-line);
-    --session-line-exercises: var(--brand-exercises-line);
-    --session-line-treatment: var(--brand-treatment-line);
 }
 
 [data-portal="physio"][data-theme="dark"] {

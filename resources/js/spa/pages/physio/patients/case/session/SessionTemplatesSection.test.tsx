@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { bodyOf, invalid, type Handler } from '@/test/api';
-import { allByRole, byRole, hasText, press, textOf, waitFor, waitForGone } from '@/test/dom';
+import { allByRole, byRole, hasText, nameOf, press, textOf, waitFor, waitForGone } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { CaseSessionPanel } from './CaseSessionPanel';
 import { BASE, caseDetail, library, session } from './testing';
@@ -30,46 +30,58 @@ async function open(routes: Record<string, Handler> = {}, caseClosed = false, da
       routes: { [`GET ${BASE}`]: data, 'GET /physio/patients/p1/cases/c1': caseDetail, 'GET /physio/exercises': library(), ...routes },
     },
   );
-  await waitFor(() => hasText(page.root, 'Re-assessment for this session'), 'the templates');
-  return page;
+  const card = await waitFor(() => byRole(page.root, 'region', 'Session assessments'), 'the session assessments');
+  return { page, card };
 }
 
-describe('Session assigned templates', () => {
-  it('lists each template with its status and dates', async () => {
-    const page = await open();
-    const table = byRole(page.root, 'table', 'Assigned Templates')!;
+/** The button names of each body row: [unfilled "Knee re-assessment", filled "Pain scale"]. */
+const rowButtons = (card: HTMLElement) => allByRole(byRole(card, 'table', 'Session assessments')!, 'row').slice(1).map((row) => allByRole(row, 'button').map(nameOf));
 
-    expect(Array.from(table.querySelectorAll('th')).map(textOf)).toEqual(['Template', 'Status', 'Assigned', 'Last filled', 'Actions']);
-    expect(hasText(table, 'Knee re-assessment')).toBe(true);
-    expect(hasText(table, 'Not yet filled')).toBe(true);
-    expect(hasText(table, 'Filled')).toBe(true);
-    expect(hasText(table, 'Nov 3, 2026')).toBe(true);
-    expect(hasText(table, 'Nov 4, 2026')).toBe(true);
-    expect(allByRole(table, 'button', 'Fill')).toHaveLength(1);
-    expect(allByRole(table, 'button', 'View')).toHaveLength(1);
-    expect(allByRole(table, 'button', 'Delete')).toHaveLength(2);
+describe('Session assessments', () => {
+  it('lists each template with its dates and one status, in the case Assessments table', async () => {
+    const { card } = await open();
+    const table = byRole(card, 'table', 'Session assessments')!;
+
+    expect(Array.from(table.querySelectorAll('th')).map(textOf)).toEqual(['Template', 'Assigned', 'Status', 'Last filled', '']);
+    const [unfilled, filled] = allByRole(table, 'row').slice(1).map((row) => Array.from(row.querySelectorAll('td')).map(textOf).slice(0, 4));
+    // The name cell also carries the dates, shown there only while a narrow table (the session pane) hides their columns.
+    expect(unfilled).toEqual(['Knee re-assessmentAssigned Nov 3, 2026', 'Nov 3, 2026', 'Not filled', '']);
+    expect(filled).toEqual(['Pain scaleAssigned Nov 3, 2026Last filled Nov 4, 2026', 'Nov 3, 2026', 'Filled', 'Nov 4, 2026']);
   });
 
-  it('shows the empty state', async () => {
-    const page = await open({}, false, session({ templates: [] }));
+  it('keeps the session rules while open: Fill and Delete on an unfilled row, View and Delete on a filled one', async () => {
+    const { card } = await open();
 
-    expect(hasText(page.root, 'No templates assigned yet')).toBe(true);
-    expect(hasText(page.root, 'Assign a form template when this patient needs one.')).toBe(true);
+    expect(rowButtons(card)).toEqual([
+      ['Fill Knee re-assessment, assigned Nov 3, 2026', 'Delete Knee re-assessment, assigned Nov 3, 2026'],
+      ['View Pain scale, assigned Nov 3, 2026', 'Delete Pain scale, assigned Nov 3, 2026'],
+    ]);
+    expect(byRole(card, 'button', 'Assign template')).not.toBeNull();
   });
 
-  it('hides assign, fill and delete when the case is closed, keeping View', async () => {
-    const page = await open({ [`GET ${BASE}/templates/t1`]: detail('t1', 'Knee re-assessment', { read_only: true }) }, true);
+  it('when the case is closed, offers View on every row and no assign, fill or delete', async () => {
+    const { page, card } = await open({ [`GET ${BASE}/templates/t1`]: detail('t1', 'Knee re-assessment', { read_only: true }) }, true);
 
-    expect(byRole(page.root, 'button', 'Assign Template')).toBeNull();
-    expect(byRole(page.root, 'button', 'Delete')).toBeNull();
-    expect(byRole(page.root, 'button', 'Fill')).toBeNull();
-    expect(allByRole(page.root, 'button', 'View')).toHaveLength(2);
+    expect(rowButtons(card)).toEqual([['View Knee re-assessment, assigned Nov 3, 2026'], ['View Pain scale, assigned Nov 3, 2026']]);
+    expect(byRole(page.root, 'button', 'Assign template')).toBeNull();
+
+    await press(byRole(card, 'button', /^View Knee re-assessment/));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Knee re-assessment'), 'the modal');
+    expect(byRole(dialog, 'button', 'Save answers')).toBeNull();
+  });
+
+  it('shows one line when nothing is assigned', async () => {
+    const { card } = await open({}, false, session({ templates: [] }));
+
+    expect(hasText(card, 'No assessments assigned yet')).toBe(true);
+    expect(byRole(card, 'table')).toBeNull();
+    expect(byRole(card, 'button', 'Assign template')).not.toBeNull();
   });
 
   it('assigns one of the active templates, searching by name', async () => {
-    const page = await open({ [`POST ${BASE}/templates`]: { data: { updated: true } } });
+    const { page } = await open({ [`POST ${BASE}/templates`]: { data: { updated: true } } });
 
-    await press(byRole(page.root, 'button', 'Assign Template'));
+    await press(byRole(page.root, 'button', 'Assign template'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Assign template'), 'the modal');
     expect(hasText(dialog, 'Choose an active template for this session.')).toBe(true);
     expect(hasText(dialog, '2 active templates are available for this session.')).toBe(true);
@@ -84,9 +96,9 @@ describe('Session assigned templates', () => {
   });
 
   it('asks for a template before assigning', async () => {
-    const page = await open();
+    const { page } = await open();
 
-    await press(byRole(page.root, 'button', 'Assign Template'));
+    await press(byRole(page.root, 'button', 'Assign template'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Assign template'), 'the modal');
     await press(byRole(dialog, 'button', 'Assign'));
 
@@ -95,12 +107,12 @@ describe('Session assigned templates', () => {
   });
 
   it('fills an unfilled template and saves its answers', async () => {
-    const page = await open({
+    const { page, card } = await open({
       [`GET ${BASE}/templates/t1`]: detail('t1', 'Knee re-assessment'),
       [`PUT ${BASE}/templates/t1`]: { data: { updated: true } },
     });
 
-    await press(byRole(page.root, 'button', 'Fill'));
+    await press(byRole(card, 'button', /^Fill Knee re-assessment/));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Knee re-assessment'), 'the modal');
     expect(hasText(dialog, 'Fill any questions that are still open. Saved answers stay read-only.')).toBe(true);
     await waitFor(() => dialog.querySelector('input[type="text"], textarea'), 'the survey');
@@ -112,12 +124,12 @@ describe('Session assigned templates', () => {
   });
 
   it('shows the 422 answer errors on the question', async () => {
-    const page = await open({
+    const { page, card } = await open({
       [`GET ${BASE}/templates/t1`]: detail('t1', 'Knee re-assessment'),
       [`PUT ${BASE}/templates/t1`]: invalid({ 'answers.field_1': ['This question is required.'] }),
     });
 
-    await press(byRole(page.root, 'button', 'Fill'));
+    await press(byRole(card, 'button', /^Fill Knee re-assessment/));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Knee re-assessment'), 'the modal');
     await waitFor(() => dialog.querySelector('input[type="text"], textarea'), 'the survey');
     await press(byRole(dialog, 'button', 'Save answers'));
@@ -126,9 +138,9 @@ describe('Session assigned templates', () => {
   });
 
   it('views a filled template read-only', async () => {
-    const page = await open({ [`GET ${BASE}/templates/t2`]: detail('t2', 'Pain scale', { filled: true, answers: { field_1: '7' } }) });
+    const { page, card } = await open({ [`GET ${BASE}/templates/t2`]: detail('t2', 'Pain scale', { filled: true, answers: { field_1: '7' } }) });
 
-    await press(byRole(page.root, 'button', 'View'));
+    await press(byRole(card, 'button', /^View Pain scale/));
 
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Pain scale'), 'the modal');
     expect(hasText(dialog, 'Review the saved answers.')).toBe(true);
@@ -137,12 +149,12 @@ describe('Session assigned templates', () => {
   });
 
   it('removes an assigned template after a confirm', async () => {
-    const page = await open({ [`DELETE ${BASE}/templates/t1`]: { data: { deleted: true } } });
+    const { page, card } = await open({ [`DELETE ${BASE}/templates/t1`]: { data: { deleted: true } } });
 
-    await press(allByRole(page.root, 'button', 'Delete')[0]);
+    await press(byRole(card, 'button', /^Delete Knee re-assessment/));
     const dialog = await waitFor(() => byRole(page.root, 'alertdialog', 'Remove assigned template'), 'the confirm');
     expect(hasText(dialog, 'This removes the template from this session.')).toBe(true);
-    expect(hasText(dialog, 'Knee re-assessment will no longer appear in the assigned templates list.')).toBe(true);
+    expect(hasText(dialog, "Knee re-assessment will no longer appear in this session's assessments.")).toBe(true);
 
     await press(byRole(dialog, 'button', 'Remove template'));
 

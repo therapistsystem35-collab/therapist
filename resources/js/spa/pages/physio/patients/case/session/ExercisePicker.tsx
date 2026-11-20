@@ -50,7 +50,7 @@ export function ExercisePicker({
   const emptyText = bodyArea !== '' || muscle !== '' ? panelText('no_exercises_match_filters') : panelText('no_exercises_match_name');
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       {filters && catalog ? (
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           <Select aria-label={panelText('filter_body_area')} value={bodyArea} onChange={(event) => { setBodyArea(event.target.value); setMuscle(''); }}>

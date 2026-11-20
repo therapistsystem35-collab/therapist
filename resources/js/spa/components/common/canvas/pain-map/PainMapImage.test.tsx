@@ -66,4 +66,24 @@ describe('pain map body chart', () => {
       ['pcd-pain-map-marker pcd-pain-map-marker--mild', '10%', '90%'],
     ]);
   });
+
+  it('marks a full chart without onPlace as read-only (no crosshair), and leaves the editor and the thumbnail alone', async () => {
+    const readOnly = await mount('full');
+    expect(readOnly.querySelector('.pcd-pain-map-editor__canvas')?.classList.contains('pcd-pain-map-editor__canvas--static')).toBe(true);
+    cleanup?.();
+
+    const thumb = await mount('thumb');
+    expect(thumb.querySelector('.pcd-pain-map-thumb__canvas')?.className).toBe('pcd-pain-map-thumb__canvas');
+    cleanup?.();
+
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<PainMapImage variant="full" points={[]} alt="Pain map body chart" onPlace={() => undefined} />));
+    cleanup = () => {
+      root.unmount();
+      container.remove();
+    };
+    expect(container.querySelector('.pcd-pain-map-editor__canvas')?.className).toBe('pcd-pain-map-editor__canvas');
+  });
 });

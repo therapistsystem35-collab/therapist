@@ -7,7 +7,6 @@ import { ModalFieldCell, ModalFieldGrid, PhysioModalForm } from '@/components/co
 import { ModalSection } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { Text } from '@/components/common/Text';
-import { useNavigate } from 'react-router-dom';
 import { t } from '@/lib/i18n/t';
 import { useUploadCaseDocument } from '../../../../lib/api/physio/cases';
 import { DOCUMENT_CATEGORIES } from './caseForms';
@@ -17,16 +16,15 @@ const FORM_ID = 'case-upload-document-form';
 
 /**
  * "Upload document" (Filament upload-case-document-modal): a required file (PDF, JPG, PNG, WebP up to 20MB) and an
- * optional category, then "Document uploaded" offering the case documents.
+ * optional category, then "Document uploaded" offering the case documents (`onViewDocuments`: the Files tab).
  */
-export function UploadDocModal({ patientId, caseId, open, onClose, documentsUrl }: {
+export function UploadDocModal({ patientId, caseId, open, onClose, onViewDocuments }: {
   patientId: string;
   caseId: string;
   open: boolean;
   onClose: () => void;
-  documentsUrl: string;
+  onViewDocuments: () => void;
 }) {
-  const navigate = useNavigate();
   const upload = useUploadCaseDocument(patientId, caseId);
   const [file, setFile] = useState<File | null>(null);
   const [category, setCategory] = useState('');
@@ -109,7 +107,7 @@ export function UploadDocModal({ patientId, caseId, open, onClose, documentsUrl 
         confirmLabel={text('view_it_now')}
         onConfirm={() => {
           setSuccess(false);
-          navigate(documentsUrl);
+          onViewDocuments();
         }}
       >
         <Text>{text('view_documents_question')}</Text>

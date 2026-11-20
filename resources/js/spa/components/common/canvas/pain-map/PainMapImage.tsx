@@ -9,7 +9,8 @@ function markerStyle(point: PainMapPoint): CSSProperties {
 
 /**
  * Body chart with severity markers. `thumb` is the card preview; `full` is the editor canvas.
- * `onPlace` makes the chart clickable and reports the click as fractions of its width and height.
+ * `onPlace` makes the chart clickable and reports the click as fractions of its width and height; a `full` chart
+ * without it is read-only (`--static`: no crosshair).
  */
 export function PainMapImage({
   variant,
@@ -24,6 +25,7 @@ export function PainMapImage({
 }) {
   const base = variant === 'thumb' ? '/Images/pain_image-thumb' : '/Images/pain_image';
   const part = variant === 'thumb' ? 'pcd-pain-map-thumb' : 'pcd-pain-map-editor';
+  const readOnly = variant === 'full' && onPlace === undefined;
 
   function place(event: MouseEvent<HTMLDivElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -31,7 +33,7 @@ export function PainMapImage({
   }
 
   return (
-    <div className={`${part}__canvas`} onClick={onPlace ? place : undefined}>
+    <div className={readOnly ? 'pcd-pain-map-editor__canvas pcd-pain-map-editor__canvas--static' : `${part}__canvas`} onClick={onPlace ? place : undefined}>
       <picture className="pcd-pain-map-picture">
         <source srcSet={`${base}.avif`} type="image/avif" />
         <source srcSet={`${base}.webp`} type="image/webp" />

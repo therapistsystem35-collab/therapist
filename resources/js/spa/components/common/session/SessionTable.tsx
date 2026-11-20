@@ -1,41 +1,34 @@
 import type { ReactNode } from 'react';
 
 /*
- * The bars around the session exercises table (Filament .psd-exercises-toolbar / .psd-exercises-pagination): a count with the
- * rows-per-page select above it (stacked under 640px), the pager under it, and the padded empty state.
+ * The pieces around and inside the session exercises table: the footer under it (the pager and the rows-per-page
+ * select, only when there is more than one page's worth), and the parts of a cell.
  */
 
-export function ExercisesToolbar({ children }: { children?: ReactNode }) {
-  return <div className="flex items-center justify-between gap-4 border-b border-tile bg-card px-6 py-3.5 max-sm:flex-col max-sm:items-stretch max-sm:p-4">{children}</div>;
+/** Under the table: the pager and the "Rows" select, side by side, wrapping on narrow screens; page buttons are 44px targets below 1024px. */
+export function ExercisesFooter({ children }: { children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-tile pt-3 [&>nav]:w-auto [&>nav]:min-w-0 [&>nav]:flex-1 max-lg:[&_[data-slot=pagination-item]_button]:min-h-11 max-lg:[&_[data-slot=pagination-item]_button]:min-w-11">
+      {children}
+    </div>
+  );
 }
 
-/** The count text on the start side of the toolbar (13px, gray). */
-export function ExercisesCount({ children }: { children?: ReactNode }) {
-  return <p className="m-0 text-[13px] text-muted-foreground">{children}</p>;
-}
-
-/** The "Rows" label and its select, on the end side. */
+/** The "Rows" label and its select. */
 export function RowsPerPage({ children }: { children?: ReactNode }) {
-  return <div className="inline-flex items-center gap-2 text-[13px] text-muted-foreground max-sm:justify-between [&_[data-slot=native-select]]:min-w-[4.5rem]">{children}</div>;
+  return <div className="inline-flex items-center gap-2 text-[13px] text-muted-foreground [&_[data-slot=native-select]]:min-w-[4.5rem]">{children}</div>;
 }
 
-export function ExercisesPager({ children }: { children?: ReactNode }) {
-  return <div className="border-t border-tile bg-card p-4 md:px-6">{children}</div>;
-}
-
-export function ExercisesEmpty({ children }: { children?: ReactNode }) {
-  return <div className="px-4 pt-5 pb-6 md:px-6 md:pt-7 md:pb-8">{children}</div>;
-}
-
-/** The pieces of a templates or exercises table cell: a bold name that cuts at 22rem, and a second line under a value. */
-export function CellName({ title, children }: { title?: string; children?: ReactNode }) {
-  return <span title={title} className="block max-w-[22rem] truncate font-semibold text-foreground max-lg:max-w-full">{children}</span>;
+/** The exercise's name on one line while the column has room, with its body area after it in small muted text. */
+export function CellName({ children }: { children?: ReactNode }) {
+  return <span className="font-medium text-foreground">{children}</span>;
 }
 
 export function CellMeta({ children }: { children?: ReactNode }) {
   return <span className="ms-1.5 text-[11px] text-muted-foreground">{children}</span>;
 }
 
+/** A second line under a value (how often, which side). */
 export function CellSubline({ children }: { children?: ReactNode }) {
   return <span className="block text-xs text-muted-foreground">{children}</span>;
 }

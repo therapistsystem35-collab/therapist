@@ -1,20 +1,137 @@
-import type { ReactNode } from 'react';
+import { createContext, Fragment, useContext, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { LockIcon } from '@/components/common/icons';
+import { STICKY_HEADER_VAR } from '@/components/common/Tabs';
+import { useIsMobile } from '@/lib/hooks/use-mobile';
 
 /*
- * The frame of the physio case page (Filament patientCaseDetail.css, mobile-flow.css): the title row with its actions,
- * the closed-case callout and the phone anchor nav. The page passes the copy and the buttons.
+ * The frame of the physio case page: the sticky title row with its actions and the closed-case callout. The page passes
+ * the copy and the buttons.
+ *
+ * Sticky stack: `CaseStickyScope` wraps the header and the tabs (panel included). `CaseHeader` sticks at the top of the
+ * shell's scroll container ([data-shell-body]; the shell top bar is a sibling above it, so the offset is 0) and writes
+ * its own height to `--sticky-header-h` on the scope; a `<Tabs appearance="underline" sticky>` inside the scope sticks
+ * right under it at that offset. Both are on the page-header layer, z-[21].
  */
 
-/** The h1 and the header actions (.pcd-page-header): a row from 768px, stacked below; sticky under 1024px as on the other record pages. */
-export function CaseHeader({ title, actions }: { title: ReactNode; actions?: ReactNode }) {
+const ScopeContext = createContext<RefObject<HTMLDivElement | null> | null>(null);
+
+/**
+ * The element that owns `--sticky-header-h`. Put the case header, its meta line and the tabs (with the active panel)
+ * inside it: a sticky element only sticks while its parent is on screen, so the scope must run to the end of the page
+ * content. It draws nothing of its own; its `data-case-sticky-scope` also gives the shell body a stable scrollbar gutter
+ * (styles/app.css), so the header does not shift between tabs that scroll and tabs that do not.
+ */
+export function CaseStickyScope({ children }: { children?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+
   return (
-    <header className="flex flex-col gap-3 max-lg:sticky max-lg:top-0 max-lg:z-[21] max-lg:bg-background max-lg:py-2 md:flex-row md:items-end md:justify-between md:gap-4 lg:gap-4">
-      <h1 className="m-0 min-w-0 text-xl font-medium text-foreground [overflow-wrap:anywhere] md:text-2xl">{title}</h1>
-      {actions !== undefined ? (
-        <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:shrink-0 md:justify-end">{actions}</div>
-      ) : null}
-    </header>
+    <ScopeContext.Provider value={ref}>
+      <div ref={ref} data-case-sticky-scope="">
+        {children}
+      </div>
+    </ScopeContext.Provider>
+  );
+}
+
+/** Writes the header's height to `--sticky-header-h` on the scope (or, outside a scope, on the header's parent). */
+function usePublishedHeight(header: RefObject<HTMLElement | null>): void {
+  const scope = useContext(ScopeContext);
+
+  useLayoutEffect(() => {
+    const element = header.current;
+    const target = scope?.current ?? element?.parentElement ?? null;
+    if (element === null || target === null) {
+      return undefined;
+    }
+    const publish = () => target.style.setProperty(STICKY_HEADER_VAR, `${element.offsetHeight}px`);
+    publish();
+    if (typeof ResizeObserver === 'undefined') {
+      return () => target.style.removeProperty(STICKY_HEADER_VAR);
+    }
+    const observer = new ResizeObserver(publish);
+    observer.observe(element);
+
+    return () => {
+      observer.disconnect();
+      target.style.removeProperty(STICKY_HEADER_VAR);
+    };
+  }, [header, scope]);
+}
+
+function hasContent(node: ReactNode): boolean {
+  return node !== undefined && node !== null && node !== false && node !== '';
+}
+
+/**
+ * The quiet line under the title: the page passes separate spans with `CaseMetaSeparator` between them. Inline flow
+ * (not flex), so the separator's spaces survive and the line reads "Moderate · Lower back" to everyone.
+ */
+function CaseMetaLine({ sticky, children }: { sticky: boolean; children?: ReactNode }) {
+  return (
+    <div data-case-meta="" className={sticky ? 'mt-1 text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]' : 'pb-2 text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]'}>
+      {children}
+    </div>
+  );
+}
+
+/** A neutral dot between two meta items, with a space either side; the dot itself is hidden from screen readers. */
+export function CaseMetaSeparator() {
+  return (
+    <>
+      {' '}
+      <span aria-hidden="true" className="text-faint-foreground">
+        ·
+      </span>{' '}
+    </>
+  );
+}
+
+/** The meta line's items ("Sprain", "Mild", "Knee", …) with a `CaseMetaSeparator` between each two; pass it as `meta`. */
+export function CaseMetaItems({ items }: { items: string[] }) {
+  return (
+    <>
+      {items.map((item, index) => (
+        <Fragment key={`${index}-${item}`}>
+          {index > 0 ? <CaseMetaSeparator /> : null}
+          <span>{item}</span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/**
+ * The case title row, sticky at the top of the scroll container at every width, on an opaque background.
+ *
+ * - `title`: the h1; two lines at most below 768px, wraps freely from there.
+ * - `status`: a badge right after the title.
+ * - `meta`: a quiet inline line (severity, body area, timeline). From 768px it sits inside the sticky header; below
+ *   768px it renders once, as the next sibling of the header, and scrolls away.
+ * - `actions`: end-aligned, on the title row.
+ *
+ * Publishes its height as `--sticky-header-h` (see CaseStickyScope) so a sticky tab bar can sit right under it.
+ */
+export function CaseHeader({ title, status, meta, actions }: { title: ReactNode; status?: ReactNode; meta?: ReactNode; actions?: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const mobile = useIsMobile();
+  usePublishedHeight(ref);
+  const hasMeta = hasContent(meta);
+
+  return (
+    <>
+      <header ref={ref} data-case-header="" className="sticky top-0 z-[21] bg-background py-2">
+        {/* The title takes the row; actions that cannot fit beside an 8rem title wrap under it, still end-aligned. */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex min-w-0 flex-[1_1_8rem] flex-wrap items-center gap-x-2.5 gap-y-1">
+            <h1 className="m-0 min-w-0 text-xl leading-snug font-medium text-foreground [overflow-wrap:anywhere] max-md:line-clamp-2 md:text-2xl">{title}</h1>
+            {hasContent(status) ? <span className="inline-flex shrink-0">{status}</span> : null}
+          </div>
+          {hasContent(actions) ? <div className="ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div> : null}
+        </div>
+        {hasMeta && !mobile ? <CaseMetaLine sticky>{meta}</CaseMetaLine> : null}
+      </header>
+      {hasMeta && mobile ? <CaseMetaLine sticky={false}>{meta}</CaseMetaLine> : null}
+    </>
   );
 }
 
@@ -25,29 +142,5 @@ export function CaseClosedNotice({ children }: { children?: ReactNode }) {
       <LockIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning-dot-foreground" />
       <p className="m-0">{children}</p>
     </div>
-  );
-}
-
-export type CaseAnchorItem = { id: string; label: string; href?: string; onSelect?: () => void };
-
-const ANCHOR =
-  'flex min-h-11 items-center justify-center rounded-sm px-0.5 py-1.5 text-[13px] font-normal text-foreground no-underline [overflow-wrap:anywhere] hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
-
-/** The phone nav under the record tabs (.patient-mobile-case-nav): Overview, Sessions, Templates, Files. Hidden from 1024px. */
-export function CaseAnchorNav({ label, items }: { label: string; items: CaseAnchorItem[] }) {
-  return (
-    <nav aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-[10px] border border-border bg-card p-1 lg:hidden">
-      {items.map((item) =>
-        item.href !== undefined ? (
-          <a key={item.id} href={item.href} className={ANCHOR} onClick={item.onSelect}>
-            {item.label}
-          </a>
-        ) : (
-          <button key={item.id} type="button" className={ANCHOR} onClick={item.onSelect}>
-            {item.label}
-          </button>
-        ),
-      )}
-    </nav>
   );
 }

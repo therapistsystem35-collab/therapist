@@ -1,73 +1,46 @@
 import { useState } from 'react';
-import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
-import { CopyIcon, Icon, PlusIcon } from '@/components/common/icons';
-import { EmptyState } from '@/components/common/EmptyState';
+import { CaseEmptyLine } from '@/components/common/casepage/CaseRead';
+import { TemplateEntryTable } from '@/components/common/casepage/TemplateEntryTable';
+import { Icon, PlusIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
-import { RecordTable, RecordTableActions, RecordTableCell, RecordTableRow, type RecordTableColumn } from '@/components/common/RecordTable';
-import { CellName, ExercisesEmpty } from '@/components/common/session/SessionTable';
 import { ModalLead } from '@/components/common/session/SessionModalParts';
 import { SessionSection } from '@/components/common/session/SessionSection';
-import { SoftButton } from '@/components/common/SoftButton';
 import { useDeleteSessionTemplate, type SessionPanelData, type SessionTemplateRow } from '@/lib/api/physio/caseSession';
-import { formatServerDay } from '@/lib/dates/format';
-import { useLocale } from '@/lib/i18n/I18nProvider';
 import { AssignTemplateModal } from './AssignTemplateModal';
 import { panelText } from './sessionFormat';
 import { TemplateFillModal, type TemplateTarget } from './TemplateFillModal';
 
-/** ASSIGNED TEMPLATES: the re-assessment forms of this session, with fill, view and remove. */
+/**
+ * SESSION ASSESSMENTS: the templates assigned to this session, in the same table as the case Assessments tab. The
+ * session keeps its own rules: while open, an unfilled template can be deleted too; once closed, every row offers View.
+ */
 export function SessionTemplatesSection({ patientId, caseId, session, closed }: { patientId: string; caseId: string; session: SessionPanelData; closed: boolean }) {
-  const { locale } = useLocale();
   const remove = useDeleteSessionTemplate(patientId, caseId, session.id);
   const [assignOpen, setAssignOpen] = useState(false);
   const [target, setTarget] = useState<TemplateTarget | null>(null);
   const [removing, setRemoving] = useState<SessionTemplateRow | null>(null);
   const rows = session.templates;
-  const day = (label: string | null) => (label === null ? '—' : formatServerDay(label, locale));
-  const columns: RecordTableColumn[] = [
-    { key: 'template', header: panelText('col_template') },
-    { key: 'status', header: panelText('col_status') },
-    { key: 'assigned', header: panelText('col_assigned') },
-    { key: 'filled', header: panelText('col_last_filled') },
-    { key: 'actions', header: panelText('col_actions') },
-  ];
+  const title = panelText('templates_title');
 
   return (
     <SessionSection
-      tone="templates"
-      title={panelText('templates_title')}
-      subtitle={panelText('templates_subtitle')}
-      collapsedSubtitle={panelText('tap_to_expand')}
-      toggleLabel={panelText('toggle_templates')}
-      padded={false}
-      actions={!closed ? <Button variant="primary" size="section" icon={<Icon icon={PlusIcon} />} onClick={() => setAssignOpen(true)}>{panelText('assign_template')}</Button> : undefined}
+      title={title}
+      action={closed ? undefined : <Button variant="primary" size="record" icon={<Icon icon={PlusIcon} />} onClick={() => setAssignOpen(true)}>{panelText('assign_template')}</Button>}
     >
       {rows.length === 0 ? (
-        <ExercisesEmpty>
-          <EmptyState appearance="physio" size="compact" icon={CopyIcon} title={panelText('empty_templates')} description={panelText('empty_templates_hint')} />
-        </ExercisesEmpty>
+        <CaseEmptyLine>{panelText('empty_templates')}</CaseEmptyLine>
       ) : (
-        <RecordTable columns={columns} label={panelText('templates_title')}>
-          {rows.map((row) => (
-            <RecordTableRow key={row.id}>
-              <RecordTableCell label={panelText('col_template')}><CellName title={row.name}>{row.name}</CellName></RecordTableCell>
-              <RecordTableCell label={panelText('col_status')}>
-                <Badge tone={row.filled ? 'success' : 'warning'}>{row.filled ? panelText('status_filled') : panelText('status_not_filled')}</Badge>
-              </RecordTableCell>
-              <RecordTableCell label={panelText('col_assigned')}>{day(row.assigned_at_label)}</RecordTableCell>
-              <RecordTableCell label={panelText('col_last_filled')}>{day(row.filled ? row.filled_at_label : null)}</RecordTableCell>
-              <RecordTableCell label={panelText('col_actions')}>
-                <RecordTableActions>
-                  <SoftButton tone="info" onClick={() => setTarget({ entryId: row.id, mode: row.filled || closed ? 'view' : 'fill' })}>
-                    {row.filled || closed ? panelText('view') : panelText('fill')}
-                  </SoftButton>
-                  {closed ? null : <SoftButton tone="danger" onClick={() => setRemoving(row)}>{panelText('delete')}</SoftButton>}
-                </RecordTableActions>
-              </RecordTableCell>
-            </RecordTableRow>
-          ))}
-        </RecordTable>
+        <TemplateEntryTable
+          label={title}
+          rows={rows}
+          closed={closed}
+          deleteUnfilled
+          viewWhenClosedUnfilled
+          onFill={(row) => setTarget({ entryId: row.id, mode: 'fill' })}
+          onView={(row) => setTarget({ entryId: row.id, mode: 'view' })}
+          onDelete={setRemoving}
+        />
       )}
 
       {!closed ? (

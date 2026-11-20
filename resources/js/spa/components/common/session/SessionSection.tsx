@@ -1,100 +1,112 @@
-import { useState, type ReactNode } from 'react';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Fragment, useId, type ReactNode, type Ref } from 'react';
 import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
-import { cn } from '@/lib/cn';
-import { ChevronDownIcon } from '../icons';
 
 /*
- * The session panel of the physio case page (Filament case-session-panel.blade.php; Physio/Patient/patientSessionDetail.css
- * .pcd-session-panel): a column of collapsible section cards, each with a 3px accent on the start side and a tinted head
- * whose title takes the accent color. The head fades to the card color while the section is open.
+ * The selected session of the physio case page: the heading row (the "Session 7" h2, a quiet line with the date,
+ * duration, pain and payment, and the actions), then plain cards 16px apart, each with a sentence-case title and at
+ * most one main action on its title row. Same surface and padding as the case page's other cards (components/common/Card).
  */
 
-/** The head tints and their open outlines (patientSessionDetail.css .psd-*-card): Info and Exercises tint, Treatment and Templates soft. */
-const HEAD = {
-  info: { closed: 'bg-session-head-info', open: 'bg-linear-to-b from-session-head-info to-card border-session-line-info' },
-  treatment: { closed: 'bg-primary-soft', open: 'bg-linear-to-b from-primary-soft to-card border-session-line-treatment' },
-  exercises: { closed: 'bg-primary-tint', open: 'bg-linear-to-b from-primary-tint to-card border-session-line-exercises' },
-  templates: { closed: 'bg-primary-soft', open: 'bg-linear-to-b from-primary-soft to-card border-session-line-treatment' },
-} as const;
+function hasContent(node: ReactNode): boolean {
+  return node !== undefined && node !== null && node !== false && node !== '';
+}
 
-export type SessionSectionTone = keyof typeof HEAD;
-
-/** The panel's column, positioned so its loading overlay covers it (.pcd-session-panel-body). */
+/** The panel's column, positioned so its loading overlay covers it; the heading row and the cards sit 16px apart. */
 export function SessionPanelFrame({ loading = false, loadingLabel, children }: { loading?: boolean; loadingLabel?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="relative flex min-h-40 flex-col gap-[0.85rem]">
+    <div className="relative flex min-h-40 min-w-0 flex-col gap-4">
       <SectionOverlay show={loading} variant="spinner" message={loadingLabel} />
       {children}
     </div>
   );
 }
 
-/** The toolbar over the sections (.pcd-session-panel__toolbar): end-aligned buttons, stacked and full width on phones. */
-export function SessionToolbar({ children }: { children?: ReactNode }) {
-  return <div className="flex justify-end gap-2 max-md:flex-col max-md:[&>*]:w-full">{children}</div>;
+/**
+ * The session heading row. `title` is the h2 ("Session 7"): focusable from script (`tabIndex=-1`) so the page can move
+ * focus to it when a session opens, with a ring for keyboard focus only. Its scroll margin clears the sticky case
+ * header and tab bar. `meta` is the quiet line under it; `actions` sit on the end side and wrap under it when narrow.
+ */
+export function SessionHeader({ title, headingRef, meta, actions }: { title: ReactNode; headingRef?: Ref<HTMLHeadingElement>; meta?: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className="m-0 scroll-mt-[calc(var(--sticky-header-h,0px)+3.5rem)] rounded-sm text-lg leading-snug font-semibold whitespace-nowrap text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          {title}
+        </h2>
+        {meta}
+      </div>
+      {hasContent(actions) ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+    </div>
+  );
 }
 
-export function SessionSection({
-  tone,
-  title,
-  subtitle,
-  collapsedSubtitle,
-  toggleLabel,
-  actions,
-  padded = true,
-  defaultOpen = true,
-  id,
-  children,
-}: {
-  tone: SessionSectionTone;
-  title: ReactNode;
-  subtitle?: ReactNode;
-  /** The subtitle while the section is closed ("Tap to expand"). */
-  collapsedSubtitle?: ReactNode;
-  /** The chevron's accessible name ("Toggle Treatment"). */
-  toggleLabel: string;
-  actions?: ReactNode;
-  /** False for a section whose body is a table that runs edge to edge. */
-  padded?: boolean;
-  defaultOpen?: boolean;
-  id?: string;
-  children?: ReactNode;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-  const shownSubtitle = !open && collapsedSubtitle !== undefined ? collapsedSubtitle : subtitle;
-  const hasSubtitle = shownSubtitle !== undefined && shownSubtitle !== null && shownSubtitle !== '';
+/**
+ * The quiet line under the session heading: the text `items` ("Nov 5, 2026", "45 min") with a dot between them that
+ * screen readers skip, then `children` (the pain chips, the payment pill). Wraps on narrow screens.
+ */
+export function SessionMeta({ items, children }: { items: string[]; children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm leading-snug text-muted-foreground">
+      {items.length > 0 ? (
+        <span className="whitespace-nowrap">
+          {items.map((item, index) => (
+            <Fragment key={`${index}-${item}`}>
+              {index > 0 ? (
+                <>
+                  {' '}
+                  <span aria-hidden="true" className="text-faint-foreground">·</span>{' '}
+                </>
+              ) : null}
+              {item}
+            </Fragment>
+          ))}
+        </span>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
+/**
+ * One card of the session: a region named by its h3 title (sentence case), the title row's `action` on the end side
+ * (at most one main action, plus quiet ones), and the body 12px under it. Padding and surface match the case page's cards.
+ */
+export function SessionSection({ title, action, children }: { title: ReactNode; action?: ReactNode; children?: ReactNode }) {
+  const headingId = useId();
 
   return (
-    <Collapsible
-      id={id}
-      open={open}
-      onOpenChange={setOpen}
-      data-slot="session-section"
-      data-tone={tone}
-      className="overflow-hidden rounded-lg border border-s-[3px] border-border border-s-primary bg-card shadow-card"
-    >
-      <div className={cn('flex flex-wrap items-center gap-3 border-b px-4 py-3 transition-colors', open ? HEAD[tone].open : cn(HEAD[tone].closed, 'border-transparent'))}>
-        <CollapsibleTrigger className="flex min-h-10 min-w-0 flex-1 items-center text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-[15px] font-semibold tracking-[0.04em] text-primary uppercase">{title}</span>
-            {hasSubtitle ? <span className="text-xs leading-[1.35] font-medium text-section-subtitle">{shownSubtitle}</span> : null}
-          </span>
-        </CollapsibleTrigger>
-        {actions !== undefined && actions !== null ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 max-md:order-last max-md:w-full max-md:[&>*]:flex-1">{actions}</div> : null}
-        <CollapsibleTrigger
-          aria-label={toggleLabel}
-          className={cn(
-            'inline-flex size-[30px] shrink-0 items-center justify-center rounded-[9px] border border-control-quiet-border bg-background text-control-quiet-foreground shadow-chevron transition-[transform,background,border-color,color] duration-[280ms] hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-            open && 'rotate-180 border-control-quiet-open-border bg-control-quiet-open text-primary',
-          )}
-        >
-          <ChevronDownIcon aria-hidden="true" className="size-4" />
-        </CollapsibleTrigger>
+    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3 rounded-lg border bg-card px-4 py-3 text-card-foreground shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 id={headingId} className="m-0 min-w-0 text-section-title leading-snug font-semibold text-foreground [overflow-wrap:anywhere]">
+          {title}
+        </h3>
+        {hasContent(action) ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
       </div>
-      <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-        <div className={cn(padded && 'px-4 pt-3.5 pb-4')}>{children}</div>
-      </CollapsibleContent>
-    </Collapsible>
+      {children}
+    </section>
   );
+}
+
+/** Two text blocks side by side from 1024px (notes and feedback), stacked below, 16px apart. */
+export function SessionTextColumns({ children }: { children?: ReactNode }) {
+  return <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">{children}</div>;
+}
+
+/** One labelled text block of a card: a small muted label over the text. */
+export function SessionTextBlock({ label, children }: { label: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <h4 className="m-0 text-label font-medium text-muted-foreground">{label}</h4>
+      {children}
+    </div>
+  );
+}
+
+/** A muted line of text standing in for an empty value ("No notes for this session."). */
+export function SessionMutedText({ children }: { children?: ReactNode }) {
+  return <p className="m-0 text-sm leading-normal text-muted-foreground">{children}</p>;
 }

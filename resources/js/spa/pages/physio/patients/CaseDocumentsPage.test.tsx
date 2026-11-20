@@ -11,7 +11,7 @@ describe('CaseDocumentsPage', () => {
     });
 
     await waitFor(() => page.location().pathname === '/physio-dashboard/patients/case');
-    expect(page.location().search).toBe('?patient_id=p1&case_id=c1&section=files');
+    expect(page.location().search).toBe('?patient_id=p1&case_id=c1&tab=files');
   });
 
   it('keeps action=upload when redirecting', async () => {
@@ -20,7 +20,7 @@ describe('CaseDocumentsPage', () => {
     });
 
     await waitFor(() => page.location().pathname === '/physio-dashboard/patients/case');
-    expect(page.location().search).toBe('?patient_id=p1&case_id=c1&section=files&action=upload');
+    expect(page.location().search).toBe('?patient_id=p1&case_id=c1&tab=files&action=upload');
   });
 
   it('sends incomplete links back to the patients list', async () => {

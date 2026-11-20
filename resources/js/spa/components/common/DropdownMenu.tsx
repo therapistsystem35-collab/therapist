@@ -18,8 +18,9 @@ export type DropdownAppearance = 'default' | 'physio';
 
 const AppearanceContext = createContext<DropdownAppearance>('default');
 
+// 44px rows below 1024px (touch); from 1024px the Filament rows as before.
 const PHYSIO_ITEM =
-  'gap-2 rounded-[0.375rem] px-[0.7rem] py-[0.55rem] text-[13px] font-medium text-control-foreground focus:bg-secondary [&_svg]:size-3.5';
+  'gap-2 rounded-[0.375rem] px-[0.7rem] py-[0.55rem] text-[13px] font-medium text-control-foreground focus:bg-secondary max-lg:min-h-11 [&_svg]:size-3.5';
 // The kit item's destructive styles sit behind data-[variant=destructive]:, so the physio red is set on that same variant.
 const PHYSIO_DANGER_ITEM =
   'text-physio-danger focus:bg-physio-danger-soft focus:text-physio-danger data-[variant=destructive]:text-physio-danger data-[variant=destructive]:focus:bg-physio-danger-soft data-[variant=destructive]:focus:text-physio-danger dark:data-[variant=destructive]:focus:bg-physio-danger-soft data-[variant=destructive]:*:[svg]:text-physio-danger!';

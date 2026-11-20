@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Tabs as TabsRoot, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PanelLink } from '@/lib/navigation/PanelLink';
 import { Badge } from './Badge';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
+import { cn } from '@/lib/cn';
 
 export interface TabItem {
   id: string;
@@ -24,12 +25,166 @@ const RECORD_LIST =
 const RECORD_TRIGGER =
   'h-auto min-w-0 flex-[1_1_auto] rounded-sm border-0 px-3.5 py-2.5 text-[13px] font-medium text-record-tab-foreground transition-[background-color,color] duration-150 ease-in-out hover:text-control-foreground focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary focus-visible:ring-0 data-[state=inactive]:hover:bg-band data-[state=active]:bg-primary-soft data-[state=active]:font-semibold data-[state=active]:text-primary-ink data-[state=active]:inset-ring data-[state=active]:inset-ring-primary/28 group-data-[variant=default]/tabs-list:data-[state=active]:shadow-none dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-primary-soft dark:data-[state=active]:text-primary-ink max-lg:min-h-11 max-lg:flex-[1_1_130px] max-lg:text-sm max-lg:whitespace-normal max-md:px-2.5 max-md:py-2';
 
+/*
+ * `appearance="underline"`: one line of tabs over a hairline, the active tab marked by a 2px primary bar under it
+ * (the case detail page). The list never wraps: it scrolls sideways with its scrollbar hidden, and the active tab is
+ * brought into view by moving the list's own scroll position. Triggers keep their width, are 44px tall and 8px apart,
+ * and draw the focus outline inside their box (the list clips anything outside it), for keyboard focus only (see
+ * usePointerModality). A count (`hint`) follows the label after a real space, so the tab's name reads "Sessions 7".
+ *
+ * `sticky`: the list sticks to the top of the scroll container, under a sticky page header. Its offset is the CSS
+ * variable `--sticky-header-h` (STICKY_HEADER_VAR), which that header publishes on a shared ancestor (see
+ * CaseStickyScope in casepage/CasePageParts.tsx); with no header it falls back to 0px. Same layer as the page
+ * header (z-[21]: above page content and the sidebar rail, under the mobile nav at 30 and overlays at 50).
+ */
+/** The CSS variable holding the height of the sticky page header above a sticky tab bar. */
+export const STICKY_HEADER_VAR = '--sticky-header-h';
+
+const UNDERLINE_ROOT = 'gap-0';
+const UNDERLINE_BAR = 'mb-4 flex items-center gap-2 border-b border-border';
+const UNDERLINE_STICKY = 'sticky top-[var(--sticky-header-h,0px)] z-[21] bg-background';
+const UNDERLINE_LIST =
+  'flex h-auto w-full min-w-0 flex-1 items-stretch justify-start gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain p-0 [scrollbar-width:none] group-data-[orientation=horizontal]/tabs:h-auto [&::-webkit-scrollbar]:hidden';
+const UNDERLINE_TRIGGER =
+  'h-auto min-h-11 flex-none shrink-0 rounded-none border-0 px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary focus-visible:ring-0 group-data-[pointer]/tabs:focus-visible:outline-none data-[state=active]:text-primary-ink dark:text-muted-foreground dark:data-[state=active]:text-primary-ink group-data-[orientation=horizontal]/tabs:after:bottom-0 after:bg-primary';
+/*
+ * The panel is a tab stop (Radix gives it tabindex 0), so it shows the same 2px primary outline as the triggers when it
+ * takes keyboard focus. The primitive's `outline-none` also zeroes Tailwind's outline-style variable, which
+ * `outline-2` reads, so the style is set back to solid on focus-visible.
+ */
+const UNDERLINE_PANEL = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary group-data-[pointer]/tabs:focus-visible:outline-none';
+
+/**
+ * Whether the user's last input anywhere was a pointer press (true) or a key (false). Radix focuses a tab trigger from
+ * script on mousedown, and Chromium then matches `:focus-visible` even for a mouse click; the underline tabs mark their
+ * root `data-pointer` while this is true so the outline only follows keyboard use.
+ */
+function usePointerModality(): boolean {
+  const [pointer, setPointer] = useState(false);
+
+  useEffect(() => {
+    const onPointer = () => setPointer(true);
+    const onKey = (event: KeyboardEvent) => {
+      if (!event.metaKey && !event.ctrlKey && !event.altKey) setPointer(false);
+    };
+    document.addEventListener('pointerdown', onPointer, true);
+    document.addEventListener('mousedown', onPointer, true);
+    document.addEventListener('keydown', onKey, true);
+
+    return () => {
+      document.removeEventListener('pointerdown', onPointer, true);
+      document.removeEventListener('mousedown', onPointer, true);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, []);
+
+  return pointer;
+}
+
+/**
+ * `onChange` once per activation. A mouse press makes Radix report the same tab twice in one go (the trigger's focus
+ * activates it, then the press does), which would push two history entries for one click on a URL-backed tab row.
+ */
+function useSingleChange(onChange: (id: string) => void): (id: string) => void {
+  const last = useRef<string | null>(null);
+
+  return useCallback(
+    (id: string) => {
+      if (last.current === id) return;
+      last.current = id;
+      queueMicrotask(() => {
+        last.current = null;
+      });
+      onChange(id);
+    },
+    [onChange],
+  );
+}
+
+/** Brings the active trigger fully into the list's view by moving the list's own scroll offset (never the page's). */
+function revealActiveTab(list: HTMLElement): void {
+  const active = list.querySelector<HTMLElement>('[data-slot="tabs-trigger"][data-state="active"]');
+  if (active === null || list.scrollWidth <= list.clientWidth) {
+    return;
+  }
+  const bounds = list.getBoundingClientRect();
+  const tab = active.getBoundingClientRect();
+  // Physical edges on both sides, so the delta is right for LTR and RTL (a larger scrollLeft always shows content further right).
+  const margin = 16;
+  if (tab.left < bounds.left) {
+    list.scrollLeft -= bounds.left - tab.left + margin;
+  } else if (tab.right > bounds.right) {
+    list.scrollLeft += tab.right - bounds.right + margin;
+  }
+}
+
+function hasHint(hint: ReactNode): boolean {
+  return hint !== undefined && hint !== null && hint !== '';
+}
+
+/** The underline appearance; a component of its own so its hooks are not behind the appearance branch in `Tabs`. */
+function UnderlineTabs({
+  tabs,
+  value,
+  onChange,
+  label,
+  actions,
+  sticky,
+  children,
+}: {
+  tabs: TabItem[];
+  value: string;
+  onChange: (id: string) => void;
+  label: string;
+  actions?: ReactNode;
+  sticky: boolean;
+  children?: ReactNode;
+}) {
+  const { dir } = useLocale();
+  const listRef = useRef<HTMLDivElement>(null);
+  const pointer = usePointerModality();
+  const change = useSingleChange(onChange);
+
+  useEffect(() => {
+    if (listRef.current !== null) {
+      revealActiveTab(listRef.current);
+    }
+  }, [value, dir]);
+
+  return (
+    <TabsRoot value={value} onValueChange={change} dir={dir} className={UNDERLINE_ROOT} data-appearance="underline" data-pointer={pointer ? '' : undefined}>
+      <div className={cn(UNDERLINE_BAR, sticky && UNDERLINE_STICKY)} data-sticky={sticky ? '' : undefined}>
+        <TabsList ref={listRef} variant="line" aria-label={label} className={UNDERLINE_LIST}>
+          {tabs.map((tab) => (
+            <TabsTrigger key={tab.id} value={tab.id} className={UNDERLINE_TRIGGER}>
+              {/* An inline (not flex) run, so the space before the count is rendered and spoken: "Sessions 7". */}
+              <span>
+                {tab.label}
+                {hasHint(tab.hint) ? (
+                  <>
+                    {' '}
+                    <Badge>{tab.hint}</Badge>
+                  </>
+                ) : null}
+              </span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {actions !== undefined && actions !== null ? <div className="shrink-0">{actions}</div> : null}
+      </div>
+      {children !== undefined && children !== null ? <TabsContent value={value} className={UNDERLINE_PANEL}>{children}</TabsContent> : null}
+    </TabsRoot>
+  );
+}
+
 /**
  * Tab row. On a narrow screen the row scrolls sideways. Pass the active panel as
  * `children` so the tabs point at it; a tab row that only filters a list below passes none.
  * Optional `actions` sit on the same row, right-aligned (e.g. case detail tools).
  * `appearance="record"` is the patient record pages' full-width bar (see RECORD_* above); it wraps
  * instead of scrolling and its arrow keys follow the reading direction (RTL swaps them).
+ * `appearance="underline"` is the case page's single-line bar (see UNDERLINE_* above); `sticky` pins it under the
+ * page header. Only the active panel is rendered, whatever the appearance.
  */
 export function Tabs({
   tabs,
@@ -38,6 +193,7 @@ export function Tabs({
   label,
   actions,
   appearance = 'default',
+  sticky = false,
   children,
 }: {
   tabs: TabItem[];
@@ -45,8 +201,13 @@ export function Tabs({
   onChange: (id: string) => void;
   label?: string;
   actions?: ReactNode;
-  /** `record`: the patient record pages' full-width bordered tab bar. Default `default` (the small segmented row). */
-  appearance?: 'default' | 'record';
+  /**
+   * `record`: the patient record pages' full-width bordered tab bar. `underline`: a single scrolling line with an
+   * underlined active tab and RTL arrow keys. Default `default` (the small segmented row).
+   */
+  appearance?: 'default' | 'record' | 'underline';
+  /** `underline` only: the bar sticks under the page header (offset `var(--sticky-header-h, 0px)`). */
+  sticky?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useT();
@@ -54,6 +215,14 @@ export function Tabs({
   label ??= t('kit.sections');
   const hasActions = actions !== undefined && actions !== null;
   const hasPanel = children !== undefined && children !== null;
+
+  if (appearance === 'underline') {
+    return (
+      <UnderlineTabs tabs={tabs} value={value} onChange={onChange} label={label} actions={actions} sticky={sticky}>
+        {children}
+      </UnderlineTabs>
+    );
+  }
 
   if (appearance === 'record') {
     return (

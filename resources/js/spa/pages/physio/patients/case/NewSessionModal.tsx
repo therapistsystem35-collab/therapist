@@ -15,7 +15,7 @@ import { useFieldsDirty } from './useFieldsDirty';
 
 const text = (key: string): string => t(`physio.patients_case_detail_page.${key}`);
 
-/** "Log Session" / "New Session" (Filament log-session-modal): date, duration, progression, the two pain sliders, notes and feedback. */
+/** "Add session" (Filament log-session-modal): date, duration, progression, the two pain sliders, notes and feedback. */
 export function NewSessionModal({ form }: { form: FormModalState<CaseSessionFields, never> }) {
   const dirty = useFieldsDirty(form.open, form.fields);
   const { fields, errors, set } = form;
@@ -27,8 +27,7 @@ export function NewSessionModal({ form }: { form: FormModalState<CaseSessionFiel
 
   return (
     <FormModal
-      title={text('log_session')}
-      subtitle={text('new_session_subtitle')}
+      title={text('add_session')}
       dialogId="log-session"
       size="form"
       frame="physio"

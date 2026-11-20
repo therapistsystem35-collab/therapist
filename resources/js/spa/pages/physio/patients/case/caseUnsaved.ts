@@ -1,4 +1,5 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useBlocker, type Location } from 'react-router-dom';
 
 /**
  * The case page's unsaved-changes registry (Filament's per-island `data-unsaved-key`, store `unsavedChanges`).
@@ -81,5 +82,53 @@ export function useCaseGuard(dirty: boolean) {
       action?.();
     },
     cancel: () => setPending(null),
+  };
+}
+
+/**
+ * The page's whole leave guard: `guard` for the page's own switches (tab, session, previous / next), and a router
+ * blocker for every other navigation (a link, Back, Forward) that `leaves(current, next)` says would drop the dirty
+ * part. One prompt serves both: `asking` opens it, `confirm` and `cancel` answer it.
+ *
+ * A switch the user has already confirmed is let through the blocker, so nobody is asked twice; `pass` does the same
+ * for a navigation the page makes on its own (picking the latest session, clearing a deleted one).
+ */
+export function useCaseLeaveGuard(dirty: boolean, leaves: (current: Location, next: Location) => boolean) {
+  const { guard, pending, confirm, cancel } = useCaseGuard(dirty);
+  const passing = useRef(false);
+
+  const pass = useCallback((action: () => void) => {
+    passing.current = true;
+    try {
+      action();
+    } finally {
+      // The router checks its blocker synchronously inside the navigation `action` starts; anything later is checked again.
+      window.setTimeout(() => {
+        passing.current = false;
+      }, 0);
+    }
+  }, []);
+
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    if (passing.current) {
+      passing.current = false;
+      return false;
+    }
+    return dirty && leaves(currentLocation, nextLocation);
+  });
+  const blocked = blocker.state === 'blocked';
+
+  return {
+    guard,
+    pass,
+    asking: pending !== null || blocked,
+    confirm: () => {
+      if (pending !== null) pass(confirm);
+      if (blocked) blocker.proceed();
+    },
+    cancel: () => {
+      cancel();
+      if (blocked) blocker.reset();
+    },
   };
 }

@@ -1,23 +1,45 @@
-import { forwardRef, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { forwardRef, useRef, useState, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
+import { useT } from '@/lib/i18n/I18nProvider';
+import { useClampOverflow } from '../RecordTable';
 import { Textarea } from '../Textarea';
 
 /*
- * The long texts of the session panel: the treatment (Filament .psd-treatment-content: 14px, line height 1.6, cut to
- * 6 lines), its inline editor (.psd-treatment-editor__input: min height 8.5rem, 14px radius) and the read-only preview body.
+ * The long texts of the session panel and the case page: a text cut to 6 lines (14px, line height 1.6) with an optional
+ * "Show more" / "Show less", and the inline treatment editor (min height 8.5rem, 14px radius).
  */
 
-/** The treatment as read: the whole text, cut to six lines. */
-export function ClampedText({ children }: { children?: string }) {
+const CLAMPED = 'm-0 text-sm leading-[1.6] [overflow-wrap:anywhere] break-words whitespace-pre-wrap text-foreground';
+
+/** The treatment as read: the whole text, cut to six lines; `expandable` adds "Show more" / "Show less" when it overflows. */
+export function ClampedText({ children, expandable = false }: { children?: string; expandable?: boolean }) {
+  if (expandable) {
+    return <ExpandableClampedText>{children}</ExpandableClampedText>;
+  }
+
   return <p className="m-0 line-clamp-6 text-sm leading-[1.6] [overflow-wrap:anywhere] break-words whitespace-pre-wrap text-foreground">{children}</p>;
 }
 
-/** The text of the preview modal (.psd-session-text-preview__body): 15px, scrolls past 24rem; `empty` is the muted unset text. */
-export function PreviewText({ empty = false, children }: { empty?: boolean; children?: string }) {
+function ExpandableClampedText({ children }: { children?: string }) {
+  const { t } = useT();
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const overflow = useClampOverflow(ref, open, children);
+
   return (
-    <p className={cn('m-0 max-h-[min(60vh,24rem)] overflow-y-auto px-[0.875rem] pt-3 pb-4 text-[0.9375rem] leading-[1.6] font-medium [overflow-wrap:anywhere] break-words whitespace-pre-wrap', empty ? 'text-muted-foreground' : 'text-foreground')}>
-      {children}
-    </p>
+    <div className="flex flex-col items-start gap-1">
+      <p ref={ref} className={cn(CLAMPED, !open && 'line-clamp-6')}>{children}</p>
+      {overflow || open ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="cursor-pointer border-0 bg-transparent p-0 text-[0.8125rem] font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-lg:min-h-11"
+        >
+          {open ? t('kit.show_less') : t('kit.show_more')}
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -37,20 +59,7 @@ export function TreatmentEditorFooter({ children }: { children?: ReactNode }) {
   return <div className="flex flex-wrap justify-end gap-2 border-t border-tile pt-1">{children}</div>;
 }
 
-/** "View full" under a clamped text: an accent underlined text button (.psd-treatment-content__more). */
-export function ViewMoreLink({ onClick, children }: { onClick: () => void; children?: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="self-start border-0 bg-transparent p-0 text-[0.8125rem] font-semibold text-primary underline underline-offset-2 hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:min-h-11"
-    >
-      {children}
-    </button>
-  );
-}
-
-/** The column under the section head of the treatment: the text and its link, 0.625rem apart. */
+/** The treatment editor's column: the field, its error and the footer, 0.625rem apart. */
 export function TreatmentBody({ children }: { children?: ReactNode }) {
-  return <div className="flex flex-col gap-2.5 pt-1">{children}</div>;
+  return <div className="flex flex-col gap-2.5">{children}</div>;
 }

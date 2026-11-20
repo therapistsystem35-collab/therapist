@@ -117,20 +117,20 @@ export function painChartConfig(points: PainChartPoint[], labels: { before: stri
 }
 
 /**
- * "Pain progression" (Filament .pcd-pain-chart-card): the title and its line, then the before / after chart
- * (a 232px tall canvas) or the `empty` state when there are fewer than two points to draw.
+ * The pain trend block (Filament .pcd-pain-chart-card): an optional one-line `summary` ("Pain 7 to 0 across 7
+ * sessions"), then the before / after chart (232px tall, full width of its parent: Chart.js is responsive with no fixed
+ * aspect ratio, so it follows its container) or the `empty` state when there are fewer than two points to draw. It has
+ * no outer margin or title, so it sits inside a card that names it.
  */
 export function PainProgressionCard({
-  title,
-  subtitle,
+  summary,
   chartLabel,
   points,
   hasChart,
   labels,
   empty,
 }: {
-  title: string;
-  subtitle: string;
+  summary?: ReactNode;
   chartLabel: string;
   points: PainChartPoint[];
   hasChart: boolean;
@@ -144,15 +144,13 @@ export function PainProgressionCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- labels is rebuilt each render; its strings only change with the locale
     [points, theme, labels.before, labels.after],
   );
+  const hasSummary = summary !== undefined && summary !== null && summary !== false && summary !== '';
 
   return (
-    <div className="mx-4 mt-3.5 mb-3.5 pb-0.5 md:mx-5 md:mt-4 md:mb-4">
-      <div className="mb-3">
-        <p className="m-0 text-xs font-semibold tracking-[0.06em] text-primary uppercase">{title}</p>
-        <p className="m-0 mt-0.5 text-xs leading-[1.35] font-medium text-section-subtitle">{subtitle}</p>
-      </div>
+    <div className="w-full min-w-0">
+      {hasSummary ? <p className="m-0 mb-3 text-sm leading-normal text-muted-foreground">{summary}</p> : null}
       {hasChart ? (
-        <div className="relative h-[232px] pt-1 pb-1.5">
+        <div className="relative h-[232px] w-full min-w-0 pt-1 pb-1.5">
           <ChartJs lazy config={config} role="img" aria-label={chartLabel} />
         </div>
       ) : (

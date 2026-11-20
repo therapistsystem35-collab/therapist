@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { EmptyState } from '@/components/common/EmptyState';
-import { DownloadIcon, Icon, ListIcon, PencilIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
+import { Button } from '@/components/common/Button';
+import { CaseEmptyLine } from '@/components/common/casepage/CaseRead';
+import { DownloadIcon, Icon, PencilIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
 import { Input } from '@/components/common/Input';
 import { Label } from '@/components/common/Label';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -11,14 +12,15 @@ import {
   RecordTableButton,
   RecordTableCell,
   RecordTableField,
+  RecordTableFolded,
+  RecordTableFoldedLine,
   RecordTableRow,
   type RecordTableColumn,
 } from '@/components/common/RecordTable';
 import { RowActions } from '@/components/common/RowActions';
-import { CellMeta, CellSubline, ExercisesCount, ExercisesEmpty, ExercisesPager, ExercisesToolbar, InlineFields, RowsPerPage } from '@/components/common/session/SessionTable';
+import { CellMeta, CellName, CellSubline, ExercisesFooter, InlineFields, RowsPerPage } from '@/components/common/session/SessionTable';
 import { SessionSection } from '@/components/common/session/SessionSection';
 import { Select } from '@/components/common/Select';
-import { SoftButton } from '@/components/common/SoftButton';
 import { Text } from '@/components/common/Text';
 import {
   doseOf,
@@ -40,13 +42,22 @@ const PER_PAGE = [10, 25, 50] as const;
 /** Str::limit($notes, 30) of the table's Notes column. */
 const NOTES_LIMIT = 30;
 const COLUMNS = 8;
+/*
+ * The name takes the free width. A narrow table (the split view's detail pane, an open sidebar) folds columns into the
+ * name cell instead of squeezing it: Weight and Notes under 64rem, Duration too under 42rem.
+ */
+const FOLD_WEIGHT_NOTES = '@5xl';
+const FOLD_DURATION = '@2xl';
 
 type Editing = { id: string; exerciseId: string; exerciseName: string; dose: ExerciseDoseFields; start: string };
 
 const stamp = (exerciseId: string, dose: ExerciseDoseFields) => JSON.stringify([exerciseId, dose]);
 const limited = (text: string) => (text.length > NOTES_LIMIT ? `${text.slice(0, NOTES_LIMIT).trimEnd()}...` : text);
 
-/** EXERCISES: the logged exercises with their dose (inline edit, remove), the PDF of the program, and the add and create buttons. */
+/**
+ * EXERCISES: the logged exercises with their dose (inline edit, remove). The title row has "Add exercise", then the quiet
+ * "Create exercise" and "Download PDF". The pager and the rows-per-page select appear only past one page of 10.
+ */
 export function SessionExercisesSection({ patientId, caseId, session, closed }: { patientId: string; caseId: string; session: SessionPanelData; closed: boolean }) {
   const [perPage, setPerPage] = useState<number>(PER_PAGE[0]);
   const [page, setPage] = useState(1);
@@ -62,6 +73,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
 
   const rows = session.exercises;
   const total = rows.length;
+  const paged = total > PER_PAGE[0];
   const lastPage = Math.max(1, Math.ceil(total / perPage));
   const current = Math.min(page, lastPage);
   const offset = (current - 1) * perPage;
@@ -88,77 +100,67 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
   };
 
   const columns: RecordTableColumn[] = [
-    { key: 'index', header: panelText('col_number'), width: 'index' },
+    { key: 'index', header: panelText('col_number'), width: 'number' },
     { key: 'exercise', header: panelText('col_exercise') },
-    { key: 'sets', header: panelText('col_sets') },
-    { key: 'reps', header: panelText('col_reps') },
-    { key: 'weight', header: panelText('col_weight'), hideBelow: 'xl' },
-    { key: 'duration', header: panelText('col_duration') },
-    { key: 'notes', header: panelText('col_notes'), hideBelow: 'xl' },
-    { key: 'actions', header: panelText('col_actions') },
+    { key: 'sets', header: panelText('col_sets'), width: 'count' },
+    { key: 'reps', header: panelText('col_reps'), width: 'count' },
+    { key: 'weight', header: panelText('col_weight'), width: 'count', hideBelow: FOLD_WEIGHT_NOTES },
+    { key: 'duration', header: panelText('col_duration'), width: 'short', hideBelow: FOLD_DURATION },
+    { key: 'notes', header: panelText('col_notes'), width: 'date', hideBelow: FOLD_WEIGHT_NOTES },
+    { key: 'actions', header: panelText('col_actions'), width: 'icon-actions' },
   ];
   const errors = update.fieldErrors;
 
-  const numberCell = (key: 'sets' | 'reps' | 'weight' | 'duration_seconds', label: string, placeholder: string, min: number, max: number, hideBelow?: 'xl', step?: string) => (
-    <RecordTableCell label={label} hideBelow={hideBelow}>
-      <RecordTableField error={errors[`exerciseForm_${key}`]}>
-        <Input
-          type="number"
-          min={min}
-          max={max}
-          step={step}
-          aria-label={label}
-          placeholder={placeholder}
-          value={editing?.dose[key] ?? ''}
-          invalid={Boolean(errors[`exerciseForm_${key}`])}
-          onChange={(event) => setDose({ [key]: event.target.value })}
-        />
-      </RecordTableField>
-    </RecordTableCell>
+  const numberField = (key: 'sets' | 'reps' | 'weight' | 'duration_seconds', label: string, placeholder: string, min: number, max: number, step?: string) => (
+    <RecordTableField error={errors[`exerciseForm_${key}`]}>
+      <Input
+        type="number"
+        min={min}
+        max={max}
+        step={step}
+        aria-label={label}
+        placeholder={placeholder}
+        value={editing?.dose[key] ?? ''}
+        invalid={Boolean(errors[`exerciseForm_${key}`])}
+        onChange={(event) => setDose({ [key]: event.target.value })}
+      />
+    </RecordTableField>
+  );
+  const numberCell = (key: 'sets' | 'reps', label: string, max: number) => (
+    <RecordTableCell label={label}>{numberField(key, label, label, 1, max)}</RecordTableCell>
+  );
+  const weightField = () => numberField('weight', panelText('col_weight'), panelText('unit_kg'), 0, 1000, '0.5');
+  const durationField = () => numberField('duration_seconds', panelText('col_duration'), panelText('unit_sec'), 1, 86400);
+  const notesField = () => (
+    <RecordTableField error={errors.exerciseForm_notes}>
+      <Input aria-label={panelText('col_notes')} maxLength={1000} placeholder={panelText('ph_row_notes')} value={editing?.dose.notes ?? ''} onChange={(event) => setDose({ notes: event.target.value })} />
+    </RecordTableField>
   );
 
   return (
     <SessionSection
-      tone="exercises"
       title={panelText('exercises')}
-      subtitle={panelText('exercises_subtitle')}
-      collapsedSubtitle={panelText('tap_to_expand')}
-      toggleLabel={panelText('toggle_exercises')}
-      padded={false}
-      actions={(
+      action={closed && total === 0 ? undefined : (
         <>
+          {closed ? null : <Button variant="primary" size="record" icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{panelText('add_exercise')}</Button>}
+          {closed ? null : <Button variant="ghost" size="record" icon={<Icon icon={PlusIcon} />} disabled={!create.ready} onClick={create.open}>{panelText('create_exercise')}</Button>}
           {total > 0 ? (
-            <SoftButton tone="info" icon={<Icon icon={DownloadIcon} />} busy={programExport.isPending} busyLabel={panelText('preparing')} onClick={download}>
+            <Button variant="ghost" size="record" icon={<Icon icon={DownloadIcon} />} busy={programExport.isPending} busyLabel={panelText('preparing')} onClick={download}>
               {panelText('download_pdf')}
-            </SoftButton>
-          ) : null}
-          {!closed ? (
-            <>
-              <SoftButton tone="info" icon={<Icon icon={PlusIcon} />} disabled={!create.ready} onClick={create.open}>{panelText('create_exercise')}</SoftButton>
-              <SoftButton tone="primary" icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{panelText('add_exercise')}</SoftButton>
-            </>
+            </Button>
           ) : null}
         </>
       )}
     >
       {total > 0 ? (
         <>
-          <ExercisesToolbar>
-            <ExercisesCount>{panelChoice('exercise_count', total)}</ExercisesCount>
-            <RowsPerPage>
-              <Label htmlFor="session-rows-per-page">{panelText('rows')}</Label>
-              <Select id="session-rows-per-page" value={String(perPage)} onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }}>
-                {PER_PAGE.map((option) => <option key={option} value={option}>{option}</option>)}
-              </Select>
-            </RowsPerPage>
-          </ExercisesToolbar>
           <RecordTable columns={columns} label={panelText('exercises')}>
             {pageRows.map((row, index) => {
               const number = String(offset + index + 1);
               if (editing?.id === row.id) {
                 return [
                   <RecordTableRow key={`${row.id}-edit`} state="edit">
-                    <RecordTableCell label={panelText('col_number')} tone="muted">{number}</RecordTableCell>
+                    <RecordTableCell label={panelText('col_number')} tone="muted" nowrap>{number}</RecordTableCell>
                     <RecordTableCell label={panelText('col_exercise')}>
                       <RecordTableField error={errors.exerciseForm_exercise_id}>
                         <ExercisePicker
@@ -171,17 +173,13 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                         />
                       </RecordTableField>
                     </RecordTableCell>
-                    {numberCell('sets', panelText('col_sets'), panelText('col_sets'), 1, 20)}
-                    {numberCell('reps', panelText('col_reps'), panelText('col_reps'), 1, 500)}
-                    {numberCell('weight', panelText('col_weight'), panelText('unit_kg'), 0, 1000, 'xl', '0.5')}
-                    {numberCell('duration_seconds', panelText('col_duration'), panelText('unit_sec'), 1, 86400)}
-                    <RecordTableCell label={panelText('col_notes')} hideBelow="xl">
-                      <RecordTableField error={errors.exerciseForm_notes}>
-                        <Input aria-label={panelText('col_notes')} maxLength={1000} placeholder={panelText('ph_row_notes')} value={editing.dose.notes} onChange={(event) => setDose({ notes: event.target.value })} />
-                      </RecordTableField>
-                    </RecordTableCell>
+                    {numberCell('sets', panelText('col_sets'), 20)}
+                    {numberCell('reps', panelText('col_reps'), 500)}
+                    <RecordTableCell label={panelText('col_weight')} hideBelow={FOLD_WEIGHT_NOTES}>{weightField()}</RecordTableCell>
+                    <RecordTableCell label={panelText('col_duration')} hideBelow={FOLD_DURATION}>{durationField()}</RecordTableCell>
+                    <RecordTableCell label={panelText('col_notes')} hideBelow={FOLD_WEIGHT_NOTES}>{notesField()}</RecordTableCell>
                     <RecordTableCell label={panelText('col_actions')}>
-                      <RecordTableActions>
+                      <RecordTableActions wrap>
                         <RecordTableButton tone="primary" busy={update.isPending} busyLabel={panelText('saving')} onClick={save}>{panelText('save')}</RecordTableButton>
                         <RecordTableButton tone="ghost" disabled={update.isPending} onClick={() => setEditing(null)}>{panelText('cancel')}</RecordTableButton>
                       </RecordTableActions>
@@ -202,6 +200,9 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                             {EXERCISE_SIDES.map((side) => <option key={side} value={side}>{panelText(SIDE_KEYS[side])}</option>)}
                           </Select>
                         </RecordTableField>
+                        <RecordTableFolded below={FOLD_DURATION} label={panelText('col_duration')} field>{durationField()}</RecordTableFolded>
+                        <RecordTableFolded below={FOLD_WEIGHT_NOTES} label={panelText('col_weight')} field>{weightField()}</RecordTableFolded>
+                        <RecordTableFolded below={FOLD_WEIGHT_NOTES} label={panelText('col_notes')} field>{notesField()}</RecordTableFolded>
                       </InlineFields>
                     </RecordTableCell>
                   </RecordTableRow>,
@@ -212,7 +213,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                   <RecordTableRow key={row.id} state="delete">
                     <RecordTableCell label="" span={COLUMNS - 1} tone="danger">{panelText('remove_question', { name: row.name })}</RecordTableCell>
                     <RecordTableCell label={panelText('col_actions')}>
-                      <RecordTableActions>
+                      <RecordTableActions wrap>
                         <RecordTableButton tone="danger" busy={remove.isPending} busyLabel={panelText('removing')} onClick={() => remove.mutate(row.id, { onSuccess: () => setRemoving(null) })}>{panelText('remove')}</RecordTableButton>
                         <RecordTableButton tone="ghost" disabled={remove.isPending} onClick={() => setRemoving(null)}>{panelText('cancel')}</RecordTableButton>
                       </RecordTableActions>
@@ -221,22 +222,30 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                 );
               }
               const frequency = frequencyParts(row);
+              const weight = row.weight ? panelText('weight_kg', { count: row.weight }) : '';
+              const duration = row.duration_seconds ? panelText('duration_sec', { count: row.duration_seconds }) : '';
+              const notes = row.notes ? limited(row.notes) : '';
 
               return (
                 <RecordTableRow key={row.id}>
-                  <RecordTableCell label={panelText('col_number')} tone="muted">{number}</RecordTableCell>
+                  <RecordTableCell label={panelText('col_number')} tone="muted" nowrap>{number}</RecordTableCell>
                   <RecordTableCell label={panelText('col_exercise')}>
-                    {row.name}
+                    <CellName>{row.name}</CellName>
                     {row.body_area ? <CellMeta>{row.body_area}</CellMeta> : null}
-                  </RecordTableCell>
-                  <RecordTableCell label={panelText('col_sets')}>{row.sets ?? '—'}</RecordTableCell>
-                  <RecordTableCell label={panelText('col_reps')}>{row.reps ?? '—'}</RecordTableCell>
-                  <RecordTableCell label={panelText('col_weight')} hideBelow="xl">{row.weight ? panelText('weight_kg', { count: row.weight }) : '—'}</RecordTableCell>
-                  <RecordTableCell label={panelText('col_duration')}>
-                    {row.duration_seconds ? panelText('duration_sec', { count: row.duration_seconds }) : '—'}
                     {frequency.length > 0 ? <CellSubline>{frequency.join(' · ')}</CellSubline> : null}
+                    {weight !== '' || duration !== '' || notes !== '' ? (
+                      <RecordTableFoldedLine>
+                        {duration !== '' ? <RecordTableFolded below={FOLD_DURATION} label={panelText('col_duration')}>{duration}</RecordTableFolded> : null}
+                        {weight !== '' ? <RecordTableFolded below={FOLD_WEIGHT_NOTES} label={panelText('col_weight')}>{weight}</RecordTableFolded> : null}
+                        {notes !== '' ? <RecordTableFolded below={FOLD_WEIGHT_NOTES} label={panelText('col_notes')}>{notes}</RecordTableFolded> : null}
+                      </RecordTableFoldedLine>
+                    ) : null}
                   </RecordTableCell>
-                  <RecordTableCell label={panelText('col_notes')} hideBelow="xl">{row.notes ? limited(row.notes) : '—'}</RecordTableCell>
+                  <RecordTableCell label={panelText('col_sets')}>{row.sets ?? ''}</RecordTableCell>
+                  <RecordTableCell label={panelText('col_reps')}>{row.reps ?? ''}</RecordTableCell>
+                  <RecordTableCell label={panelText('col_weight')} hideBelow={FOLD_WEIGHT_NOTES}>{weight}</RecordTableCell>
+                  <RecordTableCell label={panelText('col_duration')} hideBelow={FOLD_DURATION}>{duration}</RecordTableCell>
+                  <RecordTableCell label={panelText('col_notes')} hideBelow={FOLD_WEIGHT_NOTES}>{notes}</RecordTableCell>
                   <RecordTableCell label={panelText('col_actions')}>
                     {closed ? null : (
                       <RowActions
@@ -252,14 +261,20 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
               );
             })}
           </RecordTable>
-          <ExercisesPager>
-            <Pagination variant="numbered" align="center" page={current} lastPage={lastPage} total={total} perPage={perPage} onPage={setPage} label={panelText('exercises_label')} />
-          </ExercisesPager>
+          {paged ? (
+            <ExercisesFooter>
+              <Pagination variant="numbered" page={current} lastPage={lastPage} total={total} perPage={perPage} onPage={setPage} label={panelText('exercises_label')} />
+              <RowsPerPage>
+                <Label htmlFor="session-rows-per-page">{panelText('rows')}</Label>
+                <Select id="session-rows-per-page" value={String(perPage)} onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }}>
+                  {PER_PAGE.map((option) => <option key={option} value={option}>{option}</option>)}
+                </Select>
+              </RowsPerPage>
+            </ExercisesFooter>
+          ) : null}
         </>
       ) : (
-        <ExercisesEmpty>
-          <EmptyState appearance="physio" size="compact" icon={ListIcon} title={panelText('empty_exercises')} description={panelText('empty_exercises_hint')} />
-        </ExercisesEmpty>
+        <CaseEmptyLine>{panelText('empty_exercises')}</CaseEmptyLine>
       )}
 
       {!closed ? <AddExerciseModal patientId={patientId} caseId={caseId} sessionId={session.id} open={addOpen} onClose={() => setAddOpen(false)} /> : null}

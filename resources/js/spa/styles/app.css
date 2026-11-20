@@ -94,6 +94,15 @@
         transition: scrollbar-color 150ms ease;
     }
 
+    /*
+     * The physio case page (CaseStickyScope): the shell body keeps its scrollbar's room even on a tab too short to
+     * scroll, so the sticky header and its end-side actions do not shift between tabs. Scoped to that page: on classic
+     * scrollbars every other page would get a permanent empty strip. Overlay scrollbars take no room either way.
+     */
+    [data-shell-body]:has([data-case-sticky-scope]) {
+        scrollbar-gutter: stable;
+    }
+
     [data-sidebar="sidebar"]:hover [data-sidebar="content"],
     [data-sidebar="content"]:focus-within {
         --tl-scroll-thumb: color-mix(in srgb, var(--sidebar-foreground) 28%, transparent);
