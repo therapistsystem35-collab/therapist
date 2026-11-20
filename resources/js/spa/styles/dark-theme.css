@@ -79,6 +79,9 @@
     --soft-danger-hover: color-mix(in srgb, var(--destructive) 20%, var(--background));
     --soft-danger-hover-foreground: var(--destructive-soft-foreground);
     --soft-danger-hover-border: color-mix(in srgb, var(--destructive) 50%, transparent);
+    --soft-success: color-mix(in srgb, var(--success) 12%, var(--background));
+    --soft-success-foreground: var(--success-soft-foreground);
+    --soft-success-border: color-mix(in srgb, var(--success) 40%, transparent);
     --status-success: color-mix(in srgb, var(--dark-success-dot) 14%, var(--background));
     --status-success-foreground: var(--dark-success-dot-text);
     --status-success-dot: var(--dark-success-dot);
@@ -119,6 +122,7 @@
     --modal-shadow: 0 24px 60px rgb(2 6 23 / 45%);
     --label-section: var(--faint-foreground);
     --label-heading: var(--foreground);
+    --field-label-foreground: var(--slate-300);
     --section-subtitle: var(--muted-foreground);
     --kv-border: var(--border);
     --kv: color-mix(in srgb, var(--dark-page) 35%, transparent);

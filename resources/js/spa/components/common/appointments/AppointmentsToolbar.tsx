@@ -9,7 +9,7 @@ import type { CalendarSearchHit, CalendarView } from '@/lib/api/physio/appointme
 import { t } from '@/lib/i18n/t';
 
 /** The toolbar's text buttons (Add Appointment, Today): 13px on a 8px radius, 44px tall below lg for touch. */
-const TOOLBAR_BUTTON = 'rounded-lg text-[13px] font-medium max-lg:h-11';
+const TOOLBAR_BUTTON = 'rounded-sm text-[13px] font-medium max-lg:h-11';
 
 export type PatientSearch = {
   term: string;
@@ -57,6 +57,7 @@ function PatientSearchControl({ search }: { search: PatientSearch }) {
   return (
     <>
       <ToolbarIconButton
+        look="calendar"
         label={t('physio.appointments_page.search_patients')}
         icon={SearchIcon}
         active={chosen}
@@ -83,7 +84,7 @@ function PatientSearchControl({ search }: { search: PatientSearch }) {
             emptyText={search.term.trim().length < 2 ? t('physio.appointments_page.type_at_least_2_characters') : t('physio.appointments_page.no_patients_found')}
             aria-label={t('physio.appointments_page.search_patients')}
           />
-          {chosen ? <ToolbarIconButton label={t('physio.appointments_page.clear_patient_filter')} icon={XIcon} onClick={search.onClear} /> : null}
+          {chosen ? <ToolbarIconButton look="calendar" label={t('physio.appointments_page.clear_patient_filter')} icon={XIcon} onClick={search.onClear} /> : null}
         </div>
       ) : null}
     </>
@@ -125,29 +126,29 @@ export function AppointmentsToolbar({
     <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2 max-md:w-full">
         <div className="max-md:flex-1 max-md:[&>button]:w-full">
-          <UiButton type="button" className={`${TOOLBAR_BUTTON} h-9 px-4 has-[>svg]:px-4`} onClick={onAdd}>
+          <UiButton type="button" className={`${TOOLBAR_BUTTON} h-9 gap-1.5 px-4 has-[>svg]:px-4`} onClick={onAdd}>
             <Icon icon={PlusIcon} />
             {t('physio.appointments_page.add_appointment')}
           </UiButton>
         </div>
         <PatientSearchControl search={search} />
-        {filters}
+        <div className="lg:[&>div]:gap-2">{filters}</div>
         <Popover
           id="appointments-legend-panel"
           align="end"
           width="sm"
           label={t('physio.appointments_page.view_legends')}
-          trigger={<ToolbarIconButton label={t('physio.appointments_page.view_legends')} icon={InfoIcon} />}
+          trigger={<ToolbarIconButton look="calendar" label={t('physio.appointments_page.view_legends')} icon={InfoIcon} />}
         >
           {legend}
         </Popover>
       </div>
 
       <div className="flex min-w-0 flex-wrap items-center gap-2 lg:ms-auto max-md:w-full">
-        <ToolbarIconButton label={t('physio.appointments_page.previous')} icon={ChevronLeftIcon} mirrored onClick={onPrevious} mobileOrder={2} />
-        <ToolbarIconButton label={t('physio.appointments_page.next')} icon={ChevronRightIcon} mirrored onClick={onNext} mobileOrder={3} />
+        <ToolbarIconButton look="calendar-nav" label={t('physio.appointments_page.previous')} icon={ChevronLeftIcon} mirrored onClick={onPrevious} mobileOrder={2} />
+        <ToolbarIconButton look="calendar-nav" label={t('physio.appointments_page.next')} icon={ChevronRightIcon} mirrored onClick={onNext} mobileOrder={3} />
         <div className="max-md:order-1">
-          <UiButton type="button" variant="outline" className={`${TOOLBAR_BUTTON} h-8 px-3`} onClick={onToday}>
+          <UiButton type="button" variant="outline" className={`${TOOLBAR_BUTTON} h-auto border-border bg-band px-3 py-[5px] shadow-none hover:bg-muted dark:border-border dark:bg-band dark:hover:bg-muted`} onClick={onToday}>
             {t('physio.appointments_page.today')}
           </UiButton>
         </div>
@@ -158,6 +159,7 @@ export function AppointmentsToolbar({
         <div className="max-md:order-last max-md:basis-full max-md:[&>[role=radiogroup]]:w-full max-md:[&_[role=radio]]:flex-1">
           <SegmentedControl
             variant="track"
+            size="compact"
             label={t('physio.appointments_page.calendar_view')}
             value={view}
             onChange={(next) => onView(next as CalendarView)}

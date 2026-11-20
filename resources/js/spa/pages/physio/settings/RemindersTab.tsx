@@ -1,56 +1,101 @@
 import { useState } from 'react';
-import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
 import { Field as KitField } from '@/components/common/Field';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { SettingsSection } from '@/components/common/SettingsSection';
+import { InfoTip } from '@/components/common/InfoTip';
+import { Input } from '@/components/common/Input';
+import { Label } from '@/components/common/Label';
+import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
+import { SettingsSaveConfirmModal } from '@/components/common/modal/SettingsSaveConfirmModal';
+import { SettingsCard } from '@/components/common/SettingsCard';
+import { SettingsRadioPills } from '@/components/common/settings/SettingsRadioPills';
 import { Text } from '@/components/common/Text';
-import { Stack } from '@/components/common/layout/layout';
+import { Cluster, Stack } from '@/components/common/layout/layout';
 import { useSaveReminders, type SettingsReminders } from '../../../lib/api/physio/settings';
 import { t } from '@/lib/i18n/t';
 
-export function RemindersForm({ reminders }: { reminders: SettingsReminders }) {
+type Mode = 'relative' | 'fixed_time';
+
+/** `therapistName` is the profile name: what the message shows while the name field is left empty. */
+export function RemindersForm({ reminders, therapistName }: { reminders: SettingsReminders; therapistName: string }) {
   const [mode, setMode] = useState(reminders.mode);
   const [time, setTime] = useState(reminders.time);
   const [name, setName] = useState(reminders.display_name);
+  const [requestedMode, setRequestedMode] = useState<Mode | null>(null);
+  const [confirmSave, setConfirmSave] = useState(false);
   const save = useSaveReminders();
-  const submit = () => save.mutate({ formReminderMode: mode, formReminderTime: mode === 'fixed_time' ? time : null, formReminderDisplayName: name });
+  const submit = () => save.mutate(
+    { formReminderMode: mode, formReminderTime: mode === 'fixed_time' ? time : null, formReminderDisplayName: name },
+    { onSettled: () => setConfirmSave(false) },
+  );
+  const applyMode = () => {
+    if (requestedMode !== null) setMode(requestedMode);
+    setRequestedMode(null);
+  };
 
   return (
-    <SettingsSection stacked title={t('physio.settings_reminders_tab.whatsapp_reminders')}>
-      <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) submit(); }}>
-        <Stack gap="2">
-          <Text weight="medium">{t('physio.settings_reminders_tab.when_to_send')}</Text>
-          <SegmentedControl
-            label={t('physio.settings_reminders_tab.when_to_send')}
-            value={mode}
-            onChange={(value) => setMode(value as typeof mode)}
-            options={[
-              { value: 'relative', label: t('physio.settings_reminders_tab.n24_hours_before') },
-              { value: 'fixed_time', label: t('physio.settings_reminders_tab.fixed_daily_time') },
-            ]}
-          />
-        </Stack>
-        {mode === 'fixed_time' ? (
-          <KitField
-            id="reminder-time"
-            label={t('physio.settings_reminders_tab.daily_send_time')}
-            required
-            hint={`${t('physio.settings_reminders_tab.in_your_practice_time_zone')}${reminders.timezone_label}`}
-            error={save.fieldErrors.formReminderTime || null}
-          >
-            <Input id="reminder-time" type="time" required value={time} onChange={(event) => setTime(event.target.value)} />
-          </KitField>
-        ) : (
-          <Text tone="muted">{t('physio.settings_reminders_tab.in_your_practice_time_zone')}{reminders.timezone_label}</Text>
-        )}
-        <KitField id="reminder-display-name" label={t('physio.settings_reminders_tab.name_on_the_message')} error={save.fieldErrors.formReminderDisplayName || null}>
-          <Input id="reminder-display-name" maxLength={255} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
-        </KitField>
-        <div className="flex w-full justify-end">
-          <Button variant="primary" type="submit" disabled={save.isPending} busy={save.isPending} busyLabel={t('physio.settings_reminders_tab.saving')}>{t('physio.settings_reminders_tab.save')}</Button>
-        </div>
+    <>
+      <form onSubmit={(event) => { event.preventDefault(); if (event.currentTarget.reportValidity()) setConfirmSave(true); }}>
+        <SettingsCard layout="stacked" title={t('physio.settings_reminders_tab.whatsapp_reminders')}>
+          <Stack gap="2">
+            <Text weight="semibold">{t('physio.settings_reminders_tab.when_to_send')}</Text>
+            <SettingsRadioPills
+              label={t('physio.settings_reminders_tab.when_to_send')}
+              value={mode}
+              onChange={(value) => setRequestedMode(value === 'fixed_time' ? 'fixed_time' : 'relative')}
+              options={[
+                { value: 'relative', label: t('physio.settings_reminders_tab.n24_hours_before') },
+                { value: 'fixed_time', label: t('physio.settings_reminders_tab.fixed_daily_time') },
+              ]}
+            />
+          </Stack>
+          {mode === 'fixed_time' ? (
+            <KitField
+              id="reminder-time"
+              label={t('physio.settings_reminders_tab.daily_send_time')}
+              required
+              hint={t('physio.settings_reminders_tab.time_zone_hint', { zone: reminders.timezone_label })}
+              error={save.fieldErrors.formReminderTime || save.fieldErrors.formReminderMode || null}
+            >
+              <Input id="reminder-time" type="time" dir="ltr" required value={time} onChange={(event) => setTime(event.target.value)} />
+            </KitField>
+          ) : null}
+          <Stack gap="2">
+            <Cluster>
+              <Label htmlFor="reminder-display-name">{t('physio.settings_reminders_tab.name_on_the_message')}</Label>
+              <InfoTip label={t('physio.settings_reminders_tab.name_tip_label')}>{t('physio.settings_reminders_tab.name_tip')}</InfoTip>
+            </Cluster>
+            <KitField id="reminder-display-name" error={save.fieldErrors.formReminderDisplayName || null}>
+              <Input id="reminder-display-name" maxLength={255} placeholder={therapistName} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
+            </KitField>
+          </Stack>
+          <div className="flex w-full">
+            <Button variant="primary" type="submit">{t('physio.settings_reminders_tab.save')}</Button>
+          </div>
+        </SettingsCard>
       </form>
-    </SettingsSection>
+      <SettingsSaveConfirmModal
+        dialogId="reminders-save-confirm"
+        open={confirmSave}
+        submitting={save.isPending}
+        pendingSectionLabel={t('physio.settings_reminders_tab.whatsapp_reminders')}
+        onCancel={() => setConfirmSave(false)}
+        onConfirm={submit}
+      />
+      <ConfirmModal
+        title={t('physio.settings_reminders_tab.timing_confirm_title')}
+        subtitle={t('physio.settings_reminders_tab.timing_confirm_subtitle')}
+        dialogId="reminder-mode-confirm"
+        open={requestedMode !== null}
+        onClose={() => setRequestedMode(null)}
+        onConfirm={applyMode}
+        confirmLabel={t('physio.settings_reminders_tab.change_timing')}
+      >
+        <Stack gap="2">
+          <Text><Text as="strong" weight="semibold">{t('physio.settings_reminders_tab.n24_hours_before')}</Text> {t('physio.settings_reminders_tab.timing_relative_body')}</Text>
+          <Text><Text as="strong" weight="semibold">{t('physio.settings_reminders_tab.fixed_daily_time')}</Text> {t('physio.settings_reminders_tab.timing_fixed_body')}</Text>
+          <Text tone="muted" size="label">{t('physio.settings_reminders_tab.timing_confirm_hint')}</Text>
+        </Stack>
+      </ConfirmModal>
+    </>
   );
 }

@@ -54,6 +54,13 @@ type FooterProps = {
   onPrev: () => void;
   label?: string;
   busy?: boolean;
+  /**
+   * `filament`: the shared cursor footer of the physio panel: visible "← Prev" / "Next →" (`prevLabel`, `nextLabel`), 34px buttons
+   * (44px below 1024px), and on phones the summary on top with the two buttons stacked under it. Default `default` (unchanged).
+   */
+  look?: 'default' | 'filament';
+  prevLabel?: string;
+  nextLabel?: string;
 };
 
 export type PaginationProps = NumberedProps | FooterProps;
@@ -68,9 +75,25 @@ export function Pagination(props: PaginationProps) {
 }
 
 /** Previous / next as small outline buttons (the label hides on phones, the icon stays), calling back instead of linking. */
-function StepButton({ direction, disabled, onClick }: { direction: 'previous' | 'next'; disabled: boolean; onClick: () => void }) {
+function StepButton({ direction, disabled, onClick, text }: { direction: 'previous' | 'next'; disabled: boolean; onClick: () => void; text?: string }) {
   const { t } = useT();
   const previous = direction === 'previous';
+
+  if (text !== undefined) {
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        type="button"
+        className="h-auto min-h-[2.1rem] px-3.5 max-lg:min-h-11 max-sm:min-w-30"
+        aria-label={previous ? t('kit.pagination.go_previous') : t('kit.pagination.go_next')}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        {text}
+      </Button>
+    );
+  }
 
   return (
     <Button
@@ -183,7 +206,8 @@ function NumberedPager({
   );
 }
 
-function FooterPager({ total: knownTotal, perPage, currentPage, hasMore, hasPrev, onNext, onPrev, label = 'records', busy = false }: FooterProps) {
+function FooterPager({ total: knownTotal, perPage, currentPage, hasMore, hasPrev, onNext, onPrev, label = 'records', busy = false, look = 'default', prevLabel, nextLabel }: FooterProps) {
+  const filament = look === 'filament';
   const total = knownTotal ?? 0;
   const from = total === 0 ? 0 : (currentPage - 1) * perPage + 1;
   const to = Math.min(currentPage * perPage, total);
@@ -197,11 +221,11 @@ function FooterPager({ total: knownTotal, perPage, currentPage, hasMore, hasPrev
 
   return (
     <PaginationNav>
-      <PaginationContent className="w-full flex-wrap justify-between gap-3">
+      <PaginationContent className={filament ? 'w-full flex-wrap justify-center gap-x-4 gap-y-3 max-sm:flex-col max-sm:items-center' : 'w-full flex-wrap justify-between gap-3'}>
         <PaginationItem>
-          <StepButton direction="previous" disabled={!hasPrev || busy} onClick={onPrev} />
+          <StepButton direction="previous" disabled={!hasPrev || busy} onClick={onPrev} text={filament ? prevLabel : undefined} />
         </PaginationItem>
-        <PaginationItem>
+        <PaginationItem className={filament ? 'max-sm:order-first max-sm:w-full max-sm:text-center' : undefined}>
           <p className="text-sm text-muted-foreground">
             {known ? (
               <>
@@ -214,7 +238,7 @@ function FooterPager({ total: knownTotal, perPage, currentPage, hasMore, hasPrev
           </p>
         </PaginationItem>
         <PaginationItem>
-          <StepButton direction="next" disabled={!hasMore || busy} onClick={onNext} />
+          <StepButton direction="next" disabled={!hasMore || busy} onClick={onNext} text={filament ? nextLabel : undefined} />
         </PaginationItem>
       </PaginationContent>
     </PaginationNav>

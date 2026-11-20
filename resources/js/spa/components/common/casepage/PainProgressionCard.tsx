@@ -120,8 +120,9 @@ export function painChartConfig(points: PainChartPoint[], labels: { before: stri
 
 /**
  * The pain trend block (Filament .pcd-pain-chart-card): an optional one-line `summary` ("Pain 7 to 0 across 7
- * sessions"), then the before / after chart (232px tall, full width of its parent: Chart.js is responsive with no fixed
- * aspect ratio, so it follows its container) or the `empty` state when there are fewer than two points to draw. It has
+ * sessions"), then the before / after chart (232px tall, or with `fill` at least 232px and growing to its parent's height; full width of
+ * its parent: Chart.js is responsive with no fixed aspect ratio, and it is absolutely positioned in its box so the canvas
+ * never feeds back into the box's size) or the `empty` state when there are fewer than two points to draw. It has
  * no outer margin or title, so it sits inside a card that names it.
  */
 export function PainProgressionCard({
@@ -131,6 +132,7 @@ export function PainProgressionCard({
   hasChart,
   labels,
   empty,
+  fill = false,
 }: {
   summary?: ReactNode;
   chartLabel: string;
@@ -138,6 +140,7 @@ export function PainProgressionCard({
   hasChart: boolean;
   labels: { before: string; after: string; progression: (value: string) => string };
   empty: ReactNode;
+  fill?: boolean;
 }) {
   const theme = useDocumentTheme();
   // The palette is read from the document's tokens; `theme` is the dependency that re-reads it on a theme switch.
@@ -149,11 +152,13 @@ export function PainProgressionCard({
   const hasSummary = summary !== undefined && summary !== null && summary !== false && summary !== '';
 
   return (
-    <div className="w-full min-w-0">
+    <div className={fill ? 'flex w-full min-w-0 flex-1 flex-col' : 'w-full min-w-0'}>
       {hasSummary ? <p className="m-0 mb-3 text-sm leading-normal text-muted-foreground">{summary}</p> : null}
       {hasChart ? (
-        <div className="relative h-[232px] w-full min-w-0 pt-1 pb-1.5">
-          <ChartJs lazy config={config} role="img" aria-label={chartLabel} />
+        <div className={fill ? 'relative min-h-[232px] w-full min-w-0 flex-1' : 'relative h-[232px] w-full min-w-0'}>
+          <div className="absolute inset-x-0 top-1 bottom-1.5">
+            <ChartJs lazy config={config} role="img" aria-label={chartLabel} />
+          </div>
         </div>
       ) : (
         empty

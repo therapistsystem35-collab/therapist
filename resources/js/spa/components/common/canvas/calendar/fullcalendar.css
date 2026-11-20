@@ -59,6 +59,8 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
     --appt-fc-header-bg: transparent;
     --appt-fc-hover: rgba(148, 163, 184, 0.06);
     --appt-now: #5ba4e0;
+    /* Today's header text and "+N more" read on the dark tint in the lighter brand blue. */
+    --appt-fc-brand-blue: #5ba4e0;
     --appt-fc-today: color-mix(in srgb, var(--brand) 18%, transparent);
 
     --appt-status-scheduled-bg: rgba(91, 164, 224, 0.18);
@@ -286,6 +288,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
 
 .appointments-page .appt-fc-root .fc-timegrid-slot-minor {
     border-top-color: var(--appt-fc-border-soft);
+    border-top-style: solid;
 }
 
 .appointments-page .appt-fc-root .fc-timegrid-slot {
@@ -341,6 +344,11 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .
 html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .fc-timegrid-axis,
 html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .fc-timegrid-divider {
     background-color: var(--appt-fc-header-bg);
+}
+
+/* Today's header keeps its tint over the dark header fill. */
+html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .fc-col-header-cell.fc-day-today {
+    background-image: linear-gradient(var(--appt-fc-today), var(--appt-fc-today));
 }
 
 html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .fc-timegrid-slot,
@@ -413,7 +421,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
         overflow-x: auto;
         touch-action: pan-x pan-y;
     }
-    .appointments-page .appt-fc-root:has(.fc-timeGridWeek-view) > .fc-view-harness {
+    .appointments-page .appt-fc-root:has(.fc-timeGridWeek-view) .fc-view-harness {
         min-width: 1050px;
     }
     .appointments-page .appt-fc-root:has(.fc-timeGridWeek-view) .fc-scroller {
@@ -541,16 +549,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
     color: var(--appt-fc-brand-blue);
 }
 
-.appointments-page .appt-fc-root .fc-col-header-cell.fc-day-today {
-    background: transparent;
-}
-
-/* One day on screen: tinting "today" says nothing, so only week and month tint it. */
-.appointments-page .appt-fc-root .fc-timeGridDay-view .fc-timegrid-col.fc-day-today {
-    background: transparent;
-}
-
-/* Time axis: hour labels sit on their line, half hours are a soft dashed rule. */
+/* Time axis: hour labels sit just under their line, half hours are a soft solid rule. */
 .appointments-page .appt-fc-root .fc-timegrid-axis,
 .appointments-page .appt-fc-root .fc-timegrid-slot-label {
     background: var(--appt-fc-header-bg);
@@ -560,16 +559,8 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
 .appointments-page .appt-fc-root .fc-timegrid-slot-label-cushion {
     display: inline-block;
     padding-inline-end: 10px;
-    transform: translateY(-50%);
+    padding-top: 2px;
     font-size: 11px;
-}
-
-.appointments-page .appt-fc-root .fc-timegrid-slot-minor {
-    border-top-style: dashed;
-}
-
-.appointments-page .appt-fc-root .fc-timegrid-col.fc-day-past {
-    background-image: linear-gradient(var(--appt-fc-hover), var(--appt-fc-hover));
 }
 
 /* Event card: patient first, then time and type; short events keep the name only. */

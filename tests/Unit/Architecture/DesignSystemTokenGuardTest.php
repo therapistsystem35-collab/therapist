@@ -625,6 +625,9 @@ test('status and muted colors meet WCAG AA in every theme, as fills and as text'
     }
     $pairs[] = ['--muted-foreground', '--muted'];
     $pairs[] = ['--muted-foreground', '--background'];
+    // Case field label (between muted and foreground).
+    $pairs[] = ['--field-label-foreground', '--card'];
+    $pairs[] = ['--field-label-foreground', '--background'];
 
     $failures = [];
     foreach ($themes as $label => $layers) {

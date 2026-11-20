@@ -18,6 +18,8 @@ describe('SettingsPage', () => {
     expect(page.meta().title).toBe('Settings');
     expect(byRole(page.root, 'button', 'Profile')?.getAttribute('aria-current')).toBe('page');
     expect(hasText(page.root, 'Personal details')).toBe(true);
+    expect(byRole(page.root, 'heading', 'Settings')).not.toBeNull();
+    expect(hasText(page.root, 'Manage your profile, appointments, exercise library, categories and security.')).toBe(true);
   });
 
   it('opens the section in the URL, old section names included, and puts the picked section in the URL', async () => {
@@ -35,7 +37,15 @@ describe('SettingsPage', () => {
     await waitFor(() => byRole(page.root, 'navigation', 'Settings sections'));
 
     const entries = Array.from(page.root.querySelectorAll('nav[aria-label="Settings sections"] button')).map((button) => button.textContent);
-    expect(entries).toEqual(['Profile', 'Security', 'Reminders', 'Practice', 'Online booking', 'Exercises', 'Categories']);
+    expect(entries).toEqual([
+      'ProfileName and contact',
+      'PracticeLocations and billing',
+      'BookingOnline appointments',
+      'RemindersWhatsApp messages',
+      'ExercisesDefault library',
+      'CategoriesIncome and expenses',
+      'SecurityPassword and devices',
+    ]);
     expect(byRole(page.root, 'tab', 'Profile')).toBeNull();
     expect(hasText(page.root, 'Change password')).toBe(false);
   });

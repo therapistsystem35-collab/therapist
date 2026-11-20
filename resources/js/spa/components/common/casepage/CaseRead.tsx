@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { FileTypeMark, fileKindFromName } from '@/components/common/FileTypeMark';
+import { SEVERITY_DOT } from './severity';
 import { ChevronRightIcon, ClipboardListIcon, Icon, PencilIcon, type IconComponent } from '@/components/common/icons';
 
 /*
@@ -17,11 +18,12 @@ function hasContent(node: ReactNode): boolean {
 
 /**
  * A card's one Edit action: a quiet button with a pencil, the visible text (`children`, "Edit") and an accessible
- * `label` naming what it edits ("Edit notes"), which starts with the visible text. 44px target below 1024px.
+ * `label` naming what it edits ("Edit notes"), which starts with the visible text. 44px target below 1024px. `trailing` pulls its 18px inline padding out to the card edge so the
+ * visible text sits on the card's content edge (logical, so it holds in RTL).
  */
 export function CaseEditButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
-    <Button variant="ghost" size="record" type="button" aria-label={label} icon={<Icon icon={PencilIcon} />} onClick={onClick}>
+    <Button variant="ghost" size="record" type="button" trailing aria-label={label} icon={<Icon icon={PencilIcon} />} onClick={onClick}>
       {children}
     </Button>
   );
@@ -32,16 +34,15 @@ const GRID = {
     lg: 'grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]',
     xl: 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]',
   },
-  halves: {
-    lg: 'grid grid-cols-1 items-start gap-4 lg:grid-cols-2',
-    xl: 'grid grid-cols-1 items-start gap-4 xl:grid-cols-2',
+  'two-thirds': {
+    lg: 'grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+    xl: 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
   },
 } as const;
 
 /**
  * Every tab's layout, at the full content width, cards 16px apart. With `side`: from `from` (1024px `lg`, the default,
- * or 1280px `xl`) a wide `main` column and a narrow `side` column (at least 16rem), or with `split="halves"` two equal
- * columns, each stacking its own cards; below, one column, `main` then `side`. `split="rail"` ignores `from`: `side`
+ * or 1280px `xl`) a wide `main` column and a narrow `side` column (at least 16rem), or with `split="two-thirds"` a two-thirds and a one-third column (both can shrink), each stacking its own cards; below, one column, `main` then `side`. `split="rail"` ignores `from`: `side`
  * is a fixed 20rem column beside `main` once the tab itself is at least 68rem wide (a container query, so an open or
  * collapsed sidebar counts), which leaves a table in `main` room for its free column. Without `side`, one column.
  * For a different single-column order, pass every card in `main` in that order and leave `side` out.
@@ -55,7 +56,7 @@ export function CaseTabGrid({
   main: ReactNode;
   side?: ReactNode;
   from?: 'lg' | 'xl';
-  split?: 'main-side' | 'halves' | 'rail';
+  split?: 'main-side' | 'two-thirds' | 'rail';
 }) {
   const hasSide = hasContent(side);
   const columns = (
@@ -74,32 +75,6 @@ export function CaseTabGrid({
   }
 
   return <div className={hasSide && split !== 'rail' ? GRID[split][from] : 'grid grid-cols-1 gap-4'}>{columns}</div>;
-}
-
-/**
- * A list of read fields (a `<dl>`), 16px apart. `CaseReadField` must sit inside one. `columns={2}`: two columns from
- * 768px, where a `wide` field spans both.
- */
-export function CaseReadList({ columns = 1, children }: { columns?: 1 | 2; children?: ReactNode }) {
-  return <dl className={columns === 2 ? 'm-0 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-x-6' : 'm-0 flex flex-col gap-4'}>{children}</dl>;
-}
-
-/** A responsive grid of read fields (a `<dl>`): two columns, three from 768px. */
-export function CaseReadGrid({ children }: { children?: ReactNode }) {
-  return <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3">{children}</dl>;
-}
-
-/**
- * One read-only value: a small sentence-case label above, the plain value below, no box around it. Line breaks in the
- * value are kept. (`DescriptionList` truncates values to one line, which long clinical text cannot use.)
- */
-export function CaseReadField({ label, wide = false, children }: { label: ReactNode; wide?: boolean; children?: ReactNode }) {
-  return (
-    <div className={wide ? 'min-w-0 md:col-span-2' : 'min-w-0'}>
-      <dt className="text-label font-medium text-muted-foreground">{label}</dt>
-      <dd className="m-0 mt-0.5 text-sm leading-normal whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]">{children}</dd>
-    </div>
-  );
 }
 
 /**
@@ -132,7 +107,7 @@ export function CaseEmptyLine({
   );
 }
 
-/** A card title with a 32px icon well before it, for `Card`'s `header` slot. */
+/** A card title with a 32px brand icon well before it, for `Card`'s `header` slot. */
 export function CaseCardTitle({ icon, children }: { icon: IconComponent; children: ReactNode }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
@@ -144,13 +119,37 @@ export function CaseCardTitle({ icon, children }: { icon: IconComponent; childre
   );
 }
 
+/** A small muted inline label before a value ("Pain" before a before/after figure); hidden from screen readers, the value names itself. */
+export function CaseInlineLabel({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden="true" className="text-label font-medium text-muted-foreground">
+      {children}
+    </span>
+  );
+}
+
+/** The pain map's severity breakdown: one line per severity with its colour dot, label and point count. */
+export function PainMapSeverityLegend({ items }: { items: Array<{ severity: string; label: string; count: number }> }) {
+  return (
+    <span className="flex flex-col gap-1">
+      {items.map(({ severity, label, count }) => (
+        <span key={severity} className="inline-flex items-center gap-1.5 text-xs text-foreground">
+          <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${SEVERITY_DOT[severity]}`} />
+          <span>{label}</span>
+          <span className="tabular-nums text-muted-foreground">{count}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 const TILE_COLUMNS = {
   2: 'grid-cols-1 sm:grid-cols-2',
   3: 'grid-cols-1 sm:grid-cols-3',
   4: 'grid-cols-2 sm:grid-cols-4',
 } as const;
 
-/** Fact tiles side by side from 640px (a `<dl>`); `CaseFactTile` and `CaseActivityTile` sit inside it. `columns`: how many across from 640px (default 2). */
+/** Fact tiles side by side from 640px (a `<dl>`); `CaseFactTile` sits inside it. `columns`: how many across from 640px (default 2). */
 export function CaseTileGrid({ columns = 2, children }: { columns?: keyof typeof TILE_COLUMNS; children?: ReactNode }) {
   return <dl className={`m-0 grid gap-3 ${TILE_COLUMNS[columns]}`}>{children}</dl>;
 }
@@ -174,21 +173,6 @@ export function CaseHighlightField({ label, children }: { label: ReactNode; chil
         <dd className="m-0 mt-0.5 text-sm leading-normal whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]">{children}</dd>
       </div>
     </dl>
-  );
-}
-
-/** One filled activity: a tile with a leading primary icon, label over value; `wide` spans both columns from 640px. */
-export function CaseActivityTile({ icon, label, wide = false, children }: { icon: IconComponent; label: ReactNode; wide?: boolean; children?: ReactNode }) {
-  return (
-    <div data-slot="case-activity-tile" className={wide ? 'flex min-w-0 gap-3 rounded-lg border bg-tile px-3 py-3 sm:col-span-2' : 'flex min-w-0 gap-3 rounded-lg border bg-tile px-3 py-3'}>
-      <span aria-hidden="true" className="mt-0.5 inline-flex shrink-0 text-primary">
-        <Icon icon={icon} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <dt className="text-label font-medium text-muted-foreground">{label}</dt>
-        <dd className="m-0 mt-0.5 text-sm leading-normal whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]">{children}</dd>
-      </div>
-    </div>
   );
 }
 
@@ -226,16 +210,6 @@ export function CaseModalEmptyLine({ children, action, onAction }: { children: R
         {children}
       </CaseEmptyLine>
     </div>
-  );
-}
-
-/** A field's empty value in muted text, with an optional smaller hint under it ("No diagnosis yet" + what to do). */
-export function CaseEmptyValue({ children, hint }: { children: ReactNode; hint?: ReactNode }) {
-  return (
-    <span className="flex flex-col gap-1 text-muted-foreground">
-      <span>{children}</span>
-      {hasContent(hint) ? <span className="text-xs">{hint}</span> : null}
-    </span>
   );
 }
 

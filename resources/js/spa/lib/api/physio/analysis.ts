@@ -33,16 +33,63 @@ export type UnbookedPatient = {
   open_cases_count: number;
 };
 
+export type AnalysisCompletion = {
+  rate?: number;
+  closed_this_period?: number;
+  caseload_in_period?: number;
+  period_range?: string;
+  trend_display?: string;
+  trend_label?: string;
+  trend_positive?: boolean;
+  trend_negative?: boolean;
+};
+
+export type AnalysisPain = {
+  has_data?: boolean;
+  relief?: number | null;
+  lasting?: number | null;
+  relief_sessions?: number;
+  lasting_cases?: number;
+  min_sessions?: number;
+  min_cases?: number;
+};
+
+export type NoShowCell = { rate: number | null; missed: number; attended: number; rated: number; sparse: boolean; level: number };
+
+export type NoShowSlots = {
+  has_data?: boolean;
+  hours?: { hour: number; label: string }[];
+  rows?: { day: string; cells: NoShowCell[]; rate: number | null; rated: number; sparse: boolean }[];
+  overall_rate?: number | null;
+  rated?: number;
+  missed?: number;
+  attended?: number;
+  min_sample?: number;
+};
+
+/** The metrics a plan can lock; `upgrade` names the cheapest plan that grants each (null when none does). */
+export type AnalysisUpgradeKey =
+  | 'stat_cards'
+  | 'clinical_pain_change'
+  | 'case_opened_closed'
+  | 'session_peak_hours'
+  | 'session_busiest_days'
+  | 'case_completion_rate'
+  | 'no_show_by_slot'
+  | 'booking_lead_time'
+  | 'reminders_sent';
+
 /** PhysioAnalysisResource. */
 export type Analysis = {
   period: string;
   exports_enabled: boolean;
   exports_upgrade_plan: string | null;
   access: Record<string, boolean>;
+  upgrade: Partial<Record<AnalysisUpgradeKey, string | null>>;
   dashboard: {
     statCards: AnalysisStatCards | null;
-    caseCompletionRate: { rate?: number; closed_this_period?: number; caseload_in_period?: number; trend_display?: string } | null;
-    clinicalPainChange: { has_data?: boolean; relief?: number | null; lasting?: number | null; relief_sessions?: number; lasting_cases?: number } | null;
+    caseCompletionRate: AnalysisCompletion | null;
+    clinicalPainChange: AnalysisPain | null;
     unbookedPatients: { patients: UnbookedPatient[]; flagged_count: number; truncated: boolean } | null;
     remindersSent: { count: number; trend: string; trend_up: boolean } | null;
     exerciseUsage: { has_data: boolean; rows: { exercise_id: string; name: string; times_prescribed: number; patients: number; share: number }[] } | null;
@@ -50,23 +97,13 @@ export type Analysis = {
     keyInsight: { message?: string };
   };
   charts: {
-    appointmentActivity: {
-      has_data?: boolean;
-      labels?: string[];
-      counts?: number[];
-      cumulative?: number[];
-      total?: number;
-      rate?: number;
-      peak_index?: number;
-      peak_value?: number;
-      peak_label?: string | null;
-    };
     appointmentsByStatus: { has_data?: boolean; labels?: string[]; completed?: number[]; missed?: number[]; cancelled?: number[]; totals?: Record<string, number>; sparse?: boolean };
     casesOpenedVsClosed: { has_data?: boolean; labels?: string[]; opened?: number[]; closed?: number[]; sparse?: boolean };
-    peakHours: { has_data?: boolean; labels?: string[]; counts?: number[] };
-    busiestDays: { has_data?: boolean; labels?: string[]; counts?: number[] };
+    peakHours: { has_data?: boolean; labels?: string[]; counts?: number[]; peak_index?: number };
+    busiestDays: { has_data?: boolean; labels?: string[]; counts?: number[]; peak_index?: number };
     remindersSent: { has_data?: boolean; labels?: string[]; sent?: number[] };
-    bookingLeadTime: { has_data?: boolean; labels?: string[]; counts?: number[] };
+    noShowBySlot: NoShowSlots;
+    bookingLeadTime: { has_data?: boolean; labels?: string[]; counts?: number[]; total?: number; median_days?: number | null; same_day_share?: number | null; backdated?: number };
     locked: Record<string, boolean>;
   };
 };

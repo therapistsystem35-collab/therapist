@@ -123,7 +123,7 @@ export function CaseFilesTab({
 
   return (
     <>
-      <Card divided={false} headerActions={list.length > 0 ? (uploadButton('tinted') ?? undefined) : undefined}>
+      <Card spacing="relaxed" divided={false} headerActions={list.length > 0 ? (uploadButton('tinted') ?? undefined) : undefined}>
         {body}
       </Card>
 

@@ -188,6 +188,17 @@ return [
         'clear' => 'Clear dates',
         'order' => 'The start date is after the end date.',
     ],
+    'period_toolbar' => [
+        'period' => 'Period',
+        'date_range' => 'Date range',
+        'from' => 'From date',
+        'to' => 'To date',
+        'separator' => 'to',
+        'apply' => 'Apply',
+        'applying' => 'Applying…',
+        'clear' => 'Clear',
+        'clear_aria' => 'Clear date range',
+    ],
     'form_builder' => [
         'header' => 'Form title and description',
         'title' => 'Form title',

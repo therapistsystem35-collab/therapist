@@ -2,8 +2,9 @@ import { useSearchParams } from 'react-router-dom';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
 import { Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
-import { SectionNav } from '@/components/common/SectionNav';
-import { BellIcon, CalendarDaysIcon, CircleUserIcon, Icon, LayersIcon, LockIcon, SlidersHorizontalIcon, TagIcon } from '@/components/common/icons';
+import { PageHeader } from '@/components/common/layout/PageHeader';
+import { SectionNav, SectionNavLayout } from '@/components/common/SectionNav';
+import { Building2Icon, CalendarDaysIcon, CircleUserIcon, Icon, MessagesSquareIcon, PlayIcon, ShieldCheckIcon, TagIcon } from '@/components/common/icons';
 import { useSettings, type SettingsPayload } from '../../lib/api/physio/settings';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { BookingPanel } from './settings/BookingTab';
@@ -23,6 +24,7 @@ export function SettingsPage() {
 
   return (
     <Page>
+      <PageHeader title={t('physio.settings.settings')} subtitle={t('physio.settings.manage_your_profile_appointments_exercise_library_categories_and')} />
       <QueryBoundary query={settings} variant="form">
         {(payload) => <SettingsBody payload={payload} />}
       </QueryBoundary>
@@ -30,15 +32,28 @@ export function SettingsPage() {
   );
 }
 
-const TAB_ICON: Record<string, typeof LockIcon> = {
+const TAB_ICON: Record<string, typeof CircleUserIcon> = {
   profile: CircleUserIcon,
-  security: LockIcon,
-  reminders: BellIcon,
-  practice: SlidersHorizontalIcon,
+  practice: Building2Icon,
   booking: CalendarDaysIcon,
-  exercises: LayersIcon,
+  reminders: MessagesSquareIcon,
+  exercises: PlayIcon,
   categories: TagIcon,
+  security: ShieldCheckIcon,
 };
+
+/** Title and hint of each tab, translated by tab key; a tab this does not know keeps the server's label and hint. */
+function tabCopy(): Record<string, { title: string; hint: string }> {
+  return {
+    profile: { title: t('physio.settings.tab_profile'), hint: t('physio.settings.tab_profile_hint') },
+    practice: { title: t('physio.settings.tab_practice'), hint: t('physio.settings.tab_practice_hint') },
+    booking: { title: t('physio.settings.tab_booking'), hint: t('physio.settings.tab_booking_hint') },
+    reminders: { title: t('physio.settings.tab_reminders'), hint: t('physio.settings.tab_reminders_hint') },
+    exercises: { title: t('physio.settings.tab_exercises'), hint: t('physio.settings.tab_exercises_hint') },
+    categories: { title: t('physio.settings.tab_categories'), hint: t('physio.settings.tab_categories_hint') },
+    security: { title: t('physio.settings.tab_security'), hint: t('physio.settings.tab_security_hint') },
+  };
+}
 
 function SettingsBody({ payload }: { payload: SettingsPayload }) {
   const [params, setParams] = useSearchParams();
@@ -50,18 +65,25 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
     setParams(next, { replace: true });
   }
 
+  const copy = tabCopy();
+
   return (
-    <div className="grid items-start gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
-      <SectionNav
-        label={t('physio.settings.settings_sections')}
-        value={active}
-        onChange={setTab}
-        items={payload.tabs.map((tab) => ({
-          id: tab.key,
-          label: tab.label,
-          icon: TAB_ICON[tab.key] ? <Icon icon={TAB_ICON[tab.key]} size="md" /> : undefined,
-        }))}
-      />
+    <SectionNavLayout
+      nav={
+        <SectionNav
+          appearance="rail"
+          label={t('physio.settings.settings_sections')}
+          value={active}
+          onChange={setTab}
+          items={payload.tabs.map((tab) => ({
+            id: tab.key,
+            label: copy[tab.key]?.title ?? tab.label,
+            hint: copy[tab.key]?.hint ?? tab.hint,
+            icon: TAB_ICON[tab.key] ? <Icon icon={TAB_ICON[tab.key]} size="md" /> : undefined,
+          }))}
+        />
+      }
+    >
       <div className="min-w-0 w-full" data-tab={active}>
         {active === 'security' && (
           <Stack gap="6">
@@ -69,11 +91,11 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
             <DevicesPanel devices={payload.devices} />
           </Stack>
         )}
-        {active === 'reminders' && payload.reminders && <RemindersForm reminders={payload.reminders} />}
+        {active === 'reminders' && payload.reminders && <RemindersForm reminders={payload.reminders} therapistName={`${payload.profile.first_name} ${payload.profile.last_name}`.trim()} />}
         {active === 'practice' && (
           <Stack gap="6">
-            <PracticeForm payload={payload} />
             <LocationsPanel locations={payload.locations} reminders={payload.reminders_enabled} countries={payload.phone_countries} />
+            <PracticeForm payload={payload} />
           </Stack>
         )}
         {active === 'booking' && payload.booking_enabled && <BookingPanel />}
@@ -81,6 +103,6 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
         {active === 'exercises' && <LibraryPanel enabled={payload.library_enabled} />}
         {active === 'categories' && <CategoriesPanel />}
       </div>
-    </div>
+    </SectionNavLayout>
   );
 }

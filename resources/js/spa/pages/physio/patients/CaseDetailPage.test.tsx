@@ -376,6 +376,7 @@ describe('physio case: header and the More menu', () => {
 
     expect(hasText(header, 'Active')).toBe(true);
     expect(textOf(header.querySelector('[data-case-meta]'))).toBe('Sprain · Mild severity · Since May 01, 2026');
+    expect(header.querySelector('[data-case-meta] [data-case-meta-dot]')?.getAttribute('aria-hidden')).toBe('true');
     expect(byRole(page.root, 'button', 'Add session')).not.toBeNull();
     expect(byRole(page.root, 'button', 'Upload doc')).toBeNull();
     expect(byRole(page.root, 'button', 'Case brief')).toBeNull();
@@ -466,14 +467,14 @@ describe('physio case: Overview', () => {
   it('stacks the cards in priority order below 1024px', async () => {
     const page = await open(full);
 
-    expect(panelHeadings(page)).toEqual(['To do', 'Pain trend', 'Last session', 'Case details', 'Notes', 'Discharge summary', 'Pain map']);
+    expect(panelHeadings(page)).toEqual(['To do', 'Pain trend', 'Last session', 'Clinical summary', 'Notes', 'Discharge summary', 'Pain map']);
   });
 
-  it('puts trend, diagnosis, notes and discharge in the main column and to do, last session and pain map beside them from 1024px', async () => {
+  it('puts the trend beside to do, last session and pain map from 1024px, then clinical summary and notes, then the discharge summary', async () => {
     restoreMedia = mockMedia(['(min-width: 1024px)']);
     const page = await open(full);
 
-    expect(panelHeadings(page)).toEqual(['Pain trend', 'Case details', 'Notes', 'Discharge summary', 'To do', 'Last session', 'Pain map']);
+    expect(panelHeadings(page)).toEqual(['Pain trend', 'To do', 'Last session', 'Pain map', 'Clinical summary', 'Notes', 'Discharge summary']);
   });
 
   it('lists what is left to do: the unfilled assessments (to the Assessments tab) and a missing diagnosis (to the Edit Case form)', async () => {
@@ -523,7 +524,7 @@ describe('physio case: Overview', () => {
     expect(text).toContain('Session 2, May 9, 2026, 30 min');
     expect(text).toContain('Pain before 4, after 2');
     expect(hasText(panelOf(page), 'Pain')).toBe(true);
-    // No stacked Number / Date / Duration labels: the only labelled fields left are the diagnosis card's.
+    // No stacked Number / Date / Duration labels: the only labelled fields left are the Clinical summary card's.
     expect([...panelOf(page).querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Diagnosis', 'Cause']);
     await press(byRole(page.root, 'button', 'Open session #2'));
     await waitFor(() => byRole(page.root, 'region', 'Session panel'));
@@ -545,7 +546,7 @@ describe('physio case: Overview', () => {
     restoreMedia = mockMedia(['(min-width: 1024px)']);
     const page = await open();
 
-    expect(panelHeadings(page)).toEqual(['Pain trend', 'Case details', 'Notes', 'Discharge summary', 'Last session', 'Pain map']);
+    expect(panelHeadings(page)).toEqual(['Pain trend', 'Last session', 'Pain map', 'Clinical summary', 'Notes', 'Discharge summary']);
   });
 
   it('offers Add session when there is no session yet (open case only)', async () => {
@@ -560,16 +561,20 @@ describe('physio case: Overview', () => {
     expect(byRole(closed.root, 'button', 'Add session')).toBeNull();
   });
 
-  it('shows the labelled case fields and the diagnosis, and one Edit that opens the Edit Case form', async () => {
+  it('shows the diagnosis first (the lead) and the cause in Clinical summary, and one Edit that opens the Edit Case form', async () => {
     const page = await open();
-    const details = panelOf(page);
+    const card = byRole(panelOf(page), 'heading', 'Clinical summary')?.closest('[data-slot="card"]') as HTMLElement;
 
-    for (const label of ['Case type', 'Severity', 'Body area', 'Status', 'Timeline', 'Cause', 'Diagnosis']) {
-      expect(hasText(details, label), label).toBe(true);
+    expect([...card.querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Diagnosis', 'Cause']);
+    expect(card.querySelector('[data-slot="case-field"] [data-case-lead]')).not.toBeNull();
+    expect(panelOf(page).querySelector('[data-emphasis]')).toBeNull();
+    expect(panelOf(page).querySelector('[data-slot="case-field"]')).toBe(card.querySelector('[data-slot="case-field"]'));
+    for (const label of ['Case type', 'Severity', 'Body area', 'Status', 'Timeline']) {
+      expect(hasText(card, label), label).toBe(false);
     }
-    expect(hasText(details, 'Grade 2 sprain')).toBe(true);
-    expect(hasText(details, 'Football')).toBe(true);
-    expect(hasText(details, 'field empty')).toBe(false);
+    expect(hasText(card, 'Grade 2 sprain')).toBe(true);
+    expect(hasText(card, 'Football')).toBe(true);
+    expect(hasText(card, 'field empty')).toBe(false);
     await press(byRole(page.root, 'button', 'Edit case details'));
     await dialogTitled(page, 'Edit Case');
   });
@@ -581,6 +586,9 @@ describe('physio case: Overview', () => {
     expect(hasText(page.root, 'Assign and fill a physical examination template first, then write the diagnosis here.')).toBe(true);
     expect(hasText(page.root, 'field empty')).toBe(false);
     expect(hasText(page.root, 'Not set')).toBe(true);
+    const cause = [...page.root.querySelectorAll('dt')].find((term) => term.textContent === 'Cause');
+    expect(cause?.nextElementSibling?.textContent).toContain('Not set');
+    expect(byRole(cause?.nextElementSibling as HTMLElement, 'button', 'Add cause')).not.toBeNull();
     const add = byRole(page.root, 'button', 'Add cause') as HTMLElement;
     expect(add.textContent).toBe('Add');
     await press(add);
@@ -604,6 +612,71 @@ describe('physio case: Overview', () => {
     expect(hasText(panelOf(notes), 'Warm up first.')).toBe(true);
   });
 
+  it('shows notes holding only safety blocks as a banner and the empty Notes card', async () => {
+    const page = await open({ notes: 'Red flags: none reported' });
+    const banner = byRole(panelOf(page), 'region', 'Safety notes') as HTMLElement;
+    const notesCard = byRole(panelOf(page), 'heading', 'Notes')?.closest('[data-slot="card"]') as HTMLElement;
+
+    expect([...banner.querySelectorAll('[data-note-title]')].map((node) => node.textContent)).toEqual(['Red flags']);
+    expect(hasText(notesCard, 'No notes')).toBe(true);
+    expect(byRole(notesCard, 'button', 'Add notes')).not.toBeNull();
+  });
+
+  it('hoists red flags and precautions into the safety banner and leaves the plan in the Notes card', async () => {
+    const page = await open({ notes: 'Seen today.\n\nPlan: HEP daily\n\nRed flags: none reported\nPrecautions: no deep squats' });
+    const banner = byRole(panelOf(page), 'region', 'Safety notes') as HTMLElement;
+    const notesCard = byRole(panelOf(page), 'heading', 'Notes')?.closest('[data-slot="card"]') as HTMLElement;
+
+    expect([...banner.querySelectorAll('[data-note-title]')].map((node) => node.textContent)).toEqual(['Red flags', 'Precautions']);
+    expect([...notesCard.querySelectorAll('[data-note-title]')].map((node) => node.textContent)).toEqual(['Plan']);
+    expect(hasText(notesCard, 'Seen today.')).toBe(true);
+    expect(hasText(notesCard, 'none reported')).toBe(false);
+    expect(panelHeadings(page)).not.toContain('Red flags');
+    expect(panelHeadings(page)).not.toContain('Plan');
+  });
+
+  it('puts the safety banner before To do on a narrow screen and before Pain trend from 1024px', async () => {
+    const narrow = await open({ notes: 'Red flags: none reported', diagnose: null });
+    const todo = byRole(panelOf(narrow), 'heading', 'To do') as HTMLElement;
+    const narrowBanner = byRole(panelOf(narrow), 'region', 'Safety notes') as HTMLElement;
+    expect(narrowBanner.compareDocumentPosition(todo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    narrow.unmount();
+
+    restoreMedia = mockMedia(['(min-width: 1024px)']);
+    const wide = await open({ notes: 'Red flags: none reported' });
+    const trend = byRole(panelOf(wide), 'heading', 'Pain trend') as HTMLElement;
+    const wideBanner = byRole(panelOf(wide), 'region', 'Safety notes') as HTMLElement;
+    expect(wideBanner.compareDocumentPosition(trend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('titles a precautions alias as typed in the banner', async () => {
+    const page = await open({ notes: 'Contraindications: no ultrasound' });
+    const banner = byRole(panelOf(page), 'region', 'Safety notes') as HTMLElement;
+
+    expect([...banner.querySelectorAll('[data-note-title]')].map((node) => node.textContent)).toEqual(['Contraindications']);
+  });
+
+  it('opens the notes form from the banner Edit and saves the same payload', async () => {
+    const page = await open({ notes: 'Red flags: none reported' }, URL, { 'PUT /physio/patients/:id/cases/:case/notes': ok });
+
+    await press(byRole(page.root, 'button', 'Edit safety notes') as HTMLElement);
+    const notes = await dialogTitled(page, 'Edit Notes');
+    await typeInto(byLabel(notes, 'Notes'), 'Red flags: none');
+    await press(byRole(notes, 'button', 'Save notes'));
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/notes'));
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/notes')?.data).toEqual({ caseFieldEdit_notes: 'Red flags: none' });
+  });
+
+  it('offers no banner Edit on a closed case, and keeps discharge alerts tinted in place with no banner', async () => {
+    const page = await open({ ...CLOSED, notes: 'Red flags: none reported', discharge_summary: 'Plan: rest\n\nRed flags: none' });
+
+    expect(byRole(page.root, 'button', 'Edit safety notes')).toBeNull();
+    const card = byRole(panelOf(page), 'heading', 'Discharge summary')?.closest('[data-slot="card"]') as HTMLElement;
+    expect(card.querySelector('[data-note-block="red_flags"]')?.hasAttribute('data-note-alert')).toBe(true);
+    expect(card.querySelector('[data-note-block="plan"]')?.hasAttribute('data-note-alert')).toBe(false);
+    expect(allByRole(panelOf(page), 'region', 'Safety notes')).toHaveLength(1);
+  });
+
   it('always shows the discharge card; an open case with none offers Add', async () => {
     const openNone = await open();
     expect(panelHeadings(openNone)).toContain('Discharge summary');
@@ -616,8 +689,20 @@ describe('physio case: Overview', () => {
     const openWritten = await open({ discharge_summary: 'Back to sport.' });
     expect(panelHeadings(openWritten)).toContain('Discharge summary');
     expect(hasText(panelOf(openWritten), 'Back to sport.')).toBe(true);
-    expect(byRole(openWritten.root, 'button', 'Edit discharge summary')).not.toBeNull();
+    expect([...openWritten.root.querySelectorAll('[data-slot="badge"]')].some((badge) => badge.textContent === 'Draft')).toBe(true);
+    expect(allByRole(openWritten.root, 'button', 'Edit discharge summary')).toHaveLength(1);
+    await press(byRole(openWritten.root, 'button', 'View discharge summary'));
+    expect(byRole(openWritten.root, 'button', 'Hide discharge summary')?.getAttribute('aria-expanded')).toBe('true');
+    await press(byRole(openWritten.root, 'button', 'Hide discharge summary'));
+    expect(byRole(openWritten.root, 'button', 'View discharge summary')).not.toBeNull();
     openWritten.unmount();
+
+    const twoSentences = await open({ discharge_summary: 'Back to sport. Review in six weeks.' });
+    expect(hasText(panelOf(twoSentences), 'Back to sport.')).toBe(true);
+    expect(hasText(panelOf(twoSentences), 'Review in six weeks.')).toBe(false);
+    await press(byRole(twoSentences.root, 'button', 'View discharge summary'));
+    expect(hasText(panelOf(twoSentences), 'Review in six weeks.')).toBe(true);
+    twoSentences.unmount();
 
     const closedNone = await open(CLOSED);
     expect(panelHeadings(closedNone)).toContain('Discharge summary');
@@ -627,6 +712,8 @@ describe('physio case: Overview', () => {
 
     const closedWritten = await open({ ...CLOSED, discharge_summary: 'Back to sport.' });
     expect(hasText(panelOf(closedWritten), 'Back to sport.')).toBe(true);
+    expect([...closedWritten.root.querySelectorAll('[data-slot="badge"]')].some((badge) => badge.textContent === 'Draft')).toBe(false);
+    expect(byRole(closedWritten.root, 'button', 'View discharge summary')).toBeNull();
   });
 
   it('shows the edit buttons only while the case is open', async () => {
@@ -1132,7 +1219,7 @@ describe('physio case: Assessments', () => {
 describe('physio case: Background', () => {
   const backgroundUrl = `${URL}&tab=background`;
 
-  it('shows only the filled referral and activity fields, in server order, and counts the empty ones', async () => {
+  it('shows only the filled referral and activity fields, in clinical order, and counts the empty ones', async () => {
     const page = await open(
       {
         referral: REFERRAL,
@@ -1145,29 +1232,35 @@ describe('physio case: Background', () => {
     const text = textOf(panelOf(page));
 
     expect(panelHeadings(page)).toEqual(['Reason for referral', 'Activities']);
-    const order = ['Referred by Dr.', 'Date of referral', 'Chief Complaint', 'Referral Diagnosis'].map((label) => text.indexOf(label));
+    expect(allByRole(panelOf(page), 'heading').filter((heading) => heading.tagName === 'H3').map(textOf)).toEqual(['Referral']);
+    const order = ['Referred by', 'Date of referral', "Referring doctor's diagnosis", 'Chief complaint'].map((label) => text.indexOf(label));
     expect(order.every((position) => position >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(hasText(page.root, 'Dr. Saad')).toBe(true);
     expect(hasText(page.root, 'Apr 20, 2026')).toBe(true);
-    expect(hasText(page.root, 'Past Medical History')).toBe(false);
-    expect(hasText(page.root, 'Personal Activities')).toBe(true);
-    expect(hasText(page.root, 'Leisure Activities')).toBe(false);
+    expect(hasText(page.root, 'Past medical history')).toBe(false);
+    expect(hasText(page.root, 'Personal activities')).toBe(true);
+    expect(hasText(page.root, 'Leisure activities')).toBe(false);
     expect(hasText(page.root, '4 fields empty')).toBe(true);
     expect(hasText(page.root, '3 fields empty')).toBe(true);
     expect(byRole(page.root, 'button', 'Add referral details')?.textContent).toBe('Add');
     expect(byRole(page.root, 'button', 'Add activities details')?.textContent).toBe('Add');
   });
 
-  it('shows the referring doctor and date as tiles, the diagnosis as a callout, and the empty count as a badge', async () => {
+  it('shows the referring doctor and date on one facts line, the diagnosis as the lead, and the empty count as a badge', async () => {
     const page = await open({ referral: REFERRAL, referral_form: REFERRAL_FORM }, backgroundUrl);
     const term = (label: string) => [...page.root.querySelectorAll('dt')].find((node) => node.textContent === label);
 
-    expect(term('Referred by Dr.')?.nextElementSibling?.textContent).toBe('Dr. Saad');
+    expect(term('Referred by')?.nextElementSibling?.textContent).toBe('Dr. Saad');
     expect(term('Date of referral')?.nextElementSibling?.textContent).toBe('Apr 20, 2026');
-    expect(term('Referral Diagnosis')?.nextElementSibling?.textContent).toContain('Suspected ACL tear');
-    expect(term('Referral Diagnosis')?.closest('[data-slot="case-highlight"]')).not.toBeNull();
-    expect(term('Date of referral')?.closest('[data-slot="case-fact-tile"]')).not.toBeNull();
+    expect(term("Referring doctor's diagnosis")?.nextElementSibling?.textContent).toContain('Suspected ACL tear');
+    expect(term("Referring doctor's diagnosis")?.closest('[data-slot="case-field"]')).toBe(panelOf(page).querySelector('[data-slot="case-field"]'));
+    expect(term("Referring doctor's diagnosis")?.nextElementSibling?.querySelector('[data-case-lead]')).not.toBeNull();
+    expect(term('Date of referral')?.closest('[data-slot="case-facts"]')).not.toBeNull();
+    expect(panelOf(page).querySelector('[data-slot="case-facts"] svg')).toBeNull();
+    for (const slot of ['case-fact-tile', 'case-highlight', 'case-activity-tile']) {
+      expect(panelOf(page).querySelector(`[data-slot="${slot}"]`), slot).toBeNull();
+    }
     expect([...page.root.querySelectorAll('[data-slot="badge"]')].some((badge) => badge.textContent === '4 fields empty')).toBe(true);
     expect(byRole(page.root, 'button', 'Add referral details')).not.toBeNull();
   });
@@ -1179,6 +1272,67 @@ describe('physio case: Background', () => {
 
     expect(panelHeadings(page)).toEqual(['Reason for referral', 'Activities']);
     expect(hasText(panelOf(page), long)).toBe(true);
+  });
+
+  it('lists medication one item per line, puts unknown labels last in Medical history, skips blank values and gives activity rows no icons', async () => {
+    const page = await open(
+      {
+        referral: [
+          { label: 'Smoking', value: 'No' },
+          { label: 'Medication', value: 'Ibuprofen 400mg; Paracetamol\nOmeprazole' },
+          { label: 'Chief Complaint', value: 'Knee gave way' },
+          { label: 'Family History', value: '   ' },
+        ],
+        referral_form: REFERRAL_FORM,
+        activities: [{ label: 'Personal Activities', value: 'Stairs' }, { label: 'Leisure Activities', value: 'Cycling' }],
+        activities_form: { personal: 'Stairs', work: null, leisure: 'Cycling', devices: null },
+      },
+      backgroundUrl,
+    );
+    const terms = [...page.root.querySelectorAll('dt')];
+    const term = (label: string) => terms.find((node) => node.textContent === label);
+
+    expect(term('Medication')?.nextElementSibling?.querySelectorAll('li')).toHaveLength(3);
+    const smoking = term('Smoking');
+    const complaint = term('Chief complaint');
+    expect(smoking).toBeDefined();
+    expect(complaint).toBeDefined();
+    expect(terms.indexOf(smoking!)).toBeGreaterThan(terms.indexOf(complaint!));
+    expect(terms.indexOf(smoking!)).toBeGreaterThan(terms.indexOf(term('Medication')!));
+    expect(term('Family history')).toBeUndefined();
+    expect(term('Medication')?.querySelector('svg')).toBeNull();
+    for (const label of ['Personal activities', 'Leisure activities']) {
+      expect(term(label)?.querySelector('svg'), label).toBeNull();
+    }
+    expect(allByRole(panelOf(page), 'heading').filter((heading) => heading.tagName === 'H3').map(textOf)).toEqual(['Referral', 'Medical history']);
+  });
+
+  it('orders the activities Work, Personal, Leisure, Assistive devices', async () => {
+    const page = await open(
+      {
+        activities: [
+          { label: 'Leisure Activities', value: 'Cycling' },
+          { label: 'Personal Activities', value: 'Stairs' },
+          { label: 'Occupational / Work Activities', value: 'Desk job' },
+          { label: 'Assistive / Adaptive Devices', value: 'Cane' },
+        ],
+        activities_form: { personal: 'Stairs', work: 'Desk job', leisure: 'Cycling', devices: 'Cane' },
+      },
+      backgroundUrl,
+    );
+
+    expect([...panelOf(page).querySelectorAll('dt')].map((node) => node.textContent)).toEqual([
+      'Occupational / work activities',
+      'Personal activities',
+      'Leisure activities',
+      'Assistive / adaptive devices',
+    ]);
+  });
+
+  it('shows only the Medical history group when the referral has only a medical history field', async () => {
+    const page = await open({ referral: [{ label: 'Family History', value: 'Father: ACL' }], referral_form: REFERRAL_FORM }, backgroundUrl);
+
+    expect(allByRole(panelOf(page), 'heading').filter((heading) => heading.tagName === 'H3').map(textOf)).toEqual(['Medical history']);
   });
 
   it('says what is empty, and Add opens the section form', async () => {
@@ -1205,7 +1359,7 @@ describe('physio case: Background', () => {
     await press(byRole(page.root, 'button', 'Edit referral'));
     const referral = await dialogTitled(page, 'Edit Referral');
     expect(hasText(referral, 'Referral and reason for referral apply to this case only.')).toBe(true);
-    await typeInto(byLabel(referral, /^Referred by Dr\./), 'Dr. Salem');
+    await typeInto(byLabel(referral, /^Referred by/), 'Dr. Salem');
     await press(byRole(referral, 'button', 'Save changes'));
 
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/referral'));
@@ -1227,7 +1381,7 @@ describe('physio case: Background', () => {
 
     await press(byRole(page.root, 'button', 'Edit activities'));
     const activities = await dialogTitled(page, 'Edit Activities');
-    await typeInto(byLabel(activities, /^Personal Activities/), 'Climbs stairs slowly');
+    await typeInto(byLabel(activities, /^Personal activities/), 'Climbs stairs slowly');
     await press(byRole(activities, 'button', 'Save changes'));
 
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/activities'));

@@ -32,4 +32,19 @@ describe('Meter', () => {
     expect(byRole(page.root, 'progressbar', 'Over')?.getAttribute('aria-valuenow')).toBe('100');
     expect(byRole(page.root, 'progressbar', 'Unknown')?.getAttribute('aria-valuenow')).toBe('0');
   });
+
+  it('draws the large size and the Analytics tones with the same progressbar contract', async () => {
+    const page = await renderPage(
+      <>
+        <Meter value={60} label="Volume" tone="volume" size="lg" />
+        <Meter value={30} label="Closed" tone="closed" size="lg" />
+      </>,
+      { panel: null },
+    );
+
+    expect(byRole(page.root, 'progressbar', 'Volume')?.className).toContain('h-2.5');
+    expect(byRole(page.root, 'progressbar', 'Volume')?.className).toContain('--chart-volume');
+    expect(byRole(page.root, 'progressbar', 'Closed')?.className).toContain('--chart-closed');
+    expect(byRole(page.root, 'progressbar', 'Closed')?.getAttribute('aria-valuenow')).toBe('30');
+  });
 });

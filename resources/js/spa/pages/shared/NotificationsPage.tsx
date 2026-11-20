@@ -4,7 +4,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { FilterBar } from '@/components/common/FilterBar';
 import { FilterChips } from '@/components/common/FilterSelect';
 import { Field } from '@/components/common/Field';
-import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { NotificationRow as InboxRow, NotificationRowSkeleton } from '@/components/common/NotificationRow';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Alert } from '@/components/common/Alert';
@@ -12,7 +12,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button, ButtonAnchor } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
-import { List, ListRow } from '@/components/common/List';
+import { List } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Stack } from '@/components/common/layout/layout';
@@ -57,12 +57,6 @@ const RANGES = [
   { key: 'all_time', get label() { return t('portal.notifications_page.all_time'); } },
   { key: 'custom', get label() { return t('portal.notifications_page.custom'); } },
 ] as const;
-
-const SUBTITLES = {
-  physio: 'Alerts, updates, and activity for your practice.',
-  admin: 'Platform alerts and system activity across TheraLink.',
-  patient: 'Your notifications and activity updates.',
-} as const;
 
 type Tab = NotificationTab;
 type Range = NotificationRange;
@@ -165,6 +159,7 @@ export function NotificationsPage() {
   const grouped = (['TODAY', 'THIS WEEK', 'EARLIER'] as const)
     .map((label) => ({ label, rows: rows.filter((row) => !pinnedIds.has(row.id) && row.group === label) }))
     .filter((group) => group.rows.length > 0);
+  const groupLabel = { TODAY: t('portal.notifications_page.group_today'), 'THIS WEEK': t('portal.notifications_page.group_this_week'), EARLIER: t('portal.notifications_page.group_earlier') };
   // EncryptedId rotates on every inbox encode, so after a refetch `selected` can hold stale
   // ciphertexts while `selectAll` is still true — derive row checks from selectAll first.
   const isPicked = (id: string) => selectAll || selected.includes(id);
@@ -197,11 +192,14 @@ export function NotificationsPage() {
     setSelected(rows.map((row) => row.id));
   };
 
+  const subtitle = panel === 'admin' ? t('portal.notifications_page.subtitle_admin') : panel === 'patient' ? t('portal.notifications_page.subtitle_patient') : undefined;
+
   return (
     <Page>
       <PageHeader
         title={t('portal.pages_shared_notifications_page.notifications')}
-        subtitle={SUBTITLES[panel]}
+        hideTitle={panel === 'physio'}
+        subtitle={subtitle}
         actions={
           panel === 'admin' ? (
             <Button variant="secondary" type="button" data-panel-broadcast onClick={() => broadcast.openWith()}>
@@ -284,7 +282,7 @@ export function NotificationsPage() {
       {searchInput.trim().length === 1 ? <Text tone="muted">{t('portal.pages_shared_notifications_page.type_at_least_2_characters_to_search')}</Text> : null}
 
       <div className="flex flex-col gap-4">
-        {inboxQuery.isPending ? <PageSkeleton variant="list" /> : null}
+        {inboxQuery.isPending ? <NotificationRowSkeleton /> : null}
 
         {pinned.length > 0 ? (
           <div className="flex flex-col gap-2">
@@ -299,14 +297,14 @@ export function NotificationsPage() {
 
         {grouped.map((group, index) => (
           <div key={group.label} className="flex flex-col gap-2">
-            <h2>{group.label}</h2>
+            <h2>{groupLabel[group.label]}</h2>
             {index === 0 && rows.length > 0 ? (
               <label className="flex items-center gap-2">
                 <Checkbox id="notifications-select-all" size="md" aria-label={t('portal.pages_shared_notifications_page.select_all_notifications')} checked={selectAll} onCheckedChange={toggleSelectAll} />
                 {selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : t('portal.notifications_page.select_all_value_notifications', { value: inbox?.meta.total ?? 0 })}
               </label>
             ) : null}
-            <List label={group.label}>
+            <List label={groupLabel[group.label]}>
               {group.rows.map((row) => (
                 <NotificationRow key={row.id} row={row} picked={isPicked(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => openRow(row)} />
               ))}
@@ -420,22 +418,24 @@ function NotificationRow({
   onToggle: () => void;
   onOpen: () => void;
 }) {
+  const exportRow = row.exportReady || row.exportFailed;
+
   return (
-    <ListRow
+    <InboxRow
+      from={row.from}
+      subject={row.title}
+      preview={row.preview}
+      subjectIcon={exportRow ? <Icon icon={row.exportReady ? DownloadIcon : TriangleAlertIcon} size="sm" /> : undefined}
+      dateLabel={row.dateLabel}
+      dateTime={row.createdAt}
+      dateTitle={row.fullDate}
       unread={row.unread}
-      leading={
-        <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-          <Checkbox size="md" aria-label={t('portal.pages_shared_notifications_page.select_notification')} checked={picked} onClick={(event) => event.stopPropagation()} onCheckedChange={onToggle} />
-          {viewing ? <span className="sr-only">{t('portal.pages_shared_notifications_page.currently_viewing')}</span> : null}
-        </span>
-      }
-      title={
-        <>
-          {(row.exportReady || row.exportFailed) && (row.exportReady ? <Icon icon={DownloadIcon} size="sm" /> : <Icon icon={TriangleAlertIcon} size="sm" />)} {row.from}: {row.title}
-        </>
-      }
-      trailing={<time dateTime={row.createdAt} title={row.fullDate}>{row.dateLabel}</time>}
-      onClick={onOpen}
+      selected={picked || viewing}
+      tone={row.exportReady ? 'export-ready' : row.exportFailed ? 'export-failed' : undefined}
+      label={t(row.unread ? 'portal.notifications_page.unread_notification' : 'portal.notifications_page.read_notification', { title: row.title })}
+      note={viewing ? t('portal.pages_shared_notifications_page.currently_viewing') : undefined}
+      checkbox={<Checkbox size="md" aria-label={t('portal.pages_shared_notifications_page.select_notification')} checked={picked} onClick={(event) => event.stopPropagation()} onCheckedChange={onToggle} />}
+      onOpen={onOpen}
     />
   );
 }

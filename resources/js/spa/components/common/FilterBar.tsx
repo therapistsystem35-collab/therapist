@@ -4,7 +4,7 @@ import { Drawer } from '@/components/common/Drawer';
 import { FunnelIcon, Icon } from '@/components/common/icons';
 import { Popover } from '@/components/common/Popover';
 import { SearchInput } from '@/components/common/SearchInput';
-import { ToolbarIconButton } from '@/components/common/ToolbarIconButton';
+import { ToolbarIconButton, type ToolbarIconLook } from '@/components/common/ToolbarIconButton';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { useIsMobile } from '@/lib/hooks/use-mobile';
 import { useT } from '@/lib/i18n/I18nProvider';
@@ -40,6 +40,8 @@ export interface FilterBarProps {
    * "More filters" button so list pages stay the same.
    */
   moreIconOnly?: boolean;
+  /** How the `moreIconOnly` button looks (see ToolbarIconButton); only the Appointments toolbar changes it. */
+  moreLook?: ToolbarIconLook;
   /** Anything is filtered. Shows the one Clear button. */
   active?: boolean;
   onClear?: () => void;
@@ -112,7 +114,7 @@ function FilterSearch({ search, onSubmit, touch }: { search: FilterBarSearch; on
  * list's own actions. Immediate mode (no `onApply`) is the default for new lists; apply mode exists so a page can
  * move over without changing its behaviour in the same step.
  */
-export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'md', moreIconOnly = false, collapseOnMobile = false, active = false, onClear, onApply, busy = false, actions, touch = false }: FilterBarProps) {
+export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'md', moreIconOnly = false, moreLook = 'default', collapseOnMobile = false, active = false, onClear, onApply, busy = false, actions, touch = false }: FilterBarProps) {
   const { t } = useT();
   const isMobile = useIsMobile();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -126,6 +128,7 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'm
     <ToolbarIconButton
       label={moreLabel}
       icon={FunnelIcon}
+      look={moreLook}
       active={moreCount > 0}
       count={moreCount}
       aria-expanded={isMobile ? moreOpen : undefined}

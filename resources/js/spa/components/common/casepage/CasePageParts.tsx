@@ -1,5 +1,6 @@
 import { createContext, Fragment, useContext, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { LockIcon } from '@/components/common/icons';
+import { SEVERITY_DOT } from './severity';
 import { STICKY_HEADER_VAR } from '@/components/common/Tabs';
 import { useIsMobile } from '@/lib/hooks/use-mobile';
 
@@ -86,14 +87,21 @@ export function CaseMetaSeparator() {
   );
 }
 
-/** The meta line's items ("Sprain", "Mild", "Knee", …) with a `CaseMetaSeparator` between each two; pass it as `meta`. */
-export function CaseMetaItems({ items }: { items: string[] }) {
+export type CaseMetaItem = { text: string; severity?: string | null };
+
+/** The meta line's items ("Sprain", "Mild", "Knee", …) with a `CaseMetaSeparator` between each two; pass it as `meta`. A known `severity` draws its colour dot before the text. */
+export function CaseMetaItems({ items }: { items: CaseMetaItem[] }) {
   return (
     <>
       {items.map((item, index) => (
-        <Fragment key={`${index}-${item}`}>
+        <Fragment key={`${index}-${item.text}`}>
           {index > 0 ? <CaseMetaSeparator /> : null}
-          <span>{item}</span>
+          <span>
+            {item.severity && item.severity in SEVERITY_DOT ? (
+              <span aria-hidden="true" data-case-meta-dot="" className={`me-1.5 inline-block size-2 rounded-full align-middle ${SEVERITY_DOT[item.severity]}`} />
+            ) : null}
+            {item.text}
+          </span>
         </Fragment>
       ))}
     </>

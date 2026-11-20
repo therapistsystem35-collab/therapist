@@ -79,7 +79,7 @@ export function CaseSessionList({ label, scroll = false, children }: { label: st
   });
 
   return (
-    <Card>
+    <Card spacing="relaxed">
       <ul
         ref={list}
         aria-label={label}

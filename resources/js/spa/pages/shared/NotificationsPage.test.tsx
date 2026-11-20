@@ -3,6 +3,7 @@ import { act } from 'react';
 import { describe, expect, it } from 'vitest';
 import { bodyOf, reply, type Handler, type RecordedRequest } from '@/test/api';
 import { allByRole, byRole, hasText, key, press, typeInto, waitFor } from '@/test/dom';
+import { queryKeys } from '@/lib/api/queryKeys';
 import { renderPage } from '@/test/renderPage';
 import type { NotificationRow } from '../../lib/api/shared/notifications';
 import type { Panel } from '../../lib/spaConfig';
@@ -45,7 +46,7 @@ async function loaded(routes: Record<string, Handler> = {}, panel?: Panel) {
   return page;
 }
 
-const rowButton = (root: HTMLElement, title: string) => byRole(root, 'button', new RegExp(`TheraLink: ${title}`));
+const rowButton = (root: HTMLElement, title: string) => byRole(root, 'button', new RegExp(`notification: ${title}`, 'i'));
 const pick = (root: HTMLElement, index: number) => press(allByRole(root, 'checkbox', 'Select notification')[index]);
 
 describe('NotificationsPage', () => {
@@ -149,6 +150,67 @@ describe('NotificationsPage', () => {
     await press(byRole(dialog, 'button', 'Mark all as read'));
 
     await waitFor(() => page.api.calls(`POST ${INBOX}/read-all`).length === 1);
+  });
+
+  it('invalidates the sidebar unread count after mark read and mark all read', async () => {
+    const page = await loaded({ [`POST ${INBOX}/read`]: { data: { updated: true } }, [`POST ${INBOX}/read-all`]: { data: { updated: true } } });
+    const badge = queryKeys.unreadCount('physio');
+    const stale = () => page.client.getQueryState(badge)?.isInvalidated === true;
+
+    page.client.setQueryData(badge, 2);
+    expect(stale()).toBe(false);
+    await pick(page.root, 1);
+    await press(byRole(page.root, 'button', 'Mark read'));
+    await waitFor(stale, 'the badge to be invalidated by mark read');
+
+    page.client.setQueryData(badge, 2);
+    expect(stale()).toBe(false);
+    await press(byRole(page.root, 'button', 'Mark all as read'));
+    await press(await waitFor(() => byRole(byRole(page.root, 'alertdialog') ?? page.root, 'button', 'Mark all as read'), 'the confirm'));
+    await waitFor(stale, 'the badge to be invalidated by mark all');
+  });
+
+  it('draws physio rows as on production: unread hook, chevron, from and preview', async () => {
+    const page = await loaded();
+
+    const unread = byRole(page.root, 'button', /Unread notification: Session booked/);
+    expect(unread?.getAttribute('data-unread')).toBe('true');
+    expect(unread?.querySelector('svg')).not.toBeNull();
+    expect(unread?.querySelector('.rounded-full.bg-primary')).toBeNull();
+    expect(hasText(unread as HTMLElement, 'TheraLink')).toBe(true);
+    expect(hasText(unread as HTMLElement, 'Session booked preview')).toBe(true);
+    const read = byRole(page.root, 'button', /^Notification: Export ready/);
+    expect(read?.getAttribute('data-unread')).toBeNull();
+    expect(read?.getAttribute('data-tone')).toBe('export-ready');
+    expect(unread?.querySelector('time')?.getAttribute('title')).toBe('Nov 7, 2026 9:00 AM');
+  });
+
+  it('opens a row with Enter, and a checkbox click does not open it', async () => {
+    const page = await loaded({
+      [`GET ${INBOX}/n1`]: { data: { notification: { id: 'n1', title: 'Session booked', body: 'Opened.', subtitle: 'Nov 7', type: 'activity' }, downloadUrl: null, actionUrl: null, actionExpired: false } },
+    });
+
+    await pick(page.root, 1);
+    expect(page.api.calls(`GET ${INBOX}/n1`)).toHaveLength(0);
+    await key(rowButton(page.root, 'Session booked'), 'Enter');
+    await waitFor(() => byRole(page.root, 'dialog', /Session booked/), 'the detail');
+  });
+
+  it('keeps a screen-reader-only title and no subtitle for physio, a visible header for admin and patient', async () => {
+    const physio = await loaded();
+    const h1 = byRole(physio.root, 'heading', 'Notifications');
+    expect(h1?.tagName).toBe('H1');
+    expect(h1?.className).toContain('sr-only');
+    expect(hasText(physio.root, 'Alerts, updates')).toBe(false);
+    physio.unmount();
+
+    const admin = await loaded({}, 'admin');
+    expect(byRole(admin.root, 'heading', 'Notifications')?.className).not.toContain('sr-only');
+    expect(hasText(admin.root, 'Platform alerts and system activity across TheraLink.')).toBe(true);
+    admin.unmount();
+
+    const patient = await loaded({}, 'patient');
+    expect(hasText(patient.root, 'Your notifications and activity updates.')).toBe(true);
   });
 
   it('searches after the typing settles, and asks for two characters first', async () => {

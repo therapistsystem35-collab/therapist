@@ -64,6 +64,19 @@ describe('AppShell: page column', () => {
     expect(body(full).className).not.toContain('max-w-');
   });
 
+  it('adds the lg fill classes to the body and the padding box only when asked', async () => {
+    const plain = await open();
+    expect(body(plain).className).not.toContain('lg:flex');
+    expect(body(plain).firstElementChild?.className).toBe('box-border w-full min-w-0 px-page-gutter py-4');
+    plain.unmount();
+
+    const filled = await open({ fill: true });
+    expect(body(filled).className).toContain('lg:flex lg:flex-col');
+    expect(body(filled).className).toContain('overflow-y-auto');
+    expect(body(filled).firstElementChild?.className).toBe('box-border w-full min-w-0 px-page-gutter py-4 lg:flex lg:flex-1 lg:flex-col lg:pt-3');
+    expect(body(filled).firstElementChild?.className).not.toContain('min-h-0');
+  });
+
   it('marks the shell as inset when the floating page-card layout is requested', async () => {
     const page = await open({ variant: 'inset' });
 

@@ -30,7 +30,7 @@ return [
         'loading_session' => 'Loading session…',
         'not_found_title' => 'Session not found',
         'not_found_body' => 'Select another session from the list.',
-        'fact_feedback' => 'Feedback',
+        'fact_feedback' => 'Patient feedback',
         'fact_notes' => 'Notes',
         'minutes' => ':count min',
         'paid_summary' => '{1} Paid: :total (:count payment)|[2,*] Paid: :total (:count payments)',

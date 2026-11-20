@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
+import { Button } from '@/components/common/Button';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
+import { Icon, PlusIcon } from '@/components/common/icons';
 import { Select } from '@/components/common/Select';
 import { Text } from '@/components/common/Text';
 import { usePhysioExercises, type PhysioExerciseCard, type PhysioExerciseFilters } from '@/lib/api/physio/exercises';
@@ -22,6 +24,8 @@ export function ExercisePicker({
   onChange,
   filters = true,
   invalid = false,
+  onCreate,
+  createDisabled = false,
 }: {
   id: string;
   value: string;
@@ -30,6 +34,9 @@ export function ExercisePicker({
   /** The body area and muscle selects above the search; the inline edit row leaves them out. */
   filters?: boolean;
   invalid?: boolean;
+  /** "Create exercise" under the search and in the no-results state; the caller closes the picker and opens the create form. */
+  onCreate?: () => void;
+  createDisabled?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [bodyArea, setBodyArea] = useState('');
@@ -47,6 +54,11 @@ export function ExercisePicker({
     const seen = new Set<string>();
     return (list.data?.pages ?? []).flatMap((page) => page.data).filter((row) => !seen.has(row.id) && seen.add(row.id));
   }, [list.data]);
+  const createButton = onCreate ? (
+    <Button variant="tinted" size="record" icon={<Icon icon={PlusIcon} />} disabled={createDisabled} onClick={onCreate}>
+      {panelText('create_exercise')}
+    </Button>
+  ) : undefined;
   const emptyText = bodyArea !== '' || muscle !== '' ? panelText('no_exercises_match_filters') : panelText('no_exercises_match_name');
 
   return (
@@ -76,9 +88,11 @@ export function ExercisePicker({
         placeholder={panelText('select_exercise_placeholder')}
         searchPlaceholder={panelText('search_by_name')}
         emptyText={emptyText}
+        emptyAction={createButton}
         renderValue={(row) => <Text as="span" truncate>{row.name}</Text>}
         renderOption={(row) => <ComboboxOption title={row.name} meta={metaOf(row)} />}
       />
+      {createButton ? <div className="flex">{createButton}</div> : null}
       {rows.length > 0 ? (
         <Text size="caption" tone="muted">
           {list.hasNextPage ? panelText('showing_first', { count: rows.length }) : panelChoice('exercise_count', rows.length)}

@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import type { CaseSessionCard, PainProgressionPoint } from '@/lib/api/physio/cases';
-import { emptyCount, openSessionIndex, painTrendSummary, sessionDay, sessionsNewestFirst, timelineDate } from './caseFormat';
+import {
+  ACTIVITY_ROW_ORDER,
+  MEDICAL_HISTORY_ORDER,
+  emptyCount,
+  fieldKey,
+  noteBlockTitles,
+  noteLabelSets,
+  openSessionIndex,
+  orderByKey,
+  painTrendSummary,
+  referralSections,
+  sessionDay,
+  sessionsNewestFirst,
+  timelineDate,
+} from './caseFormat';
 
 const session = (id: string, date: string | null, ordinal: number | null): CaseSessionCard => ({ id, date, date_label: '', duration: null, pain_before: null, pain_after: null, case_ordinal: ordinal });
 const point = (before: number | null, after: number | null): PainProgressionPoint => ({ label: '', ordinal: 1, before, after, progression: null });
@@ -38,5 +52,48 @@ describe('caseFormat', () => {
   it('counts null and blank form fields', () => {
     expect(emptyCount({ personal: 'x', work: null, leisure: '  ', devices: '' })).toBe(3);
     expect(emptyCount({ personal: 'a', work: 'b', leisure: 'c', devices: 'd' })).toBe(0);
+  });
+
+  it('maps a server label to its key, or null for an unknown one', () => {
+    expect(fieldKey('Chief Complaint')).toBe('referral_chief_complaint');
+    expect(fieldKey('Smoking')).toBeNull();
+  });
+
+  it('orders fields by key, unknown labels after in server order, without mutating', () => {
+    const input = [{ label: 'Smoking' }, { label: 'Medication' }, { label: 'Other' }, { label: 'Past Medical History' }];
+    expect(orderByKey(input, MEDICAL_HISTORY_ORDER).map((f) => f.label)).toEqual(['Past Medical History', 'Medication', 'Smoking', 'Other']);
+    expect(input.map((f) => f.label)).toEqual(['Smoking', 'Medication', 'Other', 'Past Medical History']);
+    expect(orderByKey([{ label: 'Leisure Activities' }, { label: 'Personal Activities' }, { label: 'Occupational / Work Activities' }], ACTIVITY_ROW_ORDER).map((f) => f.label)).toEqual([
+      'Occupational / Work Activities',
+      'Personal Activities',
+      'Leisure Activities',
+    ]);
+  });
+
+  it('splits the referral into facts, the lead and two groups without mutating', () => {
+    const input = [
+      { label: 'Smoking' },
+      { label: 'Medication' },
+      { label: 'Referred by Dr.' },
+      { label: 'Referral Diagnosis' },
+      { label: 'Date of referral' },
+      { label: 'Family History' },
+      { label: 'Chief Complaint' },
+    ];
+    const sections = referralSections(input);
+    expect(sections.referredBy?.label).toBe('Referred by Dr.');
+    expect(sections.date?.label).toBe('Date of referral');
+    expect(sections.lead?.label).toBe('Referral Diagnosis');
+    expect(sections.referral.map((f) => f.label)).toEqual(['Chief Complaint']);
+    expect(sections.history.map((f) => f.label)).toEqual(['Family History', 'Medication', 'Smoking']);
+    expect(input).toHaveLength(7);
+    expect(referralSections([{ label: 'Smoking' }])).toEqual({ referral: [], history: [{ label: 'Smoking' }] });
+  });
+
+  it('reads one label list per block kind and one title per alert kind', () => {
+    const sets = noteLabelSets();
+    expect(Object.keys(sets)).toEqual(['precautions', 'red_flags', 'goals', 'plan']);
+    expect(Object.values(sets).every((list) => Array.isArray(list))).toBe(true);
+    expect(Object.keys(noteBlockTitles())).toEqual(['precautions', 'red_flags', 'goals']);
   });
 });

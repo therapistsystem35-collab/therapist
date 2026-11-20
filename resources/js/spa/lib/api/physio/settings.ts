@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { t, tChoice } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
 import { toast } from '../../toast/toast';
@@ -122,6 +123,9 @@ const refreshArea = [queryKeys.physio.settingsRoot] as const;
 /** The booking link QR code as a PNG download (a plain link, not an API call). */
 export const BOOKING_QR_PNG_URL = '/api/physio/settings/booking/qr?format=png';
 
+/** The same code as an SVG download. */
+export const BOOKING_QR_SVG_URL = '/api/physio/settings/booking/qr?format=svg';
+
 export function useSettings() {
   return useQuery({
     queryKey: queryKeys.physio.settings,
@@ -190,7 +194,7 @@ export function useSaveTimezone() {
     mutationFn: async (timezone: string) =>
       (await api.put<{ data: { timezone: string; reminders_rearmed: number } }>(`${SETTINGS}/timezone`, { timezone })).data,
     invalidates: refreshArea,
-    success: t('physio.settings_practice_tab.practice_time_zone_saved'),
+    success: () => ({ title: t('physio.settings_practice_tab.practice_time_zone_saved'), body: t('physio.settings_practice_tab.practice_time_zone_saved_body'), status: 'success' }),
     failure: t('physio.settings_practice_tab.could_not_save_the_time_zone'),
     form: true,
   });
@@ -216,8 +220,8 @@ export function useRevokeDevice() {
   });
 }
 
-/** Creates a location, or updates the location `id` when there is one. */
-export function useSaveLocation() {
+/** Creates a location, or updates the location `id` when there is one; `reminders` picks the toast body. */
+export function useSaveLocation(reminders: boolean) {
   return useApiMutation({
     mutationFn: async ({ id, ...fields }: LocationFields & { id: string }) => {
       const url = `${SETTINGS}/locations`;
@@ -226,7 +230,11 @@ export function useSaveLocation() {
         : (await api.post<{ data: { locations: SettingsLocation[] } }>(url, fields)).data;
     },
     invalidates: refreshArea,
-    success: ({ id }) => (id ? t('physio.settings_locations_panel.location_updated') : t('physio.settings_locations_panel.location_added')),
+    success: ({ id }) => ({
+      title: id ? t('physio.settings_locations_panel.location_updated') : t('physio.settings_locations_panel.location_added'),
+      body: reminders ? t('physio.settings_locations_panel.location_saved_body_reminders') : t('physio.settings_locations_panel.location_saved_body'),
+      status: 'success',
+    }),
     failure: t('physio.settings_locations_panel.could_not_save_the_location'),
     form: true,
   });
@@ -241,11 +249,15 @@ export function useDeleteLocation() {
   });
 }
 
-export function useSetDefaultLocation() {
+export function useSetDefaultLocation(reminders: boolean) {
   return useApiMutation({
     mutationFn: async (id: string) => (await api.post<{ data: { locations: SettingsLocation[] } }>(`${apiUrl(`${SETTINGS}/locations`, id)}/default`)).data,
     invalidates: refreshArea,
-    success: t('physio.settings_locations_panel.default_location_updated'),
+    success: () => ({
+      title: t('physio.settings_locations_panel.default_location_updated'),
+      body: reminders ? t('physio.settings_locations_panel.default_location_updated_body_reminders') : t('physio.settings_locations_panel.default_location_updated_body'),
+      status: 'success',
+    }),
     failure: t('physio.settings_locations_panel.could_not_update_the_default_location'),
   });
 }
@@ -260,7 +272,15 @@ export function useLocationPin() {
 
 export function useSetDefaultLibrary() {
   return useApiMutation({
-    mutationFn: async (enabled: boolean) => (await api.put<{ data: { library_enabled: boolean } }>(`${SETTINGS}/library`, { enabled })).data,
+    mutationFn: async (enabled: boolean) => {
+      try {
+        return (await api.put<{ data: { library_enabled: boolean } }>(`${SETTINGS}/library`, { enabled })).data;
+      } catch (error) {
+        // Throttled: the failure toast shows this message instead of the server's.
+        if (isAxiosError(error) && error.response?.status === 429) error.response.data = { message: t('physio.settings_exercises_tab.too_many_requests') };
+        throw error;
+      }
+    },
     invalidates: refreshArea,
     success: (enabled) => (enabled
       ? t('physio.settings_exercises_tab.default_exercise_library_turned_on')
@@ -298,7 +318,7 @@ export function useSaveReminders() {
   return useApiMutation({
     mutationFn: async (fields: ReminderFields) => (await api.put<Saved>(`${SETTINGS}/reminders`, fields)).data,
     invalidates: refreshArea,
-    success: t('physio.settings_reminders_tab.reminder_settings_saved'),
+    success: () => ({ title: t('physio.settings_reminders_tab.reminder_settings_saved'), body: t('physio.settings_reminders_tab.reminder_settings_saved_body'), status: 'success' }),
     failure: t('physio.settings_reminders_tab.could_not_save_reminder_settings'),
     form: true,
   });
@@ -319,7 +339,7 @@ export function useResetBookingLink() {
   return useApiMutation({
     mutationFn: async () => (await api.post<{ data: BookingLink }>(`${BOOKING}/link/reset`)).data.data,
     invalidates: refreshArea,
-    success: t('physio.settings_booking_tab.booking_link_reset'),
+    success: () => ({ title: t('physio.settings_booking_tab.booking_link_reset'), body: t('physio.settings_booking_tab.booking_link_reset_body'), status: 'success' }),
     failure: t('physio.settings_booking_tab.could_not_reset_the_booking_link'),
   });
 }

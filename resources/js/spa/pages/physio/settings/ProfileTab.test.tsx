@@ -1,21 +1,41 @@
 // @vitest-environment jsdom
 import { act } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bodyOf, invalid, type Handler } from '@/test/api';
-import { byLabel, byRole, hasText, press, submit, typeInto, waitFor } from '@/test/dom';
+import { byLabel, byRole, hasText, press, submit, typeInto, waitFor, waitForGone } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { ProfileForm } from './ProfileTab';
 import { settingsPayload } from './testing';
+
+const pick = async (file: File) => {
+  const input = document.querySelector<HTMLInputElement>('#pph-input')!;
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  await act(async () => {
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+};
+
+const confirmSave = async (page: Awaited<ReturnType<typeof open>>) => {
+  await submit(page.root.querySelector('form'));
+  const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
+  await press(byRole(dialog, 'button', 'Confirm save'));
+};
 
 const open = (extra: Parameters<typeof settingsPayload>[0] = {}, routes: Record<string, Handler> = {}) =>
   renderPage(<ProfileForm payload={settingsPayload(extra)} />, { routes: { 'PUT /physio/settings/profile': { data: { saved: true } }, ...routes } });
 
 describe('ProfileForm', () => {
-  it('saves the edited profile', async () => {
+  it('asks before saving, then saves the edited profile', async () => {
     const page = await open();
 
     await typeInto(byLabel(page.root, /^Middle name/), 'Rose');
     await submit(page.root.querySelector('form'));
+
+    const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
+    expect(dialog.textContent).toContain('Save changes?');
+    expect(dialog.textContent).toContain('Apply changes to Profile?');
+    expect(page.api.calls('PUT /physio/settings/profile')).toHaveLength(0);
+    await press(byRole(dialog, 'button', 'Confirm save'));
 
     await waitFor(() => page.api.calls('PUT /physio/settings/profile').length === 1);
     expect(bodyOf(page.api.last('PUT /physio/settings/profile'))).toEqual({
@@ -26,49 +46,155 @@ describe('ProfileForm', () => {
       phone: '+96170123456',
       gender: 'female',
     });
+    await waitForGone(() => byRole(page.root, 'alertdialog'));
+  });
+
+  it('cancelling the confirm saves nothing', async () => {
+    const page = await open();
+
+    await submit(page.root.querySelector('form'));
+    const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
+    await press(byRole(dialog, 'button', 'Cancel'));
+
+    await waitForGone(() => byRole(page.root, 'alertdialog'));
+    expect(page.api.calls('PUT /physio/settings/profile')).toHaveLength(0);
   });
 
   it('shows a 422 under its field', async () => {
     const page = await open({}, { 'PUT /physio/settings/profile': invalid({ email: ['The email has already been taken.'] }) });
 
-    await submit(page.root.querySelector('form'));
+    await confirmSave(page);
 
     await waitFor(() => hasText(page.root, 'The email has already been taken.'));
     expect(byLabel(page.root, /^Email/)?.getAttribute('aria-invalid')).toBe('true');
   });
 
-  it('uploads a picked photo at once', async () => {
-    const page = await open({}, { 'POST /physio/settings/photo': { data: { photo_url: '/photos/maya.webp' } } });
-    const input = page.root.querySelector<HTMLInputElement>('#pph-input')!;
-    const photo = new File(['x'], 'maya.webp', { type: 'image/webp' });
-
-    Object.defineProperty(input, 'files', { value: [photo], configurable: true });
-    await act(async () => {
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-
-    await waitFor(() => page.api.calls('POST /physio/settings/photo').length === 1);
-    const body = page.api.last('POST /physio/settings/photo')?.data;
-    expect(body instanceof FormData && body.get('photo')).toBe(photo);
-  });
-
-  it('names the photo picker and groups the fields under titled sections', async () => {
+  it('shows one Profile card with the photo block first and titled sections', async () => {
     const page = await open();
 
-    expect(byLabel(page.root, /^Upload photo/)?.getAttribute('type')).toBe('file');
+    expect(byRole(page.root, 'heading', 'Profile')).not.toBeNull();
+    expect(hasText(page.root, 'Name and contact details used on patient records and reminders.')).toBe(true);
+    expect(byRole(page.root, 'button', 'About your photo')).not.toBeNull();
+    expect(byRole(page.root, 'button', 'Upload photo')).not.toBeNull();
+    expect(hasText(page.root, 'JPEG, PNG or WebP, up to 10 MB. Saved automatically.')).toBe(true);
+    expect(page.root.querySelector<HTMLInputElement>('#pph-input')?.getAttribute('type')).toBe('file');
     expect(byRole(page.root, 'heading', 'Personal details')).not.toBeNull();
     expect(byRole(page.root, 'heading', 'Contact information')).not.toBeNull();
     expect(byRole(page.root, 'button', 'Remove')).toBeNull();
   });
 
-  it('removes the photo after confirming', async () => {
+  it('offers Change photo, Remove and a large view when there is a photo', async () => {
+    const page = await open({ photo_url: '/photos/maya.webp' });
+
+    expect(byRole(page.root, 'button', 'Change photo')).not.toBeNull();
+    expect(byRole(page.root, 'button', 'Remove')).not.toBeNull();
+    await press(byRole(page.root, 'button', 'View your photo larger'));
+    const view = await waitFor(() => byRole(page.root, 'dialog', 'Your profile photo'));
+    expect(view.querySelector('img')?.getAttribute('src')).toBe('/photos/maya.webp');
+  });
+
+  it('rejects a file that is not JPEG, PNG or WebP without opening the crop', async () => {
+    const page = await open();
+
+    await pick(new File(['x'], 'cv.pdf', { type: 'application/pdf' }));
+
+    await waitFor(() => hasText(page.root, 'Upload a JPEG, PNG or WebP photo.'));
+    expect(byRole(page.root, 'dialog', 'Adjust your photo')).toBeNull();
+  });
+
+  describe('crop', () => {
+    const draw = vi.fn();
+    const toBlob = vi.fn((callback: (blob: Blob | null) => void) => callback(new Blob(['jpeg'], { type: 'image/jpeg' })));
+
+    beforeEach(() => {
+      draw.mockClear();
+      toBlob.mockClear();
+      vi.stubGlobal('Image', class {
+        naturalWidth = 800;
+        naturalHeight = 600;
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        private source = '';
+        get src() { return this.source; }
+        set src(value: string) {
+          this.source = value;
+          queueMicrotask(() => this.onload?.());
+        }
+      });
+      URL.createObjectURL = vi.fn(() => 'blob:photo');
+      URL.revokeObjectURL = vi.fn();
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ fillRect: vi.fn(), drawImage: draw, fillStyle: '', imageSmoothingQuality: '' } as unknown as CanvasRenderingContext2D);
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(toBlob as unknown as HTMLCanvasElement['toBlob']);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    const picked = async (extra: Parameters<typeof settingsPayload>[0] = {}) => {
+      const page = await open(extra, { 'POST /physio/settings/photo': { data: { photo_url: '/photos/maya.webp' } } });
+      await pick(new File(['x'], 'maya.png', { type: 'image/png' }));
+      const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Adjust your photo'));
+      await waitFor(() => byRole(dialog, 'button', 'Save photo')?.hasAttribute('disabled') === false);
+      return { page, dialog };
+    };
+
+    it('opens after picking a file, with the copy, a labelled slider and a labelled preview', async () => {
+      const { dialog } = await picked();
+
+      expect(hasText(dialog, 'Drag to move it. Zoom so your face fits the circle.')).toBe(true);
+      expect(byLabel(dialog, 'Zoom')?.getAttribute('max')).toBe('4');
+      expect(byLabel(dialog, 'Zoom')?.getAttribute('min')).toBe('1');
+      expect(byRole(dialog, 'group', /Photo preview/)?.getAttribute('tabindex')).toBe('0');
+      expect(byRole(dialog, 'button', 'Reset')).not.toBeNull();
+    });
+
+    it('uploads nothing when cancelled', async () => {
+      const { page, dialog } = await picked();
+
+      await press(byRole(dialog, 'button', 'Cancel'));
+
+      await waitForGone(() => byRole(page.root, 'dialog', 'Adjust your photo'));
+      expect(page.api.calls('POST /physio/settings/photo')).toHaveLength(0);
+    });
+
+    it('uploads the framed square as a 1024 JPEG named photo', async () => {
+      const { page, dialog } = await picked();
+
+      await press(byRole(dialog, 'button', 'Save photo'));
+
+      await waitFor(() => page.api.calls('POST /physio/settings/photo').length === 1);
+      const upload = page.api.last('POST /physio/settings/photo');
+      const sent = (upload?.data as FormData | undefined)?.get('photo') as File;
+      expect(sent.type).toBe('image/jpeg');
+      expect(toBlob.mock.calls[0]?.slice(1)).toEqual(['image/jpeg', 0.92]);
+      expect(draw.mock.calls[0]?.slice(5)).toEqual([0, 0, 1024, 1024]);
+      await waitForGone(() => byRole(page.root, 'dialog', 'Adjust your photo'));
+    });
+  });
+
+  it('removes the photo after confirming, with the approved copy', async () => {
     const page = await open({ photo_url: '/photos/maya.webp' }, { 'DELETE /physio/settings/photo': { data: { photo_url: null } } });
 
     await press(byRole(page.root, 'button', 'Remove'));
     const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
-    expect(hasText(dialog, 'Remove photo?')).toBe(true);
-    await press(byRole(dialog, 'button', 'Remove'));
+    expect(hasText(dialog, 'Remove your photo?')).toBe(true);
+    expect(hasText(dialog, 'Your initials show instead, here and on your booking page.')).toBe(true);
+    expect(byRole(dialog, 'button', 'Keep photo')).not.toBeNull();
+    await press(byRole(dialog, 'button', 'Remove photo'));
 
     await waitFor(() => page.api.calls('DELETE /physio/settings/photo').length === 1);
+  });
+
+  it('keeps the photo when Keep photo is pressed', async () => {
+    const page = await open({ photo_url: '/photos/maya.webp' });
+
+    await press(byRole(page.root, 'button', 'Remove'));
+    const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
+    await press(byRole(dialog, 'button', 'Keep photo'));
+
+    await waitForGone(() => byRole(page.root, 'alertdialog'));
+    expect(page.api.calls('DELETE /physio/settings/photo')).toHaveLength(0);
   });
 });

@@ -60,7 +60,7 @@ export function CaseSessionsTab({
 
   if (sessions.length === 0) {
     return (
-      <Card>
+      <Card spacing="relaxed">
         <EmptyState
           appearance="physio"
           size="compact"

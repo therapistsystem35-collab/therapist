@@ -10,6 +10,7 @@ export type Palette = {
   completed: string;
   missed: string;
   cancelled: string;
+  grid: string;
 };
 
 type StatusSeries = {
@@ -27,17 +28,20 @@ type CountSeries = {
   closed?: number[];
   sent?: number[];
   sparse?: boolean;
+  peak_index?: number;
 };
 
 const axisGrid = { display: false };
-const yAxis = {
-  beginAtZero: true,
-  border: { display: false },
-  grid: { drawTicks: false },
-  ticks: { padding: 6 },
-};
 const xAxis = { grid: axisGrid, border: { display: false } };
 const plugins = { legend: { display: false }, title: { display: false } };
+
+/** The Y axis of every chart: from zero, no border, the analysis grid colour, 6px tick padding. */
+const yAxisFor = (palette: Palette) => ({
+  beginAtZero: true,
+  border: { display: false },
+  grid: { color: palette.grid, drawTicks: false },
+  ticks: { padding: 6 },
+});
 
 function numbers(values?: number[]): number[] {
   return (values ?? []).map((value) => Number(value) || 0);
@@ -79,6 +83,7 @@ export function readPalette(page: Element | null): Palette {
     completed: read('--chart-status-completed'),
     missed: read('--chart-status-missed'),
     cancelled: read('--chart-status-cancelled'),
+    grid: read('--chart-grid-strong'),
   };
 }
 
@@ -90,9 +95,9 @@ export function statusChart(series: StatusSeries, palette: Palette): ChartConfig
     data: {
       labels: series.labels ?? [],
       datasets: [
-        { ...bar('Completed', series.completed, palette.completed, sparse), stack: 'status' },
-        { ...bar('Missed', series.missed, palette.missed, sparse), stack: 'status' },
-        { ...bar('Cancelled', series.cancelled, palette.cancelled, sparse), stack: 'status' },
+        { ...bar(t('physio.analysis_charts.completed'), series.completed, palette.completed, sparse), stack: 'status' },
+        { ...bar(t('physio.analysis_charts.missed'), series.missed, palette.missed, sparse), stack: 'status' },
+        { ...bar(t('physio.analysis_charts.cancelled'), series.cancelled, palette.cancelled, sparse), stack: 'status' },
       ],
     },
     options: {
@@ -102,45 +107,49 @@ export function statusChart(series: StatusSeries, palette: Palette): ChartConfig
       plugins,
       scales: {
         x: { ...xAxis, stacked: true },
-        y: { ...yAxis, stacked: true },
+        y: { ...yAxisFor(palette), stacked: true },
       },
     },
   };
 }
 
-export function countChart(label: string, series: CountSeries, color: string): ChartConfiguration {
+/** Booking lead time: one volume-coloured series, named for the tooltip. */
+export function leadTimeChart(series: CountSeries, palette: Palette): ChartConfiguration {
   return {
     type: 'bar',
     data: {
       labels: series.labels ?? [],
-      datasets: [bar(label, series.counts, color, false)],
+      datasets: [bar(t('physio.analysis_charts.bookings'), series.counts, palette.volume, false)],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       plugins,
-      scales: { x: xAxis, y: yAxis },
+      scales: { x: xAxis, y: yAxisFor(palette) },
     },
   };
 }
 
-export function peakChart(series: CountSeries, palette: Palette): ChartConfiguration {
-  const counts = numbers(series.counts);
+/** The unique tallest bar at full strength, the rest muted (a tie, or no appointments, marks none). */
+function peakColor(palette: Palette) {
+  return (ctx: ScriptableContext<'bar'>) => {
+    const data = (ctx.chart.data.datasets[0]?.data ?? []) as number[];
+    const value = ctx.parsed?.y ?? 0;
+    const max = data.length > 0 ? Math.max(...data) : 0;
+    const maxCount = data.filter((item) => item === max).length;
 
+    return value === max && maxCount === 1 && max > 0 ? palette.volume : palette.volumeMuted;
+  };
+}
+
+function peakBars(series: CountSeries, palette: Palette, topPadding: number): ChartConfiguration {
   return {
     type: 'bar',
     data: {
       labels: series.labels ?? [],
       datasets: [{
-        data: counts,
-        backgroundColor: (ctx: ScriptableContext<'bar'>) => {
-          const data = (ctx.chart.data.datasets[0]?.data ?? []) as number[];
-          const value = ctx.parsed?.y ?? 0;
-          const max = data.length > 0 ? Math.max(...data) : 0;
-          const maxCount = data.filter((item) => item === max).length;
-
-          return value === max && maxCount === 1 && max > 0 ? palette.volume : palette.volumeMuted;
-        },
+        data: numbers(series.counts),
+        backgroundColor: peakColor(palette),
         borderRadius: 3,
         borderSkipped: false,
       }],
@@ -148,11 +157,26 @@ export function peakChart(series: CountSeries, palette: Palette): ChartConfigura
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      layout: { padding: { top: 18 } },
+      ...(topPadding > 0 ? { layout: { padding: { top: topPadding } } } : {}),
       plugins,
-      scales: { x: xAxis, y: yAxis },
+      scales: { x: xAxis, y: yAxisFor(palette) },
     },
   };
+}
+
+/** Peak appointment hours. The top padding leaves room for the "Peak" label that PeakBarChart draws. */
+export function peakChart(series: CountSeries, palette: Palette): ChartConfiguration {
+  return peakBars(series, palette, 18);
+}
+
+/** Busiest days of the week: the same peak colouring, no label. */
+export function busiestChart(series: CountSeries, palette: Palette): ChartConfiguration {
+  return peakBars(series, palette, 0);
+}
+
+/** The bar PeakBarChart marks with "Peak": the API's `peak_index`, or -1 for none. */
+export function peakIndexOf(series: CountSeries): number {
+  return series.peak_index ?? -1;
 }
 
 export function openedClosedChart(series: CountSeries, palette: Palette): ChartConfiguration {
@@ -163,15 +187,15 @@ export function openedClosedChart(series: CountSeries, palette: Palette): ChartC
     data: {
       labels: series.labels ?? [],
       datasets: [
-        bar('Opened', series.opened, palette.volume, sparse),
-        bar('Closed', series.closed, palette.closed, sparse),
+        bar(t('physio.analysis_charts.opened'), series.opened, palette.volume, sparse),
+        bar(t('physio.analysis_charts.closed'), series.closed, palette.closed, sparse),
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       plugins,
-      scales: { x: xAxis, y: yAxis },
+      scales: { x: xAxis, y: yAxisFor(palette) },
     },
   };
 }
@@ -197,128 +221,7 @@ export function remindersChart(series: CountSeries, palette: Palette): ChartConf
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins,
-      scales: { x: xAxis, y: yAxis },
-    },
-  };
-}
-
-type ActivitySeries = {
-  labels?: string[];
-  counts?: number[];
-  cumulative?: number[];
-  peak_index?: number;
-};
-
-/** Cumulative morning appointments (8am–12pm), activity-timeline style. */
-export function activityChart(series: ActivitySeries, palette: Palette): ChartConfiguration {
-  const counts = numbers(series.counts);
-  const cumulative = numbers(series.cumulative);
-  const peakIndex = series.peak_index ?? -1;
-  const lastIndex = Math.max(cumulative.length - 1, 0);
-
-  return {
-    type: 'line',
-    data: {
-      labels: series.labels ?? [],
-      datasets: [{
-        label: t('physio.analysis_charts.cumulative_appointments'),
-        data: cumulative,
-        borderColor: palette.volume,
-        backgroundColor: palette.volumeFill,
-        fill: true,
-        tension: 0.35,
-        borderWidth: 2,
-        pointRadius: counts.map((count, index) => {
-          if (index === peakIndex && count > 0) return 5;
-          if (index === lastIndex && cumulative[index]! > 0) return 4;
-          return count > 0 ? 3 : 2;
-        }),
-        pointHoverRadius: 6,
-        pointBackgroundColor: counts.map((count, index) => {
-          if (index === peakIndex && count > 0) return palette.missed;
-          return count > 0 ? palette.volume : 'transparent';
-        }),
-        pointBorderColor: counts.map((count, index) => {
-          if (index === peakIndex && count > 0) return palette.missed;
-          return palette.volume;
-        }),
-        pointBorderWidth: 2,
-      }],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      layout: { padding: { top: 8, right: 8 } },
-      plugins,
-      scales: {
-        x: xAxis,
-        y: { ...yAxis, ticks: { ...yAxis.ticks, precision: 0 } },
-      },
-    },
-  };
-}
-
-const INCOME_EXTRA_COLORS = ['#f59e0b', '#f97316', '#8b5cf6', '#d946ef', '#14b8a6', '#6366f1', '#0ea5e9', '#84cc16'];
-
-function incomeColors(): string[] {
-  return [cssVar('--brand'), cssVar('--brand-deep'), ...INCOME_EXTRA_COLORS];
-}
-
-const incomeLegend = { position: 'bottom' as const, labels: { boxWidth: 10, padding: 10, font: { size: 11 } } };
-
-export function incomeSeriesChart(series: { label: string; income: number; expense: number }[]): ChartConfiguration {
-  return {
-    type: 'line',
-    data: {
-      labels: series.map((row) => row.label),
-      datasets: [
-        {
-          label: t('physio.analysis_charts.revenue'),
-          data: series.map((row) => Number(row.income) || 0),
-          borderColor: cssVar('--brand'),
-          backgroundColor: withHexAlpha(cssVar('--brand'), 0.1),
-          fill: true,
-          tension: 0.35,
-          pointRadius: series.length <= 12 ? 4 : 2,
-          borderWidth: 2,
-        },
-        {
-          label: t('physio.analysis_charts.expenses'),
-          data: series.map((row) => Number(row.expense) || 0),
-          borderColor: cssVar('--chart-amber'),
-          backgroundColor: withHexAlpha(cssVar('--chart-amber'), 0.08),
-          fill: true,
-          tension: 0.35,
-          pointRadius: series.length <= 12 ? 4 : 2,
-          borderWidth: 2,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: { legend: incomeLegend, title: { display: false } },
-      scales: { x: xAxis, y: yAxis },
-    },
-  };
-}
-
-export function incomeBreakdownChart(rows: { category: string; total: number }[]): ChartConfiguration {
-  return {
-    type: 'doughnut',
-    data: {
-      labels: rows.map((row) => row.category),
-      datasets: [{
-        data: rows.map((row) => Number(row.total) || 0),
-        backgroundColor: rows.map((_, index) => incomeColors()[index % (INCOME_EXTRA_COLORS.length + 2)]),
-      }],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: incomeLegend, title: { display: false } },
+      scales: { x: xAxis, y: yAxisFor(palette) },
     },
   };
 }

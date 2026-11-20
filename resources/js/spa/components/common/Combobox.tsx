@@ -45,6 +45,8 @@ export interface ComboboxProps<T> {
   placeholder: string;
   searchPlaceholder: string;
   emptyText?: string;
+  /** Shown under the empty text when nothing matches (not while loading): a way out such as "Create". */
+  emptyAction?: ReactNode;
   disabled?: boolean;
   invalid?: boolean;
   /** Start with the list open (a field that was just revealed by a button). */
@@ -69,6 +71,7 @@ export function Combobox<T>({
   placeholder,
   searchPlaceholder,
   emptyText,
+  emptyAction,
   disabled = false,
   invalid = false,
   defaultOpen = false,
@@ -162,7 +165,10 @@ export function Combobox<T>({
         <Command shouldFilter={false}>
           <CommandInput value={query} onValueChange={search} placeholder={searchPlaceholder} />
           <CommandList className="max-h-64">
-            <CommandEmpty>{loading ? loadingText : emptyText}</CommandEmpty>
+            <CommandEmpty>
+              {loading ? loadingText : emptyText}
+              {loading || !emptyAction ? null : <div className="mt-2 flex justify-center">{emptyAction}</div>}
+            </CommandEmpty>
             {pinned.length > 0 && (
               <>
                 <CommandGroup>{pinned.map(item)}</CommandGroup>

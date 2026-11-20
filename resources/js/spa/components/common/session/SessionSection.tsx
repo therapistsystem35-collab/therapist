@@ -73,13 +73,13 @@ export function SessionMeta({ items, children }: { items: string[]; children?: R
 
 /**
  * One card of the session: a region named by its h3 title (sentence case), the title row's `action` on the end side
- * (at most one main action, plus quiet ones), and the body 12px under it. Padding and surface match the case page's cards.
+ * (at most one main action, plus quiet ones), and the body 16px under it. Padding and surface match the case page's cards.
  */
 export function SessionSection({ title, action, children }: { title: ReactNode; action?: ReactNode; children?: ReactNode }) {
   const headingId = useId();
 
   return (
-    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3 rounded-lg border bg-card px-4 py-3 text-card-foreground shadow-sm">
+    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 text-card-foreground shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3 id={headingId} className="m-0 min-w-0 text-section-title leading-snug font-semibold text-foreground [overflow-wrap:anywhere]">
           {title}
@@ -91,9 +91,9 @@ export function SessionSection({ title, action, children }: { title: ReactNode; 
   );
 }
 
-/** Two text blocks side by side from 1024px (notes and feedback), stacked below, 16px apart. `stacked` keeps them stacked at every width. */
-export function SessionTextColumns({ stacked = false, children }: { stacked?: boolean; children?: ReactNode }) {
-  return <div className={stacked ? 'grid min-w-0 grid-cols-1 gap-4' : 'grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2'}>{children}</div>;
+/** Two text blocks side by side from 1024px (notes and feedback), stacked below, 16px apart. `single` keeps one column at every width. */
+export function SessionTextColumns({ single = false, children }: { single?: boolean; children?: ReactNode }) {
+  return <div className={single ? 'grid min-w-0 grid-cols-1 gap-4' : 'grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2'}>{children}</div>;
 }
 
 /** One labelled text block of a card: a small muted label over the text. */

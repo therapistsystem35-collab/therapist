@@ -55,11 +55,11 @@ describe('Session exercises', () => {
     expect(hasText(table, '—')).toBe(false);
   });
 
-  it('puts Add exercise, Create exercise and Download PDF on the title row', async () => {
+  it('puts Add exercise and Download PDF on the title row, with Create exercise inside the add flow', async () => {
     const { card } = await open();
 
     expect(byRole(card, 'button', 'Add exercise')).not.toBeNull();
-    expect(byRole(card, 'button', 'Create exercise')).not.toBeNull();
+    expect(byRole(card, 'button', 'Create exercise')).toBeNull();
     expect(byRole(card, 'button', 'Download PDF')).not.toBeNull();
   });
 
@@ -70,7 +70,7 @@ describe('Session exercises', () => {
     expect(byRole(card, 'table')).toBeNull();
     expect(byRole(page.root, 'button', 'Download PDF')).toBeNull();
     expect(byRole(page.root, 'button', 'Add exercise')).not.toBeNull();
-    expect(byRole(page.root, 'button', 'Create exercise')).not.toBeNull();
+    expect(byRole(page.root, 'button', 'Create exercise')).toBeNull();
   });
 
   it('hides the pager and the rows select with 10 rows or fewer', async () => {
@@ -261,11 +261,15 @@ describe('Session exercises', () => {
     expect(bodyOf(page.api.last(`POST ${BASE}/exercises`))).toMatchObject({ exerciseForm_exercise_id: 'lib2', exerciseForm_sets: 3, exerciseForm_weight: 7.5, exerciseForm_side: 'right', exerciseForm_reps: null });
   });
 
-  it('opens the exercise library form from "Create exercise"', async () => {
+  it('opens the exercise library form from "Create exercise" in the add picker, closing the picker', async () => {
     const { page } = await open();
-    await waitFor(() => !(byRole(page.root, 'button', 'Create exercise') as HTMLButtonElement).disabled, 'the library');
 
-    await press(byRole(page.root, 'button', 'Create exercise'));
+    await press(byRole(page.root, 'button', 'Add exercise'));
+    const picker = await waitFor(() => byRole(page.root, 'dialog', 'Add exercise'), 'the picker');
+    await waitFor(() => !(byRole(picker, 'button', 'Create exercise') as HTMLButtonElement).disabled, 'the library');
+
+    await press(byRole(picker, 'button', 'Create exercise'));
+    await waitFor(() => byRole(page.root, 'dialog', 'Add exercise') === null, 'the picker to close');
 
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Create exercise'), 'the modal');
     expect(hasText(dialog, 'Create and organize exercises for your therapist library.')).toBe(true);

@@ -1,11 +1,23 @@
 import type { ReactNode } from 'react';
 
-/** The card around a calendar: the page's toolbar in a header strip, then the grid. */
-export function CalendarFrame({ toolbar, children }: { toolbar: ReactNode; children: ReactNode }) {
+/**
+ * A calendar page's frame: the toolbar on the page background, then the card holding the grid.
+ * `fill` (lg and up): the frame takes the page's remaining height and the card stretches to it; put the grid in a `CalendarFrameGrid`.
+ */
+export function CalendarFrame({ toolbar, children, fill = false }: { toolbar: ReactNode; children: ReactNode; fill?: boolean }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
-      <div className="border-b border-border px-4 py-3">{toolbar}</div>
-      <div>{children}</div>
-    </section>
+    <div className={`flex flex-col gap-3${fill ? ' lg:flex-1' : ''}`}>
+      {toolbar}
+      <section className={`overflow-hidden rounded-lg border border-border bg-card${fill ? ' lg:flex lg:flex-1 lg:flex-col' : ''}`}>{children}</section>
+    </div>
+  );
+}
+
+/** The grid region inside the card. In a `fill` frame it takes the height left under the card's other content, never under 480px. */
+export function CalendarFrameGrid({ id, hidden, fill = false, children }: { id?: string; hidden?: boolean; fill?: boolean; children: ReactNode }) {
+  return (
+    <div id={id} hidden={hidden} className={fill ? 'lg:relative lg:min-h-[480px] lg:flex-1' : undefined}>
+      {children}
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuSeparator } from '@/components/common/DropdownMenu';
 import { SoftButton } from '@/components/common/SoftButton';
-import { CaseHeader, CaseMetaItems } from '@/components/common/casepage/CasePageParts';
+import { CaseHeader, CaseMetaItems, type CaseMetaItem } from '@/components/common/casepage/CasePageParts';
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -25,13 +25,20 @@ import { caseSeverityLabel, caseStatusLabel, caseTimeline, STATUS_TONE } from '.
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
 
 /** Case type, severity, body area (unless the title names it) and the timeline ("Since May 01, 2026" or "May 01, 2026 to Jun 02, 2026"). */
-function metaItems(data: CaseDetail, locale: ReturnType<typeof useLocale>['locale']): string[] {
+function metaItems(data: CaseDetail, locale: ReturnType<typeof useLocale>['locale']): CaseMetaItem[] {
   const severityLabel = caseSeverityLabel(data);
   const severity = severityLabel ? text('meta_severity', { level: severityLabel }) : null;
   const timeline = caseTimeline(data, locale);
   const bodyArea = data.body_area?.trim() && (data.title ?? '').toLowerCase().includes(data.body_area.trim().toLowerCase()) ? null : data.body_area;
 
-  return [data.injury_type, severity, bodyArea, timeline].filter((item): item is string => typeof item === 'string' && item.trim() !== '');
+  const items: Array<{ text: string | null | undefined; severity?: string | null }> = [
+    { text: data.injury_type },
+    { text: severity, severity: data.severity },
+    { text: bodyArea },
+    { text: timeline },
+  ];
+
+  return items.filter((item): item is CaseMetaItem => typeof item.text === 'string' && item.text.trim() !== '');
 }
 
 /**

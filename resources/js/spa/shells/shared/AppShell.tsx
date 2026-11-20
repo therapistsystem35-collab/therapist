@@ -62,6 +62,7 @@ export function AppShell({
   mobilePrimary,
   homeLabel,
   patientFlow = false,
+  fill = false,
   theme,
 }: {
   shell: ShellData;
@@ -79,6 +80,8 @@ export function AppShell({
   mobilePrimary?: string[];
   homeLabel?: string;
   patientFlow?: boolean;
+  /** From lg up the page column becomes a flex column that fills the body, so a page can stretch to the window (the Appointments calendar). */
+  fill?: boolean;
   theme?: string;
 }) {
   return (
@@ -98,6 +101,7 @@ export function AppShell({
         mobilePrimary={mobilePrimary}
         homeLabel={homeLabel}
         patientFlow={patientFlow}
+        fill={fill}
       />
     </SidebarProvider>
   );
@@ -118,8 +122,9 @@ function AppShellLayout(props: {
   mobilePrimary?: string[];
   homeLabel?: string;
   patientFlow: boolean;
+  fill: boolean;
 }) {
-  const { shell, width, showSearch, header, variant, sidebarExtra, headerStart, headerEnd, accountBefore, relabel, mobile, mobilePrimary, homeLabel, patientFlow } = props;
+  const { shell, width, showSearch, header, variant, sidebarExtra, headerStart, headerEnd, accountBefore, relabel, mobile, mobilePrimary, homeLabel, patientFlow, fill } = props;
   const collapsed = useSidebarCollapsed();
   const crumbs = headerCrumbs(useCurrentPageMeta(), shell.panel_label);
 
@@ -178,8 +183,8 @@ function AppShellLayout(props: {
           )}
 
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background pb-16 md:pb-0 ${BODY_WIDTH[width]}`}>
-              <div className="box-border w-full min-w-0 px-page-gutter py-4">
+            <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background pb-16 md:pb-0 ${fill ? 'lg:flex lg:flex-col ' : ''}${BODY_WIDTH[width]}`}>
+              <div className={`box-border w-full min-w-0 px-page-gutter py-4${fill ? ' lg:flex lg:flex-1 lg:flex-col lg:pt-3' : ''}`}>
                 {header === 'none' ? <PageBreadcrumb /> : null}
                 <Outlet />
               </div>

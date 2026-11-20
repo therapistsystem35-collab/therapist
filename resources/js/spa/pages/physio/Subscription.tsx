@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/common/Alert';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -11,6 +12,7 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { FilterBar } from '@/components/common/FilterBar';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { InlineLink } from '@/components/common/InlineLink';
+import { LabelledRowCard } from '@/components/common/LabelledRowCard';
 import { Meter } from '@/components/common/Meter';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { PlanBanner } from '@/components/common/PlanBanner';
@@ -34,15 +36,19 @@ import {
   type SubscriptionPlan as Plan,
   type ThankYou,
 } from '@/lib/api/physio/subscription';
+import { formatClockLabel, formatDay, formatServerDay } from '@/lib/dates/format';
+import { formatNumber } from '@/lib/format';
+import { useLocale } from '@/lib/i18n/I18nProvider';
+import type { Locale } from '@/lib/i18n/translator';
+import { t, tChoice } from '@/lib/i18n/t';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { t } from '@/lib/i18n/t';
 
 function periodOf(plan: Plan | null, months: number): Period | null {
   return plan?.periods?.[String(months)] ?? null;
 }
 
 function periodLabel(months: number): string {
-  return months === 1 ? '1 month' : `${months} months`;
+  return tChoice('physio.subscription.period_months', months);
 }
 
 function displayLabel(period: Period | null, discounted: boolean): string {
@@ -52,25 +58,58 @@ function displayLabel(period: Period | null, discounted: boolean): string {
 
 function billingSummary(period: Period | null, months: number): string {
   if (!period) return '';
-  return months === 12 ? `${period.discounted_total_label || period.base_total_label || ''} billed yearly` : 'Billed monthly';
+  return months === 12 ? t('physio.subscription.billed_yearly_total', { total: ltrText(period.discounted_total_label || period.base_total_label || '') }) : t('physio.subscription.billed_monthly');
 }
 
-function discountPill(period: Period | null): string {
+function discountPill(period: Period | null, locale: Locale): string {
   const discount = period?.discount;
   if (!discount) return '';
-  const expiry = (discount.expiry_label || '').replace(/^Valid until\s+/i, 'until ');
-  return [discount.label || '', expiry === 'No expiry date' ? '' : expiry].filter(Boolean).join(' ');
+  const expiry = discount.expiry_date ? t('physio.subscription.discount_until', { date: formatDay(discount.expiry_date, locale) ?? discount.expiry_label }) : '';
+  return [discount.label || '', expiry].filter(Boolean).join(' ');
 }
 
-function newAccessEnds(months: number): string {
+/** Today plus `months` 30-day months, as the confirm modal has always promised it (browser clock). */
+function newAccessEnds(months: number, locale: Locale): string {
   const end = new Date();
   end.setDate(end.getDate() + months * 30);
-  return end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const ymd = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+  return formatDay(ymd, locale) ?? ymd;
+}
+
+const HISTORY_STATUS_KEYS: Record<string, string> = {
+  success: 'physio.subscription.status_active',
+  danger: 'physio.subscription.status_cancelled',
+  gray: 'physio.subscription.status_expired',
+  info: 'physio.subscription.status_granted',
+};
+
+/** The history status in the page language: the server label is English, so it only backs up an unknown variant. */
+function historyStatusLabel(row: SubscriptionHistoryRow): string {
+  const key = HISTORY_STATUS_KEYS[row.status_variant];
+  return key ? t(key) : row.status_label;
+}
+
+/** A server-formatted Latin-script value (sizes, prices) kept in reading order inside right-to-left text. */
+function Ltr({ children }: { children: ReactNode }) {
+  return <bdi dir="ltr">{children}</bdi>;
+}
+
+/** The same isolation for a value interpolated into a translated sentence (LRI … PDI). */
+const ltrText = (value: string): string => (value === '' ? '' : `\u2066${value}\u2069`);
+
+type TabId = 'plan' | 'history';
+
+/** The `Y-m-d` day of a history `created_at` (`Y-m-d H:i`, or `—`), null when it has none. */
+function dayOf(createdAt: string | null | undefined): string | null {
+  return /^\d{4}-\d{2}-\d{2}/.test(createdAt ?? '') ? (createdAt as string).slice(0, 10) : null;
 }
 
 export function SubscriptionPage() {
   usePageMeta({ title: t('physio.subscription.subscription'), breadcrumbs: [{ url: null, label: t('physio.subscription.subscription') }] });
-  const [tab, setTab] = useState<'plan' | 'history'>('plan');
+  const { locale, dir } = useLocale();
+  const [params, setParams] = useSearchParams();
+  const tab: TabId = params.get('tab') === 'history' ? 'history' : 'plan';
+  const setTab = (id: TabId) => setParams((current) => { const next = new URLSearchParams(current); next.set('tab', id); return next; }, { replace: true });
   const [months, setMonths] = useState(1);
   const [plansOpen, setPlansOpen] = useState(false);
   const [pending, setPending] = useState<Plan | null>(null);
@@ -98,31 +137,36 @@ export function SubscriptionPage() {
   const newPatients = useMemo(() => (data?.trends.patients.values ?? []).reduce((sum, value) => sum + Number(value || 0), 0), [data]);
   const meter = (used: number, percent: number | null) => (used > 0 && percent !== null ? Math.max(2, percent) : (percent ?? 0));
 
-  const statusTone = (variant: string): BadgeTone => (variant === 'success' ? 'success' : variant === 'danger' ? 'danger' : 'neutral');
-  const accountStatus = data?.account.is_cancelled_grace_period ? 'Cancelled' : data?.account.has_active_subscription ? 'Current plan' : 'Expired';
+  const statusTone = (variant: string): BadgeTone => (variant === 'success' || variant === 'danger' || variant === 'info' ? variant : 'neutral');
+  const accountStatus = data?.account.is_cancelled_grace_period ? t('physio.subscription.status_cancelled') : data?.account.has_active_subscription ? t('physio.subscription.status_current_plan') : t('physio.subscription.status_expired');
+  const planCell = (row: SubscriptionHistoryRow) => <span title={row.plan_name.title || undefined}>{row.record_type === 'validity_days' ? t('physio.subscription.bonus_days') : row.plan_name.text}</span>;
+  const discountCell = (row: SubscriptionHistoryRow) => <span title={row.discount.title || undefined}>{row.discount.text}</span>;
+  const statusCell = (row: SubscriptionHistoryRow) => <Badge tone={statusTone(row.status_variant)}>{historyStatusLabel(row)}</Badge>;
+  const dateCell = (row: SubscriptionHistoryRow) => (row.date_label ? (
+    <span className="flex flex-col">
+      <span>{formatServerDay(row.date_label, locale, dayOf(row.created_at))}</span>
+      <Text as="span" tone="muted" size="label">{row.time_label ? formatClockLabel(row.time_label, locale) : null}</Text>
+    </span>
+  ) : '—');
+  const actionsCell = (row: SubscriptionHistoryRow) => (row.record_type === 'validity_days' && row.has_notes ? (
+    <Button touch variant="ghost" size="sm" type="button" aria-label={t('physio.subscription.view_bonus_days_note')} onClick={() => setNote(row.notes_full)}>{t('kit.view')}</Button>
+  ) : null);
   const historyColumns: DataTableColumn<SubscriptionHistoryRow>[] = [
-    { key: 'plan', header: t('physio.subscription.plan'), render: (row) => <span title={row.plan_name.title || undefined}>{row.record_type === 'validity_days' ? t('physio.subscription.bonus_days') : row.plan_name.text}</span> },
-    { key: 'duration', header: t('physio.subscription.duration') },
+    { key: 'plan', header: t('physio.subscription.plan'), render: planCell },
+    { key: 'duration', header: t('physio.subscription.duration'), render: (row) => <Ltr>{row.duration}</Ltr> },
     { key: 'total_price', header: t('physio.subscription.total_price'), align: 'end' },
-    { key: 'discount', header: t('physio.subscription.discount'), hideBelow: 'lg', render: (row) => <span title={row.discount.title || undefined}>{row.discount.text}</span> },
-    { key: 'status', header: t('physio.subscription.status'), render: (row) => <Badge tone={statusTone(row.status_variant)}>{row.status_label}</Badge> },
+    { key: 'discount', header: t('physio.subscription.discount'), hideBelow: 'lg', render: discountCell },
+    { key: 'status', header: t('physio.subscription.status'), render: statusCell },
     {
       key: 'date',
       header: t('physio.subscription.date'),
-      render: (row) => (row.date_label ? (
-        <span className="flex flex-col">
-          <span>{row.date_label}</span>
-          <Text as="span" tone="muted" size="label">{row.time_label}</Text>
-        </span>
-      ) : '—'),
+      render: dateCell,
     },
     {
       key: 'actions',
       header: <span className="sr-only">{t('physio.subscription.actions')}</span>,
       align: 'end',
-      render: (row) => (row.record_type === 'validity_days' && row.has_notes ? (
-        <Button variant="ghost" size="sm" type="button" aria-label={t('physio.subscription.view_bonus_days_note')} onClick={() => setNote(row.notes_full)}>{t('kit.view')}</Button>
-      ) : null),
+      render: actionsCell,
     },
   ];
 
@@ -142,7 +186,7 @@ export function SubscriptionPage() {
         subtitle={t('physio.subscription.manage_your_plan_usage_and_billing_history')}
         actions={
           data?.plans_purchase_enabled ? (
-            <Button variant="primary" type="button" onClick={() => setPlansOpen(true)}>{t('physio.subscription.change_plan')}</Button>
+            <Button touch variant="primary" type="button" onClick={() => setPlansOpen(true)}>{t('physio.subscription.change_plan')}</Button>
           ) : (
             <Text tone="muted">{t('physio.subscription.plan_changes_are_unavailable_right_now')}</Text>
           )
@@ -155,23 +199,25 @@ export function SubscriptionPage() {
       <Tabs
         label={t('physio.subscription.subscription_sections')}
         value={tab}
-        onChange={(id) => setTab(id as 'plan' | 'history')}
+        onChange={(id) => setTab(id as TabId)}
         tabs={[{ id: 'plan', label: t('physio.subscription.plan') }, { id: 'history', label: t('physio.subscription.subscription_history') }]}
       >
+        {/* The default tab row is pinned LTR (its arrow keys); the panel content follows the page direction. */}
+        <div dir={dir}>
         {tab === 'plan' && data === undefined ? <PageSkeleton variant="detail" /> : null}
         {tab === 'plan' && data ? (
           <Stack gap="6">
             {current ? (
               <PlanBanner
                 title={current.plan_name}
-                subtitle={current.duration_months === 12 ? current.supporting_price_label : (current.duration_months ?? 0) > 0 ? t('physio.subscription.billed_monthly') : undefined}
-                status={<Badge tone={data.account.has_active_subscription && !data.account.is_cancelled_grace_period ? 'success' : data.account.is_cancelled_grace_period ? 'warning' : 'danger'}>{accountStatus}</Badge>}
-                price={current.display_price_label}
+                subtitle={current.duration_months === 12 ? t('physio.subscription.billed_annually_total', { total: ltrText(current.total_price_label ?? '') }) : (current.duration_months ?? 0) > 0 ? t('physio.subscription.billed_monthly') : undefined}
+                status={<Badge tone={data.account.is_cancelled_grace_period ? 'danger' : data.account.has_active_subscription ? 'success' : 'neutral'}>{accountStatus}</Badge>}
+                price={<Ltr>{current.display_price_label}</Ltr>}
                 priceNote={t('physio.subscription.month')}
                 details={[
-                  { label: t('physio.subscription.access_until'), value: data.account.subscription_ends_at_label ?? '—' },
+                  { label: t('physio.subscription.access_until'), value: formatServerDay(data.account.subscription_ends_at_label, locale, dayOf(data.account.subscription_ends_at)) || '—' },
                   ...(data.account.has_active_subscription && days !== null
-                    ? [{ label: t('physio.subscription.time_left'), value: days === 0 ? 'Ends today' : `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'}` }]
+                    ? [{ label: t('physio.subscription.time_left'), value: tChoice('physio.subscription.days_left', days, { count: formatNumber(days) }) }]
                     : []),
                 ]}
                 meterValue={data.account.has_active_subscription && days !== null ? termUsed : undefined}
@@ -182,7 +228,7 @@ export function SubscriptionPage() {
                 actions={data.account.can_cancel_subscription ? (
                   <DropdownMenu
                     label={t('physio.subscription.manage_subscription')}
-                    trigger={<Button variant="secondary" type="button" icon={<ChevronDownIcon aria-hidden="true" />}>{t('physio.subscription.manage')}</Button>}
+                    trigger={<Button touch variant="secondary" type="button" icon={<ChevronDownIcon aria-hidden="true" />}>{t('physio.subscription.manage')}</Button>}
                   >
                     <DropdownMenuItem tone="danger" onSelect={() => setCancelOpen(true)}>{t('physio.subscription.cancel_subscription')}</DropdownMenuItem>
                   </DropdownMenu>
@@ -193,7 +239,7 @@ export function SubscriptionPage() {
                 title={t('physio.subscription.no_active_plan')}
                 description={data.plans_purchase_enabled ? t('physio.subscription.choose_a_plan_to_unlock_full_account_access') : t('physio.subscription.plan_changes_are_unavailable_right_now_please_check')}
                 icon={LayersIcon}
-                action={data.plans_purchase_enabled ? <Button variant="primary" type="button" onClick={() => setPlansOpen(true)}>{t('physio.subscription.choose_a_plan')}</Button> : undefined}
+                action={data.plans_purchase_enabled ? <Button touch variant="primary" type="button" onClick={() => setPlansOpen(true)}>{t('physio.subscription.choose_a_plan')}</Button> : undefined}
               />
             )}
 
@@ -203,32 +249,32 @@ export function SubscriptionPage() {
                 <Text tone="muted" size="sm">{t('physio.subscription.your_current_plan_capacity_at_a_glance')}</Text>
               </div>
               <Grid>
-                <Card title={t('physio.subscription.patients')} subtitle={patients?.summary_label}>
+                <Card title={t('physio.subscription.patients')} subtitle={patients?.summary_label ? <Ltr>{patients.summary_label}</Ltr> : undefined}>
                   <Stack gap="2">
                     {patients?.is_unlimited ? (
                       <Text tone="muted" size="sm">{t('physio.subscription.no_patient_limit_on_your_account')}</Text>
                     ) : patients?.percent !== null && patients ? (
                       <>
                         <Meter value={meter(patients.used ?? 0, patients.percent)} label={t('physio.subscription.patient_capacity_used')} />
-                        <Text tone="muted" size="sm">{(data.patient_capacity.extra ?? 0) > 0 && data.patient_capacity.base !== null ? t('physio.subscription.base_plan_extra_extra', { base: data.patient_capacity.base.toLocaleString('en-US'), extra: data.patient_capacity.extra.toLocaleString('en-US') }) : t('physio.subscription.percent_of_your_patient_limit', { percent: patients.percent })}</Text>
+                        <Text tone="muted" size="sm">{(data.patient_capacity.extra ?? 0) > 0 && data.patient_capacity.base !== null ? t('physio.subscription.base_plan_extra_extra', { base: formatNumber(data.patient_capacity.base), extra: formatNumber(data.patient_capacity.extra) }) : t('physio.subscription.percent_of_your_patient_limit', { percent: patients.percent })}</Text>
                       </>
                     ) : (
-                      <Text tone="muted" size="sm">{patients?.used_label}{t('physio.subscription.patients_on_your_account')}</Text>
+                      <Text tone="muted" size="sm">{tChoice('physio.subscription.patients_on_account', patients?.used ?? 0, { count: patients?.used_label ?? '0' })}</Text>
                     )}
-                    <Text size="sm"><strong>{newPatients.toLocaleString('en-US')}</strong>{t('physio.subscription.new')}{newPatients === 1 ? 'patient' : 'patients'}{t('physio.subscription.in_the_last_30_days')}</Text>
+                    <Text size="sm">{tChoice('physio.subscription.new_patients_last_30_days', newPatients, { count: formatNumber(newPatients) })}</Text>
                   </Stack>
                 </Card>
-                <Card title={t('physio.subscription.storage')} subtitle={storage?.summary_label}>
+                <Card title={t('physio.subscription.storage')} subtitle={storage?.summary_label ? <Ltr>{storage.summary_label}</Ltr> : undefined}>
                   <Stack gap="2">
                     {storage?.is_unlimited ? (
                       <Text tone="muted" size="sm">{t('physio.subscription.no_storage_limit_on_your_account')}</Text>
                     ) : storage?.percent !== null && storage ? (
                       <>
                         <Meter value={meter(storage.used_bytes ?? 0, storage.percent)} label={t('physio.subscription.storage_capacity_used')} />
-                        <Text tone="muted" size="sm">{storage.percent}{t('physio.subscription.of_your_storage_limit')}</Text>
+                        <Text tone="muted" size="sm">{t('physio.subscription.percent_of_your_storage_limit', { percent: storage.percent })}</Text>
                       </>
                     ) : (
-                      <Text tone="muted" size="sm">{storage?.used_label}{t('physio.subscription.used')}</Text>
+                      <Text tone="muted" size="sm">{t('physio.subscription.storage_used_sentence', { used: ltrText(storage?.used_label ?? '') })}</Text>
                     )}
                   </Stack>
                 </Card>
@@ -269,11 +315,26 @@ export function SubscriptionPage() {
                 loading={history.isPending}
                 refetching={history.isFetching && !history.isPending}
                 rowKey={(row) => `${row.record_type}-${row.id}`}
+                mobileBelow="lg"
+                mobile={(row) => (
+                  <LabelledRowCard
+                    fields={[
+                      { label: t('physio.subscription.plan'), value: planCell(row) },
+                      { label: t('physio.subscription.duration'), value: <Ltr>{row.duration}</Ltr> },
+                      { label: t('physio.subscription.total_price'), value: row.total_price },
+                      { label: t('physio.subscription.discount'), value: discountCell(row) },
+                      { label: t('physio.subscription.status'), value: statusCell(row) },
+                      { label: t('physio.subscription.date'), value: dateCell(row) },
+                    ]}
+                    actions={actionsCell(row) ?? undefined}
+                  />
+                )}
                 pagination={history.data && history.data.meta.last_page > 1 ? { page: history.data.meta.current_page, lastPage: history.data.meta.last_page, onPage: setPage } : undefined}
               />
             )}
           </Stack>
         ) : null}
+        </div>
       </Tabs>
 
       <FormModal title={t('physio.subscription.change_plan')} subtitle={t('physio.subscription.choose_a_billing_period_then_select_a_plan')} dialogId="change-plan" size="lg" open={plansOpen} onClose={() => setPlansOpen(false)}>
@@ -282,7 +343,7 @@ export function SubscriptionPage() {
             <Stack gap="2">
               <span>{data.subscribe_locked_message}</span>
               <div>
-                <Button variant="secondary" type="button" onClick={() => { setPlansOpen(false); setCancelOpen(true); }}>{t('physio.subscription.cancel_subscription_to_change_plan')}</Button>
+                <Button touch variant="secondary" type="button" onClick={() => { setPlansOpen(false); setCancelOpen(true); }}>{t('physio.subscription.cancel_subscription_to_change_plan')}</Button>
               </div>
             </Stack>
           </Alert>
@@ -308,22 +369,22 @@ export function SubscriptionPage() {
                   key={plan.id}
                   name={plan.name}
                   current={currentPlan}
-                  badge={plan.tier === 'basic' ? 'Recommended' : undefined}
+                  badge={plan.tier === 'basic' ? t('physio.subscription.recommended') : undefined}
                   price={period?.available ? (
                     <>
                       {period.has_discount ? <><s>{displayLabel(period, false)}</s>{' '}</> : null}
                       {displayLabel(period, !!period.has_discount)} <Text as="span" tone="muted" size="sm" weight="regular">{t('physio.subscription.month')}</Text>
                     </>
-                  ) : 'Not offered'}
+                  ) : t('physio.subscription.not_offered')}
                   priceNote={period?.available ? (
                     <>
                       <span>{billingSummary(period, months)}</span>
-                      {period.has_discount ? <span>{discountPill(period)}</span> : null}
+                      {period.has_discount ? <span>{discountPill(period, locale)}</span> : null}
                     </>
-                  ) : <span>{t('physio.subscription.this_plan_is_not_available_for')}{periodLabel(months)}.</span>}
+                  ) : <span>{t('physio.subscription.plan_not_available_for_period', { period: periodLabel(months) })}</span>}
                   features={plan.features.map((feature) => ({ label: feature.text, included: feature.tone !== 'unavailable' }))}
                   action={period?.available ? (
-                    <Button variant={currentPlan ? 'secondary' : 'primary'} type="button" disabled={data.subscribe_locked || currentPlan} onClick={() => { if (!data.subscribe_locked && !currentPlan) { setPlansOpen(false); setPending(plan); } }}>
+                    <Button touch variant={currentPlan ? 'secondary' : 'primary'} type="button" disabled={data.subscribe_locked || currentPlan} onClick={() => { if (!data.subscribe_locked && !currentPlan) { setPlansOpen(false); setPending(plan); } }}>
                       {currentPlan ? t('physio.subscription.your_current_plan_2') : t('physio.subscription.switch_to_name', { name: plan.name })}
                     </Button>
                   ) : undefined}
@@ -361,13 +422,13 @@ export function SubscriptionPage() {
                   <>
                     <li>{t('physio.subscription.your_current_plan')}<strong>{data.account.current_plan_name ?? t('physio.subscription.your_current_plan_3')}</strong>{t('physio.subscription.will_be')}<strong>{t('physio.subscription.cancelled_immediately')}</strong>{t('physio.subscription.when_you_confirm')}</li>
                     <li>{t('physio.subscription.any_remaining_time_on_your_current')}<strong>{t('physio.subscription.will_not_carry_over')}</strong>.</li>
-                    <li>{t('physio.subscription.your_new')}<strong>{pending.name}</strong>{t('physio.subscription.plan_starts_today_access_continues_until')}<strong>{newAccessEnds(months)}</strong>.</li>
+                    <li>{t('physio.subscription.your_new')}<strong>{pending.name}</strong>{t('physio.subscription.plan_starts_today_access_continues_until')}<strong>{newAccessEnds(months, locale)}</strong>.</li>
                     <li>{t('physio.subscription.patient_and_storage_limits_will_update_to')}</li>
                   </>
                 ) : (
                   <>
                     <li>{t('physio.subscription.your_new_plan_starts_today_and_runs_for')}<strong>{periodLabel(months)}</strong>.</li>
-                    <li>{t('physio.subscription.access_continues_until')}<strong>{newAccessEnds(months)}</strong>.</li>
+                    <li>{t('physio.subscription.access_continues_until')}<strong>{newAccessEnds(months, locale)}</strong>.</li>
                     <li>{t('physio.subscription.your_patient_and_storage_limits_will_be_set')}</li>
                   </>
                 )}
@@ -395,7 +456,7 @@ export function SubscriptionPage() {
         <Alert tone="danger" title={t('physio.subscription.what_happens_when_you_cancel')}>
           <ul className="flex flex-col gap-1">
             <li>{t('physio.subscription.you_will_lose_any_remaining_days_from_your')}</li>
-            <li>{t('physio.subscription.your_access_will_continue_for')}<strong>{data?.account.cancellation_grace_ends_at_label}</strong>{t('physio.subscription.n7_days_from_today_so_you_can_renew_or_choose')}</li>
+            <li>{t('physio.subscription.your_access_will_continue_for')}<strong>{formatServerDay(data?.account.cancellation_grace_ends_at_label, locale)}</strong>{t('physio.subscription.n7_days_from_today_so_you_can_renew_or_choose')}</li>
             <li>{t('physio.subscription.this_action_cannot_be_undone')}</li>
           </ul>
         </Alert>
@@ -410,7 +471,7 @@ export function SubscriptionPage() {
                 { label: t('physio.subscription.plan'), value: thankYou.planName },
                 { label: t('physio.subscription.billing_period'), value: thankYou.periodLabel },
                 ...(thankYou.totalLabel ? [{ label: t('physio.subscription.total_paid'), value: thankYou.totalLabel }] : []),
-                ...(thankYou.endsAtLabel ? [{ label: t('physio.subscription.access_until'), value: thankYou.endsAtLabel }] : []),
+                ...(thankYou.endsAtLabel ? [{ label: t('physio.subscription.access_until'), value: formatServerDay(thankYou.endsAtLabel, locale) }] : []),
               ]}
             />
             <Text tone="muted" size="sm">{t('physio.subscription.demo_checkout_completed_instantly_a_real')}</Text>
@@ -435,12 +496,12 @@ function Summary({ plan, months }: { plan: Plan; months: number }) {
         { label: t('physio.subscription.billing_period'), value: periodLabel(months) },
         { label: t('physio.subscription.total_due'), value: period?.has_discount ? <><s>{period.base_total_label}</s> {period.discounted_total_label}</> : period?.base_total_label },
         ...(months === 12
-          ? [{ label: t('physio.subscription.display_rate'), value: period?.has_discount ? <><s>{displayLabel(period, false)}</s> {displayLabel(period, true)}{t('physio.subscription.month_2')}</> : `${displayLabel(period, false)} / month` }]
+          ? [{ label: t('physio.subscription.display_rate'), value: period?.has_discount ? <><s>{displayLabel(period, false)}</s> {displayLabel(period, true)}{t('physio.subscription.month_2')}</> : `${displayLabel(period, false)}${t('physio.subscription.month_2')}` }]
           : []),
         ...(plan.active_discount
           ? [{ label: t('physio.subscription.discount'), value: <>{plan.active_discount.label}{!period?.has_discount ? t('physio.subscription.applies_to_value', { value: plan.active_discount.periods_label || '' }) : ''}</> }]
           : []),
-        { label: t('physio.subscription.max_patients'), value: `Up to ${Number(plan.max_patients || 0).toLocaleString()}` },
+        { label: t('physio.subscription.max_patients'), value: t('physio.subscription.up_to_patients', { count: formatNumber(Number(plan.max_patients || 0)) }) },
         { label: t('physio.subscription.storage'), value: plan.max_storage_label },
       ]}
     />

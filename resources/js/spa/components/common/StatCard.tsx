@@ -10,11 +10,58 @@ import { Skeleton as UiSkeleton } from '@/components/ui/skeleton';
  * `variant="plain"` is the physio dashboard tile: uppercase label with a soft accent icon square, a bold tabular
  * value and the muted caption directly under it (no rule, no marks). Inside `<StatGrid variant="strip">` it turns
  * into one cell of a bordered three-column strip on phones (icon hidden, smaller value, a start-side divider between cells).
+ * `variant="insight"` is the Analytics page card: a 38px tinted icon tile at the start (`iconTone`), a 13px label (it may hold an
+ * `InfoTip`), a 24px value and a trend line coloured by `tone` (`delta`).
+ * `variant="finance"` is the Income Statement card: a start accent bar and a bordered 44px icon tile in the `tone`, an uppercase
+ * label, a large value (`valueTone` colours it) and a muted `hint`; it lifts on hover.
  * The loading state is the one stat placeholder, so a tile keeps its frame and size when the data arrives.
  */
 export type StatTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 
-export type StatVariant = 'default' | 'split' | 'plain';
+export type StatVariant = 'default' | 'split' | 'plain' | 'insight' | 'finance';
+
+/** The leading icon tile of the `insight` variant (Filament's analytics stat icons). */
+export type StatIconTone = 'primary' | 'success' | 'warning';
+
+/** The value colour of the `finance` variant: the net profit is green, or red on a loss. */
+export type StatValueTone = 'default' | 'success' | 'danger';
+
+const INSIGHT_ICON: Record<StatIconTone, string> = {
+  primary: 'bg-primary-soft text-primary-ink',
+  success: 'bg-status-success text-status-success-foreground',
+  warning: 'bg-status-warning text-status-warning-foreground',
+};
+
+const INSIGHT_DELTA: Record<StatTone, string> = {
+  neutral: 'text-muted-foreground',
+  primary: 'text-primary-ink',
+  success: 'text-status-success-foreground',
+  warning: 'text-status-warning-foreground',
+  danger: 'text-status-danger-foreground',
+};
+
+/** `finance`: the start accent bar, and the bordered icon tile, per tone. */
+const FINANCE_BAR: Record<StatTone, string> = {
+  neutral: 'bg-border',
+  primary: 'bg-primary',
+  success: 'bg-status-success-dot',
+  warning: 'bg-status-warning-dot',
+  danger: 'bg-destructive',
+};
+
+const FINANCE_TILE: Record<StatTone, string> = {
+  neutral: 'border-border bg-muted text-muted-foreground',
+  primary: 'border-primary/28 bg-primary/12 text-primary-ink',
+  success: 'border-status-success-dot/28 bg-status-success text-status-success-foreground',
+  warning: 'border-status-warning-dot/28 bg-status-warning text-status-warning-foreground',
+  danger: 'border-destructive/22 bg-destructive/10 text-destructive',
+};
+
+const FINANCE_VALUE: Record<StatValueTone, string> = {
+  default: 'text-foreground',
+  success: 'text-status-success-foreground',
+  danger: 'text-destructive',
+};
 
 const ICON_TONE: Record<StatTone, string> = {
   neutral: 'bg-border text-inherit',
@@ -52,6 +99,10 @@ export interface StatCardProps {
   accent?: boolean;
   /** `split`: icon beside the label, large value, footer under a divider. `plain`: caption under the value, no footer (physio dashboard KPIs). */
   variant?: StatVariant;
+  /** `insight` only: the tint of the icon tile. */
+  iconTone?: StatIconTone;
+  /** `finance` only: the colour of the value. */
+  valueTone?: StatValueTone;
   /** Extra content inside the card under the numbers (a sparkline, a badge). */
   children?: ReactNode;
 }
@@ -70,6 +121,8 @@ export function StatCard({
   loading = false,
   accent = false,
   variant = 'default',
+  iconTone = 'primary',
+  valueTone = 'default',
   children,
 }: StatCardProps) {
   const showDelta = delta !== undefined && delta !== null && delta !== '';
@@ -77,6 +130,72 @@ export function StatCard({
   const showFooter = showDelta || showHint;
   const split = variant === 'split';
   const hasIcon = icon !== undefined && icon !== null;
+
+  if (variant === 'insight') {
+    return (
+      <UiCard className="flex-row items-start gap-3 p-4 shadow-card" aria-busy={loading ? true : undefined}>
+        {loading ? (
+          <>
+            <span className="sr-only">{label}</span>
+            {hasIcon ? <UiSkeleton className="size-[38px] shrink-0 rounded-sm" /> : null}
+            <div className="grid min-w-0 flex-1 gap-2" aria-hidden="true">
+              <UiSkeleton className="h-3 w-24" />
+              <UiSkeleton className="h-7 w-16" />
+              {showDelta ? <UiSkeleton className="h-3 w-12" /> : null}
+            </div>
+          </>
+        ) : (
+          <>
+            {hasIcon ? (
+              <span className={`inline-flex size-[38px] shrink-0 items-center justify-center rounded-sm [&_svg:not([class*='size-'])]:size-5 ${INSIGHT_ICON[iconTone]}`} aria-hidden="true">
+                {icon}
+              </span>
+            ) : null}
+            <div className="min-w-0">
+              <p className="m-0 mb-0.5 flex items-center gap-1 text-[13px] text-muted-foreground">{label}</p>
+              <p className="m-0 text-2xl leading-tight font-semibold text-foreground tabular-nums">{value}</p>
+              {showDelta ? <p className={`m-0 mt-1 text-xs font-medium ${INSIGHT_DELTA[tone]}`}>{delta}</p> : null}
+              {showHint ? <p className="m-0 mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+            </div>
+          </>
+        )}
+      </UiCard>
+    );
+  }
+
+  if (variant === 'finance') {
+    return (
+      <UiCard
+        className="relative flex-row items-start gap-4 overflow-hidden rounded-[14px] px-[1.35rem] py-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 max-lg:gap-3 max-lg:rounded-[10px] max-lg:p-4"
+        aria-busy={loading ? true : undefined}
+      >
+        <span aria-hidden="true" className={`absolute inset-y-0 start-0 w-[3px] ${FINANCE_BAR[tone]}`} />
+        {loading ? (
+          <>
+            <span className="sr-only">{label}</span>
+            {hasIcon ? <UiSkeleton className="size-11 shrink-0 rounded-lg" /> : null}
+            <div className="grid min-w-0 flex-1 gap-2" aria-hidden="true">
+              <UiSkeleton className="h-3 w-24" />
+              <UiSkeleton className="h-7 w-28" />
+            </div>
+          </>
+        ) : (
+          <>
+            {hasIcon ? (
+              <span className={`inline-flex size-11 shrink-0 items-center justify-center rounded-lg border max-[399px]:size-[38px] [&_svg:not([class*='size-'])]:size-[1.35rem] ${FINANCE_TILE[tone]}`} aria-hidden="true">
+                {icon}
+              </span>
+            ) : null}
+            <div className="min-w-0">
+              <p className="m-0 mb-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
+              <p className={`m-0 mb-0.5 text-[1.65rem] leading-[1.15] font-bold tracking-[-0.02em] tabular-nums max-lg:text-[1.375rem] max-[399px]:text-lg ${FINANCE_VALUE[valueTone]}`}>{value}</p>
+              {showHint ? <p className="m-0 text-xs font-medium text-muted-foreground">{hint}</p> : null}
+            </div>
+          </>
+        )}
+      </UiCard>
+    );
+  }
 
   if (variant === 'plain') {
     return (

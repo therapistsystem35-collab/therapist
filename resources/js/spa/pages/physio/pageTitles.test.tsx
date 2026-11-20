@@ -19,6 +19,6 @@ describe('physio page titles', () => {
     const page = await renderPage(<IncomeStatementPage />, { path: '/physio-dashboard/income-statement', routes: { 'GET /physio/income-statement': reply(500, {}) } });
     await waitFor(() => byRole(page.root, 'alert'));
 
-    expect(page.meta().title).toBe('Income statement');
+    expect(page.meta().title).toBe('Income Statement');
   });
 });

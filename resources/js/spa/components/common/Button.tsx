@@ -36,6 +36,7 @@ const ICON_ONLY_CLASS =
 const ICON_ONLY_DANGER_CLASS = 'text-destructive/80 hover:text-destructive';
 
 const TOUCH_CLASS = 'max-lg:min-h-11 max-lg:min-w-11';
+const TRAILING_CLASS = 'pe-4 -me-4';
 
 function iconOnlyClass(variant: ButtonVariant) {
   return cn(ICON_ONLY_CLASS, variant === 'danger' && ICON_ONLY_DANGER_CLASS);
@@ -74,6 +75,11 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | '
   icon?: ReactNode;
   /** Touch target: at least 44px tall and wide below lg (the default is unchanged). */
   touch?: boolean;
+  /**
+   * The last ghost `record` button of a card header: its inline-end padding is pulled out to the card's edge (`pe-4 -me-4`,
+   * the card's 16px padding) so the visible text lines up with the content edge. The 44px target is kept.
+   */
+  trailing?: boolean;
 };
 
 export function Button({
@@ -86,6 +92,7 @@ export function Button({
   busyLabel,
   icon,
   touch = false,
+  trailing = false,
   children,
   ...rest
 }: ButtonProps) {
@@ -99,7 +106,7 @@ export function Button({
       size={uiSize(size, iconOnly)}
       disabled={disabled || busy}
       aria-busy={busy ? 'true' : undefined}
-      className={cn(iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), touch && TOUCH_CLASS) || undefined}
+      className={cn(iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), touch && TOUCH_CLASS, trailing && variant === 'ghost' && size === 'record' && TRAILING_CLASS) || undefined}
       {...rest}
     >
       {busy ? <Spinner role="presentation" aria-label={undefined} aria-hidden="true" /> : icon}

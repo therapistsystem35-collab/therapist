@@ -1,10 +1,30 @@
-import type { ReactNode } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 export interface SectionNavItem {
   id: string;
   label: ReactNode;
   icon?: ReactNode;
+  /** One short muted line under the label. Shown by `appearance="rail"` from the `xl` screen (1280px) up only. */
+  hint?: ReactNode;
+}
+
+export type SectionNavAppearance = 'default' | 'rail';
+
+const TAB = 'border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap xl:border-b-0 xl:whitespace-normal';
+const RAIL_ITEM =
+  'relative flex w-full items-center gap-3 text-start transition-colors motion-reduce:transition-none xl:rounded-xl xl:px-[0.65rem] xl:py-[0.6rem] ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+const RAIL_BAR = "xl:before:absolute xl:before:inset-y-2 xl:before:-start-[0.35rem] xl:before:w-[3px] xl:before:rounded-full xl:before:bg-primary xl:before:content-['']";
+
+function step(index: number, key: string, count: number, rtl: boolean): number | null {
+  const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+  const backward = rtl ? 'ArrowRight' : 'ArrowLeft';
+  if (key === 'ArrowDown' || key === forward) return (index + 1) % count;
+  if (key === 'ArrowUp' || key === backward) return (index - 1 + count) % count;
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  return null;
 }
 
 /**
@@ -12,7 +32,99 @@ export interface SectionNavItem {
  * content on desktop; on a phone it becomes a row that scrolls sideways above it. Entries are buttons that call
  * `onChange`, so the page owns which section shows (and can keep it in the URL).
  */
-export function SectionNav({ items, value, onChange, label }: { items: SectionNavItem[]; value: string; onChange: (id: string) => void; label: string }) {
+export function SectionNav({
+  items,
+  value,
+  onChange,
+  label,
+  appearance = 'default',
+}: {
+  items: SectionNavItem[];
+  value: string;
+  onChange: (id: string) => void;
+  label: string;
+  /**
+   * `rail` is the settings-page navigation: from 1280px a sticky card whose entries have an icon tile, the label and a `hint` line, with an
+   * accent bar on the start side of the current one; below 1280px a horizontally scrolling strip of underline tabs, label only. Arrow keys,
+   * Home and End move focus between the entries (wrapping, and flipped for RTL); Enter or Space picks the focused one.
+   */
+  appearance?: SectionNavAppearance;
+}) {
+  const list = useRef<HTMLUListElement>(null);
+  const strip = useRef<HTMLElement>(null);
+  const base = useId();
+
+  // Rail tab strip (below 1280px): bring the current tab to the middle of the strip, sideways only, without animation under reduced motion.
+  useEffect(() => {
+    const nav = strip.current;
+    const tab = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (appearance !== 'rail' || !nav || !tab || nav.scrollWidth <= nav.clientWidth) return;
+    const navBox = nav.getBoundingClientRect();
+    const tabBox = tab.getBoundingClientRect();
+    const left = nav.scrollLeft + (tabBox.left - navBox.left) - (navBox.width - tabBox.width) / 2;
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    nav.scrollTo({ left, behavior: reduced ? 'instant' : 'smooth' });
+  }, [appearance, value]);
+
+  if (appearance === 'rail') {
+    const tabbable = items.some((item) => item.id === value) ? value : items[0]?.id;
+
+    const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+      const buttons = Array.from(list.current?.querySelectorAll('button') ?? []);
+      const index = buttons.findIndex((button) => button === document.activeElement);
+      if (index < 0) return;
+      const rtl = list.current?.closest('[dir]')?.getAttribute('dir') === 'rtl';
+      const next = step(index, event.key, buttons.length, rtl);
+      if (next === null) return;
+      event.preventDefault();
+      buttons[next]?.focus();
+    };
+
+    return (
+      <nav ref={strip} aria-label={label} className="max-w-full overflow-x-auto border-b border-border xl:sticky xl:top-4 xl:z-10 xl:overflow-visible xl:rounded-2xl xl:border xl:bg-card xl:p-2 xl:shadow-xs">
+        <ul ref={list} onKeyDown={onKeyDown} className="m-0 flex list-none gap-1 p-0 xl:flex-col">
+          {items.map((item) => {
+            const current = item.id === value;
+            const hasIcon = item.icon !== undefined && item.icon !== null;
+            const hasHint = item.hint !== undefined && item.hint !== null && item.hint !== '';
+            return (
+              <li key={item.id} className="shrink-0 xl:shrink">
+                <button
+                  type="button"
+                  aria-current={current ? 'page' : undefined}
+                  aria-labelledby={`${base}-${item.id}-label`}
+                  aria-describedby={hasHint ? `${base}-${item.id}-hint` : undefined}
+                  tabIndex={item.id === tabbable ? 0 : -1}
+                  onClick={() => onChange(item.id)}
+                  className={`${RAIL_ITEM} ${TAB} ${
+                    current
+                      ? `border-primary text-primary-ink xl:bg-primary-soft ${RAIL_BAR}`
+                      : 'border-transparent text-muted-foreground hover:text-foreground xl:hover:bg-primary-tint'
+                  }`}
+                >
+                  {hasIcon ? (
+                    <span
+                      aria-hidden="true"
+                      className={`hidden size-9 shrink-0 place-items-center rounded-[0.625rem] transition-colors motion-reduce:transition-none xl:grid [&_svg:not([class*='size-'])]:size-[1.2rem] ${
+                        current ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      {item.icon}
+                    </span>
+                  ) : null}
+                  <span className="flex min-w-0 flex-col">
+                    <span id={`${base}-${item.id}-label`} className={`xl:text-[0.9rem] xl:leading-tight ${current ? 'xl:text-primary-ink' : 'xl:text-foreground'}`}>{item.label}</span>
+                    {hasHint ? <span id={`${base}-${item.id}-hint`} className="hidden truncate text-xs leading-snug font-normal text-muted-foreground xl:mt-0.5 xl:block">{item.hint}</span> : null}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    );
+  }
+
   return (
     <nav aria-label={label} className="max-w-full overflow-x-auto rounded-xl border border-border bg-card p-2 shadow-xs md:sticky md:top-4 md:z-10 md:overflow-visible">
       <ul className="m-0 flex list-none gap-1.5 p-0 md:flex-col">
@@ -38,5 +150,18 @@ export function SectionNav({ items, value, onChange, label }: { items: SectionNa
         })}
       </ul>
     </nav>
+  );
+}
+
+/**
+ * The two-column frame of a page with a `SectionNav appearance="rail"`: the nav on the start side in a 15.5rem column and the section
+ * beside it from 1280px; below that the nav (a tab strip) sits above the section.
+ */
+export function SectionNavLayout({ nav, children }: { nav: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="grid items-start gap-6 xl:grid-cols-[15.5rem_minmax(0,1fr)]">
+      {nav}
+      {children}
+    </div>
   );
 }

@@ -6,13 +6,13 @@ import type { BookingSettingsPayload, SettingsLocation, SettingsPayload } from '
  */
 
 export const SETTINGS_TABS = [
-  { key: 'profile', label: 'Profile', hint: '' },
-  { key: 'security', label: 'Security', hint: '' },
-  { key: 'reminders', label: 'Reminders', hint: '' },
-  { key: 'practice', label: 'Practice', hint: '' },
-  { key: 'booking', label: 'Online booking', hint: '' },
-  { key: 'exercises', label: 'Exercises', hint: '' },
-  { key: 'categories', label: 'Categories', hint: '' },
+  { key: 'profile', label: 'Profile', hint: 'Name and contact' },
+  { key: 'practice', label: 'Practice', hint: 'Locations and billing' },
+  { key: 'booking', label: 'Booking', hint: 'Online appointments' },
+  { key: 'reminders', label: 'Reminders', hint: 'WhatsApp messages' },
+  { key: 'exercises', label: 'Exercises', hint: 'Default library' },
+  { key: 'categories', label: 'Categories', hint: 'Income and expenses' },
+  { key: 'security', label: 'Security', hint: 'Password and devices' },
 ];
 
 export const PHONE_COUNTRIES = [{ iso: 'LB', name: 'Lebanon', dial: '961', flag: '' }];

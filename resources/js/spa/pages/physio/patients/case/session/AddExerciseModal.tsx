@@ -10,8 +10,25 @@ import { useOpenFields } from './useOpenFields';
 
 const FORM_ID = 'session-dose-form';
 
-/** Add exercise (the Filament add session exercise modal): an exercise from the library and its dose. */
-export function AddExerciseModal({ patientId, caseId, sessionId, open, onClose }: { patientId: string; caseId: string; sessionId: string; open: boolean; onClose: () => void }) {
+/** Add exercise (the Filament add session exercise modal): an exercise from the library and its dose, or a new one through Create exercise. */
+export function AddExerciseModal({
+  patientId,
+  caseId,
+  sessionId,
+  open,
+  onClose,
+  onCreate,
+  createDisabled = false,
+}: {
+  patientId: string;
+  caseId: string;
+  sessionId: string;
+  open: boolean;
+  onClose: () => void;
+  /** Opens Create exercise instead; the picker offers it next to the search and when nothing matches. */
+  onCreate?: () => void;
+  createDisabled?: boolean;
+}) {
   const add = useAddSessionExercise(patientId, caseId, sessionId);
   const { fields, set } = useOpenFields(open, () => ({ exerciseId: '', exerciseName: '', dose: blankDose() }));
   const errors = add.fieldErrors;
@@ -45,6 +62,8 @@ export function AddExerciseModal({ patientId, caseId, sessionId, open, onClose }
                   value={fields.exerciseId}
                   valueLabel={fields.exerciseName}
                   invalid={Boolean(errors.exerciseForm_exercise_id)}
+                  onCreate={onCreate}
+                  createDisabled={createDisabled}
                   onChange={(exercise) => set({ exerciseId: exercise.id, exerciseName: exercise.name })}
                 />
               </Field>

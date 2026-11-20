@@ -13,7 +13,7 @@ import type { EventClickArg, EventDropArg, EventSourceFuncArg, EventInput } from
 import type { DateClickArg, EventResizeDoneArg } from '@fullcalendar/interaction';
 import { Building2Icon, HouseIcon, Icon, InboxIcon } from '@/components/common/icons';
 import { Calendar } from '@/components/common/canvas/calendar/Calendar';
-import { CalendarFrame } from '@/components/common/canvas/calendar/CalendarFrame';
+import { CalendarFrame, CalendarFrameGrid } from '@/components/common/canvas/calendar/CalendarFrame';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Drawer } from '@/components/common/Drawer';
@@ -246,10 +246,11 @@ export function AppointmentsPage(): ReactNode {
   };
 
   return (
-    <Page>
+    <Page fill>
       <AppointmentsHeader stats={meta?.stats ?? null} />
 
       <CalendarFrame
+        fill
         toolbar={(
           <AppointmentsToolbar
             onAdd={() => openBooking(anchorDate())}
@@ -311,6 +312,7 @@ export function AppointmentsPage(): ReactNode {
                 )}
                 moreCount={moreCount}
                 moreIconOnly
+                moreLook="calendar"
                 active={moreCount > 0 || picked !== ''}
                 onClear={clearAll}
               />
@@ -359,9 +361,10 @@ export function AppointmentsPage(): ReactNode {
           />
         ) : null}
 
-        <div id="appointments-calendar" hidden={calendarHidden}>
+        <CalendarFrameGrid id="appointments-calendar" hidden={calendarHidden} fill>
           <Calendar
             ref={calendarRef}
+            fill={!belowLg}
             onlineLabel={t('physio.appointments_page.online_booked')}
             initialView={VIEWS[view]}
             initialDate={params.get('date') ?? undefined}
@@ -390,7 +393,7 @@ export function AppointmentsPage(): ReactNode {
               onMove(info, duration);
             }}
           />
-        </div>
+        </CalendarFrameGrid>
       </CalendarFrame>
 
       <FormModal

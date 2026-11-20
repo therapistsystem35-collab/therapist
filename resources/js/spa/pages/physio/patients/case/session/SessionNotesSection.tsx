@@ -1,13 +1,13 @@
 import { CaseEditButton, CaseEmptyLine } from '@/components/common/casepage/CaseRead';
 import { SessionMutedText, SessionSection, SessionTextBlock, SessionTextColumns } from '@/components/common/session/SessionSection';
-import { ClampedText } from '@/components/common/session/SessionText';
+import { SessionClampText } from '@/components/common/session/SessionText';
 import type { SessionPanelData } from '@/lib/api/physio/caseSession';
-import { needsFullWidth, panelText } from './sessionFormat';
+import { panelText } from './sessionFormat';
 
 const filled = (text: string | null): string | null => (text !== null && text.trim() !== '' ? text : null);
 
 /**
- * NOTES AND FEEDBACK: one card, the two texts side by side from 1024px while both are short and stacked at full width once either is long, each cut to six lines with "Show more". Both
+ * NOTES AND FEEDBACK: one card, the two texts side by side from 1024px when both are written (one column when only one is), each cut at eight lines with a fade and "Show more". Both
  * are written in Edit session: when both are empty the card is one line with an "Add" link that opens it.
  */
 export function SessionNotesSection({ session, closed, onEdit }: { session: SessionPanelData; closed: boolean; onEdit: () => void }) {
@@ -25,12 +25,12 @@ export function SessionNotesSection({ session, closed, onEdit }: { session: Sess
           <CaseEmptyLine action={panelText('add')} actionLabel={panelText('add_notes_feedback')} onAction={onEdit}>{panelText('no_notes_feedback')}</CaseEmptyLine>
         )
       ) : (
-        <SessionTextColumns stacked={needsFullWidth(notes, feedback)}>
+        <SessionTextColumns single={notes === null || feedback === null}>
           <SessionTextBlock label={panelText('fact_notes')}>
-            {notes === null ? <SessionMutedText>{panelText('no_notes')}</SessionMutedText> : <ClampedText expandable>{notes}</ClampedText>}
+            {notes === null ? <SessionMutedText>{panelText('no_notes')}</SessionMutedText> : <SessionClampText>{notes}</SessionClampText>}
           </SessionTextBlock>
           <SessionTextBlock label={panelText('fact_feedback')}>
-            {feedback === null ? <SessionMutedText>{panelText('no_feedback')}</SessionMutedText> : <ClampedText expandable>{feedback}</ClampedText>}
+            {feedback === null ? <SessionMutedText>{panelText('no_feedback')}</SessionMutedText> : <SessionClampText>{feedback}</SessionClampText>}
           </SessionTextBlock>
         </SessionTextColumns>
       )}

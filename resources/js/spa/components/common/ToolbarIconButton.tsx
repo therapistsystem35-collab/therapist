@@ -9,6 +9,18 @@ import { cn } from '@/lib/cn';
 /** Where a button sits when the toolbar wraps below md (flex order); the class names are spelled out so Tailwind sees them. */
 const MOBILE_ORDER = { 2: 'max-md:order-2', 3: 'max-md:order-3' } as const;
 
+/**
+ * How the button looks. `default`: muted fill, 12px radius, 16px muted glyph. `calendar`: the Appointments toolbar's tool button (8px radius,
+ * near-white fill, muted border, 14px glyph in the text colour). `calendar-nav`: the same with the border colour and a 16px glyph (previous, next).
+ */
+const LOOK = {
+  default: 'rounded-lg border border-border bg-muted text-muted-foreground',
+  calendar: 'rounded-sm border border-muted bg-band text-foreground [&_svg]:size-3.5',
+  'calendar-nav': 'rounded-sm border border-border bg-band text-foreground',
+} as const;
+
+export type ToolbarIconLook = keyof typeof LOOK;
+
 /** The small busy indicator beside a toolbar's period label. */
 export function ToolbarSpinner() {
   return <Spinner className="size-4 shrink-0 text-muted-foreground" />;
@@ -25,6 +37,7 @@ export function ToolbarIconButton({
   count = 0,
   mirrored = false,
   mobileOrder,
+  look = 'default',
   ref,
   ...rest
 }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style' | 'children' | 'aria-label'> & {
@@ -36,6 +49,7 @@ export function ToolbarIconButton({
   mirrored?: boolean;
   /** Flex order below md, when the toolbar wraps. */
   mobileOrder?: keyof typeof MOBILE_ORDER;
+  look?: ToolbarIconLook;
   ref?: Ref<HTMLButtonElement>;
 }) {
   return (
@@ -47,7 +61,7 @@ export function ToolbarIconButton({
         size="icon-sm"
         aria-label={label}
         data-active={active ? 'true' : undefined}
-        className={cn('relative size-8 shrink-0 rounded-lg border border-border bg-muted text-muted-foreground shadow-none hover:border-primary/35 hover:bg-muted hover:text-primary data-[active=true]:border-primary data-[active=true]:bg-primary-soft data-[active=true]:text-primary max-lg:size-11', mobileOrder !== undefined && MOBILE_ORDER[mobileOrder])}
+        className={cn('relative size-8 shrink-0', LOOK[look], 'shadow-none hover:border-primary/35 hover:bg-muted hover:text-primary data-[active=true]:border-primary data-[active=true]:bg-primary-soft data-[active=true]:text-primary max-lg:size-11', mobileOrder !== undefined && MOBILE_ORDER[mobileOrder])}
         {...rest}
       >
         <Icon icon={icon} mirrored={mirrored} />

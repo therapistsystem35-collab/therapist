@@ -49,6 +49,16 @@
     --chart-tooltip-border: #e5e7eb;
 
     --chart-ink: #334155;
+    --chart-scroll-shadow: rgba(15, 23, 42, 0.16);
+}
+
+/* A sideways-scrolling box that shows a shadow only on the side that still has hidden columns (pure CSS, no scroll listener). */
+.insight-scroll-shadow {
+    background:
+        linear-gradient(to right, var(--card) 30%, transparent) left center / 24px 100% no-repeat local,
+        linear-gradient(to left, var(--card) 30%, transparent) right center / 24px 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, var(--chart-scroll-shadow), transparent) left center / 10px 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, var(--chart-scroll-shadow), transparent) right center / 10px 100% no-repeat scroll;
 }
 
 /* Physio's pain progression: the muted before / after series of the Filament case page (--pcd-pain-chart-*-color in patientCaseDetail.css). */
@@ -57,6 +67,40 @@
     --chart-pain-after: #4eae92;
     --chart-pain-before-soft: color-mix(in srgb, var(--chart-pain-before) 10%, transparent);
     --chart-pain-after-soft: color-mix(in srgb, var(--chart-pain-after) 10%, transparent);
+
+    /* The Filament Analytics and Income Statement palette (--analytics-* in analytics.css, the income blade's chart script). */
+    --chart-volume: #1a6b9e;
+    --chart-closed: #639922;
+    --chart-status-completed: #639922;
+    --chart-status-missed: #e24b4a;
+    --chart-status-cancelled: #cbd5e1;
+    --chart-peak-label: #f59e0b;
+    --chart-expense: #e07b54;
+    --chart-grid-strong: rgba(0, 0, 0, 0.06);
+    --chart-completion-track: #e5e7eb;
+
+    --chart-series-0: #1a6b9e;
+    --chart-series-1: #155a7f;
+    --chart-series-2: #f59e0b;
+    --chart-series-3: #e07b54;
+    --chart-series-4: #8b5cf6;
+    --chart-series-5: #ec4899;
+    --chart-series-6: #14b8a6;
+    --chart-series-7: #6366f1;
+    --chart-series-8: #f97316;
+    --chart-series-9: #84cc16;
+
+    /* No-show heat levels 0 to 4, their text, and the hatch of cells with too few appointments. */
+    --chart-noshow-0: #f3f4f6;
+    --chart-noshow-1: #fee2e2;
+    --chart-noshow-2: #fecaca;
+    --chart-noshow-3: #fca5a5;
+    --chart-noshow-4: #ef4444;
+    --chart-noshow-ink: #7f1d1d;
+    --chart-noshow-ink-strong: #ffffff;
+    --chart-noshow-stripe-a: #f3f4f6;
+    --chart-noshow-stripe-b: #e5e7eb;
+    --chart-noshow-sparse-ink: #6b7280;
 }
 
 /* Physio and Patient dark: chart chrome (grid, ticks, tooltip, empty cells) on the dark surfaces. Series colors stay. */
@@ -74,4 +118,27 @@
     --chart-tooltip-text: var(--dark-text);
     --chart-tooltip-border: var(--dark-line);
     --chart-ink: #cbd5e1;
+    --chart-scroll-shadow: rgba(0, 0, 0, 0.5);
+}
+
+/* Physio dark: the Analytics and Income Statement series and heat levels of the Filament dark theme. */
+[data-portal="physio"][data-theme="dark"] {
+    --chart-volume: #5ba4e0;
+    --chart-closed: #94c748;
+    --chart-status-completed: #94c748;
+    --chart-status-missed: #f87171;
+    --chart-status-cancelled: #94a3b8;
+    --chart-grid-strong: var(--dark-rail-line);
+    --chart-completion-track: rgba(148, 163, 184, 0.18);
+
+    --chart-noshow-0: rgba(148, 163, 184, 0.12);
+    --chart-noshow-1: rgba(248, 113, 113, 0.18);
+    --chart-noshow-2: rgba(248, 113, 113, 0.26);
+    --chart-noshow-3: rgba(239, 68, 68, 0.36);
+    --chart-noshow-4: rgba(220, 38, 38, 0.52);
+    --chart-noshow-ink: #fee2e2;
+    --chart-noshow-ink-strong: #ffffff;
+    --chart-noshow-stripe-a: rgba(148, 163, 184, 0.1);
+    --chart-noshow-stripe-b: rgba(148, 163, 184, 0.22);
+    --chart-noshow-sparse-ink: #cbd5e1;
 }

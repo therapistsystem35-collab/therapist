@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { bodyOf, invalid, type Handler } from '@/test/api';
-import { allByRole, byLabel, byRole, hasText, press, typeInto, waitFor } from '@/test/dom';
+import { allByRole, byLabel, byRole, hasText, press, typeInto, waitFor, waitForGone } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { DevicesPanel, PasswordForm } from './SecurityTab';
 
@@ -15,6 +15,11 @@ async function fill(root: HTMLElement, next: string, confirm: string) {
 
 const openPassword = (routes: Record<string, Handler>) => renderPage(<PasswordForm />, { routes });
 
+async function requestChange(root: HTMLElement) {
+  await press(byRole(root, 'button', 'Change password'));
+  return waitFor(() => byRole(root, 'alertdialog'));
+}
+
 describe('PasswordForm', () => {
   it('says whether the two new passwords match', async () => {
     const page = await openPassword({});
@@ -23,23 +28,41 @@ describe('PasswordForm', () => {
     expect(hasText(page.root, 'Passwords do not match')).toBe(true);
     await typeInto(field(page.root, /^Confirm password/), 'new-secret-1');
     expect(hasText(page.root, 'Passwords match')).toBe(true);
+    expect(hasText(page.root, 'At least 8 characters')).toBe(true);
   });
 
-  it('changes the password and clears the form', async () => {
+  it('asks before changing the password, then changes it and clears the form', async () => {
     const page = await openPassword({ 'PUT /physio/settings/password': { data: { saved: true } } });
 
     await fill(page.root, 'new-secret-1', 'new-secret-1');
-    await press(byRole(page.root, 'button', 'Change password'));
+    const dialog = await requestChange(page.root);
+    expect(page.api.calls('PUT /physio/settings/password')).toHaveLength(0);
+    expect(hasText(dialog, 'Confirm before updating your account password.')).toBe(true);
+    expect(hasText(dialog, 'Your new password will replace the current one for this therapist account.')).toBe(true);
+    expect(hasText(dialog, 'You will need to use the new password the next time you sign in.')).toBe(true);
+    await press(byRole(dialog, 'button', 'Confirm change'));
 
     await waitFor(() => field(page.root, /^Current password/).value === '', 'the form to clear');
     expect(bodyOf(page.api.last('PUT /physio/settings/password'))).toEqual({ current_password: 'old-secret', password: 'new-secret-1', password_confirmation: 'new-secret-1' });
+    await waitForGone(() => byRole(page.root, 'alertdialog'));
+  });
+
+  it('keeps the form when the confirm is cancelled', async () => {
+    const page = await openPassword({});
+
+    await fill(page.root, 'new-secret-1', 'new-secret-1');
+    await press(byRole(await requestChange(page.root), 'button', 'Cancel'));
+
+    await waitForGone(() => byRole(page.root, 'alertdialog'));
+    expect(page.api.calls('PUT /physio/settings/password')).toHaveLength(0);
+    expect(field(page.root, /^New password/).value).toBe('new-secret-1');
   });
 
   it('keeps what was typed and shows the 422', async () => {
     const page = await openPassword({ 'PUT /physio/settings/password': invalid({ current_password: ['The current password is incorrect.'] }) });
 
     await fill(page.root, 'new-secret-1', 'new-secret-1');
-    await press(byRole(page.root, 'button', 'Change password'));
+    await press(byRole(await requestChange(page.root), 'button', 'Confirm change'));
 
     await waitFor(() => hasText(page.root, 'The current password is incorrect.'));
     expect(field(page.root, /^New password/).value).toBe('new-secret-1');
@@ -71,16 +94,18 @@ describe('DevicesPanel', () => {
     { id: 'd2', label: 'Safari on iPhone', is_current: false, is_revocable: true },
   ];
 
-  it('marks this device and signs another out after confirming', async () => {
+  it('marks this device and logs another out after confirming', async () => {
     const page = await renderPage(<DevicesPanel devices={devices} />, { routes: { 'POST /physio/settings/devices/:id/revoke': { data: { devices: [devices[0]] } } } });
-    expect(hasText(page.root, '2 active devices')).toBe(true);
+    expect(hasText(page.root, '2 active devices — sign out devices you no longer use.')).toBe(true);
     expect(hasText(page.root, 'Chrome on WindowsThis device')).toBe(true);
     expect(allByRole(page.root, 'button', 'Log out')).toHaveLength(1);
 
     await press(byRole(page.root, 'button', 'Log out'));
     const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
-    expect(hasText(dialog, 'Safari on iPhone')).toBe(true);
-    await press(byRole(dialog, 'button', 'Log out'));
+    expect(hasText(dialog, 'Log out this device?')).toBe(true);
+    expect(dialog.textContent).toContain('Log out Safari on iPhone?');
+    expect(hasText(dialog, "This immediately ends that device's session. It stays logged out until it signs in again, and this does not affect your current session.")).toBe(true);
+    await press(byRole(dialog, 'button', 'Log out device'));
 
     await waitFor(() => page.api.calls('POST /physio/settings/devices/:id/revoke').length === 1);
     expect(page.api.last('POST /physio/settings/devices/:id/revoke')?.url).toBe('/physio/settings/devices/d2/revoke');

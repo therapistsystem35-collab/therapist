@@ -20,6 +20,7 @@ const TONE_SURFACE: Record<CardTone, string> = {
  * `tone` adds a soft status border + tint (appointment chain).
  * `variant="hero"` renders children bare in a row-on-md, clipped, shadowed surface (dashboard hero); it skips the header, body and footer slots.
  * `divided={false}` drops the rule under the header, so the title block flows into the body (dashboard panels).
+ * `spacing="relaxed"` is 16px all round (top, title to body, bottom, sides) for the case page; the default stays 12px.
  */
 export function Card({
   title,
@@ -30,6 +31,7 @@ export function Card({
   tone = 'neutral',
   divided = true,
   variant = 'default',
+  spacing = 'default',
   children,
 }: {
   title?: ReactNode;
@@ -40,6 +42,7 @@ export function Card({
   tone?: CardTone;
   divided?: boolean;
   variant?: 'default' | 'hero';
+  spacing?: 'default' | 'relaxed';
   children?: ReactNode;
 }) {
   if (variant === 'hero') {
@@ -48,12 +51,13 @@ export function Card({
 
   const hasHeader = header !== undefined && header !== null;
   const hasHeaderActions = headerActions !== undefined && headerActions !== null;
+  const relaxed = spacing === 'relaxed';
   const singleRowActions = !hasHeader && hasHeaderActions && subtitle === undefined;
 
   return (
     <UiCard className={cn('gap-0 py-0 shadow-card', TONE_SURFACE[tone])}>
       {(hasHeader || title !== undefined || subtitle !== undefined || hasHeaderActions) && (
-        <CardHeader className={cn('px-4 py-3', divided ? 'border-b' : 'pb-0', hasHeader ? 'grid-rows-1 items-center gap-3' : singleRowActions ? 'grid-rows-1 items-center gap-1' : 'gap-1')}>
+        <CardHeader className={cn(relaxed ? 'p-4' : 'px-4 py-3', divided ? (relaxed ? 'border-b [.border-b]:pb-4' : 'border-b') : 'pb-0', hasHeader ? 'grid-rows-1 items-center gap-3' : singleRowActions ? 'grid-rows-1 items-center gap-1' : 'gap-1')}>
           {hasHeader ? (
             <div className="min-w-0">{header}</div>
           ) : (
@@ -66,11 +70,11 @@ export function Card({
               {subtitle !== undefined && <CardDescription>{subtitle}</CardDescription>}
             </>
           )}
-          {hasHeaderActions && <CardAction className="flex flex-wrap items-center gap-2 self-center">{headerActions}</CardAction>}
+          {hasHeaderActions && <CardAction className={cn('flex flex-wrap items-center gap-2 self-center', relaxed && (hasHeader || singleRowActions) && 'row-span-1')}>{headerActions}</CardAction>}
         </CardHeader>
       )}
-      {children !== undefined && children !== null && children !== false ? <CardContent className="px-4 py-3">{children}</CardContent> : null}
-      {actions !== undefined && <CardFooter className="flex-wrap gap-2 border-t px-4 py-3 [.border-t]:pt-3">{actions}</CardFooter>}
+      {children !== undefined && children !== null && children !== false ? <CardContent className={relaxed ? 'p-4' : 'px-4 py-3'}>{children}</CardContent> : null}
+      {actions !== undefined && <CardFooter className={cn('flex-wrap gap-2 border-t px-4', relaxed ? 'py-4 [.border-t]:pt-4' : 'py-3 [.border-t]:pt-3')}>{actions}</CardFooter>}
     </UiCard>
   );
 }

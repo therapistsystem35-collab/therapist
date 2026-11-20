@@ -13,35 +13,59 @@ import type { NumberedPageMeta, Option } from '../types';
  * A refused checkout or cancel (purchases off, renewal locked, …) fails with the reason.
  */
 
+/** A discount as the plan period and the plan card carry it (SubscriptionPlanPreviewService). */
+export type PlanPeriodDiscount = { label: string; expiry_date: string | null; expiry_label: string };
+
 export type PlanPeriod = {
-  available?: boolean;
-  has_discount?: boolean;
-  discount?: { label?: string; expiry_label?: string } | null;
-  base_total_label?: string;
-  discounted_total_label?: string;
-  base_display_label?: string;
-  discounted_display_label?: string;
-  base_display_total?: number;
-  discounted_display_total?: number;
-  base_total?: number;
-  discounted_total?: number;
-  supporting_price_label?: string;
+  available: boolean;
+  months: number;
+  period_label: string;
+  has_discount: boolean;
+  discount: PlanPeriodDiscount | null;
+  base_total: number;
+  base_total_label: string;
+  discounted_total: number;
+  discounted_total_label: string;
+  base_display_total: number;
+  base_display_label: string;
+  discounted_display_total: number;
+  discounted_display_label: string;
+  supporting_price_label: string;
 };
 
 export type SubscriptionPlan = {
   id: string;
   name: string;
-  desc?: string | null;
+  desc: string;
   tier: 'starter' | 'basic' | 'other';
+  monthly_price: number;
+  monthly_price_label: string;
   max_patients: number;
+  max_storage_mb: number;
   max_storage_label: string;
+  is_active: boolean;
   periods: Record<string, PlanPeriod>;
-  active_discount?: { label?: string; periods_label?: string } | null;
+  active_discount: (PlanPeriodDiscount & { periods: number[]; periods_label: string }) | null;
   features: { text: string; tone: 'ok' | 'unavailable' | 'highlight' }[];
+};
+
+export type SubscriptionCurrentPlan = {
+  plan_name: string;
+  duration_months: number | null;
+  duration_label: string;
+  total_price_label: string;
+  display_price_label: string;
+  supporting_price_label: string;
+  status_label: string;
+  registered_at_label: string;
+  max_patients: number | null;
+  max_storage_label: string | null;
 };
 
 export type SubscriptionAccount = {
   has_active_subscription: boolean;
+  /** ISO 8601 with offset, null when the account never had a term. */
+  subscription_ends_at: string | null;
   subscription_ends_at_label: string | null;
   days_remaining: number | null;
   can_cancel_subscription: boolean;
@@ -49,15 +73,16 @@ export type SubscriptionAccount = {
   cancellation_grace_ends_at_label: string;
   current_plan_id: string | null;
   current_plan_name: string | null;
-  current_plan: {
-    plan_name: string;
-    duration_months: number | null;
-    display_price_label: string;
-    supporting_price_label: string;
-  } | null;
+  current_plan: SubscriptionCurrentPlan | null;
 };
 
-export type UsageSide = { summary_label: string; percent: number | null; is_unlimited: boolean; used_label: string; used?: number; used_bytes?: number };
+type UsageSide = { is_unlimited: boolean; used_label: string; max_label: string; summary_label: string; percent: number | null };
+
+export type PatientsUsage = UsageSide & { used: number; max: number | null };
+
+export type StorageUsage = UsageSide & { used_bytes: number; max_mb: number | null };
+
+export type UsageTrend = { labels: string[]; values: number[]; has_data: boolean };
 
 /** PhysioSubscriptionResource. */
 export type SubscriptionOverview = {
@@ -65,9 +90,9 @@ export type SubscriptionOverview = {
   subscribe_locked: boolean;
   subscribe_locked_message: string;
   account: SubscriptionAccount;
-  usage: { patients: UsageSide; storage: UsageSide };
-  trends: { patients: { values: number[] } };
-  patient_capacity: { base: number | null; extra: number };
+  usage: { patients: PatientsUsage; storage: StorageUsage };
+  trends: { from: string; to: string; patients: UsageTrend; storage: UsageTrend };
+  patient_capacity: { base: number | null; extra: number; effective: number | null; label: string };
   periods: number[];
   plans: SubscriptionPlan[];
   maximum_yearly_saving: number;
@@ -77,15 +102,19 @@ export type SubscriptionOverview = {
 
 export type SubscriptionHistoryRow = {
   id: string;
-  record_type: string;
+  record_type: 'subscription' | 'validity_days';
   plan_name: { text: string; title: string };
   duration: string;
   total_price: string;
   discount: { text: string; title: string };
+  /** `Y-m-d H:i`, or `—` (subscription rows only). */
+  cancelled_at?: string;
   status_label: string;
-  status_variant: string;
+  status_variant: 'success' | 'info' | 'gray' | 'danger';
   has_notes: boolean;
   notes_full: string;
+  /** `Y-m-d` and `H:i` joined by a no-break space, or `—` when the record has no timestamp. */
+  created_at: string;
   date_label: string | null;
   time_label: string | null;
 };

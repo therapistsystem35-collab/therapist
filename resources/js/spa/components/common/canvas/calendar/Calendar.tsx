@@ -1,9 +1,9 @@
-import { forwardRef, useMemo, type CSSProperties } from 'react';
+import { forwardRef, useCallback, useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import type { CalendarOptions, DayHeaderContentArg, EventContentArg, EventMountArg } from '@fullcalendar/core';
+import type { CalendarOptions, DatesSetArg, DayHeaderContentArg, EventContentArg, EventMountArg } from '@fullcalendar/core';
 import './fullcalendar.css';
 
 /**
@@ -20,12 +20,16 @@ import './fullcalendar.css';
 const phone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
 const narrow = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 480px)').matches;
 
-/** The grid fills the window below the page header, never shorter than a working day at a glance. */
+/** The grid's default height when the page does not fill its parent: the window below the page header, never shorter than a working day at a glance. */
 const gridHeight = () => (typeof window === 'undefined' ? 720 : Math.max(600, window.innerHeight - 260));
 
-/** During the working day the grid opens an hour before now, so the next appointments are in view; outside it, at 8 AM. */
-const scrollTime = () => {
-  const hour = new Date().getHours() - 1;
+/**
+ * During the working day the grid opens an hour before now, so the next appointments are in view; outside it, at 8 AM.
+ * `now` is the clinic wall clock the grid shows ('2026-11-20T10:30:00'); the browser clock is only the fallback until it is known.
+ */
+const scrollTime = (now?: string) => {
+  const clinicHour = now === undefined ? Number.NaN : Number.parseInt(now.slice(11, 13), 10);
+  const hour = (Number.isNaN(clinicHour) ? new Date().getHours() : clinicHour) - 1;
   return hour >= 7 && hour <= 17 ? `${String(hour).padStart(2, '0')}:00:00` : '08:00:00';
 };
 
@@ -100,7 +104,7 @@ export function calendarDefaults(): CalendarOptions {
     eventDisplay: 'block',
     eventTimeFormat: { hour: 'numeric', minute: '2-digit', omitZeroMinute: true, meridiem: 'short' },
     slotLabelFormat: { hour: 'numeric', minute: '2-digit', omitZeroMinute: true, meridiem: 'short' },
-    dayMaxEvents: narrow() ? 1 : 3,
+    dayMaxEvents: narrow() ? 1 : true,
     dayHeaderContent: dayHeader,
     eventContent: eventCard,
     editable: true,
@@ -109,16 +113,54 @@ export function calendarDefaults(): CalendarOptions {
   };
 }
 
-/** `onlineLabel`: the badge on online-booked events, in the page language. Pass a ref to reach the FullCalendar API (`ref.current?.getApi()`), e.g. for prev/next/today buttons. */
-export const Calendar = forwardRef<FullCalendar, CalendarOptions & { onlineLabel?: string }>(function Calendar({ onlineLabel, ...options }, ref) {
+/**
+ * `onlineLabel`: the badge on online-booked events, in the page language. Pass a ref to reach the FullCalendar API (`ref.current?.getApi()`), e.g. for prev/next/today buttons.
+ * `fill`: the grid takes its parent's height (the parent must have one) instead of the window-based default.
+ * `now` (a wall-clock string, passed through to FullCalendar) also sets the opening scroll once it is known.
+ */
+export const Calendar = forwardRef<FullCalendar, CalendarOptions & { onlineLabel?: string; fill?: boolean }>(function Calendar({ onlineLabel, fill = false, ...options }, ref) {
   const defaults = calendarDefaults();
   const tooltip = useMemo(() => eventTooltip(onlineLabel), [onlineLabel]);
   const isTimeGrid = String(options.initialView ?? defaults.initialView).startsWith('timeGrid');
+  const calendar = useRef<FullCalendar | null>(null);
+  const shownView = useRef<string | null>(null);
+  const now = typeof options.now === 'string' ? options.now : undefined;
+
+  const setRef = useCallback(
+    (instance: FullCalendar | null) => {
+      calendar.current = instance;
+      if (typeof ref === 'function') {
+        ref(instance);
+      } else if (ref !== null) {
+        ref.current = instance;
+      }
+    },
+    [ref],
+  );
+
+  // scrollTime is an init option and the feed's clock arrives after mount, so scroll once when it is first known.
+  const clockKnown = now !== undefined;
+  useEffect(() => {
+    if (clockKnown) {
+      calendar.current?.getApi().scrollToTime(scrollTime(now));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the clock first becomes known
+  }, [clockKnown]);
+
+  // Switching to another view (Week to Day, Month to Week…) opens a time grid at the same time again;
+  // prev/next inside one view keeps the user's scroll.
+  const datesSet = (arg: DatesSetArg) => {
+    if (shownView.current !== null && shownView.current !== arg.view.type && arg.view.type.startsWith('timeGrid')) {
+      arg.view.calendar.scrollToTime(scrollTime(now));
+    }
+    shownView.current = arg.view.type;
+    options.datesSet?.(arg);
+  };
 
   return (
-    <div className="appointments-page" style={onlineLabel === undefined ? undefined : ({ '--appt-online-label': JSON.stringify(onlineLabel) } as CSSProperties)}>
-      <div className="appt-fc-root">
-        <FullCalendar ref={ref} {...defaults} eventDidMount={tooltip} expandRows={!isTimeGrid} {...options} />
+    <div className={`appointments-page${fill ? ' h-full' : ''}`} style={onlineLabel === undefined ? undefined : ({ '--appt-online-label': JSON.stringify(onlineLabel) } as CSSProperties)}>
+      <div className={`appt-fc-root${fill ? ' h-full' : ''}`}>
+        <FullCalendar ref={setRef} {...defaults} height={fill ? '100%' : defaults.height} eventDidMount={tooltip} expandRows={!isTimeGrid} {...options} datesSet={datesSet} />
       </div>
     </div>
   );

@@ -2,9 +2,9 @@ import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PainMapImage } from '@/components/common/canvas/pain-map/PainMapImage';
-import { CaseEditButton, CaseTabGrid } from '@/components/common/casepage/CaseRead';
+import { CaseCardTitle, CaseEditButton, CaseTabGrid } from '@/components/common/casepage/CaseRead';
 import { TemplateEntryTable } from '@/components/common/casepage/TemplateEntryTable';
-import { ClipboardListIcon, EyeIcon, Icon, PlusIcon } from '@/components/common/icons';
+import { ClipboardListIcon, EyeIcon, Icon, PersonStandingIcon, PlusIcon } from '@/components/common/icons';
 import { t } from '@/lib/i18n/t';
 import type { CaseAssessment, CaseDetail } from '../../../../lib/api/physio/cases';
 
@@ -39,11 +39,11 @@ export function CaseAssessmentsTab({
   );
 
   const templates = data.assessments.length === 0 ? (
-    <Card key="templates">
+    <Card spacing="relaxed" key="templates">
       <EmptyState appearance="physio" size="compact" icon={ClipboardListIcon} title={text('no_templates_assigned_yet')} action={assignButton('primary') ?? undefined} />
     </Card>
   ) : (
-    <Card key="templates" divided={false} headerActions={assignButton('tinted') ?? undefined}>
+    <Card spacing="relaxed" key="templates" divided={false} headerActions={assignButton('tinted') ?? undefined}>
       <TemplateEntryTable
         label={text('assessments')}
         rows={data.assessments}
@@ -59,8 +59,9 @@ export function CaseAssessmentsTab({
 
   const painMap = (
     <Card
+      spacing="relaxed"
       key="painmap"
-      title={text('pain_map')}
+      header={<CaseCardTitle icon={PersonStandingIcon}>{text('pain_map')}</CaseCardTitle>}
       divided={false}
       headerActions={closed ? (
         <Button variant="ghost" size="record" type="button" icon={<Icon icon={EyeIcon} />} onClick={onPainMap}>{text('view_pain_map')}</Button>

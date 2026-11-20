@@ -125,6 +125,9 @@
     --soft-danger-hover: color-mix(in srgb, var(--destructive) 14%, var(--background));
     --soft-danger-hover-foreground: var(--soft-danger-foreground);
     --soft-danger-hover-border: color-mix(in srgb, var(--destructive) 42%, transparent);
+    --soft-success: color-mix(in srgb, var(--success) 10%, var(--background));
+    --soft-success-foreground: var(--success-soft-foreground);
+    --soft-success-border: color-mix(in srgb, var(--success) 28%, transparent);
 
     /* Status pills (Filament --clinical-*): a tint, its ink and its dot. */
     --status-success: var(--clinical-success);
@@ -182,6 +185,8 @@
     /* Section labels. */
     --label-section: var(--faint-foreground);
     --label-heading: var(--gray-900);
+    /* Case field label: between muted and foreground (7.58:1 on white). */
+    --field-label-foreground: var(--slate-600);
     --section-subtitle: var(--slate-400);
 
     /* Key/value table (appointment detail). */
@@ -328,6 +333,9 @@
     --color-soft-danger-hover: var(--soft-danger-hover);
     --color-soft-danger-hover-foreground: var(--soft-danger-hover-foreground);
     --color-soft-danger-hover-border: var(--soft-danger-hover-border);
+    --color-soft-success: var(--soft-success);
+    --color-soft-success-foreground: var(--soft-success-foreground);
+    --color-soft-success-border: var(--soft-success-border);
     --color-status-success: var(--status-success);
     --color-status-success-foreground: var(--status-success-foreground);
     --color-status-success-dot: var(--status-success-dot);
@@ -372,6 +380,7 @@
     --color-modal-scrollbar-hover: var(--modal-scrollbar-hover);
     --color-label-section: var(--label-section);
     --color-label-heading: var(--label-heading);
+    --color-field-label-foreground: var(--field-label-foreground);
     --color-section-subtitle: var(--section-subtitle);
     --color-kv-border: var(--kv-border);
     --color-kv: var(--kv);

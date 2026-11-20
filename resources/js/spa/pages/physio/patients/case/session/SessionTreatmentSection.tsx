@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { CaseEditButton, CaseEmptyLine } from '@/components/common/casepage/CaseRead';
 import { FormFieldError } from '@/components/common/FormFieldError';
-import { ClampedText, TreatmentBody, TreatmentEditor, TreatmentEditorFooter } from '@/components/common/session/SessionText';
+import { SessionClampText, TreatmentBody, TreatmentEditor, TreatmentEditorFooter } from '@/components/common/session/SessionText';
 import { SessionSection } from '@/components/common/session/SessionSection';
 import { useSaveTreatment, type SessionPanelData } from '@/lib/api/physio/caseSession';
 import { useCaseUnsaved } from '../caseUnsaved';
@@ -57,7 +57,7 @@ export function SessionTreatmentSection({ patientId, caseId, session, closed }: 
           </TreatmentEditorFooter>
         </TreatmentBody>
       ) : treatment !== null ? (
-        <ClampedText expandable>{treatment}</ClampedText>
+        <SessionClampText>{treatment}</SessionClampText>
       ) : (
         closed ? (
           <CaseEmptyLine>{panelText('no_treatment_closed')}</CaseEmptyLine>

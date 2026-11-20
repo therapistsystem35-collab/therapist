@@ -3,6 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/cn';
 import { useIsMobile } from '@/lib/hooks/use-mobile';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { Checkbox } from './Checkbox';
 import { ErrorState } from './ErrorState';
 import { List } from './List';
@@ -60,6 +61,10 @@ export interface DataTableCursorPagination {
   onNext: () => void;
   onPrev: () => void;
   label?: string;
+  /** The physio panel's footer look (see Pagination `look`) with its visible Prev / Next text. */
+  look?: 'default' | 'filament';
+  prevLabel?: string;
+  nextLabel?: string;
 }
 
 export type DataTablePagination = DataTablePagePagination | DataTableCursorPagination;
@@ -109,6 +114,8 @@ export interface DataTableProps<Row> {
    * puts the pager in a ruled footer; the phone list (`mobile`) loses its own border too. Default `framed` (unchanged).
    */
   frame?: 'framed' | 'flush';
+  /** The width below which `mobile` replaces the table: `md` (768px, default) or `lg` (1024px, the income statement's labelled cards). */
+  mobileBelow?: 'md' | 'lg';
 }
 
 function cellValue<Row>(column: DataTableColumn<Row>, row: Row): ReactNode {
@@ -191,6 +198,9 @@ function Pager({ pagination, busy }: { pagination: DataTablePagination; busy: bo
         onNext={pagination.onNext}
         onPrev={pagination.onPrev}
         label={pagination.label}
+        look={pagination.look}
+        prevLabel={pagination.prevLabel}
+        nextLabel={pagination.nextLabel}
         busy={busy}
       />
     );
@@ -233,9 +243,12 @@ export function DataTable<Row>({
   headerTone = 'default',
   density = 'default',
   frame = 'framed',
+  mobileBelow = 'md',
 }: DataTableProps<Row>) {
   const { t } = useT();
-  const isMobile = useIsMobile();
+  const belowMd = useIsMobile();
+  const belowLg = useMediaQuery('(max-width: 1023px)');
+  const isMobile = mobileBelow === 'lg' ? belowLg || belowMd : belowMd;
   const showError = error && rows.length === 0;
   const showSkeleton = !showError && loading && rows.length === 0;
   const showTable = showSkeleton || rows.length > 0;

@@ -141,7 +141,7 @@ describe('CaseSessionPanel', () => {
   it('shows the sections as plain cards with sentence-case titles and no toggles', async () => {
     const { page } = await open();
 
-    expect(allByRole(page.root, 'heading').map(nameOf)).toEqual(['Session 2', 'Notes and feedback', 'Notes', 'Feedback', 'Treatment', 'Exercises', 'Session assessments']);
+    expect(allByRole(page.root, 'heading').map(nameOf)).toEqual(['Session 2', 'Notes and feedback', 'Notes', 'Patient feedback', 'Treatment', 'Exercises', 'Session assessments']);
     for (const title of ['Notes and feedback', 'Treatment', 'Exercises', 'Session assessments']) {
       expect(byRole(page.root, 'region', title)).not.toBeNull();
     }
@@ -149,6 +149,23 @@ describe('CaseSessionPanel', () => {
   });
 
   describe('notes and feedback', () => {
+    it('cuts notes, feedback and treatment at eight lines with Show more and Show less', async () => {
+      const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight');
+      Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => 400 });
+      try {
+        const { page } = await open();
+        const card = byRole(page.root, 'region', 'Notes and feedback')!;
+
+        expect(allByRole(card, 'button', 'Show more')).toHaveLength(2);
+        await press(allByRole(card, 'button', 'Show more')[0]);
+        expect(byRole(card, 'button', 'Show less')?.getAttribute('aria-expanded')).toBe('true');
+        expect(byRole(byRole(page.root, 'region', 'Treatment')!, 'button', 'Show more')).not.toBeNull();
+      } finally {
+        if (scroll) Object.defineProperty(HTMLElement.prototype, 'scrollHeight', scroll);
+        else Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight');
+      }
+    });
+
     it('shows the notes and the feedback side by side, with an Edit that opens Edit session', async () => {
       const { page } = await open();
       const card = byRole(page.root, 'region', 'Notes and feedback')!;
@@ -160,14 +177,14 @@ describe('CaseSessionPanel', () => {
       await waitFor(() => byRole(page.root, 'dialog', 'Edit session'), 'the edit modal');
     });
 
-    it('keeps two columns while both texts are short and stacks them at full width once either is long or has a line break', async () => {
+    it('keeps two columns from lg when both texts are written, however long, and one column when only one is', async () => {
       const columns = (card: HTMLElement) => card.querySelector('.lg\\:grid-cols-2') !== null;
       const long = 'Pain eased after the second set. '.repeat(3);
 
-      for (const [notes, feedback, wide] of [['Warm up first', 'Felt better', false], [long, 'Felt better', true], ['Warm up first', 'Felt better\nSlept well', true]] as const) {
+      for (const [notes, feedback, two] of [['Warm up first', 'Felt better', true], [long, 'Felt better', true], ['Warm up first', 'Felt better\nSlept well', true], ['Warm up first', '', false]] as const) {
         const { page } = await open({}, { [`GET ${BASE}`]: session({ notes, feedback }) });
 
-        expect(columns(byRole(page.root, 'region', 'Notes and feedback')!)).toBe(!wide);
+        expect(columns(byRole(page.root, 'region', 'Notes and feedback')!)).toBe(two);
         page.unmount();
       }
     });

@@ -86,7 +86,11 @@ export function useUpdateIncomeCurrency() {
     mutationFn: async (currency: 'USD' | 'LBP') =>
       (await api.put<{ data: { currency: string; symbol: string } }>(`${BASE}/currency`, { currency })).data,
     invalidates: refreshArea,
-    success: t('physio.practice_toasts.currency_updated'),
+    success: (currency) => ({
+      title: t('physio.income_statement_page.currency_updated_title'),
+      body: currency === 'LBP' ? t('physio.income_statement_page.currency_updated_lbp') : t('physio.income_statement_page.currency_updated_usd'),
+      status: 'success',
+    }),
     failure: t('physio.practice_toasts.could_not_update_currency'),
   });
 }
@@ -95,7 +99,7 @@ export function useCreateTransaction() {
   return useApiMutation({
     mutationFn: async (fields: TransactionFields) => (await api.post<Created>(`${BASE}/transactions`, fields)).data,
     invalidates: refreshArea,
-    success: t('physio.practice_toasts.transaction_added'),
+    success: t('physio.income_statement_page.transaction_added'),
     failure: t('physio.practice_toasts.could_not_save_transaction'),
     form: true,
   });
@@ -106,7 +110,7 @@ export function useUpdateTransaction() {
     mutationFn: async ({ id, ...fields }: TransactionFields & { id: string }) =>
       (await api.put<Updated>(transactionUrl(id), fields)).data,
     invalidates: refreshArea,
-    success: t('physio.practice_toasts.transaction_updated'),
+    success: t('physio.income_statement_page.transaction_updated'),
     failure: t('physio.practice_toasts.could_not_save_transaction'),
     form: true,
   });
@@ -116,7 +120,7 @@ export function useDeleteTransaction() {
   return useApiMutation({
     mutationFn: async (id: string) => (await api.delete<Deleted>(transactionUrl(id))).data,
     invalidates: refreshArea,
-    success: t('physio.practice_toasts.transaction_deleted'),
+    success: t('physio.income_statement_page.transaction_deleted'),
     failure: t('physio.practice_toasts.could_not_delete_transaction'),
   });
 }

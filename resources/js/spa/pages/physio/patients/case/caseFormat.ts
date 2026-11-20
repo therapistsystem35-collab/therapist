@@ -3,6 +3,8 @@ import { formatServerDay } from '@/lib/dates/format';
 import type { Locale } from '@/lib/i18n/translator';
 import { t } from '@/lib/i18n/t';
 import type { CaseDetail, CaseSessionCard, PainProgressionPoint } from '@/lib/api/physio/cases';
+import { splitAliasList } from '@/components/common/casepage/caseText';
+import type { NoteBlockTitles, NoteLabelSets } from '@/components/common/casepage/caseText';
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
 
@@ -47,6 +49,72 @@ export const FIELD_KEYS: Record<string, string> = {
   'Assistive / Adaptive Devices': 'activities_devices',
 };
 export const fieldLabel = (label: string): string => (FIELD_KEYS[label] ? text(FIELD_KEYS[label]) : label);
+export const fieldKey = (label: string): string | null => FIELD_KEYS[label] ?? null;
+
+/** The two referral fields drawn as the facts line, not as rows. */
+export const REFERRAL_FACT_KEYS = ['referral_referred_by_dr', 'date_of_referral'] as const;
+/** The referring doctor's diagnosis: the lead of the Reason for referral card, above the two groups. */
+export const REFERRAL_LEAD_KEY = 'referral_diagnosis';
+/** The "Referral" group's rows, in order. */
+export const REFERRAL_GROUP_ORDER: readonly string[] = ['referral_chief_complaint'];
+/** The "Medical history" group's rows, in order; fields the server adds later follow in server order. */
+export const MEDICAL_HISTORY_ORDER: readonly string[] = ['referral_pmh', 'referral_family_history', 'referral_general_health', 'referral_medication'];
+export const ACTIVITY_ROW_ORDER: readonly string[] = ['activities_work', 'activities_personal', 'activities_leisure', 'activities_devices'];
+
+/** Fields in the order of `order` (by lang key); unknown labels follow in server order. Stable; the input is not changed. */
+export function orderByKey<T extends { label: string }>(fields: readonly T[], order: readonly string[]): T[] {
+  const rank = (field: T): number => {
+    const key = fieldKey(field.label);
+    const index = key === null ? -1 : order.indexOf(key);
+
+    return index === -1 ? order.length : index;
+  };
+
+  return fields
+    .map((field, index) => ({ field, index }))
+    .sort((a, b) => rank(a.field) - rank(b.field) || a.index - b.index)
+    .map(({ field }) => field);
+}
+
+/** The Reason for referral fields split into the facts line (doctor, date), the lead diagnosis and the two groups; the input is not changed. */
+export function referralSections<T extends { label: string }>(fields: readonly T[]): { referredBy?: T; date?: T; lead?: T; referral: T[]; history: T[] } {
+  const keyOf = (field: T): string | null => fieldKey(field.label);
+  const referredBy = fields.find((field) => keyOf(field) === REFERRAL_FACT_KEYS[0]);
+  const date = fields.find((field) => keyOf(field) === REFERRAL_FACT_KEYS[1]);
+  const lead = fields.find((field) => keyOf(field) === REFERRAL_LEAD_KEY);
+  const rest = fields.filter((field) => field !== referredBy && field !== date && field !== lead);
+  const referral = rest.filter((field) => REFERRAL_GROUP_ORDER.includes(keyOf(field) ?? ''));
+  const history = rest.filter((field) => !referral.includes(field));
+
+  return {
+    ...(referredBy ? { referredBy } : {}),
+    ...(date ? { date } : {}),
+    ...(lead ? { lead } : {}),
+    referral: orderByKey(referral, REFERRAL_GROUP_ORDER),
+    history: orderByKey(history, MEDICAL_HISTORY_ORDER),
+  };
+}
+
+/** One notes-label list from the lang files; a missing key (t() echoes the key) gives []. */
+const aliasList = (key: string): string[] => {
+  const value = text(key);
+
+  return value === `physio.patients_case_detail_page.${key}` ? [] : splitAliasList(value);
+};
+
+/** The words that open a labelled notes block, per kind (both languages live in both lang files). */
+export const noteLabelSets = (): NoteLabelSets => ({
+  precautions: aliasList('notes_labels_precautions'),
+  red_flags: aliasList('notes_labels_red_flags'),
+  goals: aliasList('notes_labels_goals'),
+  plan: aliasList('notes_labels_plan'),
+});
+
+export const noteBlockTitles = (): NoteBlockTitles => ({
+  precautions: text('notes_block_precautions'),
+  red_flags: text('notes_block_red_flags'),
+  goals: text('notes_block_goals'),
+});
 
 /** Sessions by date descending, then case ordinal descending (a missing ordinal last); the input is not changed. */
 export const sessionsNewestFirst = (sessions: CaseSessionCard[]): CaseSessionCard[] =>

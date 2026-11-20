@@ -55,4 +55,19 @@ describe('SoftButton', () => {
     await press(button);
     expect(onClick).not.toHaveBeenCalled();
   });
+
+  it('draws the compact size and keeps aria-disabled and focus on a locked button', async () => {
+    const onClick = vi.fn();
+    const page = await renderPage(
+      <SoftButton tone="info" size="compact" aria-disabled="true" onClick={onClick}>
+        Export
+      </SoftButton>,
+      { panel: null },
+    );
+    const button = byRole(page.root, 'button', 'Export') as HTMLButtonElement;
+
+    expect(button.className).toContain('text-[11px]');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.disabled).toBe(false);
+  });
 });

@@ -46,6 +46,8 @@ export interface RowActionsProps {
   more?: RowAction[];
   /** `variant="outlined"` only: what sits between the action and the row in each square's name. Default ": " ("Edit: Ali"); the exercise table uses " " ("Edit Squat"), as Filament does. */
   nameSeparator?: string;
+  /** `variant="outlined"` only: 48px squares below 1024px instead of 44px (the income statement's rows). Default off. */
+  largeTouch?: boolean;
 }
 
 /**
@@ -65,9 +67,9 @@ const OUTLINED_TONE = {
 } as const;
 
 /** One record-page outlined square: a panel link with `to`, else a button. Its name is "<action>: <row>". */
-function OutlinedAction({ action, row, separator }: { action: RowAction; row: string; separator: string }) {
+function OutlinedAction({ action, row, separator, large }: { action: RowAction; row: string; separator: string; large: boolean }) {
   const name = `${action.label}${separator}${row}`;
-  const className = cn(OUTLINED, OUTLINED_TONE[action.tone ?? 'default']);
+  const className = cn(OUTLINED, large && 'max-lg:size-12', OUTLINED_TONE[action.tone ?? 'default']);
 
   if (action.to !== undefined) {
     return (
@@ -84,7 +86,7 @@ function OutlinedAction({ action, row, separator }: { action: RowAction; row: st
   );
 }
 
-export function RowActions({ label, primary, secondary, variant = 'ghost', items = [], more = [], nameSeparator = ': ' }: RowActionsProps) {
+export function RowActions({ label, primary, secondary, variant = 'ghost', items = [], more = [], nameSeparator = ': ', largeTouch = false }: RowActionsProps) {
   const { t } = useT();
   const normal = items.filter((item) => item.tone !== 'danger');
   const danger = items.filter((item) => item.tone === 'danger');
@@ -137,9 +139,9 @@ export function RowActions({ label, primary, secondary, variant = 'ghost', items
   if (variant === 'outlined') {
     return (
       <span className="flex items-center justify-end gap-1.5">
-        {primary !== undefined ? <OutlinedAction action={primary} row={label} separator={nameSeparator} /> : null}
-        {secondary !== undefined ? <OutlinedAction action={secondary} row={label} separator={nameSeparator} /> : null}
-        {more.map((action) => <OutlinedAction key={action.label} action={action} row={label} separator={nameSeparator} />)}
+        {primary !== undefined ? <OutlinedAction action={primary} row={label} separator={nameSeparator} large={largeTouch} /> : null}
+        {secondary !== undefined ? <OutlinedAction action={secondary} row={label} separator={nameSeparator} large={largeTouch} /> : null}
+        {more.map((action) => <OutlinedAction key={action.label} action={action} row={label} separator={nameSeparator} large={largeTouch} />)}
         {menu}
       </span>
     );

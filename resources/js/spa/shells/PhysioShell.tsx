@@ -43,6 +43,7 @@ function PhysioChrome({ shell }: { shell: ShellData }) {
         variant="inset"
         theme={theme}
         patientFlow={patientFlow}
+        fill={pathMatches('/physio-dashboard/appointments', path)}
         sidebarExtra={<BriefUsageMeter />}
         mobile="more"
         mobilePrimary={['/physio-dashboard', '/physio-dashboard/patients', '/physio-dashboard/appointments']}

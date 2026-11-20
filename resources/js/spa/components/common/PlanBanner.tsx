@@ -6,8 +6,9 @@ import { Text } from './Text';
 const BANNER_SRC = '/Images/subscription-plan-banner.jpg';
 
 /**
- * Current-plan hero for Manage Subscription. Art sits on the right; plan data
- * sits on the left over a theme wash so light and dark portals stay readable.
+ * Current-plan hero for Manage Subscription. From lg the art gets its own box on the inline end (it moves sides in
+ * RTL, the picture itself is never flipped; it always crops to its right half, where the subject is) and the plan
+ * data sits on the inline start over a theme wash. Below lg the art sits behind the text, faded.
  */
 export function PlanBanner({
   title,
@@ -40,11 +41,14 @@ export function PlanBanner({
       <img
         src={BANNER_SRC}
         alt=""
+        aria-hidden="true"
+        width={1280}
+        height={720}
         decoding="async"
-        className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-right opacity-95 dark:opacity-45"
+        className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-right opacity-40 lg:inset-auto lg:inset-y-0 lg:end-0 lg:w-3/5 lg:opacity-95 dark:opacity-25 dark:lg:opacity-45"
       />
       <div
-        className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-card from-40% via-card/90 to-transparent dark:from-card dark:from-45% dark:via-card/90 dark:to-card/40"
+        className="pointer-events-none absolute inset-0 -z-10 bg-card/85 lg:bg-transparent lg:bg-linear-to-r lg:from-card lg:from-40% lg:via-card/90 lg:to-transparent rtl:lg:bg-linear-to-l dark:bg-card/80 dark:lg:bg-transparent dark:lg:from-45% dark:lg:to-card/40"
         aria-hidden="true"
       />
       <div className="relative grid min-h-40 gap-4 p-5 md:max-w-md md:py-6 lg:max-w-lg">

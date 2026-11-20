@@ -144,9 +144,8 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
       action={closed && total === 0 ? undefined : (
         <>
           {closed ? null : <Button variant="tinted" size="record" icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{panelText('add_exercise')}</Button>}
-          {closed ? null : <Button variant="ghost" size="record" icon={<Icon icon={PlusIcon} />} disabled={!create.ready} onClick={create.open}>{panelText('create_exercise')}</Button>}
           {total > 0 ? (
-            <Button variant="ghost" size="record" icon={<Icon icon={DownloadIcon} />} busy={programExport.isPending} busyLabel={panelText('preparing')} onClick={download}>
+            <Button variant="ghost" size="record" trailing icon={<Icon icon={DownloadIcon} />} busy={programExport.isPending} busyLabel={panelText('preparing')} onClick={download}>
               {panelText('download_pdf')}
             </Button>
           ) : null}
@@ -284,7 +283,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
         <CaseEmptyLine>{panelText('empty_exercises')}</CaseEmptyLine>
       )}
 
-      {!closed ? <AddExerciseModal patientId={patientId} caseId={caseId} sessionId={session.id} open={addOpen} onClose={() => setAddOpen(false)} /> : null}
+      {!closed ? <AddExerciseModal patientId={patientId} caseId={caseId} sessionId={session.id} open={addOpen} onClose={() => setAddOpen(false)} onCreate={() => { setAddOpen(false); create.open(); }} createDisabled={!create.ready} /> : null}
       {create.modal}
       <ExerciseDetailsModal row={viewing} onClose={() => setViewing(null)} />
       <ConfirmModal
