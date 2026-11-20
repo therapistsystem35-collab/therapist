@@ -14,6 +14,10 @@ function applyThemeDefaults(ChartClass: typeof Chart): void {
   if (grid !== '') {
     ChartClass.defaults.borderColor = grid;
   }
+  const fontFamily = getComputedStyle(document.body).fontFamily;
+  if (fontFamily !== '') {
+    ChartClass.defaults.font.family = fontFamily;
+  }
 }
 
 /**

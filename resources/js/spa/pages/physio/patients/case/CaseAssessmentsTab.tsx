@@ -34,16 +34,16 @@ export function CaseAssessmentsTab({
   onPainMap: () => void;
 }) {
   const closed = data.closed;
-  const assignButton = closed ? null : (
-    <Button variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAssign}>{text('assign_template')}</Button>
+  const assignButton = (variant: 'primary' | 'tinted') => closed ? null : (
+    <Button variant={variant} size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAssign}>{text('assign_template')}</Button>
   );
 
   const templates = data.assessments.length === 0 ? (
     <Card key="templates">
-      <EmptyState appearance="physio" size="compact" icon={ClipboardListIcon} title={text('no_templates_assigned_yet')} action={assignButton ?? undefined} />
+      <EmptyState appearance="physio" size="compact" icon={ClipboardListIcon} title={text('no_templates_assigned_yet')} action={assignButton('primary') ?? undefined} />
     </Card>
   ) : (
-    <Card key="templates" divided={false} headerActions={assignButton ?? undefined}>
+    <Card key="templates" divided={false} headerActions={assignButton('tinted') ?? undefined}>
       <TemplateEntryTable
         label={text('assessments')}
         rows={data.assessments}
@@ -65,7 +65,7 @@ export function CaseAssessmentsTab({
       headerActions={closed ? (
         <Button variant="ghost" size="record" type="button" icon={<Icon icon={EyeIcon} />} onClick={onPainMap}>{text('view_pain_map')}</Button>
       ) : (
-        <CaseEditButton label={text('edit_pain_map')} onClick={onPainMap}>{text('edit_pain_map')}</CaseEditButton>
+        <CaseEditButton label={text('edit_pain_map')} onClick={onPainMap}>{text('edit')}</CaseEditButton>
       )}
     >
       <PainMapImage variant="full" points={data.pain_points} alt={text('pain_map_body_chart')} />

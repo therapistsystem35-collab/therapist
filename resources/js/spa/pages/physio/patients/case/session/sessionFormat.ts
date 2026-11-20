@@ -47,4 +47,10 @@ export function frequencyParts(row: SessionExerciseRow): string[] {
   ].filter((part): part is string => part !== null);
 }
 
+const WIDE_TEXT = 70;
+
+/** Notes and feedback share a row only while both are short: a text past 70 characters or with a line break takes the full width. */
+export const needsFullWidth = (...texts: (string | null)[]): boolean =>
+  texts.some((text) => text !== null && (text.length > WIDE_TEXT || text.includes('\n')));
+
 export const DELETE_WORD = 'DELETE';

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Badge, type BadgeTone } from '@/components/common/Badge';
+import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuSeparator } from '@/components/common/DropdownMenu';
 import { SoftButton } from '@/components/common/SoftButton';
@@ -17,28 +17,21 @@ import {
   Trash2Icon,
   UploadIcon,
 } from '@/components/common/icons';
-import { formatServerDay } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
 import type { CaseDetail } from '../../../../lib/api/physio/cases';
-import { SEVERITY_KEYS, STATUS_KEYS, timelineDate } from './caseFormat';
+import { caseSeverityLabel, caseStatusLabel, caseTimeline, STATUS_TONE } from './caseFormat';
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
 
-const STATUS_TONE: Record<string, BadgeTone> = { active: 'success', on_hold: 'warning', closed: 'neutral' };
-
-/** Case type, severity, body area and the timeline ("since May 01, 2026 · Ongoing" or "May 01, 2026 to Jun 02, 2026"). */
+/** Case type, severity, body area (unless the title names it) and the timeline ("Since May 01, 2026" or "May 01, 2026 to Jun 02, 2026"). */
 function metaItems(data: CaseDetail, locale: ReturnType<typeof useLocale>['locale']): string[] {
-  const severity = data.severity && SEVERITY_KEYS[data.severity] ? text(SEVERITY_KEYS[data.severity]) : data.severity_label;
-  const start = data.injury_date_label ? timelineDate(formatServerDay(data.injury_date_label, locale, data.injury_date)) : null;
-  const end = data.end_date_label ? timelineDate(formatServerDay(data.end_date_label, locale, data.end_date)) : null;
-  const timeline = end !== null
-    ? [text('meta_range', { start: start ?? '—', end })]
-    : start !== null
-      ? [text('meta_since', { date: start }), text('ongoing')]
-      : [text('ongoing')];
+  const severityLabel = caseSeverityLabel(data);
+  const severity = severityLabel ? text('meta_severity', { level: severityLabel }) : null;
+  const timeline = caseTimeline(data, locale);
+  const bodyArea = data.body_area?.trim() && (data.title ?? '').toLowerCase().includes(data.body_area.trim().toLowerCase()) ? null : data.body_area;
 
-  return [data.injury_type, severity, data.body_area, ...timeline].filter((item): item is string => typeof item === 'string' && item.trim() !== '');
+  return [data.injury_type, severity, bodyArea, timeline].filter((item): item is string => typeof item === 'string' && item.trim() !== '');
 }
 
 /**
@@ -78,7 +71,7 @@ export function CaseHeaderBar({
 }) {
   const { locale } = useLocale();
   const closed = data.closed;
-  const statusText = STATUS_KEYS[data.status] ? text(STATUS_KEYS[data.status]) : data.status_label;
+  const statusText = caseStatusLabel(data);
   const meta = metaItems(data, locale);
   const tone = STATUS_TONE[data.status] ?? 'neutral';
 

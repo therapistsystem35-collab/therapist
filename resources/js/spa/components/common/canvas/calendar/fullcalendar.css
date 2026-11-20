@@ -12,29 +12,29 @@
     --appt-fc-muted: #6b7280;
     --appt-fc-text: #0f172a;
     --appt-fc-surface: #ffffff;
-    --appt-fc-header-bg: #ffffff;
-    --appt-fc-header-height: 3.75rem;
-    --appt-fc-slot-height: 2.25rem;
+    --appt-fc-header-bg: #f9fafb;
+    --appt-fc-header-height: 2.75rem;
+    --appt-fc-slot-height: 3rem;
     --appt-fc-hover: #f8fafc;
-    --appt-now: #e11d48;
+    --appt-now: var(--brand-deep);
     --appt-fc-today: color-mix(in srgb, var(--brand) 8%, transparent);
 
     /* ── Status theme (fill / text / accent) ── */
-    --appt-status-scheduled-bg: #e0f2fe;
-    --appt-status-scheduled-text: #075985;
-    --appt-status-scheduled-accent: #0284c7;
+    --appt-status-scheduled-bg: #d6e8f2;
+    --appt-status-scheduled-text: #155a7f;
+    --appt-status-scheduled-accent: #1a6b9e;
 
-    --appt-status-completed-bg: #d1fae5;
-    --appt-status-completed-text: #065f46;
-    --appt-status-completed-accent: #059669;
+    --appt-status-completed-bg: #eaf3de;
+    --appt-status-completed-text: #3b6d11;
+    --appt-status-completed-accent: #639922;
 
-    --appt-status-missed-bg: #ffe4e6;
-    --appt-status-missed-text: #9f1239;
-    --appt-status-missed-accent: #e11d48;
+    --appt-status-missed-bg: #fecaca;
+    --appt-status-missed-text: #991b1b;
+    --appt-status-missed-accent: #dc2626;
 
-    --appt-status-cancelled-bg: #f1f5f9;
-    --appt-status-cancelled-text: #64748b;
-    --appt-status-cancelled-accent: #94a3b8;
+    --appt-status-cancelled-bg: #f3f4f6;
+    --appt-status-cancelled-text: #6b7280;
+    --appt-status-cancelled-accent: #9ca3af;
 
     /* ── Online booked (spec 10.11): a teal edge and a globe, apart from the status blues ── */
     --appt-online-accent: #0f766e;
@@ -58,20 +58,20 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
     --appt-fc-surface: #0f172a;
     --appt-fc-header-bg: transparent;
     --appt-fc-hover: rgba(148, 163, 184, 0.06);
-    --appt-now: #fb7185;
+    --appt-now: #5ba4e0;
     --appt-fc-today: color-mix(in srgb, var(--brand) 18%, transparent);
 
-    --appt-status-scheduled-bg: rgba(56, 189, 248, 0.18);
-    --appt-status-scheduled-text: #bae6fd;
-    --appt-status-scheduled-accent: #38bdf8;
+    --appt-status-scheduled-bg: rgba(91, 164, 224, 0.18);
+    --appt-status-scheduled-text: #9ec9ea;
+    --appt-status-scheduled-accent: #5ba4e0;
 
-    --appt-status-completed-bg: rgba(52, 211, 153, 0.18);
-    --appt-status-completed-text: #a7f3d0;
-    --appt-status-completed-accent: #34d399;
+    --appt-status-completed-bg: rgba(99, 153, 34, 0.18);
+    --appt-status-completed-text: #b9de81;
+    --appt-status-completed-accent: #94c748;
 
-    --appt-status-missed-bg: rgba(244, 63, 94, 0.25);
-    --appt-status-missed-text: #fecdd3;
-    --appt-status-missed-accent: #fb7185;
+    --appt-status-missed-bg: rgba(220, 38, 38, 0.28);
+    --appt-status-missed-text: #fecaca;
+    --appt-status-missed-accent: #f87171;
 
     --appt-status-cancelled-bg: rgba(148, 163, 184, 0.12);
     --appt-status-cancelled-text: #94a3b8;
@@ -183,19 +183,19 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
 .appointments-page .appt-fc-root .fc-event,
 .appointments-page .appt-fc-root .fc-event.appt-fc-event {
     border-style: solid;
-    border-width: 0 0 0 3px;
-    border-right-width: 0;
-    border-radius: 8px;
+    border-width: 0;
+    border-inline-start-width: 3px;
+    border-radius: 6px;
     font-size: 12px;
     font-weight: 500;
-    padding: 4px 8px;
+    padding: 2px 6px;
     cursor: pointer;
     box-shadow: 0 0 0 1px var(--appt-fc-surface);
     transition: box-shadow 120ms ease, transform 120ms ease;
     /* Default = scheduled; status classes override */
     background-color: var(--appt-status-scheduled-bg);
     border-color: transparent;
-    border-left-color: var(--appt-status-scheduled-accent);
+    border-inline-start-color: var(--appt-status-scheduled-accent);
     color: var(--appt-status-scheduled-text);
 }
 
@@ -212,25 +212,25 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
 /* ── Status themes (primary) ── */
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--scheduled {
     background-color: var(--appt-status-scheduled-bg);
-    border-left-color: var(--appt-status-scheduled-accent);
+    border-inline-start-color: var(--appt-status-scheduled-accent);
     color: var(--appt-status-scheduled-text);
 }
 
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--completed {
     background-color: var(--appt-status-completed-bg);
-    border-left-color: var(--appt-status-completed-accent);
+    border-inline-start-color: var(--appt-status-completed-accent);
     color: var(--appt-status-completed-text);
 }
 
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--missed {
     background-color: var(--appt-status-missed-bg);
-    border-left-color: var(--appt-status-missed-accent);
+    border-inline-start-color: var(--appt-status-missed-accent);
     color: var(--appt-status-missed-text);
 }
 
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--cancelled {
     background-color: var(--appt-status-cancelled-bg);
-    border-left-color: var(--appt-status-cancelled-accent);
+    border-inline-start-color: var(--appt-status-cancelled-accent);
     color: var(--appt-status-cancelled-text);
     opacity: 0.9;
 }
@@ -246,7 +246,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
     display: inline-block;
     width: 11px;
     height: 11px;
-    margin-right: 4px;
+    margin-inline-end: 4px;
     vertical-align: -1px;
     flex-shrink: 0;
     background-color: var(--appt-fc-muted);
@@ -271,22 +271,6 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
 .appointments-page .appt-fc-root .fc-timegrid-now-indicator-line {
     border-color: var(--appt-now);
     border-top-width: 2px;
-}
-
-/* A dot where the now line meets the day, as in a desktop calendar; the axis arrow is not needed. */
-.appointments-page .appt-fc-root .fc-timegrid-now-indicator-line::before {
-    content: '';
-    position: absolute;
-    top: -6px;
-    inset-inline-start: -5px;
-    width: 10px;
-    height: 10px;
-    border-radius: 999px;
-    background: var(--appt-now);
-}
-
-.appointments-page .appt-fc-root .fc-timegrid-now-indicator-arrow {
-    display: none;
 }
 
 .appointments-page .appt-fc-root .fc-scrollgrid,
@@ -336,7 +320,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
 
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--continues-next-day .fc-event-time::after {
     content: '+';
-    margin-left: 0.15rem;
+    margin-inline-start: 0.15rem;
     font-weight: 700;
     opacity: 0.85;
 }
@@ -459,10 +443,10 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
    icon before the name (online booking is clinic only). Week and day add the small badge after the
    name; its words come from the page language (--appt-online-label, set by AppointmentsPage).
    In a narrow column the badge is cut with the rest of the line; the event's title and accessible name
-   always carry the full text (eventDidMount). */
+   always carry the full text (eventDidMount sets it). */
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--online.appt-fc-event--scheduled,
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--online.appt-fc-event--completed {
-    border-left-color: var(--appt-online-accent);
+    border-inline-start-color: var(--appt-online-accent);
 }
 
 .appointments-page .appt-fc-root .fc-event.appt-fc-icon--globe .fc-event-title::before {
@@ -489,7 +473,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
     background-color: var(--appt-pending-bg);
     background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(148, 163, 184, 0.12) 6px 12px);
     border: 1px dashed var(--appt-pending-border);
-    border-left-width: 3px;
+    border-inline-start-width: 3px;
     color: var(--appt-pending-text);
     cursor: pointer;
     box-shadow: none;
@@ -521,7 +505,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
     scrollbar-color: var(--appt-fc-border) transparent;
 }
 
-/* Day headers: weekday over the day number; today's number in a brand circle. */
+/* Day headers: weekday name over the date; today's two lines in the brand colour. */
 .appointments-page .appt-fc-root .fc-col-header-cell {
     border-inline-width: 0;
 }
@@ -530,27 +514,21 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    padding: 4px 0;
+    gap: 1px;
+    line-height: 1.2;
 }
 
 .appointments-page .appt-fc-root .appt-day-head__weekday {
     color: var(--appt-fc-muted);
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
 }
 
 .appointments-page .appt-fc-root .appt-day-head__number {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 999px;
     color: var(--appt-fc-text);
-    font-size: 20px;
+    font-size: 12px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -560,8 +538,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
 }
 
 .appointments-page .appt-fc-root .fc-day-today .appt-day-head__number {
-    background: var(--appt-fc-brand-blue);
-    color: #ffffff;
+    color: var(--appt-fc-brand-blue);
 }
 
 .appointments-page .appt-fc-root .fc-col-header-cell.fc-day-today {
@@ -576,8 +553,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
 /* Time axis: hour labels sit on their line, half hours are a soft dashed rule. */
 .appointments-page .appt-fc-root .fc-timegrid-axis,
 .appointments-page .appt-fc-root .fc-timegrid-slot-label {
-    background: transparent;
-    border-color: transparent;
+    background: var(--appt-fc-header-bg);
     vertical-align: top;
 }
 
@@ -608,7 +584,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
 
 .appointments-page .appt-fc-root .appt-ev__title {
     overflow: hidden;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -638,21 +614,15 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
     cursor: grabbing;
 }
 
-/* Month: a compact one-line card, time before the name. */
+/* Month: a compact one-line card, time before the name (the card renders them in that order). */
 .appointments-page .appt-fc-root .fc-daygrid-event .appt-ev {
-    flex-direction: row-reverse;
-    justify-content: flex-end;
+    flex-direction: row;
     align-items: baseline;
     gap: 6px;
 }
 
 .appointments-page .appt-fc-root .fc-daygrid-event {
     margin-top: 2px;
-    padding: 2px 6px;
-}
-
-.appointments-page .appt-fc-root .fc-daygrid-day-top {
-    flex-direction: row;
 }
 
 .appointments-page .appt-fc-root .fc-daygrid-day:hover {

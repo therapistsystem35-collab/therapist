@@ -11,15 +11,15 @@
 }
 
 .pcd-pain-map-marker--mild {
-    background: #059669;
+    background: var(--severity-mild-border);
 }
 
 .pcd-pain-map-marker--moderate {
-    background: #f59e0b;
+    background: var(--severity-moderate-border);
 }
 
 .pcd-pain-map-marker--severe {
-    background: #e11d48;
+    background: var(--severity-severe-border);
 }
 
 /* —— Thumbnail (Case Info grid cell) —— */
@@ -27,6 +27,9 @@
     position: relative;
     width: 100px;
     max-width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    overflow: hidden;
 }
 
 .pcd-pain-map-picture {
@@ -93,7 +96,4 @@
 
 html[data-theme='dark'][data-portal='physio'] .pcd-pain-map-thumb__canvas {
     background: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    overflow: hidden;
 }

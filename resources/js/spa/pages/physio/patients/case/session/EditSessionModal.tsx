@@ -97,17 +97,17 @@ export function EditSessionModal({
             </ModalFieldCell>
             <ModalFieldCell wide>
               <Field id="session-edit-notes" label={panelText('field_notes')} error={errors.sessionEdit_notes}>
-                <Textarea rows={3} maxLength={5000} placeholder={panelText('notes_placeholder')} value={fields.sessionEdit_notes} onChange={(event) => set({ sessionEdit_notes: event.target.value })} />
+                <Textarea rows={5} maxLength={5000} placeholder={panelText('notes_placeholder')} value={fields.sessionEdit_notes} onChange={(event) => set({ sessionEdit_notes: event.target.value })} />
               </Field>
             </ModalFieldCell>
             <ModalFieldCell wide>
               <Field id="session-edit-feedback" label={panelText('field_feedback')} error={errors.sessionEdit_feedback}>
-                <Textarea rows={3} maxLength={5000} placeholder={panelText('feedback_placeholder')} value={fields.sessionEdit_feedback} onChange={(event) => set({ sessionEdit_feedback: event.target.value })} />
+                <Textarea rows={5} maxLength={5000} placeholder={panelText('feedback_placeholder')} value={fields.sessionEdit_feedback} onChange={(event) => set({ sessionEdit_feedback: event.target.value })} />
               </Field>
             </ModalFieldCell>
             <ModalFieldCell wide>
               <Field id="session-edit-treatment" label={panelText('field_treatment')} error={errors.sessionEdit_treatment}>
-                <Textarea rows={3} maxLength={5000} placeholder={panelText('treatment_edit_placeholder')} value={fields.sessionEdit_treatment} onChange={(event) => set({ sessionEdit_treatment: event.target.value })} />
+                <Textarea rows={5} maxLength={5000} placeholder={panelText('treatment_edit_placeholder')} value={fields.sessionEdit_treatment} onChange={(event) => set({ sessionEdit_treatment: event.target.value })} />
               </Field>
             </ModalFieldCell>
           </ModalFieldGrid>

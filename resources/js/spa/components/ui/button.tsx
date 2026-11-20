@@ -28,7 +28,7 @@ const buttonVariants = cva(
           "border border-primary/32 bg-primary/8 bg-clip-padding font-normal text-primary transition-[background-color,border-color,color] duration-150 hover:border-primary hover:bg-primary/14 hover:text-primary-ink",
         // app: the record pages' overflow button (Filament .pp-overflow-btn): grey outline on the page background
         outlined:
-          "border border-control-border bg-background text-muted-foreground transition-[background-color] duration-150 hover:bg-band hover:text-control-foreground dark:border-border dark:bg-band dark:text-foreground",
+          "border border-control-border bg-background text-control-foreground transition-[background-color] duration-150 hover:bg-band dark:border-border dark:bg-band dark:text-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:

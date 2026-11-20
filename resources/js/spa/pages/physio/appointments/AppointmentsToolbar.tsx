@@ -1,0 +1,170 @@
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Button } from '@/components/common/Button';
+import { Combobox, ComboboxOption } from '@/components/common/Combobox';
+import { InfoIcon, Icon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, SearchIcon, XIcon } from '@/components/common/icons';
+import { Popover } from '@/components/common/Popover';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { ToolbarIconButton, ToolbarSpinner } from '@/components/common/ToolbarIconButton';
+import type { CalendarSearchHit, CalendarView } from '@/lib/api/physio/appointments';
+import { t } from '@/lib/i18n/t';
+
+export type PatientSearch = {
+  term: string;
+  onTerm: (term: string) => void;
+  hits: CalendarSearchHit[];
+  loading: boolean;
+  /** The chosen patient or guest name; empty when nothing is chosen. */
+  picked: string;
+  onPick: (hit: CalendarSearchHit) => void;
+  onClear: () => void;
+};
+
+/** The search icon, and the patient search it expands into (inline, never a modal). */
+function PatientSearchControl({ search }: { search: PatientSearch }) {
+  const [open, setOpen] = useState(false);
+  const wrapper = useRef<HTMLDivElement>(null);
+  const chosen = search.picked !== '';
+  const expanded = open || chosen;
+  const empty = !chosen && search.term.trim() === '';
+
+  // Outside click collapses it, but only while there is nothing typed or chosen. A press inside the list (a portal) is not outside.
+  useEffect(() => {
+    if (!expanded || !empty) {
+      return undefined;
+    }
+    const onPress = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (target !== null && (wrapper.current?.contains(target) || target.closest('[data-slot="popover-content"]') !== null)) {
+        return;
+      }
+      setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPress);
+
+    return () => document.removeEventListener('pointerdown', onPress);
+  }, [expanded, empty]);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    // Esc inside the open list only closes the list; on the field itself it collapses an empty search.
+    if (event.key === 'Escape' && empty && (event.target as Element).closest('[data-slot="popover-content"]') === null) {
+      setOpen(false);
+    }
+  };
+
+  return (
+    <>
+      <ToolbarIconButton
+        label={t('physio.appointments_page.search_patients')}
+        icon={SearchIcon}
+        active={chosen}
+        aria-expanded={expanded}
+        onClick={() => setOpen(expanded && empty ? false : true)}
+      />
+      {expanded ? (
+        <div ref={wrapper} role="group" aria-label={t('physio.appointments_page.search_patients')} onKeyDown={onKeyDown} className="flex w-64 items-center gap-1 max-md:order-last max-md:w-full max-md:basis-full">
+          <Combobox
+            width="full"
+            defaultOpen={!chosen}
+            tinted={chosen}
+            options={search.term.trim().length >= 2 ? search.hits : []}
+            getKey={(hit) => hit.key}
+            value={chosen ? `picked:${search.picked}` : ''}
+            valueLabel={search.picked}
+            onChange={search.onPick}
+            onQueryChange={search.onTerm}
+            loading={search.loading}
+            renderValue={(hit) => hit.name}
+            renderOption={(hit) => <ComboboxOption title={hit.name} meta={hit.kind === 'guest' ? t('physio.appointments_page.walk_in') : hit.phone} />}
+            placeholder={t('physio.appointments_page.search_patients')}
+            searchPlaceholder="Name or phone…"
+            emptyText={search.term.trim().length < 2 ? t('physio.appointments_page.type_at_least_2_characters') : t('physio.appointments_page.no_patients_found')}
+            aria-label={t('physio.appointments_page.search_patients')}
+          />
+          {chosen ? <ToolbarIconButton label={t('physio.appointments_page.clear_patient_filter')} icon={XIcon} onClick={search.onClear} /> : null}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The calendar's toolbar. Start: Add Appointment, search, filters, legend. End: previous, next, Today, the period, the view switch.
+ * Below md it is four bands (add and tools, the search field, navigation, views); from md the end group wraps beside or under the start.
+ */
+export function AppointmentsToolbar({
+  onAdd,
+  search,
+  filters,
+  legend,
+  onPrevious,
+  onNext,
+  onToday,
+  period,
+  busy,
+  view,
+  onView,
+}: {
+  onAdd: () => void;
+  search: PatientSearch;
+  /** The FilterBar (its trigger is the square filter button). */
+  filters: ReactNode;
+  /** The legend panel's content. */
+  legend: ReactNode;
+  onPrevious: () => void;
+  onNext: () => void;
+  onToday: () => void;
+  period: { label: string; full: string };
+  busy: boolean;
+  view: CalendarView;
+  onView: (view: CalendarView) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 max-md:w-full">
+        <div className="max-md:flex-1 max-md:[&>button]:w-full">
+          <Button icon={<Icon icon={PlusIcon} />} onClick={onAdd}>
+            {t('physio.appointments_page.add_appointment')}
+          </Button>
+        </div>
+        <PatientSearchControl search={search} />
+        {filters}
+        <Popover
+          id="appointments-legend-panel"
+          align="end"
+          width="sm"
+          label={t('physio.appointments_page.view_legends')}
+          trigger={<ToolbarIconButton label={t('physio.appointments_page.view_legends')} icon={InfoIcon} />}
+        >
+          {legend}
+        </Popover>
+      </div>
+
+      <div className="flex min-w-0 flex-wrap items-center gap-2 lg:ms-auto max-md:w-full">
+        <ToolbarIconButton label={t('physio.appointments_page.previous')} icon={ChevronLeftIcon} mirrored onClick={onPrevious} mobileOrder={2} />
+        <ToolbarIconButton label={t('physio.appointments_page.next')} icon={ChevronRightIcon} mirrored onClick={onNext} mobileOrder={3} />
+        <div className="max-md:order-1">
+          <Button variant="secondary" size="sm" onClick={onToday}>
+            {t('physio.appointments_page.today')}
+          </Button>
+        </div>
+        <span className="inline-flex min-w-0 items-center gap-2 max-md:order-4">
+          <span className="whitespace-nowrap text-[13px] font-semibold text-foreground" title={period.full} aria-live="polite">{period.label}</span>
+          {busy ? <ToolbarSpinner /> : null}
+        </span>
+        <div className="max-md:order-last max-md:basis-full max-md:[&>[role=radiogroup]]:w-full max-md:[&_[role=radio]]:flex-1">
+          <SegmentedControl
+            variant="track"
+            label={t('physio.appointments_page.calendar_view')}
+            value={view}
+            onChange={(next) => onView(next as CalendarView)}
+            options={[
+              { value: 'month', label: t('physio.appointments_page.month') },
+              { value: 'week', label: t('physio.appointments_page.week') },
+              { value: 'day', label: t('physio.appointments_page.day') },
+            ]}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

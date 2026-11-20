@@ -1,5 +1,19 @@
+import type { ReactNode } from 'react';
 import { Card } from '@/components/common/Card';
-import { CaseEditButton, CaseEmptyLine, CaseReadField, CaseReadList, CaseTabGrid } from '@/components/common/casepage/CaseRead';
+import {
+  CaseActivityTile,
+  CaseCardTitle,
+  CaseEditButton,
+  CaseEmptyLine,
+  CaseFactTile,
+  CaseHighlightField,
+  CaseMissingLine,
+  CaseReadField,
+  CaseReadList,
+  CaseTabGrid,
+  CaseTileGrid,
+} from '@/components/common/casepage/CaseRead';
+import { Building2Icon, ClipboardListIcon, HeartIcon, HouseIcon, PartyPopperIcon, WrenchIcon, type IconComponent } from '@/components/common/icons';
 import { ClampedText } from '@/components/common/session/SessionText';
 import { formatServerDay } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
@@ -11,6 +25,17 @@ const text = (key: string, replace?: Record<string, string | number>): string =>
 
 type Field = { label: string; value: string };
 
+/** The server's English labels (CaseDetailResource) that get their own treatment; everything else is a narrative field. */
+const REFERRED_BY = 'Referred by Dr.';
+const REFERRAL_DATE = 'Date of referral';
+const REFERRAL_DIAGNOSIS = 'Referral Diagnosis';
+const ACTIVITY_ICONS: Record<string, IconComponent> = {
+  'Personal Activities': HouseIcon,
+  'Occupational / Work Activities': Building2Icon,
+  'Leisure Activities': PartyPopperIcon,
+  'Assistive / Adaptive Devices': WrenchIcon,
+};
+
 /*
  * A value that would run past two lines in one of the two field columns (about 35 characters a line at the narrowest
  * column, 1280px with both cards side by side), or that has its own line breaks, spans both columns.
@@ -21,43 +46,45 @@ const isWide = (value: string): boolean => value.length > WIDE_VALUE || value.in
 /** One background section: its filled fields, then "N fields empty" (or the section's empty text) with an Add link. */
 function BackgroundCard({
   title,
-  fields,
+  icon,
   empty,
   emptyText,
+  hasFields,
   closed,
   editLabel,
   addLabel,
   onEdit,
+  children,
 }: {
   title: string;
-  fields: Field[];
+  icon: IconComponent;
   /** How many fields of the section's form are blank. */
   empty: number;
   emptyText: string;
+  hasFields: boolean;
   closed: boolean;
   editLabel: string;
   addLabel: string;
   onEdit: () => void;
+  children: ReactNode;
 }) {
   const add = closed ? {} : { action: text('add'), actionLabel: addLabel, onAction: onEdit };
 
   return (
-    <Card title={title} divided={false} headerActions={closed ? undefined : <CaseEditButton label={editLabel} onClick={onEdit}>{text('edit')}</CaseEditButton>}>
-      {fields.length === 0 ? (
-        <CaseEmptyLine {...add}>{emptyText}</CaseEmptyLine>
-      ) : (
+    <Card
+      header={<CaseCardTitle icon={icon}>{title}</CaseCardTitle>}
+      divided={false}
+      headerActions={closed ? undefined : <CaseEditButton label={editLabel} onClick={onEdit}>{text('edit')}</CaseEditButton>}
+    >
+      {hasFields ? (
         <div className="flex flex-col gap-4">
-          <CaseReadList columns={2}>
-            {fields.map((field) => (
-              <CaseReadField key={field.label} label={field.label} wide={isWide(field.value)}>
-                <ClampedText expandable>{field.value}</ClampedText>
-              </CaseReadField>
-            ))}
-          </CaseReadList>
+          {children}
           {empty > 0 ? (
-            <CaseEmptyLine {...add}>{empty === 1 ? text('fields_empty_one') : text('fields_empty_many', { count: empty })}</CaseEmptyLine>
+            <CaseMissingLine {...add}>{empty === 1 ? text('fields_empty_one') : text('fields_empty_many', { count: empty })}</CaseMissingLine>
           ) : null}
         </div>
+      ) : (
+        <CaseEmptyLine {...add}>{emptyText}</CaseEmptyLine>
       )}
     </Card>
   );
@@ -70,15 +97,14 @@ function BackgroundCard({
  */
 export function CaseBackgroundTab({ data, onEditReferral, onEditActivities }: { data: CaseDetail; onEditReferral: () => void; onEditActivities: () => void }) {
   const { locale } = useLocale();
-  const referral: Field[] = data.referral
-    .filter((field) => field.value)
-    .map((field) => ({
-      label: fieldLabel(field.label),
-      value: field.label === 'Date of referral' ? formatServerDay(field.value, locale, data.referral_form.referred_date) : field.value,
-    }));
-  const activities: Field[] = data.activities
-    .filter((field): field is Field => Boolean(field.value))
+  const filled = data.referral.filter((field) => field.value);
+  const referredBy = filled.find((field) => field.label === REFERRED_BY);
+  const referralDate = filled.find((field) => field.label === REFERRAL_DATE);
+  const diagnosis = filled.find((field) => field.label === REFERRAL_DIAGNOSIS);
+  const narrative: Field[] = filled
+    .filter((field) => field !== referredBy && field !== referralDate && field !== diagnosis)
     .map((field) => ({ label: fieldLabel(field.label), value: field.value }));
+  const activities = data.activities.filter((field): field is Field => Boolean(field.value));
 
   return (
     <CaseTabGrid
@@ -87,26 +113,59 @@ export function CaseBackgroundTab({ data, onEditReferral, onEditActivities }: { 
       main={(
         <BackgroundCard
           title={text('reason_for_referral')}
-          fields={referral}
+          icon={ClipboardListIcon}
+          hasFields={filled.length > 0}
           empty={emptyCount(data.referral_form)}
           emptyText={text('no_referral_details')}
           closed={data.closed}
           editLabel={text('edit_referral')}
           addLabel={text('add_referral_details')}
           onEdit={onEditReferral}
-        />
+        >
+          {referredBy || referralDate ? (
+            <CaseTileGrid>
+              {referredBy ? <CaseFactTile label={fieldLabel(referredBy.label)}>{referredBy.value}</CaseFactTile> : null}
+              {referralDate ? (
+                <CaseFactTile label={fieldLabel(referralDate.label)}>{formatServerDay(referralDate.value, locale, data.referral_form.referred_date)}</CaseFactTile>
+              ) : null}
+            </CaseTileGrid>
+          ) : null}
+          {diagnosis ? (
+            <CaseHighlightField label={fieldLabel(diagnosis.label)}>
+              <ClampedText expandable>{diagnosis.value}</ClampedText>
+            </CaseHighlightField>
+          ) : null}
+          {narrative.length > 0 ? (
+            <CaseReadList columns={2}>
+              {narrative.map((field) => (
+                <CaseReadField key={field.label} label={field.label} wide={isWide(field.value)}>
+                  <ClampedText expandable>{field.value}</ClampedText>
+                </CaseReadField>
+              ))}
+            </CaseReadList>
+          ) : null}
+        </BackgroundCard>
       )}
       side={(
         <BackgroundCard
           title={text('activities')}
-          fields={activities}
+          icon={HeartIcon}
+          hasFields={activities.length > 0}
           empty={emptyCount(data.activities_form)}
           emptyText={text('no_activities_details')}
           closed={data.closed}
           editLabel={text('edit_activities')}
           addLabel={text('add_activities_details')}
           onEdit={onEditActivities}
-        />
+        >
+          <CaseTileGrid>
+            {activities.map((field) => (
+              <CaseActivityTile key={field.label} icon={ACTIVITY_ICONS[field.label] ?? HeartIcon} label={fieldLabel(field.label)} wide={isWide(field.value)}>
+                <ClampedText expandable>{field.value}</ClampedText>
+              </CaseActivityTile>
+            ))}
+          </CaseTileGrid>
+        </BackgroundCard>
       )}
     />
   );

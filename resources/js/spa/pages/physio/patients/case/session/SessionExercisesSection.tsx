@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { CaseEmptyLine } from '@/components/common/casepage/CaseRead';
-import { DownloadIcon, Icon, PencilIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
+import { DownloadIcon, Icon, PlusIcon } from '@/components/common/icons';
 import { Input } from '@/components/common/Input';
 import { Label } from '@/components/common/Label';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -17,8 +17,7 @@ import {
   RecordTableRow,
   type RecordTableColumn,
 } from '@/components/common/RecordTable';
-import { RowActions } from '@/components/common/RowActions';
-import { CellMeta, CellName, CellSubline, ExercisesFooter, InlineFields, RowsPerPage } from '@/components/common/session/SessionTable';
+import { CellMeta, CellName, CellSubline, ExercisesFooter, InlineField, InlineFields, RowsPerPage } from '@/components/common/session/SessionTable';
 import { SessionSection } from '@/components/common/session/SessionSection';
 import { Select } from '@/components/common/Select';
 import { Text } from '@/components/common/Text';
@@ -35,6 +34,7 @@ import { useQueuePanelExport } from '@/lib/api/queuePanelExport';
 import { useCaseUnsaved } from '../caseUnsaved';
 import { AddExerciseModal } from './AddExerciseModal';
 import { useCreateExerciseModal } from './CreateExerciseModal';
+import { ExerciseDetailsModal } from './ExerciseDetailsModal';
 import { ExercisePicker } from './ExercisePicker';
 import { frequencyParts, panelChoice, panelText, SIDE_KEYS } from './sessionFormat';
 
@@ -63,6 +63,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<SessionExerciseRow | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [programConfirm, setProgramConfirm] = useState(false);
   const update = useUpdateSessionExercise(patientId, caseId, session.id);
@@ -107,7 +108,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
     { key: 'weight', header: panelText('col_weight'), width: 'count', hideBelow: FOLD_WEIGHT_NOTES },
     { key: 'duration', header: panelText('col_duration'), width: 'short', hideBelow: FOLD_DURATION },
     { key: 'notes', header: panelText('col_notes'), width: 'date', hideBelow: FOLD_WEIGHT_NOTES },
-    { key: 'actions', header: panelText('col_actions'), width: 'icon-actions' },
+    { key: 'actions', header: panelText('col_actions'), width: 'row-actions' },
   ];
   const errors = update.fieldErrors;
 
@@ -142,7 +143,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
       title={panelText('exercises')}
       action={closed && total === 0 ? undefined : (
         <>
-          {closed ? null : <Button variant="primary" size="record" icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{panelText('add_exercise')}</Button>}
+          {closed ? null : <Button variant="tinted" size="record" icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{panelText('add_exercise')}</Button>}
           {closed ? null : <Button variant="ghost" size="record" icon={<Icon icon={PlusIcon} />} disabled={!create.ready} onClick={create.open}>{panelText('create_exercise')}</Button>}
           {total > 0 ? (
             <Button variant="ghost" size="record" icon={<Icon icon={DownloadIcon} />} busy={programExport.isPending} busyLabel={panelText('preparing')} onClick={download}>
@@ -179,7 +180,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                     <RecordTableCell label={panelText('col_duration')} hideBelow={FOLD_DURATION}>{durationField()}</RecordTableCell>
                     <RecordTableCell label={panelText('col_notes')} hideBelow={FOLD_WEIGHT_NOTES}>{notesField()}</RecordTableCell>
                     <RecordTableCell label={panelText('col_actions')}>
-                      <RecordTableActions wrap>
+                      <RecordTableActions>
                         <RecordTableButton tone="primary" busy={update.isPending} busyLabel={panelText('saving')} onClick={save}>{panelText('save')}</RecordTableButton>
                         <RecordTableButton tone="ghost" disabled={update.isPending} onClick={() => setEditing(null)}>{panelText('cancel')}</RecordTableButton>
                       </RecordTableActions>
@@ -188,18 +189,24 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                   <RecordTableRow key={`${row.id}-frequency`} state="edit">
                     <RecordTableCell label={panelText('how_often')} span={COLUMNS - 1}>
                       <InlineFields>
-                        <RecordTableField error={errors.exerciseForm_times_per_day}>
-                          <Input type="number" min={1} max={10} aria-label={panelText('field_times_per_day')} placeholder={panelText('ph_times_a_day')} value={editing.dose.times_per_day} onChange={(event) => setDose({ times_per_day: event.target.value })} />
-                        </RecordTableField>
-                        <RecordTableField error={errors.exerciseForm_days_per_week}>
-                          <Input type="number" min={1} max={7} aria-label={panelText('field_days_per_week')} placeholder={panelText('ph_days_a_week')} value={editing.dose.days_per_week} onChange={(event) => setDose({ days_per_week: event.target.value })} />
-                        </RecordTableField>
-                        <RecordTableField error={errors.exerciseForm_side}>
-                          <Select aria-label={panelText('field_side')} value={editing.dose.side} onChange={(event) => setDose({ side: event.target.value })}>
-                            <option value="">{panelText('side_not_set_row')}</option>
-                            {EXERCISE_SIDES.map((side) => <option key={side} value={side}>{panelText(SIDE_KEYS[side])}</option>)}
-                          </Select>
-                        </RecordTableField>
+                        <InlineField label={panelText('field_times_per_day')}>
+                          <RecordTableField error={errors.exerciseForm_times_per_day}>
+                            <Input type="number" min={1} max={10} aria-label={panelText('field_times_per_day')} placeholder={panelText('ph_times_a_day')} value={editing.dose.times_per_day} onChange={(event) => setDose({ times_per_day: event.target.value })} />
+                          </RecordTableField>
+                        </InlineField>
+                        <InlineField label={panelText('field_days_per_week')}>
+                          <RecordTableField error={errors.exerciseForm_days_per_week}>
+                            <Input type="number" min={1} max={7} aria-label={panelText('field_days_per_week')} placeholder={panelText('ph_days_a_week')} value={editing.dose.days_per_week} onChange={(event) => setDose({ days_per_week: event.target.value })} />
+                          </RecordTableField>
+                        </InlineField>
+                        <InlineField label={panelText('field_side')}>
+                          <RecordTableField error={errors.exerciseForm_side}>
+                            <Select aria-label={panelText('field_side')} value={editing.dose.side} onChange={(event) => setDose({ side: event.target.value })}>
+                              <option value="">{panelText('side_not_set_row')}</option>
+                              {EXERCISE_SIDES.map((side) => <option key={side} value={side}>{panelText(SIDE_KEYS[side])}</option>)}
+                            </Select>
+                          </RecordTableField>
+                        </InlineField>
                         <RecordTableFolded below={FOLD_DURATION} label={panelText('col_duration')} field>{durationField()}</RecordTableFolded>
                         <RecordTableFolded below={FOLD_WEIGHT_NOTES} label={panelText('col_weight')} field>{weightField()}</RecordTableFolded>
                         <RecordTableFolded below={FOLD_WEIGHT_NOTES} label={panelText('col_notes')} field>{notesField()}</RecordTableFolded>
@@ -213,7 +220,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                   <RecordTableRow key={row.id} state="delete">
                     <RecordTableCell label="" span={COLUMNS - 1} tone="danger">{panelText('remove_question', { name: row.name })}</RecordTableCell>
                     <RecordTableCell label={panelText('col_actions')}>
-                      <RecordTableActions wrap>
+                      <RecordTableActions>
                         <RecordTableButton tone="danger" busy={remove.isPending} busyLabel={panelText('removing')} onClick={() => remove.mutate(row.id, { onSuccess: () => setRemoving(null) })}>{panelText('remove')}</RecordTableButton>
                         <RecordTableButton tone="ghost" disabled={remove.isPending} onClick={() => setRemoving(null)}>{panelText('cancel')}</RecordTableButton>
                       </RecordTableActions>
@@ -247,15 +254,15 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                   <RecordTableCell label={panelText('col_duration')} hideBelow={FOLD_DURATION}>{duration}</RecordTableCell>
                   <RecordTableCell label={panelText('col_notes')} hideBelow={FOLD_WEIGHT_NOTES}>{notes}</RecordTableCell>
                   <RecordTableCell label={panelText('col_actions')}>
-                    {closed ? null : (
-                      <RowActions
-                        variant="outlined"
-                        label={row.name}
-                        nameSeparator=" "
-                        primary={{ label: panelText('edit'), icon: <Icon icon={PencilIcon} />, tone: 'view', title: panelText('edit'), onSelect: () => startEdit(row) }}
-                        secondary={{ label: panelText('remove'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: panelText('remove'), onSelect: () => { setEditing(null); setRemoving(row.id); } }}
-                      />
-                    )}
+                    <RecordTableActions>
+                      <RecordTableButton tone="secondary" label={`${panelText('view')} ${row.name}`} onClick={() => setViewing(row)}>{panelText('view')}</RecordTableButton>
+                      {closed ? null : (
+                        <>
+                          <RecordTableButton tone="secondary" label={`${panelText('edit')} ${row.name}`} onClick={() => startEdit(row)}>{panelText('edit')}</RecordTableButton>
+                          <RecordTableButton tone="ghost-danger" label={`${panelText('remove')} ${row.name}`} onClick={() => { setEditing(null); setRemoving(row.id); }}>{panelText('remove')}</RecordTableButton>
+                        </>
+                      )}
+                    </RecordTableActions>
                   </RecordTableCell>
                 </RecordTableRow>
               );
@@ -279,6 +286,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
 
       {!closed ? <AddExerciseModal patientId={patientId} caseId={caseId} sessionId={session.id} open={addOpen} onClose={() => setAddOpen(false)} /> : null}
       {create.modal}
+      <ExerciseDetailsModal row={viewing} onClose={() => setViewing(null)} />
       <ConfirmModal
         title={panelText('program_title')}
         dialogId="program-confirm"

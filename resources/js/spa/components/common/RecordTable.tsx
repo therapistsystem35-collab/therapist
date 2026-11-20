@@ -35,7 +35,7 @@ type Tone = 'records' | 'documents';
  * actions column. The case page sizes every column but one (`number` … `icon-actions`), so its unsized column (the
  * name) takes the free width: `count` for a small number (sets), `icon-actions` for two 32px outlined squares.
  */
-export type RecordTableWidth = 'index' | 'number' | 'count' | 'date' | 'short' | 'actions' | 'icon-actions' | 'doc-actions';
+export type RecordTableWidth = 'index' | 'number' | 'count' | 'date' | 'short' | 'actions' | 'row-actions' | 'icon-actions' | 'doc-actions';
 
 const WIDTH: Record<RecordTableWidth, string> = {
   index: 'w-10',
@@ -44,6 +44,7 @@ const WIDTH: Record<RecordTableWidth, string> = {
   date: 'w-[8.5rem]',
   short: 'w-24',
   actions: 'w-44',
+  'row-actions': 'w-[13.5rem]',
   'icon-actions': 'w-28',
   'doc-actions': 'w-[130px]',
 };
@@ -430,12 +431,12 @@ export function RecordTableField({
 const BUTTON_TONE = {
   secondary: 'bg-muted text-control-foreground hover:bg-muted/70',
   primary: 'bg-primary text-primary-foreground hover:bg-primary/90',
-  ghost: 'bg-transparent text-muted-foreground hover:text-control-foreground',
+  ghost: 'bg-transparent text-control-foreground hover:bg-muted',
   danger: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-  'ghost-danger': 'bg-transparent text-destructive hover:text-destructive/80',
+  'ghost-danger': 'bg-transparent text-destructive hover:bg-destructive/5 hover:text-destructive/80',
 } as const;
 
-/** A compact row button (.pcd-btn.pcd-btn--compact: 11px, 5px 12px, 8px radius; 44px tall on phones). */
+/** A compact row button (12px, 28px tall, 5px 12px, 8px radius; 44px tall on phones). */
 export function RecordTableButton({
   tone = 'primary',
   busy = false,
@@ -462,7 +463,7 @@ export function RecordTableButton({
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       className={cn(
-        'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-sm border-0 px-3 py-[5px] text-[11px] leading-none font-medium whitespace-nowrap transition-[background-color,color] duration-150 ease-[ease] outline-none focus-visible:shadow-focus disabled:pointer-events-none disabled:opacity-55 max-lg:min-h-11 max-lg:min-w-11 max-lg:whitespace-normal',
+        'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-sm border-0 min-h-7 px-3 py-[5px] text-xs leading-none font-medium whitespace-nowrap transition-[background-color,color] duration-150 ease-[ease] outline-none focus-visible:shadow-focus disabled:pointer-events-none disabled:opacity-55 max-lg:min-h-11 max-lg:min-w-11 max-lg:whitespace-normal',
         BUTTON_TONE[tone],
       )}
     >

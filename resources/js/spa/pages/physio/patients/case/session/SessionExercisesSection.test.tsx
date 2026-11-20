@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { bodyOf, invalid, type Handler } from '@/test/api';
+import { bodyOf, invalid, reply, type Handler } from '@/test/api';
 import { allByRole, byLabel, byRole, choose, hasText, press, textOf, typeInto, waitFor, waitForGone } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { CaseUnsavedProvider, useCaseHasUnsaved } from '../caseUnsaved';
@@ -149,11 +149,71 @@ describe('Session exercises', () => {
     await waitFor(() => page.api.last(`DELETE ${BASE}/exercises/x1`), 'the delete');
   });
 
-  it('hides the row actions when the case is closed', async () => {
+  it('hides Edit and Remove but keeps View when the case is closed', async () => {
     const { page } = await open({}, true);
 
+    expect(byRole(page.root, 'button', 'View Squat')).not.toBeNull();
     expect(byRole(page.root, 'button', 'Edit Squat')).toBeNull();
     expect(byRole(page.root, 'button', 'Remove Squat')).toBeNull();
+  });
+
+  it('labels Times per day, Days per week and Side above their controls in the inline edit row', async () => {
+    const { page, card } = await open();
+
+    await press(byRole(page.root, 'button', 'Edit Squat'));
+    await waitFor(() => byLabel(page.root, 'Times per day'), 'the how often fields');
+
+    const labels = Array.from(card.querySelectorAll('span[aria-hidden="true"]')).map((node) => node.textContent);
+    expect(labels).toEqual(expect.arrayContaining(['Times per day', 'Days per week', 'Side']));
+    expect(byLabel(page.root, 'Days per week')).not.toBeNull();
+    expect(byLabel(page.root, 'Side')).not.toBeNull();
+  });
+
+  describe('View details', () => {
+    const notes = 'Keep the knee over the toes.\nBreathe out on the way up and hold the bottom position for two full seconds.';
+    const library = { data: { id: 'lib-x1', name: 'Squat', desc: 'Builds quad strength.', instruction_steps: ['Lean on the wall.', 'Slide down.'], target_muscle_label: 'Quadriceps', difficulty_label: 'Easy', equipment_needed: 'Wall', video_url: 'https://videos.test/squat' } };
+
+    it('opens a read-only dialog with the whole notes text, the dose and the library details', async () => {
+      const { page } = await open({ [`GET ${BASE}`]: session({ exercises: [exercise('x1', 'Squat', { notes })], exercises_without_dose: 0 }), 'GET /physio/exercises/lib-x1': library });
+
+      await press(byRole(page.root, 'button', 'View Squat'));
+      const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Squat'), 'the details dialog');
+
+      expect(hasText(dialog, 'Prescription')).toBe(true);
+      expect(dialog.textContent).toContain(notes);
+      expect(hasText(dialog, '2 times a day, 5 days a week')).toBe(true);
+      await waitFor(() => hasText(dialog, 'Builds quad strength.'), 'the library details');
+      expect(allByRole(dialog, 'listitem').map(textOf)).toEqual(['Lean on the wall.', 'Slide down.']);
+      expect(byRole(dialog, 'link', 'Watch exercise video')).not.toBeNull();
+      expect(byRole(dialog, 'link', 'Open in library')?.getAttribute('href')).toContain('/physio-dashboard/exercises/details?exercise=lib-x1');
+
+      await press(byRole(dialog, 'button', 'Close'));
+      await waitForGone(() => byRole(page.root, 'dialog', 'Squat'));
+    });
+
+    it('falls back to a muted line when the library exercise cannot be loaded, keeping the dose', async () => {
+      const { page } = await open({ 'GET /physio/exercises/lib-x1': reply(404, { message: 'Not found.' }) });
+
+      await press(byRole(page.root, 'button', 'View Squat'));
+      const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Squat'), 'the details dialog');
+
+      await waitFor(() => hasText(dialog, 'Library details are not available for this exercise.'), 'the fallback');
+      expect(hasText(dialog, 'Prescription')).toBe(true);
+      expect(hasText(dialog, 'Slow tempo')).toBe(true);
+    });
+
+    it('says no dose was set and has no library link for a row without a library exercise', async () => {
+      const bare = exercise('x2', 'Lunge', { exercise_id: null, sets: null, reps: null, weight: null, duration_seconds: null, times_per_day: null, days_per_week: null, side: null, equipment: null, notes: null });
+      const { page } = await open({ [`GET ${BASE}`]: session({ exercises: [bare], exercises_without_dose: 1 }) });
+
+      await press(byRole(page.root, 'button', 'View Lunge'));
+      const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Lunge'), 'the details dialog');
+
+      expect(hasText(dialog, 'No dose set')).toBe(true);
+      expect(hasText(dialog, 'Library details are not available for this exercise.')).toBe(true);
+      expect(byRole(dialog, 'link', 'Open in library')).toBeNull();
+      expect(page.api.calls('GET /physio/exercises/lib-x2')).toHaveLength(0);
+    });
   });
 
   it('asks before downloading a program with exercises that have no dose', async () => {

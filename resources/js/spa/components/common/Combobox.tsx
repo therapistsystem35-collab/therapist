@@ -47,6 +47,10 @@ export interface ComboboxProps<T> {
   emptyText?: string;
   disabled?: boolean;
   invalid?: boolean;
+  /** Start with the list open (a field that was just revealed by a button). */
+  defaultOpen?: boolean;
+  /** A chosen value is being used as a filter: the trigger takes the primary tint. */
+  tinted?: boolean;
 }
 
 /**
@@ -67,6 +71,8 @@ export function Combobox<T>({
   emptyText,
   disabled = false,
   invalid = false,
+  defaultOpen = false,
+  tinted = false,
   onQueryChange,
   loading = false,
   loadingText,
@@ -79,7 +85,7 @@ export function Combobox<T>({
   const { t } = useT();
   emptyText ??= t('kit.no_results');
   loadingText ??= t('kit.searching');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [query, setQuery] = useState('');
 
   const selected = useMemo(() => (value ? (options.find((option) => getKey(option) === value) ?? null) : null), [options, getKey, value]);
@@ -134,7 +140,7 @@ export function Combobox<T>({
             aria-haspopup="listbox"
             aria-invalid={invalid || undefined}
             disabled={disabled}
-            className="w-full justify-between px-3 font-normal"
+            className={cn('w-full justify-between px-3 font-normal', tinted && 'border-primary bg-primary-soft dark:bg-primary-soft')}
           >
             {selected ? (
               <span className="flex min-w-0 items-center gap-2 truncate">{renderValue(selected)}</span>

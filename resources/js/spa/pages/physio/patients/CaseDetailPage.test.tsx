@@ -375,7 +375,7 @@ describe('physio case: header and the More menu', () => {
     const header = byRole(page.root, 'heading', 'Knee sprain')?.closest('header') as HTMLElement;
 
     expect(hasText(header, 'Active')).toBe(true);
-    expect(textOf(header.querySelector('[data-case-meta]'))).toBe('Sprain · Mild · Knee · since May 01, 2026 · Ongoing');
+    expect(textOf(header.querySelector('[data-case-meta]'))).toBe('Sprain · Mild severity · Since May 01, 2026');
     expect(byRole(page.root, 'button', 'Add session')).not.toBeNull();
     expect(byRole(page.root, 'button', 'Upload doc')).toBeNull();
     expect(byRole(page.root, 'button', 'Case brief')).toBeNull();
@@ -390,7 +390,7 @@ describe('physio case: header and the More menu', () => {
     page.api.on('POST /physio/patients/:id/cases/:case/reopen', ok);
 
     expect(hasText(byRole(page.root, 'status') as HTMLElement, 'This case is closed. Data is read-only. Use Reopen Case to make changes.')).toBe(true);
-    expect(textOf(page.root.querySelector('[data-case-meta]'))).toBe('Sprain · Mild · Knee · May 01, 2026 to May 20, 2026');
+    expect(textOf(page.root.querySelector('[data-case-meta]'))).toBe('Sprain · Mild severity · May 01, 2026 to May 20, 2026');
     expect(hasText(byRole(page.root, 'heading', 'Knee sprain')?.closest('header') as HTMLElement, 'Closed')).toBe(true);
     expect(byRole(page.root, 'button', 'Add session')).toBeNull();
     const menu = await more(page);
@@ -466,20 +466,20 @@ describe('physio case: Overview', () => {
   it('stacks the cards in priority order below 1024px', async () => {
     const page = await open(full);
 
-    expect(panelHeadings(page)).toEqual(['To do', 'Pain trend', 'Last session', 'Diagnosis and cause', 'Notes', 'Discharge summary', 'Pain map']);
+    expect(panelHeadings(page)).toEqual(['To do', 'Pain trend', 'Last session', 'Case details', 'Notes', 'Discharge summary', 'Pain map']);
   });
 
   it('puts trend, diagnosis, notes and discharge in the main column and to do, last session and pain map beside them from 1024px', async () => {
     restoreMedia = mockMedia(['(min-width: 1024px)']);
     const page = await open(full);
 
-    expect(panelHeadings(page)).toEqual(['Pain trend', 'Diagnosis and cause', 'Notes', 'Discharge summary', 'To do', 'Last session', 'Pain map']);
+    expect(panelHeadings(page)).toEqual(['Pain trend', 'Case details', 'Notes', 'Discharge summary', 'To do', 'Last session', 'Pain map']);
   });
 
   it('lists what is left to do: the unfilled assessments (to the Assessments tab) and a missing diagnosis (to the Edit Case form)', async () => {
     const page = await open({ assessments: ASSESSMENTS, diagnose: null });
 
-    expect(hasText(page.root, 'Diagnosis not written yet')).toBe(true);
+    expect(hasText(page.root, 'Diagnosis not written yet')).toBe(false);
     await press(byRole(page.root, 'button', '1 assessment to fill'));
     await waitFor(() => param(page, 'tab') === 'assessments' || null, 'the Assessments tab');
     expect(selectedTab(page)).toBe('Assessments 1/2');
@@ -522,6 +522,7 @@ describe('physio case: Overview', () => {
 
     expect(text).toContain('Session 2, May 9, 2026, 30 min');
     expect(text).toContain('Pain before 4, after 2');
+    expect(hasText(panelOf(page), 'Pain')).toBe(true);
     // No stacked Number / Date / Duration labels: the only labelled fields left are the diagnosis card's.
     expect([...panelOf(page).querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Diagnosis', 'Cause']);
     await press(byRole(page.root, 'button', 'Open session #2'));
@@ -544,7 +545,7 @@ describe('physio case: Overview', () => {
     restoreMedia = mockMedia(['(min-width: 1024px)']);
     const page = await open();
 
-    expect(panelHeadings(page)).toEqual(['Pain trend', 'Diagnosis and cause', 'Notes', 'Last session', 'Pain map']);
+    expect(panelHeadings(page)).toEqual(['Pain trend', 'Case details', 'Notes', 'Discharge summary', 'Last session', 'Pain map']);
   });
 
   it('offers Add session when there is no session yet (open case only)', async () => {
@@ -559,22 +560,27 @@ describe('physio case: Overview', () => {
     expect(byRole(closed.root, 'button', 'Add session')).toBeNull();
   });
 
-  it('shows the diagnosis and cause, and one Edit that opens the Edit Case form', async () => {
+  it('shows the labelled case fields and the diagnosis, and one Edit that opens the Edit Case form', async () => {
     const page = await open();
+    const details = panelOf(page);
 
-    expect(hasText(panelOf(page), 'Grade 2 sprain')).toBe(true);
-    expect(hasText(panelOf(page), 'Football')).toBe(true);
-    expect(hasText(panelOf(page), 'field empty')).toBe(false);
+    for (const label of ['Case type', 'Severity', 'Body area', 'Status', 'Timeline', 'Cause', 'Diagnosis']) {
+      expect(hasText(details, label), label).toBe(true);
+    }
+    expect(hasText(details, 'Grade 2 sprain')).toBe(true);
+    expect(hasText(details, 'Football')).toBe(true);
+    expect(hasText(details, 'field empty')).toBe(false);
     await press(byRole(page.root, 'button', 'Edit case details'));
     await dialogTitled(page, 'Edit Case');
   });
 
-  it('says "No diagnosis yet" with the hint until a physical examination is complete, and collapses an empty cause into one line', async () => {
+  it('says "No diagnosis yet" with the hint until a physical examination is complete, and shows an empty cause as a dash with an Add link', async () => {
     const page = await open({ diagnose: null, cause: null, assessment_completed: false });
 
     expect(hasText(page.root, 'No diagnosis yet')).toBe(true);
     expect(hasText(page.root, 'Assign and fill a physical examination template first, then write the diagnosis here.')).toBe(true);
-    expect(hasText(page.root, '1 field empty')).toBe(true);
+    expect(hasText(page.root, 'field empty')).toBe(false);
+    expect(hasText(page.root, 'Not set')).toBe(true);
     const add = byRole(page.root, 'button', 'Add cause') as HTMLElement;
     expect(add.textContent).toBe('Add');
     await press(add);
@@ -590,15 +596,21 @@ describe('physio case: Overview', () => {
     const page = await open({ notes: null });
 
     expect(hasText(page.root, 'No notes')).toBe(true);
+    await press(byRole(page.root, 'button', 'Add notes') as HTMLElement);
+    await dialogTitled(page, 'Edit Notes');
     page.unmount();
 
     const notes = await open();
     expect(hasText(panelOf(notes), 'Warm up first.')).toBe(true);
   });
 
-  it('shows the discharge card only when the case is closed or a summary is written', async () => {
+  it('always shows the discharge card; an open case with none offers Add', async () => {
     const openNone = await open();
-    expect(panelHeadings(openNone)).not.toContain('Discharge summary');
+    expect(panelHeadings(openNone)).toContain('Discharge summary');
+    expect(hasText(openNone.root, 'No discharge summary')).toBe(true);
+    expect(byRole(openNone.root, 'button', 'Edit discharge summary')).toBeNull();
+    await press(byRole(openNone.root, 'button', 'Add discharge summary') as HTMLElement);
+    await dialogTitled(openNone, 'Edit Discharge Summary');
     openNone.unmount();
 
     const openWritten = await open({ discharge_summary: 'Back to sport.' });
@@ -610,6 +622,7 @@ describe('physio case: Overview', () => {
     const closedNone = await open(CLOSED);
     expect(panelHeadings(closedNone)).toContain('Discharge summary');
     expect(hasText(panelOf(closedNone), 'No discharge summary')).toBe(true);
+    expect(byRole(closedNone.root, 'button', 'Add discharge summary')).toBeNull();
     closedNone.unmount();
 
     const closedWritten = await open({ ...CLOSED, discharge_summary: 'Back to sport.' });
@@ -621,6 +634,8 @@ describe('physio case: Overview', () => {
     for (const name of ['Edit case details', 'Edit notes', 'Edit discharge summary', 'Edit pain map', 'Add cause']) {
       expect(byRole(openCase.root, 'button', name), name).not.toBeNull();
     }
+    expect(allByRole(openCase.root, 'button', 'Edit pain map')).toHaveLength(1);
+    expect(allByRole(openCase.root, 'button', 'View pain map')).toHaveLength(1);
     openCase.unmount();
 
     const closed = await open({ ...CLOSED, discharge_summary: 'Back to sport.', cause: null });
@@ -635,6 +650,7 @@ describe('physio case: Overview', () => {
     const page = await open({ pain_points: [point] }, URL, { 'PUT /physio/patients/:id/cases/:case/pain-map': ok });
 
     expect(hasText(panelOf(page), '1 point marked')).toBe(true);
+    expect(hasText(panelOf(page), 'Mild')).toBe(true);
     await press(byRole(page.root, 'button', 'Edit pain map'));
     const dialog = await dialogTitled(page, 'Pain Map');
     expect(hasText(dialog, '1 point marked')).toBe(true);
@@ -1141,6 +1157,18 @@ describe('physio case: Background', () => {
     expect(hasText(page.root, '3 fields empty')).toBe(true);
     expect(byRole(page.root, 'button', 'Add referral details')?.textContent).toBe('Add');
     expect(byRole(page.root, 'button', 'Add activities details')?.textContent).toBe('Add');
+  });
+
+  it('shows the referring doctor and date as tiles, the diagnosis as a callout, and the empty count as a badge', async () => {
+    const page = await open({ referral: REFERRAL, referral_form: REFERRAL_FORM }, backgroundUrl);
+    const term = (label: string) => [...page.root.querySelectorAll('dt')].find((node) => node.textContent === label);
+
+    expect(term('Referred by Dr.')?.nextElementSibling?.textContent).toBe('Dr. Saad');
+    expect(term('Date of referral')?.nextElementSibling?.textContent).toBe('Apr 20, 2026');
+    expect(term('Referral Diagnosis')?.nextElementSibling?.textContent).toContain('Suspected ACL tear');
+    expect(term('Referral Diagnosis')?.parentElement?.className).toContain('bg-soft-info');
+    expect(page.root.querySelector('[data-slot="badge"]')?.textContent).toBe('4 fields empty');
+    expect(byRole(page.root, 'button', 'Add referral details')).not.toBeNull();
   });
 
   it('keeps both sections and a long value whole, with the two sections side by side from 1280px', async () => {

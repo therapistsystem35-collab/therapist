@@ -26,8 +26,10 @@ function readPalette(): Palette {
   };
 }
 
-function series(label: string, data: Array<number | null>, color: string, soft: string) {
+function series(label: string, data: Array<number | null>, color: string, soft: string, shape: { borderDash?: number[]; pointStyle: 'circle' | 'rectRot'; pointRadius: number }) {
   return {
+    ...shape,
+    clip: 8,
     label,
     data,
     borderColor: color,
@@ -36,7 +38,6 @@ function series(label: string, data: Array<number | null>, color: string, soft: 
     pointBorderColor: color,
     pointHoverBackgroundColor: color,
     pointHoverBorderColor: color,
-    pointRadius: 2.5,
     pointHoverRadius: 5,
     pointHitRadius: 12,
     tension: 0.3,
@@ -51,20 +52,21 @@ export function painChartConfig(points: PainChartPoint[], labels: { before: stri
     data: {
       labels: points.map((point) => (point.ordinal ? `#${point.ordinal}` : point.label)),
       datasets: [
-        series(labels.before, points.map((point) => point.before), palette.before, palette.beforeSoft),
-        series(labels.after, points.map((point) => point.after), palette.after, palette.afterSoft),
+        series(labels.before, points.map((point) => point.before), palette.before, palette.beforeSoft, { pointStyle: 'circle', pointRadius: 2.5 }),
+        series(labels.after, points.map((point) => point.after), palette.after, palette.afterSoft, { borderDash: [5, 4], pointStyle: 'rectRot', pointRadius: 3.5 }),
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
+      layout: { padding: { top: 6, right: 8, bottom: 0, left: 6 } },
       scales: {
         y: {
           beginAtZero: true,
           min: 0,
           max: 10,
-          ticks: { stepSize: 1, padding: 8, color: palette.tickSoft, font: { size: 11, weight: 500 } },
+          ticks: { stepSize: 1, padding: 8, color: palette.tick, font: { size: 11, weight: 500 } },
           grid: { color: palette.grid, lineWidth: 1, drawTicks: false },
           border: { display: false },
         },
@@ -79,7 +81,7 @@ export function painChartConfig(points: PainChartPoint[], labels: { before: stri
           display: true,
           position: 'bottom',
           align: 'start',
-          labels: { boxWidth: 8, boxHeight: 8, padding: 18, usePointStyle: true, pointStyle: 'circle', color: palette.muted, font: { size: 12, weight: 500 } },
+          labels: { boxWidth: 8, boxHeight: 8, padding: 18, usePointStyle: true, color: palette.muted, font: { size: 12, weight: 500 } },
         },
         tooltip: {
           enabled: true,

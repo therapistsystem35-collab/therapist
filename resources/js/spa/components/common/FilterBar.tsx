@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
-import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Drawer } from '@/components/common/Drawer';
 import { FunnelIcon, Icon } from '@/components/common/icons';
 import { Popover } from '@/components/common/Popover';
 import { SearchInput } from '@/components/common/SearchInput';
+import { ToolbarIconButton } from '@/components/common/ToolbarIconButton';
 import { Toolbar } from '@/components/common/layout/Toolbar';
 import { useIsMobile } from '@/lib/hooks/use-mobile';
 import { useT } from '@/lib/i18n/I18nProvider';
@@ -36,8 +36,8 @@ export interface FilterBarProps {
   /** Desktop popover width for `more` (default `md`). */
   moreWidth?: 'auto' | 'sm' | 'md' | 'lg';
   /**
-   * Funnel glyph only (dense toolbars). Default keeps the labelled "More filters" button so list pages
-   * stay the same.
+   * Funnel glyph only, as a square toolbar icon button with a count badge (dense toolbars). Default keeps the labelled
+   * "More filters" button so list pages stay the same.
    */
   moreIconOnly?: boolean;
   /** Anything is filtered. Shows the one Clear button. */
@@ -120,23 +120,19 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'm
   const collapsed = collapseOnMobile && isMobile && filters !== undefined && filters !== null && filters !== false;
   const moreLabel = moreCount > 0 ? `${t('kit.filter_bar.more_filters')} (${moreCount})` : t('kit.filter_bar.more_filters');
   const moreButton = moreIconOnly ? (
-    <Button
-      variant="ghost"
-      iconOnly
-      icon={<Icon icon={FunnelIcon} />}
-      title={moreLabel}
-      aria-label={moreLabel}
+    <ToolbarIconButton
+      label={moreLabel}
+      icon={FunnelIcon}
+      active={moreCount > 0}
+      count={moreCount}
       aria-expanded={isMobile ? moreOpen : undefined}
       onClick={isMobile ? () => setMoreOpen(true) : undefined}
-    >
-      {moreLabel}
-    </Button>
+    />
   ) : (
     <Button variant="secondary" icon={<Icon icon={FunnelIcon} />} aria-expanded={isMobile ? moreOpen : undefined} onClick={isMobile ? () => setMoreOpen(true) : undefined}>
       {moreLabel}
     </Button>
   );
-  const moreCountBadge = moreIconOnly && moreCount > 0 ? <Badge tone="warning">{moreCount}</Badge> : null;
 
   return (
     <Toolbar
@@ -148,7 +144,6 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'm
             isMobile ? (
               <>
                 {moreButton}
-                {moreCountBadge}
                 <Drawer open={moreOpen} side="bottom" title={t('kit.filter_bar.filters')} onClose={() => setMoreOpen(false)}>
                   {collapsed ? (
                     <div className="flex flex-col gap-3">
@@ -165,7 +160,6 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'm
                 <Popover trigger={moreButton} width={moreWidth} label={t('kit.filter_bar.filters')}>
                   {more}
                 </Popover>
-                {moreCountBadge}
               </>
             )
           ) : null}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -9,7 +10,7 @@ import {
   CaseEmptyValue,
   CaseLinkButton,
   CaseReadField,
-  CaseReadList,
+  CaseReadGrid,
   CaseTabGrid,
   CaseTodoItem,
   CaseTodoList,
@@ -24,14 +25,29 @@ import { Text } from '@/components/common/Text';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
 import type { CaseDetail } from '../../../../lib/api/physio/cases';
-import { painTrendSummary, sessionDay, sessionsNewestFirst } from './caseFormat';
+import { caseSeverityLabel, caseStatusLabel, caseTimeline, painTrendSummary, SEVERITY_KEYS, sessionDay, sessionsNewestFirst, STATUS_TONE } from './caseFormat';
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
 
+const SEVERITY_DOT: Record<string, string> = {
+  mild: 'bg-severity-mild-border',
+  moderate: 'bg-severity-moderate-border',
+  severe: 'bg-severity-severe-border',
+};
+
+function NotSet() {
+  return (
+    <span className="text-muted-foreground">
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">{text('not_set')}</span>
+    </span>
+  );
+}
+
 /**
  * Overview: where the case stands. To do (only when something is left to do), pain trend, last session (one line,
- * its pain chips and Open session), diagnosis and cause, notes, the discharge summary (closed case or written summary
- * only) and the pain map. From 1024px (`wide`) a main column (trend, diagnosis, notes,
+ * its pain chips and Open session), case details (labelled fields and the diagnosis), notes, the discharge summary
+ * and the pain map. From 1024px (`wide`) a main column (trend, case details, notes,
  * discharge) beside a side column (to do, last session, pain map); below, one column in priority order.
  */
 export function CaseOverviewTab({
@@ -72,7 +88,9 @@ export function CaseOverviewTab({
         last.duration ? text('minutes_short', { count: last.duration }) : '',
       ].filter((part) => part !== '').join(text('list_separator'));
   const openSessionLabel = last === undefined || last.case_ordinal === null ? text('open_session') : text('open_session_number', { number: last.case_ordinal });
-  const painMapLabel = closed ? text('view_pain_map') : text('edit_pain_map');
+  const severityCounts = Object.keys(SEVERITY_KEYS)
+    .map((severity) => ({ severity, count: data.pain_points.filter((point) => point.severity === severity).length }))
+    .filter((entry) => entry.count > 0);
   let painMapCaption = text('many_points_marked', { count: pointCount });
   if (pointCount === 0) {
     painMapCaption = text('not_yet_assessed');
@@ -84,18 +102,12 @@ export function CaseOverviewTab({
     <Card key="todo" title={text('to_do')} divided={false}>
       <CaseTodoList>
         {unfilled > 0 ? (
-          <CaseTodoItem>
-            <CaseLinkButton onClick={onGoAssessments}>
-              {unfilled === 1 ? text('assessments_to_fill_one') : text('assessments_to_fill_many', { count: unfilled })}
-            </CaseLinkButton>
+          <CaseTodoItem onClick={onGoAssessments}>
+            {unfilled === 1 ? text('assessments_to_fill_one') : text('assessments_to_fill_many', { count: unfilled })}
           </CaseTodoItem>
         ) : null}
         {data.diagnose ? null : (
-          <CaseTodoItem>
-            <CaseEmptyLine action={text('add_diagnosis')} onAction={onEditCase}>
-              {text('diagnosis_missing')}
-            </CaseEmptyLine>
-          </CaseTodoItem>
+          <CaseTodoItem onClick={onEditCase}>{text('add_diagnosis')}</CaseTodoItem>
         )}
       </CaseTodoList>
     </Card>
@@ -129,11 +141,14 @@ export function CaseOverviewTab({
       ) : (
         <div className="flex flex-col gap-3">
           <Text>{lastLine}</Text>
-          <PainChange
-            before={last.pain_before}
-            after={last.pain_after}
-            label={text('pain_before_after_value', { before: last.pain_before ?? '—', after: last.pain_after ?? '—' })}
-          />
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="text-label font-medium text-muted-foreground">{text('pain')}</span>
+            <PainChange
+              before={last.pain_before}
+              after={last.pain_after}
+              label={text('pain_before_after_value', { before: last.pain_before ?? '—', after: last.pain_after ?? '—' })}
+            />
+          </div>
           <Cluster>
             <Button variant="outlined" size="record" type="button" aria-label={openSessionLabel} onClick={() => onOpenSession(last.id)}>
               {text('open_session')}
@@ -144,15 +159,41 @@ export function CaseOverviewTab({
     </Card>
   );
 
-  const diagnosis = (
+  const severityLabel = caseSeverityLabel(data);
+  const timeline = caseTimeline(data, locale);
+  const caseDetails = (
     <Card
-      key="diagnosis"
-      title={text('diagnosis_and_cause')}
+      key="details"
+      title={text('case_details')}
       divided={false}
       headerActions={closed ? undefined : <CaseEditButton label={text('edit_case_details')} onClick={onEditCase}>{text('edit')}</CaseEditButton>}
     >
       <Stack>
-        <CaseReadList>
+        <CaseReadGrid>
+          <CaseReadField label={text('case_type')}>{data.injury_type?.trim() ? data.injury_type : <NotSet />}</CaseReadField>
+          <CaseReadField label={text('severity')}>
+            {severityLabel ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${SEVERITY_DOT[data.severity ?? ''] ?? 'bg-muted-foreground'}`} />
+                <span>{severityLabel}</span>
+              </span>
+            ) : <NotSet />}
+          </CaseReadField>
+          <CaseReadField label={text('body_area')}>{data.body_area?.trim() ? data.body_area : <NotSet />}</CaseReadField>
+          <CaseReadField label={text('status')}>
+            <Badge tone={STATUS_TONE[data.status] ?? 'neutral'} appearance="record">{caseStatusLabel(data)}</Badge>
+          </CaseReadField>
+          <CaseReadField label={text('timeline')}>{timeline === '' ? <NotSet /> : timeline}</CaseReadField>
+          <CaseReadField label={text('cause')}>
+            {data.cause?.trim() ? data.cause : (
+              <span className="inline-flex flex-wrap items-center gap-x-3">
+                <NotSet />
+                {closed ? null : <CaseLinkButton label={text('add_cause')} onClick={onEditCase}>{text('add')}</CaseLinkButton>}
+              </span>
+            )}
+          </CaseReadField>
+        </CaseReadGrid>
+        <dl className="m-0">
           <CaseReadField label={text('diagnosis')}>
             {data.diagnose ? (
               <ClampedText expandable>{data.diagnose}</ClampedText>
@@ -162,40 +203,60 @@ export function CaseOverviewTab({
               </CaseEmptyValue>
             )}
           </CaseReadField>
-          {data.cause ? <CaseReadField label={text('cause')}>{data.cause}</CaseReadField> : null}
-        </CaseReadList>
-        {data.cause ? null : (
-          <CaseEmptyLine action={closed ? undefined : text('add')} actionLabel={text('add_cause')} onAction={closed ? undefined : onEditCase}>
-            {text('fields_empty_one')}
-          </CaseEmptyLine>
-        )}
+        </dl>
       </Stack>
     </Card>
   );
 
   const notes = (
     <Card key="notes" title={text('notes')} divided={false} headerActions={closed ? undefined : <CaseEditButton label={text('edit_notes')} onClick={onEditNotes}>{text('edit')}</CaseEditButton>}>
-      {data.notes ? <ClampedText expandable>{data.notes}</ClampedText> : <CaseEmptyLine>{text('no_notes')}</CaseEmptyLine>}
+      {data.notes ? (
+        <ClampedText expandable>{data.notes}</ClampedText>
+      ) : (
+        <CaseEmptyLine action={closed ? undefined : text('add')} actionLabel={text('add_notes')} onAction={closed ? undefined : onEditNotes}>{text('no_notes')}</CaseEmptyLine>
+      )}
     </Card>
   );
 
-  const discharge = closed || data.discharge_summary ? (
+  const discharge = (
     <Card
       key="discharge"
       title={text('discharge_summary')}
       divided={false}
-      headerActions={closed ? undefined : <CaseEditButton label={text('edit_discharge')} onClick={onEditDischarge}>{text('edit')}</CaseEditButton>}
+      headerActions={closed || !data.discharge_summary ? undefined : <CaseEditButton label={text('edit_discharge')} onClick={onEditDischarge}>{text('edit')}</CaseEditButton>}
     >
-      {data.discharge_summary ? <ClampedText expandable>{data.discharge_summary}</ClampedText> : <CaseEmptyLine>{text('no_discharge_summary')}</CaseEmptyLine>}
+      {data.discharge_summary ? (
+        <ClampedText expandable>{data.discharge_summary}</ClampedText>
+      ) : (
+        <CaseEmptyLine action={closed ? undefined : text('add')} actionLabel={text('add_discharge_summary')} onAction={closed ? undefined : onEditDischarge}>
+          {text('no_discharge_summary')}
+        </CaseEmptyLine>
+      )}
     </Card>
-  ) : null;
+  );
 
   const painMap = (
-    <Card key="painmap" title={text('pain_map')} divided={false}>
+    <Card
+      key="painmap"
+      title={text('pain_map')}
+      divided={false}
+      headerActions={closed ? undefined : <CaseEditButton label={text('edit_pain_map')} onClick={onPainMap}>{text('edit')}</CaseEditButton>}
+    >
       <PainMapThumbButton
-        label={painMapLabel}
+        label={text('view_pain_map')}
         caption={painMapCaption}
         onClick={onPainMap}
+        details={severityCounts.length === 0 ? undefined : (
+          <span className="flex flex-col gap-1">
+            {severityCounts.map(({ severity, count }) => (
+              <span key={severity} className="inline-flex items-center gap-1.5 text-xs text-foreground">
+                <span className={`size-2 shrink-0 rounded-full ${SEVERITY_DOT[severity]}`} />
+                <span>{text(SEVERITY_KEYS[severity])}</span>
+                <span className="tabular-nums text-muted-foreground">{count}</span>
+              </span>
+            ))}
+          </span>
+        )}
       >
         <PainMapImage variant="thumb" points={data.pain_points} alt="" />
       </PainMapThumbButton>
@@ -205,8 +266,8 @@ export function CaseOverviewTab({
   const cards = (list: ReactNode[]) => list.filter((card) => card !== null);
 
   if (wide) {
-    return <CaseTabGrid main={cards([painTrend, diagnosis, notes, discharge])} side={cards([todo, lastSession, painMap])} />;
+    return <CaseTabGrid main={cards([painTrend, caseDetails, notes, discharge])} side={cards([todo, lastSession, painMap])} />;
   }
 
-  return <CaseTabGrid main={cards([todo, painTrend, lastSession, diagnosis, notes, discharge, painMap])} />;
+  return <CaseTabGrid main={cards([todo, painTrend, lastSession, caseDetails, notes, discharge, painMap])} />;
 }

@@ -1,3 +1,4 @@
+import type { BadgeTone } from '@/components/common/Badge';
 import { formatServerDay } from '@/lib/dates/format';
 import type { Locale } from '@/lib/i18n/translator';
 import { t } from '@/lib/i18n/t';
@@ -9,8 +10,26 @@ const text = (key: string, replace?: Record<string, string | number>): string =>
 export const STATUS_KEYS: Record<string, string> = { active: 'active', on_hold: 'status_on_hold', closed: 'closed' };
 export const SEVERITY_KEYS: Record<string, string> = { mild: 'mild', moderate: 'moderate', severe: 'severe' };
 
+export const STATUS_TONE: Record<string, BadgeTone> = { active: 'success', on_hold: 'warning', closed: 'neutral' };
+
+export const caseStatusLabel = (data: CaseDetail): string => (STATUS_KEYS[data.status] ? text(STATUS_KEYS[data.status]) : data.status_label);
+export const caseSeverityLabel = (data: CaseDetail): string | null =>
+  (data.severity && SEVERITY_KEYS[data.severity] ? text(SEVERITY_KEYS[data.severity]) : data.severity_label) || null;
+
 /** The API's "May 1, 2026" as Filament's `M d, Y` ("May 01, 2026"): the day is zero-padded (Arabic dates pass through). */
 export const timelineDate = (value: string): string => value.replace(/^([A-Za-z]{3}) (\d),/, '$1 0$2,');
+
+/** The case timeline: "Since May 01, 2026", or "May 01, 2026 to Jun 02, 2026" with an end date; '' with no dates. */
+export const caseTimeline = (data: CaseDetail, locale: Locale): string => {
+  const start = data.injury_date_label ? timelineDate(formatServerDay(data.injury_date_label, locale, data.injury_date)) : null;
+  const end = data.end_date_label ? timelineDate(formatServerDay(data.end_date_label, locale, data.end_date)) : null;
+  if (end !== null) {
+    return text('meta_range', { start: start ?? '—', end });
+  }
+  const since = start === null ? '' : text('meta_since', { date: start });
+
+  return since.charAt(0).toUpperCase() + since.slice(1);
+};
 
 /** CaseDetailResource prints its referral and activity labels in English; each maps to a key (unknown ones stay). */
 export const FIELD_KEYS: Record<string, string> = {

@@ -91,9 +91,9 @@ export function SessionSection({ title, action, children }: { title: ReactNode; 
   );
 }
 
-/** Two text blocks side by side from 1024px (notes and feedback), stacked below, 16px apart. */
-export function SessionTextColumns({ children }: { children?: ReactNode }) {
-  return <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">{children}</div>;
+/** Two text blocks side by side from 1024px (notes and feedback), stacked below, 16px apart. `stacked` keeps them stacked at every width. */
+export function SessionTextColumns({ stacked = false, children }: { stacked?: boolean; children?: ReactNode }) {
+  return <div className={stacked ? 'grid min-w-0 grid-cols-1 gap-4' : 'grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2'}>{children}</div>;
 }
 
 /** One labelled text block of a card: a small muted label over the text. */

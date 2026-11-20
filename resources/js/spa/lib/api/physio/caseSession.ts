@@ -33,6 +33,8 @@ export const PROGRESSION_VALUES = [
 
 export type SessionExerciseRow = {
   id: string;
+  /** The library exercise (the id the library routes use), null when it no longer exists. */
+  exercise_id: string | null;
   name: string;
   body_area: string | null;
   sets: number | null;

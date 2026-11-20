@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
+import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { FileTypeMark, fileKindFromName } from '@/components/common/FileTypeMark';
-import { Icon, PencilIcon } from '@/components/common/icons';
+import { ChevronRightIcon, ClipboardListIcon, Icon, PencilIcon, type IconComponent } from '@/components/common/icons';
 
 /*
  * Read-mode pieces of the tabbed case page: the tab grid, plain label-over-value fields, the one-line "N fields empty"
@@ -83,6 +84,11 @@ export function CaseReadList({ columns = 1, children }: { columns?: 1 | 2; child
   return <dl className={columns === 2 ? 'm-0 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-x-6' : 'm-0 flex flex-col gap-4'}>{children}</dl>;
 }
 
+/** A responsive grid of read fields (a `<dl>`): two columns, three from 768px. */
+export function CaseReadGrid({ children }: { children?: ReactNode }) {
+  return <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3">{children}</dl>;
+}
+
 /**
  * One read-only value: a small sentence-case label above, the plain value below, no box around it. Line breaks in the
  * value are kept. (`DescriptionList` truncates values to one line, which long clinical text cannot use.)
@@ -126,6 +132,86 @@ export function CaseEmptyLine({
   );
 }
 
+/** A card title with a 32px icon well before it, for `Card`'s `header` slot. */
+export function CaseCardTitle({ icon, children }: { icon: IconComponent; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-primary">
+        <Icon icon={icon} />
+      </span>
+      <h2 className="min-w-0 text-section-title leading-snug font-semibold">{children}</h2>
+    </div>
+  );
+}
+
+/** Fact tiles side by side from 640px (a `<dl>`); `CaseFactTile` and `CaseActivityTile` sit inside it. */
+export function CaseTileGrid({ children }: { children?: ReactNode }) {
+  return <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</dl>;
+}
+
+/** A short fact in a quiet tile: label over value. */
+export function CaseFactTile({ label, children }: { label: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-lg border bg-tile px-3 py-2.5">
+      <dt className="text-label font-medium text-muted-foreground">{label}</dt>
+      <dd className="m-0 mt-0.5 text-sm leading-normal font-medium text-foreground [overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  );
+}
+
+/** The headline value of a card in a blue info callout (a `<dl>` of one). */
+export function CaseHighlightField({ label, children }: { label: ReactNode; children?: ReactNode }) {
+  return (
+    <dl className="m-0">
+      <div className="min-w-0 rounded-lg border border-soft-info-border bg-soft-info px-3 py-2.5">
+        <dt className="text-label font-semibold text-primary-ink">{label}</dt>
+        <dd className="m-0 mt-0.5 text-sm leading-normal whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]">{children}</dd>
+      </div>
+    </dl>
+  );
+}
+
+/** One filled activity: a tile with a leading primary icon, label over value; `wide` spans both columns from 640px. */
+export function CaseActivityTile({ icon, label, wide = false, children }: { icon: IconComponent; label: ReactNode; wide?: boolean; children?: ReactNode }) {
+  return (
+    <div className={wide ? 'flex min-w-0 gap-3 rounded-lg border bg-tile px-3 py-3 sm:col-span-2' : 'flex min-w-0 gap-3 rounded-lg border bg-tile px-3 py-3'}>
+      <span aria-hidden="true" className="mt-0.5 inline-flex shrink-0 text-primary">
+        <Icon icon={icon} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <dt className="text-label font-medium text-muted-foreground">{label}</dt>
+        <dd className="m-0 mt-0.5 text-sm leading-normal whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]">{children}</dd>
+      </div>
+    </div>
+  );
+}
+
+/** "N fields empty" as a warning badge (the text carries the meaning, plus a dot), then the optional inline action ("Add"). */
+export function CaseMissingLine({
+  children,
+  action,
+  actionLabel,
+  onAction,
+}: {
+  children: ReactNode;
+  action?: ReactNode;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  const hasAction = hasContent(action) && onAction !== undefined;
+
+  return (
+    <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <Badge tone="warning" appearance="record" dot>{children}</Badge>
+      {hasAction ? (
+        <CaseLinkButton label={actionLabel} onClick={onAction}>
+          {action}
+        </CaseLinkButton>
+      ) : null}
+    </p>
+  );
+}
+
 /** A `CaseEmptyLine` placed 8px under the hint above it in a modal section (Close case: "Write discharge summary first"). */
 export function CaseModalEmptyLine({ children, action, onAction }: { children: ReactNode; action: ReactNode; onAction: () => void }) {
   return (
@@ -152,9 +238,21 @@ export function CaseTodoList({ children }: { children?: ReactNode }) {
   return <ul className="m-0 flex list-none flex-col gap-2 p-0">{children}</ul>;
 }
 
-/** One item of a `CaseTodoList`. */
-export function CaseTodoItem({ children }: { children?: ReactNode }) {
-  return <li>{children}</li>;
+/** One item of a `CaseTodoList`: a full-width action row (clipboard, label, chevron that mirrors in RTL). */
+export function CaseTodoItem({ onClick, children }: { onClick: () => void; children?: ReactNode }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onClick}
+        className="-mx-2 flex min-h-9 w-[calc(100%+1rem)] cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent px-2 py-2 text-start hover:bg-band focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-lg:min-h-11"
+      >
+        <span className="inline-flex shrink-0 text-primary"><Icon icon={ClipboardListIcon} /></span>
+        <span className="min-w-0 flex-1 text-start text-sm font-medium text-primary [overflow-wrap:anywhere]">{children}</span>
+        <span className="inline-flex shrink-0 text-muted-foreground"><Icon icon={ChevronRightIcon} mirrored /></span>
+      </button>
+    </li>
+  );
 }
 
 /** A file's name in a list cell, after its type mark; long names wrap anywhere. */
@@ -178,21 +276,36 @@ export function CaseLinkButton({ label, onClick, children }: { label?: string; o
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="inline-flex cursor-pointer items-center border-0 bg-transparent p-0 text-start font-medium text-primary underline-offset-2 [overflow-wrap:anywhere] hover:underline focus-visible:shadow-focus max-lg:min-h-11 max-lg:min-w-11"
+      className="inline-flex cursor-pointer items-center border-0 bg-transparent p-0 text-start text-sm font-medium text-primary underline-offset-2 [overflow-wrap:anywhere] hover:underline focus-visible:shadow-focus max-lg:min-h-11 max-lg:min-w-11"
     >
       {children}
     </button>
   );
 }
 
-/** The pain map thumbnail button: the body chart and its caption. */
-export function PainMapThumbButton({ label, caption, onClick, children }: { label: string; caption: string; onClick: () => void; children?: ReactNode }) {
+/** The pain map thumbnail button: the body chart on the start side; the caption and `details` (a severity breakdown) beside it. */
+export function PainMapThumbButton({
+  label,
+  caption,
+  onClick,
+  details,
+  children,
+}: {
+  label: string;
+  caption: string;
+  onClick: () => void;
+  details?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="flex w-full cursor-pointer flex-col gap-1 border-0 bg-transparent p-0 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+    <button type="button" aria-label={label} onClick={onClick} className="flex w-full cursor-pointer flex-wrap items-center gap-3 border-0 bg-transparent p-0 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
       <span aria-hidden="true" className="block w-[100px] max-w-full">
         {children}
       </span>
-      <span className="text-[11px] text-muted-foreground">{caption}</span>
+      <span className="flex min-w-0 flex-col gap-1.5">
+        <span className="text-xs text-muted-foreground">{caption}</span>
+        {details}
+      </span>
     </button>
   );
 }

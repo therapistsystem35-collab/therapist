@@ -5,6 +5,7 @@ export const BASE = '/physio/patients/p1/cases/c1/sessions/s1';
 
 export const exercise = (id: string, name: string, over: Partial<SessionExerciseRow> = {}): SessionExerciseRow => ({
   id,
+  exercise_id: `lib-${id}`,
   name,
   body_area: 'Knee',
   sets: 3,

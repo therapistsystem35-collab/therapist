@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { CaseEditButton, CaseEmptyLine } from '@/components/common/casepage/CaseRead';
 import { FormFieldError } from '@/components/common/FormFieldError';
-import { Icon, PencilIcon } from '@/components/common/icons';
 import { ClampedText, TreatmentBody, TreatmentEditor, TreatmentEditorFooter } from '@/components/common/session/SessionText';
 import { SessionSection } from '@/components/common/session/SessionSection';
 import { useSaveTreatment, type SessionPanelData } from '@/lib/api/physio/caseSession';
@@ -12,8 +11,8 @@ import { panelText } from './sessionFormat';
 const FIELD_ID = 'session-treatment-draft';
 
 /**
- * TREATMENT: the text cut to six lines with "Show more", or the inline editor. Empty: one line and one "Write treatment"
- * button on the title row. The editor's unsaved text is registered with the case page.
+ * TREATMENT: the text cut to six lines with "Show more", or the inline editor. Empty: one line with an "Add" link that
+ * opens the editor. The editor's unsaved text is registered with the case page.
  */
 export function SessionTreatmentSection({ patientId, caseId, session, closed }: { patientId: string; caseId: string; session: SessionPanelData; closed: boolean }) {
   const save = useSaveTreatment(patientId, caseId, session.id);
@@ -33,11 +32,9 @@ export function SessionTreatmentSection({ patientId, caseId, session, closed }: 
   };
   const submit = () => save.mutate(draft, { onSuccess: () => setEditing(false) });
 
-  const action = closed || editing
+  const action = closed || editing || treatment === null
     ? undefined
-    : treatment === null
-      ? <Button variant="secondary" size="record" icon={<Icon icon={PencilIcon} />} onClick={start}>{panelText('write_treatment')}</Button>
-      : <CaseEditButton label={panelText('edit_treatment')} onClick={start}>{panelText('edit')}</CaseEditButton>;
+    : <CaseEditButton label={panelText('edit_treatment')} onClick={start}>{panelText('edit')}</CaseEditButton>;
 
   return (
     <SessionSection title={panelText('treatment')} action={action}>
@@ -62,7 +59,11 @@ export function SessionTreatmentSection({ patientId, caseId, session, closed }: 
       ) : treatment !== null ? (
         <ClampedText expandable>{treatment}</ClampedText>
       ) : (
-        <CaseEmptyLine>{closed ? panelText('no_treatment_closed') : panelText('no_treatment')}</CaseEmptyLine>
+        closed ? (
+          <CaseEmptyLine>{panelText('no_treatment_closed')}</CaseEmptyLine>
+        ) : (
+          <CaseEmptyLine action={panelText('add')} actionLabel={panelText('add_treatment')} onAction={start}>{panelText('no_treatment')}</CaseEmptyLine>
+        )
       )}
     </SessionSection>
   );

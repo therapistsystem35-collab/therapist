@@ -70,3 +70,7 @@ docs/najdi/audits/react-parity-screens/
 # Case detail restructure verification screenshots: local only, never pushed
 /docs/najdi/audits/case-detail-restructure-screens/
 /docs/najdi/audits/case-detail-polish-screens/
+
+# verification screenshots (never commit)
+docs/najdi/audits/appointments-main-parity-screens/
+docs/najdi/audits/exercises-react-screens/

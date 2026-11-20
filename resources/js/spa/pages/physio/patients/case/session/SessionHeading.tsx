@@ -44,14 +44,14 @@ export function SessionHeading({
 
   const actions = closed ? null : (
     <>
-      <Button variant="secondary" size="record" icon={<Icon icon={PencilIcon} />} onClick={onEdit}>{panelText('edit_session')}</Button>
-      {phone ? null : <Button variant="secondary" size="record" icon={<Icon icon={PlusIcon} />} onClick={onAddPayment}>{panelText('add_payment')}</Button>}
+      <Button variant="outlined" size="record" icon={<Icon icon={PencilIcon} />} onClick={onEdit}>{panelText('edit_session')}</Button>
+      {phone ? null : <Button variant="outlined" size="record" icon={<Icon icon={PlusIcon} />} onClick={onAddPayment}>{panelText('add_payment')}</Button>}
       <DropdownMenu
         align="end"
         appearance="physio"
         label={panelText('more_session_actions')}
         trigger={(
-          <Button variant="secondary" size="record" aria-label={panelText('more_session_actions')} icon={<Icon icon={EllipsisIcon} />}>{panelText('more')}</Button>
+          <Button variant="outlined" size="record" aria-label={panelText('more_session_actions')} icon={<Icon icon={EllipsisIcon} />}>{panelText('more')}</Button>
         )}
       >
         {phone ? <DropdownMenuItem icon={<Icon icon={PlusIcon} />} onSelect={onAddPayment}>{panelText('add_payment')}</DropdownMenuItem> : null}

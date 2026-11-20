@@ -52,8 +52,8 @@ export function CaseFilesTab({
   const fileUrl = useCaseDocumentUrl(patientId, caseId);
   const remove = useDeleteCaseDocument(patientId, caseId);
   const [deleting, setDeleting] = useState<CaseDocument | null>(null);
-  const uploadButton = closed ? null : (
-    <Button variant="primary" size="record" type="button" icon={<Icon icon={UploadIcon} />} onClick={onUpload}>{text('upload_document')}</Button>
+  const uploadButton = (variant: 'primary' | 'tinted') => closed ? null : (
+    <Button variant={variant} size="record" type="button" icon={<Icon icon={UploadIcon} />} onClick={onUpload}>{text('upload_document')}</Button>
   );
   const list = documents.data?.documents ?? [];
 
@@ -67,7 +67,7 @@ export function CaseFilesTab({
   } else if (documents.isError) {
     body = <ErrorState size="compact" onRetry={() => void documents.refetch()} retrying={documents.isFetching} />;
   } else if (list.length === 0) {
-    body = <EmptyState appearance="physio" size="compact" icon={FolderOpenIcon} title={t('kit.no_files')} action={uploadButton ?? undefined} />;
+    body = <EmptyState appearance="physio" size="compact" icon={FolderOpenIcon} title={t('kit.no_files')} action={uploadButton('primary') ?? undefined} />;
   } else {
     body = (
       <RecordTable
@@ -101,7 +101,7 @@ export function CaseFilesTab({
             <RecordTableCell label="">
               <RecordTableActions spacing="comfortable">
                 <RecordTableButton
-                  tone="ghost"
+                  tone="secondary"
                   label={docText('download_file_name', { file_name: doc.file_name })}
                   busy={fileUrl.isPending && fileUrl.variables === doc.id}
                   onClick={() => download(doc)}
@@ -123,7 +123,7 @@ export function CaseFilesTab({
 
   return (
     <>
-      <Card divided={false} headerActions={list.length > 0 ? (uploadButton ?? undefined) : undefined}>
+      <Card divided={false} headerActions={list.length > 0 ? (uploadButton('tinted') ?? undefined) : undefined}>
         {body}
       </Card>
 

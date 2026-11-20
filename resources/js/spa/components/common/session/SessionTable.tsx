@@ -37,3 +37,13 @@ export function CellSubline({ children }: { children?: ReactNode }) {
 export function InlineFields({ children }: { children?: ReactNode }) {
   return <div className="flex flex-wrap items-start gap-2 [&>*]:w-40 max-lg:[&>*]:w-full">{children}</div>;
 }
+
+/** One inline editing control with its name above it (the control keeps its own accessible name). */
+export function InlineField({ label, children }: { label: string; children?: ReactNode }) {
+  return (
+    <div>
+      <span aria-hidden="true" className="mb-1 block text-start text-xs font-medium text-muted-foreground">{label}</span>
+      {children}
+    </div>
+  );
+}

@@ -1,0 +1,60 @@
+import type { ButtonHTMLAttributes, Ref } from 'react';
+import { Button as UiButton } from '@/components/ui/button';
+import { Icon } from '@/components/common/icons';
+import type { IconComponent } from '@/components/common/icons/registry';
+import { Tooltip } from '@/components/common/Tooltip';
+import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/cn';
+
+/** Where a button sits when the toolbar wraps below md (flex order); the class names are spelled out so Tailwind sees them. */
+const MOBILE_ORDER = { 2: 'max-md:order-2', 3: 'max-md:order-3' } as const;
+
+/** The small busy indicator beside a toolbar's period label. */
+export function ToolbarSpinner() {
+  return <Spinner className="size-4 shrink-0 text-muted-foreground" />;
+}
+
+/**
+ * A square icon button for a dense toolbar (32px; 44px below lg for touch), with its label as the accessible name and a tooltip.
+ * `active` tints it (a filter is on); `count` adds a small badge. It forwards its ref and props, so a Popover can use it as the trigger.
+ */
+export function ToolbarIconButton({
+  label,
+  icon,
+  active = false,
+  count = 0,
+  mirrored = false,
+  mobileOrder,
+  ref,
+  ...rest
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style' | 'children' | 'aria-label'> & {
+  label: string;
+  icon: IconComponent;
+  active?: boolean;
+  count?: number;
+  /** A directional glyph (previous, next) that flips under dir="rtl". */
+  mirrored?: boolean;
+  /** Flex order below md, when the toolbar wraps. */
+  mobileOrder?: keyof typeof MOBILE_ORDER;
+  ref?: Ref<HTMLButtonElement>;
+}) {
+  return (
+    <Tooltip label={label}>
+      <UiButton
+        ref={ref}
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label={label}
+        data-active={active ? 'true' : undefined}
+        className={cn('relative size-8 shrink-0 rounded-lg border border-border bg-muted text-muted-foreground shadow-none hover:border-primary/35 hover:bg-muted hover:text-primary data-[active=true]:border-primary data-[active=true]:bg-primary-soft data-[active=true]:text-primary max-lg:size-11', mobileOrder !== undefined && MOBILE_ORDER[mobileOrder])}
+        {...rest}
+      >
+        <Icon icon={icon} mirrored={mirrored} />
+        {count > 0 ? (
+          <span aria-hidden="true" className="absolute -end-1.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-primary-foreground">{count}</span>
+        ) : null}
+      </UiButton>
+    </Tooltip>
+  );
+}

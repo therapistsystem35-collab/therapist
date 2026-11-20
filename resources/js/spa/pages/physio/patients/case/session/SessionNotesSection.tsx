@@ -2,12 +2,12 @@ import { CaseEditButton, CaseEmptyLine } from '@/components/common/casepage/Case
 import { SessionMutedText, SessionSection, SessionTextBlock, SessionTextColumns } from '@/components/common/session/SessionSection';
 import { ClampedText } from '@/components/common/session/SessionText';
 import type { SessionPanelData } from '@/lib/api/physio/caseSession';
-import { panelText } from './sessionFormat';
+import { needsFullWidth, panelText } from './sessionFormat';
 
 const filled = (text: string | null): string | null => (text !== null && text.trim() !== '' ? text : null);
 
 /**
- * NOTES AND FEEDBACK: one card, the two texts side by side from 1024px, each cut to six lines with "Show more". Both
+ * NOTES AND FEEDBACK: one card, the two texts side by side from 1024px while both are short and stacked at full width once either is long, each cut to six lines with "Show more". Both
  * are written in Edit session: when both are empty the card is one line with an "Add" link that opens it.
  */
 export function SessionNotesSection({ session, closed, onEdit }: { session: SessionPanelData; closed: boolean; onEdit: () => void }) {
@@ -25,7 +25,7 @@ export function SessionNotesSection({ session, closed, onEdit }: { session: Sess
           <CaseEmptyLine action={panelText('add')} actionLabel={panelText('add_notes_feedback')} onAction={onEdit}>{panelText('no_notes_feedback')}</CaseEmptyLine>
         )
       ) : (
-        <SessionTextColumns>
+        <SessionTextColumns stacked={needsFullWidth(notes, feedback)}>
           <SessionTextBlock label={panelText('fact_notes')}>
             {notes === null ? <SessionMutedText>{panelText('no_notes')}</SessionMutedText> : <ClampedText expandable>{notes}</ClampedText>}
           </SessionTextBlock>

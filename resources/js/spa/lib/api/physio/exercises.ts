@@ -55,10 +55,12 @@ export type PhysioExerciseFilters = {
   difficulty: string;
   active_status: string;
   sort: string;
+  /** Ask for the library-wide stats on the first page, whatever the filters (the source tabs' counts). */
+  withStats?: boolean;
 };
 
 /** The list filters a "matching filters" visibility change applies to. */
-export type PhysioExerciseMatch = Omit<PhysioExerciseFilters, 'sort'>;
+export type PhysioExerciseMatch = Omit<PhysioExerciseFilters, 'sort' | 'withStats'>;
 
 /** The physio exercise form; the field names are the 422 keys. */
 export type PhysioExerciseFields = ExerciseDetailValues & { is_active: boolean };
@@ -116,7 +118,10 @@ export function usePhysioExercises(filters: PhysioExerciseFilters, enabled = tru
     enabled,
     initialPageParam: 1,
     getNextPageParam: (last: PhysioExerciseList) => (last.meta.has_more ? last.meta.current_page + 1 : undefined),
-    queryFn: async ({ pageParam }) => (await api.get<PhysioExerciseList>(EXERCISES, { params: { ...filters, page: pageParam } })).data,
+    queryFn: async ({ pageParam }) => {
+      const { withStats, ...params } = filters;
+      return (await api.get<PhysioExerciseList>(EXERCISES, { params: { ...params, page: pageParam, ...(withStats && pageParam === 1 ? { with_stats: 1 } : {}) } })).data;
+    },
   });
 }
 

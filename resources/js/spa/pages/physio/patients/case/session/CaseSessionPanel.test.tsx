@@ -160,6 +160,18 @@ describe('CaseSessionPanel', () => {
       await waitFor(() => byRole(page.root, 'dialog', 'Edit session'), 'the edit modal');
     });
 
+    it('keeps two columns while both texts are short and stacks them at full width once either is long or has a line break', async () => {
+      const columns = (card: HTMLElement) => card.querySelector('.lg\\:grid-cols-2') !== null;
+      const long = 'Pain eased after the second set. '.repeat(3);
+
+      for (const [notes, feedback, wide] of [['Warm up first', 'Felt better', false], [long, 'Felt better', true], ['Warm up first', 'Felt better\nSlept well', true]] as const) {
+        const { page } = await open({}, { [`GET ${BASE}`]: session({ notes, feedback }) });
+
+        expect(columns(byRole(page.root, 'region', 'Notes and feedback')!)).toBe(!wide);
+        page.unmount();
+      }
+    });
+
     it('says which one is empty when only one was written', async () => {
       const { page } = await open({}, { [`GET ${BASE}`]: session({ feedback: null }) });
       const card = byRole(page.root, 'region', 'Notes and feedback')!;
@@ -224,15 +236,17 @@ describe('CaseSessionPanel', () => {
       expect(dirty(page.root)).toBe('clean');
     });
 
-    it('when empty, shows one line and a single "Write treatment" button that opens the editor', async () => {
+    it('when empty, shows one line with an Add link that opens the editor and no header button', async () => {
       const { page } = await open({}, { [`GET ${BASE}`]: session({ treatment: null }) });
       const card = byRole(page.root, 'region', 'Treatment')!;
 
       expect(hasText(card, 'No treatment recorded yet')).toBe(true);
       expect(card.querySelector('img, svg[role="img"]')).toBeNull();
-      expect(allByRole(page.root, 'button', 'Write treatment')).toHaveLength(1);
+      expect(byRole(page.root, 'button', 'Write treatment')).toBeNull();
+      const add = byRole(card, 'button', 'Add treatment')!;
+      expect(textOf(add)).toBe('Add');
 
-      await press(byRole(card, 'button', 'Write treatment'));
+      await press(add);
       expect(byLabel(page.root, 'Treatment')).not.toBeNull();
     });
 
@@ -240,7 +254,7 @@ describe('CaseSessionPanel', () => {
       const { page } = await open({ caseClosed: true }, { [`GET ${BASE}`]: session({ treatment: null }) });
 
       expect(hasText(page.root, 'Nothing was documented for this session.')).toBe(true);
-      expect(byRole(page.root, 'button', 'Write treatment')).toBeNull();
+      expect(byRole(page.root, 'button', 'Add treatment')).toBeNull();
     });
 
     it('keeps a long treatment whole in the page, cut by the clamp instead of a preview modal', async () => {

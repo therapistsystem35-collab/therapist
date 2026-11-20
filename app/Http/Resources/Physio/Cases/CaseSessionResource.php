@@ -67,6 +67,7 @@ final class CaseSessionResource extends JsonResource
             'exercises_without_dose' => $this->exercises->reject(static fn (SessionExercise $row): bool => ExportExerciseProgramAction::hasDose($row))->count(),
             'exercises' => $this->exercises->map(static fn (SessionExercise $row): array => [
                 'id' => EncryptedId::encode((int) $row->id),
+                'exercise_id' => $row->exercise !== null ? EncryptedId::encode((int) $row->exercise->id) : null,
                 'name' => (string) ($row->exercise?->name ?? 'Exercise'),
                 'body_area' => $row->exercise?->body_area,
                 'sets' => $row->sets,

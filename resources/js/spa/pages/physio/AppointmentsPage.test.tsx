@@ -159,6 +159,70 @@ describe('physio appointments: redesigned toolbar', () => {
   });
 });
 
+describe('physio appointments: header and toolbar', () => {
+  it('titles the page and shows the counts from the feed', async () => {
+    const page = await open();
+
+    expect(byRole(page.root, 'heading', 'Appointments')?.tagName).toBe('H1');
+    const strip = byRole(page.root, 'group', 'Appointment summary') as HTMLElement;
+    expect(strip).not.toBeNull();
+    expect(strip.querySelector('[title="Today"]')?.textContent).toContain('3');
+    // "this week" is in the tooltip and the accessible name, not in the short desktop label.
+    expect(strip.querySelector('[title="Remaining this week"]')?.textContent).toContain('Remaining this week:');
+    expect(strip.querySelector('[title="Remaining this week"]')?.textContent).toContain('7');
+    expect(strip.querySelector('[title="Missed this week"]')?.textContent).toContain('1');
+  });
+
+  it('opens the new appointment form from Add Appointment, on the day the calendar shows', async () => {
+    const page = await open();
+
+    await press(byRole(page.root, 'button', 'Add Appointment'));
+
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', /New appointment/), 'the booking form');
+    page.api.on('POST /physio/calendar/appointments', { data: { saved: true } });
+    await typeInto(byLabel(dialog, /^Patient/), 'Walk-in Wael');
+    await press(byRole(dialog, 'button', 'Save appointment'));
+
+    await waitFor(() => page.api.last('POST /physio/calendar/appointments'));
+    expect(page.api.last('POST /physio/calendar/appointments')?.data).toMatchObject({ newDate: '2026-06-10', newTimeHour: '9', newTimeMinute: '00', newTimePeriod: 'AM' });
+  });
+
+  it('labels the visible period, with the full form as a tooltip', async () => {
+    const page = await open();
+
+    await waitFor(() => page.root.querySelector('[title="Jun 7 – Jun 13, 2026"]'), 'the week label');
+    expect(hasText(page.root, 'Jun 7 – Jun 13')).toBe(true);
+
+    await press(byRole(page.root, 'radio', 'Month'));
+    await waitFor(() => page.root.querySelector('[title="June 2026"]'), 'the month label');
+    expect(hasText(page.root, 'Jun 2026')).toBe(true);
+
+    await press(byRole(page.root, 'radio', 'Day'));
+    await waitFor(() => page.root.querySelector('[title="Wed, Jun 10, 2026"]'), 'the day label');
+  });
+
+  it('moves with Previous and Next, and Today jumps back without changing the view', async () => {
+    const page = await open();
+
+    await press(byRole(page.root, 'button', 'Next'));
+    await waitFor(() => page.root.querySelector('[title="Jun 14 – Jun 20, 2026"]'), 'the next week');
+
+    // Today is the real clock's week here (the test feed's `now` is only a hint), so assert the move away and the same view.
+    await press(byRole(page.root, 'button', 'Today'));
+    await waitFor(() => page.root.querySelector('[title="Jun 14 – Jun 20, 2026"]') === null, 'the jump to today');
+    expect(byRole(page.root, 'radio', 'Week')?.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('keeps the patient search behind an icon until it is opened', async () => {
+    const page = await open();
+
+    expect(page.root.querySelector('[role="combobox"]')).toBeNull();
+    await press(byRole(page.root, 'button', 'Search patients'));
+    // The list opens with the field, and a modal list hides the field from the accessibility tree, so look in the DOM.
+    expect(await waitFor(() => page.root.querySelector('[role="combobox"]'), 'the search field')).not.toBeNull();
+  });
+});
+
 describe('physio appointments: new appointment', () => {
   async function openForm() {
     // Deep-link the form open (`?book=`): calendar date-clicks need pointer geometry jsdom does not have.

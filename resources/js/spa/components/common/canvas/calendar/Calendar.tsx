@@ -1,9 +1,9 @@
-import { forwardRef, type CSSProperties } from 'react';
+import { forwardRef, useMemo, type CSSProperties } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import type { CalendarOptions, DayHeaderContentArg, EventContentArg } from '@fullcalendar/core';
+import type { CalendarOptions, DayHeaderContentArg, EventContentArg, EventMountArg } from '@fullcalendar/core';
 import './fullcalendar.css';
 
 /**
@@ -31,33 +31,51 @@ const scrollTime = () => {
 
 const locale = () => (typeof document !== 'undefined' && document.documentElement.lang !== '' ? document.documentElement.lang : 'en');
 
-/** Day header: the weekday over the day number (a time grid), or the weekday alone (the month). */
+/**
+ * Day header: month, the short weekday alone; week, the short weekday over "Nov 16"; day, the long weekday over "Nov 20".
+ * Today's header is coloured by the CSS (no circle).
+ */
 function dayHeader(arg: DayHeaderContentArg) {
-  const weekday = new Intl.DateTimeFormat(locale(), { weekday: 'short', timeZone: 'UTC' }).format(arg.date);
+  const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(), { timeZone: 'UTC', ...options }).format(arg.date);
   if (arg.view.type.startsWith('dayGrid')) {
-    return <span className="appt-day-head__weekday">{weekday}</span>;
+    return <span className="appt-day-head__weekday">{format({ weekday: 'short' })}</span>;
   }
 
   return (
     <span className="appt-day-head">
-      <span className="appt-day-head__weekday">{weekday}</span>
-      <span className="appt-day-head__number">{arg.date.getUTCDate()}</span>
+      <span className="appt-day-head__weekday">{format({ weekday: arg.view.type === 'timeGridDay' ? 'long' : 'short' })}</span>
+      <span className="appt-day-head__number">{format({ month: 'short', day: 'numeric' })}</span>
     </span>
   );
 }
 
-/** Event card: time, patient, and the appointment type when the detail carries one. */
+/**
+ * Event card. Month: time, then the patient (the location icon is drawn before the name by the CSS). Time grid: the patient,
+ * then the time, then the appointment type when the detail carries one.
+ */
 function eventCard(arg: EventContentArg) {
   const detail = arg.event.extendedProps.detail as { typeLabel?: string } | undefined;
   const type = detail?.typeLabel;
+  const month = arg.view.type.startsWith('dayGrid');
+  const time = arg.timeText !== '' ? <span className="appt-ev__time">{arg.timeText}</span> : null;
+  const title = <span className="fc-event-title appt-ev__title">{arg.event.title}</span>;
 
   return (
     <span className="appt-ev">
-      <span className="fc-event-title appt-ev__title">{arg.event.title}</span>
-      {arg.timeText !== '' ? <span className="appt-ev__time">{arg.timeText}</span> : null}
-      {type !== undefined && type !== '' && !arg.view.type.startsWith('dayGrid') ? <span className="appt-ev__meta">{type}</span> : null}
+      {month ? time : null}
+      {title}
+      {month ? null : time}
+      {type !== undefined && type !== '' && !month ? <span className="appt-ev__meta">{type}</span> : null}
     </span>
   );
+}
+
+/** The native tooltip: "9 AM · Ali Haddad", with the online-booked words added so a clipped badge is still readable. */
+function eventTooltip(onlineLabel: string | undefined) {
+  return (arg: EventMountArg) => {
+    const online = onlineLabel !== undefined && arg.el.classList.contains('appt-fc-event--online') ? ` · ${onlineLabel}` : '';
+    arg.el.title = `${arg.timeText !== '' ? `${arg.timeText} · ` : ''}${arg.event.title}${online}`;
+  };
 }
 
 export function calendarDefaults(): CalendarOptions {
@@ -94,12 +112,13 @@ export function calendarDefaults(): CalendarOptions {
 /** `onlineLabel`: the badge on online-booked events, in the page language. Pass a ref to reach the FullCalendar API (`ref.current?.getApi()`), e.g. for prev/next/today buttons. */
 export const Calendar = forwardRef<FullCalendar, CalendarOptions & { onlineLabel?: string }>(function Calendar({ onlineLabel, ...options }, ref) {
   const defaults = calendarDefaults();
+  const tooltip = useMemo(() => eventTooltip(onlineLabel), [onlineLabel]);
   const isTimeGrid = String(options.initialView ?? defaults.initialView).startsWith('timeGrid');
 
   return (
     <div className="appointments-page" style={onlineLabel === undefined ? undefined : ({ '--appt-online-label': JSON.stringify(onlineLabel) } as CSSProperties)}>
       <div className="appt-fc-root">
-        <FullCalendar ref={ref} {...defaults} expandRows={!isTimeGrid} {...options} />
+        <FullCalendar ref={ref} {...defaults} eventDidMount={tooltip} expandRows={!isTimeGrid} {...options} />
       </div>
     </div>
   );

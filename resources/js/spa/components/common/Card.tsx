@@ -48,11 +48,12 @@ export function Card({
 
   const hasHeader = header !== undefined && header !== null;
   const hasHeaderActions = headerActions !== undefined && headerActions !== null;
+  const singleRowActions = !hasHeader && hasHeaderActions && subtitle === undefined;
 
   return (
-    <UiCard className={cn('gap-0 py-0', TONE_SURFACE[tone])}>
+    <UiCard className={cn('gap-0 py-0 shadow-card', TONE_SURFACE[tone])}>
       {(hasHeader || title !== undefined || subtitle !== undefined || hasHeaderActions) && (
-        <CardHeader className={cn('px-4 py-3', divided ? 'border-b' : 'pb-0', hasHeader ? 'grid-rows-1 items-center gap-3' : 'gap-1')}>
+        <CardHeader className={cn('px-4 py-3', divided ? 'border-b' : 'pb-0', hasHeader ? 'grid-rows-1 items-center gap-3' : singleRowActions ? 'grid-rows-1 items-center gap-1' : 'gap-1')}>
           {hasHeader ? (
             <div className="min-w-0">{header}</div>
           ) : (

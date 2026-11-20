@@ -58,6 +58,7 @@ it('lists every dose field of a session exercise with its encrypted id', functio
         ->assertJsonPath('data.exercises.0.equipment', 'Band')
         ->assertJsonPath('data.exercises.0.notes', 'Slow');
     expect(EncryptedId::decode((string) $response->json('data.exercises.0.id')))->toBe((int) $logged->id);
+    expect(EncryptedId::decode((string) $response->json('data.exercises.0.exercise_id')))->toBe((int) $logged->exercise_id);
 });
 
 it('updates a session exercise with the full dose', function (): void {
