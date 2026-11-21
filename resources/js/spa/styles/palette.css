@@ -8,6 +8,8 @@
     --brand: #1a6b9e;
     --brand-deep: #155a7f;
     --brand-admin: #3e6ab3;
+    /* Admin blue one step darker (Filament --admin-primary-hover): letters on its 15% tint reach 4.5:1. */
+    --brand-admin-deep: #355a99;
     --brand-patient: #0369a1;
     /* The colored sidebar's gradient. */
     --brand-rail: #2080be;

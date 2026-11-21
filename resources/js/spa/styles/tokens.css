@@ -244,7 +244,8 @@
 
 /*
  * Panel shell sizes: sidebar, top bar and the page frame, in one place. Shell components read these instead of fixed
- * sizes. :root holds the Admin and Patient shells (today's values); Physio overrides them to match production
+ * sizes. :root holds the Patient shell values and the Admin defaults; Admin overrides the sidebar width to match
+ * origin/main (audit: docs/najdi/audits/admin-panel-react-recon.md); Physio overrides them to match production
  * (laralcn-sidebar.css, physio-panel.css, laralcn-sidebar-account.css and panel-page-search.css on origin/main).
  * Audit: docs/najdi/audits/physio-shell-parity-recon.md.
  */
@@ -360,6 +361,10 @@
     :root {
         --shell-search-w: 20rem;
     }
+}
+
+[data-portal="admin"] {
+    --shell-sidebar-w: 16rem;
 }
 
 [data-portal="physio"] {

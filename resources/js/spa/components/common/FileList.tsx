@@ -8,6 +8,8 @@ export interface FileListItem {
   name: string;
   meta?: ReactNode;
   href?: string;
+  /** Opens `href` in a new tab. */
+  newTab?: boolean;
   onRemove?: () => void;
 }
 
@@ -25,7 +27,7 @@ export function FileList({ files }: { files: FileListItem[] }) {
           <FileIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div className="grid min-w-0 flex-1 gap-0.5">
             {file.href !== undefined && file.href !== '' ? (
-              <a href={file.href} className="truncate font-medium text-primary underline-offset-2 hover:underline">
+              <a href={file.href} {...(file.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="truncate font-medium text-primary underline-offset-2 hover:underline">
                 {file.name}
               </a>
             ) : (

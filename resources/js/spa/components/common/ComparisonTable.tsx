@@ -17,8 +17,8 @@ export interface ComparisonRow {
   values: Record<string, boolean | ReactNode>;
 }
 
-/** Feature-by-plan grid (plans side by side). Props: caption, columns, rows. */
-export function ComparisonTable({ caption, columns, rows }: { caption: ReactNode; columns: ComparisonColumn[]; rows: ComparisonRow[] }) {
+/** Feature-by-plan grid (plans side by side). Props: caption, columns, rows, and `rowHeader`, the screen-reader name of the row-label column. */
+export function ComparisonTable({ caption, columns, rows, rowHeader }: { caption: ReactNode; columns: ComparisonColumn[]; rows: ComparisonRow[]; rowHeader?: string }) {
   const { t } = useT();
 
   const cell = (value: boolean | ReactNode) => {
@@ -48,7 +48,7 @@ export function ComparisonTable({ caption, columns, rows }: { caption: ReactNode
         <caption className="sr-only">{caption}</caption>
         <TableHeader>
           <TableRow>
-            <TableHead className="text-start" />
+            <TableHead className="text-start" scope={rowHeader ? 'col' : undefined}>{rowHeader ? <span className="sr-only">{rowHeader}</span> : null}</TableHead>
             {columns.map((column) => (
               <TableHead key={column.key} scope="col" className={column.highlight ? 'bg-primary/8 text-center text-foreground' : 'text-center'}>
                 {column.header}

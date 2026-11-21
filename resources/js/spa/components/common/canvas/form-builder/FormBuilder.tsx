@@ -22,6 +22,8 @@ export interface FormBuilderProps<Q extends FormQuestion> {
   errors?: FormBuilderErrors;
   /** Shown in the header card under the description (status, a note). */
   headerExtra?: ReactNode;
+  /** Leaves out the title card, for a host form that edits the name and description itself. */
+  headerless?: boolean;
 }
 
 const TITLE_INPUT =
@@ -52,6 +54,7 @@ export function FormBuilder<Q extends FormQuestion>({
   readOnly = false,
   errors = { byIndex: {} },
   headerExtra,
+  headerless = false,
 }: FormBuilderProps<Q>) {
   const { t } = useT();
   const [activeUid, setActiveUid] = useState<string | null>(null);
@@ -134,38 +137,40 @@ export function FormBuilder<Q extends FormQuestion>({
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-4">
       <div className="flex min-w-0 flex-col gap-3">
-        <section
-          aria-label={t('kit.form_builder.header')}
-          onFocusCapture={() => setActiveUid(null)}
-          className="relative overflow-hidden rounded-lg border border-border border-t-8 border-t-primary bg-card px-6 py-5 shadow-card"
-        >
-          <div className="flex flex-col gap-2">
-            <input
-              id="fb-title"
-              value={title}
-              disabled={readOnly}
-              maxLength={255}
-              aria-label={t('kit.form_builder.title')}
-              aria-invalid={errors.title !== undefined || undefined}
-              placeholder={t('kit.form_builder.title_placeholder')}
-              onChange={(event) => onTitleChange(event.target.value)}
-              className={TITLE_INPUT}
-            />
-            {errors.title !== undefined ? <p role="alert" className="text-sm text-destructive">{errors.title}</p> : null}
-            <textarea
-              id="fb-description"
-              value={description}
-              disabled={readOnly}
-              rows={1}
-              maxLength={5000}
-              aria-label={t('kit.form_builder.description')}
-              placeholder={readOnly ? '' : t('kit.form_builder.description_placeholder')}
-              onChange={(event) => onDescriptionChange(event.target.value)}
-              className={DESCRIPTION_INPUT}
-            />
-            {headerExtra}
-          </div>
-        </section>
+        {headerless ? null : (
+          <section
+            aria-label={t('kit.form_builder.header')}
+            onFocusCapture={() => setActiveUid(null)}
+            className="relative overflow-hidden rounded-lg border border-border border-t-8 border-t-primary bg-card px-6 py-5 shadow-card"
+          >
+            <div className="flex flex-col gap-2">
+              <input
+                id="fb-title"
+                value={title}
+                disabled={readOnly}
+                maxLength={255}
+                aria-label={t('kit.form_builder.title')}
+                aria-invalid={errors.title !== undefined || undefined}
+                placeholder={t('kit.form_builder.title_placeholder')}
+                onChange={(event) => onTitleChange(event.target.value)}
+                className={TITLE_INPUT}
+              />
+              {errors.title !== undefined ? <p role="alert" className="text-sm text-destructive">{errors.title}</p> : null}
+              <textarea
+                id="fb-description"
+                value={description}
+                disabled={readOnly}
+                rows={1}
+                maxLength={5000}
+                aria-label={t('kit.form_builder.description')}
+                placeholder={readOnly ? '' : t('kit.form_builder.description_placeholder')}
+                onChange={(event) => onDescriptionChange(event.target.value)}
+                className={DESCRIPTION_INPUT}
+              />
+              {headerExtra}
+            </div>
+          </section>
+        )}
 
         {questions.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center">

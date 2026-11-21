@@ -7,7 +7,7 @@ import { useCollapsiblePersist } from './useCollapsiblePersist';
 /**
  * A record section that folds (Filament .pcd-section, patientCaseDetail.css): a subtle head with the title, a subtitle
  * (or `collapsedSubtitle` while closed, "Tap to expand"), the header `actions`, and a rounded chevron.
- * The actions sit outside the toggle, so a click on them does not fold the card. Radix wires aria-expanded and aria-controls.
+ * The body has 16px padding all round. The actions sit outside the toggle, so a click on them does not fold the card. Radix wires aria-expanded and aria-controls.
  */
 export function CollapsibleCard({
   title,
@@ -48,7 +48,7 @@ export function CollapsibleCard({
         >
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="text-[15px] font-semibold tracking-[0.04em] text-foreground uppercase">{title}</span>
-            {hasSubtitle ? <span className="text-xs leading-[1.35] font-medium text-section-subtitle">{shownSubtitle}</span> : null}
+            {hasSubtitle ? <span className="text-xs leading-[1.35] font-medium text-muted-foreground">{shownSubtitle}</span> : null}
           </span>
           <span
             aria-hidden="true"
@@ -63,7 +63,7 @@ export function CollapsibleCard({
         {actions !== undefined && actions !== null ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div> : null}
       </div>
       <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-        {children}
+        <div className="p-4">{children}</div>
       </CollapsibleContent>
     </Collapsible>
   );

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { Alert as UiAlert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Icon } from '@/components/common/icons/Icon';
+import type { IconComponent } from '@/components/common/icons/registry';
 
 export type AlertTone = 'neutral' | 'success' | 'warning' | 'danger';
 
@@ -10,10 +12,11 @@ const VARIANT = {
   danger: 'destructive',
 } as const satisfies Record<AlertTone, string>;
 
-/** Notice, on shadcn's Alert. Tone, title, and the message. */
-export function Alert({ tone = 'neutral', title, children }: { tone?: AlertTone; title?: ReactNode; children?: ReactNode }) {
+/** Notice, on shadcn's Alert. Tone, an optional leading icon, title, and the message. */
+export function Alert({ tone = 'neutral', icon, title, children }: { tone?: AlertTone; icon?: IconComponent; title?: ReactNode; children?: ReactNode }) {
   return (
     <UiAlert variant={VARIANT[tone]}>
+      {icon ? <Icon icon={icon} /> : null}
       {title !== undefined && title !== null && title !== '' && <AlertTitle>{title}</AlertTitle>}
       {children !== undefined && children !== null && children !== false && (
         <AlertDescription>

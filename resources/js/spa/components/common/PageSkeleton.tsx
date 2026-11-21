@@ -61,3 +61,20 @@ export function PageSkeleton({ variant = 'list' }: { variant?: PageSkeletonVaria
     </div>
   );
 }
+
+/** One card-shaped placeholder (icon tile, badges, title, two lines of text, the action row) for a card grid that is loading. */
+export function CardSkeleton() {
+  return (
+    <div data-slot="card-skeleton" className="flex min-h-51 flex-col justify-between gap-4 rounded-2xl border p-4">
+      <div className="flex items-start gap-3.5">
+        <Skeleton className="size-12 shrink-0 rounded-[0.9rem]" />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-5 w-3/4" />
+          <Skeleton className="h-4 w-full" />
+        </div>
+      </div>
+      <Skeleton className="h-9 w-full" />
+    </div>
+  );
+}

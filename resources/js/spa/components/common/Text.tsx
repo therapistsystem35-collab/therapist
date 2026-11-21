@@ -33,6 +33,7 @@ export function Text({
   truncate = false,
   preWrap = false,
   clamp = false,
+  strike = false,
   title,
   id,
   role,
@@ -47,6 +48,8 @@ export function Text({
   preWrap?: boolean;
   /** Cut to three lines. */
   clamp?: boolean;
+  /** Strike through (a price that no longer applies). */
+  strike?: boolean;
   title?: string;
   id?: string;
   role?: 'alert' | 'status';
@@ -54,7 +57,7 @@ export function Text({
   dir?: 'ltr' | 'rtl' | 'auto';
   children?: ReactNode;
 }) {
-  const className = [SIZE[size], TONE[tone], WEIGHT[weight], truncate ? 'truncate' : '', preWrap ? 'whitespace-pre-wrap' : '', clamp ? 'line-clamp-3' : '']
+  const className = [SIZE[size], TONE[tone], WEIGHT[weight], truncate ? 'truncate' : '', preWrap ? 'whitespace-pre-wrap' : '', clamp ? 'line-clamp-3' : '', strike ? 'line-through' : '']
     .filter(Boolean)
     .join(' ');
 

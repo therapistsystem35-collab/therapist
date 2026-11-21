@@ -23,6 +23,7 @@ export function SearchInput({
   onSubmit,
   variant = 'default',
   touch = false,
+  label,
 }: {
   value: string;
   placeholder: string;
@@ -31,6 +32,8 @@ export function SearchInput({
   variant?: 'default' | 'record';
   /** 44px tall below lg (the default is unchanged). */
   touch?: boolean;
+  /** The accessible name when it differs from the placeholder (a placeholder ending in an ellipsis). */
+  label?: string;
 }) {
   const record = variant === 'record';
 
@@ -51,7 +54,7 @@ export function SearchInput({
         type="search"
         value={value}
         placeholder={placeholder}
-        aria-label={placeholder}
+        aria-label={label ?? placeholder}
         autoComplete={record ? 'off' : undefined}
         className={cn(record && RECORD.input, touch && 'max-lg:h-full') || undefined}
         onChange={(event) => onChange(event.target.value)}

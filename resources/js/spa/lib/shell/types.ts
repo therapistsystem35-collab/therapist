@@ -30,5 +30,7 @@ export type ShellData = {
   brand: { logo: string; logo_light: string | null; icon: string; icon_light: string | null };
   navigation: ShellNavGroup[];
   badges: { notifications: number | null; contact_submissions: number | null };
+  /** Admin panel only (null elsewhere): maintenance mode is on. */
+  maintenance_mode?: boolean | null;
   search: { label: string; url: string; group: string | null; icon: string | null }[];
 };

@@ -78,6 +78,7 @@ export function AppShell({
   sidebarToggle = 'header',
   tabletCollapsed = false,
   themeControl,
+  notice,
 }: {
   shell: ShellData;
   width?: ShellWidth;
@@ -103,6 +104,8 @@ export function AppShell({
   tabletCollapsed?: boolean;
   /** The theme control, shown in the top bar just before the account menu. */
   themeControl?: ReactNode;
+  /** Shown at the top of the page content on every page (the Admin maintenance banner). */
+  notice?: ReactNode;
 }) {
   return (
     <SidebarProvider cookieName={COOKIE[shell.panel]} theme={theme} variant={variant} tabletCollapsed={tabletCollapsed}>
@@ -124,6 +127,7 @@ export function AppShell({
         fill={fill}
         sidebarToggle={sidebarToggle}
         themeControl={themeControl}
+        notice={notice}
       />
     </SidebarProvider>
   );
@@ -147,8 +151,9 @@ function AppShellLayout(props: {
   fill: boolean;
   sidebarToggle: 'header' | 'sidebar';
   themeControl?: ReactNode;
+  notice?: ReactNode;
 }) {
-  const { shell, width, showSearch, header, variant, sidebarExtra, headerStart, headerEnd, accountBefore, relabel, mobile, mobilePrimary, homeLabel, patientFlow, fill, sidebarToggle, themeControl } = props;
+  const { shell, width, showSearch, header, variant, sidebarExtra, headerStart, headerEnd, accountBefore, relabel, mobile, mobilePrimary, homeLabel, patientFlow, fill, sidebarToggle, themeControl, notice } = props;
   const collapsed = useSidebarCollapsed();
   const crumbs = headerCrumbs(useCurrentPageMeta(), shell.panel_label);
   const physio = shell.panel === 'physio';
@@ -238,6 +243,7 @@ function AppShellLayout(props: {
           <div className="relative flex min-h-0 flex-1 flex-col">
             <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${physio ? 'bg-(--shell-body-bg) pb-[calc(var(--shell-bottom-nav-h)+env(safe-area-inset-bottom))]' : 'bg-background pb-16'} md:pb-0 ${fill ? 'lg:flex lg:flex-col ' : ''}${BODY_WIDTH[width]}`}>
               <div className={`box-border w-full min-w-0 ${physio ? 'px-(--shell-page-pad-x) pt-(--shell-page-pad-top) pb-(--shell-page-pad-bottom)' : 'px-page-gutter py-4'}${fill ? ` lg:flex lg:flex-1 lg:flex-col${physio ? '' : ' lg:pt-3'}` : ''}`}>
+                {notice}
                 {header === 'none' ? <PageBreadcrumb /> : null}
                 <Outlet />
               </div>

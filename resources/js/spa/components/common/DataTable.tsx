@@ -29,6 +29,10 @@ export interface DataTableColumn<Row> {
   hideBelow?: 'lg' | 'xl';
   /** `muted` draws the cell text in the muted colour with tabular figures (a row number, a secondary value). Default `default`. */
   tone?: 'default' | 'muted';
+  /** Let long text wrap (and break inside long words or URLs) instead of staying on one line, with a minimum width. Default off. */
+  wrap?: boolean;
+  /** A number or money column: end-aligned with tabular figures so digits line up. Default off. */
+  numeric?: boolean;
 }
 
 /** Page numbers (the default mode). */
@@ -152,7 +156,11 @@ function hideBelowClass(hideBelow: 'lg' | 'xl' | undefined): string | undefined 
 }
 
 function columnClass<Row>(column: DataTableColumn<Row>): string {
-  return cn(column.align === 'end' ? 'text-end' : 'text-start', hideBelowClass(column.hideBelow));
+  return cn(
+    column.align === 'end' || column.numeric === true ? 'text-end' : 'text-start',
+    column.numeric === true && 'tabular-nums',
+    hideBelowClass(column.hideBelow),
+  );
 }
 
 const HEADER_TONE = {
@@ -355,7 +363,7 @@ export function DataTable<Row>({
                     </TableCell>
                   ) : null}
                   {columns.map((column) => (
-                    <TableCell key={column.key} data-tone={column.tone === 'muted' ? 'muted' : undefined} className={cn(columnClass(column), CELL_TONE[column.tone ?? 'default'], CELL_DENSITY[density])}>
+                    <TableCell key={column.key} data-tone={column.tone === 'muted' ? 'muted' : undefined} className={cn(columnClass(column), CELL_TONE[column.tone ?? 'default'], CELL_DENSITY[density], column.wrap === true && 'min-w-48 whitespace-normal [overflow-wrap:anywhere]')}>
                       {cellValue(column, row)}
                     </TableCell>
                   ))}
