@@ -1,21 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { CalendarDaysIcon, HeartIcon } from '@/components/common/icons';
+import { Link, useParams } from 'react-router-dom';
 import type { ChartConfiguration } from 'chart.js';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
-import { FormModal } from '@/components/common/modal/FormModal';
-import { Badge } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
-import { Card } from '@/components/common/Card';
-import { ChartCard } from '@/components/common/ChartCard';
-import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
-import { DescriptionList } from '@/components/common/DescriptionList';
-import { BackLink, EntityHeader } from '@/components/common/layout/EntityHeader';
-import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
-import { Page } from '@/components/common/layout/Page';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
 import {
   useExerciseDocumentUrl,
   useLoadSessionExercises,
@@ -27,12 +15,19 @@ import {
 } from '../../lib/api/patient/cases';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { useDocumentTheme } from '@/lib/theme/useDocumentTheme';
-import { t } from '@/lib/i18n/t';
+import { t, tChoice } from '@/lib/i18n/t';
 import { useLocale } from '@/lib/i18n/I18nProvider';
-import { formatServerDay } from '@/lib/dates/format';
+import { formatNumber } from '@/lib/format';
+import { formatMonthDay, formatServerDay } from '@/lib/dates/format';
+import type { Locale } from '@/lib/i18n/translator';
+import { PatientPageBreadcrumb } from '@/components/patient/PatientPageBreadcrumb';
+import { Bars3OutlineIcon, CalendarDaysOutlineIcon, DownloadTrayIcon, EyeOutlineIcon } from './components/CaseIcons';
+import { CaseExercisesModal } from './components/CaseExercisesModal';
+import { padServerDay } from './components/serverDay';
 
 /**
- * Patient case detail. Kit components own the look; the pain chart is a Chart.js canvas.
+ * Patient case detail at the look of the Filament Patient page (case-detail.blade.php, styles/patient/case-detail.css).
+ * The pain chart is a Chart.js canvas; the downloads queue the PDF and it arrives as a notification.
  */
 
 type ChartTheme = {
@@ -49,35 +44,40 @@ type ChartTheme = {
   tooltipBorder: string;
 };
 
+/** The production `.cd-pain-chart-card` chart variables (styles/patient/case-detail.css). */
 function readChartTheme(root: Element): ChartTheme {
   const styles = getComputedStyle(root);
-  const value = (prop: string, fallback: string) => {
-    const read = styles.getPropertyValue(prop).trim();
-    if (read !== '') {
-      return read;
-    }
-    return styles.getPropertyValue(fallback).trim();
-  };
+  const value = (prop: string) => styles.getPropertyValue(prop).trim();
   return {
-    before: value('--pain-chart-before-color', '--chart-pain-before'),
-    after: value('--pain-chart-after-color', '--chart-pain-after'),
-    beforeSoft: value('--pain-chart-before-soft', '--chart-pain-before-soft'),
-    afterSoft: value('--pain-chart-after-soft', '--chart-pain-after-soft'),
-    grid: value('--pain-chart-grid', '--chart-grid'),
-    tick: value('--pain-chart-tick', '--chart-tick'),
-    tickSoft: value('--pain-chart-tick-soft', '--chart-tick-soft'),
-    textMuted: value('--pain-chart-text-muted', '--chart-text-muted'),
-    tooltipBg: value('--pain-chart-tooltip-bg', '--chart-tooltip-bg'),
-    tooltipText: value('--pain-chart-tooltip-text', '--chart-tooltip-text'),
-    tooltipBorder: value('--pain-chart-tooltip-border', '--chart-tooltip-border'),
+    before: value('--cd-chart-before-color'),
+    after: value('--cd-chart-after-color'),
+    beforeSoft: value('--cd-chart-before-soft'),
+    afterSoft: value('--cd-chart-after-soft'),
+    grid: value('--cd-chart-grid'),
+    tick: value('--cd-chart-tick'),
+    tickSoft: value('--cd-chart-tick-soft'),
+    textMuted: value('--cd-chart-text-muted'),
+    tooltipBg: value('--cd-chart-tooltip-bg'),
+    tooltipText: value('--cd-chart-tooltip-text'),
+    tooltipBorder: value('--cd-chart-tooltip-border'),
   };
 }
 
-function painChartConfig(points: PainPoint[], theme: ChartTheme): ChartConfiguration<'line'> {
+/** The API's `M j` label of a point ("Nov 1"), in the app locale. */
+function pointDay(label: string, locale: Locale): string {
+  const match = /^([A-Za-z]{3}) (\d{1,2})$/.exec(label);
+  const month = match === null ? -1 : ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(match[1].toLowerCase());
+  if (locale !== 'ar' || match === null || month < 0) {
+    return label;
+  }
+  return formatMonthDay(`2000-${String(month + 1).padStart(2, '0')}-${match[2].padStart(2, '0')}`, locale) ?? label;
+}
+
+function painChartConfig(points: PainPoint[], theme: ChartTheme, locale: Locale): ChartConfiguration<'line'> {
   return {
     type: 'line',
     data: {
-      labels: points.map((point) => (point.ordinal ? `#${point.ordinal}` : point.label)),
+      labels: points.map((point) => (point.ordinal ? t('patient.case_detail_page.chart_ordinal', { ordinal: formatNumber(point.ordinal) }) : pointDay(point.label, locale))),
       datasets: [
         {
           label: t('patient.case_detail_page.pain_before'),
@@ -121,7 +121,7 @@ function painChartConfig(points: PainPoint[], theme: ChartTheme): ChartConfigura
         y: {
           beginAtZero: true,
           max: 10,
-          ticks: { stepSize: 1, padding: 8, color: theme.tickSoft, font: { size: 11, weight: 500 } },
+          ticks: { stepSize: 1, padding: 8, callback: (value) => formatNumber(Number(value)), color: theme.tickSoft, font: { size: 11, weight: 500 } },
           grid: { color: theme.grid, lineWidth: 1, drawTicks: false },
           border: { display: false },
         },
@@ -165,13 +165,14 @@ function painChartConfig(points: PainPoint[], theme: ChartTheme): ChartConfigura
           titleFont: { size: 12, weight: 600 },
           bodyFont: { size: 12, weight: 500 },
           callbacks: {
+            label: (item) => `${item.dataset.label ?? ''}: ${formatNumber(item.parsed.y ?? 0)}`,
             title(items) {
               const item = items[0];
               if (!item) {
                 return '';
               }
               const point = points[item.dataIndex];
-              return point ? point.label || item.label : item.label || '';
+              return point ? (point.label ? pointDay(point.label, locale) : item.label) : item.label || '';
             },
             afterBody(items) {
               const item = items[0];
@@ -180,7 +181,7 @@ function painChartConfig(points: PainPoint[], theme: ChartTheme): ChartConfigura
               }
               const point = points[item.dataIndex];
               if (point?.progression) {
-                return `Progression: ${point.progression}`;
+                return t('patient.case_detail_page.progression_value', { value: point.progression });
               }
             },
           },
@@ -188,10 +189,6 @@ function painChartConfig(points: PainPoint[], theme: ChartTheme): ChartConfigura
       },
     },
   };
-}
-
-function plural(count: number, word: string): string {
-  return count === 1 ? word : `${word}s`;
 }
 
 export function CaseDetailPage() {
@@ -202,16 +199,17 @@ export function CaseDetailPage() {
   const exportTarget = queueExport.isPending ? queueExport.variables : undefined;
   const exportingCase = exportTarget !== undefined && 'case' in exportTarget;
   const exportingSession = exportTarget !== undefined && 'session' in exportTarget ? exportTarget.session : null;
-  const exportSession = (sessionId: string) => queueExport.mutate({ session: sessionId });
   const detail = detailQuery.data;
-  const status = detail?.case.status;
+  // Production: active, or closed. Any other status (on hold) reads as closed.
+  const isActive = detail?.case.status === 'active';
   const therapistHref = detail ? `/patient-dashboard/therapist/${encodeURIComponent(detail.therapist.encryptedPatientId)}` : '/patient-dashboard';
 
-  const day = (label: string | null, iso: string | null) => (label ? formatServerDay(label, locale, iso) : '—');
+  // `M j, Y` as the API sends it (the summary); `M d, Y` (`padded`) for the header, the session rows and the modal, as production printed them.
+  const day = (label: string | null, iso: string | null, padded = true) => (label ? formatServerDay(padded && locale !== 'ar' ? padServerDay(label) : label, locale, iso) : '—');
   const subtitle = detail
-    ? detail.case.status === 'closed'
-      ? t('patient.case_detail_page.closed_on', { date: day(detail.case.endDate, detail.case.endDateIso) })
-      : t(detail.case.status === 'on_hold' ? 'patient.case_detail_page.on_hold_opened' : 'patient.case_detail_page.active_since', { date: day(detail.case.injuryDate, detail.case.injuryDateIso) })
+    ? isActive
+      ? t('patient.case_detail_page.active_since', { date: day(detail.case.injuryDate, detail.case.injuryDateIso) })
+      : t('patient.case_detail_page.closed_on', { date: day(detail.case.endDate, detail.case.endDateIso) })
     : undefined;
 
   usePageMeta({
@@ -240,7 +238,7 @@ export function CaseDetailPage() {
     },
   );
   const points = useMemo(() => detail?.pain.points ?? [], [detail]);
-  const chartConfig = useMemo(() => painChartConfig(points, theme), [points, theme]);
+  const chartConfig = useMemo(() => painChartConfig(points, theme, locale), [points, theme, locale]);
   const hasChart = detail?.pain.hasChart === true;
   const documentTheme = useDocumentTheme();
   useLayoutEffect(() => {
@@ -270,6 +268,11 @@ export function CaseDetailPage() {
     }
   };
 
+  const closeExercises = () => {
+    setExercisesOpen(false);
+    setViewingSession(null);
+  };
+
   const openDocument = (documentId: string, download: boolean) => {
     documentUrl.mutate({ documentId, download }, {
       onSuccess: (url) => {
@@ -280,50 +283,90 @@ export function CaseDetailPage() {
     });
   };
 
-  const exercises = exercisesQuery.data;
+  const painSessions = detail?.pain.sessionsWithPainData ?? 0;
+  const reportLink = (
+    <button
+      type="button"
+      className="cd-case-download-btn"
+      data-pt="report-link"
+      title={t('patient.case_detail_page.download_full_case_report_pdf')}
+      disabled={exportingCase}
+      aria-busy={exportingCase ? 'true' : undefined}
+      onClick={() => queueExport.mutate({ case: encryptedInjuryId })}
+    >
+      <DownloadTrayIcon size={14} />
+      {exportingCase ? t('patient.case_detail_page.generating') : t('patient.case_detail_page.download_case_report')}
+    </button>
+  );
 
-  const sessionColumns: DataTableColumn<SessionRow>[] = [
-    {
-      key: 'date',
-      header: t('patient.case_detail_page.date'),
-      render: (session) => (
-        <span>
-          <span className="sr-only">{t('patient.case_detail_page.pain')}{session.painDot}. </span>{t('patient.case_detail_page.session')}{session.ordinal} · {session.date}
-        </span>
-      ),
-    },
-    {
-      key: 'durationMinutes',
-      header: t('patient.case_detail_page.duration'),
-      render: (session) => (session.durationMinutes !== null ? `${session.durationMinutes} min` : '—'),
-    },
-    {
-      key: 'exercises',
-      header: t('patient.case_detail_page.exercises'),
-      render: (session) => (session.exercises.length > 0 ? session.exercises.join(', ') : '—'),
-    },
-    {
-      key: 'paid',
-      header: t('patient.case_detail_page.payment'),
-      render: (session) => <Badge tone={session.paid ? 'success' : 'warning'}>{session.paid ? t('patient.case_detail_page.paid') : t('patient.case_detail_page.not_paid')}</Badge>,
-    },
-    {
-      key: 'actions',
-      header: t('patient.case_detail_page.actions'),
-      render: (session) => (
-        <SessionActions
-          session={session}
-          exporting={exportingSession === session.encryptedId}
-          onExport={() => exportSession(session.encryptedId)}
-          onExercises={() => void openExercises(session.encryptedId)}
-        />
-      ),
-    },
-  ];
+  const sessionNumber = (session: SessionRow) => t('patient.case_detail_page.session_ordinal', { ordinal: formatNumber(session.ordinal) });
+  const duration = (session: SessionRow) => (session.durationMinutes !== null ? tChoice('patient.case_detail_page.minutes_short', session.durationMinutes) : '—');
+  const exerciseNames = (session: SessionRow) => (session.exercises.length > 0 ? session.exercises.join(', ') : '—');
+  const paymentBadge = (session: SessionRow) => (
+    <span className={`cd-payment-badge cd-payment-badge--${session.paid ? 'paid' : 'unpaid'}`} data-pt="payment-badge">
+      <span className="cd-payment-badge__dot" aria-hidden="true" />
+      {session.paid ? t('patient.case_detail_page.paid') : t('patient.case_detail_page.not_paid')}
+    </span>
+  );
+  const actions = (session: SessionRow, labelled: boolean) => {
+    const exporting = exportingSession === session.encryptedId;
+    return (
+      <>
+        <a
+          className="cd-download-icon-btn"
+          data-pt="view-report-btn"
+          href={session.viewPath}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={t('patient.case_detail_page.view_session_report')}
+          aria-label={labelled ? t('patient.case_detail_page.view_session_report') : undefined}
+        >
+          <EyeOutlineIcon size={16} />
+          <span>{t('patient.case_detail_page.view_report')}</span>
+        </a>
+        <button
+          type="button"
+          className="cd-download-icon-btn"
+          data-pt="download-btn"
+          title={t('patient.case_detail_page.download_session_report')}
+          aria-label={labelled ? t('patient.case_detail_page.download_session_report') : undefined}
+          disabled={exporting}
+          aria-busy={exporting ? 'true' : undefined}
+          onClick={() => queueExport.mutate({ session: session.encryptedId })}
+        >
+          <DownloadTrayIcon size={16} />
+          <span>{exporting ? t('patient.case_detail_page.generating') : t('patient.case_detail_page.download_pdf')}</span>
+        </button>
+        <button
+          type="button"
+          className="cd-download-icon-btn"
+          data-pt="exercises-btn"
+          title={t('patient.case_detail_page.view_exercises')}
+          aria-label={t('patient.case_detail_page.view_exercises')}
+          onClick={() => void openExercises(session.encryptedId)}
+        >
+          <Bars3OutlineIcon size={16} />
+          <span>{t('patient.case_detail_page.exercises')}</span>
+        </button>
+      </>
+    );
+  };
 
   return (
-    <Page>
-      {detail === undefined ? <BackLink to={therapistHref} label={t('patient.case_detail_page.back_to_treatment_cases')} /> : null}
+    <div className="cd-page">
+      <Link className="pt-back-link" data-pt="back-link" to={therapistHref}>
+        {t('patient.case_detail_page.back_to_treatment_cases')}
+      </Link>
+      {detail ? (
+        <PatientPageBreadcrumb
+          labelKey="patient.case_detail_page.breadcrumb"
+          items={[
+            { url: '/patient-dashboard', label: t('patient.case_detail_page.home') },
+            { url: therapistHref, label: detail.therapist.name ?? t('patient.case_detail_page.therapist') },
+            { url: null, label: detail.case.title ?? t('patient.case_detail_page.case') },
+          ]}
+        />
+      ) : null}
 
       {detailQuery.isError && detail === undefined ? (
         <ErrorState onRetry={() => void detailQuery.refetch()} retrying={detailQuery.isFetching} />
@@ -333,177 +376,164 @@ export function CaseDetailPage() {
 
       {detail ? (
         <>
-          <EntityHeader
-            back={{ to: therapistHref, label: t('patient.case_detail_page.back_to_treatment_cases') }}
-            title={detail.case.title ?? t('patient.case_detail_page.untitled_case')}
-            meta={subtitle}
-            badges={
-              status === 'closed' ? <Badge tone="neutral">{t('patient.case_detail_page.closed')}</Badge>
-                : status === 'on_hold' ? <Badge tone="warning">{t('patient.case_detail_page.on_hold')}</Badge>
-                  : <Badge tone="success">{t('patient.case_detail_page.active')}</Badge>
-            }
-            actions={
-              status === 'closed' ? (
-                <Button variant="secondary" type="button" title={t('patient.case_detail_page.download_full_case_report_pdf')} busy={exportingCase} busyLabel={t('patient.case_detail_page.generating')} onClick={() => queueExport.mutate({ case: encryptedInjuryId })}>{t('patient.case_detail_page.download_case_report')}</Button>
-              ) : undefined
-            }
-          />
-
-          <SummaryStrip
-            label={t('patient.case_detail_page.session_history')}
-            items={[
-              { label: `${plural(detail.totalSessions, 'Session')} recorded`, value: detail.totalSessions },
-              { label: t('patient.case_detail_page.latest_session'), value: detail.latestSession ? formatServerDay(detail.latestSession, locale, detail.latestSessionIso) : t('patient.case_detail_page.no_sessions_yet') },
-              ...(detail.pain.sessionsWithPainData > 0 ? [{ label: `${plural(detail.pain.sessionsWithPainData, 'Session')} with pain data`, value: detail.pain.sessionsWithPainData }] : []),
-            ]}
-          />
-
-          {detail.pain.hasChart ? (
-            <div ref={chartCardRef}>
-              <ChartCard title={t('patient.case_detail_page.pain_progression')}>
-                <p>{t('patient.case_detail_page.before_and_after_pain_levels_across_sessions')}</p>
-                <ChartJs lazy config={chartConfig} role="img" aria-label={t('patient.case_detail_page.pain_levels_before_and_after_across_your')} />
-              </ChartCard>
+          <header className="admin-page-header">
+            <div className="admin-page-header__main">
+              <div className="admin-page-header__copy">
+                <div className="admin-page-header__title-row">
+                  <h1 className="admin-page-header__title" data-pt="case-title" dir="auto">
+                    {detail.case.title ?? t('patient.case_detail_page.untitled_case')}
+                  </h1>
+                  <div className="admin-page-header__meta">
+                    <span className={`admin-page-header__badge admin-page-header__badge--${isActive ? 'success' : 'muted'}`} data-pt="status-badge">
+                      {isActive ? t('patient.case_detail_page.active') : t('patient.case_detail_page.closed')}
+                    </span>
+                  </div>
+                </div>
+                <p className="admin-page-header__subtitle" data-pt="case-subtitle">{subtitle}</p>
+              </div>
             </div>
+          </header>
+
+          <section className="pt-treatment-summary" data-pt="summary" aria-label={t('patient.case_detail_page.treatment_activity')}>
+            <div>
+              <span className="pt-treatment-summary__value">{formatNumber(detail.totalSessions)}</span>
+              <span className="pt-treatment-summary__label">{tChoice('patient.case_detail_page.sessions_recorded', detail.totalSessions)}</span>
+            </div>
+            <div>
+              <span className="pt-treatment-summary__value pt-treatment-summary__value--date">
+                {detail.latestSession ? day(detail.latestSession, detail.latestSessionIso, false) : t('patient.case_detail_page.no_sessions_yet')}
+              </span>
+              <span className="pt-treatment-summary__label">{t('patient.case_detail_page.latest_session')}</span>
+            </div>
+          </section>
+
+          {painSessions > 0 ? (
+            <section className="cd-progress-section" aria-label={t('patient.case_detail_page.pain_progression')}>
+              <div className="cd-progress-stats">
+                <div className="cd-progress-stat">
+                  <span className="cd-progress-stat__value">{formatNumber(painSessions)}</span>
+                  <span className="cd-progress-stat__label">{tChoice('patient.case_detail_page.sessions_with_pain_data', painSessions)}</span>
+                </div>
+                {!isActive ? reportLink : null}
+              </div>
+
+              {detail.pain.hasChart ? (
+                <div className="cd-pain-chart-card" data-pt="pain-chart" ref={chartCardRef}>
+                  <div className="cd-pain-chart-card__head">
+                    <p className="cd-pain-chart-card__label">{t('patient.case_detail_page.pain_progression')}</p>
+                    <p className="cd-pain-chart-card__sub">{t('patient.case_detail_page.before_and_after_pain_levels_across_sessions')}</p>
+                  </div>
+                  <div className="cd-pain-chart-card__canvas-wrap">
+                    <ChartJs lazy config={chartConfig} role="img" aria-label={t('patient.case_detail_page.pain_levels_before_and_after_across_your')} />
+                  </div>
+                </div>
+              ) : null}
+            </section>
           ) : null}
 
-          <div className="flex flex-col gap-3">
-            <h2>{t('patient.case_detail_page.session_history')}</h2>
-            <p>{detail.capped ? t('patient.case_detail_page.newest_shown_sessions_of_total_sessions', { shown_sessions: detail.shownSessions, total_sessions: detail.totalSessions }) : t('patient.case_detail_page.newest_first')}</p>
+          {!isActive && painSessions === 0 ? <div className="cd-case-download-row">{reportLink}</div> : null}
+
+          <section className="cd-sessions-section">
+            <div className="pt-section-heading">
+              <h2 className="cd-section-label">
+                <CalendarDaysOutlineIcon size={14} />
+                {t('patient.case_detail_page.session_history')}
+              </h2>
+              <span className="pt-section-hint">
+                {detail.capped
+                  ? t('patient.case_detail_page.newest_shown_sessions_of_total_sessions', { shown_sessions: formatNumber(detail.shownSessions), total_sessions: formatNumber(detail.totalSessions) })
+                  : t('patient.case_detail_page.newest_first')}
+              </span>
+            </div>
 
             {detail.sessions.length === 0 ? (
-              <EmptyState title={t('patient.case_detail_page.no_sessions_yet')} description={t('patient.case_detail_page.sessions_for_this_case_will_appear_here_once')} icon={CalendarDaysIcon} />
+              <div className="cd-empty-state cd-empty-state--default" role="status" data-pt="empty-state">
+                <div className="cd-empty-state__icon-wrap" aria-hidden="true">
+                  <CalendarDaysOutlineIcon />
+                </div>
+                <h3 className="cd-empty-state__title">{t('patient.case_detail_page.no_sessions_yet')}</h3>
+                <p className="cd-empty-state__description">{t('patient.case_detail_page.sessions_for_this_case_will_appear_here_once')}</p>
+              </div>
             ) : (
               <>
-                <div className="hidden md:block">
-                  <DataTable columns={sessionColumns} rows={detail.sessions} rowKey={(row) => row.encryptedId} />
+                <div className="cd-table-wrap">
+                  <table className="cd-table" data-pt="session-table">
+                    <thead>
+                      <tr>
+                        <th>{t('patient.case_detail_page.date')}</th>
+                        <th>{t('patient.case_detail_page.duration')}</th>
+                        <th>{t('patient.case_detail_page.exercises')}</th>
+                        <th>{t('patient.case_detail_page.payment')}</th>
+                        <th>{t('patient.case_detail_page.actions')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detail.sessions.map((session) => (
+                        <tr key={session.encryptedId} data-pt="session-row">
+                          <td>
+                            <span aria-hidden="true" className={`cd-session-dot cd-session-dot--${session.painDot}`} />
+                            <span className="cd-session-number">{sessionNumber(session)}</span>
+                            {day(session.date, session.dateIso)}
+                          </td>
+                          <td>{duration(session)}</td>
+                          <td className="cd-cell-exercises" dir="auto">{exerciseNames(session)}</td>
+                          <td className="cd-cell-payment">{paymentBadge(session)}</td>
+                          <td className="cd-cell-action">
+                            <div className="cd-action-group">{actions(session, false)}</div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <div className="flex flex-col gap-3 md:hidden">
+                <div className="cd-session-cards" aria-label={t('patient.case_detail_page.session_history')}>
                   {detail.sessions.map((session, index) => (
-                    <Card
-                      key={session.encryptedId}
-                      title={t('patient.case_detail_page.session_ordinalvalue', { ordinal: session.ordinal, value: index === 0 ? ' · Latest' : '' })}
-                      subtitle={session.date}
-                      actions={
-                        <SessionActions
-                          session={session}
-                          exporting={exportingSession === session.encryptedId}
-                          onExport={() => exportSession(session.encryptedId)}
-                          onExercises={() => void openExercises(session.encryptedId)}
-                        />
-                      }
-                    >
-                      <div className="flex flex-col gap-2">
-                        <Badge tone={session.paid ? 'success' : 'warning'}>{session.paid ? t('patient.case_detail_page.paid') : t('patient.case_detail_page.not_paid')}</Badge>
-                        <DescriptionList
-                          items={[
-                            { label: t('patient.case_detail_page.duration'), value: session.durationMinutes !== null ? `${session.durationMinutes} min` : '—' },
-                            { label: t('patient.case_detail_page.exercises'), value: session.exercises.length > 0 ? session.exercises.join(', ') : '—' },
-                          ]}
-                        />
+                    <article className="cd-session-card" data-pt="session-card" key={session.encryptedId}>
+                      <div className="cd-session-card__head">
+                        <div>
+                          <span className="cd-session-card__label">
+                            <span aria-hidden="true" className={`cd-session-dot cd-session-dot--${session.painDot}`} />
+                            {index === 0
+                              ? t('patient.case_detail_page.session_ordinal_latest', { ordinal: formatNumber(session.ordinal) })
+                              : sessionNumber(session)}
+                          </span>
+                          <p className="cd-session-card__title">{day(session.date, session.dateIso)}</p>
+                        </div>
+                        {paymentBadge(session)}
                       </div>
-                    </Card>
+
+                      <dl className="cd-session-card__details">
+                        <div className="cd-session-card__detail">
+                          <dt>{t('patient.case_detail_page.duration')}</dt>
+                          <dd>{duration(session)}</dd>
+                        </div>
+                        <div className="cd-session-card__detail cd-session-card__detail--full">
+                          <dt>{t('patient.case_detail_page.exercises')}</dt>
+                          <dd dir="auto">{exerciseNames(session)}</dd>
+                        </div>
+                      </dl>
+
+                      <div className="cd-session-card__actions" aria-label={t('patient.case_detail_page.session_actions')}>
+                        {actions(session, true)}
+                      </div>
+                    </article>
                   ))}
                 </div>
               </>
             )}
-          </div>
+          </section>
         </>
       ) : null}
 
-      <FormModal
-        title={t('patient.case_detail_page.session_exercises')}
-        subtitle={t('patient.case_detail_page.sets_reps_and_attachments_for_this_session')}
-        dialogId="patient-session-exercises"
-        size="wide"
+      <CaseExercisesModal
         open={exercisesOpen}
-        onClose={() => {
-          setExercisesOpen(false);
-          setViewingSession(null);
-        }}
-      >
-        {exercisesQuery.isError && exercises === undefined ? (
-          <ErrorState size="compact" onRetry={() => void exercisesQuery.refetch()} retrying={exercisesQuery.isFetching} />
-        ) : exercises === undefined ? (
-          <EmptyState title={t('patient.case_detail_page.select_a_session')} description={t('patient.case_detail_page.choose_exercises_on_a_session_row_to_load')} icon={CalendarDaysIcon} size="compact" />
-        ) : (
-          <div className="flex flex-col gap-4">
-            <p>{exercises.date || t('patient.case_detail_page.session_2')}</p>
-            {(exercises.notes || exercises.feedback || exercises.treatment) && (
-              <DescriptionList
-                items={[
-                  ...(exercises.notes ? [{ label: t('patient.case_detail_page.session_notes'), value: exercises.notes }] : []),
-                  ...(exercises.feedback ? [{ label: t('patient.case_detail_page.feedback'), value: exercises.feedback }] : []),
-                  ...(exercises.treatment ? [{ label: t('patient.case_detail_page.treatment'), value: exercises.treatment }] : []),
-                ]}
-              />
-            )}
-            {exercises.exercises.length === 0 ? (
-              <EmptyState title={t('patient.case_detail_page.no_exercises_yet')} description={t('patient.case_detail_page.no_exercises_recorded_for_this_session')} icon={HeartIcon} size="compact" />
-            ) : (
-              exercises.exercises.map((exercise, index) => (
-                <Card key={`${exercise.name}-${index}`} title={exercise.name}>
-                  <div className="flex flex-col gap-3">
-                    <DescriptionList
-                      columns={2}
-                      items={[
-                        ...(exercise.sets !== null ? [{ label: t('patient.case_detail_page.sets'), value: String(exercise.sets) }] : []),
-                        ...(exercise.reps !== null ? [{ label: t('patient.case_detail_page.repetitions'), value: String(exercise.reps) }] : []),
-                        ...(exercise.durationSeconds !== null ? [{ label: t('patient.case_detail_page.duration_sec'), value: String(exercise.durationSeconds) }] : []),
-                        ...(exercise.weight !== null ? [{ label: t('patient.case_detail_page.weight_kg'), value: exercise.weight }] : []),
-                        ...(exercise.equipment ? [{ label: t('patient.case_detail_page.equipment'), value: exercise.equipment }] : []),
-                        ...(exercise.notes ? [{ label: t('patient.case_detail_page.notes'), value: exercise.notes }] : []),
-                      ]}
-                    />
-                    {(exercise.videoUrl || exercise.documents.length > 0) && (
-                      <div className="flex flex-wrap gap-2">
-                        {exercise.videoUrl ? (
-                          <a href={exercise.videoUrl} target="_blank" rel="noopener noreferrer">{t('patient.case_detail_page.watch_video')}</a>
-                        ) : null}
-                        {exercise.documents.map((document) => (
-                          <Button key={document.id} variant="secondary" type="button" onClick={() => openDocument(document.id, !document.isImage)}>
-                            {document.name}
-                          </Button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </Card>
-              ))
-            )}
-          </div>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => {
-              setExercisesOpen(false);
-              setViewingSession(null);
-            }}
-          >{t('patient.case_detail_page.close')}</Button>
-        </div>
-      </FormModal>
-    </Page>
-  );
-}
-
-function SessionActions({
-  session,
-  exporting,
-  onExport,
-  onExercises,
-}: {
-  session: SessionRow;
-  exporting: boolean;
-  onExport: () => void;
-  onExercises: () => void;
-}) {
-  return (
-    <div className="flex flex-wrap gap-2" aria-label={t('patient.case_detail_page.session_actions')}>
-      <Button variant="secondary" type="button" onClick={() => window.open(session.viewPath, '_blank', 'noopener,noreferrer')}>{t('patient.case_detail_page.view_report')}</Button>
-      <Button variant="secondary" type="button" busy={exporting} busyLabel={t('patient.case_detail_page.generating')} onClick={onExport}>{t('patient.case_detail_page.download_pdf')}</Button>
-      <Button variant="secondary" type="button" onClick={onExercises}>{t('patient.case_detail_page.exercises')}</Button>
+        onClose={closeExercises}
+        exercises={exercisesQuery.data}
+        failed={exercisesQuery.isError}
+        retrying={exercisesQuery.isFetching}
+        onRetry={() => void exercisesQuery.refetch()}
+        onOpenDocument={openDocument}
+      />
     </div>
   );
 }

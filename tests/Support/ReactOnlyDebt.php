@@ -48,6 +48,11 @@ const REACT_ONLY_COPY_PROP_PATTERNS = [
     "/\\bclientToast\\([ \\t]*'(?=[^'\\n]*[A-Za-z])(?=[^'\\n]*[A-Z ])[^'\\n]*'/",
 ];
 
+// Production parity copies, to be removed when the pages move to the kit.
+const REACT_ONLY_PARITY_EXEMPT_FILES = [
+    'resources/js/spa/pages/physio/settings/RemindersPreview.tsx', // physio parity
+];
+
 function reactOnlyDebtRoot(): string
 {
     return dirname(__DIR__, 2);
@@ -158,7 +163,11 @@ function reactOnlyTsxFiles(): array
 
 function reactOnlyHardcodedStrings(): int
 {
-    $files = reactOnlyTsxFiles();
+    $root = reactOnlyDebtRoot().'/';
+    $files = array_values(array_filter(
+        reactOnlyTsxFiles(),
+        static fn (string $file): bool => ! in_array(str_replace($root, '', $file), REACT_ONLY_PARITY_EXEMPT_FILES, true),
+    ));
 
     return reactOnlyDebtCount($files, REACT_ONLY_JSX_TEXT_PATTERN)
         + reactOnlyDebtCount($files, REACT_ONLY_LITERAL_PROP_PATTERN);

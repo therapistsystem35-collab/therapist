@@ -72,9 +72,27 @@ return [
         'theralink_logo' => 'TheraLink Logo',
     ],
     'messages' => [
+        'current_password_incorrect' => 'The current password is incorrect.',
+        'phone_invalid' => 'Phone must be a valid Lebanese number (8 digits, e.g. 03123456 or +96171110001), or a valid international format.',
         'account_suspended' => 'Your account is suspended. Contact your administrator.',
         'max_devices' => 'Maximum devices reached. Please logout from another device first.',
         'no_app_access' => 'Your account does not have access to this application.',
         'account_set_up' => 'Your account is set up — log in to continue',
+    ],
+    'validation' => [
+        'email_invalid' => 'Please enter a valid email address.',
+        'email_taken' => 'This email address is already in use.',
+        'nationality_invalid' => 'Please select a valid nationality.',
+        'name_required' => ':label is required.',
+        'name_min' => ':label must be at least 1 character.',
+        'name_max' => ':label must not exceed 100 characters.',
+        'name_regex' => ':label must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
+        'labels' => [
+            'first_name' => 'First name',
+            'middle_name' => 'Middle name',
+            'last_name' => 'Last name',
+            'guardian_first_name' => 'Guardian first name',
+            'guardian_last_name' => 'Guardian last name',
+        ],
     ],
 ];

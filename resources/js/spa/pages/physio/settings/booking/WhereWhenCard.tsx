@@ -3,11 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import { BookingCard, BookingError } from '@/components/common/booking-settings/BookingCard';
 import { BookingInlineSwitch } from '@/components/common/booking-settings/BookingControls';
 import { BookingAddHours, BookingDay, BookingLocation, BookingRange, BookingTimezone, BookingWeek } from '@/components/common/booking-settings/BookingHours';
+import { BookingInfo } from '@/components/common/booking-settings/BookingInfo';
+import { BOOKING_BTN, BOOKING_BTN_QUIET, BOOKING_BTN_SMALL } from '@/components/common/booking-settings/classes';
 import { Button } from '@/components/common/Button';
 import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
 import { EmptyState } from '@/components/common/EmptyState';
-import { ChevronDownIcon, Icon, MapPinIcon, SparklesIcon } from '@/components/common/icons';
-import { InfoTip } from '@/components/common/InfoTip';
+import { ChevronDownIcon, Icon, MapPinIcon, ZapIcon } from '@/components/common/icons';
 import { t } from '@/lib/i18n/t';
 import type { BookingHourRange } from '../../../../lib/api/physio/settings';
 import { copyToAllDays, MAX_RANGES_PER_DAY, nextFreeRange, rangeProblem, setDay, setLocation, setWeek, weekdayPreset, WEEKDAY_ORDER, type BookingDraft } from './logic';
@@ -45,7 +46,7 @@ export function WhereWhenCard({ draft, timezone, onEdit }: { draft: BookingDraft
     <BookingCard
       id="booking-where-and-when"
       title={t('physio.settings_booking_tab.where_title')}
-      tip={<InfoTip label={t('physio.settings_booking_tab.info_label', { label: t('physio.settings_booking_tab.where_title') })}>{t('physio.settings_booking_tab.where_info')}</InfoTip>}
+      tip={<BookingInfo label={t('physio.settings_booking_tab.info_label', { label: t('physio.settings_booking_tab.where_title') })}>{t('physio.settings_booking_tab.where_info')}</BookingInfo>}
       headerActions={timezone ? <BookingTimezone zone={timezone} title={t('physio.settings_booking_tab.timezone_title')} srLabel={t('physio.settings_booking_tab.timezone_sr')} /> : undefined}
     >
       {draft.locations.length === 0 ? (
@@ -70,7 +71,7 @@ export function WhereWhenCard({ draft, timezone, onEdit }: { draft: BookingDraft
                   <DropdownMenu
                     appearance="physio"
                     trigger={
-                      <Button variant="secondary" size="sm" icon={<Icon icon={SparklesIcon} />}>
+                      <Button variant="secondary" icon={<Icon icon={ZapIcon} />} className={`${BOOKING_BTN} ${BOOKING_BTN_QUIET} ${BOOKING_BTN_SMALL} [&_svg]:size-[1.0625rem] [&_svg:last-child]:size-3.5`}>
                         {t('physio.settings_booking_tab.quick_fill')}
                         <Icon icon={ChevronDownIcon} />
                       </Button>

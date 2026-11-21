@@ -1,0 +1,247 @@
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  clampLocalDigits,
+  e164For,
+  formatLocalGrouped,
+  lebanonLocalIsComplete,
+  localDisplayMaxLength,
+  onFlagError,
+  optionMatchesQuery,
+  padLebanonLocalDisplay,
+  splitPhone,
+  type PhoneCountryOption,
+} from '@/lib/phone';
+import { t } from '@/lib/i18n/t';
+
+/**
+ * The profile page's phone and nationality pickers, in the production markup and class names
+ * (resources/views/components/{flag-searchable-select,phone-country-input,nationality-select}.blade.php), so the
+ * patient stylesheet (styles/patient/profile.css) draws them exactly as the Filament page did.
+ */
+
+function FlagSelect({
+  options,
+  selectedIso,
+  renderDial,
+  buttonClass = '',
+  placeholder,
+  onSelect,
+  triggerId,
+}: {
+  options: PhoneCountryOption[];
+  selectedIso: string;
+  renderDial: boolean;
+  buttonClass?: string;
+  placeholder: string;
+  onSelect: (option: PhoneCountryOption) => void;
+  triggerId?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const root = useRef<HTMLDivElement>(null);
+  const selected = options.find((option) => option.iso === selectedIso) ?? null;
+  const needle = query.trim().toLowerCase();
+  const filtered = useMemo(() => (needle ? options.filter((option) => optionMatchesQuery(option, needle)) : options), [options, needle]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    const onPointer = (event: MouseEvent) => {
+      if (root.current && !root.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onPointer);
+    };
+  }, [open]);
+
+  const flag = (option: PhoneCountryOption) => (
+    <img className="flag-select__flag" src={option.flag || undefined} alt={option.name} loading="lazy" decoding="async" onError={onFlagError} />
+  );
+
+  return (
+    <div className="flag-select" ref={root}>
+      <button type="button" id={triggerId} className={`flag-select__trigger ${buttonClass}`.trim()} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        {selected ? (
+          <span className="flag-select__trigger-inner">
+            {flag(selected)}
+            {renderDial ? <bdi className="flag-select__dial">{`+${selected.dial}`}</bdi> : <span className="flag-select__name">{selected.name}</span>}
+          </span>
+        ) : (
+          <span className="flag-select__placeholder">{placeholder}</span>
+        )}
+      </button>
+      {open ? (
+        <div className="flag-select__panel">
+          <input type="search" className="flag-select__search" value={query} placeholder={t('patient.profile_page.search')} onChange={(event) => setQuery(event.target.value)} autoFocus />
+          <div className="flag-select__options">
+            {filtered.map((option) => (
+              <button
+                key={option.iso}
+                type="button"
+                className={`flag-select__option${!needle && option.pinned ? ' flag-select__option--divider-after' : ''}`}
+                aria-selected={option.iso === selectedIso}
+                onClick={() => {
+                  onSelect(option);
+                  setOpen(false);
+                  setQuery('');
+                }}
+              >
+                {flag(option)}
+                <span className="flag-select__option-main">{option.name}</span>
+                {renderDial ? <bdi className="flag-select__option-meta">{`+${option.dial}`}</bdi> : null}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function NationalityField({
+  id,
+  options,
+  value,
+  invalid,
+  onChange,
+}: {
+  id: string;
+  options: PhoneCountryOption[];
+  value: string | null;
+  invalid: boolean;
+  onChange: (name: string) => void;
+}) {
+  const selectedIso = useMemo(() => {
+    const needle = String(value ?? '').trim().toLowerCase();
+    return needle ? (options.find((option) => option.name.toLowerCase() === needle || option.iso.toLowerCase() === needle)?.iso ?? '') : '';
+  }, [options, value]);
+  return (
+    <div id={id} className="nationality-select">
+      <FlagSelect
+        options={options}
+        selectedIso={selectedIso}
+        renderDial={false}
+        buttonClass={`pt-input pt-input--plain${invalid ? ' pt-input--error' : ''}`}
+        placeholder={t('patient.profile_page.select_nationality')}
+        onSelect={(option) => onChange(option.name)}
+      />
+    </div>
+  );
+}
+
+/** Dial-code picker plus the national number; value in and out is E.164, as the production Alpine component. */
+export function PhoneField({
+  id,
+  options,
+  value,
+  invalid,
+  describedBy,
+  onChange,
+}: {
+  id: string;
+  options: PhoneCountryOption[];
+  value: string;
+  invalid: boolean;
+  describedBy?: string;
+  onChange: (e164: string) => void;
+}) {
+  const [initial] = useState(() => splitPhone(value, options));
+  const [iso, setIso] = useState(initial.iso);
+  const selected = options.find((option) => option.iso === iso) ?? options[0] ?? null;
+  const [local, setLocal] = useState(() => {
+    const option = options.find((item) => item.iso === initial.iso) ?? null;
+    let digits = clampLocalDigits(initial.local.replace(/\D/g, ''), initial.iso, option);
+    if (initial.iso === 'LB') {
+      digits = clampLocalDigits(padLebanonLocalDisplay(digits), initial.iso, option);
+    }
+    return formatLocalGrouped(initial.iso, digits);
+  });
+  const [localError, setLocalError] = useState('');
+  const lastEmitted = useRef<string>(e164For(selected, local, iso));
+  const errorId = useId();
+
+  // The parent replaces the value (a saved form, another identity): split it again.
+  useEffect(() => {
+    const incoming = String(value ?? '');
+    if (incoming === lastEmitted.current) {
+      return;
+    }
+    const split = splitPhone(incoming, options);
+    setIso(split.iso);
+    setLocal(formatLocalGrouped(split.iso, split.local.replace(/\D/g, '')));
+    setLocalError('');
+    lastEmitted.current = incoming;
+  }, [value, options]);
+
+  const emit = (nextIso: string, nextLocal: string) => {
+    const option = options.find((item) => item.iso === nextIso) ?? options[0] ?? null;
+    const e164 = e164For(option, nextLocal, nextIso);
+    lastEmitted.current = e164;
+    onChange(e164);
+  };
+
+  return (
+    <div className="phone-country-input" dir="ltr">
+      <FlagSelect
+        options={options}
+        selectedIso={iso}
+        renderDial
+        placeholder={t('patient.profile_page.select')}
+        onSelect={(option) => {
+          const formatted = formatLocalGrouped(option.iso, clampLocalDigits(local.replace(/\D/g, ''), option.iso, option));
+          setIso(option.iso);
+          setLocal(formatted);
+          setLocalError('');
+          emit(option.iso, formatted);
+        }}
+      />
+      <div className="phone-country-input__local">
+        <input
+          id={`${id}-local`}
+          type="tel"
+          className={`pt-input pt-input--plain${invalid || localError ? ' pt-input--error' : ''}`}
+          placeholder="81 234 567"
+          inputMode="numeric"
+          data-pt="input"
+          autoComplete="tel-national"
+          value={local}
+          maxLength={localDisplayMaxLength(iso, selected)}
+          aria-invalid={invalid || localError ? true : undefined}
+          aria-describedby={invalid && describedBy ? describedBy : localError ? errorId : undefined}
+          onChange={(event) => {
+            const digits = clampLocalDigits(event.target.value.replace(/\D/g, ''), iso, selected);
+            setLocal(formatLocalGrouped(iso, digits));
+            setLocalError('');
+          }}
+          onBlur={() => {
+            let digits = local.replace(/\D/g, '');
+            if (iso === 'LB') {
+              digits = clampLocalDigits(padLebanonLocalDisplay(digits), iso, selected);
+            }
+            const formatted = formatLocalGrouped(iso, digits);
+            setLocal(formatted);
+            setLocalError(iso === 'LB' && digits.length > 0 && !lebanonLocalIsComplete(digits) ? t('kit.phone_lebanese_digits') : '');
+            emit(iso, formatted);
+          }}
+        />
+        {localError ? (
+          <p id={errorId} className="phone-country-input__error">
+            {localError}
+          </p>
+        ) : null}
+      </div>
+      <input id={id} type="hidden" value={e164For(selected, local, iso)} readOnly />
+    </div>
+  );
+}

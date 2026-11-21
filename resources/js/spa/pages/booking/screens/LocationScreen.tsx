@@ -1,9 +1,5 @@
 import type { ReactNode } from 'react';
-import { Badge } from '@/components/common/Badge';
-import { Card } from '@/components/common/Card';
-import { IconTile } from '@/components/common/IconTile';
-import { RowButton } from '@/components/common/RowButton';
-import { MapPinIcon } from '@/components/common/icons';
+import { ChevronRightIcon, MapPinIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, Place, Progress } from '@/lib/booking/types';
@@ -33,7 +29,7 @@ export function LocationScreen({ payload }: { payload: BookingPayload }): ReactN
   const props = payload.props as LocationProps;
 
   return (
-    <div className="flex w-full flex-col" data-screen="location">
+    <div className="w-full" data-screen="location">
       <BookingProgress progress={props.progress} title={t('booking.location.title')} />
       <ErrorSummary props={props} />
       <div className="grid gap-3">
@@ -41,49 +37,60 @@ export function LocationScreen({ payload }: { payload: BookingPayload }): ReactN
           const open = nextDate !== null;
           const chosen = open && props.selected !== null && String(props.selected) === String(location.id);
           const directions = props.directions?.[String(location.id)] ?? null;
-          const title = (
-            <span className="flex flex-wrap items-center gap-2">
-              {location.name}
-              {chosen ? <span className="sr-only">, {t('booking.location.chosen')}</span> : null}
-              {String(props.soonestId) === String(location.id) ? (
-                <span data-soonest>
-                  <Badge tone="success">{t('booking.location.soonest')}</Badge>
-                </span>
-              ) : null}
-            </span>
-          );
-          const meta = (
-            <span className="flex flex-col gap-1">
-              {location.address.trim() !== '' ? <span>{location.address}</span> : null}
-              <span data-next>{open ? t('booking.location.next_available', { when: nextText ?? '' }) : t('booking.location.none')}</span>
-            </span>
-          );
+          const hasAddress = location.address.trim() !== '';
+          const described = (hasAddress ? `loc-${location.id}-address ` : '') + `loc-${location.id}-next`;
 
           return (
-            <div key={location.id} className="flex flex-col gap-1" data-location-row>
-              {open ? (
-                <RowButton
-                  leading={
-                    <IconTile>
-                      <MapPinIcon aria-hidden="true" />
-                    </IconTile>
+            <div
+              key={location.id}
+              className={open ? 'tlb-choice flex-col gap-1 pe-12' : 'tlb-choice flex-col gap-1 pe-12 cursor-not-allowed opacity-60'}
+              data-chosen={chosen ? 'true' : 'false'}
+              data-location-row
+              data-location-closed={open ? undefined : ''}
+            >
+              <button
+                type="button"
+                className="tlb-choice__stretch cursor-pointer border-0 bg-transparent p-0 text-start text-[1.05rem] font-bold text-inherit disabled:cursor-not-allowed"
+                disabled={!open}
+                aria-describedby={described}
+                aria-pressed={chosen}
+                data-location-choice
+                onClick={() => {
+                  if (!pending) {
+                    void submit(`/book/${props.slug}/location`, { location_id: location.id });
                   }
-                  title={title}
-                  meta={meta}
-                  selected={chosen}
-                  onClick={() => {
-                    if (!pending) {
-                      void submit(`/book/${props.slug}/location`, { location_id: location.id });
-                    }
-                  }}
-                />
-              ) : (
-                <div data-location-closed>
-                  <Card title={title} subtitle={meta} />
-                </div>
-              )}
+                }}
+              >
+                <span className="inline-flex flex-wrap items-center gap-1.5">
+                  <MapPinIcon className="size-5 flex-none text-tl-blue" aria-hidden="true" />
+                  {location.name}
+                  {chosen ? <span className="sr-only">, {t('booking.location.chosen')}</span> : null}
+                  {String(props.soonestId) === String(location.id) ? (
+                    <span className="rounded-full bg-tl-pale-green px-2 py-0.5 text-xs font-bold text-tl-green-dark" data-soonest>
+                      {t('booking.location.soonest')}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+              {open ? (
+                <ChevronRightIcon className="pointer-events-none absolute end-4 top-1/2 size-5 -translate-y-1/2 text-tl-blue rtl:rotate-180" aria-hidden="true" />
+              ) : null}
+              {hasAddress ? (
+                <span className="text-tl-muted" id={`loc-${location.id}-address`}>
+                  {location.address}
+                </span>
+              ) : null}
+              <span id={`loc-${location.id}-next`} className={open ? 'text-sm font-semibold text-tl-green-dark' : 'text-sm text-tl-muted'} data-next>
+                {open ? t('booking.location.next_available', { when: nextText ?? '' }) : t('booking.location.none')}
+              </span>
               {directions ? (
-                <a href={directions} rel="noopener noreferrer" target="_blank" aria-label={t('booking.get_directions_to', { name: location.name })}>
+                <a
+                  className="tlb-link tlb-tap relative z-10 w-fit text-sm font-semibold"
+                  href={directions}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                  aria-label={t('booking.get_directions_to', { name: location.name })}
+                >
                   {t('booking.get_directions')}
                 </a>
               ) : null}

@@ -64,7 +64,7 @@ function PhonePreview({ preview, locationId, template, draftName }: { preview: S
                     <br />
                     For questions or rescheduling, contact your therapist directly at <strong className="font-extrabold">{phone}</strong>.
                   </p>
-                  <p className={p} aria-hidden="true">━━━━━━━━━━</p>
+                  <p className="mb-[0.55rem] text-[0.8125rem] leading-[1.42]" aria-hidden="true">━━━━━━━━━━</p>
                 </div>
                 <div dir="rtl" lang="ar">
                   <p className={p}>
@@ -122,9 +122,9 @@ export function RemindersPreview({ preview, draftName }: { preview: SettingsRemi
   return (
     <SettingsCard layout="stacked" title={t('physio.settings_reminders_tab.preview')}>
       {hasLocations ? (
-        <div className="mb-1 flex flex-wrap items-end justify-between gap-4 border-b border-border px-[0.15rem] pb-[1.15rem] max-[640px]:flex-col max-[640px]:items-stretch">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-[#e8eef3] px-[0.15rem] pb-[1.15rem] dark:border-border max-[640px]:flex-col max-[640px]:items-stretch">
           <div className="grid min-w-0 flex-[1_1_12rem] content-start gap-[0.35rem] max-[640px]:flex-auto">
-            <Label htmlFor="reminder-preview-location"><span className="text-[0.8125rem] font-semibold">{t('physio.settings_reminders_tab.preview_location')}</span></Label>
+            <Label htmlFor="reminder-preview-location"><span className="text-[0.8125rem] font-semibold text-foreground">{t('physio.settings_reminders_tab.preview_location')}</span></Label>
             <Select id="reminder-preview-location" value={locationId} onChange={(event) => setLocationId(event.target.value)}>
               {preview.locations.map((row) => (
                 <option key={row.id} value={row.id}>{row.name}</option>
@@ -143,8 +143,8 @@ export function RemindersPreview({ preview, draftName }: { preview: SettingsRemi
         </div>
       ) : null}
       {hasLocations ? (
-        <div className="grid gap-5 pt-[0.15rem]">
-          <p className="m-0 text-[0.8125rem] text-muted-foreground">{t('physio.settings_reminders_tab.patients_receive_both_languages')}</p>
+        <div className="grid gap-5 pt-[0.35rem]">
+          <p className="m-0 mx-auto mb-1 w-full max-w-[36rem] text-center text-sm text-[#9ca3af]">{t('physio.settings_reminders_tab.patients_receive_both_languages')}</p>
           <PhonePreview preview={preview} locationId={locationId} template={template} draftName={draftName} />
         </div>
       ) : (

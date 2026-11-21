@@ -6,7 +6,6 @@ import { usePinCapture } from '@/components/common/location/usePinCapture';
 import { Input } from '@/components/common/Input';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { ModalFieldGrid, PhysioModalForm } from '@/components/common/modal/PhysioModalForm';
-import { ModalSection } from '@/components/common/SectionLabel';
 import { Textarea } from '@/components/common/Textarea';
 import { useLocationPin, type LocationFields, type SettingsLocation } from '../../../lib/api/physio/settings';
 import type { FormModalState } from '@/lib/hooks/useFormModal';
@@ -136,7 +135,8 @@ function LocationFormFields({ form, reminders }: { form: LocationForm; reminders
 
   return (
     <PhysioModalForm id={FORM_ID} pending={form.pending} textarea="short" onSubmit={form.submit}>
-      <ModalSection>
+      {/* One section, as production's .appt-location-modal .tm-section: 1.1rem between the blocks. */}
+      <div className="flex flex-col gap-[1.1rem] px-6 pt-5 pb-[1.35rem]">
         <ModalFieldGrid>
           <Field id="location-name" label={text('location_name')} required error={errors.name || null}>
             <Input required minLength={2} maxLength={120} placeholder={text('name_placeholder')} value={fields.name} onChange={(event) => form.set({ name: event.target.value })} />
@@ -148,9 +148,7 @@ function LocationFormFields({ form, reminders }: { form: LocationForm; reminders
             <Textarea rows={3} maxLength={500} placeholder={text('address_placeholder')} value={fields.address} onChange={(event) => form.set({ address: event.target.value })} />
           </Field>
         </ModalFieldGrid>
-      </ModalSection>
 
-      <ModalSection>
         <LocationPin
           id="location-pin"
           labels={pinLabels()}
@@ -163,9 +161,7 @@ function LocationFormFields({ form, reminders }: { form: LocationForm; reminders
           onRemove={removePin}
           link={{ value: fields.maps_url, status: linkStatus, error: errors.maps_url || undefined, onChange: onLinkChange }}
         />
-      </ModalSection>
 
-      <ModalSection>
         <DefaultLocationToggle
           id="location-default"
           checked={fields.is_default}
@@ -173,7 +169,7 @@ function LocationFormFields({ form, reminders }: { form: LocationForm; reminders
           help={text(reminders ? 'default_help_reminders' : 'default_help')}
           onCheckedChange={(is_default) => form.set({ is_default })}
         />
-      </ModalSection>
+      </div>
     </PhysioModalForm>
   );
 }
@@ -186,7 +182,7 @@ export function LocationFormModal({ form, reminders, countries }: { form: Locati
       subtitle={text(reminders ? 'modal_subtitle_reminders' : 'modal_subtitle')}
       dialogId="location-form"
       frame="physio"
-      size="md"
+      size="location"
       mobileFullScreen
       formId={FORM_ID}
       submitLabel={text(form.target ? 'save_location' : 'add_location')}

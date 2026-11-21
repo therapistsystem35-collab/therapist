@@ -25,8 +25,6 @@ export interface CalendarMonth {
   weeks: CalendarDay[][];
 }
 
-const DAY = 'flex h-11 min-w-11 items-center justify-center rounded-md text-sm tabular-nums';
-
 /**
  * The month of the time step (partials/calendar): Monday first, open days are links. The month is one
  * tab stop; the arrow keys move between open days, Home and End to the first and last. A plain click
@@ -73,12 +71,16 @@ export function BookingCalendar({
   const plain = (event: MouseEvent) => !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0);
 
   const nav = (href: string | null, label: string, icon: 'prev' | 'next') => {
-    const glyph = icon === 'prev' ? <ChevronLeftIcon aria-hidden="true" /> : <ChevronRightIcon aria-hidden="true" />;
-    const box = 'flex size-11 items-center justify-center rounded-md border border-border rtl:[&_svg]:rotate-180';
+    const glyph =
+      icon === 'prev' ? (
+        <ChevronLeftIcon className="size-5 rtl:rotate-180" aria-hidden="true" />
+      ) : (
+        <ChevronRightIcon className="size-5 rtl:rotate-180" aria-hidden="true" />
+      );
 
     return href ? (
       <a
-        className={`${box} text-primary hover:bg-muted`}
+        className="tlb-cal__nav"
         href={href}
         aria-label={label}
         onClick={(event) => {
@@ -92,7 +94,7 @@ export function BookingCalendar({
         {glyph}
       </a>
     ) : (
-      <span className={`${box} text-muted-foreground opacity-50`} aria-disabled="true" aria-label={label} role="link" data-cal-nav={icon}>
+      <span className="tlb-cal__nav" aria-disabled="true" aria-label={label} role="link" data-cal-nav={icon}>
         {glyph}
       </span>
     );
@@ -110,11 +112,11 @@ export function BookingCalendar({
       <p id="cal-keys-hint" hidden>
         {t('booking.time.keys_hint')}
       </p>
-      <table ref={grid} className="w-full table-fixed border-separate border-spacing-y-1 text-center max-[359px]:-mx-7 max-[359px]:w-[calc(100%+3.5rem)] max-[359px]:max-w-none" aria-label={calendar.label} aria-describedby="cal-keys-hint" onKeyDown={keys}>
+      <table ref={grid} className="tlb-cal-grid table-fixed border-separate border-spacing-x-0 border-spacing-y-1 text-center" aria-label={calendar.label} aria-describedby="cal-keys-hint" data-cal-grid onKeyDown={keys}>
         <thead>
           <tr>
             {calendar.weekdays.map((weekday) => (
-              <th key={weekday} scope="col" className="pb-1.5 text-xs font-semibold text-muted-foreground">
+              <th key={weekday} scope="col" className="pb-1.5 text-xs font-semibold text-tl-muted">
                 {weekday}
               </th>
             ))}
@@ -126,10 +128,10 @@ export function BookingCalendar({
               {week.map((day) => (
                 <td key={day.date} className="p-0">
                   {!day.inMonth ? (
-                    <span className={DAY} aria-hidden="true" />
+                    <span className="tlb-day" aria-hidden="true" />
                   ) : day.open ? (
                     <a
-                      className={`${DAY} mx-auto font-semibold ${day.date === picked ? 'bg-primary text-primary-foreground' : 'bg-primary/12 text-primary hover:bg-primary/20'} ${day.today ? 'underline underline-offset-4' : ''}`}
+                      className={day.today ? 'tlb-day tlb-day--open tlb-day--today' : 'tlb-day tlb-day--open'}
                       href={timeUrl(`date=${day.date}&month=${calendar.month}`)}
                       aria-current={day.date === picked ? 'true' : undefined}
                       aria-label={day.label}
@@ -146,12 +148,12 @@ export function BookingCalendar({
                       {day.day}
                     </a>
                   ) : day.beyond ? (
-                    <span className={`${DAY} mx-auto border border-dashed border-border text-muted-foreground`} data-day-beyond={day.date}>
+                    <span className="tlb-day tlb-day--beyond" data-day-beyond={day.date}>
                       {day.day}
                       <span className="sr-only">, {t('booking.time.day_beyond')}</span>
                     </span>
                   ) : (
-                    <span className={`${DAY} mx-auto text-muted-foreground ${day.past ? 'line-through opacity-60' : ''} ${day.today ? 'underline underline-offset-4' : ''}`} data-day-off={day.date}>
+                    <span className={`tlb-day tlb-day--off${day.past ? ' tlb-day--past' : ''}${day.today ? ' tlb-day--today' : ''}`} data-day-off={day.date}>
                       {day.day}
                       <span className="sr-only">, {t('booking.time.day_closed')}</span>
                     </span>
@@ -162,19 +164,19 @@ export function BookingCalendar({
           ))}
         </tbody>
       </table>
-      <p className="mt-2 mb-0 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs leading-5 text-muted-foreground" aria-hidden="true">
+      <p className="mt-2 mb-0 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs leading-5 text-tl-muted [word-spacing:0.2em]" aria-hidden="true">
         <span className="inline-flex items-center gap-2">
-          <span className="flex size-6 items-center justify-center rounded bg-primary/12 text-[0.7rem] font-semibold text-primary">12</span>
+          <span className="tlb-legend-day tlb-day--open">12</span>
           {t('booking.time.legend_open')}
         </span>
         {calendar.hasBeyond ? (
           <span className="inline-flex items-center gap-2">
-            <span className="flex size-6 items-center justify-center rounded border border-dashed border-border text-[0.7rem]">28</span>
+            <span className="tlb-legend-day tlb-day--beyond">28</span>
             {t('booking.time.legend_beyond')}
           </span>
         ) : null}
         <span className="inline-flex items-center gap-2">
-          <span className="inline-block size-1.5 rounded-full bg-muted-foreground" />
+          <span className="inline-block size-1.5 rounded-full bg-tl-muted" />
           {t('booking.time.legend_today')}
         </span>
       </p>

@@ -153,7 +153,7 @@ final class PhoneNumberRules
 
     public static function invalidMessage(): string
     {
-        return 'Phone must be a valid Lebanese number (8 digits, e.g. 03123456 or +96171110001), or a valid international format.';
+        return __('account.messages.phone_invalid');
     }
 
     public static function lebanonMessage(): string

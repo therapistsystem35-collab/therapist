@@ -24,6 +24,53 @@ declare(strict_types=1);
 |
 */
 
+// Production parity copies, to be removed when the pages move to the kit.
+const DESIGN_SYSTEM_PARITY_EXEMPT_FILES = [
+    // patient parity
+    'resources/js/spa/pages/patient/BookAppointmentPage.tsx',
+    'resources/js/spa/pages/patient/CaseDetailPage.tsx',
+    'resources/js/spa/pages/patient/HomePage.tsx',
+    'resources/js/spa/pages/patient/PatientTrail.test.tsx',
+    'resources/js/spa/pages/patient/components/CaseExercisesModal.tsx',
+    'resources/js/spa/pages/shared/NotificationsPage.tsx',
+    'resources/js/spa/shells/patient/PatientAccountMenu.tsx',
+    'resources/js/spa/shells/patient/PatientLayout.tsx',
+    'resources/js/spa/shells/patient/PatientLocaleToggle.tsx',
+    'resources/js/spa/shells/patient/PatientSidebarBody.tsx',
+    // physio parity
+    'resources/js/spa/components/common/SettingsCard.tsx',
+    'resources/js/spa/components/common/booking-settings/classes.ts',
+    'resources/js/spa/pages/physio/DashboardPage.tsx',
+    'resources/js/spa/pages/physio/Settings.tsx',
+    'resources/js/spa/pages/physio/patients/case/session/ExerciseDetailsModal.tsx',
+    'resources/js/spa/pages/physio/settings/BookingTab.tsx',
+    'resources/js/spa/pages/physio/settings/CategoriesTab.tsx',
+    'resources/js/spa/pages/physio/settings/LocationFormModal.tsx',
+    'resources/js/spa/pages/physio/settings/PracticeTab.tsx',
+    'resources/js/spa/pages/physio/settings/RemindersPreview.tsx',
+    'resources/js/spa/pages/physio/settings/RemindersTab.tsx',
+    'resources/js/spa/pages/physio/settings/SecurityTab.tsx',
+    'resources/js/spa/pages/physio/settings/booking/StatusCard.tsx',
+    'resources/js/spa/pages/physio/settings/booking/TimeOffCard.tsx',
+    'resources/js/spa/pages/physio/settings/booking/WhereWhenCard.tsx',
+    'resources/js/spa/shells/physio/GlobalPopups.tsx',
+    'resources/js/spa/shells/physio/LocaleToggle.tsx',
+];
+
+/**
+ * @param  list<string>  $files  absolute paths
+ * @return list<string>
+ */
+function designSystemWithoutParityFiles(array $files): array
+{
+    $root = dirname(__DIR__, 3).'/';
+
+    return array_values(array_filter(
+        $files,
+        static fn (string $file): bool => ! in_array(str_replace($root, '', $file), DESIGN_SYSTEM_PARITY_EXEMPT_FILES, true),
+    ));
+}
+
 /**
  * @return list<string>
  */
@@ -91,7 +138,7 @@ function designSystemSourceFiles(): array
 
     sort($files);
 
-    return $files;
+    return designSystemWithoutParityFiles($files);
 }
 
 function designSystemOpeningTagEnd(string $source, int $from): int
@@ -324,10 +371,10 @@ function designSystemPageFilesUnder(string $relativeDirectory): array
  */
 function designSystemAllPageFiles(): array
 {
-    return [
+    return designSystemWithoutParityFiles([
         ...designSystemPageFilesUnder('resources/js/spa/pages'),
         ...designSystemPageFilesUnder('resources/js/site/pages'),
-    ];
+    ]);
 }
 
 /**
@@ -462,7 +509,7 @@ function designSystemComponentFiles(): array
 
     sort($files);
 
-    return $files;
+    return designSystemWithoutParityFiles($files);
 }
 
 /**

@@ -136,3 +136,54 @@ it('serves the login document in the cookie locale', function (): void {
     $this->withCookie('tl_locale', 'ar')->get('/login')
         ->assertOk()->assertSee('<html lang="ar" dir="rtl" data-portal="auth"', false);
 });
+
+it('answers patient password validation in Arabic with the tl_locale cookie and in English with the en cookie', function (): void {
+    $patient = panelLocalePatient();
+
+    $arabic = $this->actingAs($patient)
+        ->withHeaders(panelLocaleStateful())
+        ->withCredentials()
+        ->withCookie('tl_locale', 'ar')
+        ->putJson('/api/me/password', [])
+        ->assertUnprocessable();
+
+    expect($arabic->json('errors.current_password.0'))->toBe('حقل كلمة المرور الحالية مطلوب.');
+
+    $wrong = $this->actingAs($patient)
+        ->withHeaders(panelLocaleStateful())
+        ->withCredentials()
+        ->withCookie('tl_locale', 'ar')
+        ->putJson('/api/me/password', [
+            'current_password' => 'not-the-password',
+            'password' => 'NewPassw0rd!',
+            'password_confirmation' => 'NewPassw0rd!',
+        ])
+        ->assertUnprocessable();
+
+    expect($wrong->json('errors.current_password.0'))->toBe('كلمة المرور الحالية غير صحيحة.');
+
+    $english = $this->actingAs($patient)
+        ->withHeaders(panelLocaleStateful())
+        ->withCredentials()
+        ->withCookie('tl_locale', 'en')
+        ->putJson('/api/me/password', [])
+        ->assertUnprocessable();
+
+    expect($english->json('errors.current_password.0'))->toBe('The current password field is required.');
+});
+
+it('answers patient profile validation in Arabic with the tl_locale cookie', function (): void {
+    $user = panelLocalePatient();
+    $patient = Patient::query()->where('user_id', $user->id)->firstOrFail();
+
+    $response = $this->actingAs($user)
+        ->withHeaders(panelLocaleStateful())
+        ->withCredentials()
+        ->withCookie('tl_locale', 'ar')
+        ->putJson('/api/patient/profile/'.rawurlencode(EncryptedId::encode((int) $patient->id)), ['email' => 'not-an-email'])
+        ->assertUnprocessable();
+
+    $message = (string) $response->json('errors.email.0');
+
+    expect($message)->toContain('البريد الإلكتروني')->not->toBe('The email field must be a valid email address.');
+});

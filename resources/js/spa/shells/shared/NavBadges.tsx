@@ -16,7 +16,7 @@ export function NotificationBadge({ panel, initial }: { panel: Panel; initial: n
     return null;
   }
   if (panel === 'physio') {
-    return <SidebarMenuBadge className="bg-physio-danger text-white">{count}</SidebarMenuBadge>;
+    return <SidebarMenuBadge>{count}</SidebarMenuBadge>;
   }
   return <Badge tone="danger">{count}</Badge>;
 }

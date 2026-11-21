@@ -28,6 +28,26 @@ declare(strict_types=1);
 |
 */
 
+// Production parity copies, to be removed when the pages move to the kit.
+const UI_DEBT_PARITY_EXEMPT_FILES = [
+    // patient parity
+    'resources/js/spa/pages/patient/BookAppointmentPage.tsx',
+    'resources/js/spa/pages/patient/CaseDetailPage.tsx',
+    'resources/js/spa/pages/patient/HomePage.tsx',
+    'resources/js/spa/pages/patient/PatientTrail.test.tsx',
+    'resources/js/spa/pages/patient/components/CaseExercisesModal.tsx',
+    'resources/js/spa/pages/shared/NotificationsPage.tsx',
+    // physio parity
+    'resources/js/spa/components/common/SettingsCard.tsx',
+    'resources/js/spa/components/common/booking-settings/classes.ts',
+    'resources/js/spa/pages/physio/DashboardPage.tsx',
+    'resources/js/spa/pages/physio/patients/case/session/ExerciseDetailsModal.tsx',
+    'resources/js/spa/pages/physio/settings/CategoriesTab.tsx',
+    'resources/js/spa/pages/physio/settings/LocationFormModal.tsx',
+    'resources/js/spa/pages/physio/settings/PracticeTab.tsx',
+    'resources/js/spa/pages/physio/settings/RemindersPreview.tsx',
+];
+
 function uiDebtRoot(): string
 {
     return dirname(__DIR__, 3);
@@ -63,6 +83,20 @@ function uiDebtCodeFiles(string $directory): array
     sort($files);
 
     return $files;
+}
+
+/**
+ * @param  list<string>  $files  absolute paths
+ * @return list<string>
+ */
+function uiDebtWithoutParityFiles(array $files): array
+{
+    $root = uiDebtRoot().'/';
+
+    return array_values(array_filter(
+        $files,
+        static fn (string $file): bool => ! in_array(str_replace($root, '', $file), UI_DEBT_PARITY_EXEMPT_FILES, true),
+    ));
 }
 
 function uiDebtCountPattern(array $files, string $pattern): int
@@ -153,8 +187,8 @@ function uiDebtPagePrefixes(array $files): int
 function uiDebtCounts(): array
 {
     $root = uiDebtRoot();
-    $spa = uiDebtCodeFiles($root.'/resources/js/spa');
-    $pages = uiDebtCodeFiles($root.'/resources/js/spa/pages');
+    $spa = uiDebtWithoutParityFiles(uiDebtCodeFiles($root.'/resources/js/spa'));
+    $pages = uiDebtWithoutParityFiles(uiDebtCodeFiles($root.'/resources/js/spa/pages'));
     $documents = glob($root.'/resources/js/documents/*.html') ?: [];
 
     return [

@@ -363,13 +363,13 @@ final class UpdatePhysioPatientProfileRules
         return [
             'profileForm.phone.regex' => PhoneNumberRules::invalidMessage(),
             'profileForm.family_tel.regex' => PhoneNumberRules::invalidMessage(),
-            'profileForm.email.email' => 'Please enter a valid email address.',
-            'profileForm.email.unique' => 'This email address is already in use.',
+            'profileForm.email.email' => __('account.validation.email_invalid'),
+            'profileForm.email.unique' => __('account.validation.email_taken'),
             'profileForm.work_phone.regex' => PhoneNumberRules::invalidMessage(),
             'profileForm.insurance_phone.regex' => PhoneNumberRules::invalidMessage(),
-            'profileForm.first_name.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'profileForm.middle_name.regex' => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'profileForm.last_name.regex' => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
+            'profileForm.first_name.regex' => PersonNameRules::messages('First name')['regex'],
+            'profileForm.middle_name.regex' => PersonNameRules::messages('Middle name')['regex'],
+            'profileForm.last_name.regex' => PersonNameRules::messages('Last name')['regex'],
         ];
     }
 

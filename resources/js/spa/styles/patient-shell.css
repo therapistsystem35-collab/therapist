@@ -1,0 +1,1144 @@
+/*
+ * Patient shell (shells/patient/*). The production LaralCN shell of the Filament Patient panel
+ * (laralcn-sidebar.css, laralcn-sidebar-account.css, dashboard-brand-logo.css, treatment-experience.css), resolved so the
+ * rule that wins in production wins here. Every size and colour is a token from patient-tokens.css.
+ * Plain CSS on purpose: the production rules are unlayered and beat Tailwind utilities, so these do too.
+ * Logical properties throughout: in Arabic the sidebar is on the right and the rows mirror.
+ */
+
+[data-portal="patient"] .pshell {
+    /* The sidebar and shadcn aliases production sets on .patient-laralcn-shell. */
+    --sidebar: var(--pt-panel-sidebar-bg);
+    --sidebar-foreground: var(--pt-panel-sidebar-text);
+    --sidebar-primary: var(--pt-panel-accent-contrast);
+    --sidebar-primary-foreground: var(--pt-panel-accent);
+    --sidebar-accent: var(--pt-panel-sidebar-accent);
+    --sidebar-accent-foreground: var(--pt-panel-sidebar-accent-text);
+    --sidebar-border: var(--pt-panel-sidebar-border);
+    --sidebar-ring: var(--pt-panel-sidebar-ring);
+    --primary: var(--pt-panel-accent);
+    --primary-foreground: var(--pt-panel-accent-contrast);
+    --ring: var(--pt-panel-sidebar-ring);
+    --background: var(--pt-panel-surface);
+    --foreground: var(--pt-panel-text);
+    --border: var(--pt-panel-border);
+    --muted-foreground: var(--pt-panel-text-muted);
+    --accent: var(--pt-panel-surface-alt);
+    --accent-foreground: var(--pt-panel-text);
+
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: row;
+    min-height: 100svh;
+    min-width: 0;
+    width: 100%;
+    background: var(--patient-shell-frame-gradient);
+    background-attachment: fixed;
+    color: var(--patient-shell-base-text);
+    font-family: var(--patient-shell-font-family);
+    font-size: var(--patient-shell-font-size);
+    font-weight: var(--patient-shell-font-weight);
+    line-height: var(--patient-shell-line-height);
+}
+
+[data-portal="patient"] .pshell :is(a, button, summary, input, select, textarea):focus-visible {
+    outline: 3px solid var(--pt-primary);
+    outline-offset: 3px;
+}
+
+[data-portal="patient"] .pshell__provider {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 100svh;
+    min-width: 0;
+    width: 100%;
+    background: var(--patient-shell-frame-gradient);
+    background-attachment: fixed;
+}
+
+/* ---- Desktop sidebar (hidden below 768px) --------------------------------------------------------------------------- */
+[data-portal="patient"] .pshell-sidebar {
+    display: none;
+    color: var(--sidebar-foreground);
+}
+
+[data-portal="patient"] .pshell-sidebar__gap {
+    position: relative;
+    width: var(--sidebar-width);
+    background: transparent;
+    transition: width var(--patient-shell-slide) linear;
+}
+
+[data-portal="patient"] .pshell-sidebar[data-state="collapsed"] .pshell-sidebar__gap {
+    width: var(--sidebar-width-icon);
+}
+
+[data-portal="patient"] .pshell-sidebar__panel {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 10;
+    display: none;
+    width: var(--sidebar-width);
+    height: 100dvh;
+    max-height: 100dvh;
+    transition: inset-inline-start var(--patient-shell-slide) linear, inset-inline-end var(--patient-shell-slide) linear, width var(--patient-shell-slide) linear, transform var(--patient-shell-slide) linear;
+}
+
+[data-portal="patient"] .pshell-sidebar[data-state="collapsed"] .pshell-sidebar__panel {
+    width: var(--sidebar-width-icon);
+}
+
+@media (min-width: 768px) {
+    [data-portal="patient"] .pshell-sidebar {
+        display: block;
+    }
+
+    [data-portal="patient"] .pshell-sidebar__panel {
+        display: flex;
+    }
+}
+
+[data-portal="patient"] .pshell-sidebar__inner {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background-color: transparent;
+    background-image: var(--patient-shell-frame-gradient);
+    background-attachment: fixed;
+    border: 0 solid var(--sidebar-border);
+    border-right-style: none;
+    border-left-style: none;
+    border-right-color: currentcolor;
+    border-left-color: currentcolor;
+    box-shadow: none;
+}
+
+[data-portal="patient"][data-theme="white"] .pshell-sidebar__inner {
+    box-shadow: inset -1px 0 0 var(--pt-panel-sidebar-border);
+}
+
+[data-portal="patient"][data-theme="white"][dir="rtl"] .pshell-sidebar__inner {
+    box-shadow: inset 1px 0 0 var(--pt-panel-sidebar-border);
+}
+
+/* The rail: an invisible 44px strip on the sidebar's edge that toggles it; the white theme draws a hairline on hover. */
+[data-portal="patient"] .pshell-rail {
+    position: absolute;
+    top: 50%;
+    bottom: auto;
+    inset-inline-end: calc(var(--patient-shell-rail-w) * -1);
+    z-index: 20;
+    display: none;
+    width: var(--patient-shell-touch);
+    height: var(--patient-shell-touch);
+    min-width: var(--patient-shell-touch);
+    min-height: var(--patient-shell-touch);
+    translate: -50% -50%;
+    cursor: w-resize;
+    transition: all var(--patient-shell-slide) linear;
+}
+
+[data-portal="patient"][dir="rtl"] .pshell-rail {
+    translate: 50% -50%;
+    cursor: e-resize;
+}
+
+[data-portal="patient"] .pshell-rail::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 50%;
+    width: var(--patient-shell-rail-line);
+    background: transparent;
+}
+
+[data-portal="patient"][data-theme="white"] .pshell-rail:hover::after {
+    background: var(--pt-panel-sidebar-border);
+}
+
+@media (min-width: 640px) {
+    [data-portal="patient"] .pshell-rail {
+        display: flex;
+    }
+}
+
+/* ---- Sidebar parts (shared by the desktop panel and the phone sheet) ------------------------------------------------- */
+[data-portal="patient"] .pshell-sidebar-header {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: var(--patient-shell-sidebar-gap);
+    padding: var(--patient-shell-sidebar-pad);
+    overflow: visible;
+}
+
+[data-portal="patient"] .pshell-sidebar-header__row {
+    display: flex;
+    align-items: center;
+    gap: var(--patient-shell-brand-row-gap);
+    width: 100%;
+    min-width: 0;
+}
+
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-sidebar-header {
+    justify-content: center;
+}
+
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-sidebar-header__row {
+    flex-direction: column;
+    align-items: center;
+    gap: var(--patient-shell-brand-row-gap);
+}
+
+[data-portal="patient"] .pshell-menu {
+    display: flex;
+    flex-direction: column;
+    gap: var(--patient-shell-menu-gap);
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+[data-portal="patient"] .pshell-sidebar-header__row > .pshell-menu {
+    flex: 1 1 0%;
+}
+
+[data-portal="patient"] .pshell-menu__item {
+    position: relative;
+}
+
+[data-portal="patient"] .pshell-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--patient-shell-brand-gap);
+    width: 100%;
+    height: var(--patient-shell-brand-h);
+    min-height: var(--patient-shell-touch);
+    padding: var(--patient-shell-brand-pad);
+    overflow: visible;
+    border-radius: var(--patient-shell-nav-radius);
+    background: transparent;
+    color: inherit;
+    font-size: var(--patient-shell-nav-font-size);
+    line-height: calc(1.25 / 0.875);
+    text-align: start;
+    text-decoration: none;
+}
+
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-brand {
+    width: var(--patient-shell-brand-collapsed);
+    height: var(--patient-shell-brand-collapsed);
+    padding: 0;
+}
+
+[data-portal="patient"] .pshell-brand__mark {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 100%;
+    min-height: var(--patient-shell-brand-mark-min-h);
+    overflow: visible;
+}
+
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-brand__mark {
+    min-height: var(--patient-shell-brand-collapsed);
+}
+
+[data-portal="patient"] .pshell-brand__logo {
+    display: block;
+    height: var(--patient-shell-logo-h);
+    width: auto;
+    max-width: var(--patient-shell-logo-max-w);
+    object-fit: contain;
+    object-position: center;
+    transform: none;
+}
+
+/* On-light artwork only on the white theme; on-dark everywhere else. */
+[data-portal="patient"] .pshell-brand__logo--on-light {
+    display: none;
+}
+
+[data-portal="patient"][data-theme="white"] .pshell-brand__logo--on-dark {
+    display: none;
+}
+
+[data-portal="patient"][data-theme="white"] .pshell-brand__logo--on-light {
+    display: block;
+    height: var(--patient-shell-logo-light-h);
+    max-width: var(--patient-shell-logo-max-w);
+    transform: scale(var(--patient-shell-logo-light-scale));
+    transform-origin: center center;
+}
+
+[data-portal="patient"] .pshell-brand__icon {
+    display: none;
+    width: var(--patient-shell-icon-size);
+    height: var(--patient-shell-icon-size);
+    object-fit: contain;
+}
+
+[data-portal="patient"] .pshell-brand__icon--on-light {
+    display: none;
+}
+
+/* The wordmark is too wide for the rail; it shows the mark instead. */
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-brand__logo {
+    display: none;
+}
+
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-brand__icon--on-dark {
+    display: block;
+}
+
+[data-portal="patient"][data-theme="white"] .pshell-sidebar[data-collapsible="icon"] .pshell-brand__icon--on-dark {
+    display: none;
+}
+
+[data-portal="patient"][data-theme="white"] .pshell-sidebar[data-collapsible="icon"] .pshell-brand__icon--on-light {
+    display: block;
+}
+
+/* The collapse button in the brand row: desktop only, and always on the rail. */
+[data-portal="patient"] .pshell-trigger {
+    display: none;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--patient-shell-trigger-size);
+    height: var(--patient-shell-trigger-size);
+    border-radius: var(--patient-shell-trigger-radius);
+    color: var(--sidebar-foreground);
+    font-size: var(--patient-shell-menu-font-size);
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color var(--patient-shell-transition), color var(--patient-shell-transition);
+}
+
+[data-portal="patient"] .pshell-trigger:hover {
+    background-color: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+}
+
+[data-portal="patient"] .pshell-trigger svg {
+    width: var(--patient-shell-trigger-icon);
+    height: var(--patient-shell-trigger-icon);
+    flex-shrink: 0;
+}
+
+[data-portal="patient"][dir="rtl"] .pshell-trigger svg {
+    transform: scaleX(-1);
+}
+
+@media (min-width: 768px) {
+    [data-portal="patient"] .pshell-trigger {
+        display: inline-flex;
+    }
+}
+
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-trigger {
+    display: inline-flex;
+}
+
+/* Nav */
+[data-portal="patient"] .pshell-sidebar-content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--patient-shell-sidebar-gap);
+    min-height: 0;
+    padding-top: var(--patient-shell-content-pad-top);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+
+[data-portal="patient"] .pshell-group {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    padding: var(--patient-shell-group-pad-y) var(--patient-shell-group-pad-x);
+}
+
+[data-portal="patient"] .pshell-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--patient-shell-nav-gap);
+    width: 100%;
+    min-height: var(--patient-shell-nav-min-h);
+    padding: var(--patient-shell-nav-pad);
+    overflow: hidden;
+    border-radius: var(--patient-shell-nav-radius);
+    color: inherit;
+    font-size: var(--patient-shell-nav-font-size);
+    line-height: calc(1.25 / 0.875);
+    text-align: start;
+    text-decoration: none;
+    transition: background-color var(--patient-shell-transition), color var(--patient-shell-transition);
+}
+
+[data-portal="patient"] .pshell-nav > svg {
+    width: var(--patient-shell-nav-icon);
+    height: var(--patient-shell-nav-icon);
+    flex-shrink: 0;
+}
+
+[data-portal="patient"] .pshell-nav > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-portal="patient"] .pshell-nav:focus-visible {
+    box-shadow: 0 0 0 var(--patient-shell-ring) var(--sidebar-ring);
+}
+
+[data-portal="patient"] .pshell-nav:hover,
+[data-portal="patient"] .pshell-nav[data-active="true"] {
+    background-color: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+}
+
+[data-portal="patient"] .pshell-nav[data-active="true"] {
+    font-weight: var(--patient-shell-nav-active-weight);
+}
+
+[data-portal="patient"] .pshell-nav:hover svg,
+[data-portal="patient"] .pshell-nav[data-active="true"] svg {
+    color: var(--sidebar-accent-foreground);
+}
+
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-nav {
+    width: var(--patient-shell-touch);
+    height: var(--patient-shell-touch);
+    min-width: var(--patient-shell-touch);
+    min-height: var(--patient-shell-touch);
+}
+
+/* Unread count (production sidebar menu-badge, danger). */
+[data-portal="patient"] .pshell-badge {
+    position: absolute;
+    inset-inline-end: var(--patient-shell-badge-inset);
+    top: var(--patient-shell-badge-top);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--patient-shell-badge-h);
+    min-width: var(--patient-shell-badge-min-w);
+    padding-inline: var(--patient-shell-badge-pad-x);
+    border-radius: var(--patient-shell-badge-radius);
+    background: var(--patient-shell-badge-bg);
+    color: var(--patient-shell-badge-fg);
+    font-size: var(--patient-shell-badge-font-size);
+    font-weight: 500;
+    line-height: var(--patient-shell-badge-line-height);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    user-select: none;
+}
+
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-badge {
+    display: none;
+}
+
+/* ---- Sidebar footer: account ----------------------------------------------------------------------------------------- */
+[data-portal="patient"] .pshell-sidebar-footer {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: var(--patient-shell-footer-gap);
+    margin-top: auto;
+    padding: var(--patient-shell-footer-pad);
+    padding-top: var(--patient-shell-footer-pad-top);
+    border-top: 1px solid var(--sidebar-border);
+    background: var(--patient-shell-footer-bg);
+}
+
+[data-portal="patient"] .pshell-account {
+    display: flex;
+    align-items: center;
+    gap: var(--patient-shell-footer-gap);
+    width: 100%;
+    min-width: 0;
+}
+
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-account {
+    flex-direction: column;
+    align-items: center;
+    gap: var(--patient-shell-account-collapsed-gap);
+}
+
+[data-portal="patient"] .pshell-account__identity {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--patient-shell-account-gap);
+    min-width: 0;
+    padding: var(--patient-shell-account-pad-y) var(--patient-shell-account-pad-x);
+    border-radius: var(--patient-shell-account-radius);
+    color: inherit;
+    text-decoration: none;
+}
+
+[data-portal="patient"] a.pshell-account__identity {
+    transition: background-color var(--patient-shell-transition), color var(--patient-shell-transition);
+}
+
+[data-portal="patient"] a.pshell-account__identity:hover {
+    background-color: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+}
+
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-account__identity {
+    justify-content: center;
+    padding-inline: var(--patient-shell-account-collapsed-pad-x);
+}
+
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-account__copy {
+    display: none;
+}
+
+[data-portal="patient"] .pshell-account__copy {
+    flex: 1 1 0%;
+    min-width: 0;
+}
+
+[data-portal="patient"] .pshell-account__name {
+    margin: 0;
+    overflow: hidden;
+    color: var(--sidebar-foreground);
+    font-size: var(--patient-shell-name-size);
+    font-weight: var(--patient-shell-name-weight);
+    line-height: var(--patient-shell-name-line-height);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-portal="patient"] .pshell-account__email {
+    margin: var(--patient-shell-email-gap) 0 0;
+    overflow: hidden;
+    color: color-mix(in srgb, var(--pt-panel-sidebar-text) 75%, transparent);
+    font-size: var(--patient-shell-email-size);
+    line-height: var(--patient-shell-email-line-height);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The round/rounded avatar (production x-laralcn.avatar). */
+[data-portal="patient"] .pshell-avatar {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    width: var(--patient-shell-avatar);
+    height: var(--patient-shell-avatar);
+    overflow: hidden;
+    border-radius: 9999px;
+}
+
+[data-portal="patient"] .pshell-avatar--rounded {
+    border-radius: var(--patient-shell-avatar-radius);
+}
+
+[data-portal="patient"] .pshell-avatar img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+}
+
+[data-portal="patient"] .pshell-avatar__fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 9999px;
+    background: var(--patient-shell-avatar-bg);
+    color: var(--muted-foreground);
+    font-size: var(--patient-shell-avatar-font-size);
+    font-weight: 500;
+}
+
+[data-portal="patient"] .pshell-signout {
+    flex-shrink: 0;
+    margin: 0;
+}
+
+[data-portal="patient"] .pshell-signout__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--patient-shell-signout-gap);
+    min-width: var(--patient-shell-signout-min-w);
+    min-height: var(--patient-shell-touch);
+    padding: var(--patient-shell-signout-pad-y) var(--patient-shell-signout-pad-x);
+    border: 1px solid var(--pt-panel-sidebar-border);
+    border-radius: var(--patient-shell-signout-radius);
+    background: var(--patient-shell-signout-bg);
+    color: var(--pt-panel-sidebar-text);
+    font-size: var(--patient-shell-signout-size);
+    font-weight: var(--patient-shell-signout-weight);
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color var(--patient-shell-transition), border-color var(--patient-shell-transition), color var(--patient-shell-transition);
+}
+
+[data-portal="patient"] .pshell-signout__btn:hover {
+    border-color: var(--patient-shell-signout-hover-border);
+    background: var(--patient-shell-signout-hover-bg);
+    color: var(--patient-shell-signout-hover-fg);
+}
+
+[data-portal="patient"] .pshell-signout__btn:focus-visible {
+    box-shadow: 0 0 0 var(--patient-shell-ring) var(--ring);
+}
+
+[data-portal="patient"] .pshell-signout__btn svg {
+    width: var(--patient-shell-signout-icon);
+    height: var(--patient-shell-signout-icon);
+    flex-shrink: 0;
+    color: inherit;
+}
+
+[data-portal="patient"][dir="rtl"] .pshell-signout__btn svg {
+    transform: scaleX(-1);
+}
+
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-signout__btn {
+    width: var(--patient-shell-signout-collapsed-w);
+    min-width: var(--patient-shell-signout-collapsed-w);
+    padding-inline: 0;
+}
+
+[data-portal="patient"] .pshell-sidebar[data-collapsible="icon"] .pshell-signout__label {
+    display: none;
+}
+
+/* ---- Content card on the frame ------------------------------------------------------------------------------------- */
+[data-portal="patient"] .pshell-inset {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: calc(100svh - (2 * var(--patient-shell-frame-gap)));
+    margin: var(--patient-shell-frame-gap);
+    border-radius: var(--patient-shell-content-radius);
+    background: var(--background);
+}
+
+[data-portal="patient"] .pshell-topbar {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--patient-shell-topbar-gap);
+    min-height: 0;
+    padding-block: var(--patient-shell-topbar-pad-y);
+    padding-inline: var(--patient-shell-topbar-pad-x);
+    border-bottom: 1px solid var(--border);
+    border-start-start-radius: var(--patient-shell-content-radius);
+    border-start-end-radius: var(--patient-shell-content-radius);
+    background: var(--pt-panel-topbar-bg);
+}
+
+[data-portal="patient"] .pshell-topbar__start {
+    display: flex;
+    flex: 1 1 0%;
+    align-items: center;
+    gap: var(--patient-shell-topbar-gap);
+    min-width: 0;
+    padding-inline-end: var(--patient-shell-topbar-start-pad-end);
+}
+
+[data-portal="patient"] .pshell-topbar__end {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--patient-shell-topbar-end-gap);
+    margin-inline-start: auto;
+}
+
+/* Breadcrumb (x-laralcn.breadcrumb): text-sm, muted; the current page in the text colour. */
+[data-portal="patient"] .pshell-breadcrumb {
+    min-width: 0;
+}
+
+[data-portal="patient"] .pshell-breadcrumb__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--patient-shell-breadcrumb-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-wrap: break-word;
+    color: var(--muted-foreground);
+    font-size: var(--patient-shell-breadcrumb-size);
+    line-height: var(--patient-shell-breadcrumb-line-height);
+}
+
+[data-portal="patient"] .pshell-breadcrumb__item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--patient-shell-breadcrumb-gap);
+}
+
+[data-portal="patient"] .pshell-breadcrumb__item a {
+    color: inherit;
+    text-decoration: none;
+    transition: color var(--patient-shell-transition);
+}
+
+[data-portal="patient"] .pshell-breadcrumb__item a:hover {
+    color: var(--foreground);
+}
+
+[data-portal="patient"] .pshell-breadcrumb__page {
+    color: var(--foreground);
+    font-weight: 400;
+}
+
+[data-portal="patient"] .pshell-breadcrumb__sep svg {
+    width: var(--patient-shell-breadcrumb-sep);
+    height: var(--patient-shell-breadcrumb-sep);
+}
+
+[data-portal="patient"][dir="rtl"] .pshell-breadcrumb__sep svg {
+    transform: scaleX(-1);
+}
+
+/* Every crumb but the last is for desktops. */
+[data-portal="patient"] .pshell-breadcrumb__collapsible {
+    display: none;
+}
+
+@media (min-width: 640px) {
+    [data-portal="patient"] .pshell-breadcrumb__list {
+        gap: calc(var(--patient-shell-breadcrumb-gap) + 0.25rem);
+    }
+}
+
+@media (min-width: 768px) {
+    [data-portal="patient"] .pshell-breadcrumb__collapsible {
+        display: block;
+    }
+}
+
+/* With the language toggle in the top bar a long trail would wrap and make the bar taller than production's; the current page truncates instead. */
+@media (max-width: 1023px) {
+    [data-portal="patient"] .pshell-breadcrumb__list {
+        flex-wrap: nowrap;
+    }
+
+    [data-portal="patient"] .pshell-breadcrumb__item {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    [data-portal="patient"] .pshell-breadcrumb__item:last-child {
+        flex-shrink: 1;
+        min-width: 0;
+    }
+
+    [data-portal="patient"] .pshell-breadcrumb__page {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+/* Phone brand in the top bar (hidden from 768px). */
+[data-portal="patient"] .pshell-mobile-brand {
+    display: none;
+    flex-direction: column;
+    color: var(--pt-panel-accent);
+    font-size: var(--patient-shell-brand-title-size);
+    font-weight: var(--patient-shell-brand-title-weight);
+    line-height: var(--patient-shell-brand-title-line-height);
+    text-decoration: none;
+}
+
+[data-portal="patient"] .pshell-mobile-brand span {
+    color: var(--pt-panel-text-muted);
+    font-size: var(--patient-shell-brand-sub-size);
+    font-weight: var(--patient-shell-brand-sub-weight);
+}
+
+/* Account menu + language switch */
+[data-portal="patient"] .pshell-account-menu {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+}
+
+[data-portal="patient"] .pshell-account-menu__trigger {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--patient-shell-account-btn);
+    min-height: var(--patient-shell-account-btn);
+    border-radius: 9999px;
+    transition: opacity var(--patient-shell-transition);
+}
+
+[data-portal="patient"] .pshell-account-menu__trigger:hover {
+    opacity: 0.9;
+}
+
+[data-portal="patient"] .pshell-account-menu__trigger:focus-visible {
+    box-shadow: 0 0 0 var(--patient-shell-ring) var(--ring);
+}
+
+[data-portal="patient"] .pshell-account-menu__panel {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 100%;
+    z-index: 50;
+    min-width: var(--patient-shell-menu-min-w);
+    width: max-content;
+    margin-top: var(--patient-shell-menu-offset);
+    padding: var(--patient-shell-menu-pad);
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 1px solid var(--pt-panel-border);
+    border-radius: var(--patient-shell-menu-radius);
+    background: var(--pt-panel-surface-alt);
+    color: var(--pt-panel-text);
+    box-shadow: var(--patient-shell-menu-shadow);
+}
+
+[data-portal="patient"] .pshell-account-menu__link {
+    display: flex;
+    align-items: center;
+    min-height: var(--patient-shell-touch);
+    padding: var(--patient-shell-menu-link-pad-y) var(--patient-shell-menu-link-pad-x);
+    color: inherit;
+    font-size: var(--patient-shell-menu-font-size);
+    text-decoration: none;
+}
+
+[data-portal="patient"] .pshell-account-menu__form {
+    width: 100%;
+    margin: 0;
+}
+
+[data-portal="patient"] .pshell-account-menu__item {
+    display: flex;
+    align-items: center;
+    gap: var(--patient-shell-nav-gap);
+    width: 100%;
+    min-height: var(--patient-shell-menu-item-min-h);
+    padding: var(--patient-shell-menu-link-pad-y) var(--patient-shell-menu-link-pad-x);
+    border-radius: var(--patient-shell-menu-item-radius);
+    color: var(--pt-panel-text);
+    font-size: var(--patient-shell-menu-font-size);
+    line-height: var(--patient-shell-menu-line-height);
+    text-align: start;
+    white-space: nowrap;
+}
+
+[data-portal="patient"] .pshell-account-menu__item:hover {
+    background: var(--pt-panel-accent-soft);
+    color: var(--pt-panel-text);
+}
+
+[data-portal="patient"] .pshell-lang {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: var(--patient-shell-lang-gap);
+    min-height: var(--patient-shell-lang-h);
+    padding-inline: var(--patient-shell-lang-pad-x);
+    border: 1px solid var(--pt-panel-input-border);
+    border-radius: var(--patient-shell-lang-radius);
+    background: var(--pt-panel-input-bg);
+    color: var(--pt-panel-text);
+    font-size: var(--patient-shell-lang-size);
+    font-weight: var(--patient-shell-lang-weight);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color var(--patient-shell-transition), box-shadow var(--patient-shell-transition);
+}
+
+[data-portal="patient"] .pshell-lang:hover {
+    border-color: color-mix(in srgb, var(--pt-panel-accent) 35%, var(--pt-panel-input-border));
+}
+
+[data-portal="patient"] .pshell-lang:focus-visible {
+    border-color: color-mix(in srgb, var(--pt-panel-accent) 45%, var(--pt-panel-input-border));
+    box-shadow: 0 0 0 3px var(--pt-panel-input-ring);
+}
+
+[data-portal="patient"] .pshell-lang:disabled {
+    cursor: progress;
+    opacity: 0.7;
+}
+
+[data-portal="patient"] .pshell-lang svg {
+    width: var(--patient-shell-lang-icon);
+    height: var(--patient-shell-lang-icon);
+    flex-shrink: 0;
+}
+
+/* Below the desktop sidebar the toggle is icon-only (44px square) so the breadcrumb keeps production's width and the top bar its height. */
+@media (max-width: 1023px) {
+    [data-portal="patient"] .pshell-lang {
+        width: var(--patient-shell-lang-h);
+        padding-inline: 0;
+    }
+
+    [data-portal="patient"] .pshell-lang > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+/* ---- Page area ----------------------------------------------------------------------------------------------------- */
+[data-portal="patient"] .pshell-body {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    /* Production: .fi-layout (min-height 100svh) sits below the 68px header, so short pages scroll by the header height. */
+    min-height: 100svh;
+}
+
+[data-portal="patient"] .pshell-page {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    padding-inline: var(--patient-shell-page-pad-x);
+    padding-top: var(--patient-shell-page-pad-top);
+    padding-bottom: var(--patient-shell-page-pad-bottom);
+}
+
+/* ---- Phone sheet (Ctrl/Cmd+B on a phone-width window; production has no visible opener) ----------------------------- */
+[data-portal="patient"] .pshell-sheet__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: var(--patient-shell-sheet-overlay);
+}
+
+[data-portal="patient"] .pshell-sheet__panel {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    width: var(--sidebar-width-mobile);
+    max-width: var(--patient-shell-sheet-max-w);
+    height: 100dvh;
+    max-height: 100dvh;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background-color: transparent;
+    background-image: var(--patient-shell-frame-gradient);
+    background-attachment: fixed;
+    color: var(--sidebar-foreground);
+    animation: pshell-sheet-in var(--patient-shell-sheet-slide) ease-in-out;
+}
+
+@keyframes pshell-sheet-in {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(0);
+    }
+}
+
+[data-portal="patient"][dir="rtl"] .pshell-sheet__panel {
+    animation-name: pshell-sheet-in-rtl;
+}
+
+@keyframes pshell-sheet-in-rtl {
+    from {
+        transform: translateX(100%);
+    }
+
+    to {
+        transform: translateX(0);
+    }
+}
+
+[data-portal="patient"][data-theme="white"] .pshell-sheet__panel {
+    box-shadow: inset -1px 0 0 var(--pt-panel-sidebar-border);
+}
+
+[data-portal="patient"][data-theme="white"][dir="rtl"] .pshell-sheet__panel {
+    box-shadow: inset 1px 0 0 var(--pt-panel-sidebar-border);
+}
+
+[data-portal="patient"] .pshell-sheet__inner {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+html.pshell-sheet-open,
+html.pshell-sheet-open body {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+/* ---- Bottom nav (phones) ------------------------------------------------------------------------------------------- */
+[data-portal="patient"] .pshell-mobile-nav {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    html:has([data-pshell]) {
+        scroll-padding-block: 80px 110px;
+    }
+
+    [data-portal="patient"] .pshell-topbar {
+        position: sticky;
+        top: 0;
+        min-height: var(--patient-shell-mobile-header-min-h);
+    }
+
+    [data-portal="patient"] .pshell-mobile-brand {
+        display: flex;
+    }
+
+    [data-portal="patient"] .pshell-breadcrumb {
+        display: none;
+    }
+
+    [data-portal="patient"] .pshell-mobile-nav {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: var(--patient-shell-nav-bar-z);
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding-block-start: var(--patient-shell-nav-bar-pad-y);
+        padding-block-end: calc(var(--patient-shell-nav-bar-pad-y) + env(safe-area-inset-bottom, 0px));
+        padding-inline-start: max(var(--patient-shell-nav-bar-pad-x), env(safe-area-inset-left, 0px));
+        padding-inline-end: max(var(--patient-shell-nav-bar-pad-x), env(safe-area-inset-right, 0px));
+        border-top: 1px solid var(--pt-panel-border);
+        background: var(--pt-panel-surface);
+        box-shadow: var(--patient-shell-nav-bar-shadow);
+    }
+
+    [data-portal="patient"] .pshell-mobile-nav__link {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--patient-shell-nav-link-gap);
+        min-height: var(--patient-shell-nav-link-min-h);
+        border-radius: var(--patient-shell-nav-link-radius);
+        color: var(--pt-panel-text-muted);
+        font-size: var(--patient-shell-nav-link-size);
+        font-weight: var(--patient-shell-nav-link-weight);
+        text-decoration: none;
+    }
+
+    [data-portal="patient"] .pshell-mobile-nav__link[aria-current="page"] {
+        background: var(--pt-panel-accent-soft);
+        color: var(--pt-panel-accent);
+    }
+
+    [data-portal="patient"] .pshell-mobile-nav__icon {
+        position: relative;
+        display: flex;
+        width: var(--patient-shell-nav-icon-box);
+        height: var(--patient-shell-nav-icon-box);
+    }
+
+    [data-portal="patient"] .pshell-mobile-nav__icon > svg {
+        width: var(--patient-shell-nav-icon-box);
+        height: var(--patient-shell-nav-icon-box);
+    }
+
+    [data-portal="patient"] .pshell-mobile-nav .pshell-badge {
+        inset-inline-end: var(--patient-shell-nav-badge-end);
+        top: var(--patient-shell-nav-badge-top);
+    }
+}
+
+/* Touch laptops: fixed backgrounds break nested touch scrolling on Windows. */
+@media (pointer: coarse), (any-pointer: coarse) {
+    [data-portal="patient"] .pshell,
+    [data-portal="patient"] .pshell__provider,
+    [data-portal="patient"] .pshell-sidebar__inner,
+    [data-portal="patient"] .pshell-sheet__panel {
+        background-attachment: scroll;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-portal="patient"] .pshell *,
+    [data-portal="patient"] .pshell *::before,
+    [data-portal="patient"] .pshell *::after {
+        scroll-behavior: auto !important;
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* Production patient-panel.css: `.fi-panel-patient svg:not(.fc-icon) { max-width: 2em; max-height: 2em }`. It caps the 2rem
+   empty-state icon at 28px (2em of the 14px wrapper). */
+[data-portal="patient"] svg:not(.fc-icon) {
+    max-width: 2em;
+    max-height: 2em;
+}
+
+/*
+ * Dark, as production renders it. PatientPanelProvider has darkMode(false), so Filament never adds `.dark`; the only dark rules are
+ * html[data-theme='dark'] ones. Pages/dark-overrides.css forces `color: #fff !important` on these tags everywhere in the panel, shell
+ * included, so the sidebar, nav, account footer, breadcrumb links and mobile nav are plain white and ignore the sidebar/accent tokens
+ * (#e2e8f0, #e0f2fe, the muted slate). Everything else inherits the shell's white. The language switch exists only in React and keeps its own colours.
+ * The notifications page loads only form-modal.css and notifications.css, not dark-overrides.css, so the shell keeps the sidebar/accent token colours there.
+ */
+[data-portal="patient"][data-theme="dark"] .pshell:not([data-page="notifications"]) :is(.pshell-sidebar, .pshell-sheet__panel, .pshell-topbar, .pshell-mobile-nav) :is(h1, h2, h3, h4, h5, h6, p, span, label, strong, b, small, li, dt, dd, th, td, a, button, svg):not(.pshell-lang, .pshell-lang *) {
+    color: #ffffff !important;
+}
+
+/* Production's last dark rule: the active mobile nav label (.pt-mobile-nav__link[aria-current='page'] span) is light blue, after the blanket white. */
+[data-portal="patient"][data-theme="dark"] .pshell:not([data-page="notifications"]) .pshell-mobile-nav__link[aria-current="page"] span {
+    color: #8bc5f2 !important;
+}
+
+/* Without dark-overrides.css (notifications page) the shell's own text is Filament's body gray-950 on the dark surface, unreadable in production. */
+[data-portal="patient"][data-theme="dark"] .pshell[data-page="notifications"] {
+    --patient-shell-base-text: #030712;
+}

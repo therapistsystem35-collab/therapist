@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { BookingCard, BookingNote } from '@/components/common/booking-settings/BookingCard';
 import { BookingTimeOffList, BookingTimeOffRow } from '@/components/common/booking-settings/BookingTimeOff';
 import { Alert } from '@/components/common/Alert';
+import { BookingInfo } from '@/components/common/booking-settings/BookingInfo';
+import { BOOKING_BTN, BOOKING_BTN_QUIET, BOOKING_BTN_SMALL } from '@/components/common/booking-settings/classes';
 import { Button } from '@/components/common/Button';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Field } from '@/components/common/Field';
 import { Icon, PlusIcon } from '@/components/common/icons';
-import { InfoTip } from '@/components/common/InfoTip';
 import { Input } from '@/components/common/Input';
 import { Stack } from '@/components/common/layout/layout';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -76,11 +77,11 @@ export function TimeOffCard({ blocks, locations }: { blocks: BookingBlock[]; loc
   return (
     <BookingCard
       title={t(key('time_off'))}
-      tip={<InfoTip label={t(key('info_label'), { label: t(key('time_off')) })}>{t(key('time_off_info'))}</InfoTip>}
+      tip={<BookingInfo label={t(key('info_label'), { label: t(key('time_off')) })}>{t(key('time_off_info'))}</BookingInfo>}
       headerActions={
         <Button
           variant="secondary"
-          size="sm"
+          className={`${BOOKING_BTN} ${BOOKING_BTN_QUIET} ${BOOKING_BTN_SMALL} [&_svg]:size-[1.0625rem]`}
           icon={<Icon icon={PlusIcon} />}
           onClick={() => {
             setPreview(null);
@@ -99,6 +100,7 @@ export function TimeOffCard({ blocks, locations }: { blocks: BookingBlock[]; loc
             <BookingTimeOffRow
               key={row.id}
               when={whenOf(row)}
+              where={row.location_id ? (locations.find((location) => location.id === row.location_id)?.name ?? t(key('a_location'))) : t(key('all_locations'))}
               note={row.label}
               removeLabel={t(key('remove_time_off_label'), { when: whenOf(row) })}
               disabled={removeBlock.isPending}

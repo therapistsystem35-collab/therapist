@@ -1,5 +1,6 @@
 @import './app.css';
 @import './panel-theme.css';
+@import './settings-skin.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */
 @source not '../../site';

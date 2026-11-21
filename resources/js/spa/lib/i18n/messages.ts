@@ -6,11 +6,11 @@ type JsonModule = { default: Messages };
  * Browser loading of the JSON `npm run i18n:build` writes (resources/js/generated/i18n, git-ignored).
  * `kit` (the app kit's own labels) ships with the entry; the groups below are lazy chunks, so a
  * shell never downloads marketing or blog copy. Only groups the browser reads get a chunk: the
- * rest (booking, mail, print, …) stay server-side until a React page needs one; add it here then.
+ * rest (mail, print, …) stay server-side until a React page needs one; add it here then.
  */
 const kitModules = import.meta.glob<JsonModule>('../../../generated/i18n/*/kit.json', { eager: true });
 
-const lazyModules = import.meta.glob<JsonModule>('../../../generated/i18n/*/{site,marketing,blog,errors,portal,admin,physio,patient,account,dev}.json');
+const lazyModules = import.meta.glob<JsonModule>('../../../generated/i18n/*/{site,marketing,blog,errors,portal,admin,physio,patient,account,dev,booking,turnstile}.json');
 
 /** The groups a document's pages read, loaded before the SPA first renders (main.tsx). */
 export function documentGroups(panel: string | null, pathname: string): string[] {

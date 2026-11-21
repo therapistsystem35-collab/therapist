@@ -1,6 +1,5 @@
 import { BookingCard } from '@/components/common/booking-settings/BookingCard';
 import { BookingDuration } from '@/components/common/booking-settings/BookingControls';
-import { ContainerGrid } from '@/components/common/layout/ContainerLayout';
 import { t } from '@/lib/i18n/t';
 import type { BookingSettingsForm } from '../../../../lib/api/physio/settings';
 import { DURATION_PRESETS, type BookingDraft } from './logic';
@@ -14,7 +13,7 @@ export function SessionCard({ draft, onForm }: { draft: BookingDraft; onForm: (p
 
   return (
     <BookingCard title={t('physio.settings_booking_tab.length_title')}>
-      <ContainerGrid columns={2}>
+      <div className="grid grid-cols-1 gap-4">
         {fields.map(([key, label]) => (
           <BookingDuration
             key={key}
@@ -32,7 +31,7 @@ export function SessionCard({ draft, onForm }: { draft: BookingDraft; onForm: (p
             onChange={(value) => onForm({ [key]: value })}
           />
         ))}
-      </ContainerGrid>
+      </div>
     </BookingCard>
   );
 }

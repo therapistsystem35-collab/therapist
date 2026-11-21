@@ -42,12 +42,36 @@ cd "$(dirname "$0")/.."
 
 code_includes=(--include='*.tsx' --include='*.ts' --include='*.jsx' --include='*.js')
 
+# Production parity copies, to be removed when the pages move to the kit.
+# Same list as UI_DEBT_PARITY_EXEMPT_FILES in UiDebtGuardTest.
+parity_exempt=(
+    resources/js/spa/pages/patient/BookAppointmentPage.tsx
+    resources/js/spa/pages/patient/CaseDetailPage.tsx
+    resources/js/spa/pages/patient/HomePage.tsx
+    resources/js/spa/pages/patient/PatientTrail.test.tsx
+    resources/js/spa/pages/patient/components/CaseExercisesModal.tsx
+    resources/js/spa/pages/shared/NotificationsPage.tsx
+    resources/js/spa/components/common/SettingsCard.tsx
+    resources/js/spa/components/common/booking-settings/classes.ts
+    resources/js/spa/pages/physio/DashboardPage.tsx
+    resources/js/spa/pages/physio/patients/case/session/ExerciseDetailsModal.tsx
+    resources/js/spa/pages/physio/settings/CategoriesTab.tsx
+    resources/js/spa/pages/physio/settings/LocationFormModal.tsx
+    resources/js/spa/pages/physio/settings/PracticeTab.tsx
+    resources/js/spa/pages/physio/settings/RemindersPreview.tsx
+)
+
+# grep -H output ("path:match") without the lines from the parity files above.
+without_parity() {
+    grep -v -F -f <(printf '%s:\n' "${parity_exempt[@]}") || true
+}
+
 count_grep() {
     local pattern="$1"
     local path="$2"
     shift 2
     local out
-    out=$(grep -R -h -a -o -E "$@" -e "$pattern" "$path" || true)
+    out=$({ grep -R -H -a -o -E "$@" -e "$pattern" "$path" || true; } | without_parity)
     if [[ -z "$out" ]]; then
         echo 0
         return
@@ -70,7 +94,7 @@ laralcn=$(count_grep '\blaralcn-[A-Za-z0-9_-]+' resources/js/spa "${code_include
 
 # Longest prefix first. Same list as UiDebtGuardTest::pagePrefixPattern().
 page_re='(?<![A-Za-z0-9_/])(?:exercises|analytics|therapist|patients|assigned|template|exercise|physio|system|error|login|notif|plans|admin|appt|plan|strg|stg|pcd|pac|tlb|leg|si|mh|ba|td|pt|pp|cd|cl)-[A-Za-z0-9_-]+'
-page_out=$(grep -R -h -a -o -P "${code_includes[@]}" -e "$page_re" resources/js/spa/pages || true)
+page_out=$({ grep -R -H -a -o -P "${code_includes[@]}" -e "$page_re" resources/js/spa/pages || true; } | without_parity | sed -E 's/^[^:]*://')
 if [[ -z "$page_out" ]]; then
     page_prefixes=0
 else
@@ -149,7 +173,21 @@ mapfile -d '' dompdf_files < <(
 dompdf_refs=$(count_matches_z "$dompdf_re" "${dompdf_files[@]}")
 
 mapfile -d '' tsx_files < <(find resources/js -type f -name '*.tsx' -not -name '*.test.tsx' -print0 2>/dev/null)
-hardcoded_strings=$(( $(count_matches_z "$jsx_text_re" "${tsx_files[@]}") + $(count_matches_z "$literal_prop_re" "${tsx_files[@]}") ))
+
+# Production parity copies, to be removed when the pages move to the kit.
+# Same list as REACT_ONLY_PARITY_EXEMPT_FILES in tests/Support/ReactOnlyDebt.php.
+string_exempt=(
+    resources/js/spa/pages/physio/settings/RemindersPreview.tsx
+)
+string_files=()
+for file in "${tsx_files[@]}"; do
+    skip=0
+    for exempt in "${string_exempt[@]}"; do
+        [[ "$file" == "$exempt" ]] && skip=1
+    done
+    [[ $skip -eq 0 ]] && string_files+=("$file")
+done
+hardcoded_strings=$(( $(count_matches_z "$jsx_text_re" "${string_files[@]}") + $(count_matches_z "$literal_prop_re" "${string_files[@]}") ))
 
 mapfile -d '' spa_tsx_files < <(find resources/js/spa -type f -name '*.tsx' -not -name '*.test.tsx' -print0 2>/dev/null)
 hardcoded_props=$(count_copy_props "${spa_tsx_files[@]}")

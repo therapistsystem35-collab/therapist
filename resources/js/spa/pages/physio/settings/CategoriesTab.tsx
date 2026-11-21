@@ -1,18 +1,15 @@
 import { useState, type ReactNode } from 'react';
-import { Badge } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
+import { SoftButton } from '@/components/common/SoftButton';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { FilterMenuButton } from '@/components/common/FilterMenuButton';
 import { Icon, PencilIcon, PlusIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
 import { Input } from '@/components/common/Input';
-import { LabelledRowCard } from '@/components/common/LabelledRowCard';
 import { Stack } from '@/components/common/layout/layout';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Popover } from '@/components/common/Popover';
-import { RowActions } from '@/components/common/RowActions';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { Text } from '@/components/common/Text';
@@ -22,6 +19,9 @@ import { Field } from './fields';
 import { t } from '@/lib/i18n/t';
 
 const PREVIEW_COUNT = 4;
+
+/** Production's 32px bordered icon buttons of a category row (pcd-icon-btn--edit / --danger). */
+const ICON_BTN = 'inline-flex size-8 items-center justify-center rounded-sm border bg-white transition-colors disabled:cursor-not-allowed dark:bg-transparent [&_svg]:size-[0.9375rem]';
 const NAME_LIMIT = 40;
 
 const typeOf = (value: string): SettingsCategoryType => (value === 'expense' ? 'expense' : 'income');
@@ -48,21 +48,28 @@ export function CategoriesPanel() {
     setNewType(type);
     form.openWith();
   };
-  const actionsFor = (row: SettingsCategory) => row.isSystem ? <Text as="span" tone="muted" weight="medium">{t('physio.settings_categories_tab.locked')}</Text> : (
-    <RowActions
-      label=""
-      variant="outlined"
-      nameSeparator=""
-      primary={{ label: t('physio.settings_categories_tab.edit_category'), title: t('physio.settings_categories_tab.edit'), icon: <Icon icon={PencilIcon} />, onSelect: () => form.openWith({ name: row.name }, row) }}
-      secondary={{
-        label: t('physio.settings_categories_tab.delete_category'),
-        title: row.transactionCount > 0 ? t('physio.settings_categories_tab.cannot_delete') : t('physio.settings_categories_tab.delete_2'),
-        icon: <Icon icon={Trash2Icon} />,
-        tone: 'danger',
-        disabled: row.transactionCount > 0,
-        onSelect: () => setPendingDelete(row),
-      }}
-    />
+  const actionsFor = (row: SettingsCategory) => row.isSystem ? <span className="text-xs font-medium text-muted-foreground">{t('physio.settings_categories_tab.locked')}</span> : (
+    <div className="flex justify-end gap-[6px]">
+      <button
+        type="button"
+        className={`${ICON_BTN} border-[#b5d4f4] text-[#1a6b9e] hover:border-[#a8cce0] hover:bg-[#eef5fa] hover:text-[#155a7f] dark:border-border dark:text-primary-ink`}
+        title={t('physio.settings_categories_tab.edit')}
+        aria-label={t('physio.settings_categories_tab.edit_category')}
+        onClick={() => form.openWith({ name: row.name }, row)}
+      >
+        <Icon icon={PencilIcon} />
+      </button>
+      <button
+        type="button"
+        className={`${ICON_BTN} border-[#fecaca] text-[#dc2626] hover:border-[#fca5a5] hover:bg-[#fef2f2] hover:text-[#b91c1c] dark:border-border dark:text-destructive`}
+        title={row.transactionCount > 0 ? t('physio.settings_categories_tab.cannot_delete') : t('physio.settings_categories_tab.delete_2')}
+        aria-label={t('physio.settings_categories_tab.delete_category')}
+        disabled={row.transactionCount > 0}
+        onClick={() => setPendingDelete(row)}
+      >
+        <Icon icon={Trash2Icon} />
+      </button>
+    </div>
   );
 
   return (
@@ -72,7 +79,7 @@ export function CategoriesPanel() {
           <h2 className="text-sm font-semibold text-foreground">{t('physio.settings_categories_tab.categories')}</h2>
           <p className="mt-1 text-small leading-[1.45] text-muted-foreground">{t('physio.settings_categories_tab.manage_income_and_expense_categories_used_in')}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-[640px]:w-full max-[640px]:flex-col max-[640px]:items-stretch [&>*]:max-[640px]:w-full">
             <Popover
               align="end"
               width="sm"
@@ -88,9 +95,9 @@ export function CategoriesPanel() {
                 </Field>
               )}
             </Popover>
-            <Button variant="secondary" size="section" type="button" icon={<Icon icon={PlusIcon} />} onClick={openAdd}>
+            <SoftButton tone="info" size="compact" icon={<Icon icon={PlusIcon} />} onClick={openAdd}>
               {t('physio.settings_categories_tab.add_category')}
-            </Button>
+            </SoftButton>
         </div>
       </div>
       {categories.isError && !categories.data ? (
@@ -102,26 +109,33 @@ export function CategoriesPanel() {
           loading={categories.isPending}
           refetching={categories.isFetching && !categories.isPending}
           rowKey={(row) => row.id}
+          headerTone="caps"
+          frame="flush"
           mobileBelow="lg"
           mobile={(row) => (
-            <LabelledRowCard
-              fields={[
+            <div className="grid gap-[0.35rem] rounded-xl border border-border p-[0.9rem]">
+              {[
                 { label: t('physio.settings_categories_tab.name'), value: <NameCell row={row} /> },
-                { label: t('physio.settings_categories_tab.type'), value: <TypePill type={type} /> },
-                { label: t('physio.settings_categories_tab.source'), value: <SourcePill row={row} /> },
-                { label: t('physio.settings_categories_tab.transactions'), value: row.transactionCount.toLocaleString() },
-              ]}
-              actions={actionsFor(row)}
-            />
+                { label: t('physio.settings_categories_tab.type'), value: <span><TypePill type={type} /></span> },
+                { label: t('physio.settings_categories_tab.source'), value: <span><SourcePill row={row} /></span> },
+                { label: t('physio.settings_categories_tab.transactions'), value: row.transactionCount.toLocaleString(), end: true },
+                { label: t('physio.settings_categories_tab.actions'), value: actionsFor(row), end: true },
+              ].map((field) => (
+                <div key={field.label} className={`grid gap-[0.2rem] text-[13px] ${field.end ? 'justify-items-end' : ''}`}>
+                  <span className="text-[11px] font-semibold tracking-[0.05em] text-[#6b7280] uppercase dark:text-muted-foreground">{field.label}</span>
+                  {field.value}
+                </div>
+              ))}
+            </div>
           )}
           empty={<EmptyState title={t('physio.settings_categories_tab.empty_title')} description={t('physio.settings_categories_tab.empty_description')} icon={TagIcon} size="compact" />}
         />
       )}
       {overflow.length > 0 ? (
-        <div className="flex w-full">
-          <Button variant="ghost" size="sm" type="button" aria-expanded={showLocked} onClick={() => setShowLocked((current) => !current)}>
+        <div className="-mt-4 flex w-full px-3 py-2.5">
+          <button type="button" className="text-[13px] font-semibold text-[#155a7f] hover:underline dark:text-primary-ink" aria-expanded={showLocked} onClick={() => setShowLocked((current) => !current)}>
             {showLocked ? t('physio.settings_categories_tab.show_less') : t('physio.settings_categories_tab.show_all_more', { length: overflow.length })}
-          </Button>
+          </button>
         </div>
       ) : null}
       <FormModal
@@ -170,17 +184,17 @@ export function CategoriesPanel() {
 function NameCell({ row }: { row: SettingsCategory }) {
   const long = row.name.length > NAME_LIMIT;
 
-  return <Text as="span" weight="medium" title={long ? row.name : undefined}>{long ? `${row.name.slice(0, NAME_LIMIT)}…` : row.name}</Text>;
+  return <span className="font-medium" title={long ? row.name : undefined}>{long ? `${row.name.slice(0, NAME_LIMIT)}…` : row.name}</span>;
 }
 
 function TypePill({ type }: { type: SettingsCategoryType }) {
-  return <Badge tone={type === 'expense' ? 'danger' : 'success'}>{typeLabel(type)}</Badge>;
+  return <span className={`inline-flex rounded-full px-2.5 py-[3px] text-[11px] font-semibold tracking-[0.02em] ${type === 'expense' ? 'bg-[#fcebeb] text-[#a32d2d] dark:bg-destructive/15 dark:text-destructive' : 'bg-[#eaf3de] text-[#3b6d11] dark:bg-success-pill dark:text-success-pill-foreground'}`}>{typeLabel(type)}</span>;
 }
 
 function SourcePill({ row }: { row: SettingsCategory }) {
   return row.isSystem
-    ? <Badge tone="neutral">{t('physio.settings_categories_tab.system')}</Badge>
-    : <Badge tone="primary">{t('physio.settings_categories_tab.custom')}</Badge>;
+    ? <span className="inline-flex rounded-full bg-[#f3f4f6] px-2.5 py-[3px] text-[11px] font-semibold text-[#6b7280] dark:bg-muted dark:text-muted-foreground">{t('physio.settings_categories_tab.system')}</span>
+    : <span className="inline-flex rounded-full bg-[#e8f2f8] px-2.5 py-[3px] text-[11px] font-semibold text-[#155a7f] dark:bg-primary-soft dark:text-primary-ink">{t('physio.settings_categories_tab.custom')}</span>;
 }
 
 function categoryColumns(type: SettingsCategoryType, actionsFor: (row: SettingsCategory) => ReactNode): DataTableColumn<SettingsCategory>[] {

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { EllipsisIcon, Icon, LogOutIcon, XIcon } from '@/components/common/icons';
+import { EllipsisIcon, Icon, LogOutIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
 import { Drawer } from '@/components/common/Drawer';
-import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { shellPath, isActivePath, pathMatches } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { LogoutForm } from './LogoutForm';
@@ -86,39 +85,30 @@ export function MobileNav({
       </nav>
 
       {mode === 'more' && physio && (
-        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-          <SheetContent side="bottom" showCloseButton={false} aria-describedby={undefined} className={PHYSIO_SHEET}>
-            <div className="sticky top-0 flex items-center justify-between bg-background py-(--shell-more-link-pad)">
-              <SheetTitle className="text-(length:--shell-more-title-font) font-semibold">{t('portal.shells_shared_mobile_nav.more')}</SheetTitle>
-              <SheetClose className="grid size-(--shell-more-close) place-items-center rounded-(--shell-bottom-nav-radius) bg-tile text-foreground">
-                <Icon icon={XIcon} size="md" />
-                <span className="sr-only">{t('kit.close')}</span>
-              </SheetClose>
-            </div>
-            <div className="grid gap-(--shell-bottom-nav-gap)">
-              {rest.map((item) => (
-                <ShellLink
-                  key={item.url}
-                  href={item.url}
-                  className={moreLinkClass(isActive(item))}
-                  aria-current={isActive(item) ? 'page' : undefined}
-                  target={item.new_tab ? '_blank' : undefined}
-                  rel={item.new_tab ? 'noopener noreferrer' : undefined}
-                >
-                  <NavIcon name={item.icon} />
-                  <span>{item.label}</span>
-                </ShellLink>
-              ))}
-            </div>
-            <div className="mt-(--shell-more-link-pad) border-t border-border pt-(--shell-more-link-pad)">
-              <LogoutForm action={shell.urls.logout}>
-                <div className={PHYSIO_SIGN_OUT}>
-                  <Button variant="ghost" type="submit" icon={<Icon icon={LogOutIcon} size="md" />}>{t('portal.shells_shared_mobile_nav.sign_out')}</Button>
-                </div>
-              </LogoutForm>
-            </div>
-          </SheetContent>
-        </Sheet>
+        <Drawer side="bottom" appearance="physio" open={moreOpen} title={t('portal.shells_shared_mobile_nav.more')} onClose={() => setMoreOpen(false)}>
+          <div className="grid gap-(--shell-bottom-nav-gap)">
+            {rest.map((item) => (
+              <ShellLink
+                key={item.url}
+                href={item.url}
+                className={moreLinkClass(isActive(item))}
+                aria-current={isActive(item) ? 'page' : undefined}
+                target={item.new_tab ? '_blank' : undefined}
+                rel={item.new_tab ? 'noopener noreferrer' : undefined}
+              >
+                <NavIcon name={item.icon} />
+                <span>{item.label}</span>
+              </ShellLink>
+            ))}
+          </div>
+          <div className="mt-(--shell-more-link-pad) border-t border-border pt-(--shell-more-link-pad)">
+            <LogoutForm action={shell.urls.logout}>
+              <div className={PHYSIO_SIGN_OUT}>
+                <Button variant="ghost" type="submit" icon={<Icon icon={LogOutIcon} size="md" />}>{t('portal.shells_shared_mobile_nav.sign_out')}</Button>
+              </div>
+            </LogoutForm>
+          </div>
+        </Drawer>
       )}
 
       {mode === 'more' && !physio && (
@@ -157,8 +147,6 @@ function pin(items: Item[], primaryUrls: string[] | undefined): Item[] {
 /** Production Physio phone bar and More sheet (mobile-nav.blade.php); every size is a --shell-* variable. */
 const PHYSIO_BAR =
   'fixed inset-x-0 bottom-0 z-30 box-border flex min-h-[calc(var(--shell-bottom-nav-h)+env(safe-area-inset-bottom))] border-t border-border bg-background px-(--shell-bottom-nav-pad-x) pt-(--shell-bottom-nav-pad-y) pb-[calc(var(--shell-bottom-nav-pad-y)+env(safe-area-inset-bottom))] md:hidden';
-const PHYSIO_SHEET =
-  'max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top))] gap-0 overflow-y-auto overscroll-contain rounded-t-modal px-(--shell-more-pad) pb-[calc(var(--shell-more-pad)+env(safe-area-inset-bottom))]';
 
 /*
  * The kit Button takes no className, so the Physio "More" tab and the sheet's Sign out are styled from their wrapper.

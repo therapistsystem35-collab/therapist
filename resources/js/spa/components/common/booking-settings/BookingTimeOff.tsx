@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Button } from '@/components/common/Button';
 import { CalendarDaysIcon, ChevronDownIcon, Icon, Trash2Icon } from '@/components/common/icons';
 import { Collapsible } from '@/components/common/Collapsible';
 import { CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -7,26 +6,34 @@ import { CollapsibleTrigger } from '@/components/ui/collapsible';
 /** The list of time off. */
 export function BookingTimeOffList({ label, children }: { label: string; children?: ReactNode }) {
   return (
-    <ul aria-label={label} className="flex flex-col">
+    <ul aria-label={label} className="flex flex-col gap-2">
       {children}
     </ul>
   );
 }
 
-/** One time off: calendar icon, when, the note, and a trash button. */
-export function BookingTimeOffRow({ when, note, removeLabel, disabled = false, onRemove }: { when: string; note?: string; removeLabel: string; disabled?: boolean; onRemove: () => void }) {
+/** One time off: a tinted calendar icon, when, where, the note, and a trash button. */
+export function BookingTimeOffRow({ when, where, note, removeLabel, disabled = false, onRemove }: { when: string; where?: string; note?: string; removeLabel: string; disabled?: boolean; onRemove: () => void }) {
   return (
-    <li className="flex items-start gap-3 border-t border-border py-2.5 first:border-t-0">
-      <span className="mt-0.5 text-muted-foreground">
-        <Icon icon={CalendarDaysIcon} size="md" />
+    <li className="flex items-center gap-3 rounded-[0.625rem] border border-border py-2 ps-3 pe-2 transition-colors hover:border-[#cbd5e1] hover:bg-muted dark:hover:border-[#475569]">
+      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary [&_svg]:size-[1.2rem]">
+        <Icon icon={CalendarDaysIcon} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-sm font-medium text-foreground">{when}</span>
-        {note ? <span className="text-small text-muted-foreground [overflow-wrap:anywhere]">{note}</span> : null}
+        <span className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{when}</span>
+        {where ? <span className="text-small leading-[1.45] text-muted-foreground">{where}</span> : null}
+        {note ? <span className="text-small leading-[1.45] text-muted-foreground [overflow-wrap:anywhere]">{note}</span> : null}
       </div>
-      <Button variant="danger" iconOnly touch disabled={disabled} icon={<Icon icon={Trash2Icon} />} title={removeLabel} onClick={onRemove}>
-        {removeLabel}
-      </Button>
+      <button
+        type="button"
+        title={removeLabel}
+        disabled={disabled}
+        onClick={onRemove}
+        className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors hover:bg-soft-danger hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50 max-lg:size-11 [&_svg]:size-[1.125rem]"
+      >
+        <Icon icon={Trash2Icon} />
+        <span className="sr-only">{removeLabel}</span>
+      </button>
     </li>
   );
 }
@@ -34,21 +41,31 @@ export function BookingTimeOffRow({ when, note, removeLabel, disabled = false, o
 /** A card that opens and closes ("More options"): the title and a one-line hint are the button. Closed to start with. */
 export function BookingDisclosure({ title, hint, children }: { title: string; hint: string; children?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-border bg-card shadow-xs">
+    <section className="rounded-2xl border border-border bg-card px-6 py-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <Collapsible>
-        <CollapsibleTrigger className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-6 py-4 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+        <CollapsibleTrigger className="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
           <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-body-lg font-[650] tracking-[-0.01em] text-foreground">{title}</span>
+            <span className="text-body-lg leading-[1.3] font-[650] tracking-[-0.01em] text-foreground">{title}</span>
             <span className="text-small leading-[1.45] text-muted-foreground">{hint}</span>
           </span>
-          <span className="shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none group-data-[state=open]:rotate-180">
-            <Icon icon={ChevronDownIcon} size="md" />
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[transform,background-color] group-hover:bg-secondary group-data-[state=open]:rotate-180 motion-reduce:transition-none [&_svg]:size-5">
+            <Icon icon={ChevronDownIcon} />
           </span>
         </CollapsibleTrigger>
         <Collapsible.Content>
-          <div className="flex flex-col gap-4 px-6 pb-5">{children}</div>
+          <div className="mt-4 flex flex-col gap-5 border-t border-border pt-5">{children}</div>
         </Collapsible.Content>
       </Collapsible>
     </section>
+  );
+}
+
+/** A group of fields in More options: the small uppercase title, then the fields; groups after the first are divided by a line. */
+export function BookingSubsection({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 not-first:border-t not-first:border-[#eef1f5] not-first:pt-5 dark:not-first:border-white/10">
+      <h4 className="text-xs font-bold tracking-[0.06em] text-muted-foreground uppercase">{title}</h4>
+      {children}
+    </div>
   );
 }

@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert } from '@/components/common/Alert';
-import { Button } from '@/components/common/Button';
-import { Field } from '@/components/common/Field';
-import { Input } from '@/components/common/Input';
-import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
-import { Text } from '@/components/common/Text';
-import { MessagesSquareIcon } from '@/components/common/icons';
+import { ChevronDownIcon, CircleAlertIcon, MessagesSquareIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useTurnstile } from '@/lib/auth/useTurnstile';
-import { e164For, type PhoneCountryOption } from '@/lib/phone';
+import {
+  clampLocalDigits,
+  e164For,
+  formatLocalGrouped,
+  lebanonLocalIsComplete,
+  localDisplayMaxLength,
+  onFlagError,
+  padLebanonLocalDisplay,
+  splitPhone,
+  type PhoneCountryOption,
+} from '@/lib/phone';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, Progress } from '@/lib/booking/types';
 import { LOCALE_SWITCH_EVENT } from '../../../shells/BookingLayout';
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
-import { bookingTurnstileLook, ClinicNumberLine, ErrorSummary, fieldError, TurnstileBox, TurnstileSubmit } from './parts';
+import { BookingFieldError, bookingTurnstileLook, ClinicNumberLine, ErrorSummary, fieldError, TurnstileBox, TurnstileSubmit } from './parts';
 
 export interface Country {
   code: string;
@@ -81,6 +85,158 @@ function countryOf(e164: string, options: PhoneCountryOption[]): string {
   return match?.iso ?? options[0]?.iso ?? '';
 }
 
+/**
+ * Country select and national number (details.blade.php): the native select sits under a face that shows the
+ * flag and dial code. Value in and out is E.164; a hidden #phone carries it. Same state rules as
+ * PhoneCountryInput: grouped digits while typing, 8 digits at most for Lebanon, trunk 0 added on blur.
+ */
+function BookingPhoneField({
+  options,
+  value,
+  onChange,
+  placeholder,
+  describedBy,
+  invalid,
+  enterKeyHint,
+  lebaneseDigitsError,
+}: {
+  options: PhoneCountryOption[];
+  value: string;
+  onChange: (e164: string) => void;
+  placeholder?: string;
+  describedBy: string;
+  invalid: boolean;
+  enterKeyHint: 'next' | 'done';
+  lebaneseDigitsError: string;
+}): ReactNode {
+  const { t } = useT();
+  const [initial] = useState(() => splitPhone(value, options));
+  const [iso, setIso] = useState(initial.iso);
+  const selected = useMemo(() => options.find((option) => option.iso === iso) ?? options[0] ?? null, [options, iso]);
+  const [local, setLocal] = useState(() => {
+    const initialOption = options.find((option) => option.iso === initial.iso) ?? null;
+    let digits = clampLocalDigits(initial.local.replace(/\D/g, ''), initial.iso, initialOption);
+    if (initial.iso === 'LB') {
+      digits = clampLocalDigits(padLebanonLocalDisplay(digits), initial.iso, initialOption);
+    }
+
+    return formatLocalGrouped(initial.iso, digits);
+  });
+  const [localError, setLocalError] = useState('');
+  const lastEmitted = useRef<string>(e164For(selected, local, iso));
+
+  // External changes (the typed answers come back after a language switch): split again when the value is not ours.
+  useEffect(() => {
+    const incoming = String(value ?? '');
+    if (incoming === lastEmitted.current) {
+      return;
+    }
+    const split = splitPhone(incoming, options);
+    setIso(split.iso);
+    setLocal(formatLocalGrouped(split.iso, split.local.replace(/\D/g, '')));
+    setLocalError('');
+    lastEmitted.current = incoming;
+  }, [value, options]);
+
+  const emit = (nextIso: string, nextLocal: string) => {
+    const option = options.find((item) => item.iso === nextIso) ?? options[0] ?? null;
+    const e164 = e164For(option, nextLocal, nextIso);
+    lastEmitted.current = e164;
+    onChange(e164);
+  };
+
+  const e164 = e164For(selected, local, iso);
+  const describe = [describedBy, localError ? 'phone-local-error' : ''].filter(Boolean).join(' ');
+
+  return (
+    <>
+      <div className="flex gap-2" dir="ltr">
+        <div className="tlb-country relative flex flex-none" data-country-picker data-enhanced>
+          <span className="tlb-country__face tlb-input" aria-hidden="true">
+            <img
+              className="h-[18px] w-6 flex-none rounded-[2px] object-cover"
+              src={selected?.flag}
+              alt=""
+              width={24}
+              height={18}
+              data-country-flag
+              onError={onFlagError}
+            />
+            <span className="tabular-nums" data-country-dial>
+              +{selected?.dial}
+            </span>
+            <ChevronDownIcon className="size-4 flex-none text-tl-muted" aria-hidden="true" />
+          </span>
+          <select
+            className="tlb-input tlb-country__select"
+            id="country"
+            name="country"
+            aria-label={t('booking.details.country')}
+            value={iso}
+            onChange={(event) => {
+              const option = options.find((item) => item.iso === event.target.value) ?? options[0];
+              if (!option) {
+                return;
+              }
+              const digits = clampLocalDigits(local.replace(/\D/g, ''), option.iso, option);
+              const formatted = formatLocalGrouped(option.iso, digits);
+              setIso(option.iso);
+              setLocal(formatted);
+              setLocalError('');
+              emit(option.iso, formatted);
+            }}
+          >
+            {options.map((option) => (
+              <option key={option.iso} value={option.iso}>
+                {option.name} +{option.dial}
+              </option>
+            ))}
+          </select>
+        </div>
+        <input
+          className="tlb-input min-w-0 flex-1"
+          id="phone-local"
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel-national"
+          enterKeyHint={enterKeyHint}
+          placeholder={placeholder}
+          dir="ltr"
+          value={local}
+          maxLength={localDisplayMaxLength(iso, selected)}
+          aria-describedby={describe || undefined}
+          aria-invalid={invalid || localError ? 'true' : undefined}
+          aria-required="true"
+          onChange={(event) => {
+            const digits = clampLocalDigits(event.target.value.replace(/\D/g, ''), iso, selected);
+            const formatted = formatLocalGrouped(iso, digits);
+            setLocal(formatted);
+            setLocalError('');
+            emit(iso, formatted);
+          }}
+          onBlur={() => {
+            let digits = local.replace(/\D/g, '');
+            if (iso === 'LB') {
+              digits = clampLocalDigits(padLebanonLocalDisplay(digits), iso, selected);
+            }
+            const formatted = formatLocalGrouped(iso, digits);
+            setLocal(formatted);
+            setLocalError(iso === 'LB' && digits.length > 0 && !lebanonLocalIsComplete(digits) ? lebaneseDigitsError : '');
+            emit(iso, formatted);
+          }}
+        />
+        <input id="phone" name="phone" type="hidden" value={e164} readOnly />
+      </div>
+      {localError ? (
+        <p className="mt-2 mb-0 flex items-start gap-1.5 text-sm font-semibold text-tl-danger" id="phone-local-error" data-field-error>
+          <CircleAlertIcon className="mt-0.5 size-4 flex-none" aria-hidden="true" />
+          <span>{localError}</span>
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 /** Your details: name and phone, or file number and phone for a returning patient. */
 export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNode {
   const { t } = useT();
@@ -138,8 +294,13 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
     });
   };
 
+  const nameError = fieldError(props, 'full_name');
+  const phoneError = fieldError(props, 'phone');
+  const fileError = fieldError(props, 'file_number');
+  const describe = (name: string, hint: string | null, error: string | null) => [hint, error ? `${name}-error` : null].filter(Boolean).join(' ') || undefined;
+
   return (
-    <div className="flex w-full flex-col gap-4" data-screen="details">
+    <div className="w-full" data-screen="details">
       <BookingProgress
         progress={props.progress}
         title={t(returning ? 'booking.details.title_returning' : 'booking.details.title_new')}
@@ -148,35 +309,42 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
       <ErrorSummary props={props} />
 
       {returning && (noMatch || locked) ? (
-        <div className="flex flex-col gap-3">
-          <div role="alert" data-file-no-match>
-            <Alert tone="warning" title={t('booking.details.no_match')}>
-              {t(locked ? 'booking.details.locked' : 'booking.details.no_match_next')}
-            </Alert>
+        <>
+          <div className="tlb-alert tlb-alert--warn mt-0" role="alert" data-file-no-match>
+            <p className="m-0 font-semibold">{t('booking.details.no_match')}</p>
+            <p className="mt-1 mb-0">{t(locked ? 'booking.details.locked' : 'booking.details.no_match_next')}</p>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="mb-6 flex flex-wrap gap-3">
             {!locked ? (
-              <Button
-                variant="secondary"
-                onClick={() => {
+              <a
+                className="tlb-btn tlb-btn--secondary w-full sm:w-auto"
+                href="#file_number"
+                onClick={(event) => {
+                  event.preventDefault();
                   set('file_number')('');
                   fileNumber.current?.focus();
                 }}
                 data-try-again
               >
                 {t('booking.details.try_again')}
-              </Button>
+              </a>
             ) : null}
-            <Button variant="secondary" busy={pending} onClick={() => void submit(`/book/${props.slug}/details/new`, {})} data-continue-new>
+            <button
+              type="button"
+              className="tlb-btn tlb-btn--secondary w-full sm:w-auto"
+              aria-busy={pending ? 'true' : undefined}
+              onClick={() => void submit(`/book/${props.slug}/details/new`, {})}
+              data-continue-new
+            >
               {t('booking.details.continue_new')}
-            </Button>
+            </button>
           </div>
-        </div>
+        </>
       ) : null}
 
       {!(returning && locked) ? (
         <form
-          className="flex flex-col gap-4"
+          className="tlb-form"
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
@@ -184,8 +352,13 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
           }}
         >
           {!returning ? (
-            <Field id="full_name" label={t('booking.details.name_label')} hint={t('booking.details.name_hint')} required error={fieldError(props, 'full_name')}>
-              <Input
+            <>
+              <label className="tlb-label mt-0" htmlFor="full_name">
+                {t('booking.details.name_label')}
+              </label>
+              <input
+                className="tlb-input"
+                id="full_name"
                 name="full_name"
                 type="text"
                 autoComplete="name"
@@ -194,30 +367,44 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
                 maxLength={100}
                 value={answers.full_name}
                 onChange={(event) => set('full_name')(event.target.value)}
+                aria-describedby={describe('full_name', 'full_name-hint', nameError)}
+                aria-invalid={nameError ? 'true' : undefined}
                 required
               />
-            </Field>
+              <p className="mt-2 mb-0 text-sm text-tl-muted" id="full_name-hint">
+                {t('booking.details.name_hint')}
+              </p>
+              <BookingFieldError name="full_name" error={nameError} />
+            </>
           ) : null}
 
-          <Field id="phone-local" label={t('booking.details.phone_label')} required error={fieldError(props, 'phone')}>
-            <PhoneCountryInput
-              id="phone"
-              name="phone"
-              options={options}
-              value={answers.phone}
-              onChange={set('phone')}
-              placeholder={country?.example}
-              errorKey="phone-local"
-              error={fieldError(props, 'phone')}
-            />
-          </Field>
+          <label className={returning ? 'tlb-label mt-0' : 'tlb-label'} htmlFor="phone-local">
+            {t('booking.details.phone_label')}
+          </label>
+          <BookingPhoneField
+            options={options}
+            value={answers.phone}
+            onChange={set('phone')}
+            placeholder={country?.example}
+            describedBy={describe('phone', !returning && otp ? 'phone-hint' : null, phoneError) ?? ''}
+            invalid={phoneError !== null}
+            enterKeyHint={returning ? 'next' : 'done'}
+            lebaneseDigitsError={t('kit.phone_lebanese_digits')}
+          />
+          <BookingFieldError name="phone" error={phoneError} />
 
           {returning ? (
-            <Field id="file_number" label={t('booking.details.file_label')} hint={t('booking.details.file_hint')} required error={fieldError(props, 'file_number')}>
-              <Input
+            <>
+              <label className="tlb-label" htmlFor="file_number">
+                {t('booking.details.file_label')}
+              </label>
+              <input
                 ref={fileNumber}
+                className="tlb-input"
+                id="file_number"
                 name="file_number"
                 type="text"
+                inputMode="text"
                 autoComplete="off"
                 autoCapitalize="characters"
                 autoCorrect="off"
@@ -228,26 +415,32 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
                 placeholder={FILE_NUMBER_EXAMPLE}
                 value={answers.file_number}
                 onChange={(event) => set('file_number')(event.target.value)}
+                aria-describedby={describe('file_number', 'file_number-hint', fileError)}
+                aria-invalid={fileError ? 'true' : undefined}
                 required
               />
-            </Field>
+              <p className="mt-2 mb-0 text-sm text-tl-muted" id="file_number-hint">
+                {t('booking.details.file_hint')}
+              </p>
+              <BookingFieldError name="file_number" error={fileError} />
+            </>
           ) : otp ? (
-            <Text size="sm" tone="muted" id="phone-hint">
-              <span className="flex items-center gap-2">
-                <MessagesSquareIcon aria-hidden="true" />
-                {t('booking.details.code_note')}
-              </span>
-            </Text>
+            <p className="mt-2 mb-0 flex items-center gap-1.5 text-sm text-tl-muted" id="phone-hint">
+              <MessagesSquareIcon className="size-4 flex-none" aria-hidden="true" />
+              {t('booking.details.code_note')}
+            </p>
           ) : null}
 
-          <TurnstileBox id="details-turnstile" failed={failed} error={fieldError(props, 'turnstile')} />
+          <div className="mt-4">
+            <TurnstileBox id="details-turnstile" failed={failed} error={fieldError(props, 'turnstile')} />
+          </div>
           <BookingActionBar>
             <TurnstileSubmit label={otp && !returning ? t('booking.details.send_code') : t('booking.continue')} token={token} onSubmit={send} />
           </BookingActionBar>
         </form>
       ) : null}
 
-      {returning ? <ClinicNumberLine props={props} lead={t('booking.details.no_file')} /> : null}
+      {returning ? <ClinicNumberLine props={props} lead={t('booking.details.no_file')} className="mt-6 mb-0 text-sm text-tl-muted" /> : null}
     </div>
   );
 }

@@ -46,6 +46,14 @@
 | Bottom nav | 64px, item 55px, icon 22px, label 12px, active `#f1f5f9` / `#1a6b9e` / 700, first item "Home" | 64, 55, 22, 12px, `rgb(241,245,249)` / `rgb(26,107,158)` / 700, "Home" | = |
 | Arabic | no RTL on production | the whole shell mirrors: sidebar on the right, badge at the row end, toggle and chevrons mirrored | deliberate (decision 5) |
 
+Screenshots aren't kept in the repo. Their location, the script and the coverage are listed below.
+
+- **Location:** `/tmp/claude-1000/-home-user-myproject/78779443-0adb-458f-b89a-c163dc327842/scratchpad/physio-shell-parity-screens/`, a session folder that may be cleared.
+- **Script:** `/home/user/playwright-verify/physio-shell-parity.mjs`; rerun it to regenerate them.
+- **Shell states:** 390 / 768 / 1024 / 1440 / 1920, English and Arabic, expanded and collapsed (drawer closed and open at 390).
+- **Extras:** the theme menu, the More sheet, and seven pages at 1440.
+- **No production shots:** there is no production login.
+
 ## Page checks (English, expanded, 390 / 768 / 1024 / 1440 / 1920)
 
 Pages: Dashboard, Patients, case page, Appointments, Exercises, Settings, Notifications.
@@ -58,6 +66,42 @@ Pages: Dashboard, Patients, case page, Appointments, Exercises, Settings, Notifi
 ## 390 top bar with the language slot
 
 The language button from the other session is already in the working tree (`shells/physio/LocaleToggle.tsx`): 51px in English, 59px in Arabic. The header doesn't overflow with it, or with it forced to 32px. With 32px, the page label keeps 90px in English and 51px in Arabic.
+
+## Checks
+
+Other sessions were editing this checkout during the pass (patient panel, locale switch, settings, booking). Every failure below was traced to a file or test this pass did not touch.
+
+- **`npx tsc --noEmit`.** Errors only in `lib/api/physio/exercises.ts` (205, 230), `pages/physio/settings/LocationFormModal.tsx` (182) and `settings/booking/StatusCard.tsx`. None are in this pass's files.
+- **`npm run lint`.** The two errors are in `LocationFormModal.tsx` and `PatientBookingModal.tsx`. The only warning in this pass's files is the `Math.random` in `ui/sidebar.tsx:608`, which is already in HEAD.
+- **`npm run build`** (i18n export in the container, the rest on the host): passes.
+- **`npm run test:spa`.** 2028 tests: 2019 pass, 9 fail. The failures are in `AppointmentsPage.test` (7), `IncomeStatementPage.test` (1) and `ChartJs.test` (1). None of them import shell code. Appointments and Income have other sessions' uncommitted edits; ChartJs and its imports are unchanged. The `shells/` and `components/common/layout` suites (16 files, 79 tests) pass.
+- **Pest, first pair.** 5172 passed, 40 failed, 34 skipped, the same in both runs. Four of the guard failures came from this pass and were fixed:
+  - `UiLayerImportGuard`: `MobileNav` used `ui/sheet` and `ThemeSelector` used `ui/dropdown-menu`; both now use the common `Drawer` and `DropdownMenu`.
+  - `ComponentKitGuard`: `SidebarTrigger` and `SidebarMenuBadge` no longer take `className`.
+  - `DesignSystemContractGuard`: the Sign out `Button` no longer gets a `className`, and the raw `<button>` in `AppShell.test` is gone.
+- **Pest, after the fixes.** Run 1: 5166 passed, 47 failed, 34 skipped. Run 2: 5167 passed, 46 failed, 34 skipped. The one difference is `TranslationSourceGuardTest > every t() key…`, which failed in run 1 and passed in run 2 while the tree was changing. None of the remaining failures name a file from this pass:
+  - patient CSS, patient icons and `patient.css`
+  - `GlobalPopups`, `LocaleToggle`, `Button.tsx`
+  - `RemindersPreview`, `BookingInfo`, `NotificationRow`, `ToolbarIconButton`
+  - pages markup
+  - reminder templates, booking OTP, PDF and Blade-free backend tests
+
+## Commit state
+
+Commit `44efd506b` (2026-11-21 00:44, "Add Physio shell parity audit and implement locale toggle functionality") was made from outside this pass. It contains most of this pass, together with the other sessions' work.
+
+Changed after that commit, still uncommitted (this pass's guard fixes):
+
+- `components/common/Drawer.tsx`: `appearance="physio"` for the More sheet.
+- `components/common/DropdownMenu.tsx`: `theme` appearance for the top bar theme select.
+- `components/common/layout/Sidebar.tsx`: no `className` on `SidebarTrigger` or `SidebarMenuBadge`.
+- `shells/shared/MobileNav.tsx`: More sheet through the common `Drawer`.
+- `shells/shared/ThemeSelector.tsx`: theme select through the common `DropdownMenu`.
+- `shells/shared/SidebarBrandHeader.tsx`: toggle wrapper hides it below 768px.
+- `shells/shared/SidebarAccountFooter.tsx`: Sign out styled from a wrapper.
+- `shells/shared/NavBadges.tsx`: drops the badge `className`.
+- `shells/shared/AppShell.test.tsx`: kit `Button` in the fixture.
+- This status doc.
 
 ## Left out
 

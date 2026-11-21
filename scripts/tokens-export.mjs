@@ -76,7 +76,8 @@ const theme = declarations(tokens, '@theme');
 const portals = {
     admin: declarations(read('admin'), '[data-portal="admin"]'),
     physio: declarations(read('physio'), '[data-portal="physio"]'),
-    patient: declarations(read('patient'), '[data-portal="patient"]'),
+    // The panel's accent is the production #0EA5E9 (patient-tokens.css); mail keeps the deeper sky, since white button text must pass AA.
+    patient: { ...declarations(read('patient-tokens'), '[data-portal="patient"]'), '--primary': 'var(--brand-patient)' },
     public: declarations(read('public'), "[data-portal='public']"),
     site: declarations(read('site'), "[data-portal='site']"),
 };

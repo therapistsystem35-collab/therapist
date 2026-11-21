@@ -9,10 +9,10 @@ export function SettingsSwitchRow({ title, description, checked, disabled = fals
   const titleId = useId();
 
   return (
-    <div className="flex max-w-[36rem] items-start justify-between gap-4">
+    <div className="flex items-start justify-between gap-4">
       <div className="grid min-w-0 gap-1.5">
-        <p id={titleId} className="text-sm font-medium text-foreground">{title}</p>
-        {description !== undefined && description !== null ? <p className="max-w-[60ch] text-xs text-muted-foreground">{description}</p> : null}
+        <p id={titleId} className="text-sm leading-normal font-medium text-foreground">{title}</p>
+        {description !== undefined && description !== null ? <p className="max-w-[60ch] text-xs leading-normal text-muted-foreground">{description}</p> : null}
       </div>
       <span className="mt-0.5 flex"><Switch labelledBy={titleId} checked={checked} disabled={disabled} onChange={onChange} /></span>
     </div>
@@ -23,7 +23,7 @@ export function SettingsSwitchRow({ title, description, checked, disabled = fals
 export function SettingsFact({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <li className="grid gap-[0.1rem] text-sm leading-normal text-foreground">
-      <span className="text-xs font-bold tracking-[0.04em] text-primary-ink uppercase">{label}</span>
+      <span className="text-xs leading-normal font-bold tracking-[0.04em] text-primary uppercase dark:text-primary-ink">{label}</span>
       <span>{children}</span>
     </li>
   );

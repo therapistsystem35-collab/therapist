@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowUpRightIcon, CheckIcon, ClipboardCopyIcon, Icon, Share2Icon } from '@/components/common/icons';
+import { ArrowUpRightIcon, ChartBarIcon, CheckIcon, ClipboardIcon, Icon, LinkIcon, QrCodeIcon } from '@/components/common/icons';
 import { Button as UiButton } from '@/components/ui/button';
+import { cn } from '@/lib/cn';
+import { BOOKING_BTN } from './classes';
 
 export type BookingTone = 'success' | 'warning' | 'danger';
 
@@ -15,7 +17,7 @@ export type BookingStatusLink = { label: string; href: string; external?: boolea
 /** "Your booking page" with a coloured dot, what it is now, and the one link that fixes or opens it. */
 export function BookingStatusLine({ tone, label, text, link }: { tone: BookingTone; label: string; text: string; link?: BookingStatusLink }) {
   return (
-    <p role="status" data-tone={tone} className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[0.625rem] border px-3.5 py-2.5 text-sm leading-snug ${TONE[tone].box}`}>
+    <p role="status" data-tone={tone} className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[0.625rem] border px-3.5 py-2.5 text-sm leading-[1.4] ${TONE[tone].box}`}>
       <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${TONE[tone].dot}`} />
       <span className="font-semibold">{label}</span>
       <span className="min-w-0">{text}</span>
@@ -67,9 +69,9 @@ export function BookingSteps({ label, steps }: { label: string; steps: BookingSt
 /** The link, read-only, always left to right. */
 export function BookingLinkBox({ label, display }: { label: string; display: string }) {
   return (
-    <div className="flex min-h-10 min-w-0 items-center gap-2 rounded-[0.625rem] border border-border bg-muted px-3 py-1.5 text-sm text-foreground">
+    <div className="flex min-h-10 min-w-0 items-center gap-2 rounded-[0.625rem] border border-border bg-muted px-3 py-1.5 text-sm text-foreground @xl:flex-1">
       <span className="sr-only">{label}</span>
-      <Icon icon={Share2Icon} />
+      <Icon icon={LinkIcon} />
       <span dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">
         {display}
       </span>
@@ -77,12 +79,15 @@ export function BookingLinkBox({ label, display }: { label: string; display: str
   );
 }
 
-/** The link box, then its buttons. */
-export function BookingLinkBlock({ box, children }: { box: ReactNode; children?: ReactNode }) {
+/** The link box and its buttons (one row from a 36rem tab, the buttons below it before that), then the QR and month line. */
+export function BookingLinkBlock({ box, foot, children }: { box: ReactNode; foot?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2">
-      {box}
-      <div className="flex flex-wrap items-center gap-2">{children}</div>
+    <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2 @xl:flex-row @xl:items-stretch">
+        {box}
+        <div className="flex flex-wrap gap-2 max-sm:[&>*]:flex-[1_1_100%] max-sm:[&>[data-quiet]]:flex-[1_1_0] max-sm:[&>[data-menu]]:flex-none @xl:flex-nowrap">{children}</div>
+      </div>
+      {foot}
     </div>
   );
 }
@@ -126,9 +131,9 @@ export function BookingCopyButton({ text, label, copiedLabel }: { text: string; 
       type="button"
       onClick={() => void copy()}
       aria-live="polite"
-      className={copied ? 'bg-success text-success-foreground hover:bg-success' : undefined}
+      className={cn(BOOKING_BTN, 'border border-primary [&_svg]:size-[1.0625rem]', copied && 'border-[#15803d] bg-[#15803d] text-white hover:bg-[#15803d]')}
     >
-      <Icon icon={copied ? CheckIcon : ClipboardCopyIcon} />
+      <Icon icon={copied ? CheckIcon : ClipboardIcon} />
       {copied ? copiedLabel : label}
     </UiButton>
   );
@@ -139,22 +144,28 @@ export type BookingQrLink = { label: string; ariaLabel: string; href: string };
 /** The QR code downloads (text buttons) on the start side, and a line such as the month's numbers on the end side. */
 export function BookingLinkFoot({ qrLabel, qrGroupLabel, qr, end }: { qrLabel: string; qrGroupLabel: string; qr: BookingQrLink[]; end?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 text-small text-muted-foreground">
-      <span role="group" aria-label={qrGroupLabel} className="inline-flex flex-wrap items-center gap-2">
-        <span>{qrLabel}</span>
+    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 text-[0.8125rem]">
+      <span role="group" aria-label={qrGroupLabel} className="inline-flex flex-wrap items-center gap-2 text-muted-foreground">
+        <Icon icon={QrCodeIcon} />
+        <span className="me-1">{qrLabel}</span>
         {qr.map((item) => (
           <a
             key={item.label}
             href={item.href}
             download
             aria-label={item.ariaLabel}
-            className="inline-flex min-h-8 items-center rounded-md px-1.5 py-1 font-medium text-primary-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary max-lg:min-h-11"
+            className="inline-flex min-h-8 items-center rounded-md px-1.5 py-1 font-medium text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary max-lg:min-h-11"
           >
             {item.label}
           </a>
         ))}
       </span>
-      {end}
+      {end !== undefined ? (
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
+          <Icon icon={ChartBarIcon} />
+          <span>{end}</span>
+        </span>
+      ) : null}
     </div>
   );
 }

@@ -112,7 +112,7 @@ export function PhoneCountryInput({
   return (
     <div className="flex w-full items-start gap-2" dir={ltr ? 'ltr' : undefined}>
       {/* The dial picker keeps a fixed width; the Combobox is full width by default and would crush the number field. */}
-      <div className="w-32 shrink-0">
+      <div data-slot="phone-dial" className="w-32 shrink-0">
         <FlagSearchableSelect
           options={options}
           selectedIso={iso}

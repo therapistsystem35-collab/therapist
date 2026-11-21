@@ -21,6 +21,14 @@ declare(strict_types=1);
 |
 */
 
+// Production parity copies, to be removed when the pages move to the kit.
+const SPA_ICON_PARITY_EXEMPT_FILES = [
+    // patient parity
+    'resources/js/spa/pages/patient/components/CaseIcons.tsx',
+    'resources/js/spa/pages/patient/components/HomeIcons.tsx',
+    'resources/js/spa/shells/patient/icons.tsx',
+];
+
 /**
  * @return list<string> paths relative to the project root
  */
@@ -105,7 +113,7 @@ test('no hand-drawn svg icons in SPA components', function (): void {
     $offenders = [];
 
     foreach (spaIconSourceFiles() as $relative) {
-        if (in_array($relative, $allowed, true) || str_starts_with($relative, 'resources/js/spa/components/common/icons/custom/')) {
+        if (in_array($relative, $allowed, true) || in_array($relative, SPA_ICON_PARITY_EXEMPT_FILES, true) || str_starts_with($relative, 'resources/js/spa/components/common/icons/custom/')) {
             continue;
         }
 

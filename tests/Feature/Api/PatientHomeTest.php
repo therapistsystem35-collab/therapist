@@ -84,7 +84,8 @@ describe('patient home API', function (): void {
                     'therapist' => ['name', 'type', 'phone', 'phoneDisplay', 'email'],
                     'isActive',
                     'caseCount',
-                    'countdown',
+                    'countdownValue',
+                    'countdownUnit',
                     'expired',
                 ]],
             ]]);
@@ -145,7 +146,22 @@ describe('patient home API', function (): void {
             ->getJson('/api/patient/home')
             ->assertOk()
             ->assertJsonPath('data.relationships.0.expired', true)
-            ->assertJsonPath('data.relationships.0.countdown', 'Expired');
+            ->assertJsonPath('data.relationships.0.countdownValue', null)
+            ->assertJsonPath('data.relationships.0.countdownUnit', null);
+    });
+
+    it('sends the time left on a pending relationship as a raw value and unit', function (): void {
+        ['patientUser' => $patientUser] = patientHomeContext([
+            'reports_access_status' => PatientReportsAccessStatus::Pending,
+            'pending_since' => now()->subDays(5)->subHours(2),
+        ]);
+
+        $this->actingAs($patientUser)
+            ->getJson('/api/patient/home')
+            ->assertOk()
+            ->assertJsonPath('data.relationships.0.expired', false)
+            ->assertJsonPath('data.relationships.0.countdownValue', 46)
+            ->assertJsonPath('data.relationships.0.countdownUnit', 'hour');
     });
 
     it('dismisses a care-team notice for the owning patient and refuses another patient', function (): void {

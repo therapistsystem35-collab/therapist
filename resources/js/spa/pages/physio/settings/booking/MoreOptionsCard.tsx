@@ -1,7 +1,5 @@
-import { BookingGroup, BookingNumber, BookingSelect, BookingSwitchRow, type BookingChoice } from '@/components/common/booking-settings/BookingControls';
-import { BookingDisclosure } from '@/components/common/booking-settings/BookingTimeOff';
-import { ContainerGrid } from '@/components/common/layout/ContainerLayout';
-import { Subsection } from '@/components/common/Subsection';
+import { BookingFields, BookingGroup, BookingNumber, BookingSelect, BookingSwitchRow, type BookingChoice } from '@/components/common/booking-settings/BookingControls';
+import { BookingDisclosure, BookingSubsection } from '@/components/common/booking-settings/BookingTimeOff';
 import { t, tChoice } from '@/lib/i18n/t';
 import type { BookingSettingsForm, BookingSettingsPayload } from '../../../../lib/api/physio/settings';
 import { BUFFER_MINUTES, CANCEL_HOURS, CAPACITIES, HORIZON_DAYS, NOTICE_HOURS, setLocation, withExtras, type BookingDraft } from './logic';
@@ -64,15 +62,15 @@ export function MoreOptionsCard({
 
   return (
     <BookingDisclosure title={t('physio.settings_booking_tab.more_options')} hint={t('physio.settings_booking_tab.more_hint')}>
-      <Subsection title={t('physio.settings_booking_tab.window_title')} divided>
-        <ContainerGrid columns={3}>
+      <BookingSubsection title={t('physio.settings_booking_tab.window_title')}>
+        <BookingFields cols3>
           {select({ key: 'min_notice_hours', label: t('physio.settings_booking_tab.notice_label'), base: NOTICE_HOURS, describe: hours, suffix: t('physio.settings_booking_tab.notice_suffix'), hint: t('physio.settings_booking_tab.notice_hint') })}
           {select({ key: 'horizon_days', label: t('physio.settings_booking_tab.horizon_label'), base: HORIZON_DAYS, describe: days, suffix: t('physio.settings_booking_tab.horizon_suffix'), hint: t('physio.settings_booking_tab.horizon_hint') })}
           {select({ key: 'cancel_cutoff_hours', label: t('physio.settings_booking_tab.cutoff_label'), base: CANCEL_HOURS, describe: hours, suffix: t('physio.settings_booking_tab.cutoff_suffix'), hint: t('physio.settings_booking_tab.cutoff_hint') })}
-        </ContainerGrid>
-      </Subsection>
-      <Subsection title={t('physio.settings_booking_tab.sessions_title')} divided>
-        <ContainerGrid columns={3}>
+        </BookingFields>
+      </BookingSubsection>
+      <BookingSubsection title={t('physio.settings_booking_tab.sessions_title')}>
+        <BookingFields cols3>
           {select({ key: 'buffer_min', label: t('physio.settings_booking_tab.buffer_label'), base: BUFFER_MINUTES, describe: minutes, hint: t('physio.settings_booking_tab.buffer_hint') })}
           <BookingNumber
             id="booking-max_upcoming_per_phone"
@@ -91,9 +89,9 @@ export function MoreOptionsCard({
           ) : (
             offered.map((location) => capacity(location, t('physio.settings_booking_tab.capacity_label'), t('physio.settings_booking_tab.capacity_hint')))
           )}
-        </ContainerGrid>
-      </Subsection>
-      <Subsection title={t('physio.settings_booking_tab.emails_title')} divided>
+        </BookingFields>
+      </BookingSubsection>
+      <BookingSubsection title={t('physio.settings_booking_tab.emails_title')}>
         <BookingSwitchRow
           id="booking-notify-email"
           label={t('physio.settings_booking_tab.notify_label')}
@@ -102,7 +100,7 @@ export function MoreOptionsCard({
           checked={draft.form.notify_email}
           onChange={(notify_email) => onForm({ notify_email })}
         />
-      </Subsection>
+      </BookingSubsection>
     </BookingDisclosure>
   );
 }

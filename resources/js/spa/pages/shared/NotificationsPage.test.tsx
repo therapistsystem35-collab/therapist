@@ -210,7 +210,9 @@ describe('NotificationsPage', () => {
     admin.unmount();
 
     const patient = await loaded({}, 'patient');
-    expect(hasText(patient.root, 'Your notifications and activity updates.')).toBe(true);
+    // Production's patient page draws no visible title or subtitle.
+    expect(byRole(patient.root, 'heading', 'Notifications')?.className).toContain('sr-only');
+    expect(hasText(patient.root, 'Your notifications and activity updates.')).toBe(false);
   });
 
   it('searches after the typing settles, and asks for two characters first', async () => {

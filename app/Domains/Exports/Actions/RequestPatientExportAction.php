@@ -42,7 +42,7 @@ final class RequestPatientExportAction
             'requested_at' => now(),
         ]);
 
-        GeneratePatientExportJob::dispatch((int) $request->id)->afterCommit();
+        GeneratePatientExportJob::dispatch((int) $request->id, app()->getLocale())->afterCommit();
 
         $this->auditLogService->log(
             'patient.export_requested',

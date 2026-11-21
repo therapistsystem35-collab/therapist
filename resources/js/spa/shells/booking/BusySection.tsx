@@ -1,12 +1,22 @@
 import type { ReactNode } from 'react';
-import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 
-/** A part of a booking step that reloads in place (the times of a day): covered while it loads. */
-export function BusySection({ busy, label, children }: { busy: boolean; label: string; children: ReactNode }) {
+/** A part of a booking step that reloads in place (the times of a day): a skeleton stands in while it loads. */
+export function BusySection({ busy, children }: { busy: boolean; label?: string; children: ReactNode }) {
   return (
-    <div className="relative" aria-busy={busy ? 'true' : undefined} data-times-slot>
-      {children}
-      <SectionOverlay show={busy} variant="skeleton" message={label} />
+    <div aria-busy={busy ? 'true' : undefined} data-times-slot>
+      {busy ? (
+        <div aria-hidden="true">
+          <div className="tlb-skeleton mb-2 h-6 w-3/5" />
+          <div className="tlb-skeleton mb-5 h-4 w-2/5" />
+          <div className="tlb-chips">
+            {Array.from({ length: 8 }, (_, index) => (
+              <div key={index} className="tlb-skeleton h-12" />
+            ))}
+          </div>
+        </div>
+      ) : (
+        children
+      )}
     </div>
   );
 }

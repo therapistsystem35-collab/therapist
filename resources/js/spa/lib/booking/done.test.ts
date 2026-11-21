@@ -73,7 +73,7 @@ describe('taken screen', () => {
     const submit = vi.fn(async () => undefined);
     const { root, unmount } = await mountBookingScreen(recorded('taken'), { submit });
 
-    await press([...root.querySelectorAll('[data-taken-day] button')].find((button) => button.textContent === '11:00 AM') ?? null);
+    await press([...root.querySelectorAll('[data-taken-day] label.tlb-chip')].find((chip) => chip.textContent === '11:00 AM')?.querySelector('input[data-slot]') ?? null);
     await press(root.querySelector('[data-continue]'));
 
     expect(submit).toHaveBeenCalledWith('/book/{slug}/time', { slot: '2026-11-06|11:00' });

@@ -1,11 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { Alert } from '@/components/common/Alert';
-import { Button, ButtonLink } from '@/components/common/Button';
-import { DescriptionList, type DescriptionItem } from '@/components/common/DescriptionList';
-import { FormFieldError } from '@/components/common/FormFieldError';
-import { Input } from '@/components/common/Input';
-import { Text } from '@/components/common/Text';
-import { ClipboardCopyIcon, MessagesSquareIcon, PhoneIcon, RefreshCwIcon, Share2Icon } from '@/components/common/icons';
+import { CircleAlertIcon, ClipboardCopyIcon, MessagesSquareIcon, PhoneIcon, RefreshCwIcon, Share2Icon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { spaConfig } from '@/lib/spaConfig';
 import type { TurnstileLook } from '@/lib/auth/turnstileOptions';
@@ -28,6 +22,20 @@ export function useInPlace(): (href: string) => ((event: MouseEvent<HTMLAnchorEl
       : undefined;
 }
 
+/** The error of one field, right under it; the field points here with aria-describedby="{name}-error" (partials/field-error). */
+export function BookingFieldError({ name, error }: { name: string; error: string | null | undefined }): ReactNode {
+  if (!error) {
+    return null;
+  }
+
+  return (
+    <p className="mt-2 mb-0 flex items-start gap-1.5 text-sm font-semibold text-tl-danger" id={`${name}-error`} data-field-error>
+      <CircleAlertIcon className="mt-0.5 size-4 flex-none" aria-hidden="true" />
+      <span>{error}</span>
+    </p>
+  );
+}
+
 /** The clinic phone as a Call and a WhatsApp button (partials/phone-button). `quiet`: both outlined. */
 export function PhoneButtons({ props, quiet = false }: { props: BookingProps; quiet?: boolean }): ReactNode {
   const { t } = useT();
@@ -39,36 +47,40 @@ export function PhoneButtons({ props, quiet = false }: { props: BookingProps; qu
   }
 
   return (
-    <div className={quiet ? 'grid gap-3 md:grid-cols-2' : 'grid justify-center gap-3'} data-clinic-buttons>
-      <ButtonLink to={call} variant={quiet ? 'secondary' : 'primary'} icon={<PhoneIcon aria-hidden="true" />} data-call-clinic>
-        <span>{t('booking.call_clinic')}</span>
-        <span dir="ltr" data-clinic-number>
-          {props.clinicPhone}
+    <div className={quiet ? 'flex flex-col gap-3 sm:flex-row [&>a]:sm:flex-1' : 'flex flex-col gap-3 sm:flex-row sm:justify-center'} data-clinic-buttons>
+      <a className={quiet ? 'tlb-btn tlb-btn--secondary w-full sm:w-auto' : 'tlb-btn tlb-btn--primary w-full sm:w-auto'} href={call} data-call-clinic>
+        <PhoneIcon className="size-5 flex-none" aria-hidden="true" />
+        <span className="flex flex-wrap items-center justify-center gap-x-1.5">
+          <span>{t('booking.call_clinic')}</span>
+          <span className="whitespace-nowrap tabular-nums [overflow-wrap:normal]" dir="ltr" data-clinic-number>
+            {props.clinicPhone}
+          </span>
         </span>
-      </ButtonLink>
+      </a>
       {whatsApp !== null ? (
-        <ButtonLink to={whatsApp} variant="secondary" target="_blank" rel="noopener noreferrer" icon={<MessagesSquareIcon aria-hidden="true" />}>
-          {t('booking.whatsapp_clinic')}
-        </ButtonLink>
+        <a className="tlb-btn tlb-btn--secondary w-full sm:w-auto" href={whatsApp} target="_blank" rel="noopener noreferrer">
+          <MessagesSquareIcon className="size-5 flex-none" aria-hidden="true" />
+          <span>{t('booking.whatsapp_clinic')}</span>
+        </a>
       ) : null}
     </div>
   );
 }
 
 /** The clinic number as a call link, after a line of text (details, code). */
-export function ClinicNumberLine({ props, lead }: { props: BookingProps; lead: string }): ReactNode {
+export function ClinicNumberLine({ props, lead, className }: { props: BookingProps; lead: string; className?: string }): ReactNode {
   const call = props.clinicLinks?.call ?? null;
   if (!props.clinicPhone || call === null) {
     return null;
   }
 
   return (
-    <Text size="sm" tone="muted">
+    <p className={className}>
       {lead}{' '}
-      <a href={call} dir="ltr">
+      <a className="tlb-link tlb-tap font-semibold whitespace-nowrap [overflow-wrap:normal]" href={call} dir="ltr">
         {props.clinicPhone}
       </a>
-    </Text>
+    </p>
   );
 }
 
@@ -88,29 +100,27 @@ export function ErrorSummary({ props }: { props: BookingProps }): ReactNode {
   return (
     <>
       {errors.length > 0 ? (
-        <div role="alert" data-errors>
-          <Alert tone="danger">
-            <ul>
-              {errors.flatMap(([key, messages]) =>
-                messages.map((message) => (
-                  <li key={`${key}-${message}`}>
-                    {FIELD_KEYS.includes(key) ? (
-                      <a href={`#${key}`} onClick={focus(key)} data-errors-link={key}>
-                        {message}
-                      </a>
-                    ) : (
-                      message
-                    )}
-                  </li>
-                )),
-              )}
-            </ul>
-          </Alert>
+        <div className="tlb-alert tlb-alert--error" role="alert" data-errors data-error-summary>
+          <ul>
+            {errors.flatMap(([key, messages]) =>
+              messages.map((message) => (
+                <li key={`${key}-${message}`}>
+                  {FIELD_KEYS.includes(key) ? (
+                    <a className="tlb-link font-semibold text-tl-text" href={`#${key}`} onClick={focus(key)} data-errors-link={key}>
+                      {message}
+                    </a>
+                  ) : (
+                    message
+                  )}
+                </li>
+              )),
+            )}
+          </ul>
         </div>
       ) : null}
       {props.bookingNotice ? (
-        <div role="status" data-booking-notice>
-          <Alert tone="warning">{props.bookingNotice}</Alert>
+        <div className="tlb-alert tlb-alert--warn" role="status" data-booking-notice>
+          {props.bookingNotice}
         </div>
       ) : null}
     </>
@@ -138,16 +148,19 @@ export function TurnstileBox({ id, failed, error }: { id: string; failed: boolea
   }
 
   return (
-    <div className="flex flex-col gap-2" data-turnstile-box>
+    <div className="tlb-turnstile my-2 [&_.turnstile-status-text]:block [&_.turnstile-status-text]:text-[0.85rem] [&_.turnstile-status-text]:text-tl-muted" data-turnstile-box>
       <div id={id} />
-      {error ? <FormFieldError field="turnstile" error={error} /> : null}
+      <BookingFieldError name="turnstile" error={error} />
       {failed ? (
-        <div role="alert" data-turnstile-failed>
-          <Alert tone="danger" title={t('turnstile.failed')}>
-            <Button variant="secondary" icon={<RefreshCwIcon aria-hidden="true" />} onClick={() => window.location.reload()}>
-              {t('turnstile.try_again')}
-            </Button>
-          </Alert>
+        <div className="tlb-alert tlb-alert--error mt-2 mb-0" role="alert" data-turnstile-failed>
+          <p className="m-0 flex items-start gap-1.5 font-semibold">
+            <CircleAlertIcon className="mt-0.5 size-5 flex-none text-tl-danger" aria-hidden="true" />
+            <span>{t('turnstile.failed')}</span>
+          </p>
+          <button type="button" className="tlb-btn tlb-btn--secondary mt-3 w-full sm:w-auto" onClick={() => window.location.reload()}>
+            <RefreshCwIcon className="size-5 flex-none" aria-hidden="true" />
+            <span>{t('turnstile.try_again')}</span>
+          </button>
         </div>
       ) : null}
     </div>
@@ -174,10 +187,10 @@ export function TurnstileSubmit({ label, token, onSubmit }: { label: string; tok
   }, [checking]);
 
   return (
-    <Button
+    <button
       type="button"
-      busy={pending}
-      busyLabel={t('booking.please_wait')}
+      className="tlb-btn tlb-btn--primary"
+      aria-busy={pending ? 'true' : undefined}
       aria-disabled={checking ? 'true' : undefined}
       onClick={() => {
         if (checking) {
@@ -189,8 +202,15 @@ export function TurnstileSubmit({ label, token, onSubmit }: { label: string; tok
       data-turnstile-submit
       data-turnstile-state={checking ? 'checking' : 'ready'}
     >
-      {checking ? t('turnstile.checking') : label}
-    </Button>
+      {checking ? (
+        <span data-label-checking>
+          <span className="tlb-spinner" aria-hidden="true" />
+          {t('turnstile.checking')}
+        </span>
+      ) : (
+        <span data-label-ready>{label}</span>
+      )}
+    </button>
   );
 }
 
@@ -210,67 +230,103 @@ export function SummaryList({
   showType?: boolean;
 }): ReactNode {
   const { t } = useT();
-  const items: DescriptionItem[] = [];
   const change = (key: 'when' | 'where' | 'patient', item: string) =>
     changeLinks[key] ? (
-      <BookingLink href={changeLinks[key] as string} label={t('booking.review.change_label', { item })}>
+      <BookingLink
+        href={changeLinks[key] as string}
+        label={t('booking.review.change_label', { item })}
+        className="tlb-link tlb-tap -my-2.5 shrink-0 font-semibold"
+        data-change={key}
+      >
         {t('booking.review.change')}
       </BookingLink>
     ) : null;
-  const row = (value: ReactNode, action: ReactNode) => (
-    <span className="flex items-start justify-between gap-3">
-      <span className="flex min-w-0 flex-col">{value}</span>
-      {action}
-    </span>
+  const time = summary.timeLabel ?? summary.time;
+  const hasWhen = Boolean(summary.date || summary.time);
+  const hasWhere = Boolean(summary.location);
+  const row = (label: string, value: ReactNode, key: string) => (
+    <div key={key}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
   );
+  const actionRow = (label: string, value: ReactNode, action: ReactNode, key: string) =>
+    row(
+      label,
+      <span className="flex items-baseline justify-between gap-3">
+        <span>{value}</span>
+        {action}
+      </span>,
+      key,
+    );
+  const rows: ReactNode[] = [];
 
   if (summary.therapist) {
-    items.push({ label: t('booking.review.with'), value: summary.therapist });
+    rows.push(row(t('booking.review.with'), summary.therapist, 'with'));
   }
-  if (summary.date || summary.time) {
-    const time = summary.timeLabel ?? summary.time;
-    items.push({
-      label: t('booking.review.when'),
-      value: row(
-        <>
-          {summary.date ? <span>{summary.date.day_with_year}</span> : null}
-          {time ? <span>{summary.zone ? `${time} (${summary.zone})` : time}</span> : null}
-        </>,
-        change('when', t('booking.review.when')),
-      ),
-    });
+  if (hasWhen) {
+    rows.push(
+      <div key="when">
+        <dt>{t('booking.review.when')}</dt>
+        <dd className="flex items-baseline justify-between gap-3">
+          <span>
+            {summary.date ? <span className="block">{summary.date.day_with_year}</span> : null}
+            {time ? (
+              <span className="block">
+                {time}
+                {summary.zone ? <> <span className="font-normal text-tl-muted">({summary.zone})</span></> : null}
+              </span>
+            ) : null}
+          </span>
+          {change('when', t('booking.review.when'))}
+        </dd>
+      </div>,
+    );
   }
   if ((summary.duration ?? 0) > 0) {
-    items.push({ label: t('booking.review.duration'), value: t('booking.minutes', { count: summary.duration ?? 0 }) });
+    rows.push(row(t('booking.review.duration'), t('booking.minutes', { count: summary.duration ?? 0 }), 'duration'));
   }
-  if (summary.location) {
-    items.push({
-      label: t('booking.review.where'),
-      value: row(
-        <>
-          <span>{summary.location.name}</span>
-          {summary.location.address.trim() !== '' ? <Text as="span" tone="muted">{summary.location.address}</Text> : null}
-          {summary.directions ? (
-            <a href={summary.directions} rel="noopener noreferrer" target="_blank">
-              {t('booking.get_directions')}
-            </a>
-          ) : null}
-        </>,
-        change('where', t('booking.review.where')),
-      ),
-    });
+  if (hasWhere && summary.location) {
+    rows.push(
+      <div key="where">
+        <dt>{t('booking.review.where')}</dt>
+        <dd className="flex items-baseline justify-between gap-3">
+          <span>
+            {summary.location.name}
+            {summary.location.address.trim() !== '' ? (
+              <>
+                <br />
+                <span className="font-normal text-tl-muted">{summary.location.address}</span>
+              </>
+            ) : null}
+            {summary.directions ? (
+              <>
+                <br />
+                <a className="tlb-link tlb-tap font-semibold" href={summary.directions} rel="noopener noreferrer" target="_blank">
+                  {t('booking.get_directions')}
+                </a>
+              </>
+            ) : null}
+          </span>
+          {change('where', t('booking.review.where'))}
+        </dd>
+      </div>,
+    );
   }
   if (summary.patient) {
-    items.push({ label: t('booking.review.who'), value: row(<span>{summary.patient}</span>, change('patient', t('booking.review.who'))) });
+    rows.push(actionRow(t('booking.review.who'), summary.patient, change('patient', t('booking.review.who')), 'who'));
   }
   if (summary.type && showType) {
-    items.push({ label: t('booking.review.type'), value: t(summary.type === 'returning' ? 'booking.review.type_returning' : 'booking.review.type_new') });
+    rows.push(row(t('booking.review.type'), t(summary.type === 'returning' ? 'booking.review.type_returning' : 'booking.review.type_new'), 'type'));
   }
 
-  return items.length > 0 ? (
-    <div data-booking-summary>
-      <DescriptionList items={items} />
-    </div>
+  return rows.length > 0 ? (
+    <dl
+      className="my-0 grid w-full gap-px overflow-hidden rounded-brand-card border border-tl-border bg-tl-border min-[40rem]:gap-0 min-[40rem]:rounded-none min-[40rem]:border-0 min-[40rem]:bg-transparent min-[40rem]:[&>div]:border-b min-[40rem]:[&>div]:border-tl-border min-[40rem]:[&>div]:px-0 min-[40rem]:[&>div:last-child]:border-b-0 [&>div]:grid [&>div]:grid-cols-[minmax(4.5rem,6.5rem)_minmax(0,1fr)] [&>div]:items-baseline [&>div]:gap-3 [&>div]:bg-white [&>div]:px-4 [&>div]:py-3 [&_dt]:text-sm [&_dt]:text-tl-muted [&_dd]:m-0 [&_dd]:font-semibold"
+      data-booking-summary
+    >
+      {rows}
+    </dl>
   ) : null;
 }
 
@@ -281,6 +337,7 @@ export function SummaryList({
 export function LinkTools({ url }: { url: string }): ReactNode {
   const { t } = useT();
   const [copied, setCopied] = useState(false);
+  const [showField, setShowField] = useState(false);
   const canCopy = typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function';
   const canShare =
     typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
@@ -291,6 +348,11 @@ export function LinkTools({ url }: { url: string }): ReactNode {
       field.select();
     }
   };
+  // Clipboard or share refused: show the field (hidden until now), then select it for a long press.
+  const reveal = () => {
+    setShowField(true);
+    window.setTimeout(select, 0);
+  };
 
   const copy = async () => {
     try {
@@ -298,7 +360,7 @@ export function LinkTools({ url }: { url: string }): ReactNode {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      select();
+      reveal();
     }
   };
 
@@ -307,34 +369,32 @@ export function LinkTools({ url }: { url: string }): ReactNode {
       await navigator.share({ title: t('booking.manage.title'), url });
     } catch (error) {
       if ((error as { name?: string } | null)?.name !== 'AbortError') {
-        select();
+        reveal();
       }
     }
   };
 
   return (
-    <div className="flex w-full flex-col gap-3" data-link-tools>
-      <div className="grid gap-3 md:grid-cols-2">
-        {canCopy ? (
-          <Button variant="secondary" icon={<ClipboardCopyIcon aria-hidden="true" />} onClick={() => void copy()} data-copy>
-            {copied ? t('booking.done.copied') : t('booking.done.copy_link')}
-          </Button>
-        ) : null}
-        {canShare ? (
-          <Button variant="secondary" icon={<Share2Icon aria-hidden="true" />} onClick={() => void share()} data-share>
-            {t('booking.done.share')}
-          </Button>
-        ) : null}
-      </div>
-      <div className="flex w-full flex-col gap-1" data-copy-fallback>
+    <>
+      {canCopy ? (
+        <button type="button" className="tlb-btn tlb-btn--secondary w-full sm:w-auto" onClick={() => void copy()} data-copy>
+          <ClipboardCopyIcon className="size-5" aria-hidden="true" />
+          <span>{copied ? t('booking.done.copied') : t('booking.done.copy_link')}</span>
+        </button>
+      ) : null}
+      {canShare ? (
+        <button type="button" className="tlb-btn tlb-btn--secondary w-full sm:w-auto" onClick={() => void share()} data-share>
+          <Share2Icon className="size-5" aria-hidden="true" />
+          <span>{t('booking.done.share')}</span>
+        </button>
+      ) : null}
+      <div className="w-full" data-copy-fallback hidden={canCopy && !showField}>
         <label className="sr-only" htmlFor="booking-link-field">
           {t('booking.done.link_field')}
         </label>
-        <Input id="booking-link-field" type="text" readOnly value={url} autoComplete="off" spellCheck={false} onFocus={select} onClick={select} data-copy-field />
-        <Text size="sm" tone="muted">
-          {t('booking.done.copy_hint')}
-        </Text>
+        <input className="tlb-linkfield" id="booking-link-field" type="text" readOnly value={url} autoComplete="off" spellCheck={false} onFocus={select} onClick={select} data-copy-field />
+        <p className="mt-2 mb-0 text-sm text-tl-muted">{t('booking.done.copy_hint')}</p>
       </div>
-    </div>
+    </>
   );
 }

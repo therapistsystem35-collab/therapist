@@ -8,13 +8,13 @@ declare(strict_types=1);
  */
 return [
     'pages_public_exercise_share_page' => [
-        'save_to_phone' => 'Save to phone',
-        'your_therapist_will_show_you_how_to_do_this' => 'Your therapist will show you how to do this one.',
-        'how_to_do_it' => 'How to do it',
-        'if_pain_gets_worse_stop_and_call_your' => 'If pain gets worse, stop and call your therapist.',
+        'save_to_phone' => 'حفظ على الهاتف',
+        'your_therapist_will_show_you_how_to_do_this' => 'سيوضّح لك معالجك كيفية أداء هذا التمرين.',
+        'how_to_do_it' => 'طريقة الأداء',
+        'if_pain_gets_worse_stop_and_call_your' => 'إذا ازداد الألم، توقّف واتصل بمعالجك.',
     ],
     'pages_shared_exercises_exercise_cover' => [
-        'no_cover_image' => 'No cover image',
+        'no_cover_image' => 'لا توجد صورة غلاف',
     ],
     'pages_shared_exercises_exercise_attachments' => [
 
@@ -90,30 +90,30 @@ return [
         'currently_viewing' => 'قيد العرض حاليًا. ',
     ],
     'shells_shared_account_menu' => [
-        'account_menu' => 'Account menu',
-        'sign_out' => 'Sign out',
+        'account_menu' => 'قائمة الحساب',
+        'sign_out' => 'تسجيل الخروج',
     ],
     'shells_shared_mobile_nav' => [
-        'mobile_navigation' => 'Mobile navigation',
-        'more' => 'More',
-        'sign_out' => 'Sign out',
+        'mobile_navigation' => 'قائمة التنقل',
+        'more' => 'المزيد',
+        'sign_out' => 'تسجيل الخروج',
     ],
     'shells_shared_panel_page_search' => [
-        'search_pages' => 'Search pages…',
-        'search_pages_2' => 'Search pages',
+        'search_pages' => 'ابحث في الصفحات…',
+        'search_pages_2' => 'ابحث في الصفحات',
     ],
     'shells_shared_sidebar_account_footer' => [
-        'sign_out' => 'Sign out',
+        'sign_out' => 'تسجيل الخروج',
     ],
     'shells_shared_sidebar_brand_header' => [
         'theralink' => 'TheraLink',
     ],
     'shells_shared_sidebar_nav_groups' => [
-        'upgrading' => 'Upgrading',
+        'upgrading' => 'جارٍ الترقية',
     ],
     'shells_shared_theme_selector' => [
-        'panel_theme' => 'Panel theme',
-        'theme' => 'Theme',
+        'panel_theme' => 'مظهر اللوحة',
+        'theme' => 'المظهر',
     ],
     'notifications_page' => [
         'all' => 'الكل',
@@ -155,7 +155,7 @@ return [
         ],
     ],
     'patient_shell' => [
-        'treatment' => 'Treatment',
+        'treatment' => 'العلاج',
     ],
     'physio_global_popups' => [
         'a_gift_from_the_thera_link_team' => 'A gift from the TheraLink team',
@@ -163,17 +163,17 @@ return [
         '1_day' => '1 day',
     ],
     'shared_panel_page_search' => [
-        'no_pages_match_try_a_different_search_term' => 'No pages match. Try a different search term.',
+        'no_pages_match_try_a_different_search_term' => 'لا توجد صفحات مطابقة. جرّب كلمة بحث مختلفة.',
     ],
     'shared_sidebar_brand_header' => [
         'thera_link_panel_label' => 'TheraLink · :panel_label',
     ],
     'shared_theme_selector' => [
-        'system' => 'System',
-        'light' => 'Light',
-        'dark' => 'Dark',
-        'colored' => 'Colored',
-        'theme_save_failed' => 'Theme save failed',
-        'something_went_wrong_while_saving_your_theme_please' => 'Something went wrong while saving your theme. Please try again.',
+        'system' => 'النظام',
+        'light' => 'فاتح',
+        'dark' => 'داكن',
+        'colored' => 'ملوّن',
+        'theme_save_failed' => 'تعذّر حفظ المظهر',
+        'something_went_wrong_while_saving_your_theme_please' => 'حدث خطأ أثناء حفظ المظهر. يرجى المحاولة مرة أخرى.',
     ],
 ];

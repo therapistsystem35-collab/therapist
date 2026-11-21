@@ -40,7 +40,7 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
         <SettingsCard layout="stacked" title={t('physio.settings_reminders_tab.whatsapp_reminders')}>
           <div className="grid gap-6">
           <Stack gap="2">
-            <Text weight="semibold">{t('physio.settings_reminders_tab.when_to_send')}</Text>
+            <span className="text-sm leading-normal font-semibold text-foreground">{t('physio.settings_reminders_tab.when_to_send')}</span>
             <SettingsRadioPills
               label={t('physio.settings_reminders_tab.when_to_send')}
               value={mode}
@@ -64,8 +64,8 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
           ) : null}
           <Stack gap="2">
             <Cluster>
-              <Label htmlFor="reminder-display-name"><span className="text-sm font-semibold">{t('physio.settings_reminders_tab.name_on_the_message')}</span></Label>
-              <InfoTip label={t('physio.settings_reminders_tab.name_tip_label')}>{t('physio.settings_reminders_tab.name_tip')}</InfoTip>
+              <Label htmlFor="reminder-display-name"><span className="text-sm leading-normal font-semibold text-foreground">{t('physio.settings_reminders_tab.name_on_the_message')}</span></Label>
+              <InfoTip label={t('physio.settings_reminders_tab.name_tip_label')} appearance="card">{t('physio.settings_reminders_tab.name_tip')}</InfoTip>
             </Cluster>
             <KitField id="reminder-display-name" error={save.fieldErrors.formReminderDisplayName || null}>
               <Input id="reminder-display-name" maxLength={255} placeholder={therapistName} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />

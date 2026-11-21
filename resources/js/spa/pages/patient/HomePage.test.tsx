@@ -14,7 +14,8 @@ const relationship = (id: string, name: string, extra: Partial<HomeRelationship>
   therapist: { name, type: 'Sports physio', phone: '+96170123456', phoneDisplay: '+961 70 123 456', email: 'maya@example.test' },
   isActive: true,
   caseCount: 2,
-  countdown: null,
+  countdownValue: null,
+  countdownUnit: null,
   expired: false,
   ...extra,
 });
@@ -46,20 +47,38 @@ describe('patient HomePage', () => {
     const page = await loaded();
 
     expect(page.meta().title).toBe('Home');
-    expect(hasText(page.root, 'Therapist1')).toBe(true);
+    expect(byRole(page.root, 'img', '1 connected therapist')).not.toBeNull();
+    expect(hasText(page.root, 'Therapist')).toBe(true);
     expect(hasText(page.root, '2 cases on record')).toBe(true);
     expect(byRole(page.root, 'link', /\+961 70 123 456/)?.getAttribute('href')).toBe('tel:+96170123456');
     expect(byRole(page.root, 'link', /maya@example.test/)?.getAttribute('href')).toBe('mailto:maya@example.test');
 
-    await press(byRole(page.root, 'button', 'View treatment cases with Dr. Maya Saab'));
+    await press(byRole(page.root, 'link', 'View treatment cases with Dr. Maya Saab'));
     expect(page.location().pathname).toBe('/patient-dashboard/therapist/enc%2Fr1');
+  });
+
+  it('uses the right plural for cases, the countdown and the counts', async () => {
+    const page = await loaded({
+      [HOME]: home({
+        stats: { therapists: 2, active: 1, files: 1 },
+        relationships: [
+          relationship('r1', 'Dr. One', { caseCount: 1 }),
+          relationship('r2', 'Dr. Two', { status: 'pending', countdownValue: 1, countdownUnit: 'hour', caseCount: 0 }),
+        ],
+      }),
+    });
+
+    expect(hasText(page.root, '1 case on record')).toBe(true);
+    expect(hasText(page.root, '1 hour remaining to approve')).toBe(true);
+    expect(byRole(page.root, 'img', '2 connected therapists')).not.toBeNull();
+    expect(byRole(page.root, 'img', '1 total file')).not.toBeNull();
   });
 
   it('names a therapist without a name "Your therapist"', async () => {
     const base = relationship('enc/r1', 'x');
     const page = await loaded({ [HOME]: home({ relationships: [{ ...base, therapist: { ...base.therapist, name: null } }] }) });
 
-    expect(byRole(page.root, 'button', 'View treatment cases with Your therapist')).not.toBeNull();
+    expect(byRole(page.root, 'link', 'View treatment cases with Your therapist')).not.toBeNull();
   });
 
   it('goes to booking only when the patient can book', async () => {
@@ -73,14 +92,14 @@ describe('patient HomePage', () => {
   });
 
   it('approves or declines a pending reports request', async () => {
-    const pending = relationship('r2', 'Dr. Omar Khalil', { status: 'pending', countdown: '3 days left', caseCount: 0 });
+    const pending = relationship('r2', 'Dr. Omar Khalil', { status: 'pending', countdownValue: 3, countdownUnit: 'day', caseCount: 0 });
     const page = await loaded({
       [HOME]: home({ relationships: [pending] }),
       'POST /patient/relationships/r2/approve': home({ relationships: [{ ...pending, status: 'approved' }] }),
       'POST /patient/relationships/r2/decline': { data: { updated: true } },
     });
     expect(hasText(page.root, 'Pending approval')).toBe(true);
-    expect(hasText(page.root, '3 days left')).toBe(true);
+    expect(hasText(page.root, '3 days remaining to approve')).toBe(true);
 
     await press(byRole(page.root, 'button', 'Decline'));
     await waitFor(() => page.api.calls('POST /patient/relationships/r2/decline').length === 1);
@@ -93,7 +112,7 @@ describe('patient HomePage', () => {
     const page = await loaded({
       [HOME]: home({
         relationships: [
-          relationship('r3', 'Dr. Expired', { status: 'pending', expired: true, countdown: 'Expired' }),
+          relationship('r3', 'Dr. Expired', { status: 'pending', expired: true }),
           relationship('r4', 'Dr. Waiting', { status: 'not_applicable' }),
           relationship('r5', 'Dr. Declined', { status: 'declined' }),
         ],
@@ -112,7 +131,7 @@ describe('patient HomePage', () => {
       'POST /patient/relationships/n1/dismiss-notice': { data: { updated: true } },
     });
 
-    expect(hasText(page.root, 'Lina’s account')).toBe(true);
+    expect(hasText(page.root, "Viewing: Lina's account")).toBe(true);
     expect(hasText(page.root, 'Dr. Maya joined your care team.')).toBe(true);
     await press(byRole(page.root, 'button', 'Dismiss notice'));
     await waitFor(() => page.api.calls('POST /patient/relationships/n1/dismiss-notice').length === 1);

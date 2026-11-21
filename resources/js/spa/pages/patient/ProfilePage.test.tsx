@@ -64,7 +64,7 @@ async function loaded(routes: Record<string, Handler> = {}) {
   return page;
 }
 
-const identityForm = (root: HTMLElement) => root.querySelector<HTMLFormElement>('#profile-identity-body form');
+const identityForm = (root: HTMLElement) => root.querySelector<HTMLInputElement>('#profile-first-name')?.closest('form') ?? null;
 const saved = (data: PatientProfile = profile(), status = 'saved') => ({ status, otherFieldsSaved: true, phoneTransfer: null, data });
 
 describe('patient ProfilePage: identity', () => {
@@ -95,12 +95,13 @@ describe('patient ProfilePage: identity', () => {
   it('lets a guardian switch to a managed profile and edit it', async () => {
     const page = await loaded({ [`GET ${PROFILE}`]: byPatient });
 
-    await press(byRole(page.root, 'button', /^KH.*Karim Haddad/));
+    await press(byRole(page.root, 'button', /Karim Haddad/));
 
     await waitFor(() => (byLabel(page.root, 'First name') as HTMLInputElement | null)?.value === 'Karim', 'the ward’s form');
     expect(page.api.last(`GET ${PROFILE}`)?.params).toEqual({ patientId: 'p2' });
     expect(hasText(page.root, 'Karim’s profile')).toBe(true);
     expect(hasText(page.root, 'Phone (optional)')).toBe(true);
+    expect(hasText(page.root, 'Editing: Karim’s profile')).toBe(true);
     expect(hasText(page.root, 'Change Password')).toBe(false);
   });
 
@@ -109,7 +110,7 @@ describe('patient ProfilePage: identity', () => {
 
     await submit(identityForm(page.root));
 
-    const dialog = await waitFor(() => byRole(page.root, 'alertdialog'), 'the transfer confirmation');
+    const dialog = await waitFor(() => byRole(document.body, 'alertdialog'), 'the transfer confirmation');
     expect(hasText(dialog, '+96171999888')).toBe(true);
     expect(hasText(dialog, '+96170123456')).toBe(true);
   });
@@ -119,11 +120,11 @@ describe('patient ProfilePage: account', () => {
   it('changes the password and clears the fields', async () => {
     const page = await loaded({ 'PUT /me/password': { data: { saved: true } } });
 
-    await press(byRole(page.root, 'button', 'Expand'));
+    await press(byRole(page.root, 'button', /Change Password/));
     await typeInto(byLabel(page.root, 'Current password'), 'old-secret');
     await typeInto(byLabel(page.root, 'New password'), 'new-secret-1');
     await typeInto(byLabel(page.root, 'Confirm new password'), 'new-secret-1');
-    await submit(page.root.querySelector('#profile-password-body form'));
+    await submit(page.root.querySelector('#current_password')?.closest('form'));
 
     await waitFor(() => (byLabel(page.root, 'Current password') as HTMLInputElement).value === '', 'the fields to clear');
     expect(bodyOf(page.api.last('PUT /me/password'))).toEqual({ current_password: 'old-secret', password: 'new-secret-1', password_confirmation: 'new-secret-1' });
@@ -132,17 +133,18 @@ describe('patient ProfilePage: account', () => {
   it('shows the wrong current password under its field', async () => {
     const page = await loaded({ 'PUT /me/password': invalid({ current_password: ['The current password is incorrect.'] }) });
 
-    await press(byRole(page.root, 'button', 'Expand'));
-    await submit(page.root.querySelector('#profile-password-body form'));
+    await press(byRole(page.root, 'button', /Change Password/));
+    await submit(page.root.querySelector('#current_password')?.closest('form'));
 
     await waitFor(() => hasText(page.root, 'The current password is incorrect.'));
   });
 
-  it('picks the theme on the page itself, outside any menu', async () => {
+  it('picks the theme from the Theme dropdown on the page itself', async () => {
     const page = await loaded({ 'PUT /patient/theme': { data: { theme: 'dark' } } });
 
-    expect(byRole(page.root, 'radiogroup', 'Theme')).not.toBeNull();
-    await press(byRole(page.root, 'radio', 'Dark'));
+    expect(hasText(page.root, 'Colored')).toBe(true);
+    await press(byRole(page.root, 'button', /Colored/));
+    await press(byRole(page.root, 'menuitemradio', 'Dark'));
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     await waitFor(() => page.api.calls('PUT /patient/theme').length === 1);
@@ -153,7 +155,7 @@ describe('patient ProfilePage: account', () => {
   it('turns the appointment reminders off', async () => {
     const page = await loaded({ [`PUT ${PROFILE}/p1/reminders`]: { data: { enabled: false } } });
 
-    await press(byRole(page.root, 'switch', 'Reminders'));
+    await press(byRole(page.root, 'switch', 'Appointment reminders'));
 
     await waitFor(() => page.api.calls(`PUT ${PROFILE}/p1/reminders`).length === 1);
     expect(bodyOf(page.api.last(`PUT ${PROFILE}/p1/reminders`))).toEqual({ enabled: false });
@@ -175,7 +177,7 @@ describe('patient ProfilePage: guardian access', () => {
     });
 
     await press(byRole(page.root, 'button', 'End my access to this profile'));
-    const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
+    const dialog = await waitFor(() => byRole(document.body, 'alertdialog'));
     await press(byRole(dialog, 'button', 'Confirm transfer'));
 
     await waitFor(() => page.api.calls(`POST ${PROFILE}/p2/transfer-access`).length === 1);

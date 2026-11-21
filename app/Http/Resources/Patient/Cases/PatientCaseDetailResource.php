@@ -75,6 +75,7 @@ final class PatientCaseDetailResource extends JsonResource
                     'encryptedId' => EncryptedId::encode((int) $session->id),
                     'ordinal' => (int) ($session->getAttribute('case_ordinal') ?? ($total - $index)),
                     'date' => $session->session_date?->format(DisplayDate::FORMAT) ?? '—',
+                    'dateIso' => $session->session_date?->format('Y-m-d'),
                     'durationMinutes' => $session->duration_minutes,
                     'exercises' => $session->sessionExercises
                         ->map(static fn ($row): ?string => $row->exercise?->name)

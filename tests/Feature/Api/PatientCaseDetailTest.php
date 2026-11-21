@@ -103,7 +103,7 @@ describe('patient case detail API', function (): void {
                 'capped',
                 'latestSession',
                 'latestSessionIso',
-                'sessions' => [['encryptedId', 'ordinal', 'date', 'durationMinutes', 'exercises', 'paid', 'painDot', 'viewPath']],
+                'sessions' => [['encryptedId', 'ordinal', 'date', 'dateIso', 'durationMinutes', 'exercises', 'paid', 'painDot', 'viewPath']],
                 'pain' => ['hasChart', 'points', 'totalSessions', 'sessionsWithPainData'],
             ]]);
 

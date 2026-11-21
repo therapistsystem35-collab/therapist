@@ -22,7 +22,8 @@ export type HomeRelationship = {
   therapist: { name: string | null; type: string | null; phone: string | null; phoneDisplay: string; email: string | null };
   isActive: boolean;
   caseCount: number;
-  countdown: string | null;
+  countdownValue: number | null;
+  countdownUnit: 'minute' | 'hour' | 'day' | null;
   expired: boolean;
 };
 

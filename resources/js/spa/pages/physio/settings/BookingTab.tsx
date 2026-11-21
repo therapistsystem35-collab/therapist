@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
+import { BookingSaveBar } from '@/components/common/booking-settings/BookingSaveBar';
 import { BookingSkeleton } from '@/components/common/booking-settings/BookingSkeleton';
 import { ErrorState } from '@/components/common/ErrorState';
-import { Stack } from '@/components/common/layout/layout';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
-import { StickySaveBar } from '@/components/common/StickySaveBar';
 import { Text } from '@/components/common/Text';
 import { t } from '@/lib/i18n/t';
 import { useBookingSettings, useSaveBookingSettings, useSettings, type BookingSettingsForm } from '../../../lib/api/physio/settings';
@@ -57,20 +56,20 @@ export function BookingPanel() {
   };
 
   return (
-    <Stack gap="3">
+    <div className="@container flex min-w-0 flex-col gap-4">
       <StatusCard server={server} draft={draft} dirty={dirty} onEnabled={(enabled) => form({ enabled })} />
       <WhereWhenCard draft={draft} timezone={settings.data?.timezone} onEdit={edit} />
       <SessionCard draft={draft} onForm={form} />
       <TimeOffCard blocks={server.blocks} locations={draft.locations} />
       <MoreOptionsCard draft={draft} server={server} onForm={form} onEdit={edit} />
       {dirty ? (
-        <StickySaveBar
+        <BookingSaveBar
           id="booking-savebar"
-          aboveMobileNav
           busy={save.isPending}
           busyLabel={t('physio.settings_booking_tab.saving')}
           saveLabel={t('physio.settings_booking_tab.save_changes')}
           cancelLabel={t('kit.discard')}
+          error={blockedAt === now}
           message={blockedAt === now ? <Text as="span" tone="danger">{t('physio.settings_booking_tab.error_fix_red')}</Text> : t('physio.settings_booking_tab.savebar_unsaved')}
           onCancel={discard}
           onSave={onSave}
@@ -88,6 +87,6 @@ export function BookingPanel() {
       >
         <Text>{t('physio.settings_booking_tab.leave_body')}</Text>
       </ConfirmModal>
-    </Stack>
+    </div>
   );
 }

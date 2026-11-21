@@ -1,7 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Checkbox } from '@/components/common/Checkbox';
-import { FormFieldError } from '@/components/common/FormFieldError';
-import { Text } from '@/components/common/Text';
 import { InfoIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useTurnstile } from '@/lib/auth/useTurnstile';
@@ -9,7 +6,7 @@ import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, Progress, Summary } from '@/lib/booking/types';
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
-import { bookingTurnstileLook, ErrorSummary, fieldError, SummaryList, TurnstileBox, TurnstileSubmit } from './parts';
+import { BookingFieldError, bookingTurnstileLook, ErrorSummary, fieldError, SummaryList, TurnstileBox, TurnstileSubmit } from './parts';
 
 export interface ReviewProps extends BookingProps {
   slug: string;
@@ -53,43 +50,44 @@ export function ReviewScreen({ payload }: { payload: BookingPayload }): ReactNod
   };
 
   return (
-    <div className="flex w-full flex-col gap-4" data-screen="review">
+    <div className="contents" data-screen="review">
       <BookingProgress progress={props.progress} title={t('booking.review.title')} />
       <ErrorSummary props={props} />
       <SummaryList summary={props.summary} changeLinks={props.changeLinks} showType={false} />
-      <Text size="sm" tone="muted">
-        <span className="flex items-start gap-2">
-          <InfoIcon aria-hidden="true" />
-          <span>{props.cutoffHours > 0 ? t('booking.review.policy', { hours: props.cutoffHours }) : t('booking.review.policy_zero')}</span>
-        </span>
-      </Text>
+      <p className="mt-4 mb-0 flex items-start gap-2 text-sm text-tl-muted">
+        <InfoIcon className="mt-0.5 size-4 flex-none" aria-hidden="true" />
+        <span>{props.cutoffHours > 0 ? t('booking.review.policy', { hours: props.cutoffHours }) : t('booking.review.policy_zero')}</span>
+      </p>
       <form
-        className="flex flex-col gap-4"
+        className="tlb-form"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           send();
         }}
       >
-        <div className="flex flex-col gap-1" data-consent-row>
-          <Checkbox
+        <label className={consentError !== null ? 'tlb-choice mt-5 items-center border-tl-danger' : 'tlb-choice mt-5 items-center'} data-consent-row>
+          <input
+            type="checkbox"
             id="consent"
             name="consent"
             value="1"
             checked={consent}
-            invalid={consentError !== null}
+            aria-invalid={consentError !== null ? 'true' : undefined}
             aria-describedby={consentError !== null ? 'consent-error' : undefined}
-            onCheckedChange={(checked) => {
-              setConsent(checked);
-              if (checked) {
+            onChange={(event) => {
+              setConsent(event.target.checked);
+              if (event.target.checked) {
                 setUnticked(false);
               }
             }}
-            label={t('booking.review.consent')}
           />
-          <FormFieldError field="consent" error={consentError} />
+          <span>{t('booking.review.consent')}</span>
+        </label>
+        <BookingFieldError name="consent" error={consentError} />
+        <div className="mt-4">
+          <TurnstileBox id="review-turnstile" failed={failed} error={fieldError(props, 'turnstile')} />
         </div>
-        <TurnstileBox id="review-turnstile" failed={failed} error={fieldError(props, 'turnstile')} />
         <BookingActionBar>
           <TurnstileSubmit
             label={props.summary.type === 'returning' ? t('booking.review.submit_returning') : t('booking.review.submit_new')}

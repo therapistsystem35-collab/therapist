@@ -1,14 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button } from '@/components/common/Button';
-import { Field } from '@/components/common/Field';
-import { Input } from '@/components/common/Input';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import { countdown } from '@/lib/booking/calendar';
 import type { BookingPayload, BookingProps, Progress } from '@/lib/booking/types';
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
-import { ClinicNumberLine, ErrorSummary, fieldError } from './parts';
+import { BookingFieldError, ClinicNumberLine, ErrorSummary, fieldError } from './parts';
 
 export interface CodeProps extends BookingProps {
   slug: string;
@@ -36,6 +33,7 @@ function Resend({ props }: { props: CodeProps }): ReactNode {
   return (
     <a
       href={href}
+      className="tlb-link tlb-tap font-semibold"
       aria-disabled={left > 0 ? 'true' : undefined}
       onClick={(event) => {
         event.preventDefault();
@@ -65,40 +63,46 @@ export function CodeScreen({ payload }: { payload: BookingPayload }): ReactNode 
   }, [error]);
 
   return (
-    <div className="flex w-full flex-col gap-4" data-screen="code">
+    <div className="w-full" data-screen="code">
       <BookingProgress progress={props.progress} title={t('booking.code.title')} lead={t('booking.code.sent_generic')} />
       <ErrorSummary props={props} />
       <form
-        className="flex flex-col gap-4"
+        className="tlb-form"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           void submit(`/book/${props.slug}/code`, { code });
         }}
       >
-        <Field id="code" label={t('booking.code.label')} required error={error}>
-          <Input
-            name="code"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            enterKeyHint="done"
-            maxLength={6}
-            dir="ltr"
-            value={code}
-            onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-            required
-          />
-        </Field>
+        <label className="tlb-label mt-0" htmlFor="code">
+          {t('booking.code.label')}
+        </label>
+        <input
+          className="tlb-input text-center text-[1.4rem] tracking-[0.4em]"
+          id="code"
+          name="code"
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          enterKeyHint="done"
+          maxLength={6}
+          dir="ltr"
+          value={code}
+          onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={error ? 'code-error' : undefined}
+          required
+        />
+        <BookingFieldError name="code" error={error} />
         <BookingActionBar>
-          <Button type="submit" busy={pending} busyLabel={t('booking.please_wait')}>
+          <button type="submit" className="tlb-btn tlb-btn--primary" aria-busy={pending ? 'true' : undefined}>
             {t('booking.code.verify')}
-          </Button>
+          </button>
         </BookingActionBar>
       </form>
-      <div className="flex flex-col items-start gap-1">
+      <div className="mt-6 flex flex-col items-start gap-1">
         <Resend props={props} />
-        <ClinicNumberLine props={props} lead={t('booking.code.not_received')} />
+        <ClinicNumberLine props={props} lead={t('booking.code.not_received')} className="m-0 text-sm text-tl-muted" />
       </div>
     </div>
   );

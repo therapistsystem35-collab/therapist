@@ -224,9 +224,9 @@ type SidebarMenuButtonProps = Omit<ComponentProps<typeof SidebarMenuButtonPrimit
   tooltip?: string;
 };
 
-/** Count pill at the end of a nav row. Render it as a sibling of the row's link, inside the SidebarMenuItem. */
-export function SidebarMenuBadge({ className, children }: { className?: string; children?: ReactNode }) {
-  return <SidebarMenuBadgePrimitive className={className}>{children}</SidebarMenuBadgePrimitive>;
+/** Red count pill at the end of a nav row (Physio notifications). Render it as a sibling of the row's link, inside the SidebarMenuItem. */
+export function SidebarMenuBadge({ children }: { children?: ReactNode }) {
+  return <SidebarMenuBadgePrimitive className="bg-physio-danger text-white">{children}</SidebarMenuBadgePrimitive>;
 }
 
 /**
@@ -246,12 +246,12 @@ export function SidebarMenuButton(props: SidebarMenuButtonProps) {
  * Opens the sheet on phones, collapses the rail on desktop. Ctrl/Cmd+B does the same.
  * `inSidebar` is the copy that sits on the rail itself: it takes the sidebar's colors, not the page's.
  */
-export function SidebarTrigger({ inSidebar = false, className }: { inSidebar?: boolean; className?: string }) {
+export function SidebarTrigger({ inSidebar = false }: { inSidebar?: boolean }) {
   const { t } = useT();
   return (
     <SidebarTriggerPrimitive
       aria-label={t('kit.toggle_sidebar')}
-      className={cn(inSidebar && 'size-(--shell-toggle-size) shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground', className) || undefined}
+      className={cn(inSidebar && 'size-(--shell-toggle-size) shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground') || undefined}
     />
   );
 }

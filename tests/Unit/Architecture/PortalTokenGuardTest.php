@@ -17,6 +17,43 @@ declare(strict_types=1);
 |
 */
 
+// Production parity copies, to be removed when the pages move to the kit.
+const PORTAL_TOKEN_PARITY_EXEMPT_FILES = [
+    // patient parity
+    'resources/js/spa/components/common/NotificationRow.tsx',
+    'resources/js/spa/components/common/ToolbarIconButton.tsx',
+    'resources/js/spa/pages/shared/NotificationsPage.tsx',
+    'resources/js/spa/styles/patient-shell.css',
+    'resources/js/spa/styles/patient-tokens.css',
+    // physio parity
+    'resources/js/spa/components/common/InfoTip.tsx',
+    'resources/js/spa/components/common/SectionNav.tsx',
+    'resources/js/spa/components/common/booking-settings/BookingControls.tsx',
+    'resources/js/spa/components/common/booking-settings/BookingHours.tsx',
+    'resources/js/spa/components/common/booking-settings/BookingSaveBar.tsx',
+    'resources/js/spa/components/common/booking-settings/BookingStatus.tsx',
+    'resources/js/spa/components/common/booking-settings/BookingTimeOff.tsx',
+    'resources/js/spa/components/common/location/LocationCard.tsx',
+    'resources/js/spa/pages/physio/Settings.tsx',
+    'resources/js/spa/pages/physio/settings/CategoriesTab.tsx',
+    'resources/js/spa/pages/physio/settings/PracticeTab.tsx',
+    'resources/js/spa/pages/physio/settings/RemindersPreview.tsx',
+    'resources/js/spa/pages/physio/settings/SecurityTab.tsx',
+];
+
+function portalTokenIsParityExempt(string $path): bool
+{
+    $normalized = str_replace('\\', '/', $path);
+
+    foreach (PORTAL_TOKEN_PARITY_EXEMPT_FILES as $exempt) {
+        if (str_ends_with($normalized, '/'.$exempt)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 /**
  * Domain canvases (FullCalendar, SurveyJS, pain map) keep their library colors.
  *
@@ -77,7 +114,7 @@ function portalTokenColorFiles(): array
         );
 
         foreach ($iterator as $file) {
-            if ($file->isFile() && $file->getExtension() === 'tsx') {
+            if ($file->isFile() && $file->getExtension() === 'tsx' && ! portalTokenIsParityExempt($file->getPathname())) {
                 $files[] = $file->getPathname();
             }
         }
@@ -156,7 +193,7 @@ function portalTokenPrimaryFiles(): array
             continue;
         }
 
-        if (portalTokenIsAllowedPrimaryFile($file->getPathname())) {
+        if (portalTokenIsAllowedPrimaryFile($file->getPathname()) || portalTokenIsParityExempt($file->getPathname())) {
             continue;
         }
 

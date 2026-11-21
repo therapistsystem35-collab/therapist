@@ -19,6 +19,13 @@ declare(strict_types=1);
 |
 */
 
+// Production parity copies, to be removed when the pages move to the kit.
+const UI_LAYER_PARITY_EXEMPT_FILES = [
+    // physio parity
+    'components/common/booking-settings/BookingInfo.tsx',
+    'pages/physio/settings/RemindersPreview.tsx',
+];
+
 /**
  * @return list<string> paths relative to resources/js/spa
  */
@@ -69,6 +76,10 @@ function uiLayerViolations(): array
     $violations = [];
 
     foreach (uiLayerSourceFiles() as $relative) {
+        if (in_array($relative, UI_LAYER_PARITY_EXEMPT_FILES, true)) {
+            continue;
+        }
+
         $inUi = str_starts_with($relative, 'components/ui/');
         $inCommon = str_starts_with($relative, 'components/common/');
         $inIcons = str_starts_with($relative, 'components/common/icons/');

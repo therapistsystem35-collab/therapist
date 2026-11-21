@@ -36,6 +36,7 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
   return (
     <>
       <SettingsCard
+        kind="sheet"
         title={t('physio.settings_profile_tab.profile')}
         description={t('physio.settings_profile_tab.name_and_contact_details_used_on_patient')}
         actions={<Button variant="primary" type="submit" form={FORM_ID} disabled={save.isPending}>{t('physio.settings_profile_tab.save_changes')}</Button>}
@@ -46,7 +47,7 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
           busy={photo.isPending || removePhoto.isPending}
           labels={{
             title: t('physio.settings_profile_tab.photo'),
-            tip: <InfoTip label={t('physio.settings_profile_tab.photo_tip_label')}>{t('physio.settings_profile_tab.photo_tip')}</InfoTip>,
+            tip: <InfoTip label={t('physio.settings_profile_tab.photo_tip_label')} appearance="card">{t('physio.settings_profile_tab.photo_tip')}</InfoTip>,
             upload: t('physio.settings_profile_tab.upload_photo'),
             change: t('physio.settings_profile_tab.change_photo'),
             saving: t('physio.settings_profile_tab.saving'),
@@ -65,13 +66,13 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
           <Subsection title={t('physio.settings_profile_tab.personal_details')} divided>
             <Grid>
               <Field id="profile-first-name" label={t('physio.settings_profile_tab.first_name')} required error={errors.first_name}>
-                <Input id="profile-first-name" required maxLength={100} autoComplete="given-name" placeholder={t('physio.settings_profile_tab.first_name_placeholder')} value={profile.first_name} onChange={(event) => setProfile({ ...profile, first_name: event.target.value })} />
+                <Input id="profile-first-name" required maxLength={100} autoComplete="given-name" value={profile.first_name} onChange={(event) => setProfile({ ...profile, first_name: event.target.value })} />
               </Field>
               <Field id="profile-middle-name" label={t('physio.settings_profile_tab.middle_name')} error={errors.middle_name}>
-                <Input id="profile-middle-name" maxLength={100} autoComplete="additional-name" placeholder={t('physio.settings_profile_tab.middle_name_placeholder')} value={profile.middle_name} onChange={(event) => setProfile({ ...profile, middle_name: event.target.value })} />
+                <Input id="profile-middle-name" maxLength={100} autoComplete="additional-name" value={profile.middle_name} onChange={(event) => setProfile({ ...profile, middle_name: event.target.value })} />
               </Field>
               <Field id="profile-last-name" label={t('physio.settings_profile_tab.last_name')} required error={errors.last_name}>
-                <Input id="profile-last-name" required maxLength={100} autoComplete="family-name" placeholder={t('physio.settings_profile_tab.last_name_placeholder')} value={profile.last_name} onChange={(event) => setProfile({ ...profile, last_name: event.target.value })} />
+                <Input id="profile-last-name" required maxLength={100} autoComplete="family-name" value={profile.last_name} onChange={(event) => setProfile({ ...profile, last_name: event.target.value })} />
               </Field>
               <Field id="profile-gender" label={t('physio.settings_profile_tab.gender')} required error={errors.gender}>
                 <Select id="profile-gender" required value={profile.gender} onChange={(event) => setProfile({ ...profile, gender: event.target.value })}>
@@ -85,7 +86,7 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
           <Subsection title={t('physio.settings_profile_tab.contact_information')} divided>
             <Grid>
               <Field id="profile-email" label={t('physio.settings_profile_tab.email')} required error={errors.email}>
-                <Input id="profile-email" type="email" required maxLength={255} autoComplete="email" placeholder={t('physio.settings_profile_tab.email_placeholder')} value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
+                <Input id="profile-email" type="email" required maxLength={255} autoComplete="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
               </Field>
               <Field id="profile-phone" label={t('physio.settings_profile_tab.phone')} required error={errors.phone}>
                 <PhoneCountryInput id="profile-phone" ltr name="phone" options={payload.phone_countries} value={profile.phone} blurSync errorKey="phone" error={errors.phone} placeholder={t('physio.settings_profile_tab.phone_placeholder')} onChange={(phone) => setProfile({ ...profile, phone })} />

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BellIcon, CheckIcon, DownloadIcon, Icon, MegaphoneIcon, SlidersHorizontalIcon, TriangleAlertIcon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
 import { FilterBar } from '@/components/common/FilterBar';
@@ -37,16 +37,17 @@ import { spaConfig } from '../../lib/spaConfig';
 import { BroadcastModal, useBroadcastForm } from '../admin/BroadcastModal';
 import { DatePicker } from '@/components/common/DatePicker';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
+import { formatNumber } from '@/lib/format';
 import { t } from '@/lib/i18n/t';
 
 // Filament .notif-page .tm-btn--compact: 32px, 12px padding, 13px / 600, 8px radius, 5.6px gap, 14px glyph.
 const COMPACT = 'h-8 gap-[0.35rem] rounded-[0.5rem] px-3 py-0 text-[13px] font-semibold [&_svg]:size-3.5';
 // Filament .fi-panel-physio .notif-page .tm-btn--secondary: primary text, 45% primary border, 12% tint.
-const TINTED = `${COMPACT} border-primary/45 text-primary hover:border-primary hover:text-primary-ink dark:[[data-portal=patient]_&]:text-white`;
+const TINTED = `${COMPACT} border-primary/45 text-primary hover:border-primary hover:text-primary-ink`;
 // Filament .notif-controls__search-field: 40.4px tall, 12px radius, grey border, 1px shadow, 24rem wide, 3px primary ring on focus.
-const SEARCH_GROUP = '[&_[data-slot=input-group]]:h-[2.525rem] [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-[#e5e7eb] [&_[data-slot=input-group]]:shadow-[0_1px_2px_rgba(15,23,42,0.04)] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/22 [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-[3px] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/8 [&_div:has(>[data-slot=input-group])]:sm:w-96 dark:[&_[data-slot=input-group]]:border-border dark:[&_[data-slot=input-group]]:shadow-none dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/28 dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/18 dark:[[data-portal=patient]_&]:[&_[data-slot=input-group]]:border-[rgba(255,255,255,0.28)]';
+const SEARCH_GROUP = '[&_[data-slot=input-group]]:h-[2.525rem] [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-[#e5e7eb] [&_[data-slot=input-group]]:shadow-[0_1px_2px_rgba(15,23,42,0.04)] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/22 [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-[3px] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/8 [&_div:has(>[data-slot=input-group])]:sm:w-96 dark:[&_[data-slot=input-group]]:border-border dark:[&_[data-slot=input-group]]:shadow-none dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/28 dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/18';
 // Filament .notif-section-label: 0.72rem / 700, 0.08em tracking, uppercase, 0.75rem above and 0.5rem below.
-const SECTION_LABEL = 'mb-2 mt-3 text-[0.72rem] font-bold uppercase tracking-[0.08em] text-[#6b7280] dark:text-muted-foreground dark:[[data-portal=patient]_&]:text-white';
+const SECTION_LABEL = 'mb-2 mt-3 text-[0.72rem] font-bold uppercase tracking-[0.08em] text-[#6b7280] dark:text-muted-foreground';
 
 /**
  * Shared notifications inbox. One page for Patient, Physio and Admin. Admin broadcast stays BroadcastModal.
@@ -99,6 +100,13 @@ export function NotificationsPage() {
     setSelected([]);
     setSelectAll(false);
     setFilters((current) => ({ ...current, search, page: 1 }));
+  });
+
+  // Measurement hooks for the search field and the filter trigger, which live inside the shared FilterBar.
+  const controlsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    controlsRef.current?.querySelector('[data-slot=input-group]')?.setAttribute('data-pt', 'notif-search');
+    controlsRef.current?.querySelector('button[aria-haspopup]')?.setAttribute('data-pt', 'notif-filter-btn');
   });
 
   const inboxQuery = useNotificationInbox(filters);
@@ -201,24 +209,29 @@ export function NotificationsPage() {
     setSelected(rows.map((row) => row.id));
   };
 
-  const subtitle = panel === 'admin' ? t('portal.notifications_page.subtitle_admin') : panel === 'patient' ? t('portal.notifications_page.subtitle_patient') : undefined;
+  // Patient draws no header at all (production hides the Filament header, see the sr-only h1 below); physio hides only the title.
+  const subtitle = panel === 'admin' ? t('portal.notifications_page.subtitle_admin') : undefined;
 
   return (
     <Page>
-      <PageHeader
-        title={t('portal.pages_shared_notifications_page.notifications')}
-        hideTitle={panel === 'physio'}
-        subtitle={subtitle}
-        actions={
-          panel === 'admin' ? (
-            <Button variant="secondary" type="button" data-panel-broadcast onClick={() => broadcast.openWith()}>
-              <Icon icon={MegaphoneIcon} />{t('portal.pages_shared_notifications_page.broadcast')}</Button>
-          ) : undefined
-        }
-      />
+      {panel === 'patient' ? (
+        <h1 className="sr-only">{t('portal.pages_shared_notifications_page.notifications')}</h1>
+      ) : (
+        <PageHeader
+          title={t('portal.pages_shared_notifications_page.notifications')}
+          hideTitle={panel === 'physio'}
+          subtitle={subtitle}
+          actions={
+            panel === 'admin' ? (
+              <Button variant="secondary" type="button" data-panel-broadcast onClick={() => broadcast.openWith()}>
+                <Icon icon={MegaphoneIcon} />{t('portal.pages_shared_notifications_page.broadcast')}</Button>
+            ) : undefined
+          }
+        />
+      )}
       {panel === 'admin' ? <BroadcastModal form={broadcast} /> : null}
 
-      <div className={`rounded-xl border border-[#e5e7eb] bg-card px-4 py-[0.85rem] shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-border dark:shadow-none dark:[[data-portal=patient]_&]:bg-[#111c34] dark:[[data-portal=patient]_&]:border-[rgba(255,255,255,0.28)] ${SEARCH_GROUP}`}>
+      <div ref={controlsRef} data-pt="notif-controls" className={`pt-notif-controls rounded-xl border border-[#e5e7eb] bg-card px-4 py-[0.85rem] shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-border dark:shadow-none ${SEARCH_GROUP}`}>
       <FilterBar
         moreIconOnly
         moreIcon={SlidersHorizontalIcon}
@@ -226,7 +239,7 @@ export function NotificationsPage() {
         search={{ value: searchInput, onChange: setSearchInput, placeholder: t('portal.pages_shared_notifications_page.search_notifications') }}
         moreWidth="lg"
         more={(
-          <Stack gap="4">
+          <div data-pt="notif-filters" className="flex flex-col gap-4">
             <Stack gap="2">
               <Text size="label" tone="muted" weight="medium">{t('portal.pages_shared_notifications_page.type')}</Text>
               <FilterChips
@@ -235,7 +248,7 @@ export function NotificationsPage() {
                 onChange={(value) => changeFilters({ tab: value as Tab })}
                 options={TABS.map((tab) => {
                   const count = inbox?.counts[tab.count] ?? 0;
-                  return { value: tab.key, label: count > 0 ? `${tab.label} ${count}` : tab.label };
+                  return { value: tab.key, label: count > 0 ? `${tab.label} ${panel === 'patient' ? formatNumber(count) : count}` : tab.label };
                 })}
               />
             </Stack>
@@ -266,7 +279,7 @@ export function NotificationsPage() {
               </Stack>
             ) : null}
             {filters.range !== 'all_time' && (inbox?.counts.total ?? 0) === 0 ? <Alert tone="neutral">{t('portal.pages_shared_notifications_page.no_notifications_in_this_period')}</Alert> : null}
-          </Stack>
+          </div>
         )}
         moreCount={(filters.tab !== 'all' ? 1 : 0) + (filters.range !== 'all_time' ? 1 : 0)}
         active={filters.tab !== 'all' || filters.range !== 'all_time' || filters.search !== ''}
@@ -310,10 +323,10 @@ export function NotificationsPage() {
 
         {grouped.map((group, index) => (
           <div key={group.label} className="flex flex-col">
-            <h2 className={SECTION_LABEL}>{groupLabel[group.label]}</h2>
-            <div className="overflow-hidden rounded-lg border bg-card dark:[[data-portal=patient]_&]:bg-[#111c34] dark:[[data-portal=patient]_&]:border-[rgba(255,255,255,0.28)] [&_[data-slot=item-separator]]:hidden">
+            <h2 data-pt="group-label" className={SECTION_LABEL}>{groupLabel[group.label]}</h2>
+            <div className="pt-notif-list overflow-hidden rounded-lg border bg-card [&_[data-slot=item-separator]]:hidden">
               {index === 0 && rows.length > 0 ? (
-                <div className="flex min-h-11 cursor-pointer items-center gap-2 border-b border-[#e5e7eb] bg-[#f9fafb] py-2 ps-4 pe-3 text-[13px] font-normal text-muted-foreground dark:border-border dark:bg-muted dark:[[data-portal=patient]_&]:bg-[#111c34] dark:[[data-portal=patient]_&]:text-white" onClick={toggleSelectAll}>
+                <div data-pt="select-all" className="pt-notif-selectall flex min-h-11 cursor-pointer items-center gap-2 border-b border-[#e5e7eb] bg-[#f9fafb] py-2 ps-4 pe-3 text-[13px] font-normal text-muted-foreground dark:border-border dark:bg-muted" onClick={toggleSelectAll}>
                   <Checkbox id="notifications-select-all" size="md" aria-label={t('portal.pages_shared_notifications_page.select_all_notifications')} checked={selectAll} onClick={(event) => event.stopPropagation()} onCheckedChange={toggleSelectAll} />
                   <span>{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : t('portal.notifications_page.select_all_value_notifications', { value: inbox?.meta.total ?? 0 })}</span>
                 </div>
@@ -330,12 +343,18 @@ export function NotificationsPage() {
         {loadFailed ? <ErrorState onRetry={() => void inboxQuery.refetch()} retrying={inboxQuery.isFetching} /> : null}
 
         {showEmpty ? (
-          <EmptyState title={t('portal.pages_shared_notifications_page.no_notifications_yet')} description={t('portal.pages_shared_notifications_page.notifications_will_appear_here_when_there_is')} iconSlot={<Icon icon={BellIcon} size="md" />} />
+          <div data-pt="empty-state">
+            {panel === 'patient' ? (
+              <EmptyState appearance="physio" title={t('portal.pages_shared_notifications_page.no_notifications_yet')} description={t('portal.pages_shared_notifications_page.notifications_will_appear_here_when_there_is')} icon={BellIcon} />
+            ) : (
+              <EmptyState title={t('portal.pages_shared_notifications_page.no_notifications_yet')} description={t('portal.pages_shared_notifications_page.notifications_will_appear_here_when_there_is')} iconSlot={<Icon icon={BellIcon} size="md" />} />
+            )}
+          </div>
         ) : null}
       </div>
 
       {inbox && inbox.meta.total > 0 ? (
-        <Pagination
+        <div data-pt="pagination"><Pagination
           variant="footer"
           total={inbox.meta.total}
           perPage={inbox.meta.per_page}
@@ -345,7 +364,7 @@ export function NotificationsPage() {
           label={t('portal.pages_shared_notifications_page.notifications_2')}
           onPrev={() => changeFilters({ page: Math.max(1, filters.page - 1) })}
           onNext={() => changeFilters({ page: filters.page + 1 })}
-        />
+        /></div>
       ) : null}
 
       <ConfirmModal
@@ -379,7 +398,7 @@ export function NotificationsPage() {
         variant="danger"
       >
         <p>{t('portal.pages_shared_notifications_page.are_you_sure_you_want_to_permanently_delete')}{selectAll ? t('portal.notifications_page.all_2') : ''}
-          <strong>{selectedCount}</strong>{t('portal.pages_shared_notifications_page.notification_s')}</p>
+          <strong>{panel === 'patient' ? formatNumber(selectedCount) : selectedCount}</strong>{t('portal.pages_shared_notifications_page.notification_s')}</p>
       </ConfirmModal>
 
       <FormModal

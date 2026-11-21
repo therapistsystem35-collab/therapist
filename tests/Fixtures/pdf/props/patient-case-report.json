@@ -12,15 +12,15 @@
         "generatedAt": null,
         "caseTitle": "Left knee rehabilitation",
         "patientName": "Rana علي Saleh",
-        "dateOfBirth": "Mar 04, 1990",
+        "dateOfBirth": "1990-03-04",
         "casePeriod": {
-            "start": "Jul 01, 2026",
+            "start": "2026-07-01",
             "end": null
         },
         "facts": {
             "diagnosis": "التواء في الركبة اليسرى",
             "severity": "moderate",
-            "status": "Open",
+            "status": "open",
             "referredBy": null
         },
         "referral": {
@@ -38,7 +38,7 @@
         "notes": "Quadriceps weakness after the sprain",
         "sessions": [
             {
-                "date": "Jul 20, 2026",
+                "date": "2026-07-20",
                 "durationMinutes": 45,
                 "exercises": "Wall squat hold"
             }

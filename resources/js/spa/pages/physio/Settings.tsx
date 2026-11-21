@@ -2,7 +2,6 @@ import { useSearchParams } from 'react-router-dom';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
 import { Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
-import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SectionNav, SectionNavLayout } from '@/components/common/SectionNav';
 import { Building2Icon, CalendarDaysIcon, CircleUserIcon, Icon, MessagesSquareIcon, PlayIcon, ShieldCheckIcon, TagIcon } from '@/components/common/icons';
 import { useSettings, type SettingsPayload } from '../../lib/api/physio/settings';
@@ -24,7 +23,11 @@ export function SettingsPage() {
 
   return (
     <Page>
-      <PageHeader title={t('physio.settings.settings')} subtitle={t('physio.settings.manage_your_profile_appointments_exercise_library_categories_and')} />
+      {/* Production's header: 28px bold title, 0.93rem grey subtitle. */}
+      <header className="-mb-2">
+        <h1 className="text-[28px] leading-[35px] font-bold tracking-[-0.03em] text-foreground">{t('physio.settings.settings')}</h1>
+        <p className="mt-[0.15rem] text-[0.93rem] leading-[1.5] text-[#6b7280] dark:text-muted-foreground">{t('physio.settings.manage_your_profile_appointments_exercise_library_categories_and')}</p>
+      </header>
       <QueryBoundary query={settings} variant="form">
         {(payload) => <SettingsBody payload={payload} />}
       </QueryBoundary>
@@ -84,7 +87,7 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
         />
       }
     >
-      <div className="min-w-0 w-full" data-tab={active}>
+      <div className="min-w-0 w-full" data-tab={active} data-settings-skin={active === 'booking' ? undefined : ''}>
         {active === 'security' && (
           <Stack gap="3">
             <PasswordForm />

@@ -82,7 +82,7 @@ export interface FormModalProps {
   formId?: string;
   beforeClose?: (close: () => void) => void;
   /** `files`: the Filament global docs modal, 1040px wide and min(720px, 100dvh - 2rem) tall. */
-  size?: 'md' | 'lg' | 'wide' | 'xl' | 'narrow' | 'files' | 'detail' | 'form';
+  size?: 'md' | 'lg' | 'wide' | 'xl' | 'narrow' | 'files' | 'detail' | 'form' | 'location';
   /** `physio`: the Filament physio modal frame (see PHYSIO). Default `default` (unchanged). */
   frame?: 'default' | 'physio';
   /** With `frame="physio"`: full screen below lg (the patient flow modals). Default false. */
@@ -120,6 +120,8 @@ const SIZE = {
   detail: 'sm:max-w-[620px]',
   /** The physio form modal (form-modal.css, 680px). The case modal (48rem) is `lg`. */
   form: 'sm:max-w-[680px]',
+  /** The Settings clinic location modal (settings.css .appt-location-modal, 34rem). */
+  location: 'sm:max-w-[34rem]',
 } as const;
 
 const UNTRACKED_INPUT_TYPES = new Set(['search', 'file', 'hidden']);

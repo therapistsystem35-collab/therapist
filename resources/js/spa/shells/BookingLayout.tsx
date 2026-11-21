@@ -1,6 +1,5 @@
-import type { MouseEvent, ReactNode } from 'react';
-import { Avatar } from '@/components/common/Avatar';
-import { MapPinIcon } from '@/components/common/icons';
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { CheckIcon, ChevronDownIcon, GlobeIcon, MapPinIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { isBookingUrl, useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload } from '@/lib/booking/types';
@@ -26,17 +25,91 @@ function localeUrl(payload: BookingPayload, locale: 'en' | 'ar'): string {
 
 function Logo({ locale, alt, footer = false }: { locale: string; alt: string; footer?: boolean }) {
   return (
-    <a href={`/${locale}`} className="inline-flex items-center overflow-hidden rounded-sm focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary">
-      <span className={`flex items-center overflow-hidden ${footer ? 'h-6 w-24' : 'h-9 w-40'}`}>
-        <img
-          src="/Images/Logo-dashboards.webp"
-          alt={alt}
-          decoding="async"
-          loading={footer ? 'lazy' : undefined}
-          className={`block w-auto max-w-none origin-left scale-[2.1] ${footer ? 'h-5' : 'h-8'}`}
-        />
+    <a href={`/${locale}`} className={footer ? 'tl-nav__logo tlb-footer-logo' : 'tl-nav__logo'}>
+      <span className="tl-nav__logo-crop">
+        <img className="tl-nav__logo-img" src="/Images/Logo-dashboards.webp" alt={alt} decoding="async" loading={footer ? 'lazy' : undefined} />
       </span>
     </a>
+  );
+}
+
+/** The public site's language menu (partials/public-locale-switcher), driven like public-nav.js. */
+function BookingLocaleSwitcher({ payload }: { payload: BookingPayload }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const locale = payload.locale;
+  const announceSwitch = () => {
+    setOpen(false);
+    window.dispatchEvent(new Event(LOCALE_SWITCH_EVENT));
+  };
+
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+    const outside = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || event.target.closest('[data-locale-switcher]') === null) {
+        setOpen(false);
+      }
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+
+  return (
+    <div className={'tl-nav__locale tl-nav__locale--bar' + (open ? ' is-open' : '')} data-locale-switcher>
+      <button
+        type="button"
+        className="tl-nav__locale-trigger"
+        id="tl-booking-locale-menu-trigger"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-controls="tl-booking-locale-menu"
+        aria-label={t('site.nav.locale_menu_aria_label')}
+        onClick={() => setOpen((value) => !value)}
+        data-locale-trigger
+      >
+        <GlobeIcon className="tl-nav__locale-trigger-icon" aria-hidden="true" />
+        <span className="tl-nav__locale-trigger-code">{locale.toUpperCase()}</span>
+        <ChevronDownIcon className="tl-nav__locale-trigger-chevron" aria-hidden="true" />
+      </button>
+      <div id="tl-booking-locale-menu" className="tl-nav__locale-menu" role="listbox" aria-labelledby="tl-booking-locale-menu-trigger" hidden={!open} data-locale-menu>
+        {(['en', 'ar'] as const).map((code) => {
+          const active = code === locale;
+
+          return (
+            <a
+              key={code}
+              href={localeUrl(payload, code)}
+              className={'tl-nav__locale-option' + (active ? ' is-active' : '')}
+              role="option"
+              aria-selected={active}
+              hrefLang={code}
+              lang={code}
+              aria-current={active ? 'true' : undefined}
+              onClick={announceSwitch}
+              data-locale-option
+            >
+              <span className="tl-nav__locale-option-indicator" aria-hidden="true">
+                {active ? <CheckIcon className="tl-nav__locale-option-check" /> : null}
+              </span>
+              <span className="tl-nav__locale-option-label">{t(code === 'en' ? 'site.nav.locale_en' : 'site.nav.locale_ar')}</span>
+              <span className="tl-nav__locale-option-code">{code.toUpperCase()}</span>
+            </a>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -49,43 +122,52 @@ function HeaderCard({ payload }: { payload: BookingPayload }) {
   const location = header?.location ?? null;
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:p-5" aria-label={t('booking.online_booking')} data-booking-headcard>
+    <section className="tlb-card tlb-headcard flex flex-col gap-3" aria-label={t('booking.online_booking')} data-booking-headcard>
       <div className="flex min-w-0 items-center gap-3">
-        <Avatar src={header?.photoUrl} fallback={therapist?.initials ?? 'T'} size="md" tone="primary" />
+        {header?.photoUrl ? (
+          <img className="size-12 flex-none rounded-full object-cover" src={header.photoUrl} alt="" width={48} height={48} data-therapist-photo />
+        ) : (
+          <span className="inline-flex size-12 flex-none items-center justify-center rounded-full bg-tl-blue-dark text-base font-bold text-white" aria-hidden="true" data-therapist-initials>
+            {therapist?.initials ?? 'T'}
+          </span>
+        )}
         <div className="min-w-0">
-          <p className="m-0 truncate text-base font-bold" data-therapist-name>
+          <p className="m-0 truncate text-[1.05rem] leading-tight font-bold" data-therapist-name>
             {name}
           </p>
           {mode === 'chosen' && location ? (
-            <p className="m-0 mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 text-sm text-muted-foreground" data-header-chosen>
+            <p className="m-0 mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 text-sm text-tl-muted" data-header-chosen>
               <span className="inline-flex min-w-0 items-center gap-1">
-                <MapPinIcon aria-hidden="true" />
-                <span className="truncate font-semibold text-foreground">{location.name}</span>
+                <MapPinIcon className="size-4 flex-none" aria-hidden="true" />
+                <span className="truncate font-semibold text-tl-text">{location.name}</span>
               </span>
-              {header?.changeUrl ? <BookingLink href={header.changeUrl}>{t('booking.time.change_location')}</BookingLink> : null}
+              {header?.changeUrl ? (
+                <BookingLink href={header.changeUrl} className="tlb-link -my-3 inline-flex min-h-11 items-center font-semibold">
+                  {t('booking.time.change_location')}
+                </BookingLink>
+              ) : null}
             </p>
           ) : mode === 'auto' && !location && (header?.locationCount ?? 0) > 1 ? (
-            <p className="m-0 mt-0.5 inline-flex items-center gap-1 text-sm text-muted-foreground" data-header-locations>
-              <MapPinIcon aria-hidden="true" />
+            <p className="m-0 mt-0.5 inline-flex items-center gap-1 text-sm text-tl-muted" data-header-locations>
+              <MapPinIcon className="size-4 flex-none" aria-hidden="true" />
               {t('booking.landing.locations_count', { count: header?.locationCount ?? 0 })}
             </p>
           ) : null}
         </div>
       </div>
       {mode === 'auto' && location ? (
-        <div className="flex min-w-0 items-start gap-2 text-sm sm:rounded-md sm:border sm:border-border sm:bg-muted sm:px-3.5 sm:py-2.5" data-header-location>
-          <span className="text-primary" aria-hidden="true">
-            <MapPinIcon />
-          </span>
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="truncate font-bold">{location.name}</span>
-            {location.address.trim() !== '' ? <span className="hidden text-muted-foreground sm:block">{location.address}</span> : null}
-            {header?.directions ? (
-              <a className="font-semibold text-primary underline-offset-2 hover:underline" href={header.directions} rel="noopener noreferrer" target="_blank">
-                {t('booking.get_directions')}
-              </a>
-            ) : null}
-          </span>
+        <div
+          className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-2.5 sm:rounded-brand-control sm:border sm:border-tl-border sm:bg-tl-tint sm:px-3.5 sm:py-2.5"
+          data-header-location
+        >
+          <MapPinIcon className="size-5 flex-none text-tl-blue sm:row-span-3 sm:self-start" aria-hidden="true" />
+          <p className="m-0 truncate font-bold">{location.name}</p>
+          {location.address.trim() !== '' ? <p className="m-0 hidden text-tl-muted sm:col-start-2 sm:block">{location.address}</p> : null}
+          {header?.directions ? (
+            <a className="tlb-link tlb-tap font-semibold sm:col-start-2" href={header.directions} rel="noopener noreferrer" target="_blank">
+              {t('booking.get_directions')}
+            </a>
+          ) : null}
         </div>
       ) : null}
     </section>
@@ -93,7 +175,19 @@ function HeaderCard({ payload }: { payload: BookingPayload }) {
 }
 
 /** A text link inside the booking pages. Booking URLs open in place; a modified click keeps the browser's own. */
-export function BookingLink({ href, children, label }: { href: string; children: ReactNode; label?: string }) {
+export function BookingLink({
+  href,
+  children,
+  label,
+  className = 'tlb-link tlb-tap font-semibold',
+  ...rest
+}: {
+  href: string;
+  children: ReactNode;
+  label?: string;
+  className?: string;
+  [dataAttribute: `data-${string}`]: string | undefined;
+}) {
   const { go } = useBookingActions();
   const click = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!isBookingUrl(href) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
@@ -104,7 +198,7 @@ export function BookingLink({ href, children, label }: { href: string; children:
   };
 
   return (
-    <a className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline" href={href} aria-label={label} onClick={click}>
+    <a className={className} href={href} aria-label={label} onClick={click} {...rest}>
       {children}
     </a>
   );
@@ -118,53 +212,36 @@ export function BookingShell({ payload, busy = false, children }: { payload: Boo
   const { t } = useT();
   const locale = payload.locale;
   const year = new Date().getFullYear();
-  const announceSwitch = () => {
-    window.dispatchEvent(new Event(LOCALE_SWITCH_EVENT));
-  };
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background text-foreground" dir={payload.dir} lang={locale}>
-      <header className="bg-card" data-booking-header>
-        <div className="mx-auto flex min-h-14 w-full max-w-[640px] items-center justify-between gap-3 px-4 py-1.5">
+    <div className="flex min-h-dvh w-full flex-col font-sans text-base leading-relaxed text-tl-text antialiased" dir={payload.dir} lang={locale}>
+      <header className="bg-white" data-public-nav data-booking-header>
+        <div className="tlb-gutter mx-auto flex min-h-14 max-w-[640px] items-center justify-between gap-3 py-1.5">
           <Logo locale={locale} alt={t('site.nav.logo_alt')} />
-          <nav className="flex gap-1" aria-label={t('site.nav.locale_menu_aria_label')} data-locale-switcher>
-            {(['en', 'ar'] as const).map((code) => (
-              <a
-                key={code}
-                href={localeUrl(payload, code)}
-                hrefLang={code}
-                lang={code}
-                aria-current={code === locale ? 'true' : undefined}
-                onClick={announceSwitch}
-                className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary ${code === locale ? 'bg-muted text-foreground' : 'text-primary hover:bg-muted'}`}
-              >
-                {t(code === 'en' ? 'site.nav.locale_en' : 'site.nav.locale_ar')}
-              </a>
-            ))}
-          </nav>
+          <BookingLocaleSwitcher payload={payload} />
         </div>
-        <div className="h-1 w-full bg-gradient-to-r from-primary to-success" aria-hidden="true" />
+        <div className="tlb-brand-rule" aria-hidden="true" />
       </header>
 
       <p className="sr-only" role="status" aria-live="polite" data-busy-status>
         {busy ? t('booking.please_wait') : ''}
       </p>
 
-      <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-4 px-4 pt-4 pb-8 sm:pt-8 sm:pb-10" id="main-content" tabIndex={-1}>
+      <main className="tlb-gutter mx-auto w-full max-w-[640px] flex-1 pt-4 pb-8 sm:pt-8 sm:pb-10" id="main-content" tabIndex={-1}>
         <HeaderCard payload={payload} />
-        <div className="rounded-lg border border-border bg-card p-4 sm:p-8" data-booking-step>
+        <div className="tlb-card sm:p-8" data-booking-step>
           {children}
         </div>
       </main>
 
-      <footer className="bg-card" data-booking-footer>
-        <div className="h-1 w-full bg-gradient-to-r from-primary to-success" aria-hidden="true" />
-        <div className="mx-auto flex w-full max-w-[640px] flex-col items-center gap-1 px-4 pt-3 pb-3 text-center text-xs text-muted-foreground sm:flex-row sm:justify-between sm:gap-2 sm:text-start sm:text-sm">
+      <footer className="bg-white" data-booking-footer>
+        <div className="tlb-brand-rule" aria-hidden="true" />
+        <div className="tlb-gutter mx-auto flex max-w-[640px] flex-col items-center gap-1 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center text-xs text-tl-muted sm:flex-row sm:justify-between sm:gap-2 sm:text-start sm:text-sm">
           <nav className="flex items-center justify-center gap-2" aria-label={t('booking.footer_links')}>
-            <a className="inline-flex min-h-11 items-center px-2 font-semibold text-primary" href={`/${locale}/policies`}>
+            <a className="tlb-link tlb-tap justify-center px-2" href={`/${locale}/policies`}>
               {t('booking.terms')}
             </a>
-            <a className="inline-flex min-h-11 items-center px-2 font-semibold text-primary" href={`/${locale}/policies#security-and-privacy`}>
+            <a className="tlb-link tlb-tap justify-center px-2" href={`/${locale}/policies#security-and-privacy`}>
               {t('booking.privacy')}
             </a>
           </nav>

@@ -1,18 +1,15 @@
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { Select } from '@/components/common/Select';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Alert } from '@/components/common/Alert';
 import { Badge } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { ErrorState } from '@/components/common/ErrorState';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { List, ListRow } from '@/components/common/List';
-import { Page } from '@/components/common/layout/Page';
 import { BackLink } from '@/components/common/layout/EntityHeader';
-import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import {
   useBookAppointment,
@@ -33,6 +30,16 @@ import { t } from '@/lib/i18n/t';
 
 function fill(template: string, values: Record<string, string | number>): string {
   return Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`:${key}`, String(value)), template);
+}
+
+/** `fill` for a template whose numbers and zone names must stay left-to-right inside Arabic text. */
+function fillLtr(template: string, values: Record<string, string | number>): ReactNode {
+  const keys = Object.keys(values).sort((a, b) => b.length - a.length);
+  const parts = template.split(new RegExp(`(:(?:${keys.join('|')}))`));
+  return parts.map((part, index) => {
+    const key = part.startsWith(':') ? part.slice(1) : null;
+    return key !== null && key in values ? <bdi key={index} dir="ltr">{values[key]}</bdi> : <Fragment key={index}>{part}</Fragment>;
+  });
 }
 
 export function BookAppointmentPage() {
@@ -126,22 +133,33 @@ export function BookAppointmentPage() {
 
   const header = (
     <>
-      <BackLink to="/patient-dashboard" label={copy?.back ?? t('patient.book_appointment_page.back_to_your_treatment')} />
-      <PageHeader title={t('patient.book_appointment_page.book_an_appointment')} subtitle={copy?.back ?? t('patient.book_appointment_page.choose_a_time_with_your_therapist')} />
+      <div className="pt-book-back">
+        <BackLink to="/patient-dashboard" label={copy?.back ?? t('patient.book_appointment_page.back_to_your_treatment')} />
+      </div>
+      <header className="admin-page-header">
+        <div className="admin-page-header__main">
+          <div className="admin-page-header__copy">
+            <div className="admin-page-header__title-row">
+              <h1 className="admin-page-header__title" data-pt="page-title">{t('patient.book_appointment_page.book_an_appointment')}</h1>
+            </div>
+            <p className="admin-page-header__subtitle" data-pt="page-subtitle">{t('patient.book_appointment_page.choose_a_time_with_your_therapist')}</p>
+          </div>
+        </div>
+      </header>
     </>
   );
 
   if (optionsQuery.isError && options === undefined) {
     return (
-      <Page>
+      <div className="pt-book">
         {header}
         <ErrorState onRetry={() => void optionsQuery.refetch()} retrying={optionsQuery.isFetching} />
-      </Page>
+      </div>
     );
   }
 
   return (
-    <Page>
+    <div className="pt-book">
       {header}
 
       {optionsQuery.isPending ? <PageSkeleton variant="form" /> : null}
@@ -153,6 +171,7 @@ export function BookAppointmentPage() {
       ) : null}
 
       {options && selected && copy ? (
+        <div data-pt="booking-card">
         <Card title={copy.heading}>
           <div className="flex flex-col gap-4">
             {options.therapists.length > 1 ? (
@@ -241,7 +260,7 @@ export function BookAppointmentPage() {
 
             {date !== '' && slots && slots.slots.length > 0 ? (
               <div className="flex flex-col gap-2">
-                <p>{fill(copy.lengthZone, { minutes: slots.duration, zone: slots.zone })}</p>
+                <p>{fillLtr(copy.lengthZone, { minutes: slots.duration, zone: slots.zone })}</p>
                 <SegmentedControl
                   label={t('patient.book_appointment_page.available_times')}
                   value={time ?? ''}
@@ -258,9 +277,9 @@ export function BookAppointmentPage() {
             {time ? (
               <div className="flex flex-col gap-3">
                 <Checkbox checked={consent} onCheckedChange={(checked) => setConsent(checked)} label={copy.consent} />
-                <Button variant="primary" type="button" busy={booking} onClick={confirm}>
+                <button type="button" className="tm-btn tm-btn--primary" data-pt="btn-primary" disabled={booking} aria-busy={booking} onClick={confirm}>
                   {copy.confirm}
-                </Button>
+                </button>
               </div>
             ) : null}
 
@@ -269,6 +288,7 @@ export function BookAppointmentPage() {
             ) : null}
           </div>
         </Card>
+        </div>
       ) : null}
 
       {copy && mineQuery.isError && mineQuery.data === undefined ? (
@@ -292,17 +312,17 @@ export function BookAppointmentPage() {
                   </>
                 }
                 trailing={
-                  <div className="flex flex-col items-end gap-2">
+                  <div className="pt-book-row-actions">
                     <Badge tone={row.state === 'confirmed' ? 'success' : row.state === 'pending' ? 'warning' : 'neutral'}>{row.statusText}</Badge>
                     {row.canCancelRequest ? (
-                      <Button variant="secondary" size="sm" type="button" onClick={() => setCancelTarget({ row, appointment: false })}>
+                      <button type="button" className="tm-btn tm-btn--ghost" onClick={() => setCancelTarget({ row, appointment: false })}>
                         {copy.cancelRequest}
-                      </Button>
+                      </button>
                     ) : null}
                     {row.canCancelAppointment ? (
-                      <Button variant="secondary" size="sm" type="button" onClick={() => setCancelTarget({ row, appointment: true })}>
+                      <button type="button" className="tm-btn tm-btn--ghost" onClick={() => setCancelTarget({ row, appointment: true })}>
                         {copy.cancelAppointment}
-                      </Button>
+                      </button>
                     ) : null}
                   </div>
                 }
@@ -330,6 +350,6 @@ export function BookAppointmentPage() {
       >
         <p>{cancelTarget?.appointment ? copy?.cancelAppointmentConfirm : copy?.cancelRequestConfirm}</p>
       </ConfirmModal>
-    </Page>
+    </div>
   );
 }

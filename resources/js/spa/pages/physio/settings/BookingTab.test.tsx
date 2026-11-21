@@ -380,7 +380,7 @@ describe('BookingPanel', () => {
     const page = await loaded(await open(bookingSettings({ blocks: [block] }), { [`DELETE ${BOOKING}/blocks/:id`]: { data: { blocks: [] } } }));
     const row = byRole(byRole(page.root, 'list', 'Time off')!, 'listitem');
     expect(hasText(row!, 'Summer holiday')).toBe(true);
-    expect(hasText(row!, /Sat, Aug 1 to Sat, Aug 15/)).toBe(true);
+    expect(hasText(row!, /Sat 1 Aug 2026 to Sat 15 Aug 2026/)).toBe(true);
 
     await press(byRole(row!, 'button', /^Remove time off /));
     const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));

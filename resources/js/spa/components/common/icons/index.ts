@@ -84,7 +84,9 @@ export {
   MapPinIcon,
   MegaphoneIcon,
   MenuIcon,
+  MessageSquareMoreIcon,
   MessagesSquareIcon,
+  MinusIcon,
   NewspaperIcon,
   NotebookTextIcon,
   PanelLeftIcon,
@@ -97,6 +99,7 @@ export {
   PhoneOutgoingIcon,
   PlayIcon,
   PlusIcon,
+  QrCodeIcon,
   ReceiptTextIcon,
   RefreshCwIcon,
   ScissorsIcon,
@@ -132,6 +135,7 @@ export {
   UsersRoundIcon,
   WrenchIcon,
   XIcon,
+  ZapIcon,
 } from 'lucide-react';
 export { BookmarkSolidIcon, MapPinSolidIcon, PinSolidIcon } from './solid';
 

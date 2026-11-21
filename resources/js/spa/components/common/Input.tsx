@@ -20,7 +20,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ i
     return (
       <div className="relative w-full min-w-0">
         <UiInput ref={ref} {...rest} className={endWidth === 2 ? 'pe-20' : 'pe-10'} aria-invalid={ariaInvalid || undefined} />
-        <div className="absolute inset-y-0 end-0 flex items-center">{end}</div>
+        <div data-slot="input-end" className="absolute inset-y-0 end-0 flex items-center">{end}</div>
       </div>
     );
   }

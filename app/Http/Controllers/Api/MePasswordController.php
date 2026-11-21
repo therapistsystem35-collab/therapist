@@ -30,7 +30,7 @@ final class MePasswordController
 
         if (! Hash::check((string) $validated['current_password'], $user->password)) {
             throw ValidationException::withMessages([
-                'current_password' => 'The current password is incorrect.',
+                'current_password' => __('account.messages.current_password_incorrect'),
             ]);
         }
 

@@ -35,11 +35,20 @@ final class PersonNameRules
      */
     public static function messages(string $label): array
     {
+        $labelKey = [
+            'First name' => 'first_name',
+            'Middle name' => 'middle_name',
+            'Last name' => 'last_name',
+            'Guardian first name' => 'guardian_first_name',
+            'Guardian last name' => 'guardian_last_name',
+        ][$label] ?? null;
+        $label = $labelKey !== null ? __('account.validation.labels.'.$labelKey) : $label;
+
         return [
-            'required' => "{$label} is required.",
-            'min' => "{$label} must be at least 1 character.",
-            'max' => "{$label} must not exceed 100 characters.",
-            'regex' => "{$label} must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.",
+            'required' => __('account.validation.name_required', ['label' => $label]),
+            'min' => __('account.validation.name_min', ['label' => $label]),
+            'max' => __('account.validation.name_max', ['label' => $label]),
+            'regex' => __('account.validation.name_regex', ['label' => $label]),
         ];
     }
 }

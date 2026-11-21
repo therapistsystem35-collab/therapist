@@ -23,6 +23,7 @@ export type CaseSessionRow = {
   encryptedId: string;
   ordinal: number;
   date: string;
+  dateIso: string | null;
   durationMinutes: number | null;
   exercises: string[];
   paid: boolean;
@@ -47,10 +48,10 @@ export type PatientCaseDetail = {
   pain: PainChart;
 };
 
-export type ExerciseDocument = { id: string; name: string; isImage: boolean };
+export type ExerciseDocument = { id: string; name: string | null; isImage: boolean };
 
 export type SessionExercise = {
-  name: string;
+  name: string | null;
   sets: number | null;
   reps: number | null;
   durationSeconds: number | null;
@@ -62,7 +63,7 @@ export type SessionExercise = {
 };
 
 /** PatientSessionExercisesResource. */
-export type SessionExercises = { date: string; notes: string | null; feedback: string | null; treatment: string | null; exercises: SessionExercise[] };
+export type SessionExercises = { date: string; dateIso: string | null; notes: string | null; feedback: string | null; treatment: string | null; exercises: SessionExercise[] };
 
 const caseUrl = (injuryId: string) => apiUrl('/patient/cases', injuryId);
 const exercisesUrl = (injuryId: string, sessionId: string) => apiUrl(caseUrl(injuryId), 'sessions', sessionId, 'exercises');

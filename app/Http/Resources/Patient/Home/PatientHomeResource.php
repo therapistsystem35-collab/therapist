@@ -6,6 +6,7 @@ namespace App\Http\Resources\Patient\Home;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\PatientPortal\DTO\PatientHomeData;
+use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
 use App\Domains\PatientPortal\Support\ReportsAccessCountdown;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
@@ -73,6 +74,7 @@ final class PatientHomeResource extends JsonResource
         $therapist = $patient->therapist;
         $name = trim(collect([$therapist?->first_name, $therapist?->last_name])->filter()->implode(' '));
         $countdown = $home->countdowns[(int) $patient->id] ?? null;
+        [$countdownValue, $countdownUnit] = $this->countdownParts($patient, $countdown);
 
         return [
             'encryptedId' => EncryptedId::encode((int) $patient->id),
@@ -86,8 +88,38 @@ final class PatientHomeResource extends JsonResource
             ],
             'isActive' => in_array((int) $patient->id, $home->activeIds, true),
             'caseCount' => (int) ($home->caseCounts[(int) $patient->id] ?? 0),
-            'countdown' => $countdown,
+            'countdownValue' => $countdownValue,
+            'countdownUnit' => $countdownUnit,
             'expired' => $countdown === ReportsAccessCountdown::EXPIRED,
         ];
+    }
+
+    /**
+     * Time left to approve as a number and unit (same rounding as ReportsAccessCountdown::label), null once expired
+     * or when the viewer sees no countdown.
+     *
+     * @return array{0: int|null, 1: string|null}
+     */
+    private function countdownParts(Patient $patient, ?string $countdown): array
+    {
+        if ($countdown === null || $countdown === ReportsAccessCountdown::EXPIRED || $patient->pending_since === null) {
+            return [null, null];
+        }
+
+        $expiresAt = $patient->pending_since->copy()->addDays(AutoDeclineStalePendingReportsAccessJob::STALE_AFTER_DAYS);
+        $diffSeconds = (int) now()->diffInSeconds($expiresAt);
+        $diffMinutes = (int) ceil($diffSeconds / 60);
+
+        if ($diffMinutes < 60) {
+            return [$diffMinutes, 'minute'];
+        }
+
+        $diffHours = (int) ceil($diffSeconds / 3600);
+
+        if ($diffHours < 48) {
+            return [$diffHours, 'hour'];
+        }
+
+        return [(int) ceil($diffSeconds / 86400), 'day'];
     }
 }

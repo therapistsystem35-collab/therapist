@@ -1,14 +1,8 @@
 import { useEffect, useId, useState } from 'react';
-import { CheckIcon, ChevronDownIcon, Icon } from '@/components/common/icons';
-import { DropdownMenuRadioGroup } from '@/components/common/DropdownMenu';
+import { ChevronDownIcon, Icon } from '@/components/common/icons';
+import { Button } from '@/components/common/Button';
+import { DropdownMenu, DropdownMenuRadioGroup } from '@/components/common/DropdownMenu';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup as MenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { useSavePatientTheme, useSavePhysioPanelTheme, type PatientThemePreference } from '../../lib/api/shared/shell';
 import { PANEL_THEMES, useTheme, type PanelTheme } from '../../lib/theme/useTheme';
 import { t } from '@/lib/i18n/t';
@@ -79,12 +73,9 @@ export function ThemeSelector({ panel, inline = false }: { panel: 'physio' | 'pa
   return <PatientThemeSelector inline={inline} />;
 }
 
-/** Menu rows read the --shell-theme-* sizes; the checked one takes the accent. The kit's own indicator is hidden: the row ends in a check. */
-const TRIGGER_CLASS =
-  'group inline-flex h-(--shell-theme-h) min-w-(--shell-theme-min-w) items-center justify-between gap-2 rounded-(--shell-theme-radius) border border-control-border bg-background ps-(--shell-theme-pad-s) pe-(--shell-theme-pad-e) text-(length:--shell-theme-font) font-semibold text-foreground outline-none hover:border-primary/35 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:border-primary/45';
-const MENU_CLASS = 'w-(--shell-theme-menu-w) min-w-0 rounded-(--shell-theme-menu-radius) p-(--shell-theme-menu-pad) shadow-overlay';
-const ITEM_CLASS =
-  'group/item min-h-(--shell-theme-item-min-h) gap-2 rounded-sm px-(--shell-theme-item-pad-x) py-(--shell-theme-item-pad-y) text-(length:--shell-theme-item-font) font-semibold text-muted-foreground focus:bg-primary/10 focus:text-foreground data-[state=checked]:bg-primary/11 data-[state=checked]:text-primary-ink [&>span:first-child]:hidden';
+/** The kit Button takes no className, so the labelled trigger is styled from its wrapper (--shell-theme-* sizes). */
+const TRIGGER_WRAP =
+  'inline-flex min-w-0 [&>button]:h-(--shell-theme-h) [&>button]:min-w-(--shell-theme-min-w) [&>button]:justify-between [&>button]:gap-2 [&>button]:rounded-(--shell-theme-radius) [&>button]:border [&>button]:border-control-border [&>button]:bg-background [&>button]:ps-(--shell-theme-pad-s) [&>button]:pe-(--shell-theme-pad-e) [&>button]:text-(length:--shell-theme-font) [&>button]:font-semibold [&>button]:text-foreground [&>button]:shadow-none hover:[&>button]:border-primary/35 [&>button[data-state=open]]:border-primary/45 [&>button[data-state=open]_[data-chevron]]:rotate-180';
 
 function PhysioThemeSelector() {
   const { theme, setTheme } = useTheme('physio');
@@ -110,23 +101,29 @@ function PhysioThemeSelector() {
       <span id={labelId} className="text-(length:--shell-theme-label-font) font-semibold tracking-[0.04em] whitespace-nowrap text-muted-foreground uppercase max-[60rem]:hidden">
         {t('physio.shell_physio_shell.theme')}
       </span>
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger id={triggerId} aria-labelledby={`${labelId} ${triggerId}`} className={TRIGGER_CLASS}>
-          <span className="truncate">{PHYSIO_LABELS[theme]}</span>
-          <span className="text-muted-foreground transition-transform group-data-[state=open]:rotate-180"><Icon icon={ChevronDownIcon} /></span>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" aria-label={t('portal.shells_shared_theme_selector.panel_theme')} className={MENU_CLASS}>
-          <MenuRadioGroup value={theme} onValueChange={(next) => apply(next as PanelTheme)}>
-            {PANEL_THEMES.map((value) => (
-              <DropdownMenuRadioItem key={value} value={value} className={ITEM_CLASS}>
-                <span className={`size-3 shrink-0 rounded-full ${SWATCH[value]}`} aria-hidden="true" />
-                <span className="flex-1">{PHYSIO_LABELS[value]}</span>
-                <span className="invisible group-data-[state=checked]/item:visible"><Icon icon={CheckIcon} /></span>
-              </DropdownMenuRadioItem>
-            ))}
-          </MenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <span className={TRIGGER_WRAP}>
+        <DropdownMenu
+          align="end"
+          appearance="theme"
+          label={t('portal.shells_shared_theme_selector.panel_theme')}
+          trigger={
+            <Button variant="secondary" size="sm" id={triggerId} aria-labelledby={`${labelId} ${triggerId}`}>
+              <span className="truncate">{PHYSIO_LABELS[theme]}</span>
+              <span data-chevron="" className="text-muted-foreground transition-transform"><Icon icon={ChevronDownIcon} /></span>
+            </Button>
+          }
+        >
+          <DropdownMenuRadioGroup
+            value={theme}
+            onChange={apply}
+            options={PANEL_THEMES.map((value) => ({
+              value,
+              label: PHYSIO_LABELS[value],
+              leading: <span className={`size-3 shrink-0 rounded-full ${SWATCH[value]}`} aria-hidden="true" />,
+            }))}
+          />
+        </DropdownMenu>
+      </span>
     </div>
   );
 }

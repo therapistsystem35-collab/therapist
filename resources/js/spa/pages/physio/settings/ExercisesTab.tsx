@@ -22,7 +22,7 @@ export function LibraryPanel({ enabled }: { enabled: boolean }) {
       <SettingsCard
         title={t('physio.settings_exercises_tab.how_it_works')}
         description={t('physio.settings_exercises_tab.what_the_switch_changes_and_what_it_never')}
-        actions={<ButtonLink to="/physio-dashboard/exercises" variant="secondary">{t('physio.settings_exercises_tab.open_exercise_library')}</ButtonLink>}
+        actions={<ButtonLink to="/physio-dashboard/exercises" variant="tinted" size="record">{t('physio.settings_exercises_tab.open_exercise_library')}</ButtonLink>}
       >
         <SettingsFacts>
           <SettingsFact label={t('physio.settings_exercises_tab.switched_off')}>{t('physio.settings_exercises_tab.default_exercises_are_hidden_from_your')}</SettingsFact>

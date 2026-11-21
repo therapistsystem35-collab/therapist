@@ -28,9 +28,10 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
   const identityClass = 'flex min-w-0 flex-1 items-center gap-(--shell-account-gap) rounded-(--shell-account-radius) px-(--shell-account-pad-x) py-(--shell-account-pad-y) [&_[data-slot=avatar]]:rounded-(--shell-account-avatar-radius) [&_[data-slot=avatar-fallback]]:rounded-(--shell-account-avatar-radius)';
   const signOutLabel = t('portal.shells_shared_sidebar_account_footer.sign_out');
   // Physio's sign out is a bordered white button that turns red on hover; collapsed it is a 32px square.
+  // The kit Button takes no className, so it is styled from its wrapper.
   const physioSignOut = cn(
-    'min-h-(--shell-signout-min-h) rounded-(--shell-signout-radius) border border-sidebar-border bg-(--signout-bg) px-(--shell-signout-pad-x) py-(--shell-signout-pad-y) text-(length:--shell-signout-font) font-medium text-(--signout-fg) hover:border-soft-danger-border hover:bg-soft-danger hover:text-physio-danger',
-    collapsed && 'w-(--shell-signout-min-h) px-0',
+    'flex [&>button]:min-h-(--shell-signout-min-h) [&>button]:rounded-(--shell-signout-radius) [&>button]:border [&>button]:border-sidebar-border [&>button]:bg-(--signout-bg) [&>button]:px-(--shell-signout-pad-x) [&>button]:py-(--shell-signout-pad-y) [&>button]:text-(length:--shell-signout-font) [&>button]:font-medium [&>button]:text-(--signout-fg) hover:[&>button]:border-soft-danger-border hover:[&>button]:bg-soft-danger hover:[&>button]:text-physio-danger',
+    collapsed && '[&>button]:w-(--shell-signout-min-h) [&>button]:px-0',
   );
 
   return (
@@ -46,9 +47,11 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
 
         <LogoutForm action={urls.logout}>
           {physio ? (
-            <Button variant="ghost" size="sm" type="submit" aria-label={signOutLabel} icon={<Icon icon={LogOutIcon} />} className={physioSignOut}>
-              {collapsed ? null : signOutLabel}
-            </Button>
+            <div className={physioSignOut}>
+              <Button variant="ghost" size="sm" type="submit" aria-label={signOutLabel} icon={<Icon icon={LogOutIcon} />}>
+                {collapsed ? null : signOutLabel}
+              </Button>
+            </div>
           ) : collapsed ? (
             <Button variant="ghost" size="sm" iconOnly type="submit" aria-label={signOutLabel} icon={<Icon icon={LogOutIcon} />}>{signOutLabel}</Button>
           ) : (

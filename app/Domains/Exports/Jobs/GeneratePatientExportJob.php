@@ -20,6 +20,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -34,9 +35,14 @@ final class GeneratePatientExportJob implements ShouldQueue
 
     public int $timeout = 600;
 
+    /** Locale of the request, so the queue worker prints the PDF in the patient's language. */
+    public string $locale = 'en';
+
     public function __construct(
         public readonly int $patientExportRequestId,
+        string $locale = 'en',
     ) {
+        $this->locale = $locale === 'ar' ? 'ar' : 'en';
         $this->connection = 'exports';
         $this->queue = 'exports';
     }
@@ -58,7 +64,14 @@ final class GeneratePatientExportJob implements ShouldQueue
 
         try {
             PostgresStatementTimeout::raise();
-            $action->execute($request);
+            $previousLocale = App::getLocale();
+            App::setLocale($this->locale);
+
+            try {
+                $action->execute($request);
+            } finally {
+                App::setLocale($previousLocale);
+            }
 
             $request->refresh();
 

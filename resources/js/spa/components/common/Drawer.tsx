@@ -10,6 +10,13 @@ const SIDE = {
   bottom: 'max-h-[85vh] rounded-t-lg',
 } as const;
 
+/** `physio` is the Physio phone "More" sheet: 20px top radius, sticky header, 44px close (--shell-more-* sizes). */
+export type DrawerAppearance = 'default' | 'physio';
+
+const PHYSIO_CONTENT = 'max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top))] overscroll-contain rounded-t-modal';
+const PHYSIO_HEADER = 'sticky top-0 z-10 border-b-0 bg-background px-(--shell-more-pad) py-(--shell-more-link-pad) [&>button]:size-(--shell-more-close) [&>button]:rounded-(--shell-bottom-nav-radius) [&>button]:bg-tile [&>button]:text-foreground';
+const PHYSIO_BODY = 'px-(--shell-more-pad) pt-0 pb-[calc(var(--shell-more-pad)+env(safe-area-inset-bottom))]';
+
 /** Panel width on the right side; a bottom sheet is always full width. */
 const SIZE = {
   md: 'sm:max-w-md',
@@ -20,6 +27,7 @@ const SIZE = {
 /**
  * Side panel (Radix: focus trap, scroll lock, Esc and overlay close).
  * Props: open, title, subtitle, onClose, side, size, footer, locked, children.
+ * `appearance="physio"` restyles a bottom sheet for the Physio shell.
  * `locked` (a save in flight) keeps it open: Esc, an overlay click and × do nothing.
  */
 export function Drawer({
@@ -31,6 +39,7 @@ export function Drawer({
   size = 'md',
   footer,
   locked = false,
+  appearance = 'default',
   children,
 }: {
   open: boolean;
@@ -41,9 +50,11 @@ export function Drawer({
   size?: keyof typeof SIZE;
   footer?: ReactNode;
   locked?: boolean;
+  appearance?: DrawerAppearance;
   children?: ReactNode;
 }) {
   const { t } = useT();
+  const physio = appearance === 'physio';
   const hasSubtitle = subtitle !== undefined && subtitle !== null && subtitle !== '';
   const requestClose = () => {
     if (!locked) {
@@ -59,18 +70,18 @@ export function Drawer({
         {...(hasSubtitle ? {} : { 'aria-describedby': undefined })}
         onEscapeKeyDown={(event) => { if (locked) event.preventDefault(); }}
         onInteractOutside={(event) => { if (locked) event.preventDefault(); }}
-        className={cn('gap-0 bg-background p-0 shadow-overlay', SIDE[side], side === 'right' && SIZE[size])}
+        className={cn('gap-0 bg-background p-0 shadow-overlay', SIDE[side], side === 'right' && SIZE[size], physio && PHYSIO_CONTENT)}
       >
-        <SheetHeader className="flex-row items-start gap-3 border-b border-border px-4 py-3">
+        <SheetHeader className={cn('flex-row items-start gap-3 border-b border-border px-4 py-3', physio && PHYSIO_HEADER)}>
           <div className="grid min-w-0 flex-1 gap-1">
-            <SheetTitle className="text-base font-semibold">{title}</SheetTitle>
+            <SheetTitle className={physio ? 'text-(length:--shell-more-title-font) font-semibold' : 'text-base font-semibold'}>{title}</SheetTitle>
             {hasSubtitle ? <SheetDescription>{subtitle}</SheetDescription> : null}
           </div>
           <Button variant="ghost" iconOnly disabled={locked} onClick={requestClose} icon={<XIcon aria-hidden="true" />}>
             {t('kit.close')}
           </Button>
         </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+        <div className={cn('min-h-0 flex-1 overflow-y-auto p-4', physio && PHYSIO_BODY)}>{children}</div>
         {footer !== undefined && footer !== null ? (
           <SheetFooter className="mt-0 flex-row flex-wrap justify-end gap-2 border-t border-border px-4 py-3">{footer}</SheetFooter>
         ) : null}

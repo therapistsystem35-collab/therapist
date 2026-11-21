@@ -1,12 +1,13 @@
 import { z } from 'zod';
-import { useT } from '@/lib/i18n/I18nProvider';
+import { formatDay } from '@/lib/dates/format';
+import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import { DocumentHeader, FooterConfidential, Logo, PrintLayout, PrintSection } from './PrintLayout';
 import { PrintTable } from './components/PrintTable';
 import { CaseHeading, formatPain, formatSeconds, PrintEmpty, PrintLines, PrintNote, PrintStatCards } from './parts';
 
 /**
  * The patient portal's single-session report (App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction).
- * Dates come formatted; numbers come raw and are written here. Never a session's private notes beyond
+ * Dates come as Y-m-d and are written here in the report's locale; numbers come raw and are written here. Never a session's private notes beyond
  * the therapist note the patient may see.
  */
 const nullableText = z.string().nullable();
@@ -45,8 +46,8 @@ export const patientSessionReportFixture: PatientSessionReportProps = {
   totalSessions: 3,
   caseTitle: 'Left knee rehabilitation',
   patientName: 'Rana علي Saleh',
-  dateOfBirth: 'Mar 04, 1990',
-  date: 'Jul 20, 2026',
+  dateOfBirth: '1990-03-04',
+  date: '2026-07-20',
   durationMinutes: 45,
   painBefore: 6,
   painAfter: 3,
@@ -56,8 +57,11 @@ export const patientSessionReportFixture: PatientSessionReportProps = {
 
 export function PatientSessionReport(props: PatientSessionReportProps) {
   const { t } = useT();
+  const { locale } = useLocale();
   const dash = t('print.common.dash');
-  const date = props.date ?? dash;
+  const day = (value: string | null): string | null => (value === null ? null : (formatDay(value, locale) ?? value));
+  const date = day(props.date) ?? dash;
+  const dateOfBirth = day(props.dateOfBirth);
   const or = (value: string | number | null): string => (value === null || value === '' ? dash : String(value));
 
   return (
@@ -88,7 +92,7 @@ export function PatientSessionReport(props: PatientSessionReportProps) {
     >
       <CaseHeading
         title={props.caseTitle ?? t('print.common.untitled_case')}
-        meta={[props.patientName !== '' ? props.patientName : dash, props.dateOfBirth !== null ? t('print.common.dob', { date: props.dateOfBirth }) : null]}
+        meta={[props.patientName !== '' ? props.patientName : dash, dateOfBirth !== null ? t('print.common.dob', { date: dateOfBirth }) : null]}
       />
 
       <PrintSection title={t('print.session_report.overview')}>

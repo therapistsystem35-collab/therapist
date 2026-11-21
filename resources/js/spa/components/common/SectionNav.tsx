@@ -11,7 +11,7 @@ export interface SectionNavItem {
 
 export type SectionNavAppearance = 'default' | 'rail';
 
-const TAB = 'border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap xl:border-b-0 xl:whitespace-normal';
+const TAB = 'border-b-2 px-[0.8rem] py-2 text-[0.82rem] leading-normal font-semibold whitespace-nowrap xl:border-b-0 xl:whitespace-normal';
 const RAIL_ITEM =
   'relative flex w-full items-center gap-3 text-start transition-colors motion-reduce:transition-none xl:rounded-xl xl:px-[0.65rem] xl:py-[0.6rem] ' +
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
@@ -82,7 +82,7 @@ export function SectionNav({
 
     return (
       <nav ref={strip} aria-label={label} className="max-w-full overflow-x-auto border-b border-border xl:sticky xl:top-4 xl:z-10 xl:overflow-visible xl:rounded-2xl xl:border xl:bg-card xl:p-2 xl:shadow-xs">
-        <ul ref={list} onKeyDown={onKeyDown} className="m-0 flex list-none gap-1 p-0 xl:flex-col">
+        <ul ref={list} onKeyDown={onKeyDown} className="m-0 flex list-none gap-[0.15rem] p-0 xl:flex-col xl:gap-1">
           {items.map((item) => {
             const current = item.id === value;
             const hasIcon = item.icon !== undefined && item.icon !== null;
@@ -114,7 +114,7 @@ export function SectionNav({
                   ) : null}
                   <span className="flex min-w-0 flex-col">
                     <span id={`${base}-${item.id}-label`} className={`xl:text-[0.9rem] xl:leading-tight ${current ? 'xl:text-primary-ink' : 'xl:text-foreground'}`}>{item.label}</span>
-                    {hasHint ? <span id={`${base}-${item.id}-hint`} className="hidden truncate text-xs leading-snug font-normal text-muted-foreground xl:mt-0.5 xl:block">{item.hint}</span> : null}
+                    {hasHint ? <span id={`${base}-${item.id}-hint`} className="hidden truncate text-xs leading-[1.3] font-semibold text-[#6b7280] dark:text-muted-foreground xl:mt-[0.1rem] xl:block">{item.hint}</span> : null}
                   </span>
                 </button>
               </li>
@@ -159,7 +159,7 @@ export function SectionNav({
  */
 export function SectionNavLayout({ nav, children }: { nav: ReactNode; children?: ReactNode }) {
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[15.5rem_minmax(0,1fr)]">
+    <div className="grid items-start gap-4 xl:grid-cols-[15.5rem_minmax(0,1fr)] xl:gap-6">
       {nav}
       {children}
     </div>

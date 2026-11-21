@@ -76,7 +76,9 @@ describe('Reports page — 7-day pending approval UI', function (): void {
         $row = collect($this->actingAs($patientUser)->getJson('/api/patient/home')->assertOk()->json('data.relationships'))
             ->firstWhere('status', 'pending');
 
-        expect($row['countdown'])->not->toBeNull()->and($row['countdown'])->not->toBe('Expired');
+        expect($row['expired'])->toBeFalse()
+            ->and($row['countdownValue'])->toBe(4)
+            ->and($row['countdownUnit'])->toBe('day');
     });
 
     it('shows Expired and hides actions after 7 days', function (): void {
@@ -84,7 +86,9 @@ describe('Reports page — 7-day pending approval UI', function (): void {
         $row = collect($this->actingAs($patientUser)->getJson('/api/patient/home')->assertOk()->json('data.relationships'))
             ->firstWhere('status', 'pending');
 
-        expect($row['countdown'])->toBe('Expired');
+        expect($row['expired'])->toBeTrue()
+            ->and($row['countdownValue'])->toBeNull()
+            ->and($row['countdownUnit'])->toBeNull();
     });
 });
 

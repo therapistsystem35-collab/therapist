@@ -1,10 +1,10 @@
 import { BookingCard } from '@/components/common/booking-settings/BookingCard';
-import { BookingSwitchRow } from '@/components/common/booking-settings/BookingControls';
+import { BookingMasterSwitch } from '@/components/common/booking-settings/BookingControls';
 import { BookingCopyButton, BookingLinkBlock, BookingLinkBox, BookingLinkFoot, BookingReason, BookingSteps, BookingStatusLine, type BookingStatusLink } from '@/components/common/booking-settings/BookingStatus';
-import { Button, ButtonAnchor } from '@/components/common/Button';
+import { BOOKING_BTN_QUIET, BOOKING_BTN_RAW } from '@/components/common/booking-settings/classes';
+import { Button } from '@/components/common/Button';
 import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
-import { EllipsisIcon, Icon, MessagesSquareIcon, RefreshCwIcon } from '@/components/common/icons';
-import { Text } from '@/components/common/Text';
+import { EllipsisIcon, Icon, MessageSquareMoreIcon, RefreshCwIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { useState } from 'react';
 import { t } from '@/lib/i18n/t';
@@ -44,10 +44,12 @@ export function StatusCard({ server, draft, dirty, onEnabled }: { server: Bookin
     <BookingCard
       title={t('physio.settings_booking_tab.heading')}
       headerActions={
-        <BookingSwitchRow
+        <BookingMasterSwitch
           id="booking-enabled"
           label={t('physio.settings_booking_tab.enabled_label')}
           hint={t('physio.settings_booking_tab.enabled_info')}
+          infoLabel={t('physio.settings_booking_tab.info_label', { label: t('physio.settings_booking_tab.enabled_label') })}
+          describedBy={locked ? 'booking-enabled-reason' : undefined}
           checked={draft.form.enabled}
           disabled={locked}
           onChange={onEnabled}
@@ -75,17 +77,31 @@ export function StatusCard({ server, draft, dirty, onEnabled }: { server: Bookin
           ]}
         />
       ) : null}
-      <BookingLinkBlock box={<BookingLinkBox label={t('physio.settings_booking_tab.link_label')} display={server.link.display} />}>
+      <BookingLinkBlock
+        box={<BookingLinkBox label={t('physio.settings_booking_tab.link_label')} display={server.link.display} />}
+        foot={
+          <BookingLinkFoot
+            qrLabel={t('physio.settings_booking_tab.qr_label')}
+            qrGroupLabel={t('physio.settings_booking_tab.qr_group')}
+            qr={[
+              { label: t('physio.settings_booking_tab.png'), ariaLabel: t('physio.settings_booking_tab.qr_png'), href: BOOKING_QR_PNG_URL },
+              { label: t('physio.settings_booking_tab.svg'), ariaLabel: t('physio.settings_booking_tab.qr_svg'), href: BOOKING_QR_SVG_URL },
+            ]}
+            end={server.page_status.month_line}
+          />
+        }
+      >
         <BookingCopyButton text={server.link.url} label={t('physio.settings_booking_tab.copy_link')} copiedLabel={t('physio.settings_booking_tab.copied')} />
-        <ButtonAnchor href={whatsApp} target="_blank" rel="noopener noreferrer" variant="secondary" icon={<Icon icon={MessagesSquareIcon} />}>
-          {t('physio.settings_booking_tab.share_whatsapp')}
-        </ButtonAnchor>
+        <a data-quiet href={whatsApp} target="_blank" rel="noopener noreferrer" className={BOOKING_BTN_RAW}>
+          <Icon icon={MessageSquareMoreIcon} />
+          <span>{t('physio.settings_booking_tab.share_whatsapp')}</span>
+        </a>
         <DropdownMenu
           align="end"
           appearance="physio"
           label={t('physio.settings_booking_tab.link_menu')}
           trigger={
-            <Button variant="outlined" size="record" iconOnly icon={<Icon icon={EllipsisIcon} />}>
+            <Button variant="outlined" size="record" iconOnly icon={<Icon icon={EllipsisIcon} />} data-menu data-quiet className={`h-10 w-10 min-w-10 rounded-[0.65rem] px-0 py-0 max-lg:min-h-10 max-lg:min-w-10 ${BOOKING_BTN_QUIET}`}>
               {t('physio.settings_booking_tab.link_menu')}
             </Button>
           }
@@ -95,15 +111,6 @@ export function StatusCard({ server, draft, dirty, onEnabled }: { server: Bookin
           </DropdownMenuItem>
         </DropdownMenu>
       </BookingLinkBlock>
-      <BookingLinkFoot
-        qrLabel={t('physio.settings_booking_tab.qr_label')}
-        qrGroupLabel={t('physio.settings_booking_tab.qr_group')}
-        qr={[
-          { label: t('physio.settings_booking_tab.png'), ariaLabel: t('physio.settings_booking_tab.qr_png'), href: BOOKING_QR_PNG_URL },
-          { label: t('physio.settings_booking_tab.svg'), ariaLabel: t('physio.settings_booking_tab.qr_svg'), href: BOOKING_QR_SVG_URL },
-        ]}
-        end={<Text tone="muted" size="label">{server.page_status.month_line}</Text>}
-      />
       <ConfirmModal
         title={t('physio.settings_booking_tab.reset_title')}
         subtitle={t('physio.settings_booking_tab.reset_subtitle')}

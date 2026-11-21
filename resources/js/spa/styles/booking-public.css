@@ -1,0 +1,1136 @@
+/* Public booking pages: ported from the booking-appointment branch (booking-public.css). Scoped to data-portal=booking. */
+
+[data-portal='booking'] {
+    --tl-blue: #207FBF;
+    --tl-green: #4CAF93;
+    --tl-text: #1F2A37;
+    --tl-navy: #1F2A37;
+    --tl-text-secondary: #6B7280;
+    --tl-surface: #FFFFFF;
+    --tl-page-bg: #EBF5EE;
+    --tl-danger: #DC2626;
+    --tl-blue-dark: color-mix(in srgb, var(--tl-blue) 84%, var(--tl-text));
+    --tl-blue-deep: color-mix(in srgb, var(--tl-blue) 68%, var(--tl-text));
+    /* Deep enough for small text on white (5.2:1) and on the pale green pill (4.8:1). */
+    --tl-green-dark: color-mix(in srgb, var(--tl-green) 58%, var(--tl-text));
+    --tl-pale-blue: color-mix(in srgb, var(--tl-blue) 10%, var(--tl-surface));
+    --tl-pale-green: color-mix(in srgb, var(--tl-green) 10%, var(--tl-surface));
+    --tl-section-tint-blue: color-mix(in srgb, var(--tl-blue) 8%, var(--tl-surface));
+    --tl-input-border: color-mix(in srgb, var(--tl-text-secondary) 26%, var(--tl-surface));
+    /* Secondary text: the site's grey a step darker, so it still reads on the pale blue boxes (5:1). */
+    --tl-muted: color-mix(in srgb, var(--tl-text-secondary) 85%, var(--tl-text));
+    /* Warnings: amber, so they never look like the green "done" notice. */
+    --tl-warn: #B45309;
+    --tl-pale-warn: color-mix(in srgb, #F59E0B 10%, var(--tl-surface));
+    --tl-pale-danger: color-mix(in srgb, var(--tl-danger) 6%, var(--tl-surface));
+    /* A neutral box for answers that are over (passed, cancelled): no brand colour. */
+    --tl-page-soft: color-mix(in srgb, var(--tl-text-secondary) 6%, var(--tl-surface));
+    --tl-border: rgba(31, 42, 55, 0.1);
+    --tl-shadow-soft: 0 18px 40px rgba(31, 42, 55, 0.1);
+    --tl-font: 'Manrope', 'Segoe UI', sans-serif;
+    --tl-font-ar: 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif;
+
+    /* Buttons and cards: the public site's .tl-btn (12px, 50px tall) and .tl-notice (18px) radii. */
+    --tl-radius-control: 12px;
+    --tl-radius-card: 18px;
+    --tl-shadow-button: 0 8px 20px rgba(32, 127, 191, 0.28);
+    --tl-shadow-button-hover: 0 10px 24px rgba(32, 127, 191, 0.34);
+
+    /* Press and state changes: a strong ease-out, so feedback starts at once. */
+    --tl-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+    /* The brand rule under the header and over the footer: blue to green, as in the hero gradient. */
+    --tl-brand-rule: linear-gradient(90deg, var(--tl-blue) 0%, var(--tl-green) 100%);
+}
+
+html[data-portal='booking'][dir='rtl'] {
+    --tl-font: var(--tl-font-ar);
+    --tl-brand-rule: linear-gradient(270deg, var(--tl-blue) 0%, var(--tl-green) 100%);
+}
+
+@theme {
+    /* Manrope has no Arabic glyphs, so Arabic text falls through to Plex. */
+    --font-sans: 'Manrope', 'IBM Plex Sans Arabic', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+
+    --color-tl-blue: var(--tl-blue);
+    --color-tl-blue-dark: var(--tl-blue-dark);
+    --color-tl-blue-deep: var(--tl-blue-deep);
+    --color-tl-green: var(--tl-green);
+    --color-tl-green-dark: var(--tl-green-dark);
+    --color-tl-navy: var(--tl-navy);
+    --color-tl-text: var(--tl-text);
+    --color-tl-muted: var(--tl-muted);
+    --color-tl-line: var(--tl-input-border);
+    --color-tl-border: var(--tl-border);
+    --color-tl-page: var(--tl-page-bg);
+    --color-tl-tint: var(--tl-pale-blue);
+    --color-tl-pale-green: var(--tl-pale-green);
+    --color-tl-danger: var(--tl-danger);
+    --color-tl-pale-danger: var(--tl-pale-danger);
+    --color-tl-warn: var(--tl-warn);
+    --color-tl-pale-warn: var(--tl-pale-warn);
+    --color-tl-page-soft: var(--tl-page-soft);
+
+    --radius-brand-control: var(--tl-radius-control);
+    --radius-brand-card: var(--tl-radius-card);
+    --shadow-tl-soft: var(--tl-shadow-soft);
+}
+
+@layer base {
+    html[data-portal='booking'] {
+        -webkit-text-size-adjust: 100%;
+        overflow-x: clip;
+        /* A focused field scrolls into view above the sticky action bar, not under it. */
+        scroll-padding-block-end: 7rem;
+        -webkit-tap-highlight-color: color-mix(in srgb, var(--tl-blue) 14%, transparent);
+    }
+
+    /* Guard: nothing on a booking page may make the page scroll sideways (iOS Safari, in-app browsers). */
+    html[data-portal='booking'] body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow-x: clip;
+        font-family: var(--tl-font);
+        /* The public site's section tint at the top, fading to white. */
+        background: linear-gradient(180deg, var(--tl-section-tint-blue) 0, var(--tl-surface) 28rem) no-repeat, var(--tl-surface);
+    }
+
+    [data-portal='booking'] ::selection {
+        background: var(--tl-green);
+        color: var(--tl-surface);
+    }
+
+    /* Long words (Arabic, file numbers, emails) wrap instead of pushing the page wider. */
+    [data-portal='booking'] :is(h1, h2, p, dd, label, .tlb-btn, .tlb-choice) {
+        overflow-wrap: anywhere;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        [data-portal='booking'] *, [data-portal='booking'] *::before, [data-portal='booking'] *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+
+        [data-portal='booking'] :is(.tlb-btn, .tlb-choice, .tlb-chip, .tlb-day):active {
+            transform: none !important;
+        }
+    }
+}
+
+@layer components {
+    /* One content column: 16px gutters on a phone (more where the notch or the home bar needs it in
+       landscape), a centred 640px column from tablet up. */
+    .tlb-gutter {
+        padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    }
+
+    /* ─── Header and footer ─────────────────────────────────────────────── */
+    .tlb-brand-rule {
+        height: 3px;
+        background: var(--tl-brand-rule);
+    }
+
+    .tl-nav__logo {
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+        max-width: min(11rem, 48vw);
+        min-height: 44px;
+        text-decoration: none;
+    }
+
+    .tl-nav__logo-crop {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        flex: 0 0 auto;
+        width: 6.5rem;
+        height: 2.45rem;
+        overflow: hidden;
+        direction: ltr;
+    }
+
+    .tl-nav__logo-img {
+        display: block;
+        width: auto;
+        height: 2.3rem;
+        max-width: none;
+        object-fit: contain;
+        transform: scale(2.1);
+        transform-origin: left center;
+    }
+
+    .tlb-footer-logo .tl-nav__logo-crop {
+        width: 7.5rem;
+        height: 1.75rem;
+    }
+
+    .tlb-footer-logo .tl-nav__logo-img {
+        height: 1.6rem;
+    }
+
+    /* The public site's language switcher, same values (home.css .tl-nav__locale*). */
+    .tl-nav__locale {
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .tl-nav__locale.is-open {
+        z-index: 5;
+    }
+
+    .tl-nav__locale-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        min-height: 2.75rem;
+        padding: 0.35rem 0.8rem 0.35rem 0.75rem;
+        border: 1px solid color-mix(in srgb, var(--tl-blue) 24%, transparent);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.88);
+        color: var(--tl-navy);
+        font: 700 0.72rem/1 var(--tl-font);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition:
+            border-color 160ms ease,
+            background-color 160ms ease,
+            box-shadow 160ms ease;
+    }
+
+    /* The same 3px ring as every other control on these pages: a shadow alone was too faint to see. */
+    .tl-nav__locale-trigger:focus-visible {
+        border-color: color-mix(in srgb, var(--tl-blue) 42%, transparent);
+        background: #fff;
+        box-shadow: 0 8px 18px rgba(31, 42, 55, 0.08);
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 45%, transparent);
+        outline-offset: 2px;
+    }
+
+    .tl-nav__locale-trigger[aria-expanded='true'] {
+        border-color: color-mix(in srgb, var(--tl-blue) 48%, transparent);
+        background: #fff;
+        box-shadow: 0 10px 24px rgba(31, 42, 55, 0.1);
+    }
+
+    .tl-nav__locale-trigger-icon {
+        width: 1rem;
+        height: 1rem;
+        color: color-mix(in srgb, var(--tl-blue) 78%, var(--tl-navy));
+        flex-shrink: 0;
+    }
+
+    .tl-nav__locale-trigger-code {
+        min-width: 1.35rem;
+        text-align: center;
+    }
+
+    .tl-nav__locale-trigger-chevron {
+        width: 0.85rem;
+        height: 0.85rem;
+        color: color-mix(in srgb, var(--tl-navy) 58%, transparent);
+        flex-shrink: 0;
+        transition: transform 180ms ease;
+    }
+
+    .tl-nav__locale-trigger[aria-expanded='true'] .tl-nav__locale-trigger-chevron {
+        transform: rotate(180deg);
+    }
+
+    .tl-nav__locale-menu[hidden] {
+        display: none !important;
+    }
+
+
+    .tl-nav__locale-menu {
+        position: absolute;
+        top: calc(100% + 0.45rem);
+        inset-inline-end: 0;
+        z-index: 40;
+        display: grid;
+        gap: 0.15rem;
+        min-width: min(11.5rem, calc(100vw - 2rem));
+        padding: 0.35rem;
+        border: 1px solid color-mix(in srgb, var(--tl-blue) 16%, transparent);
+        border-radius: 0.95rem;
+        background: #fff;
+        box-shadow:
+            0 18px 40px rgba(15, 23, 42, 0.12),
+            0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .tl-nav__locale-option {
+        display: grid;
+        grid-template-columns: 1.1rem minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.55rem;
+        min-height: 2.75rem;
+        padding: 0.45rem 0.65rem;
+        border-radius: 0.7rem;
+        color: var(--tl-text);
+        font-size: 0.88rem;
+        font-weight: 500;
+        line-height: 1.2;
+        text-decoration: none;
+        transition:
+            background-color 140ms ease,
+            color 140ms ease;
+    }
+
+    .tl-nav__locale-option:focus-visible {
+        background: var(--tl-pale-blue);
+        color: var(--tl-blue-dark);
+        outline: 2px solid var(--tl-blue);
+        outline-offset: -2px;
+    }
+
+    .tl-nav__logo:focus-visible {
+        border-radius: 0.5rem;
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 45%, transparent);
+        outline-offset: 2px;
+    }
+
+    .tl-nav__locale-option.is-active {
+        background: color-mix(in srgb, var(--tl-blue) 8%, #fff);
+        color: var(--tl-navy);
+        font-weight: 700;
+    }
+
+    .tl-nav__locale-option-indicator {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.1rem;
+        height: 1.1rem;
+    }
+
+    .tl-nav__locale-option-check {
+        width: 0.95rem;
+        height: 0.95rem;
+        color: var(--tl-blue);
+    }
+
+    .tl-nav__locale-option-code {
+        color: color-mix(in srgb, var(--tl-navy) 46%, transparent);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .tl-nav__locale-option.is-active .tl-nav__locale-option-code {
+        color: color-mix(in srgb, var(--tl-blue) 72%, var(--tl-navy));
+    }
+
+    /* ─── Cards ─────────────────────────────────────────────────────────── */
+    /* Phone: the header block and the step sit flat on the page, so there are no boxes inside boxes.
+       The cards that matter (choices, summary) stay boxed. Tablet and up: the soft card. */
+    @media (min-width: 40rem) {
+        .tlb-card {
+            background: var(--tl-surface);
+            border: 1px solid var(--tl-border);
+            border-radius: var(--tl-radius-card);
+            box-shadow: var(--tl-shadow-soft);
+        }
+    }
+
+    /* The therapist block: a rule under it on a phone, a card with padding from tablet. */
+    .tlb-headcard {
+        margin-block-end: 1rem;
+        border-block-end: 1px solid var(--tl-border);
+        padding-block-end: 1rem;
+    }
+
+    @media (min-width: 40rem) {
+        .tlb-headcard {
+            margin-block-end: 1.25rem;
+            padding: 1.25rem;
+        }
+    }
+
+    /* ─── Buttons: the public site's .tl-btn ─────────────────────────────── */
+    .tlb-btn {
+        display: inline-flex;
+        min-height: 50px;
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        border: 1px solid transparent;
+        border-radius: var(--tl-radius-control);
+        padding: 0 22px;
+        font: 700 0.95rem/1.2 var(--tl-font);
+        text-align: center;
+        text-decoration: none;
+        transition:
+            transform 140ms var(--tl-ease-out),
+            box-shadow 140ms ease,
+            border-color 140ms ease,
+            background-color 140ms ease,
+            color 140ms ease;
+    }
+
+    .tlb-btn:active {
+        transform: scale(0.98);
+    }
+
+    .tlb-btn--secondary:active {
+        border-color: var(--tl-blue);
+        background: var(--tl-pale-blue);
+    }
+
+    .tlb-btn:focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 45%, transparent);
+        outline-offset: 2px;
+    }
+
+    .tlb-btn:is(:disabled, [aria-disabled='true']) {
+        transform: none;
+        box-shadow: none;
+        cursor: not-allowed;
+    }
+
+    /* White on --tl-blue-dark is 5.2:1 (the plain blue is 4.3:1, under the 4.5:1 a 0.95rem label needs). */
+    .tlb-btn--primary {
+        width: 100%;
+        color: var(--tl-surface);
+        background: var(--tl-blue-dark);
+        box-shadow: var(--tl-shadow-button);
+    }
+
+    .tlb-btn--primary:active {
+        background: var(--tl-blue-deep);
+    }
+
+    /* The step's main action. Phone: a bar stuck to the bottom of the screen above the in-app browser's
+       own bar, full width, with the home-indicator safe area. Tablet and up: an ordinary inline button. */
+    /* The form drops out of the layout so the sticky bar's containing block is the whole step, not the short
+       form: otherwise the bar could not leave the form and would not stay on screen. */
+    .tlb-form {
+        display: contents;
+    }
+
+    .tlb-actionbar {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        margin-block-start: 1.5rem;
+        margin-inline: calc(-1 * max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)));
+        border-block-start: 1px solid var(--tl-border);
+        background: color-mix(in srgb, var(--tl-surface) 96%, transparent);
+        padding: 0.75rem max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)) calc(0.75rem + env(safe-area-inset-bottom));
+    }
+
+    .tlb-actionbar .tlb-btn {
+        width: 100%;
+    }
+
+    @media (min-width: 40rem) {
+        .tlb-actionbar {
+            position: static;
+            margin-inline: 0;
+            border: 0;
+            background: none;
+            padding: 0;
+        }
+
+        .tlb-actionbar .tlb-btn--primary {
+            width: auto;
+        }
+    }
+
+    /* Sending: the label gives way to a spinner and the button takes no second press (booking-public.js). */
+    .tlb-btn[aria-busy='true'] {
+        position: relative;
+        color: transparent !important;
+        pointer-events: none;
+    }
+
+    .tlb-btn[aria-busy='true']::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 1.25rem;
+        height: 1.25rem;
+        margin: auto;
+        border: 2px solid var(--tl-surface);
+        border-inline-end-color: transparent;
+        border-radius: 999px;
+        animation: tlb-spin 0.7s linear infinite;
+    }
+
+    .tlb-btn--secondary[aria-busy='true']::after {
+        border-color: var(--tl-blue);
+        border-inline-end-color: transparent;
+    }
+
+    .tlb-btn--danger-quiet[aria-busy='true']::after {
+        border-color: var(--tl-danger);
+        border-inline-end-color: transparent;
+    }
+
+    @keyframes tlb-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .tlb-btn--primary:is(:disabled, [aria-disabled='true']) {
+        background: color-mix(in srgb, var(--tl-blue) 55%, var(--tl-surface));
+    }
+
+    /* A form with the bot check: its button reads "Checking…" with a small spinner until the token is there
+       (partials/turnstile-submit, components/turnstile-scripts). The full colour keeps the label at 5.2:1;
+       the label and the spinner say it is not ready, and a press is held, not lost. */
+    /* No utility classes on the two labels: utilities win over this layer and would undo the hiding. */
+    [data-turnstile-submit] [data-label-checking] {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    [data-turnstile-submit][data-turnstile-state='checking'] [data-label-ready],
+    [data-turnstile-submit]:not([data-turnstile-state='checking']) [data-label-checking] {
+        display: none;
+    }
+
+    .tlb-btn--primary[data-turnstile-state='checking'] {
+        background: var(--tl-blue-dark);
+        cursor: progress;
+    }
+
+    /* Without JavaScript nothing will ever finish checking: the button keeps its own label. */
+    @media (scripting: none) {
+        [data-turnstile-submit] [data-label-checking] {
+            display: none;
+        }
+
+        [data-turnstile-submit][data-turnstile-state='checking'] [data-label-ready] {
+            display: inline;
+        }
+
+        .tlb-btn--primary[data-turnstile-state='checking'] {
+            cursor: pointer;
+        }
+    }
+
+    .tlb-spinner {
+        display: inline-block;
+        width: 1rem;
+        height: 1rem;
+        flex: none;
+        border: 2px solid currentColor;
+        border-inline-end-color: transparent;
+        border-radius: 999px;
+        animation: tlb-spin 0.7s linear infinite;
+    }
+
+    /* The confirm of a cancel: filled red, the only red button in the flow. */
+    .tlb-btn--danger {
+        background: var(--tl-danger);
+        box-shadow: 0 8px 20px color-mix(in srgb, var(--tl-danger) 24%, transparent);
+    }
+
+    .tlb-btn--danger:active {
+        background: color-mix(in srgb, var(--tl-danger) 80%, var(--tl-text));
+    }
+
+    /* The way to a cancel: red text on white, quieter than every other button on the page. */
+    .tlb-btn--danger-quiet {
+        border-color: color-mix(in srgb, var(--tl-danger) 30%, transparent);
+        background: var(--tl-surface);
+        color: color-mix(in srgb, var(--tl-danger) 88%, var(--tl-text));
+    }
+
+    .tlb-btn--danger-quiet:active {
+        background: var(--tl-pale-danger);
+    }
+
+    /* Quiet action next to a primary one: the brand border on white. */
+    .tlb-btn--secondary {
+        border-color: color-mix(in srgb, var(--tl-blue) 48%, transparent);
+        background: var(--tl-surface);
+        color: var(--tl-blue-dark);
+    }
+
+    @media (min-width: 40rem) {
+        .tlb-btn--primary {
+            width: auto;
+            min-width: 14rem;
+        }
+    }
+
+    /* A text link that is its own tap target: 44px tall. */
+    .tlb-tap {
+        display: inline-flex;
+        min-height: 2.75rem;
+        min-width: 2.75rem;
+        align-items: center;
+    }
+
+    /* The darker brand blue: the plain one is 4.3:1 on white, under the 4.5:1 small text needs. */
+    .tlb-link {
+        color: var(--tl-blue-dark);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .tlb-link:focus-visible {
+        border-radius: 0.25rem;
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 45%, transparent);
+        outline-offset: 2px;
+    }
+
+    /* ─── Fields ────────────────────────────────────────────────────────── */
+    .tlb-label {
+        display: block;
+        margin-block: 0.75rem 0.375rem;
+        font-weight: 600;
+    }
+
+    .tlb-input {
+        display: block;
+        min-height: 3rem;
+        width: 100%;
+        max-width: 100%;
+        border: 1px solid var(--tl-input-border);
+        border-radius: var(--tl-radius-control);
+        background: var(--tl-surface);
+        padding: 0.625rem 0.75rem;
+        color: inherit;
+        /* 16px or more: below that iOS Safari zooms the page when a field is focused. */
+        font-size: max(16px, 1rem);
+    }
+
+    .tlb-input:focus-visible {
+        border-color: var(--tl-blue);
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 35%, transparent);
+    }
+
+    .tlb-input[aria-invalid='true'],
+    .tlb-otp__box[aria-invalid='true'] {
+        border-color: var(--tl-danger);
+    }
+
+    .tlb-input[aria-invalid='true']:focus-visible,
+    .tlb-otp__box[aria-invalid='true']:focus-visible {
+        outline-color: color-mix(in srgb, var(--tl-danger) 35%, transparent);
+    }
+
+    /* ─── Phone country: a native select under a flag and code face ─────── */
+    .tlb-country__face {
+        display: none;
+    }
+
+    .tlb-country:not([data-enhanced]) .tlb-country__select {
+        max-width: 11rem;
+    }
+
+    .tlb-country[data-enhanced] .tlb-country__face {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: auto;
+        padding-inline: 0.75rem 0.5rem;
+        pointer-events: none;
+    }
+
+    /* The select stays the control: it covers the face, invisible, so a tap opens the phone's own list. */
+    .tlb-country[data-enhanced] .tlb-country__select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        cursor: pointer;
+        opacity: 0;
+    }
+
+    .tlb-country[data-enhanced]:has(.tlb-country__select:focus-visible) .tlb-country__face {
+        border-color: var(--tl-blue);
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 35%, transparent);
+    }
+
+    /* ─── Notices: the public site's .tl-notice, a danger tint for errors ─ */
+    .tlb-alert {
+        margin-block: 0.75rem;
+        border: 1px solid var(--tl-border);
+        border-inline-start-width: 4px;
+        border-radius: var(--tl-radius-control);
+        padding: 0.75rem 1rem;
+        color: var(--tl-text);
+    }
+
+    .tlb-alert ul {
+        margin: 0;
+        padding-inline-start: 1.125rem;
+        list-style: disc;
+    }
+
+    .tlb-alert--error {
+        border-inline-start-color: var(--tl-danger);
+        background: color-mix(in srgb, var(--tl-danger) 6%, var(--tl-surface));
+    }
+
+    .tlb-alert--warn {
+        border-inline-start-color: var(--tl-warn);
+        background: var(--tl-pale-warn);
+    }
+
+    .tlb-alert--ok {
+        border-inline-start-color: var(--tl-green);
+        background: var(--tl-pale-green);
+    }
+
+    /* ─── Whole-card choice: a radio, a checkbox or a submit button ─────── */
+    .tlb-choice {
+        position: relative;
+        display: flex;
+        cursor: pointer;
+        gap: 0.875rem;
+        border: 2px solid var(--tl-input-border);
+        border-radius: var(--tl-radius-card);
+        background: var(--tl-surface);
+        min-height: 2.75rem;
+        padding: 1rem;
+        color: inherit;
+        text-align: start;
+        transition:
+            transform 120ms var(--tl-ease-out),
+            border-color 150ms ease,
+            background-color 150ms ease,
+            box-shadow 150ms ease;
+    }
+
+    .tlb-choice:active:not(:has(:disabled)) {
+        border-color: var(--tl-blue);
+        background: var(--tl-pale-blue);
+        transform: scale(0.99);
+    }
+
+    /* Selected: the blue edge plus a tick (below), so it never depends on the colour, and never looks like hover. */
+    .tlb-choice:has(:checked),
+    .tlb-choice[data-chosen='true'] {
+        border-color: var(--tl-blue);
+        background: var(--tl-pale-blue);
+    }
+
+    /* The tick marks a picked card (landing, location) only. A card holding a checkbox (the consent row)
+       already shows its own tick in the box: a second one in the corner read as a stray mark. */
+    .tlb-choice[data-chosen='true']::before {
+        content: '\2713';
+        position: absolute;
+        inset-block-start: 0.5rem;
+        inset-inline-end: 0.75rem;
+        color: var(--tl-blue-dark);
+        font-size: 0.85rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .tlb-choice:focus-visible,
+    .tlb-choice:has(:focus-visible) {
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 45%, transparent);
+        outline-offset: 2px;
+    }
+
+    .tlb-choice:has(:disabled) {
+        cursor: not-allowed;
+        opacity: 0.55;
+        box-shadow: none;
+    }
+
+    .tlb-choice > input[type='radio'],
+    .tlb-choice > input[type='checkbox'] {
+        flex: none;
+        width: 1.5rem;
+        height: 1.5rem;
+        margin-block-start: 0;
+        accent-color: var(--tl-blue);
+    }
+
+    /* A card whose button covers it; links inside stay clickable above it. */
+    .tlb-choice__stretch::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+    }
+
+    .tlb-choice__stretch:focus-visible {
+        outline: none;
+    }
+
+    /* ─── Calendar ──────────────────────────────────────────────────────── */
+    .tlb-cal__nav {
+        display: inline-flex;
+        width: 44px;
+        height: 44px;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--tl-input-border);
+        border-radius: 999px;
+        background: var(--tl-surface);
+        color: var(--tl-blue);
+    }
+
+    .tlb-cal__nav[aria-disabled='true'] {
+        color: var(--tl-input-border);
+        pointer-events: none;
+    }
+
+    .tlb-cal__nav:active {
+        border-color: var(--tl-blue);
+        background: var(--tl-pale-blue);
+    }
+
+    .tlb-cal__nav:focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 45%, transparent);
+        outline-offset: 2px;
+    }
+
+    /* Seven columns have to fit 288px (a 320px screen less the gutters), 41px each. Under 360px the table
+       reaches 12px into each gutter instead, 312px: 44.5px a day, the touch target minimum. The 1px
+       transparent border keeps the painted face apart from its neighbour without shrinking the target. */
+    .tlb-cal-grid {
+        width: 100%;
+    }
+
+    @media (max-width: 359.98px) {
+        .tlb-cal-grid {
+            width: calc(100% + 1.5rem);
+            max-width: none;
+            margin-inline: -0.75rem;
+        }
+    }
+
+    .tlb-day {
+        position: relative;
+        display: flex;
+        width: 100%;
+        max-width: 3rem;
+        height: 2.75rem;
+        margin-inline: auto;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid transparent;
+        background-clip: padding-box;
+        border-radius: 10px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+        transition: transform 100ms var(--tl-ease-out);
+    }
+
+    .tlb-day--off {
+        color: color-mix(in srgb, var(--tl-text-secondary) 55%, var(--tl-surface));
+    }
+
+    /* Open: a tint and an edge, so it stands apart from a closed day without relying on a pale fill. */
+    .tlb-day--open {
+        border-color: color-mix(in srgb, var(--tl-blue) 30%, transparent);
+        background: var(--tl-pale-blue);
+        color: var(--tl-blue-dark);
+        cursor: pointer;
+    }
+
+    /* Past the booking horizon: lighter than a closed day, with a dashed edge, so "not open yet" never
+       reads as "the clinic is closed". */
+    .tlb-day--beyond {
+        border-style: dashed;
+        border-color: color-mix(in srgb, var(--tl-text-secondary) 35%, var(--tl-surface));
+        color: color-mix(in srgb, var(--tl-text-secondary) 45%, var(--tl-surface));
+        font-weight: 500;
+    }
+
+    /* The legend's swatch: a day tile at a smaller size, number included. */
+    .tlb-legend-day {
+        display: inline-flex;
+        width: 1.75rem;
+        height: 1.5rem;
+        align-items: center;
+        justify-content: center;
+        border-width: 1px;
+        border-radius: 6px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        cursor: default;
+    }
+
+    .tlb-legend-day.tlb-day--open {
+        border-style: solid;
+    }
+
+    /* Before today: fainter than a future day with no times. */
+    .tlb-day--past {
+        color: color-mix(in srgb, var(--tl-text-secondary) 30%, var(--tl-surface));
+        font-weight: 500;
+    }
+
+    .tlb-day--open:active {
+        background: color-mix(in srgb, var(--tl-blue) 22%, var(--tl-surface));
+        transform: scale(0.97);
+    }
+
+    .tlb-day--open:focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 45%, transparent);
+        outline-offset: 2px;
+    }
+
+    .tlb-day--today::after {
+        content: '';
+        position: absolute;
+        bottom: 0.25rem;
+        width: 0.3rem;
+        height: 0.3rem;
+        border-radius: 999px;
+        background: currentColor;
+    }
+
+    /* Selected: a solid fill and a heavier number, so it reads without the colour. Rings are kept for
+       :focus-visible only, so a selection never looks like focus. */
+    .tlb-day[aria-current='true'] {
+        background: var(--tl-blue-dark);
+        color: var(--tl-surface);
+        font-weight: 800;
+    }
+
+    /* ─── Time chips: the radio is hidden, the label is the target ─────── */
+    .tlb-chip {
+        position: relative;
+        display: flex;
+        min-height: 3rem;
+        min-width: 0;
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        border: 1px solid color-mix(in srgb, var(--tl-blue) 48%, transparent);
+        border-radius: var(--tl-radius-control);
+        background: var(--tl-surface);
+        color: var(--tl-blue-dark);
+        font-weight: 700;
+        transition:
+            transform 100ms var(--tl-ease-out),
+            background-color 150ms ease,
+            color 150ms ease;
+    }
+
+    .tlb-chip:active {
+        border-color: var(--tl-blue);
+        background: var(--tl-pale-blue);
+        transform: scale(0.97);
+    }
+
+    /* Selected: filled, a thicker ring and a tick in the corner, so it reads without the colour. */
+    .tlb-chip:has(:checked) {
+        border-color: var(--tl-blue-deep);
+        background: var(--tl-blue-dark);
+        color: var(--tl-surface);
+        box-shadow: inset 0 0 0 1px var(--tl-blue-deep), var(--tl-shadow-button);
+    }
+
+    .tlb-chip:has(:checked)::after {
+        content: '\2713';
+        position: absolute;
+        inset-block-start: 3px;
+        inset-inline-end: 6px;
+        font-size: 0.7rem;
+        line-height: 1;
+    }
+
+    .tlb-chip:has(:focus-visible) {
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 55%, transparent);
+        outline-offset: 2px;
+    }
+
+    .tlb-chip > input {
+        position: absolute;
+        inset: 0;
+        cursor: pointer;
+        opacity: 0;
+    }
+
+    /* Continue appears once a time is picked, in space that was already kept, so nothing moves. */
+    .tlb-times .tlb-continue {
+        visibility: hidden;
+    }
+
+    .tlb-times:has(input[name='time']:checked) .tlb-continue {
+        visibility: visible;
+    }
+
+    @supports not selector(:has(*)) {
+        .tlb-times .tlb-continue {
+            visibility: visible;
+        }
+    }
+
+    /* 3 chips per row from 320 to 413px, 4 from 414px, as many as fit from tablet. Same width each. */
+    .tlb-chips {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    @media (min-width: 414px) {
+        .tlb-chips {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    @media (min-width: 48rem) {
+        .tlb-chips {
+            grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+        }
+    }
+
+    /* While a day's times load: grey bars in the shape of the heading and the chips. */
+    .tlb-skeleton {
+        border-radius: var(--tl-radius-control);
+        background: var(--tl-pale-blue);
+        animation: tlb-pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes tlb-pulse {
+        50% {
+            opacity: 0.5;
+        }
+    }
+
+    /* ─── Progress and code boxes ───────────────────────────────────────── */
+    .tlb-progress {
+        display: block;
+        height: 0.25rem;
+        width: 100%;
+        appearance: none;
+        overflow: hidden;
+        border: 0;
+        border-radius: 999px;
+        background: var(--tl-pale-blue);
+        color: var(--tl-blue);
+    }
+
+    .tlb-progress::-webkit-progress-bar {
+        background: var(--tl-pale-blue);
+    }
+
+    .tlb-progress::-webkit-progress-value {
+        border-radius: 999px;
+        background: var(--tl-brand-rule);
+    }
+
+    .tlb-progress::-moz-progress-bar {
+        border-radius: 999px;
+        background: var(--tl-brand-rule);
+    }
+
+    /* The bot check never grows past its column; the compact size is chosen below 360px (turnstile.blade.php). */
+    .tlb-turnstile {
+        max-width: 100%;
+        overflow: hidden;
+    }
+
+    .tlb-turnstile iframe {
+        max-width: 100%;
+    }
+
+    .tlb-otp__box {
+        height: 3.5rem;
+        width: 100%;
+        min-width: 0;
+        border: 1px solid var(--tl-input-border);
+        border-radius: var(--tl-radius-control);
+        background: var(--tl-surface);
+        text-align: center;
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+
+    /* Done and manage pages: the booking link, selectable when the clipboard is not available. */
+    .tlb-linkfield {
+        width: 100%;
+        min-height: 3rem;
+        border: 1px solid var(--tl-input-border);
+        border-radius: var(--tl-radius-control);
+        background: var(--tl-surface);
+        padding: 0.5rem 0.75rem;
+        font-size: max(16px, 1rem);
+        direction: ltr;
+        text-align: start;
+        -webkit-user-select: all;
+        user-select: all;
+    }
+
+    .tlb-otp__box:focus-visible {
+        border-color: var(--tl-blue);
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 35%, transparent);
+    }
+
+    /* ─── Hover only on devices that have a hover; touch gets the :active states above ─── */
+    @media (hover: hover) {
+        .tl-nav__locale-trigger:hover {
+            border-color: color-mix(in srgb, var(--tl-blue) 42%, transparent);
+            background: #fff;
+            box-shadow: 0 8px 18px rgba(31, 42, 55, 0.08);
+            outline: none;
+        }
+
+        .tl-nav__locale-option:hover {
+            background: var(--tl-pale-blue);
+            color: var(--tl-blue-dark);
+            outline: none;
+        }
+
+        .tlb-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .tlb-btn--primary:hover {
+            background: var(--tl-blue-deep);
+            box-shadow: var(--tl-shadow-button-hover);
+        }
+
+        .tlb-btn--danger:hover {
+            background: color-mix(in srgb, var(--tl-danger) 88%, var(--tl-text));
+            box-shadow: 0 10px 24px color-mix(in srgb, var(--tl-danger) 30%, transparent);
+        }
+
+        .tlb-btn--danger-quiet:hover {
+            border-color: var(--tl-danger);
+            background: var(--tl-pale-danger);
+        }
+
+        .tlb-btn--secondary:hover {
+            border-color: var(--tl-blue);
+            background: var(--tl-pale-blue);
+        }
+
+        .tlb-link:hover {
+            color: var(--tl-blue-deep);
+        }
+
+        /* Hover is a step past rest and short of selected: a lighter edge, no tick. */
+        .tlb-choice:not(:has(:checked), [data-chosen='true']):hover {
+            border-color: color-mix(in srgb, var(--tl-blue) 45%, transparent);
+            box-shadow: var(--tl-shadow-button);
+        }
+
+        .tlb-cal__nav:hover {
+            border-color: var(--tl-blue);
+            background: var(--tl-pale-blue);
+        }
+
+        .tlb-day--open:not([aria-current='true']):hover {
+            box-shadow: inset 0 0 0 2px var(--tl-blue);
+        }
+
+        .tlb-chip:not(:has(:checked)):hover {
+            border-color: var(--tl-blue);
+            background: var(--tl-pale-blue);
+        }
+    }
+}

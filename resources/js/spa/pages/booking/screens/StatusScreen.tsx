@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import { IconTile } from '@/components/common/IconTile';
 import { CalendarDaysIcon, CircleAlertIcon, ClockIcon, LockIcon, UnlinkIcon, type IconComponent } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import type { BookingPayload, BookingProps } from '@/lib/booking/types';
 import { BookingLink } from '../../../shells/BookingLayout';
-import { BookingTitle } from '../../../shells/booking/BookingHeading';
+import { BOOKING_H1 } from '../../../shells/booking/BookingHeading';
 import { PhoneButtons } from './parts';
 
 export type StatusIcon = 'lock' | 'link' | 'clock' | 'calendar' | 'alert';
@@ -34,13 +33,20 @@ export function StatusPage({
   const Glyph = ICONS[icon];
 
   return (
-    <div className="flex w-full flex-col items-center gap-4" data-status-page={icon}>
-      <IconTile>
-        <Glyph aria-hidden="true" />
-      </IconTile>
-      <BookingTitle title={title} lead={lead} center />
+    <div className="mx-auto w-full py-4 text-center" data-status-page={icon}>
+      <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-tl-tint text-tl-blue" aria-hidden="true">
+        <Glyph className="size-8" />
+      </span>
+      <h1 className={`mt-5 mb-2 ${BOOKING_H1}`}>{title}</h1>
+      <p className="mx-auto mb-6 max-w-md text-tl-muted">{lead}</p>
       {props ? <PhoneButtons props={props} /> : null}
-      {back ? <BookingLink href={back.href}>{back.label}</BookingLink> : null}
+      {back ? (
+        <p className="mt-4 mb-0">
+          <BookingLink href={back.href} className="tlb-link tlb-tap font-semibold">
+            {back.label}
+          </BookingLink>
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -54,7 +54,7 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
     <SettingsCard
       layout="stacked"
       title={text('clinic_locations')}
-      tip={reminders ? <InfoTip label={text('where_this_appears')}>{text('the_default_location_s_address_phone_and_map')}</InfoTip> : undefined}
+      tip={reminders ? <InfoTip label={text('where_this_appears')} appearance="card">{text('the_default_location_s_address_phone_and_map')}</InfoTip> : undefined}
       headerActions={ordered.length > 0 ? add : undefined}
     >
       {ordered.length === 0 ? (

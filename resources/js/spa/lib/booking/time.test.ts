@@ -62,7 +62,7 @@ describe('time screen', () => {
 
     expect(continueButton?.disabled).toBe(true);
 
-    await press([...root.querySelectorAll('[data-part="morning"] button')].find((button) => button.textContent === '8:30 AM') ?? null);
+    await press([...root.querySelectorAll('[data-part="morning"] label.tlb-chip')].find((chip) => chip.textContent === '8:30 AM')?.querySelector('input[data-slot]') ?? null);
     await press(continueButton);
 
     expect(submit).toHaveBeenCalledWith('/book/{slug}/time', { date: '2026-11-04', time: '08:30' });

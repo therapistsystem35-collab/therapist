@@ -87,6 +87,8 @@ return [
         'time_off_info' => 'Block a day, a holiday, some hours, or a stretch from one day and time to another, so patients cannot book online. Appointments you already have are never changed.',
         'add_time_off' => 'Add time off',
         'no_time_off' => 'No upcoming time off.',
+        'all_locations' => 'All locations',
+        'a_location' => 'A location',
         'remove_time_off_label' => 'Remove time off :when',
         'block_when_time' => ':date, :time',
         'block_span' => ':start to :end',

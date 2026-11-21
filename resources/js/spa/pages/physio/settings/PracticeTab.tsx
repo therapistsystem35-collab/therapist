@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/common/Alert';
-import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Field as KitField } from '@/components/common/Field';
 import { InfoTip } from '@/components/common/InfoTip';
@@ -24,7 +23,7 @@ function TipLabel({ htmlFor, label, tip }: { htmlFor: string; label: string; tip
   return (
     <div className="flex items-center gap-1">
       <Label htmlFor={htmlFor} required>{label}</Label>
-      <InfoTip label={label}>{tip}</InfoTip>
+      <InfoTip label={label} appearance="card">{tip}</InfoTip>
     </div>
   );
 }
@@ -54,10 +53,11 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
 
   return (
     <>
-      <SettingsCard title={text('currency')} description={text('used_to_convert_usd_amounts_to_lebanese')}>
+      <SettingsCard kind="sheet" title={text('currency')} description={text('used_to_convert_usd_amounts_to_lebanese')}>
         <form className="flex flex-col gap-2" onSubmit={ask('rate')}>
           <TipLabel htmlFor="settings-lbp-rate" label={text('lbp_rate')} tip={text('lbp_rate_tip')} />
           <InlineSaveRow
+            short
             control={(
               <KitField id="settings-lbp-rate" error={saveRate.fieldErrors.lbp_rate || null}>
                 <AffixInput required inputMode="numeric" autoComplete="off" prefix={text('n1_usd')} suffix={text('l_l')} placeholder={text('e_g_89_500')} value={rate} onChange={(event) => setRate(withSeparators(event.target.value))} />
@@ -68,7 +68,7 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
         </form>
       </SettingsCard>
 
-      <SettingsCard title={text('time_zone')} description={text('sets_when_reminders_are_sent')}>
+      <SettingsCard kind="sheet" title={text('time_zone')} description={text('sets_when_reminders_are_sent')}>
         <form className="flex flex-col gap-2" onSubmit={ask('zone')}>
           <TipLabel htmlFor="settings-timezone" label={text('practice_time_zone')} tip={text('time_zone_tip')} />
           <InlineSaveRow
@@ -84,7 +84,7 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
       </SettingsCard>
 
       {storage && (
-        <SettingsCard title={text('storage')} description={text('patient_files_and_documents_uploaded_to_your')}>
+        <SettingsCard kind="sheet" title={text('storage')} description={text('patient_files_and_documents_uploaded_to_your')}>
           <div className="flex flex-col gap-[0.65rem]">
             <div className="flex items-center gap-4 max-[640px]:flex-col max-[640px]:items-start max-[640px]:gap-2">
               <div className="min-w-0 flex-1">
@@ -97,10 +97,10 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
                 </div>
               </div>
               <div className="shrink-0">
-                <Badge tone={STORAGE_TONE[storage.status] ?? 'success'}>{storage.status.toUpperCase()}</Badge>
+                <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] leading-normal font-semibold tracking-[0.04em] uppercase ${STORAGE_PILL[storage.status] ?? STORAGE_PILL.normal}`}>{storage.status}</span>
               </div>
             </div>
-            <dl className="m-0 mt-[0.65rem] grid grid-cols-3 gap-2 border-t border-border pt-[0.55rem]">
+            <dl className="m-0 mt-[0.65rem] grid grid-cols-3 gap-2 border-t border-border pt-[0.55rem] max-[640px]:grid-cols-1 max-[640px]:gap-[0.85rem]">
               {[
                 { label: text('used'), value: storage.used_compact },
                 { label: text('files'), value: storage.file_count.toLocaleString() },
@@ -129,5 +129,10 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
   );
 }
 
-const STORAGE_TONE: Record<string, BadgeTone> = { warning: 'warning', full: 'danger' };
+/** Production's storage pill (stg-badge): a pale fill and a darker text per status. */
+const STORAGE_PILL: Record<string, string> = {
+  normal: 'bg-[#eaf3de] text-[#3b6d11] dark:bg-success-pill dark:text-success-pill-foreground',
+  warning: 'bg-[#fffbeb] text-[#d97706] dark:bg-warning/15 dark:text-warning-soft-foreground',
+  full: 'bg-[#fef2f2] text-[#dc2626] dark:bg-destructive/15 dark:text-destructive',
+};
 const STORAGE_METER: Record<string, MeterTone> = { warning: 'warning', full: 'danger' };

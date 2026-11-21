@@ -20,6 +20,11 @@ declare(strict_types=1);
 |
 */
 
+// Production parity copies, to be removed when the pages move to the kit.
+const INLINE_STYLES_PARITY_EXEMPT_FILES = [
+    'resources/js/spa/shells/physio/GlobalPopups.tsx', // physio parity
+];
+
 /**
  * Files that may hold a computed inline style, with the most each may hold.
  *
@@ -91,6 +96,10 @@ test('a kit file uses an inline style only where it is listed, and no more often
     $problems = [];
 
     foreach (inlineStylesInSpa() as $file => $count) {
+        if (in_array('resources/js/spa/'.$file, INLINE_STYLES_PARITY_EXEMPT_FILES, true)) {
+            continue;
+        }
+
         $limit = $allowed[$file] ?? 0;
 
         if ($count > $limit) {

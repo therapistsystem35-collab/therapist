@@ -95,7 +95,8 @@ export type BookingHourRange = { start: string; end: string };
 /** Ranges per weekday ('0' Sunday … '6' Saturday) per location id. */
 export type BookingHours = Record<string, Record<string, BookingHourRange[]>>;
 
-export type BookingBlock = { id: string; label: string; start_date: string | null; end_date: string | null; start_time: string | null; end_time: string | null };
+/** `location_id` is null for a block on all locations. */
+export type BookingBlock = { id: string; label: string; start_date: string | null; end_date: string | null; start_time: string | null; end_time: string | null; location_id?: string | null };
 
 export type BookingLink = { url: string; display: string };
 
@@ -147,6 +148,9 @@ export function useSettingsCategories(type: SettingsCategoryType) {
   return useQuery({
     queryKey: queryKeys.physio.settingsCategories(type),
     queryFn: async () => (await api.get<{ data: { type: string; rows: SettingsCategory[] } }>(`${SETTINGS}/categories`, { params: { type } })).data.data.rows,
+    // Save/delete mutations invalidate queryKeys.physio.settingsRoot, which keeps this cache fresh.
+    staleTime: Infinity,
+    gcTime: Infinity,
   });
 }
 

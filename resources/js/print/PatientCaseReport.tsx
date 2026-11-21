@@ -1,13 +1,14 @@
 import { z } from 'zod';
-import { useT } from '@/lib/i18n/I18nProvider';
+import { formatDay } from '@/lib/dates/format';
+import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import { DocumentHeader, FooterConfidential, Logo, PrintLayout, PrintSection } from './PrintLayout';
 import { PrintTable } from './components/PrintTable';
 import { CaseHeading, PrintEmpty, PrintFactGrid, PrintLines, PrintNote } from './parts';
 
 /**
  * The patient portal's case report, also mailed when a case closes
- * (App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction). Dates and labels come formatted;
- * empty text comes as null.
+ * (App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction). Dates come as Y-m-d and the status as its code,
+ * both written here in the report's locale; empty text comes as null.
  */
 const text = z.string().nullable();
 
@@ -37,14 +38,14 @@ export type PatientCaseReportProps = z.infer<typeof patientCaseReportSchema>;
 export const patientCaseReportFixture: PatientCaseReportProps = {
   logo: '',
   therapist: { name: 'Maya Haddad', clinicAddress: 'Hamra Street, Beirut', license: 'PT-9988', email: 'maya@example.test' },
-  generatedAt: 'Oct 15, 2026',
+  generatedAt: '2026-10-15',
   caseTitle: 'Left knee rehabilitation',
   patientName: 'Rana علي Saleh',
-  dateOfBirth: 'Mar 04, 1990',
-  casePeriod: { start: 'Jul 01, 2026', end: 'Oct 01, 2026' },
-  facts: { diagnosis: 'التواء في الركبة اليسرى', severity: 'moderate', status: 'Closed', referredBy: 'Dr. Khoury' },
+  dateOfBirth: '1990-03-04',
+  casePeriod: { start: '2026-07-01', end: '2026-10-01' },
+  facts: { diagnosis: 'التواء في الركبة اليسرى', severity: 'moderate', status: 'closed', referredBy: 'Dr. Khoury' },
   referral: {
-    date: 'Jun 28, 2026',
+    date: '2026-06-28',
     complaint: 'Knee pain on stairs',
     medicalHistory: null,
     healthStatus: 'Good',
@@ -52,14 +53,21 @@ export const patientCaseReportFixture: PatientCaseReportProps = {
     activities: { personal: 'Running', work: null, devices: null },
   },
   notes: 'Quadriceps weakness after the sprain',
-  sessions: [{ date: 'Jul 20, 2026', durationMinutes: 45, exercises: 'Wall squat hold' }],
+  sessions: [{ date: '2026-07-20', durationMinutes: 45, exercises: 'Wall squat hold' }],
 };
 
 export function PatientCaseReport(props: PatientCaseReportProps) {
-  const { t } = useT();
+  const { t, has } = useT();
+  const { locale } = useLocale();
   const dash = t('print.common.dash');
   const or = (value: string | null): string => (value === null || value === '' ? dash : value);
+  const day = (value: string | null): string | null => (value === null ? null : (formatDay(value, locale) ?? value));
+  const coded = (prefix: string, value: string | null): string | null => (value !== null && has(`${prefix}${value}`) ? t(`${prefix}${value}`) : value);
+  const status = coded('print.patient_case_report.status_', props.facts.status) ?? (props.facts.status.charAt(0).toUpperCase() + props.facts.status.slice(1)).replace(/_/g, ' ');
   const referral = props.referral;
+  const referralDate = day(referral.date);
+  const generatedAt = day(props.generatedAt);
+  const dateOfBirth = day(props.dateOfBirth);
   const activities = [
     referral.activities.personal !== null ? t('print.patient_case_report.activities_personal', { text: referral.activities.personal }) : null,
     referral.activities.work !== null ? t('print.patient_case_report.activities_work', { text: referral.activities.work }) : null,
@@ -71,7 +79,7 @@ export function PatientCaseReport(props: PatientCaseReportProps) {
     { key: 'health', title: t('print.patient_case_report.health_status'), text: referral.healthStatus },
     { key: 'medication', title: t('print.patient_case_report.medication'), text: referral.medication },
   ].filter((box) => box.text !== null);
-  const hasBackground = referral.date !== null || boxes.length > 0 || activities.length > 0;
+  const hasBackground = referralDate !== null || boxes.length > 0 || activities.length > 0;
 
   return (
     <PrintLayout
@@ -81,7 +89,7 @@ export function PatientCaseReport(props: PatientCaseReportProps) {
           logo={props.logo !== '' ? <Logo src={props.logo} /> : undefined}
           clinic={{ name: or(props.therapist.name), lines: props.therapist.clinicAddress !== null ? [props.therapist.clinicAddress] : [] }}
           title={t('print.patient_case_report.label')}
-          meta={[t('print.patient_case_report.available', { date: or(props.generatedAt) })]}
+          meta={[t('print.patient_case_report.available', { date: or(generatedAt) })]}
         />
       }
       footer={
@@ -103,8 +111,8 @@ export function PatientCaseReport(props: PatientCaseReportProps) {
         title={props.caseTitle ?? t('print.common.untitled_case')}
         meta={[
           props.patientName !== '' ? props.patientName : dash,
-          props.dateOfBirth !== null ? t('print.common.dob', { date: props.dateOfBirth }) : null,
-          props.casePeriod !== null ? t('print.patient_case_report.case_period', { start: or(props.casePeriod.start), end: or(props.casePeriod.end) }) : null,
+          dateOfBirth !== null ? t('print.common.dob', { date: dateOfBirth }) : null,
+          props.casePeriod !== null ? t('print.patient_case_report.case_period', { start: or(day(props.casePeriod.start)), end: or(day(props.casePeriod.end)) }) : null,
         ]}
       />
 
@@ -112,17 +120,17 @@ export function PatientCaseReport(props: PatientCaseReportProps) {
         <PrintFactGrid
           facts={[
             { key: 'diagnosis', label: t('print.patient_case_report.diagnosis'), value: or(props.facts.diagnosis) },
-            { key: 'severity', label: t('print.patient_case_report.severity'), value: or(props.facts.severity) },
-            { key: 'status', label: t('print.patient_case_report.status'), value: props.facts.status },
+            { key: 'severity', label: t('print.patient_case_report.severity'), value: or(coded('print.patient_case_report.severity_', props.facts.severity)) },
+            { key: 'status', label: t('print.patient_case_report.status'), value: status },
             { key: 'referred', label: t('print.patient_case_report.referred_by'), value: or(props.facts.referredBy) },
           ]}
         />
       </PrintSection>
 
       <PrintSection title={t('print.patient_case_report.referral')}>
-        {referral.date !== null ? (
+        {referralDate !== null ? (
           <PrintNote>
-            <strong className="font-bold">{t('print.patient_case_report.referral_date')}</strong> {referral.date}
+            <strong className="font-bold">{t('print.patient_case_report.referral_date')}</strong> {referralDate}
           </PrintNote>
         ) : null}
         {boxes.map((box) => (
@@ -149,7 +157,7 @@ export function PatientCaseReport(props: PatientCaseReportProps) {
             ]}
             rows={props.sessions.map((session, index) => ({
               number: String(index + 1),
-              date: or(session.date),
+              date: or(day(session.date)),
               duration: session.durationMinutes !== null ? t('print.common.minutes', { count: session.durationMinutes }) : dash,
               exercises: or(session.exercises),
             }))}

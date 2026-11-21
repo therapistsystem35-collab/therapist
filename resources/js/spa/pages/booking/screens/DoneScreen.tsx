@@ -1,13 +1,9 @@
 import type { ReactNode } from 'react';
-import { ButtonLink } from '@/components/common/Button';
-import { Card } from '@/components/common/Card';
-import { IconTile } from '@/components/common/IconTile';
-import { Text } from '@/components/common/Text';
 import { CalendarDaysIcon, CircleCheckIcon, ClockIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import type { BookingPayload, BookingProps, Summary } from '@/lib/booking/types';
 import { BookingLink } from '../../../shells/BookingLayout';
-import { BookingTitle } from '../../../shells/booking/BookingHeading';
+import { BOOKING_H1 } from '../../../shells/booking/BookingHeading';
 import { LinkTools, PhoneButtons, SummaryList, useInPlace } from './parts';
 
 export interface DoneProps extends BookingProps {
@@ -38,47 +34,53 @@ export function DoneScreen({ payload }: { payload: BookingPayload }): ReactNode 
   const manage = props.manageUrl ? pathOf(props.manageUrl) : null;
 
   return (
-    <div className="flex w-full flex-col gap-6" data-screen="done">
-      <div className="flex flex-col items-center gap-4">
-        <IconTile>
-          {confirmed ? <CircleCheckIcon aria-hidden="true" data-icon-confirmed="" /> : <ClockIcon aria-hidden="true" data-icon-pending="" />}
-        </IconTile>
-        <BookingTitle
-          title={t(confirmed ? 'booking.done.confirmed_title' : 'booking.done.pending_title')}
-          lead={t(confirmed ? 'booking.done.confirmed_lead' : 'booking.done.pending_lead')}
-          center
-        />
+    <div className="w-full" data-screen="done">
+      <div className="text-center">
+        <span
+          className={
+            'mx-auto flex size-20 items-center justify-center rounded-full ' + (confirmed ? 'bg-tl-pale-green text-tl-green-dark' : 'bg-tl-tint text-tl-blue')
+          }
+          aria-hidden="true"
+        >
+          {confirmed ? <CircleCheckIcon className="size-12" data-icon-confirmed="" /> : <ClockIcon className="size-12" data-icon-pending="" />}
+        </span>
+        <h1 className={`mt-5 mb-2 ${BOOKING_H1}`}>{t(confirmed ? 'booking.done.confirmed_title' : 'booking.done.pending_title')}</h1>
+        <p className="mx-auto mt-0 mb-6 max-w-md text-tl-muted">{t(confirmed ? 'booking.done.confirmed_lead' : 'booking.done.pending_lead')}</p>
       </div>
 
       <SummaryList summary={props.summary} />
 
       {props.calendarUrls?.google ? (
-        <div className="flex flex-wrap gap-3">
-          <ButtonLink to={props.calendarUrls.google} variant="secondary" target="_blank" rel="noopener noreferrer" icon={<CalendarDaysIcon aria-hidden="true" />}>
-            {t('booking.calendar.google')}
-          </ButtonLink>
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <a className="tlb-btn tlb-btn--secondary w-full sm:w-auto" href={props.calendarUrls.google} target="_blank" rel="noopener noreferrer">
+            <CalendarDaysIcon className="size-5" aria-hidden="true" />
+            <span>{t('booking.calendar.google')}</span>
+          </a>
         </div>
       ) : null}
 
       {props.manageUrl && manage ? (
-        <div data-manage-box>
-          <Card title={t('booking.done.save_link')}>
-            <div className="flex flex-col gap-3">
-              <ButtonLink to={manage} onClick={inPlace(manage)} data-manage-link>
-                {t('booking.done.manage_button')}
-              </ButtonLink>
-              <LinkTools url={props.manageUrl} />
-              <Text size="sm" tone="muted">
-                {t('booking.done.manage_note')}
-              </Text>
-            </div>
-          </Card>
+        <div className="mt-6 rounded-brand-card border border-tl-border bg-tl-tint p-4" data-manage-box>
+          <p className="mt-0 mb-3 font-semibold">{t('booking.done.save_link')}</p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <a className="tlb-btn tlb-btn--primary" href={manage} onClick={inPlace(manage)} data-manage-link>
+              {t('booking.done.manage_button')}
+            </a>
+            <LinkTools url={props.manageUrl} />
+          </div>
+          <p className="mt-3 mb-0 text-sm text-tl-muted">{t('booking.done.manage_note')}</p>
         </div>
       ) : null}
 
-      {props.clinicPhone ? <PhoneButtons props={props} quiet /> : null}
+      {props.clinicPhone ? (
+        <div className="mt-6">
+          <PhoneButtons props={props} quiet />
+        </div>
+      ) : null}
 
-      <BookingLink href={`/book/${props.slug}`}>{t('booking.done.another')}</BookingLink>
+      <p className="mt-5 mb-0">
+        <BookingLink href={`/book/${props.slug}`}>{t('booking.done.another')}</BookingLink>
+      </p>
     </div>
   );
 }

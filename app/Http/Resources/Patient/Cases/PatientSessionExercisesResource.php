@@ -33,6 +33,7 @@ final class PatientSessionExercisesResource extends JsonResource
 
         return [
             'date' => $session->session_date?->format(DisplayDate::FORMAT) ?? '',
+            'dateIso' => $session->session_date?->format('Y-m-d'),
             'notes' => filled($session->notes) ? (string) $session->notes : null,
             'feedback' => filled($session->feedback) ? (string) $session->feedback : null,
             'treatment' => filled($session->treatment) ? (string) $session->treatment : null,
@@ -41,7 +42,7 @@ final class PatientSessionExercisesResource extends JsonResource
                 $video = filled($exercise?->video_url) ? trim((string) $exercise->video_url) : null;
 
                 return [
-                    'name' => $exercise?->name ?: 'Exercise',
+                    'name' => filled($exercise?->name) ? (string) $exercise->name : null,
                     'sets' => $row->sets,
                     'reps' => $row->reps,
                     'durationSeconds' => $row->duration_seconds,
@@ -51,7 +52,7 @@ final class PatientSessionExercisesResource extends JsonResource
                     'videoUrl' => $video,
                     'documents' => ($exercise?->documents ?? collect())->map(static fn ($document): array => [
                         'id' => EncryptedId::encode((int) $document->id),
-                        'name' => filled($document->file_name) ? (string) $document->file_name : ($document->isImage() ? 'Image' : 'Document'),
+                        'name' => filled($document->file_name) ? (string) $document->file_name : null,
                         'isImage' => (bool) $document->isImage(),
                     ])->all(),
                 ];

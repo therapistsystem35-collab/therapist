@@ -11,6 +11,7 @@ export function DangerOutlineButton({ type = 'button', children, ...rest }: Omit
       type={type}
       variant="outline"
       size="section"
+      data-tone="danger-outline"
       className="border-destructive/40 text-destructive hover:border-destructive/60 hover:bg-destructive/5 hover:text-destructive"
       {...rest}
     >

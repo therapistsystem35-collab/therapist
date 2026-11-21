@@ -12,7 +12,7 @@ use Carbon\Carbon;
 
 /**
  * Render a patient-portal single-session report as PDF bytes
- * (resources/js/print/PatientSessionReport.tsx), in English.
+ * (resources/js/print/PatientSessionReport.tsx), in the app locale (dates go as Y-m-d; the template formats them).
  *
  * On-demand render only — nothing is written to storage. Authorization is
  * the caller's responsibility.
@@ -55,8 +55,8 @@ final class RenderPatientSessionReportAction
                 $patientUser?->middle_name,
                 $patientUser?->last_name,
             ]))),
-            'dateOfBirth' => $patientUser?->date_of_birth ? Carbon::parse($patientUser->date_of_birth)->format('M d, Y') : null,
-            'date' => $session->session_date ? Carbon::parse($session->session_date)->format('M d, Y') : null,
+            'dateOfBirth' => $patientUser?->date_of_birth ? Carbon::parse($patientUser->date_of_birth)->format('Y-m-d') : null,
+            'date' => $session->session_date ? Carbon::parse($session->session_date)->format('Y-m-d') : null,
             'durationMinutes' => $session->duration_minutes !== null ? (int) $session->duration_minutes : null,
             'painBefore' => $session->pain_level_before !== null ? (int) $session->pain_level_before : null,
             'painAfter' => $session->pain_level_after !== null ? (int) $session->pain_level_after : null,
@@ -69,7 +69,7 @@ final class RenderPatientSessionReportAction
                 'notes' => self::text($row->notes),
             ])->values()->all(),
             'note' => filled($session->notes) ? (string) $session->notes : null,
-        ], 'en');
+        ]);
     }
 
     private static function text(mixed $value): ?string

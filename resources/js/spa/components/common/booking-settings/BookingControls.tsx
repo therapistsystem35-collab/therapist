@@ -14,7 +14,7 @@ function LabelRow({ htmlFor, id, label, hint, infoLabel, strong = false }: { htm
   const text = cn('text-sm text-foreground', strong ? 'font-semibold' : 'font-medium');
 
   return (
-    <span className="inline-flex min-w-0 items-center gap-1.5">
+    <span className="inline-flex min-h-6 min-w-0 items-center gap-1.5">
       {htmlFor !== undefined || id === undefined ? (
         <label id={id} htmlFor={htmlFor} className={text}>
           {label}

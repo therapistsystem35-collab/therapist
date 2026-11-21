@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { Button } from '@/components/common/Button';
 import { allByRole, byRole, hasText } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import type { ShellData } from '../../lib/shell/types';
@@ -62,7 +63,7 @@ describe('AppShell: header', () => {
   });
 
   it('puts the theme control just before the account menu in the full and the compact header', async () => {
-    const themeControl = <button type="button">Theme control</button>;
+    const themeControl = <Button variant="ghost">Theme control</Button>;
     for (const props of [{}, { header: 'compact' as const }]) {
       const page = await open({ themeControl, ...props });
       const names = allByRole(header(page), 'button').map((button) => button.getAttribute('aria-label') ?? button.textContent);

@@ -17,6 +17,7 @@ const session = (id: string, ordinal: number, extra: Partial<CaseSessionRow> = {
   encryptedId: id,
   ordinal,
   date: `Nov ${ordinal}, 2026`,
+  dateIso: `2026-11-${String(ordinal).padStart(2, '0')}`,
   durationMinutes: 45,
   exercises: ['Wall squat', 'Bridge'],
   paid: ordinal !== 2,
@@ -45,6 +46,7 @@ function detail(extra: Partial<PatientCaseDetail> = {}): { data: PatientCaseDeta
 const exercises: { data: SessionExercises } = {
   data: {
     date: 'Nov 2, 2026',
+    dateIso: '2026-11-02',
     notes: 'Good range of motion',
     feedback: null,
     treatment: 'Manual therapy',
@@ -79,13 +81,15 @@ describe('patient CaseDetailPage', () => {
       { url: '/patient-dashboard/therapist/rel%2F1', label: 'Dr. Maya Saab' },
       { url: null, label: 'Knee pain' },
     ]);
-    expect(hasText(page.root, 'Active since Oct 1, 2026')).toBe(true);
-    expect(hasText(page.root, 'Latest sessionNov 2, 2026')).toBe(true);
-    expect(hasText(page.root, 'Sessions recorded2')).toBe(true);
-    expect(hasText(page.root, 'Session with pain data1')).toBe(true);
+    expect(hasText(page.root, 'Active since Oct 01, 2026')).toBe(true);
+    expect(hasText(page.root, 'Nov 2, 2026Latest session')).toBe(true);
+    expect(hasText(page.root, '2Sessions recorded')).toBe(true);
+    expect(hasText(page.root, '1Session with pain data')).toBe(true);
     expect(hasText(page.root, 'Pain progression')).toBe(true);
-    expect(hasText(page.root, 'Session 2 · Nov 2, 2026')).toBe(true);
+    expect(hasText(page.root, 'Session 2Nov 02, 2026')).toBe(true);
     expect(hasText(page.root, 'Wall squat, Bridge')).toBe(true);
+    expect(hasText(page.root, '45 min')).toBe(true);
+    expect(hasText(page.root, 'Session 2 · Latest')).toBe(true);
     expect(hasText(page.root, 'Not paid')).toBe(true);
     expect(byRole(page.root, 'button', 'Download case report')).toBeNull();
   });
@@ -93,8 +97,10 @@ describe('patient CaseDetailPage', () => {
   it('opens a session report and queues its PDF', async () => {
     const page = await loaded({ 'POST /patient/exports/session/s2': { data: { queued: true, title: 'Your PDF is being prepared', message: 'You will get a notification.' } } });
 
-    await press(allByRole(page.root, 'button', 'View report')[0]);
-    expect(opened).toHaveBeenCalledWith('/patient-dashboard/sessions/s2/view', '_blank', 'noopener,noreferrer');
+    const view = allByRole(page.root, 'link', 'View report')[0];
+    expect(view.getAttribute('href')).toBe('/patient-dashboard/sessions/s2/view');
+    expect(view.getAttribute('target')).toBe('_blank');
+    expect(view.getAttribute('rel')).toBe('noopener noreferrer');
 
     await press(allByRole(page.root, 'button', 'Download PDF')[0]);
     await waitFor(() => vi.mocked(toast).mock.calls.length === 1);
@@ -122,7 +128,7 @@ describe('patient CaseDetailPage', () => {
       [`POST ${CASE}/documents/d1/url`]: { data: { url: 'https://files.test/d1' } },
     });
 
-    await press(allByRole(page.root, 'button', 'Exercises')[0]);
+    await press(allByRole(page.root, 'button', 'View exercises')[0]);
     const dialog = await waitFor(() => byRole(page.root, 'dialog', /Session exercises/), 'the exercises');
     expect(hasText(dialog, 'Good range of motion')).toBe(true);
     expect(hasText(dialog, 'Sets3')).toBe(true);
@@ -145,15 +151,17 @@ describe('patient CaseDetailPage', () => {
     expect(hasText(capped.root, 'Newest 2 of 40')).toBe(true);
   });
 
-  it('words the on-hold subtitle and falls back for a missing title, therapist and latest session', async () => {
+  it('reads an on-hold case as closed, like production, and falls back for a missing title, therapist and latest session', async () => {
     const base = detail().data;
     const page = await open({
       [`GET ${CASE}`]: { data: { ...base, case: { ...base.case, title: null, status: 'on_hold' }, therapist: { ...base.therapist, name: null }, latestSession: null, latestSessionIso: null, sessions: [] } },
     });
     await waitFor(() => byRole(page.root, 'heading', 'Untitled case'), 'the untitled case');
 
-    expect(hasText(page.root, 'On hold · opened Oct 1, 2026')).toBe(true);
-    expect(hasText(page.root, 'Latest sessionNo sessions yet')).toBe(true);
+    expect(hasText(page.root, 'On hold')).toBe(false);
+    expect(page.root.querySelector('[data-pt="status-badge"]')?.textContent).toBe('Closed');
+    expect(page.root.querySelector('[data-pt="case-subtitle"]')?.textContent).toMatch(/^Closed /);
+    expect(hasText(page.root, 'No sessions yetLatest session')).toBe(true);
     expect(page.meta().breadcrumbs).toEqual([
       { url: '/patient-dashboard', label: 'Home' },
       { url: '/patient-dashboard/therapist/rel%2F1', label: 'Therapist' },
