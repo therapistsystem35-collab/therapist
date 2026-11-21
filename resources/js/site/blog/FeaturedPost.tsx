@@ -7,22 +7,17 @@ export function FeaturedPost({ post }: { post: BlogCardProps }) {
   const { t } = useT();
 
   return (
-    <section aria-labelledby="featured-heading">
-      <a href={post.url} className="grid gap-6 rounded-2xl border border-border bg-card p-4 shadow-card transition-shadow hover:shadow-elevated-soft focus-visible:shadow-focus md:grid-cols-2 md:items-center">
-        <div>{post.image ? <BlogImage image={post.image} sizes="(min-width: 900px) 55vw, 100vw" /> : null}</div>
-        <div className="grid gap-3">
-          <p className="text-label font-semibold uppercase tracking-wide text-primary">
-            {t('blog.featured')}
-            {post.category ? ` · ${post.category}` : null}
-          </p>
-          <h2 id="featured-heading" className="text-title font-bold tracking-tight">{post.title}</h2>
-          <p className="text-sm text-muted-foreground">{post.excerpt}</p>
-          <p className="flex flex-wrap gap-2 text-label text-muted-foreground">
-            <span>{t('blog.by', { name: post.author })}</span>
-            <span aria-hidden="true">·</span>
-            <time dateTime={post.published.iso}>{post.published.label}</time>
-            <span aria-hidden="true">·</span>
-            <span>{t('blog.minutes', { count: post.minutes })}</span>
+    <section className="tl-blog-featured" aria-labelledby="featured-heading">
+      <a className="tl-blog-featured__link" href={post.url}>
+        <div className="tl-blog-featured__media">
+          {post.image ? <BlogImage image={post.image} sizes="(min-width: 900px) 55vw, 100vw" /> : null}
+        </div>
+        <div className="tl-blog-featured__body">
+          <p className="tl-blog-eyebrow">{t('blog.featured')}{post.category ? ` · ${post.category}` : ''}</p>
+          <h2 id="featured-heading">{post.title}</h2>
+          <p>{post.excerpt}</p>
+          <p className="tl-blog-card__meta">
+            {t('blog.by', { name: post.author })} · <time dateTime={post.published.iso}>{post.published.label}</time> · {t('blog.minutes', { count: post.minutes })}
           </p>
         </div>
       </a>

@@ -1,25 +1,20 @@
 import type { ReactNode } from 'react';
-import type { JsonLdNode } from '@site/components/head/JsonLd';
 import { SiteLayout } from '@site/components/layout/SiteLayout';
-import { BlogHead } from './BlogHead';
-import type { BlogHeadProps, SiteChromeProps } from './schema';
+import type { SiteChromeProps } from './schema';
 
-/** Every blog page: the site frame (nav, main, footer) and the blog head. */
-export function BlogLayout({ chrome, head, jsonLd, children }: { chrome: SiteChromeProps; head: BlogHeadProps; jsonLd: JsonLdNode[]; children?: ReactNode }) {
+/**
+ * Every blog page: the site frame (nav, main, footer) and production's `.tl-blog-main` column. Its head is
+ * built by site/head/blog.ts; the `tl-blog-page` body class comes from the registry entry's `document`.
+ */
+export function BlogLayout({ chrome, children }: { chrome: SiteChromeProps; children?: ReactNode }) {
   return (
-    <SiteLayout links={chrome.links} contact={chrome.contact} current={chrome.current} assetVersion={chrome.assetVersion}>
-      <BlogHead head={head} jsonLd={jsonLd} chrome={chrome} />
-      {children}
+    <SiteLayout links={chrome.links} contact={chrome.contact} current={chrome.current}>
+      <div className="tl-blog-main">{children}</div>
     </SiteLayout>
   );
 }
 
-/** The blog's content column (`.tl-blog-container`), with the section rhythm above and below. */
-export function BlogContainer({ children }: { children?: ReactNode }) {
-  return <div className="mx-auto grid w-site gap-8 py-section-sm">{children}</div>;
-}
-
-/** A visible results heading inside the content column ("Results for …"). */
-export function ResultsTitle({ children }: { children?: ReactNode }) {
-  return <h2 className="text-title font-bold tracking-tight">{children}</h2>;
+/** The blog's content column (`.tl-blog-container`): min(100%, 1220px) with production's gutter. */
+export function BlogContainer({ className = '', children }: { className?: string; children?: ReactNode }) {
+  return <div className={`tl-blog-container ${className}`.trim()}>{children}</div>;
 }

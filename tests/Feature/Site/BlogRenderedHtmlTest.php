@@ -97,9 +97,9 @@ it('renders the index with one h1, the category row, the featured post and the c
     $document = seoDocument($html);
 
     expect(substr_count($html, '<h1'))->toBe(1)
-        ->and($html)->toContain('data-blog-categories')
+        ->and($html)->toContain('class="tl-blog-categories"')->toContain('<body class="tl-blog-page">')
         ->and($html)->toContain('aria-current="page"')
-        ->and($html)->toContain('data-blog-grid')
+        ->and($html)->toContain('class="tl-blog-grid"')->toContain('tl-blog-card__image')
         ->and($html)->toContain('sizes="(min-width: 900px) 55vw, 100vw"')
         ->and($html)->toContain('sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"')
         ->and($document->querySelectorAll('main img[srcset][width="1600"][height="1067"][loading="lazy"]')->length)->toBeGreaterThan(0)
@@ -120,11 +120,12 @@ it('renders the article contents, faq, one eager cover and the wide table region
     expect(substr_count($html, '<h1'))->toBe(1)
         ->and(substr_count($text, 'On this page'))->toBe(2)
         ->and($html)->toContain('aria-labelledby="toc-heading"')->toContain('href="#one"')
-        ->and($html)->toContain('data-blog-toc-column')
+        ->and($html)->toContain('<body class="tl-blog-page tl-blog-article-page">')->toContain('tl-article__toc-col')->toContain('tl-article__toc--mobile')
+        ->and($html)->toContain('literata-latin-wght-normal.woff2')
         ->and($html)->toContain('sizes="(min-width: 1220px) 1076px, 100vw"')
         ->and($document->querySelectorAll('img[fetchpriority="high"]')->length)->toBe(1)
         ->and($document->querySelectorAll('img[fetchpriority="high"][loading]')->length)->toBe(0)
-        ->and($html)->toContain('data-blog-faq')->toContain('<details')->toContain('What should I know?')
+        ->and($html)->toContain('tl-article__faq')->toContain('<details')->toContain('What should I know?')
         ->and($document->querySelectorAll('[data-blog-table-scroll][role="region"][tabindex="0"]')->length)->toBe(1)
         ->and($document->querySelectorAll('[data-blog-table-hint][aria-hidden="true"]')->length)->toBe(1)
         ->and($text)->toContain('Swipe to see the whole table');
@@ -154,7 +155,9 @@ it('renders Arabic pages right to left with the Arabic labels', function (): voi
     expect($index)->toContain('dir="rtl"')->and(seoBodyText($index))->toContain('رعاية');
 
     $article = (string) $this->get('/ar/blog/'.$post->slug)->assertOk()->getContent();
-    expect($article)->toContain('dir="rtl"')->and(seoBodyText($article))->toContain('في هذه الصفحة');
+    expect($article)->toContain('dir="rtl"')->and(seoBodyText($article))->toContain('في هذه الصفحة')
+        ->and($index)->toContain('ibm-plex-sans-arabic-wght-normal.woff2')
+        ->and($article)->not->toContain('literata');
 })->group('renderer');
 
 it('marks search results noindex and escapes the query', function (): void {

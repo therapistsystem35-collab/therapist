@@ -1,7 +1,7 @@
-import { Button } from '@/components/common/Button';
-import { Input } from '@/components/common/Input';
-import { Label } from '@/components/common/Label';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { BUTTON } from '@site/ui/buttons';
+import { SiteButton, SiteInput } from '@site/ui/controls';
+import { BlogContainer } from './BlogLayout';
 
 /**
  * The blog index header (`.tl-blog-hero`): eyebrow, the page's only h1, the lead, and a plain GET
@@ -11,30 +11,28 @@ export function BlogHero({ heading, description, action, query }: { heading: str
   const { t } = useT();
 
   return (
-    <section aria-labelledby="blog-hero-heading" className="bg-hero-gradient py-section-sm text-site-on-solid">
-      <div className="mx-auto grid w-site gap-4">
-        <p className="text-label font-semibold uppercase tracking-widest text-site-accent-bright">{t('blog.label')}</p>
-        <h1 id="blog-hero-heading" className="text-display-sm font-extrabold tracking-tight">{heading ?? t('blog.heading')}</h1>
-        <p className="max-w-2xl text-lead text-site-on-solid/85">{description}</p>
-        <form method="get" action={action} role="search" className="grid max-w-xl gap-2 rounded-xl bg-background p-3 text-foreground shadow-elevated-soft">
-          <Label htmlFor="blog-search">{t('blog.search_label')}</Label>
-          <div className="flex gap-2">
-            <div className="min-w-0 flex-1">
-              <Input
-                id="blog-search"
-                name="q"
-                type="search"
-                maxLength={100}
-                defaultValue={query}
-                placeholder={t('blog.search_placeholder')}
-                autoComplete="off"
-                enterKeyHint="search"
-              />
-            </div>
-            <Button type="submit">{t('blog.search_button')}</Button>
+    <section className="tl-blog-hero" aria-labelledby="blog-hero-heading">
+      <BlogContainer className="tl-blog-hero__inner">
+        <p className="tl-blog-eyebrow">{t('blog.label')}</p>
+        <h1 id="blog-hero-heading">{heading ?? t('blog.heading')}</h1>
+        <p className="tl-blog-hero__lead">{description}</p>
+        <form className="tl-blog-search" method="get" action={action} role="search">
+          <label htmlFor="blog-search">{t('blog.search_label')}</label>
+          <div className="tl-blog-search__row">
+            <SiteInput
+              id="blog-search"
+              name="q"
+              type="search"
+              maxLength={100}
+              defaultValue={query}
+              placeholder={t('blog.search_placeholder')}
+              autoComplete="off"
+              enterKeyHint="search"
+            />
+            <SiteButton type="submit" className={BUTTON.primary}>{t('blog.search_button')}</SiteButton>
           </div>
         </form>
-      </div>
+      </BlogContainer>
     </section>
   );
 }

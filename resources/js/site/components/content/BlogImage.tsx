@@ -9,11 +9,11 @@ export interface BlogImageData {
   alt: string;
 }
 
-/** Responsive blog image: 800w and 1600w variants, lazy unless `eager` (then high fetch priority). */
-export function BlogImage({ image, sizes = '(max-width: 768px) 100vw, 50vw', eager = false }: { image: BlogImageData; sizes?: string; eager?: boolean }) {
+/** Responsive blog image (P:components/blog-image): 800w and 1600w variants, lazy unless `eager` (then high fetch priority). The 16:9 crop is in the class's CSS. */
+export function BlogImage({ image, sizes = '(max-width: 768px) 100vw, 50vw', eager = false, className }: { image: BlogImageData; sizes?: string; eager?: boolean; className?: string }) {
   return (
     <img
-      className="h-auto w-full rounded-lg object-cover"
+      className={className}
       src={image.hero}
       srcSet={`${image.card} 800w, ${image.hero} 1600w`}
       sizes={sizes}

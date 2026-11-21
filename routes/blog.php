@@ -5,6 +5,7 @@ use App\Http\Controllers\PublicSite\BlogController;
 use App\Http\Controllers\PublicSite\BlogMediaController;
 use App\Http\Controllers\PublicSite\BlogPreviewController;
 use App\Http\Controllers\PublicSite\BlogSeoController;
+use App\Http\Controllers\PublicSite\SitemapController;
 use App\Http\Middleware\RedirectArabicBlog;
 use App\Http\Middleware\ResolvePublicLocale;
 use App\Http\Middleware\SetPublicLocale;
@@ -21,7 +22,7 @@ Route::middleware(['web', ResolvePublicLocale::class])->group(function (): void 
 });
 
 Route::middleware('web')->group(function (): void {
-    Route::get('/sitemap.xml', [BlogSeoController::class, 'sitemap'])->name('sitemap');
+    Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
     Route::get('/llms.txt', [BlogSeoController::class, 'llms'])->name('llms');
     Route::get('/media/blog/{postUuid}/{imageUuid}/{variant}.webp', BlogMediaController::class)
         ->where([

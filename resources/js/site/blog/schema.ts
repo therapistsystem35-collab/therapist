@@ -21,6 +21,9 @@ export const siteChromeSchema = z.object({
   organization: z.object({ name: z.string(), url: z.string(), logo: z.string(), sameAs: z.array(z.string()) }),
 });
 
+/** One favicon `<link>`: absolute URL with the `?v=` cache buster (MarketingSeo::icons). */
+const iconSchema = z.object({ rel: z.string(), href: z.string(), type: z.string().optional(), sizes: z.string().optional() });
+
 /** App\Http\Resources\Blog\BlogHead. */
 export const blogHeadSchema = z.object({
   title: z.string(),
@@ -33,6 +36,7 @@ export const blogHeadSchema = z.object({
   themeColor: z.string(),
   verification: z.object({ google: z.string().nullable(), bing: z.string().nullable() }),
   feed: z.object({ url: z.string(), title: z.string() }),
+  icons: z.array(iconSchema),
   fonts: z.array(z.string()),
 });
 

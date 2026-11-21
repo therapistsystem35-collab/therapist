@@ -1,18 +1,15 @@
-import { ButtonLink } from '@/components/common/Button';
-import { EmptyState } from '@/components/common/EmptyState';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { BUTTON } from '@site/ui/buttons';
 
-/** No posts: true-empty copy, or search-empty copy with a way back to the full list. */
+/** No posts (`.tl-blog-empty`): true-empty copy, or search-empty copy with a way back to the full list. */
 export function EmptyBlog({ searching, clearUrl }: { searching: boolean; clearUrl: string }) {
   const { t } = useT();
 
-  return searching ? (
-    <EmptyState
-      title={t('blog.search_empty_title')}
-      description={t('blog.search_empty_copy')}
-      action={<ButtonLink to={clearUrl}>{t('blog.clear_search')}</ButtonLink>}
-    />
-  ) : (
-    <EmptyState title={t('blog.empty_title')} description={t('blog.empty_copy')} />
+  return (
+    <section className="tl-blog-empty">
+      <h2>{searching ? t('blog.search_empty_title') : t('blog.empty_title')}</h2>
+      <p>{searching ? t('blog.search_empty_copy') : t('blog.empty_copy')}</p>
+      {searching ? <a className={BUTTON.primary} href={clearUrl}>{t('blog.clear_search')}</a> : null}
+    </section>
   );
 }

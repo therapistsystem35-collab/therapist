@@ -1,36 +1,40 @@
-import { ButtonLink } from '@/components/common/Button';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { BlogPagination } from '@site/components/content/BlogPagination';
-import { ClosingCta } from '@site/components/sections/ClosingCta';
+import { BUTTON } from '@site/ui/buttons';
 import { BlogHero } from '@site/blog/BlogHero';
-import { BlogContainer, BlogLayout, ResultsTitle } from '@site/blog/BlogLayout';
+import { BlogContainer, BlogLayout } from '@site/blog/BlogLayout';
 import { CategoryNav } from '@site/blog/CategoryNav';
 import { EmptyBlog } from '@site/blog/EmptyBlog';
 import { FeaturedPost } from '@site/blog/FeaturedPost';
 import { PostGrid } from '@site/blog/PostGrid';
 import type { BlogIndexProps } from '@site/blog/schema';
 
-/** `blog.index`: /{locale}/blog and /{locale}/blog/category/{slug}. */
+/** `blog.index`: /{locale}/blog and /{locale}/blog/category/{slug} (P:public/blog/index). */
 export function BlogIndexPage(props: BlogIndexProps) {
   const { t } = useT();
   const { search, featured, posts, pagination } = props;
   const searching = search.query !== '';
 
   return (
-    <BlogLayout chrome={props.chrome} head={props.head} jsonLd={props.jsonLd}>
+    <BlogLayout chrome={props.chrome}>
       <BlogHero heading={props.heading} description={props.description} action={search.action} query={search.query} />
 
-      <BlogContainer>
+      <BlogContainer className="tl-blog-content">
         <CategoryNav categories={props.categories} />
-        {searching ? <ResultsTitle>{t('blog.search_results', { query: search.query })}</ResultsTitle> : null}
+        {searching ? <h2 className="tl-blog-results-title">{t('blog.search_results', { query: search.query })}</h2> : null}
 
         {featured !== null ? (
           <>
             <FeaturedPost post={featured} />
             {posts.length > 0 ? (
               <>
-                <PostGrid id="latest-heading" heading={t('blog.latest_articles')} hideHeading posts={posts} />
-                <BlogPagination currentPage={pagination.current} lastPage={pagination.last} pageUrl={(page) => pagination.urls[String(page)] ?? search.action} />
+                <section aria-labelledby="latest-heading">
+                  <h2 id="latest-heading" className="tl-sr-only">{t('blog.latest_articles')}</h2>
+                  <PostGrid posts={posts} />
+                </section>
+                <div className="tl-blog-pagination">
+                  <BlogPagination currentPage={pagination.current} lastPage={pagination.last} pageUrl={(page) => pagination.urls[String(page)] ?? search.action} />
+                </div>
               </>
             ) : null}
           </>
@@ -39,17 +43,16 @@ export function BlogIndexPage(props: BlogIndexProps) {
         )}
       </BlogContainer>
 
-      <ClosingCta
-        id="blog-close"
-        heading={t('blog.cta_title')}
-        lead={t('blog.cta_copy')}
-        actions={(
-          <>
-            <ButtonLink to={props.links.contact}>{t('blog.start_trial')}</ButtonLink>
-            <ButtonLink to={props.links.features} variant="secondary">{t('blog.see_features')}</ButtonLink>
-          </>
-        )}
-      />
+      <section className="tl-section tl-section--close" aria-labelledby="blog-close-heading">
+        <div className="tl-close">
+          <h2 id="blog-close-heading">{t('blog.cta_title')}</h2>
+          <p>{t('blog.cta_copy')}</p>
+          <div className="tl-close__actions">
+            <a className={BUTTON.primary} href={props.links.contact}>{t('blog.start_trial')}</a>
+            <a className="tl-btn tl-close__secondary" href={props.links.features}>{t('blog.see_features')}</a>
+          </div>
+        </div>
+      </section>
     </BlogLayout>
   );
 }

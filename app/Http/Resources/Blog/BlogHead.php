@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Blog;
 
+use App\Http\Resources\Site\Marketing\MarketingSeo;
+
 /**
  * The `head` props of a blog page: title, description, robots, canonical, hreflang, Open Graph,
- * Twitter, theme color, site verification, the RSS link and the font preloads.
+ * Twitter, theme color, site verification, the favicon links, the RSS link and the font preloads.
  */
 final class BlogHead
 {
@@ -27,7 +29,10 @@ final class BlogHead
     ): array {
         $fonts = [asset('fonts/manrope/manrope-latin-wght-normal.woff2')];
         if ($locale === 'ar') {
-            $fonts[] = asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-400-normal.woff2');
+            $fonts[] = asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2');
+        }
+        if ($type === 'article' && $locale === 'en') {
+            $fonts[] = asset('fonts/literata/literata-latin-wght-normal.woff2');
         }
 
         return [
@@ -47,6 +52,7 @@ final class BlogHead
                 'url' => route('blog.feed', ['locale' => $locale]),
                 'title' => config('app.name', 'TheraLink').' Blog',
             ],
+            'icons' => MarketingSeo::icons(),
             'fonts' => $fonts,
         ];
     }

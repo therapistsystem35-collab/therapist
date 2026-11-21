@@ -8,42 +8,41 @@ import { BlogContainer, BlogLayout } from '@site/blog/BlogLayout';
 import { PostGrid } from '@site/blog/PostGrid';
 import type { BlogArticleProps } from '@site/blog/schema';
 
-/** `blog.article`: /{locale}/blog/{slug} and the admin preview. */
+/** `blog.article`: /{locale}/blog/{slug} and the admin preview (P:public/blog/show). */
 export function BlogArticlePage(props: BlogArticleProps) {
   const { t } = useT();
 
   return (
-    <BlogLayout chrome={props.chrome} head={props.head} jsonLd={props.jsonLd}>
-      <article>
+    <BlogLayout chrome={props.chrome}>
+      <article className="tl-article">
         <ArticleHeader article={props} />
 
         {props.cover !== null ? (
-          <BlogContainer>
-            <BlogImage image={props.cover} eager sizes="(min-width: 1220px) 1076px, 100vw" />
+          <BlogContainer className="tl-article__cover">
+            <BlogImage image={props.cover} className="tl-article__cover-image" eager sizes="(min-width: 1220px) 1076px, 100vw" />
           </BlogContainer>
         ) : null}
 
-        <BlogContainer>
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_16rem]">
-            <div className="grid min-w-0 gap-8">
-              {props.summary !== null ? <QuickAnswer summary={props.summary} /> : null}
-              <BlogToc items={props.toc} variant="mobile" />
-              <ArticleBody html={props.bodyHtml} />
-              {props.faqs.length > 0 ? <ArticleFaq faqs={props.faqs} /> : null}
-              <AuthorBox author={props.byline.author} />
-              <ArticleCta categorySlug={props.category?.slug ?? null} contactUrl={props.contactUrl} />
-            </div>
-            <aside data-blog-toc-column>
-              <BlogToc items={props.toc} variant="desktop" />
-            </aside>
+        <BlogContainer className="tl-article__layout">
+          <div className="tl-article__column">
+            {props.summary !== null ? <QuickAnswer summary={props.summary} /> : null}
+            <BlogToc items={props.toc} variant="mobile" />
+            <ArticleBody html={props.bodyHtml} />
+            {props.faqs.length > 0 ? <ArticleFaq faqs={props.faqs} /> : null}
+            <AuthorBox author={props.byline.author} />
+            <ArticleCta categorySlug={props.category?.slug ?? null} contactUrl={props.contactUrl} />
           </div>
+          <aside className="tl-article__toc-col">
+            <BlogToc items={props.toc} variant="desktop" />
+          </aside>
         </BlogContainer>
       </article>
 
       {props.related.length > 0 ? (
-        <BlogContainer>
-          <PostGrid id="related-heading" heading={t('blog.related')} posts={props.related} />
-        </BlogContainer>
+        <section className="tl-article-related tl-blog-container" aria-labelledby="related-heading">
+          <h2 id="related-heading">{t('blog.related')}</h2>
+          <PostGrid posts={props.related} />
+        </section>
       ) : null}
     </BlogLayout>
   );
