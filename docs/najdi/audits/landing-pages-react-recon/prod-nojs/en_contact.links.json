@@ -1,0 +1,132 @@
+{
+ "html": {
+  "lang": "en",
+  "dir": "ltr"
+ },
+ "links": [
+  {
+   "href": "#main-content"
+  },
+  {
+   "href": "https://theralink.cloud/en/home"
+  },
+  {
+   "href": "https://theralink.cloud/en/home"
+  },
+  {
+   "href": "https://theralink.cloud/en/about"
+  },
+  {
+   "href": "https://theralink.cloud/en/blog"
+  },
+  {
+   "href": "https://theralink.cloud/en/policies"
+  },
+  {
+   "href": "https://theralink.cloud/en/contact"
+  },
+  {
+   "href": "https://theralink.cloud/en/contact"
+  },
+  {
+   "href": "https://theralink.cloud/ar/contact"
+  },
+  {
+   "href": "https://theralink.cloud/login"
+  },
+  {
+   "href": "https://theralink.cloud/en/home"
+  },
+  {
+   "href": "https://theralink.cloud/en/about"
+  },
+  {
+   "href": "https://theralink.cloud/en/blog"
+  },
+  {
+   "href": "https://theralink.cloud/en/policies"
+  },
+  {
+   "href": "https://theralink.cloud/en/contact"
+  },
+  {
+   "href": "https://theralink.cloud/en/contact"
+  },
+  {
+   "href": "https://theralink.cloud/ar/contact"
+  },
+  {
+   "href": "https://theralink.cloud/login"
+  },
+  {
+   "href": "https://theralink.cloud/en/policies#privacy"
+  },
+  {
+   "href": "mailto:info@theralink.cloud"
+  },
+  {
+   "href": "https://theralink.cloud/en/home"
+  },
+  {
+   "href": "https://theralink.cloud/en/home"
+  },
+  {
+   "href": "https://theralink.cloud/en/about"
+  },
+  {
+   "href": "https://theralink.cloud/en/blog"
+  },
+  {
+   "href": "https://theralink.cloud/en/policies"
+  },
+  {
+   "href": "https://theralink.cloud/en/contact"
+  },
+  {
+   "href": "https://theralink.cloud/login"
+  },
+  {
+   "href": "tel:+96170063104"
+  },
+  {
+   "href": "mailto:info@theralink.cloud"
+  },
+  {
+   "href": "https://www.instagram.com/theralink.lb",
+   "target": "_blank",
+   "rel": "noopener noreferrer"
+  }
+ ],
+ "images": [
+  {
+   "src": "https://theralink.cloud/Images/Logo-dashboards.webp",
+   "alt": "TheraLink",
+   "decoding": "async"
+  },
+  {
+   "src": "https://theralink.cloud/Images/Logo-dashboards.svg",
+   "alt": "TheraLink",
+   "width": "1400",
+   "height": "371",
+   "decoding": "async"
+  }
+ ],
+ "flag_images_omitted": 243,
+ "scripts": [
+  {
+   "type": "application/ld+json"
+  },
+  {
+   "src": "https://theralink.cloud/js/filament/public/public-nav.js?v=1794824940"
+  },
+  {},
+  {
+   "src": "https://theralink.cloud/js/shared/flag-searchable-select.js?v=1794824940",
+   "defer": null
+  },
+  {
+   "src": "https://theralink.cloud/js/filament/public/contact.js?v=1794824940",
+   "defer": null
+  }
+ ]
+}

@@ -86,7 +86,7 @@ Every screen, email and PDF is React; `resources/views` and dompdf are gone. No 
 | Folder | Holds | Alias |
 |--------|-------|-------|
 | `spa/` | portals, auth, booking, public app pages (entry `main.tsx`, routes `router.tsx`) | `@/*` |
-| `site/` | server-rendered marketing (`marketing/`), blog (`blog/`) and error pages (`errors/`); `pages/` per page, `components/` = the site kit (`layout/` · `sections/` · `content/` · `head/` with `Seo`, `JsonLd`), `entry-client.tsx` hydrates | `@site/*` |
+| `site/` | server-rendered marketing (`marketing/`), blog (`blog/`) and error pages (`errors/`); `pages/` per page, `components/` = the site kit (`layout/` · `sections/` · `content/` · `head/` with `JsonLd`), `head/` = the page head builders, `enhance/` = vanilla scripts (no React in the browser) | `@site/*` |
 | `mail/` | React Email templates on `MailLayout` (`parts.tsx`, `tokens.ts`, `translate.ts`) | `@mail/*` |
 | `print/` | PDF templates on `PrintLayout` (`components/` = `PrintTable`, `PrintDescriptionList`, `PrintBadge`) | `@print/*` |
 | `renderer/` | the Node render service: `server.ts`, `registry/` (one file per area: `marketing` · `blog` · `errors` · `mail` · `print`), `render/`, `prerender.ts`, contract tests | — |

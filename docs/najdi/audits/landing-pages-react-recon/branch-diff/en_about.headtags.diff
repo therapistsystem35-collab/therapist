@@ -1,0 +1,40 @@
+2c2,11
+< meta name='viewport' content='width=device-width, initial-scale=1'
+---
+> meta name='viewport' content='width=device-width, initial-scale=1, viewport-fit=cover'
+> script type='application/json' id='app-bootstrap'
+> script 
+> meta name='csrf-token' content='X'
+> meta name='csp-nonce' content='dMLlswpQLQjYiBGWUthZWrs25e0AFxeoJmldDfbi' id='theralink-csp-nonce'
+> link rel='preload' as='image' href='/Images/Logo-dashboards.webp'
+> link rel='preload' as='image' href='/Images/Logo-dashboards.svg'
+> link rel='icon' type='image/x-icon' href='/favicon.ico?v=N' sizes='any'
+> link rel='icon' type='image/png' href='/favicon-32x32.png?v=N' sizes='32x32'
+> link rel='apple-touch-icon' href='/apple-touch-icon.png?v=N'
+5,7d13
+< link rel='icon' type='image/x-icon' href='https://theralink.cloud/favicon.ico?v=N' sizes='any'
+< link rel='icon' type='image/png' href='https://theralink.cloud/favicon-32x32.png?v=N' sizes='32x32'
+< link rel='apple-touch-icon' href='https://theralink.cloud/apple-touch-icon.png?v=N'
+8a15,18
+> link rel='canonical' href='https://theralink.cloud/en/about'
+> link rel='alternate' hreflang='en' href='https://theralink.cloud/en/about'
+> link rel='alternate' hreflang='ar' href='https://theralink.cloud/ar/about'
+> link rel='alternate' hreflang='x-default' href='https://theralink.cloud/en/about'
+23,31c33,39
+< link rel='canonical' href='https://theralink.cloud/en/about'
+< link rel='alternate' hreflang='en' href='https://theralink.cloud/en/about'
+< link rel='alternate' hreflang='ar' href='https://theralink.cloud/ar/about'
+< link rel='alternate' hreflang='x-default' href='https://theralink.cloud/en/about'
+< script type='application/ld+json'
+< link rel='preload' href='https://theralink.cloud/fonts/manrope/manrope-latin-wght-normal.woff2' as='font' type='font/woff2' crossorigin=None
+< link rel='preload' href='https://theralink.cloud/fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2' as='font' type='font/woff2' crossorigin=None
+< link rel='stylesheet' href='https://theralink.cloud/css/filament/public/home.css?v=N'
+< link rel='stylesheet' href='https://theralink.cloud/css/filament/public/about.css?v=N'
+---
+> link rel='preload' href='https://theralink.cloud/fonts/manrope/manrope-latin-wght-normal.woff2' as='font' type='font/woff2' crossorigin=''
+> link rel='preload' href='https://theralink.cloud/fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-400-normal.woff2' as='font' type='font/woff2' crossorigin=''
+> link rel='preload' as='style' href='https://theralink.cloud/build/assets/site-HASH.css'
+> link rel='modulepreload' as='script' href='https://theralink.cloud/build/assets/entry-client-HASH.js'
+> link rel='modulepreload' as='script' href='https://theralink.cloud/build/assets/I18nProvider-HASH.js'
+> link rel='stylesheet' href='https://theralink.cloud/build/assets/site-HASH.css'
+> script type='module' src='https://theralink.cloud/build/assets/entry-client-HASH.js'
