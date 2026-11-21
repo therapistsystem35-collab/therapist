@@ -86,7 +86,7 @@ Every screen, email and PDF is React; `resources/views` and dompdf are gone. No 
 | Folder | Holds | Alias |
 |--------|-------|-------|
 | `spa/` | portals, auth, booking, public app pages (entry `main.tsx`, routes `router.tsx`) | `@/*` |
-| `site/` | server-rendered marketing (`marketing/`), blog (`blog/`) and error pages (`errors/`); `pages/` per page, `components/` = the site kit (`layout/` · `sections/` · `content/` · `head/` with `JsonLd`), `head/` = the page head builders, `enhance/` = vanilla scripts (no React in the browser) | `@site/*` |
+| `site/` | server-rendered marketing (`marketing/`), blog (`blog/`) and error pages (`errors/`); `pages/` per page, `components/` = site layout and content (`layout/` · `content/` · `head/`; `sections/` only for the `/_components` dev page), `ui/` = `SiteButton`/`SiteInput`/`SiteSelect`/`SiteTextarea`, the `.tl-btn` recipes and icons, `head/` = the page head builders, `enhance/` = vanilla scripts (no React, no entry-client, no hydration) | `@site/*` |
 | `mail/` | React Email templates on `MailLayout` (`parts.tsx`, `tokens.ts`, `translate.ts`) | `@mail/*` |
 | `print/` | PDF templates on `PrintLayout` (`components/` = `PrintTable`, `PrintDescriptionList`, `PrintBadge`) | `@print/*` |
 | `renderer/` | the Node render service: `server.ts`, `registry/` (one file per area: `marketing` · `blog` · `errors` · `mail` · `print`), `render/`, `prerender.ts`, contract tests | — |
@@ -115,7 +115,7 @@ Laravel prepares a plain props array (validated by a DTO or Resource); React lay
 - **Pages:** `SitePage::make('blog.article', $props)` renders on request and caches head + body (`SitePageCache`; bust with `forget($page)` on the mutations that change it). `static: true` entries (only the 500/502/503 error pages) are prerendered at build to plain, script-free `public/build/{name as path}.html`, served as they are by nginx and `ErrorPageResponder`. SPA hosts: `SpaDocument::make(SpaHost::X, new SpaDocumentData(...))`. HTML error pages come only from `ErrorPageResponder` (abort with the status; no SPA error route). If the renderer is down the client renders the embedded props.
 - **Mail:** `final class X extends ReactMailable` with `envelope()`, `template()`, `props()`; template in `mail/`, entry in `registry/mail.ts`. Contract: `MailRenderContractTest` (strict: no `MailMessage`, markdown or mail views).
 - **PDF:** export Actions build props and call `app(PdfRenderer::class)->render|binary(...)`; template in `print/`, entry in `registry/print.ts`, one case per export in `tests/Feature/Exports/Support/PdfContractCases.php`. Images must be `data:` URIs (the PDF engine blocks every other request). Large exports stay queued.
-- **Site kit:** `site/components` is built on the app kit and follows the SPA UI rules; every URL and config fact comes in as props (`site/components/types.ts`). `site/pages` gets the page rules (layout classes only, no raw `<button>`/`<input>`/`<select>`/`<textarea>`); styled pieces live in `site/marketing/**` and `site/blog/**`.
+- **Site:** `resources/js/site` imports no app kit (`@/components`), `@/lib/api`, router or `react-dom/client`, and never hydrates (`SiteNoClientKitGuardTest`); it uses production's class names in `spa/styles/site/<page>.css` (shared base `site.css` + `site-chrome.css`, own hex values, no panel tokens). Every URL and config fact comes in as props (`site/components/types.ts`). Raw controls live only in `site/ui/controls.tsx`; per-page CSS and JS weights are pinned in `scripts/check-build-budget.mjs`.
 
 ### Translations
 

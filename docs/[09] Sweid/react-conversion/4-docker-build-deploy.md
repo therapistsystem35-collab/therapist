@@ -100,7 +100,7 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm --no-d
 docker compose -f docker-compose.yml -f docker-compose.local.yml up -d renderer   # restart it after each rebuild
 ```
 
-**Deploy:** build and pull `therapist-system-renderer:{latest|staging}` together with the app image, and roll both in the same release. The app does not wait for the renderer. If it is down, pages fall back to client rendering and mail/PDF jobs retry from the queue.
+**Deploy:** build and pull `therapist-system-renderer:{latest|staging}` together with the app image, and roll both in the same release. The app does not wait for the renderer. If it is down, public pages are served from the last cached or prerendered HTML (the site has no client rendering to fall back to) and mail/PDF jobs retry from the queue.
 
 - [x] `deploy.yml` / `deploy-staging.yml`: build and push the `renderer` target to the same GHCR package (tags `renderer-<sha>`, `renderer-prod|staging`), pull and tag it on the VPS as `therapist-system-renderer:{latest|staging}`, and start it with the other services. The deploy stops before touching anything when `RENDERER_TOKEN` is missing from `.env.production` / `.env.staging`, and fails when the renderer is not healthy after about a minute.
 

@@ -6,6 +6,7 @@ Disallow: /login
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /activate
+Disallow: /livewire
 Disallow: /physio-api
 
 User-agent: Googlebot
@@ -16,6 +17,7 @@ Disallow: /login
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /activate
+Disallow: /livewire
 Disallow: /physio-api
 
 User-agent: Google-Extended
@@ -26,6 +28,7 @@ Disallow: /login
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /activate
+Disallow: /livewire
 Disallow: /physio-api
 
 User-agent: GPTBot
@@ -36,6 +39,7 @@ Disallow: /login
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /activate
+Disallow: /livewire
 Disallow: /physio-api
 
 User-agent: OAI-SearchBot
@@ -46,6 +50,7 @@ Disallow: /login
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /activate
+Disallow: /livewire
 Disallow: /physio-api
 
 User-agent: ClaudeBot
@@ -56,6 +61,7 @@ Disallow: /login
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /activate
+Disallow: /livewire
 Disallow: /physio-api
 
 User-agent: PerplexityBot
@@ -66,6 +72,7 @@ Disallow: /login
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /activate
+Disallow: /livewire
 Disallow: /physio-api
 
 Sitemap: https://theralink.cloud/sitemap.xml

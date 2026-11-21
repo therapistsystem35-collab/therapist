@@ -452,6 +452,27 @@ This covers only the items from `docs/[03] Skills/security-audit.md` and `perfor
 | Money | **Fixed:** Whish amounts were formatted as USD whatever the intent's currency. USD output is unchanged |
 | Queries | `recentActivity(5)` is capped and cached for 30 seconds. Exercise usage is paginated with eager loads. Not fixed: patient detail eager loads every subscription of each linked therapist to read the latest. The load is in `AdminPatientRepository`, and no `latestSubscription` relation exists, so fixing it needs a repository change, which rule 3 does not allow |
 
+### Phase 3: tablet widths, accessibility and keyboard (2026-11-21)
+
+Every admin page was audited at 768 and 1024 with axe-core (WCAG 2.1 A/AA plus best practice) and a 25-step Tab walk. No page scrolls sideways at 390, 768, 1024 or 1440.
+
+| Finding (axe) | Fix |
+|---|---|
+| **Colour contrast, serious, 68 nodes on 9 pages:** avatar initials in admin blue on its 15% tint, 4.38:1 | `palette.css` gains `--brand-admin-deep: #355a99` (main's `--admin-primary-hover`). `admin.css` uses it for avatar fallbacks in the light themes, about 5.4:1. Physio avatars are unchanged |
+| **Colour contrast:** the blog "More options" subtitle in slate-400 on the card, 2.45:1 | `CollapsibleCard` subtitle uses the muted foreground (its only user is the blog form) |
+| **No level-one heading on Settings** | `Page` gains an optional `srTitle` (a hidden `h1`). Settings passes "Settings" |
+| **Empty table header** in the plans comparison | `ComparisonTable` gains an optional `rowHeader` (hidden "Feature" label) |
+
+After the fixes, those pages have no serious or critical axe findings.
+
+Left, because they come from components shared with physio and fixing them changes every portal:
+- **Heading order (moderate):** kit cards, empty states, pricing cards and form sections hard-code `h3`, so pages with no `h2` skip a level.
+- **Landmarks (moderate):** the shared sidebar is not inside a `nav` or `aside` landmark.
+- **Nested interactive (serious, Notifications only):** unread rows are clickable and contain buttons. It is the shared notifications page.
+- **Tab panels:** Radix makes a tab panel focusable, with no visible ring. This is standard behaviour.
+
+Clickable table rows show focus with a background tint.
+
 ## Verification (2026-11-21)
 
 Numbers below are after the polish round.
