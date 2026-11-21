@@ -159,4 +159,14 @@ describe('error head follows production 404 tag order', () => {
         expect(serializeHead(head)).toContain('<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">');
         expect(entry?.assets).toEqual({ css: 'resources/js/spa/styles/site/not-found.css', js: ['resources/js/site/enhance/not-found.ts'] });
     });
+
+    it('uses the absolute versioned favicons the server passes, relative ones without', () => {
+        const fixture = errors['errors.404']?.fixture;
+        const icons = [{ rel: 'icon', type: 'image/x-icon', href: 'https://theralink.test/favicon.ico?v=7', sizes: 'any' }];
+
+        expect(serializeHead(notFoundHead({ ...fixture, icons }, { locale: 'en', dir: 'ltr' }))).toContain(
+            '<link rel="icon" type="image/x-icon" href="https://theralink.test/favicon.ico?v=7" sizes="any">',
+        );
+        expect(serializeHead(notFoundHead(fixture, { locale: 'en', dir: 'ltr' }))).toContain('href="/favicon.ico"');
+    });
 });

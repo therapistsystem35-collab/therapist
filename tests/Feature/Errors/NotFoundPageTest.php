@@ -58,6 +58,7 @@ function expectNotFoundProps(bool $isGuest, string $homeUrl): void
         && $props['isGuest'] === $isGuest
         && $props['homeUrl'] === $homeUrl
         && $props['stretchSeconds'] === 20
+        && $props['icons'] === \App\Http\Resources\Site\Marketing\MarketingSeo::icons()
         && $props['game'] === ['displacedCount' => 6, 'snapDistance' => 9, 'keyStep' => 4, 'idleHintSeconds' => 4], 'page');
 }
 

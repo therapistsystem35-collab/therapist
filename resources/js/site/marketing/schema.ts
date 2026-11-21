@@ -22,7 +22,7 @@ export const chromeSchema = z.object({
 });
 
 /** One favicon `<link>`: absolute URL with the `?v=` cache buster (MarketingSeo::icons). */
-const iconSchema = z.object({ rel: z.string(), href: z.string(), type: z.string().optional(), sizes: z.string().optional() });
+export const iconSchema = z.object({ rel: z.string(), href: z.string(), type: z.string().optional(), sizes: z.string().optional() });
 
 /** `seo` props (App\Http\Resources\Site\Marketing\MarketingSeo): the URLs and config of the head. */
 export const seoSchema = z.object({

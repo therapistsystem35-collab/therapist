@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { iconSchema } from '@site/marketing/schema';
 
 /**
  * Props of the 404 page (errors.404), built by App\Http\Errors\ErrorPageResponder from App\Core\ErrorPages\NotFoundPageContext
@@ -11,6 +12,8 @@ export const notFoundPageSchema = z.object({
   isGuest: z.boolean(),
   /** The signed-in user's dashboard, or the public home for a guest. */
   homeUrl: z.string().min(1),
+  /** Absolute versioned favicon links (MarketingSeo::icons); the prerendered page has no Laravel, so it omits them and gets relative ones. */
+  icons: z.array(iconSchema).optional(),
   stretchSeconds: z.number().int().min(5).max(120),
   game: z.object({
     displacedCount: z.number().int().min(1).max(8),

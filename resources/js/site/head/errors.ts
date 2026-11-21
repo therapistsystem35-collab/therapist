@@ -18,7 +18,7 @@ export function errorsHead(props: ErrorPageProps, ctx: RenderContextValue): Head
     meta({ charset: 'utf-8' }),
     meta({ name: 'viewport', content: 'width=device-width, initial-scale=1.0, viewport-fit=cover' }),
     meta({ name: 'robots', content: 'noindex' }),
-    ...favicons(''),
+    ...favicons(props.icons ?? ''),
     ASSETS,
     { type: 'title', text: t('errors.page_title', { code: props.code, heading, app: props.appName }) },
   ];
@@ -35,7 +35,7 @@ export function notFoundHead(props: NotFoundPageProps, ctx: RenderContextValue):
     meta({ charset: 'utf-8' }),
     meta({ name: 'viewport', content: 'width=device-width, initial-scale=1.0, viewport-fit=cover' }),
     meta({ name: 'robots', content: 'noindex' }),
-    ...favicons(''),
+    ...favicons(props.icons ?? ''),
     ASSETS,
     { type: 'title', text: t('errors.not_found.title', { app: props.appName }) },
   ];

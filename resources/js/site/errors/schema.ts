@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { iconSchema } from '@site/marketing/schema';
 
 /** Every status with the shared error page (renderer/registry/errors.ts registers `errors.{code}`). The 404 has its own: errors/notFound. */
 export const ERROR_CODES = ['400', '401', '402', '403', '405', '410', '413', '419', '429', '500', '502', '503'] as const;
@@ -26,6 +27,8 @@ export const ERROR_KEYS: Record<ErrorCode, string> = {
  * the prerendered 5xx pages use root-relative ones.
  */
 export const errorPageSchema = z.object({
+  /** Absolute versioned favicon links (MarketingSeo::icons); the prerendered pages omit them and get relative ones. */
+  icons: z.array(iconSchema).optional(),
   code: z.enum(ERROR_CODES),
   appName: z.string().min(1),
   signedIn: z.boolean(),

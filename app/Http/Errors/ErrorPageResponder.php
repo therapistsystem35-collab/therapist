@@ -7,6 +7,7 @@ namespace App\Http\Errors;
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\ErrorPages\NotFoundPageContext;
 use App\Core\Render\SitePage;
+use App\Http\Resources\Site\Marketing\MarketingSeo;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -103,7 +104,7 @@ final class ErrorPageResponder
     {
         // The 404 is production's own page: its props come from NotFoundPageContext and config/not_found_page.php.
         if ($status === 404) {
-            return NotFoundPageContext::resolve($request)->toProps();
+            return [...NotFoundPageContext::resolve($request)->toProps(), 'icons' => MarketingSeo::icons()];
         }
 
         $user = $this->user($request);
@@ -119,6 +120,7 @@ final class ErrorPageResponder
             'loginUrl' => url('/login'),
             'currentUrl' => $request->url(),
             'retryUrl' => $request->fullUrlWithQuery(['retry' => time()]),
+            'icons' => MarketingSeo::icons(),
         ];
     }
 
