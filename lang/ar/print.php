@@ -310,7 +310,7 @@ return [
         'seconds' => ':count ث',
         'minutes' => ':count د',
         'minutes_seconds' => ':minutes د :seconds ث',
-        'pain' => ':level/10',
+        'pain' => ':level/١٠',
         'dob' => 'تاريخ الميلاد :date',
         'license' => 'رقم الترخيص: :number',
         'untitled_case' => 'حالة بلا عنوان',

@@ -4,6 +4,8 @@ export interface PrintColumn {
   key: string;
   header: ReactNode;
   align?: 'start' | 'end';
+  /** Cell holds database free text: laid out by its own direction. */
+  auto?: boolean;
 }
 
 /** Report table (base-styles `table` / `th` / `td`): hairline rows, muted header, no zebra. */
@@ -31,7 +33,7 @@ export function PrintTable({ columns, rows, empty }: { columns: PrintColumn[]; r
         {rows.map((row, index) => (
           <tr key={index} className="break-inside-avoid">
             {columns.map((column) => (
-              <td key={column.key} className={`border-b border-muted p-1.5 align-top ${column.align === 'end' ? 'text-end' : 'text-start'}`}>
+              <td key={column.key} dir={column.auto === true ? 'auto' : undefined} className={`border-b border-muted p-1.5 align-top ${column.align === 'end' ? 'text-end' : 'text-start'}`}>
                 {row[column.key]}
               </td>
             ))}

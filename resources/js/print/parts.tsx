@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import type { PdfOptions } from '../renderer/registry/types';
-import type { Translator } from '@/lib/i18n/translator';
+import { toArabicDigits, type Locale, type Translator } from '@/lib/i18n/translator';
 import { printFont, printToken } from './tokens';
 
 /**
@@ -92,7 +92,7 @@ export function Signed({ positive, children }: { positive: boolean; children: Re
 export function CaseHeading({ title, meta }: { title: ReactNode; meta: ReactNode[] }) {
   return (
     <div className="mb-print-section">
-      <h2 className="mb-1.5 text-[20px] font-bold text-foreground">{title}</h2>
+      <h2 dir="auto" className="mb-1.5 text-start text-[20px] font-bold text-foreground">{title}</h2>
       <p className="text-print-table text-muted-foreground">
         {meta
           .filter((part) => part !== null && part !== '')
@@ -130,7 +130,7 @@ export function PrintStatCards({ cards }: { cards: PrintStatCard[] }) {
 /** Free text in a bordered box, line breaks kept, with an optional bold heading (`.note-box` / `.summary-box`). */
 export function PrintNote({ title, children }: { title?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mb-2.5 whitespace-pre-line rounded-sm border border-border p-3 leading-relaxed text-foreground last:mb-0">
+    <div dir="auto" className="mb-2.5 whitespace-pre-line rounded-sm border border-border p-3 text-start leading-relaxed text-foreground last:mb-0">
       {title !== undefined ? <strong className="block font-bold">{title}</strong> : null}
       {children}
     </div>
@@ -144,7 +144,7 @@ export function PrintFactGrid({ facts }: { facts: PrintStatCard[] }) {
       {facts.map((fact) => (
         <div key={fact.key} className="py-2">
           <div className="mb-0.5 text-print-label text-muted-foreground">{fact.label}</div>
-          <div className="font-medium text-foreground">{fact.value}</div>
+          <div dir="auto" className="text-start font-medium text-foreground">{fact.value}</div>
         </div>
       ))}
     </div>
@@ -161,10 +161,15 @@ export function PrintLines({ lines }: { lines: ReactNode[] }) {
   return (
     <span className="grid justify-items-end text-end">
       {lines.map((line, index) => (
-        <span key={index}>{line}</span>
+        <span key={index} dir="auto">{line}</span>
       ))}
     </span>
   );
+}
+
+/** A whole number as the report's locale writes it: Arabic-Indic digits in Arabic (as the SPA's formatNumber), unchanged in English. */
+export function digits(locale: Locale, value: number): string {
+  return locale === 'ar' ? toArabicDigits(String(value)) : String(value);
 }
 
 /** A length in seconds as "45 sec", "2 min" or "1 min 30 sec"; a dash when unknown. */

@@ -30,8 +30,8 @@ export function DocumentHeader({
         {logo}
         {clinic !== undefined ? (
           <div className="grid text-print-label leading-relaxed text-muted-foreground">
-            <span className="text-print-body font-bold text-foreground">{clinic.name}</span>
-            {clinic.lines?.map((line, index) => <span key={index}>{line}</span>)}
+            <span dir="auto" className="text-print-body font-bold text-foreground text-start">{clinic.name}</span>
+            {clinic.lines?.map((line, index) => <span key={index} dir="auto" className="text-start">{line}</span>)}
           </div>
         ) : null}
       </div>

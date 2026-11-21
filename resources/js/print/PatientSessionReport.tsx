@@ -3,7 +3,7 @@ import { formatDay } from '@/lib/dates/format';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import { DocumentHeader, FooterConfidential, Logo, PrintLayout, PrintSection } from './PrintLayout';
 import { PrintTable } from './components/PrintTable';
-import { CaseHeading, formatPain, formatSeconds, PrintEmpty, PrintLines, PrintNote, PrintStatCards } from './parts';
+import { CaseHeading, digits, formatPain, formatSeconds, PrintEmpty, PrintLines, PrintNote, PrintStatCards } from './parts';
 
 /**
  * The patient portal's single-session report (App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction).
@@ -59,10 +59,12 @@ export function PatientSessionReport(props: PatientSessionReportProps) {
   const { t } = useT();
   const { locale } = useLocale();
   const dash = t('print.common.dash');
+  const patientName = locale === 'ar' ? <bdi dir="auto">{props.patientName}</bdi> : props.patientName;
   const day = (value: string | null): string | null => (value === null ? null : (formatDay(value, locale) ?? value));
   const date = day(props.date) ?? dash;
   const dateOfBirth = day(props.dateOfBirth);
-  const or = (value: string | number | null): string => (value === null || value === '' ? dash : String(value));
+  const or = (value: string | null): string => (value === null || value === '' ? dash : value);
+  const num = (value: number | null): string => (value === null ? dash : digits(locale, value));
 
   return (
     <PrintLayout
@@ -92,7 +94,7 @@ export function PatientSessionReport(props: PatientSessionReportProps) {
     >
       <CaseHeading
         title={props.caseTitle ?? t('print.common.untitled_case')}
-        meta={[props.patientName !== '' ? props.patientName : dash, dateOfBirth !== null ? t('print.common.dob', { date: dateOfBirth }) : null]}
+        meta={[props.patientName !== '' ? patientName : dash, dateOfBirth !== null ? t('print.common.dob', { date: dateOfBirth }) : null]}
       />
 
       <PrintSection title={t('print.session_report.overview')}>
@@ -111,17 +113,17 @@ export function PatientSessionReport(props: PatientSessionReportProps) {
         {props.exercises.length > 0 ? (
           <PrintTable
             columns={[
-              { key: 'name', header: t('print.session_report.exercise') },
+              { key: 'name', header: t('print.session_report.exercise'), auto: true },
               { key: 'sets', header: t('print.session_report.sets') },
               { key: 'reps', header: t('print.session_report.reps') },
               { key: 'duration', header: t('print.session_report.duration') },
-              { key: 'equipment', header: t('print.session_report.equipment') },
-              { key: 'notes', header: t('print.session_report.notes') },
+              { key: 'equipment', header: t('print.session_report.equipment'), auto: true },
+              { key: 'notes', header: t('print.session_report.notes'), auto: true },
             ]}
             rows={props.exercises.map((row) => ({
               name: or(row.name),
-              sets: or(row.sets),
-              reps: or(row.reps),
+              sets: num(row.sets),
+              reps: num(row.reps),
               duration: formatSeconds(t, row.durationSeconds),
               equipment: or(row.equipment),
               notes: or(row.notes),

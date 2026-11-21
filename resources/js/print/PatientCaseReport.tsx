@@ -3,7 +3,7 @@ import { formatDay } from '@/lib/dates/format';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import { DocumentHeader, FooterConfidential, Logo, PrintLayout, PrintSection } from './PrintLayout';
 import { PrintTable } from './components/PrintTable';
-import { CaseHeading, PrintEmpty, PrintFactGrid, PrintLines, PrintNote } from './parts';
+import { CaseHeading, digits, PrintEmpty, PrintFactGrid, PrintLines, PrintNote } from './parts';
 
 /**
  * The patient portal's case report, also mailed when a case closes
@@ -60,6 +60,7 @@ export function PatientCaseReport(props: PatientCaseReportProps) {
   const { t, has } = useT();
   const { locale } = useLocale();
   const dash = t('print.common.dash');
+  const patientName = locale === 'ar' ? <bdi dir="auto">{props.patientName}</bdi> : props.patientName;
   const or = (value: string | null): string => (value === null || value === '' ? dash : value);
   const day = (value: string | null): string | null => (value === null ? null : (formatDay(value, locale) ?? value));
   const coded = (prefix: string, value: string | null): string | null => (value !== null && has(`${prefix}${value}`) ? t(`${prefix}${value}`) : value);
@@ -110,7 +111,7 @@ export function PatientCaseReport(props: PatientCaseReportProps) {
       <CaseHeading
         title={props.caseTitle ?? t('print.common.untitled_case')}
         meta={[
-          props.patientName !== '' ? props.patientName : dash,
+          props.patientName !== '' ? patientName : dash,
           dateOfBirth !== null ? t('print.common.dob', { date: dateOfBirth }) : null,
           props.casePeriod !== null ? t('print.patient_case_report.case_period', { start: or(day(props.casePeriod.start)), end: or(day(props.casePeriod.end)) }) : null,
         ]}
@@ -153,10 +154,10 @@ export function PatientCaseReport(props: PatientCaseReportProps) {
               { key: 'number', header: t('print.patient_case_report.number') },
               { key: 'date', header: t('print.patient_case_report.date') },
               { key: 'duration', header: t('print.patient_case_report.duration') },
-              { key: 'exercises', header: t('print.patient_case_report.exercises') },
+              { key: 'exercises', header: t('print.patient_case_report.exercises'), auto: true },
             ]}
             rows={props.sessions.map((session, index) => ({
-              number: String(index + 1),
+              number: digits(locale, index + 1),
               date: or(day(session.date)),
               duration: session.durationMinutes !== null ? t('print.common.minutes', { count: session.durationMinutes }) : dash,
               exercises: or(session.exercises),
