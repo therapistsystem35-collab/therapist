@@ -59,7 +59,7 @@ Meta WhatsApp Cloud API (Graph API), by approved template name. `from-play` stil
 | 2 | Appointment link codes (`/map/{code}`, `/contact/{code}`) | ✅ | ✅ |
 | 3 | WhatsApp reminder log (per-reminder timeline) | ✅ | ✅ |
 | 4 | Therapist "WhatsApp reminders" page | ✅ | ✅ |
-| 5 | Admin "WhatsApp Messages" page + WhatsApp admin alerts | ✅ (API + React page; Pest may still be landing) | ✅ |
+| 5 | Admin "WhatsApp Messages" page + WhatsApp admin alerts | ✅ | ✅ |
 | 6 | WhatsApp operations: commands, quality check, account events, backoff | ✅ | ✅ |
 | 7 | Plan-change reminder reconcile + locked-feature upsell | ✅ (reconcile + page lock + nav upsell dialog) | ✅ |
 | 8 | Online booking (public flow, settings, requests, strikes, notifications) | ✅ | ✅ |
@@ -327,8 +327,6 @@ Needs on `from-play`: a Physio API controller (list upcoming/past, counts), a Re
 
 **What it is.** Admin (System group, slug `whatsapp-messages`) page listing every message in `outbound_messages` (all template types), with status cards, filters, plain-language error explanations and a detail modal. Also a per-therapist WhatsApp usage section on the admin therapist page.
 
-**Status in from-play.** Missing (only `TherapistWhatsAppUsageService` exists).
-
 Behaviour:
 
 - Filters (`WhatsAppMessageFilterData`): search, status (`all, queued, sent, delivered, read, not_sent, failed, problems`), therapist, type (`reminder, activation, login_ready, otp, account_locked, subscription_expiry, booking_confirmed, auto_reply`, mapped to template keys), error reason, source (`all, live, backfill`), period presets (`PeriodPresetRange`, default `7d`) or custom from/to, per page 50/100/200 (`per_page_options`).
@@ -365,7 +363,7 @@ Files: `app/Console/Commands/WhatsApp*.php`, `PruneWhatsAppReminderLogCommand.ph
 
 ## 7. Plan changes re-arm or cancel reminders; locked-feature upsell
 
-**Status in from-play.** `TherapistPlanChanged` and the reconcile pieces are missing; the plan-lock UI exists only as Filament.
+**Status in from-play.** ✅ Ported (reconcile listeners/actions + in-page `FeatureLock` + nav `PlanLockDialog` / `PhysioFeatureLock`).
 
 Backend:
 
@@ -572,7 +570,7 @@ New actions: `Therapists/Actions/CreateTherapistLocationAction`, `UpdateTherapis
 
 ## 18. Cross-cutting checklist for the port
 
-**Status in from-play.** ✅ Verified 2026-11-21. Gaps closed: `.env.example` now has `META_WA_BASE_URL`, `META_WA_TIMEOUT`, `BOOKING_DEFAULT_COUNTRY`, and the Meta webhook URL note. Remaining open feature work is **block 5** (admin WhatsApp Messages React page) and **block 7** (nav plan-lock upsell), not this checklist.
+**Status in from-play.** ✅ Verified 2026-11-21. Gaps closed: `.env.example` now has `META_WA_BASE_URL`, `META_WA_TIMEOUT`, `BOOKING_DEFAULT_COUNTRY`, and the Meta webhook URL note. Feature blocks **1–17** are marked done in the index (including 5 and 7).
 
 1. **Environment** ✅ — Meta WA + booking + Turnstile keys in `.env.example` / `config/services.php` + `config/booking.php`. No `TWILIO_*`, `WHATSAPP_PROVIDER`, or `MESSAGE_CHANNEL`. Webhook: `/webhooks/meta/whatsapp`.
 2. **Migrations** ✅ — booking set, perf indexes, patient exports, link codes, reminder log, Meta outbound columns, identity lock, referral, leads pipeline present. `2026_10_31_000001_create_whatsapp_messages_table` is leftover dead schema (no model/repo); leave it, do not revive.
@@ -587,7 +585,7 @@ New actions: `Therapists/Actions/CreateTherapistLocationAction`, `UpdateTherapis
 
 ## 19. Suggested port order
 
-**Status.** ✅ Followed. Done: 1→2→3→6→7(reconcile)→8→4→(5 partial)→10→11→12→13→14→15→16→9→17→18. Still open from the order: **block 5** admin WhatsApp Messages page + **block 7** React nav plan-lock upsell.
+**Status.** ✅ Followed and complete for feature blocks. Order used: 1→2→3→6→7→8→4→5→10→11→12→13→14→15→16→9→17→18.
 
 1. Block 1 (Meta-only core) -> 2 (link codes) -> 3 (reminder log) -> 6 (commands/scheduler) -> 7 (plan changes). These share tables, events and listeners, so port them together and run the Automation/Appointments tests.
 2. Block 8 (booking messaging conversion plus the missing files).
