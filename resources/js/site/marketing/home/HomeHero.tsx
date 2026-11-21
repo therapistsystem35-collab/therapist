@@ -1,318 +1,103 @@
-import { useEffect, useRef, useState } from 'react';
-import { CalendarDaysIcon, ChartColumnIcon, ClipboardListIcon, Icon, UsersIcon } from '@/components/common/icons';
+import type { ComponentType } from 'react';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { RichText } from '../RichText';
-import { CtaLink } from '../ui';
-import { smoothPathThrough, threadPoints } from './heroThread';
-
-type IconComponent = Parameters<typeof Icon>[0]['icon'];
-
-export const HP_PAD = 'px-[clamp(1.25rem,5vw,4rem)] max-tablet-sm:px-5 max-phone-sm:px-4';
-
-const ASSET_FALLBACK_MS = 2000;
-const CHAIN_START_MS = 900;
-const WALK_MS = 2800;
+import { CalendarDaysIcon, ChartBarIcon, ClipboardDocumentListIcon, UserGroupIcon } from './icons';
 
 interface HeroCard {
   slug: string;
+  /** The key of the hero copy: marketing.hero.card_<key>_title and _copy. */
+  key: string;
   tone: 'blue' | 'green';
-  icon?: IconComponent;
-  position: string;
-  float: { duration: number; desktopDelay: number; stackedDelay: number };
+  icon?: ComponentType<{ size: number }>;
 }
 
+/** P:resources/views/public/home.blade.php:131-165 */
 const CARDS: HeroCard[] = [
-  {
-    slug: 'appointments',
-    tone: 'blue',
-    icon: CalendarDaysIcon,
-    position: 'tablet:top-[2%] tablet:right-[2%] max-tablet:top-[54.5%] max-tablet:left-[5.25%] max-md:top-[57.8%] max-md:left-[3.6%] max-tablet-sm:top-[60.3%] max-tablet-sm:left-[2.8%] max-phone:top-[61.8%] max-phone:left-[2.4%] max-phone-sm:top-[62.9%] max-phone-sm:left-[1.8%]',
-    float: { duration: 6, desktopDelay: 1.05, stackedDelay: 0 },
-  },
-  {
-    slug: 'whatsapp',
-    tone: 'green',
-    position: 'border-site-accent/25 tablet:top-[18%] tablet:right-[34%] max-tablet:top-[63.8%] max-tablet:left-[14.2%] max-md:top-[66.6%] max-md:left-[9.4%] max-tablet-sm:top-[69%] max-tablet-sm:left-[8%] max-phone:top-[70.4%] max-phone:left-[6.6%] max-phone-sm:top-[70.95%] max-phone-sm:left-[6.2%]',
-    float: { duration: 6.8, desktopDelay: 2.15, stackedDelay: 1.2 },
-  },
-  {
-    slug: 'session_notes',
-    tone: 'blue',
-    icon: ClipboardListIcon,
-    position: 'tablet:top-[36%] tablet:right-[3%] max-tablet:top-[73.1%] max-tablet:left-[8.1%] max-md:top-[75.25%] max-md:left-[4.8%] max-tablet-sm:top-[77.5%] max-tablet-sm:left-[3.9%] max-phone:top-[78.95%] max-phone:left-[3%] max-phone-sm:top-[79.35%] max-phone-sm:left-[2.7%]',
-    float: { duration: 7.5, desktopDelay: 2.85, stackedDelay: 0.6 },
-  },
-  {
-    slug: 'patient_records',
-    tone: 'green',
-    icon: UsersIcon,
-    position: 'tablet:top-[55%] tablet:right-[30%] max-tablet:top-[82.6%] max-tablet:left-[16.4%] max-md:top-[84%] max-md:left-[10.6%] max-tablet-sm:top-[86.05%] max-tablet-sm:left-[8.1%] max-phone:top-[87.45%] max-phone:left-[6.9%] max-phone-sm:top-[87.85%] max-phone-sm:left-[6.1%]',
-    float: { duration: 8, desktopDelay: 3.55, stackedDelay: 0.3 },
-  },
-  {
-    slug: 'progress',
-    tone: 'blue',
-    icon: ChartColumnIcon,
-    position: 'tablet:top-[78%] tablet:right-[2%] max-tablet:top-[92.1%] max-tablet:left-[10.1%] max-md:top-[92.4%] max-md:left-[5.6%] max-tablet-sm:top-[94%] max-tablet-sm:left-[4.9%] max-phone:top-[95.15%] max-phone:left-[4%] max-phone-sm:top-[95.45%] max-phone-sm:left-[3.4%]',
-    float: { duration: 7, desktopDelay: 4.25, stackedDelay: 1.5 },
-  },
+  { slug: 'appointments', key: 'appointments', tone: 'blue', icon: CalendarDaysIcon },
+  { slug: 'whatsapp', key: 'whatsapp', tone: 'green' },
+  { slug: 'session-notes', key: 'session_notes', tone: 'blue', icon: ClipboardDocumentListIcon },
+  { slug: 'patient-records', key: 'patient_records', tone: 'green', icon: UserGroupIcon },
+  { slug: 'progress', key: 'progress', tone: 'blue', icon: ChartBarIcon },
 ];
 
-const CARD_CLASS = [
-  'absolute z-2 flex w-(--fcard-w) min-h-(--fcard-h) items-start gap-2 rounded-2xl border border-background/70 bg-background/95 px-[0.6875rem] py-[0.5625rem] shadow-elevated-soft backdrop-blur-md backdrop-saturate-150 transition duration-300 hover:-translate-y-1 hover:scale-[1.015] hover:shadow-elevated',
-  '[--fcard-w:clamp(10.75rem,12.5vw,12rem)] [--fcard-h:4.875rem] max-desktop:[--fcard-w:clamp(10rem,17vw,11.25rem)] max-desktop:[--fcard-h:4.625rem]',
-  'max-tablet:w-fit max-tablet:max-w-[min(calc(100%_-_2rem),16rem)] max-tablet:min-h-0 max-tablet:items-center max-tablet:gap-[0.45rem] max-tablet:px-[0.72rem] max-tablet:py-[0.52rem]',
-  'max-md:max-w-[min(calc(100%_-_1.75rem),14.5rem)] max-tablet-sm:max-w-[min(calc(100%_-_1.7rem),12.75rem)] max-tablet-sm:rounded-[0.875rem] max-tablet-sm:px-[0.6rem] max-tablet-sm:py-[0.45rem] max-phone:max-w-[min(calc(100%_-_1.4rem),11.75rem)] max-phone-sm:px-[0.52rem] max-phone-sm:py-[0.42rem]',
-].join(' ');
+/** `x-logo-loader size="lg" overlay`: the logo wiping in, shown over the hero until it is ready. */
+function LogoLoader() {
+  const { t } = useT();
 
-function whenImageReady(image: HTMLImageElement | null): Promise<void> {
-  return new Promise((resolve) => {
-    if (image === null) {
-      resolve();
-
-      return;
-    }
-
-    const finish = () => {
-      if (typeof image.decode === 'function') {
-        image.decode().then(() => resolve(), () => resolve());
-
-        return;
-      }
-      resolve();
-    };
-
-    if (image.complete && image.naturalWidth > 0) {
-      finish();
-
-      return;
-    }
-
-    image.addEventListener('load', finish, { once: true });
-    image.addEventListener('error', finish, { once: true });
-  });
-}
-
-function reducedMotion(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return (
+    <div className="tl-logo-loader tl-logo-loader--lg tl-logo-loader--overlay" role="status">
+      <span className="tl-logo-loader__sr-only">{t('marketing.hero.loading')}</span>
+      <div className="tl-logo-loader__frame" aria-hidden="true">
+        <img className="tl-logo-loader__img tl-logo-loader__img--base" src="/loadingspinner.png" alt="" width={3509} height={2481} decoding="async" />
+        <img className="tl-logo-loader__img tl-logo-loader__img--reveal" src="/loadingspinner.png" alt="" width={3509} height={2481} decoding="async" />
+      </div>
+    </div>
+  );
 }
 
 /**
- * The thread through the cards: drawn once the hero image is decoded (2 s fallback), redrawn
- * without animation on resize. The cards float once their thread junction is reached.
+ * `.tl-ph-hero` (P:home.blade.php:171-261): the lifestyle photo with the copy over its left side and five feature cards on a
+ * thread. Its motion (the loader, the copy stagger, the media fade, the card entrance, the thread and the float) is CSS on the
+ * `hero-*` state classes that enhance/home.ts sets.
  */
-function useHeroScene() {
-  const visualRef = useRef<HTMLDivElement>(null);
-  const backgroundRef = useRef<HTMLImageElement>(null);
-  const pathRef = useRef<SVGPathElement>(null);
-  const cardRefs = useRef<(HTMLElement | null)[]>([]);
-  const [thread, setThread] = useState<{ d: string; width: number; height: number } | null>(null);
-  const [walking, setWalking] = useState(false);
-  const threaded = thread !== null;
-
-  useEffect(() => {
-    const visual = visualRef.current;
-    if (visual === null) {
-      return;
-    }
-
-    const reduce = reducedMotion();
-    const desktop = () => window.matchMedia('(min-width: 961px)').matches;
-    const timers: number[] = [];
-    const animations: Animation[] = [];
-
-    const layout = (): void => {
-      const cards = cardRefs.current.filter((card): card is HTMLElement => card !== null);
-      const points = threadPoints(
-        cards.map((card) => ({ left: card.offsetLeft, top: card.offsetTop, width: card.offsetWidth, height: card.offsetHeight })),
-        desktop(),
-      );
-      setThread({ d: smoothPathThrough(points), width: Math.max(1, visual.clientWidth), height: Math.max(1, visual.clientHeight) });
-    };
-
-    const float = (): void => {
-      if (reduce) {
-        return;
-      }
-
-      cardRefs.current.forEach((card, index) => {
-        if (card === null || typeof card.animate !== 'function') {
-          return;
-        }
-
-        const { duration, desktopDelay, stackedDelay } = CARDS[index].float;
-        animations.push(
-          card.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-7px)' }, { transform: 'translateY(0)' }], {
-            duration: duration * 1000,
-            delay: (desktop() ? desktopDelay : stackedDelay) * 1000,
-            easing: 'ease-in-out',
-            iterations: Number.POSITIVE_INFINITY,
-          }),
-        );
-      });
-    };
-
-    let ready = false;
-    const markReady = (): void => {
-      if (ready) {
-        return;
-      }
-      ready = true;
-      float();
-
-      if (reduce) {
-        layout();
-        setWalking(true);
-
-        return;
-      }
-
-      timers.push(
-        window.setTimeout(() => {
-          layout();
-          setWalking(true);
-        }, CHAIN_START_MS),
-      );
-    };
-
-    timers.push(window.setTimeout(markReady, ASSET_FALLBACK_MS));
-    void whenImageReady(backgroundRef.current).then(markReady);
-
-    let resizeTimer = 0;
-    const onResize = (): void => {
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => {
-        if (ready) {
-          layout();
-        }
-      }, 160);
-    };
-    window.addEventListener('resize', onResize);
-
-    return () => {
-      timers.forEach((timer) => window.clearTimeout(timer));
-      window.clearTimeout(resizeTimer);
-      window.removeEventListener('resize', onResize);
-      animations.forEach((animation) => animation.cancel());
-    };
-  }, []);
-
-  useEffect(() => {
-    const path = pathRef.current;
-    if (!walking || !threaded || path === null || reducedMotion() || typeof path.animate !== 'function') {
-      return;
-    }
-
-    let length = 0;
-    try {
-      length = path.getTotalLength();
-    } catch {
-      return;
-    }
-
-    if (!(length > 0)) {
-      return;
-    }
-
-    const draw = path.animate([{ strokeDasharray: `${length}`, strokeDashoffset: `${length}` }, { strokeDasharray: `${length}`, strokeDashoffset: '0' }], {
-      duration: WALK_MS,
-      easing: 'linear',
-    });
-
-    return () => draw.cancel();
-    // The walk plays once; later layouts (resize) only move the path.
-  }, [walking, threaded]);
-
-  return { visualRef, backgroundRef, pathRef, cardRefs, thread, walking };
-}
-
-/** `.tl-ph-hero`: the lifestyle photo with the copy over its left side and five feature cards on a thread. */
 export function HomeHero({ contactUrl }: { contactUrl: string }) {
   const { t } = useT();
-  const { visualRef, backgroundRef, pathRef, cardRefs, thread, walking } = useHeroScene();
 
   return (
-    <section
-      aria-labelledby="tl-ph-hero-heading"
-      className="relative isolate flex min-h-[clamp(620px,52vw,720px)] items-center overflow-hidden bg-background pt-8 pb-10 max-tablet:min-h-0 max-tablet:items-stretch max-tablet:pt-7 max-tablet:pb-8 max-tablet-sm:pt-5 max-tablet-sm:pb-5"
-    >
-      <div aria-hidden="true" className="absolute inset-0 z-0 overflow-hidden">
-        <img
-          ref={backgroundRef}
-          className="block size-full object-cover object-[72%_center] max-desktop:object-[74%_center] max-tablet:object-[68%_38%] max-tablet-sm:object-[62%_32%] max-phone-sm:object-[58%_28%]"
-          src="/Images/homepage.webp"
-          alt=""
-          width={1672}
-          height={941}
-          decoding="async"
-          fetchPriority="high"
-        />
+    <section className="tl-ph-hero" aria-labelledby="tl-ph-hero-heading">
+      <div className="tl-ph-hero__loader" aria-hidden="true">
+        <LogoLoader />
       </div>
 
-      <div
-        className={`relative z-1 mx-auto grid min-h-[clamp(520px,38vw,600px)] w-full max-w-[min(97.5rem,100vw)] grid-cols-[minmax(0,0.95fr)_minmax(0,1.35fr)] items-center gap-[clamp(1rem,2.5vw,2.5rem)] max-desktop:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] max-desktop:gap-[clamp(1.25rem,3vw,2rem)] max-tablet:z-2 max-tablet:block max-tablet:min-h-[clamp(42rem,92vw,50rem)] ${HP_PAD}`}
-      >
-        <div className="relative z-2 flex min-w-0 max-w-[min(32rem,100%)] flex-col items-start [overflow-wrap:break-word] max-tablet:isolate max-tablet:mx-auto max-tablet:max-w-[min(42rem,100%)] max-tablet:items-center max-tablet:pt-[clamp(0.4rem,2vw,1rem)] max-tablet:text-center max-tablet:before:pointer-events-none max-tablet:before:absolute max-tablet:before:-inset-x-4 max-tablet:before:-top-4 max-tablet:before:-bottom-[1.15rem] max-tablet:before:-z-10 max-tablet:before:bg-linear-to-b max-tablet:before:from-background/90 max-tablet:before:via-background/70 max-tablet:before:via-68% max-tablet:before:to-transparent max-tablet:before:content-['']">
-          <p className="m-0 mb-[1.35rem] flex max-w-full min-w-0 flex-col gap-[0.2rem] text-caption font-bold uppercase leading-[1.55] tracking-[0.14em] max-tablet:block max-tablet-sm:mb-4 max-tablet-sm:text-xs">
-            <span className="text-site-accent brightness-75">{t('marketing.hero.eyebrow_line_1')}</span>{' '}
-            <span className="text-foreground max-tablet:text-site-accent max-tablet:brightness-75">{t('marketing.hero.eyebrow_line_2')}</span>
+      <div className="tl-ph-hero__media" aria-hidden="true">
+        <img className="tl-ph-hero__bg" src="/Images/homepage.webp" alt="" width={1672} height={941} decoding="async" fetchPriority="high" />
+      </div>
+
+      <div className="tl-ph-hero__inner">
+        <div className="tl-ph-hero__copy">
+          <p className="tl-ph-hero__eyebrow" data-hero-animate>
+            <span className="tl-ph-hero__eyebrow-line">{t('marketing.hero.eyebrow_line_1')}</span>{' '}
+            <span className="tl-ph-hero__eyebrow-line tl-ph-hero__eyebrow-line--accent">{t('marketing.hero.eyebrow_line_2')}</span>
           </p>
 
-          <h1
-            id="tl-ph-hero-heading"
-            className="m-0 mb-5 flex w-full max-w-[min(650px,100%)] min-w-0 flex-col gap-[0.05rem] text-balance text-[clamp(1.75rem,3.1vw,2.625rem)] font-medium leading-[1.08] tracking-[-0.02em] max-desktop:text-[clamp(1.625rem,3.2vw,2.375rem)] max-tablet:items-center max-tablet-sm:mb-4.5 max-tablet-sm:text-[clamp(1.75rem,7.5vw,2.125rem)]"
-          >
-            <span className="min-w-0 max-w-full text-foreground">{t('marketing.hero.heading_line_1')}</span>{' '}
-            <span className="min-w-0 max-w-full text-site-accent brightness-75">{t('marketing.hero.heading_line_2')}</span>
+          <h1 id="tl-ph-hero-heading" className="tl-ph-hero__heading" data-hero-animate>
+            <span className="tl-ph-hero__heading-line">{t('marketing.hero.heading_line_1')}</span>{' '}
+            <span className="tl-ph-hero__heading-line tl-ph-hero__heading-line--accent">{t('marketing.hero.heading_line_2')}</span>
           </h1>
 
-          <p className="m-0 mb-8 max-w-[min(48ch,100%)] min-w-0 text-[clamp(0.875rem,1.4vw,1rem)] leading-[1.65] text-foreground/75 max-tablet:text-foreground/80 max-tablet-sm:mb-6 max-tablet-sm:text-body-sm max-tablet-sm:leading-[1.7]">
+          <p className="tl-ph-hero__support" data-hero-animate>
             <RichText text={t('marketing.hero.support')} />
           </p>
 
-          <div className="mb-8 flex flex-wrap items-center gap-3.5 max-tablet:mb-0 max-tablet:justify-center max-tablet-sm:w-full max-tablet-sm:max-w-88 max-tablet-sm:flex-col max-tablet-sm:items-stretch">
-            <CtaLink href={contactUrl} variant="green" arrow>{t('marketing.hero.primary_cta')}</CtaLink>
-            <CtaLink href="#features" variant="ghost-light">{t('marketing.hero.secondary_cta')}</CtaLink>
+          <div className="tl-ph-hero__actions" data-hero-animate>
+            <a href={contactUrl} className="tl-btn tl-ph-hero__cta tl-ph-hero__cta--primary">
+              {t('marketing.hero.primary_cta')}
+              <span className="tl-btn__arrow" aria-hidden="true">{'→'}</span>
+            </a>
+            <a href="#features" className="tl-btn tl-ph-hero__cta tl-ph-hero__cta--ghost">
+              {t('marketing.hero.secondary_cta')}
+            </a>
           </div>
         </div>
 
-        <div aria-hidden="true" className="relative z-1 min-h-[clamp(480px,32vw,560px)] min-w-0 overflow-visible max-tablet:pointer-events-none max-tablet:absolute max-tablet:inset-0 max-tablet:min-h-0 max-tablet:w-full max-tablet-sm:min-h-0">
-          <div ref={visualRef} className="relative isolate size-full min-h-[inherit] max-tablet:absolute max-tablet:inset-0 max-tablet:min-h-0">
-            <svg
-              focusable="false"
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-1 size-full overflow-visible"
-              viewBox={thread ? `0 0 ${thread.width} ${thread.height}` : undefined}
-              width={thread?.width}
-              height={thread?.height}
-            >
-              <path
-                ref={pathRef}
-                d={thread?.d ?? ''}
-                fill="none"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={`stroke-primary/60 transition-opacity duration-300 ${walking ? 'opacity-100' : 'opacity-0'}`}
-              />
+        <div className="tl-ph-hero__scene" aria-hidden="true">
+          <div className="tl-ph-hero__visual">
+            <div className="tl-ph-hero__mobile-photo">
+              <img className="tl-ph-hero__mobile-photo-image" src="/Images/homepage.webp" alt="" width={1672} height={941} decoding="async" />
+            </div>
+
+            <svg className="tl-ph-hero__thread" focusable="false" aria-hidden="true">
+              <path className="tl-ph-hero__thread-path" />
             </svg>
 
-            {CARDS.map((card, index) => (
-              <article
-                key={card.slug}
-                ref={(element) => {
-                  cardRefs.current[index] = element;
-                }}
-                className={`${CARD_CLASS} ${card.position}`}
-              >
-                <span aria-hidden="true" className={`inline-flex size-6.5 shrink-0 items-center justify-center rounded-[0.4375rem] max-tablet-sm:size-[1.3rem] ${card.tone === 'blue' ? 'bg-primary/15 text-primary' : 'bg-site-accent/15 text-site-accent'}`}>
-                  {card.icon ? <Icon icon={card.icon} size="sm" /> : <img className="block size-[0.9375rem]" src="/Images/icons/whatsapp.svg" alt="" width={15} height={15} />}
+            {CARDS.map(({ slug, key, tone, icon: Icon }) => (
+              <article key={slug} className={`tl-ph-hero__fcard tl-ph-hero__fcard--${slug} tl-ph-hero__fcard--${tone}`}>
+                <span className="tl-ph-hero__fcard-icon" aria-hidden="true">
+                  {Icon !== undefined ? <Icon size={15} /> : <img className="tl-home-icon tl-ph-hero__brand-icon" src="/Images/icons/whatsapp.svg" alt="" width={15} height={15} />}
                 </span>
-                <div className="min-w-0 max-tablet:flex max-tablet:items-center">
-                  <p className="m-0 mb-[0.15rem] line-clamp-2 text-small font-bold leading-tight text-foreground max-tablet:m-0 max-tablet:line-clamp-none max-tablet:whitespace-nowrap max-tablet:text-[0.72rem] max-tablet:leading-[1.18] max-tablet-sm:text-[0.68rem] max-phone-sm:text-[0.63rem]">
-                    {t(`marketing.hero.card_${card.slug}_title`)}
-                  </p>
-                  <p className="m-0 line-clamp-2 text-micro leading-[1.4] text-muted-foreground max-desktop:text-[0.6rem] max-tablet:hidden">{t(`marketing.hero.card_${card.slug}_copy`)}</p>
+                <div className="tl-ph-hero__fcard-body">
+                  <p className="tl-ph-hero__fcard-title">{t(`marketing.hero.card_${key}_title`)}</p>
+                  <p className="tl-ph-hero__fcard-copy">{t(`marketing.hero.card_${key}_copy`)}</p>
                 </div>
               </article>
             ))}

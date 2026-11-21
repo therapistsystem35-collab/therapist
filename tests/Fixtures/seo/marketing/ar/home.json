@@ -2,7 +2,7 @@
     "url": "/ar/home",
     "status": 200,
     "title": "برنامج إدارة عيادات العلاج الفيزيائي | TheraLink",
-    "description": "TheraLink برنامج لإدارة عيادات العلاج الفيزيائي في لبنان. ينظّم ملفات المرضى والمواعيد والجلسات والتقدّم العلاجي في مساحة عمل واحدة متكاملة.",
+    "description": "برنامج لإدارة عيادات العلاج الفيزيائي في لبنان. ينظّم TheraLink ملفات المرضى والمواعيد والجلسات والتقدّم العلاجي في مساحة عمل واحدة متكاملة.",
     "robots": null,
     "canonical": "https://theralink.test/ar/home",
     "hreflang": {
@@ -11,7 +11,7 @@
         "x-default": "https://theralink.test/en/home"
     },
     "og": {
-        "og:description": "TheraLink برنامج لإدارة عيادات العلاج الفيزيائي في لبنان. ينظّم ملفات المرضى والمواعيد والجلسات والتقدّم العلاجي في مساحة عمل واحدة متكاملة.",
+        "og:description": "برنامج لإدارة عيادات العلاج الفيزيائي في لبنان. ينظّم TheraLink ملفات المرضى والمواعيد والجلسات والتقدّم العلاجي في مساحة عمل واحدة متكاملة.",
         "og:image": "https://theralink.test/Images/homepage.webp",
         "og:image:height": "941",
         "og:image:width": "1672",
@@ -24,7 +24,7 @@
     },
     "twitter": {
         "twitter:card": "summary_large_image",
-        "twitter:description": "TheraLink برنامج لإدارة عيادات العلاج الفيزيائي في لبنان. ينظّم ملفات المرضى والمواعيد والجلسات والتقدّم العلاجي في مساحة عمل واحدة متكاملة.",
+        "twitter:description": "برنامج لإدارة عيادات العلاج الفيزيائي في لبنان. ينظّم TheraLink ملفات المرضى والمواعيد والجلسات والتقدّم العلاجي في مساحة عمل واحدة متكاملة.",
         "twitter:image": "https://theralink.test/Images/homepage.webp",
         "twitter:title": "برنامج إدارة عيادات العلاج الفيزيائي | TheraLink"
     },

@@ -1,40 +1,51 @@
-import type { ReactNode } from 'react';
-import { Building2Icon, CircleCheckIcon, CircleUserIcon, Icon, ListIcon, ShieldCheckIcon, UsersIcon } from '@/components/common/icons';
+import type { ComponentType, ReactNode, SVGProps } from 'react';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { JsonLd } from '@site/components/head/JsonLd';
+import { BUTTON } from '@site/ui/buttons';
 import { RichText } from '../RichText';
-import { CtaLink, CtaRow, Eyebrow, Faq, SectionHeading, type FaqEntry } from '../ui';
 import { ConnectionMap } from './ConnectionMap';
+import { BuildingOffice2Icon, DocumentCheckIcon, ListBulletIcon, ShieldCheckIcon, UserGroupIcon, UserIcon } from './icons';
 
-type IconComponent = Parameters<typeof Icon>[0]['icon'];
+type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
+type Tone = 'blue' | 'green';
 
-const SECTION = 'px-[clamp(20px,5vw,72px)] py-[clamp(2.5rem,5vw,3.5rem)] max-md:px-5';
-const CONTAINER = 'mx-auto w-[min(100%,1220px)]';
-const H3 = 'm-0 text-[clamp(1.0625rem,1.8vw,1.25rem)] font-semibold leading-tight tracking-[-0.01em] text-foreground';
+/**
+ * The page frame of production's <main class="tl-main tl-about-main"> and <body class="tl-about-page">: the site layout owns
+ * both elements, so this wrapper carries their classes (about.css scopes everything to them).
+ */
+export function AboutMain({ children }: { children: ReactNode }) {
+  return <div className="tl-main tl-about-main tl-about-page">{children}</div>;
+}
 
-/** `.tl-about-hero`: the light green band with the copy and the connection map. */
+function Heading({ id, eyebrow, heading, lead }: { id: string; eyebrow: ReactNode; heading: ReactNode; lead?: ReactNode }) {
+  return (
+    <div className="tl-about-section-heading">
+      <p className="tl-about-eyebrow">{eyebrow}</p>
+      <h2 id={id}>{heading}</h2>
+      {lead ? <p className="tl-about-section-heading__lead">{lead}</p> : null}
+    </div>
+  );
+}
+
+/** P:about.blade.php:52-121, the light green band with the copy and the connection map. */
 export function AboutHero({ homeUrl, contactUrl }: { homeUrl: string; contactUrl: string }) {
   const { t } = useT();
 
   return (
-    <section aria-labelledby="about-hero-heading" className="overflow-hidden bg-linear-135 from-site-accent/10 to-site-accent/20 px-[clamp(20px,5vw,72px)] pt-8 pb-8 max-md:px-5 max-phone-lg:pt-5 max-phone-lg:pb-5">
-      <div className={`${CONTAINER} grid grid-cols-[minmax(0,1.08fr)_minmax(440px,0.92fr)] items-center gap-[clamp(44px,7vw,96px)] max-desktop-sm:grid-cols-1 max-desktop-sm:gap-11`}>
-        <div className="relative z-1 min-w-0 max-desktop-sm:max-w-190">
-          <Eyebrow tone="ink"><RichText text={t('marketing.about.eyebrow')} /></Eyebrow>
-          <h1 id="about-hero-heading" className="m-0 max-w-[18ch] text-balance text-[clamp(2rem,4.2vw,3.25rem)] font-semibold leading-[1.12] tracking-[-0.02em] text-foreground max-phone-lg:max-w-none max-phone-lg:text-[clamp(1.85rem,7vw,2.35rem)]">
-            {t('marketing.about.hero_heading')}
-          </h1>
-          <p className="mt-6 mb-0 max-w-[52ch] text-pretty text-[clamp(0.9375rem,1.6vw,1.0625rem)] leading-[1.82] text-foreground/80">
-            <RichText text={t('marketing.about.hero_lead')} />
-          </p>
-          <p className="mt-5.5 mb-0 flex max-w-172.5 items-start gap-3 text-base font-[650] leading-[1.6] text-foreground/85">
-            <span aria-hidden="true" className="mt-[0.48em] size-2.5 flex-none rounded-full border-2 border-site-navy/35 bg-site-accent-bright ring-3 ring-site-accent-bright/30" />
+    <section className="tl-about-hero" aria-labelledby="about-hero-heading">
+      <div className="tl-about-container tl-about-hero__grid">
+        <div className="tl-about-hero__copy">
+          <p className="tl-about-eyebrow"><RichText text={t('marketing.about.eyebrow')} /></p>
+          <h1 id="about-hero-heading">{t('marketing.about.hero_heading')}</h1>
+          <p className="tl-about-hero__lead"><RichText text={t('marketing.about.hero_lead')} /></p>
+          <p className="tl-about-availability">
+            <span className="tl-about-availability__dot" aria-hidden="true" />
             {t('marketing.about.availability_copy')}
           </p>
-          <CtaRow>
-            <CtaLink href={`${homeUrl}#problem-solution`} variant="hero-primary">{t('marketing.about.cta_explore_platform')}</CtaLink>
-            <CtaLink href={contactUrl} variant="hero-outline">{t('site.nav.contact')}</CtaLink>
-          </CtaRow>
+          <div className="tl-about-actions">
+            <a href={`${homeUrl}#problem-solution`} className={BUTTON.primary}>{t('marketing.about.cta_explore_platform')}</a>
+            <a href={contactUrl} className={BUTTON.secondary}>{t('site.nav.contact')}</a>
+          </div>
         </div>
 
         <ConnectionMap />
@@ -43,32 +54,20 @@ export function AboutHero({ homeUrl, contactUrl }: { homeUrl: string; contactUrl
   );
 }
 
-const STICKY_NOTES = [
-  'bg-primary/15 -rotate-[2.2deg]',
-  'bg-site-accent/16 rotate-[1.8deg]',
-  'bg-primary/10 rotate-[2.4deg]',
-  'bg-site-accent/12 -rotate-[1.6deg]',
-  'bg-primary/12 rotate-[1.2deg]',
-  'bg-site-accent/14 -rotate-2',
-];
-
-/** `.tl-about-capabilities`: six taped sticky notes. */
+/** P:about.blade.php:124-158, six taped sticky notes. */
 export function AboutCapabilities() {
   const { t } = useT();
 
   return (
-    <section id="capabilities" aria-labelledby="about-capabilities-heading" className={`${SECTION} bg-background`}>
-      <div className={CONTAINER}>
-        <SectionHeading id="about-capabilities-heading" eyebrow={<RichText text={t('marketing.about.capabilities_eyebrow')} />} heading={t('marketing.about.capabilities_heading')} />
+    <section id="capabilities" className="tl-about-section tl-about-capabilities" aria-labelledby="about-capabilities-heading">
+      <div className="tl-about-container">
+        <Heading id="about-capabilities-heading" eyebrow={<RichText text={t('marketing.about.capabilities_eyebrow')} />} heading={t('marketing.about.capabilities_heading')} />
 
-        <div className="grid grid-cols-3 items-start justify-items-center gap-x-[clamp(1rem,2vw,1.5rem)] gap-y-[clamp(1.25rem,2.5vw,1.75rem)] max-desktop-sm:grid-cols-2 max-md:mx-auto max-md:max-w-88 max-md:grid-cols-1">
-          {STICKY_NOTES.map((tone, index) => (
-            <article
-              key={tone}
-              className={`relative min-h-46 w-[min(100%,17.5rem)] rounded-[0.15rem] px-5 pt-[1.6rem] pb-[1.35rem] text-foreground shadow-elevated-soft transition duration-200 before:absolute before:-top-[0.45rem] before:left-1/2 before:h-[0.9rem] before:w-13 before:-translate-x-1/2 before:-rotate-2 before:rounded-[0.15rem] before:bg-background/60 before:shadow-sm before:content-[''] hover:-translate-y-1 hover:scale-[1.02] hover:shadow-elevated motion-reduce:transition-none max-md:w-full max-md:rotate-0 ${tone}`}
-            >
-              <h3 className="mb-[0.55rem] text-[1.15rem] font-[650] leading-tight tracking-[-0.02em] text-foreground">{t(`marketing.about.capability_${index + 1}_title`)}</h3>
-              <p className="m-0 text-body-sm leading-[1.55] text-foreground/75">{t(`marketing.about.capability_${index + 1}_copy`)}</p>
+        <div className="tl-about-sticky-grid">
+          {[1, 2, 3, 4, 5, 6].map((index) => (
+            <article key={index} className={`tl-about-sticky tl-about-sticky--${index}`}>
+              <h3>{t(`marketing.about.capability_${index}_title`)}</h3>
+              <p>{t(`marketing.about.capability_${index}_copy`)}</p>
             </article>
           ))}
         </div>
@@ -77,78 +76,61 @@ export function AboutCapabilities() {
   );
 }
 
-function IconBadge({ icon, tone }: { icon: IconComponent; tone: 'blue' | 'green' }) {
+function Card({ icon: Icon, tone, title, copy }: { icon: IconComponent; tone: Tone; title: string; copy: string }) {
   return (
-    <div aria-hidden="true" className={`mb-5 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-site-on-solid ${tone === 'green' ? 'bg-site-accent' : 'bg-primary'}`}>
-      <Icon icon={icon} size="md" />
-    </div>
-  );
-}
-
-function AboutCard({ icon, tone, title, copy, topRule = false, raised = false }: { icon: IconComponent; tone: 'blue' | 'green'; title: string; copy: string; topRule?: boolean; raised?: boolean }) {
-  return (
-    <article
-      className={`min-w-0 rounded-xl border border-foreground/10 bg-background p-7 transition duration-200 hover:-translate-y-1 hover:border-primary/25 hover:shadow-elevated-soft motion-reduce:transition-none max-phone-lg:p-6 ${topRule ? 'border-t-[3px] border-t-primary' : ''} ${raised ? 'shadow-card' : ''}`}
-    >
-      <IconBadge icon={icon} tone={tone} />
-      <h3 className={`${H3} mb-[11px]`}>{title}</h3>
-      <p className="m-0 text-base leading-[1.6] text-muted-foreground">{copy}</p>
+    <article className="tl-about-card">
+      <div className={`tl-about-icon-badge${tone === 'green' ? ' tl-about-icon-badge--green' : ''}`} aria-hidden="true">
+        <Icon className="tl-about-icon" width={20} height={20} />
+      </div>
+      <h3>{title}</h3>
+      <p>{copy}</p>
     </article>
   );
 }
 
-function CardGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-3 gap-5 max-desktop-sm:grid-cols-2 max-md:grid-cols-1">{children}</div>;
-}
-
-/** `.tl-about-trust`: the tinted band with three privacy cards. */
+/** P:about.blade.php:161-195, the tinted band with three privacy cards. */
 export function AboutTrust() {
   const { t } = useT();
-  const cards: [IconComponent, 'blue' | 'green'][] = [
+  const cards: [IconComponent, Tone][] = [
     [ShieldCheckIcon, 'blue'],
-    [ListIcon, 'green'],
-    [CircleCheckIcon, 'blue'],
+    [ListBulletIcon, 'green'],
+    [DocumentCheckIcon, 'blue'],
   ];
 
   return (
-    <section aria-labelledby="about-trust-heading" className={`${SECTION} bg-primary/8`}>
-      <div className={CONTAINER}>
-        <SectionHeading
-          id="about-trust-heading"
-          eyebrow={t('marketing.about.trust_eyebrow')}
-          heading={t('marketing.about.trust_heading')}
-          lead={<RichText text={t('marketing.about.trust_lead')} />}
-        />
-        <CardGrid>
+    <section className="tl-about-section tl-about-trust" aria-labelledby="about-trust-heading">
+      <div className="tl-about-container">
+        <Heading id="about-trust-heading" eyebrow={t('marketing.about.trust_eyebrow')} heading={t('marketing.about.trust_heading')} lead={<RichText text={t('marketing.about.trust_lead')} />} />
+        <div className="tl-about-card-grid tl-about-card-grid--three tl-about-trust__cards">
           {cards.map(([icon, tone], index) => (
-            <AboutCard key={index} icon={icon} tone={tone} raised title={t(`marketing.about.trust_${index + 1}_title`)} copy={t(`marketing.about.trust_${index + 1}_copy`)} />
+            <Card key={index} icon={icon} tone={tone} title={t(`marketing.about.trust_${index + 1}_title`)} copy={t(`marketing.about.trust_${index + 1}_copy`)} />
           ))}
-        </CardGrid>
+        </div>
       </div>
     </section>
   );
 }
 
-/** `.tl-about-audience`: who it is for, plus the availability note. */
+/** P:about.blade.php:198-234, who it is for, plus the availability note. */
 export function AboutAudience() {
   const { t } = useT();
-  const cards: [IconComponent, 'blue' | 'green'][] = [
-    [CircleUserIcon, 'blue'],
-    [Building2Icon, 'green'],
-    [UsersIcon, 'blue'],
+  const cards: [IconComponent, Tone][] = [
+    [UserIcon, 'blue'],
+    [BuildingOffice2Icon, 'green'],
+    [UserGroupIcon, 'blue'],
   ];
 
   return (
-    <section aria-labelledby="about-audience-heading" className={`${SECTION} bg-background`}>
-      <div className={CONTAINER}>
-        <SectionHeading id="about-audience-heading" eyebrow={t('marketing.about.audience_eyebrow')} heading={t('marketing.about.audience_heading')} />
-        <CardGrid>
+    <section className="tl-about-section tl-about-audience" aria-labelledby="about-audience-heading">
+      <div className="tl-about-container">
+        <Heading id="about-audience-heading" eyebrow={t('marketing.about.audience_eyebrow')} heading={t('marketing.about.audience_heading')} />
+        <div className="tl-about-card-grid tl-about-card-grid--three tl-about-audience__cards">
           {cards.map(([icon, tone], index) => (
-            <AboutCard key={index} icon={icon} tone={tone} topRule title={t(`marketing.about.audience_${index + 1}_title`)} copy={t(`marketing.about.audience_${index + 1}_copy`)} />
+            <Card key={index} icon={icon} tone={tone} title={t(`marketing.about.audience_${index + 1}_title`)} copy={t(`marketing.about.audience_${index + 1}_copy`)} />
           ))}
-        </CardGrid>
-        <p className="mx-auto mt-7.5 mb-0 flex max-w-245 items-center gap-4.5 rounded-xl border border-site-accent/25 bg-site-accent/10 px-5 py-4.5 text-base leading-[1.6] text-foreground/80 max-md:flex-col max-md:items-start max-md:gap-3">
-          <span className="flex-none rounded-lg bg-site-accent/15 px-[9px] py-1.5 text-xs font-extrabold uppercase tracking-[0.12em] text-foreground">{t('marketing.about.availability_label')}</span>
+        </div>
+        <p className="tl-about-audience__note">
+          <span>{t('marketing.about.availability_label')}</span>
           {t('marketing.about.availability_note')}
         </p>
       </div>
@@ -156,20 +138,32 @@ export function AboutAudience() {
   );
 }
 
-/** The four About questions, shown as disclosures and published as FAQPage JSON-LD. */
+/** The four About questions (approved difference): disclosures in production's `.tl-faq` styles, and the same text as FAQPage JSON-LD. */
 export function AboutFaq() {
   const { t } = useT();
-  const items: FaqEntry[] = [1, 2, 3, 4].map((index) => ({
+  const items = [1, 2, 3, 4].map((index) => ({
     question: t(`marketing.about.faq_${index}_question`),
     answer: t(`marketing.about.faq_${index}_answer`),
   }));
 
   return (
     <>
-      <section id="faq" aria-labelledby="about-faq-heading" className={SECTION}>
-        <div className={CONTAINER}>
-          <SectionHeading id="about-faq-heading" eyebrow={t('marketing.about.faq_kicker')} heading={t('marketing.about.faq_heading')} />
-          <Faq items={items} />
+      <section id="faq" className="tl-about-section tl-about-faq" aria-labelledby="about-faq-heading">
+        <div className="tl-about-container">
+          <Heading id="about-faq-heading" eyebrow={t('marketing.about.faq_kicker')} heading={t('marketing.about.faq_heading')} />
+          <div className="tl-faq">
+            {items.map((item) => (
+              <details key={item.question} className="tl-faq__item">
+                <summary className="tl-faq__question">
+                  <span>{item.question}</span>
+                  <span className="tl-faq__marker" aria-hidden="true" />
+                </summary>
+                <div className="tl-faq__answer">
+                  <p>{item.answer}</p>
+                </div>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
       <JsonLd
@@ -182,32 +176,26 @@ export function AboutFaq() {
   );
 }
 
-/** `.tl-about-final`: the closing panel with the two-dot connector. */
+/** P:about.blade.php:262-282, the closing panel with the two-dot connector. */
 export function AboutFinal({ homeUrl, contactUrl }: { homeUrl: string; contactUrl: string }) {
   const { t } = useT();
 
   return (
-    <section aria-labelledby="about-final-heading" className={`${SECTION} bg-background`}>
-      <div className={CONTAINER}>
-        <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-8 overflow-hidden rounded-[20px] border border-primary/15 bg-linear-135 from-primary/10 to-site-accent/10 p-[clamp(34px,6vw,60px)] before:pointer-events-none before:absolute before:inset-0 before:bg-radial-[circle_at_90%_12%] before:from-site-accent/15 before:to-transparent before:to-30% before:content-[''] max-desktop-sm:grid-cols-1 max-phone-lg:rounded-2xl max-phone-lg:px-6 max-phone-lg:py-8">
-          <div aria-hidden="true" className="absolute top-5.5 right-7.5 h-11.5 w-27.5 opacity-30 before:absolute before:inset-x-4.5 before:top-1/2 before:h-0.5 before:bg-linear-to-r before:from-primary before:to-site-accent before:content-[''] max-phone-lg:right-3.5 max-phone-lg:opacity-20">
-            <span className="absolute top-1/2 left-0 size-4.5 -translate-y-1/2 rounded-full border-4 border-primary bg-background" />
-            <span className="absolute top-1/2 right-0 size-4.5 -translate-y-1/2 rounded-full border-4 border-site-accent bg-background" />
+    <section className="tl-about-section tl-about-final" aria-labelledby="about-final-heading">
+      <div className="tl-about-container">
+        <div className="tl-about-final__panel">
+          <div className="tl-about-final__connector" aria-hidden="true">
+            <span />
+            <span />
           </div>
-          <div className="relative z-1 max-w-190">
-            <Eyebrow>{t('marketing.about.final_eyebrow')}</Eyebrow>
-            <h2 id="about-final-heading" className="m-0 text-balance text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold leading-[1.2] tracking-tight text-primary">
-              <RichText text={t('marketing.about.final_heading')} />
-            </h2>
-            <p className="mt-5 mb-0 max-w-172.5 text-pretty text-body-lg leading-[1.7] text-foreground/80">
-              <RichText text={t('marketing.about.final_copy')} />
-            </p>
+          <div className="tl-about-final__copy">
+            <p className="tl-about-eyebrow">{t('marketing.about.final_eyebrow')}</p>
+            <h2 id="about-final-heading"><RichText text={t('marketing.about.final_heading')} /></h2>
+            <p><RichText text={t('marketing.about.final_copy')} /></p>
           </div>
-          <div className="relative z-1">
-            <CtaRow align="end" spaced={false}>
-              <CtaLink href={contactUrl}>{t('site.nav.contact')}</CtaLink>
-              <CtaLink href={homeUrl} variant="secondary">{t('site.nav.back_to_home')}</CtaLink>
-            </CtaRow>
+          <div className="tl-about-actions tl-about-final__actions">
+            <a href={contactUrl} className={BUTTON.primary}>{t('site.nav.contact')}</a>
+            <a href={homeUrl} className={BUTTON.secondary}>{t('site.nav.back_to_home')}</a>
           </div>
         </div>
       </div>

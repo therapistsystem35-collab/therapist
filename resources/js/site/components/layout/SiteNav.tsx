@@ -1,31 +1,35 @@
-import { useEffect, useRef, useState } from 'react';
-import { Button, ButtonLink } from '@/components/common/Button';
-import { Icon, MenuIcon, XIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { BUTTON } from '@site/ui/buttons';
+import { SiteButton } from '@site/ui/controls';
 import type { SiteChrome, SitePage } from '../types';
 import { LocaleSwitcher } from './LocaleSwitcher';
 
 const PAGES: SitePage[] = ['home', 'about', 'blog', 'policies', 'contact'];
 
-function NavLinks({ links, current, onNavigate }: Pick<SiteChrome, 'links' | 'current'> & { onNavigate?: () => void }) {
+/**
+ * Production's <noscript> style (partials/public-nav.blade.php:109-139): with JS off, the drawer shows below 1080px with its
+ * language list open. Only var() here; the values are in spa/styles/site.css. The menu button hides too, because without JS
+ * production never shows it (it waits for html.tl-nav-enhanced).
+ */
+// The drawer and the language list carry no hidden attribute here (the CSS hides them, enhance/nav.ts sets it): Tailwind's
+// preflight makes [hidden] display:none !important, which this unlayered style could not override.
+const NOSCRIPT_CSS = `@media (max-width: 1080px) {
+    .tl-nav { position: relative; flex-wrap: wrap; }
+    .tl-nav .tl-nav__links--desktop, .tl-nav .tl-nav__actions, .tl-nav .tl-nav__menu-button { display: none; }
+    .tl-nav .tl-nav__mobile-menu { position: relative; inset: auto; display: grid; flex: 0 0 100%; max-height: none; }
+    .tl-nav__mobile-menu .tl-nav__locale-menu { position: static; display: grid; margin-top: 0.35rem; box-shadow: none; border: 1px solid color-mix(in srgb, var(--tl-blue) 18%, transparent); }
+}`;
+
+function NavLinks({ links, current }: Pick<SiteChrome, 'links' | 'current'>) {
   const { t } = useT();
 
   return (
     <>
       {PAGES.map((page) => {
         const href = links[page];
-        if (href === undefined || href === null) {
-          return null;
-        }
 
-        return (
-          <a
-            key={page}
-            href={href}
-            aria-current={current === page ? 'page' : undefined}
-            onClick={onNavigate}
-            className="rounded-md px-3 py-2 text-sm font-medium text-foreground hover:bg-accent aria-[current=page]:text-primary"
-          >
+        return href === undefined || href === null ? null : (
+          <a key={page} href={href} aria-current={current === page ? 'page' : undefined}>
             {t(`site.nav.${page}`)}
           </a>
         );
@@ -34,100 +38,65 @@ function NavLinks({ links, current, onNavigate }: Pick<SiteChrome, 'links' | 'cu
   );
 }
 
-/** Site header (partials/public-nav): skip link, logo, page links, language menu, sign in, mobile menu. */
+/** Site header (partials/public-nav): skip link, logo, page links, language list, Sign in, hamburger and drawer. enhance/nav.ts opens and closes them. */
 export function SiteNav({ links, current }: Pick<SiteChrome, 'links' | 'current'>) {
   const { t } = useT();
-  const [open, setOpen] = useState(false);
-  const headerRef = useRef<HTMLElement>(null);
-
-  // The mobile menu closes on Escape, a click outside the header, or growing to the desktop nav.
-  useEffect(() => {
-    if (!open) {
-      return undefined;
-    }
-    const close = () => setOpen(false);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        close();
-      }
-    };
-    const onPointer = (event: PointerEvent) => {
-      const target = event.target as Element;
-      // The language menu is portaled out of the header.
-      if (!headerRef.current?.contains(target) && target.closest?.('[role="menu"]') == null) {
-        close();
-      }
-    };
-    const desktop = window.matchMedia('(min-width: 64rem)');
-    const onResize = () => {
-      if (desktop.matches) {
-        close();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onPointer);
-    desktop.addEventListener('change', onResize);
-
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', onPointer);
-      desktop.removeEventListener('change', onResize);
-    };
-  }, [open]);
+  const signInCurrent = current === 'sign-in' ? 'page' : undefined;
 
   return (
     <>
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:shadow-overlay"
-      >
+      <a className="tl-skip-link" href="#main-content">
         {t('site.nav.skip_to_content')}
       </a>
 
-      <header ref={headerRef} className="fixed inset-x-0 top-3 z-40 mx-auto flex w-[min(100%_-_1.5rem,72rem)] items-center gap-3 rounded-xl border border-border bg-background/95 px-4 py-2 shadow-elevated-soft backdrop-blur lg:grid lg:grid-cols-[1fr_auto_1fr]" data-public-nav>
-        <a href={links.home} className="flex h-9 w-36 items-center overflow-hidden">
-          <img className="block h-8 w-auto max-w-none origin-left scale-[2.1] rtl:origin-right" src="/Images/Logo-dashboards.webp" alt={t('site.nav.logo_alt')} decoding="async" />
+      <header className="tl-nav" data-public-nav>
+        <a className="tl-nav__logo" href={links.home}>
+          <span className="tl-nav__logo-crop">
+            <img className="tl-nav__logo-img" src="/Images/Logo-dashboards.webp" alt={t('site.nav.logo_alt')} decoding="async" />
+          </span>
         </a>
 
-        <nav className="hidden items-center justify-center gap-1 lg:flex" aria-label={t('site.nav.primary_aria_label')}>
+        <nav className="tl-nav__links tl-nav__links--desktop" aria-label={t('site.nav.primary_aria_label')}>
           <NavLinks links={links} current={current} />
         </nav>
 
-        <div className="hidden items-center justify-end gap-2 lg:flex">
-          <LocaleSwitcher urls={links.locales} />
-          <ButtonLink to={links.signIn} size="sm" aria-current={current === 'sign-in' ? 'page' : undefined}>
+        <div className="tl-nav__actions">
+          <LocaleSwitcher urls={links.locales} menuId="tl-nav-locale-menu-desktop" variant="bar" />
+          <a href={links.signIn} className={`${BUTTON.nav} tl-nav__signin`} aria-current={signInCurrent}>
             {t('site.nav.sign_in')}
-          </ButtonLink>
+          </a>
         </div>
 
-        <div className="ms-auto lg:hidden">
-          <Button
-            variant="ghost"
-            iconOnly
-            aria-expanded={open}
-            aria-controls="site-mobile-menu"
-            icon={<Icon icon={open ? XIcon : MenuIcon} />}
-            onClick={() => setOpen((value) => !value)}
-          >
-            {open ? t('site.nav.close_navigation') : t('site.nav.open_navigation')}
-          </Button>
-        </div>
-
-        <nav
-          id="site-mobile-menu"
-          aria-label={t('site.nav.mobile_aria_label')}
-          hidden={!open}
-          className="absolute inset-x-0 top-full mt-2 grid gap-1 rounded-xl border border-border bg-background p-3 shadow-elevated-soft lg:hidden"
+        <SiteButton
+          className="tl-nav__menu-button"
+          aria-label={t('site.nav.open_navigation')}
+          aria-expanded="false"
+          aria-controls="tl-public-mobile-menu"
+          data-nav-toggle
         >
-          <NavLinks links={links} current={current} onNavigate={() => setOpen(false)} />
-          <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
-            <LocaleSwitcher urls={links.locales} />
-            <ButtonLink to={links.signIn} size="sm" aria-current={current === 'sign-in' ? 'page' : undefined}>
-              {t('site.nav.sign_in')}
-            </ButtonLink>
+          <span className="tl-nav__menu-icon" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+        </SiteButton>
+
+        <nav id="tl-public-mobile-menu" className="tl-nav__mobile-menu" aria-label={t('site.nav.mobile_aria_label')} data-nav-menu>
+          <NavLinks links={links} current={current} />
+
+          <div className="tl-nav__mobile-locale">
+            <LocaleSwitcher urls={links.locales} menuId="tl-nav-locale-menu-mobile" variant="drawer" />
           </div>
+
+          <a href={links.signIn} className={BUTTON.nav} aria-current={signInCurrent}>
+            {t('site.nav.sign_in')}
+          </a>
         </nav>
       </header>
+
+      <noscript>
+        <style dangerouslySetInnerHTML={{ __html: NOSCRIPT_CSS }} />
+      </noscript>
     </>
   );
 }

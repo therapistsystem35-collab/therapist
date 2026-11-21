@@ -36,10 +36,34 @@ final class MarketingSeo
                 'google' => filled(config('services.google.site_verification')) ? (string) config('services.google.site_verification') : null,
                 'bing' => filled(config('services.bing.site_verification')) ? (string) config('services.bing.site_verification') : null,
             ],
+            'icons' => self::icons(),
+            'preloadImages' => $page === 'home'
+                ? [
+                    ['href' => asset('Images/homepage.webp'), 'type' => 'image/webp'],
+                    ['href' => asset('Images/spin-images/patient records.webp'), 'type' => 'image/webp'],
+                ]
+                : [],
             'fonts' => [
                 asset('fonts/manrope/manrope-latin-wght-normal.woff2'),
-                asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-400-normal.woff2'),
+                asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2'),
             ],
+        ];
+    }
+
+    /**
+     * The favicon links, absolute like production's partials/favicon.blade.php; `?v=` is the favicon's mtime.
+     *
+     * @return list<array{rel: string, href: string, type?: string, sizes?: string}>
+     */
+    public static function icons(): array
+    {
+        $file = public_path('favicon.ico');
+        $version = is_file($file) ? '?v='.filemtime($file) : '';
+
+        return [
+            ['rel' => 'icon', 'type' => 'image/x-icon', 'href' => asset('favicon.ico').$version, 'sizes' => 'any'],
+            ['rel' => 'icon', 'type' => 'image/png', 'href' => asset('favicon-32x32.png').$version, 'sizes' => '32x32'],
+            ['rel' => 'apple-touch-icon', 'href' => asset('apple-touch-icon.png').$version],
         ];
     }
 }

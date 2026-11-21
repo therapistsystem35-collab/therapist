@@ -60,3 +60,30 @@ it('hides the Arabic blog link while the Arabic blog is off', function (): void 
     config(['blog.arabic_enabled' => true]);
     expect(SiteChromeResource::for('ar', null, $locales)['links']['blog'])->toBe(route('blog.index', ['locale' => 'ar']));
 });
+
+/** The request-built chrome, like production's public-nav partial (which reads the route and the query string). */
+function chromeLocalesFor(string $uri): array
+{
+    $request = Illuminate\Http\Request::create($uri);
+    $route = app('router')->getRoutes()->match($request);
+    $request->setRouteResolver(static fn () => $route);
+
+    return SiteChromeResource::forRequest($request, 'en', null)['links']['locales'];
+}
+
+it('copies production\'s locale switch URLs, including the stray view defaults on About and Policies', function (): void {
+    $about = url('/ar/about').'?view=public.about&status=200';
+
+    expect(chromeLocalesFor('/en/about'))->toBe([
+        'en' => url('/en/about').'?view=public.about&status=200',
+        'ar' => $about,
+    ])
+        ->and(chromeLocalesFor('/en/policies')['ar'])->toBe(url('/ar/policies').'?view=public.policies&status=200')
+        ->and(chromeLocalesFor('/en/home')['ar'])->toBe(url('/ar/home'))
+        ->and(chromeLocalesFor('/en/contact')['ar'])->toBe(url('/ar/contact'));
+});
+
+it('concatenates the incoming query with a second ? like production does', function (): void {
+    expect(chromeLocalesFor('/en/about?utm=x')['ar'])->toBe(url('/ar/about').'?view=public.about&status=200?utm=x')
+        ->and(chromeLocalesFor('/en/home?utm=x')['ar'])->toBe(url('/ar/home').'?utm=x');
+});

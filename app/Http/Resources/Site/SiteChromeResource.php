@@ -21,6 +21,16 @@ final class SiteChromeResource
     private const array LOCALIZED_ROUTES = ['public.home', 'about', 'policies', 'contact.show'];
 
     /**
+     * Production parity, on purpose and removable by emptying this map: production builds these two switch URLs from
+     * the route's Route::view defaults, so its links read /ar/about?view=public.about&status=200. Crawlers read those
+     * links and the canonical tag covers the duplicate URLs, so the branch copies them.
+     */
+    private const array ROUTE_VIEW_DEFAULTS = [
+        'about' => '?view=public.about&status=200',
+        'policies' => '?view=public.policies&status=200',
+    ];
+
+    /**
      * The chrome of the page the request is on: its locale URLs keep the route parameters and the
      * query string; any other route switches to the home page.
      *
@@ -39,6 +49,8 @@ final class SiteChromeResource
                 ? route($name, [...$route->parameters(), 'locale' => $code])
                 : route('public.home', ['locale' => $code]);
 
+            // Production appends the incoming query with a second '?' when the view defaults are already there.
+            $url .= self::ROUTE_VIEW_DEFAULTS[$name] ?? '';
             $urls[$code] = $query ? $url.'?'.$query : $url;
         }
 

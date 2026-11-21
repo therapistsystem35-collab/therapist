@@ -1,6 +1,5 @@
 import { t } from '@/lib/i18n/t';
-import { useState } from 'react';
-import { Button, ButtonAnchor, ButtonLink } from '@/components/common/Button';
+import { ButtonAnchor, ButtonLink } from '@/components/common/Button';
 import { ComparisonTable } from '@/components/common/ComparisonTable';
 import { CalendarDaysIcon, Icon, TriangleAlertIcon, UsersIcon } from '@/components/common/icons';
 import { useT, useTranslationGroups } from '@/lib/i18n/I18nProvider';
@@ -11,13 +10,11 @@ import { BlogToc } from '@site/components/content/BlogToc';
 import { Prose } from '@site/components/content/Prose';
 import { SiteLayout } from '@site/components/layout/SiteLayout';
 import { StatusLayout } from '@site/components/layout/StatusLayout';
-import { PlanComparison } from '@site/components/PlanComparison';
 import { ClinicalRecordShowcase } from '@site/components/sections/ClinicalRecordShowcase';
 import { ClosingCta } from '@site/components/sections/ClosingCta';
 import { FeatureGrid } from '@site/components/sections/FeatureGrid';
 import { Hero } from '@site/components/sections/Hero';
 import { Section } from '@site/components/sections/Section';
-import { WaitingListForm } from '@site/components/sections/WaitingListForm';
 import type { SiteChrome } from '@site/components/types';
 
 /** Fixture data only: the real pages get these from Laravel. */
@@ -53,7 +50,6 @@ const DEMO = {
 export function SiteKit() {
   const { t } = useT();
   const ready = useTranslationGroups(['site', 'marketing', 'blog']);
-  const [waitlistOpen, setWaitlistOpen] = useState(false);
 
   if (!ready) {
     return null;
@@ -69,7 +65,7 @@ export function SiteKit() {
           actions={(
             <>
               <ButtonLink to={CHROME.links.contact}>{t('marketing.hero.primary_cta')}</ButtonLink>
-              <Button variant="secondary" onClick={() => setWaitlistOpen(true)}>{t('marketing.waitlist.join_cta')}</Button>
+              <ButtonLink to={CHROME.links.contact} variant="secondary">{t('marketing.waitlist.join_cta')}</ButtonLink>
             </>
           )}
         />
@@ -84,13 +80,6 @@ export function SiteKit() {
           stages={[1, 2, 3].map((n) => ({ key: String(n), number: `0${n}`, ...DEMO.stage }))}
         />
         <Section id="kit-plans" kicker={t('marketing.features.plans_kicker')} heading={t('marketing.features.plans_heading')}>
-          <PlanComparison
-            periods={[1, 12]}
-            contactUrl={CHROME.links.contact}
-            plans={[
-              { id: 1, name: DEMO.plan.name, recommended: true, periods: { '1': { available: true, price: DEMO.plan.price }, '12': { available: false, price: DEMO.plan.price } }, features: [DEMO.plan.feature] },
-            ]}
-          />
           <ComparisonTable
             caption={DEMO.heading}
             columns={[{ key: 'a', header: DEMO.plan.name, highlight: true }, { key: 'b', header: DEMO.plan.price }]}
@@ -122,13 +111,6 @@ export function SiteKit() {
             <ButtonAnchor href={CHROME.links.signIn} variant="secondary">{DEMO.status.secondary}</ButtonAnchor>
           </>
         )}
-      />
-      <WaitingListForm
-        open={waitlistOpen}
-        onClose={() => setWaitlistOpen(false)}
-        action="/waiting-list"
-        limits={{ fullName: 120, phone: 30, email: 254 }}
-        phoneOptions={[]}
       />
     </section>
   );

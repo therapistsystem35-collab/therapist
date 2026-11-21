@@ -1,48 +1,39 @@
-import { Fragment, type ReactNode } from 'react';
-import { Building2Icon, CircleUserIcon, ClipboardListIcon, DatabaseIcon, DownloadIcon, FolderIcon, Icon, LayersIcon, LockIcon, MailIcon } from '@/components/common/icons';
+import { Fragment, type ComponentType, type ReactNode, type SVGProps } from 'react';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import { JsonLd } from '@site/components/head/JsonLd';
+import { BUTTON } from '@site/ui/buttons';
 import { RichText } from '../RichText';
-import { CtaLink } from '../ui';
+import { ArrowDownTrayIcon, BuildingOffice2Icon, ClipboardDocumentCheckIcon, CircleStackIcon, EnvelopeIcon, FolderIcon, LockClosedIcon, Squares2x2Icon, UserCircleIcon } from './icons';
 
-type IconComponent = Parameters<typeof Icon>[0]['icon'];
+type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 type Tone = 'blue' | 'green';
 
-const CONTAINER = 'mx-auto w-[min(100%_-_40px,1240px)] max-md:w-[min(100%_-_28px,1240px)] max-phone-lg:w-[min(100%_-_24px,1240px)]';
-const EYEBROW = 'm-0 mb-3 text-[0.76rem] font-extrabold uppercase leading-[1.35] tracking-[0.16em] text-primary';
-const BADGE: Record<Tone, string> = {
-  blue: 'border-primary/15 bg-primary/10 text-primary',
-  green: 'border-site-accent/25 bg-site-accent/10 text-foreground',
-};
+/**
+ * The page frame of production's <main class="tl-main tl-policies-main"> and <body class="tl-policies-page">: the site layout owns
+ * both elements, so this wrapper carries their classes (policies.css scopes everything to them).
+ */
+export function PoliciesMain({ children }: { children: ReactNode }) {
+  return <div className="tl-main tl-policies-main tl-policies-page">{children}</div>;
+}
 
 /** Splits a line on `:name` placeholders and puts an element in each one. */
 function withPlaceholders(line: string, nodes: Record<string, ReactNode>): ReactNode {
   return line.split(/:([a-z_]+)/).map((part, index) => <Fragment key={index}>{index % 2 === 1 ? (nodes[part] ?? `:${part}`) : <RichText text={part} />}</Fragment>);
 }
 
-function GlanceHeading({ id, eyebrow, heading, children, legal = false }: { id: string; eyebrow: string; heading: string; children: ReactNode; legal?: boolean }) {
+function GlanceCard({ icon: Icon, tone, title, children }: { icon: IconComponent; tone: Tone; title: string; children: ReactNode }) {
   return (
-    <div className={`mx-auto text-center ${legal ? 'mb-8 max-w-205' : 'mb-5 max-w-180'}`}>
-      <p className={EYEBROW}>{eyebrow}</p>
-      <h2 id={id} className="m-0 text-[clamp(1.2rem,2.2vw,1.45rem)] leading-[1.2] tracking-tight text-primary">{heading}</h2>
-      {children}
-    </div>
-  );
-}
-
-function GlanceCard({ icon, tone, title, children }: { icon: IconComponent; tone: Tone; title: string; children: ReactNode }) {
-  return (
-    <article className="min-w-0 rounded-xl border border-muted-foreground/20 bg-background px-[0.95rem] py-[0.9rem] shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-overlay motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-      <div aria-hidden="true" className={`mb-[0.65rem] grid size-8 place-items-center overflow-hidden rounded-lg border ${BADGE[tone]}`}>
-        <Icon icon={icon} size="sm" />
+    <article className="tl-policy-glance-card">
+      <div className={`tl-policy-icon-badge${tone === 'green' ? ' tl-policy-icon-badge--green' : ''}`} aria-hidden="true">
+        <Icon className="tl-policies-icon" width={20} height={20} />
       </div>
-      <h3 className="m-0 mb-[0.35rem] text-[0.9rem] font-bold leading-[1.3] text-foreground">{title}</h3>
-      <p className="m-0 text-small leading-normal text-muted-foreground [&_a]:font-[650] [&_a]:text-primary [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-[3px]">{children}</p>
+      <h3>{title}</h3>
+      <p>{children}</p>
     </article>
   );
 }
 
-/** "At a glance": the hidden page h1, the last-updated date and four summary cards. */
+/** P:policies.blade.php:51-104, the hidden page h1, the last-updated date and four summary cards. */
 export function PoliciesGlance({ contactUrl, email }: { contactUrl: string; email: string }) {
   const { t } = useT();
   const { locale } = useLocale();
@@ -62,24 +53,24 @@ export function PoliciesGlance({ contactUrl, email }: { contactUrl: string; emai
 
   return (
     <>
-      <h1 id="policies-title" className="sr-only">{t('marketing.policies.page_title')}</h1>
-      <section aria-labelledby="policy-glance-title" className="relative z-1 bg-background pt-16 pb-6">
-        <div className={CONTAINER}>
-          <GlanceHeading id="policy-glance-title" eyebrow={t('marketing.policies.glance_eyebrow')} heading={t('marketing.policies.glance_heading')}>
-            <p className="mt-[0.65rem] mb-0 text-small leading-[1.4] text-muted-foreground">
+      <h1 id="policies-title" className="tl-visually-hidden">{t('marketing.policies.page_title')}</h1>
+      <section className="tl-policies-band tl-policies-band--glance" aria-labelledby="policy-glance-title">
+        <div className="tl-policies-container">
+          <div className="tl-policy-glance__heading">
+            <p className="tl-policies-eyebrow">{t('marketing.policies.glance_eyebrow')}</p>
+            <h2 id="policy-glance-title">{t('marketing.policies.glance_heading')}</h2>
+            <p className="tl-policies-updated">
               <span>{t('marketing.policies.last_updated_label')}:</span>{' '}
-              <time dateTime={updated} className="tabular-nums">{updated}</time>
+              <time dateTime={updated}>{updated}</time>
             </p>
-            <p className="mx-auto mt-[0.4rem] mb-0 max-w-[48ch] text-sm leading-normal text-muted-foreground">
-              <RichText text={t('marketing.policies.glance_lead')} />
-            </p>
-          </GlanceHeading>
+            <p className="tl-policy-glance__lead"><RichText text={t('marketing.policies.glance_lead')} /></p>
+          </div>
 
-          <div className="grid grid-cols-4 gap-3 max-desktop-sm:grid-cols-2 max-md:grid-cols-1">
-            <GlanceCard icon={DatabaseIcon} tone="blue" title={t('marketing.policies.glance_1_title')}>{t('marketing.policies.glance_1_copy')}</GlanceCard>
-            <GlanceCard icon={LockIcon} tone="green" title={t('marketing.policies.glance_2_title')}>{t('marketing.policies.glance_2_copy')}</GlanceCard>
-            <GlanceCard icon={Building2Icon} tone="blue" title={t('marketing.policies.glance_3_title')}><RichText text={t('marketing.policies.glance_3_copy')} /></GlanceCard>
-            <GlanceCard icon={MailIcon} tone="green" title={t('marketing.policies.glance_4_title')}>{accessCopy}</GlanceCard>
+          <div className="tl-policy-glance__grid">
+            <GlanceCard icon={CircleStackIcon} tone="blue" title={t('marketing.policies.glance_1_title')}>{t('marketing.policies.glance_1_copy')}</GlanceCard>
+            <GlanceCard icon={LockClosedIcon} tone="green" title={t('marketing.policies.glance_2_title')}>{t('marketing.policies.glance_2_copy')}</GlanceCard>
+            <GlanceCard icon={BuildingOffice2Icon} tone="blue" title={t('marketing.policies.glance_3_title')}><RichText text={t('marketing.policies.glance_3_copy')} /></GlanceCard>
+            <GlanceCard icon={EnvelopeIcon} tone="green" title={t('marketing.policies.glance_4_title')}>{accessCopy}</GlanceCard>
           </div>
         </div>
       </section>
@@ -89,22 +80,22 @@ export function PoliciesGlance({ contactUrl, email }: { contactUrl: string; emai
 
 function SubHeading({ children }: { children: ReactNode }) {
   return (
-    <div className="mt-[clamp(1.9rem,4vw,2.8rem)] mb-4 flex items-center gap-[0.85rem] after:h-px after:flex-auto after:bg-linear-to-r after:from-primary/25 after:via-site-accent/15 after:to-transparent after:content-[''] max-md:mt-8 max-md:flex-col max-md:items-start max-md:gap-3 max-md:after:w-full max-md:after:flex-none">
-      <h3 className="m-0 text-[clamp(1.2rem,1.8vw,1.42rem)] leading-[1.35] tracking-[-0.012em] text-foreground">{children}</h3>
+    <div className="tl-policy-section-heading">
+      <h3>{children}</h3>
     </div>
   );
 }
 
 const PROTECTIONS: [IconComponent, Tone][] = [
-  [LayersIcon, 'blue'],
-  [LockIcon, 'green'],
-  [ClipboardListIcon, 'blue'],
+  [Squares2x2Icon, 'blue'],
+  [LockClosedIcon, 'green'],
+  [ClipboardDocumentCheckIcon, 'blue'],
   [FolderIcon, 'green'],
-  [CircleUserIcon, 'blue'],
-  [DownloadIcon, 'green'],
+  [UserCircleIcon, 'blue'],
+  [ArrowDownTrayIcon, 'green'],
 ];
 
-/** Security and privacy: what protects the data, common scenarios (FAQPage), what TheraLink won't do. */
+/** P:policies.blade.php:106-250, security and privacy: what protects the data, common scenarios (FAQPage), what TheraLink won't do. */
 export function PoliciesLegal() {
   const { t } = useT();
   const scenarios = [1, 2, 3, 4].map((index) => ({
@@ -113,23 +104,25 @@ export function PoliciesLegal() {
   }));
 
   return (
-    <section aria-labelledby="security-privacy-title" className="relative z-1 bg-background pt-[clamp(2rem,4vw,3rem)] pb-[clamp(2.5rem,5vw,3.5rem)]">
-      <div className={CONTAINER}>
-        <GlanceHeading id="security-privacy-title" eyebrow={t('marketing.policies.security_eyebrow')} heading={t('marketing.policies.security_heading')} legal>
-          <p className="mx-auto mt-[0.4rem] mb-0 max-w-[62ch] text-sm leading-normal text-muted-foreground">{t('marketing.policies.security_lead')}</p>
-        </GlanceHeading>
+    <section className="tl-policies-band tl-policies-band--legal" aria-labelledby="security-privacy-title">
+      <div className="tl-policies-container">
+        <div className="tl-policy-glance__heading tl-policy-glance__heading--legal">
+          <p className="tl-policies-eyebrow">{t('marketing.policies.security_eyebrow')}</p>
+          <h2 id="security-privacy-title">{t('marketing.policies.security_heading')}</h2>
+          <p className="tl-policy-glance__lead tl-policy-glance__lead--legal">{t('marketing.policies.security_lead')}</p>
+        </div>
 
-        <section id="security-and-privacy" aria-labelledby="security-privacy-title" className="scroll-mt-24 max-md:pt-5">
+        <section id="security-and-privacy" className="tl-legal-section tl-legal-section--major tl-legal-section--flush" aria-labelledby="security-privacy-title">
           <SubHeading>{t('marketing.policies.protection_heading')}</SubHeading>
-          <div aria-label={t('marketing.policies.protection_list_aria_label')} className="mb-6.5 grid gap-3">
-            {PROTECTIONS.map(([icon, tone], index) => (
-              <article key={index} className="grid min-w-0 grid-cols-[2.6rem_minmax(0,1fr)] items-start gap-[1.05rem] rounded-xl border border-muted-foreground/20 bg-background px-[1.1rem] py-4 shadow-card max-phone-lg:grid-cols-[2.35rem_minmax(0,1fr)] max-phone-lg:gap-[0.85rem] max-phone-lg:p-[0.95rem]">
-                <div aria-hidden="true" className={`grid size-[2.6rem] place-items-center rounded-[0.65rem] border max-phone-lg:size-[2.35rem] ${BADGE[tone]}`}>
-                  <Icon icon={icon} size="md" />
+          <div className="tl-protection-list" aria-label={t('marketing.policies.protection_list_aria_label')}>
+            {PROTECTIONS.map(([Icon, tone], index) => (
+              <article key={index} className="tl-protection-item">
+                <div className={`tl-protection-item__icon${tone === 'green' ? ' tl-protection-item__icon--green' : ''}`} aria-hidden="true">
+                  <Icon className="tl-policies-icon" width={20} height={20} />
                 </div>
-                <div className="min-w-0">
-                  <h4 className="m-0 mb-[0.35rem] text-base leading-[1.35] text-foreground">{t(`marketing.policies.protection_${index + 1}_title`)}</h4>
-                  <p className="m-0 max-w-[78ch] text-[0.94rem] leading-[1.65] text-foreground/75">{t(`marketing.policies.protection_${index + 1}_copy`)}</p>
+                <div className="tl-protection-item__copy">
+                  <h4>{t(`marketing.policies.protection_${index + 1}_title`)}</h4>
+                  <p>{t(`marketing.policies.protection_${index + 1}_copy`)}</p>
                 </div>
               </article>
             ))}
@@ -142,28 +135,19 @@ export function PoliciesLegal() {
               mainEntity: scenarios.map((item) => ({ '@type': 'Question', name: item.question, acceptedAnswer: { '@type': 'Answer', text: item.answer.replace(/<[^>]+>/g, '') } })),
             }}
           />
-          <div aria-label={t('marketing.policies.scenarios_aria_label')} className="mb-6.5 border-t border-muted-foreground/20">
+          <div className="tl-scenario-accordion" aria-label={t('marketing.policies.scenarios_aria_label')}>
             {scenarios.map((item) => (
-              <details key={item.question} className="group border-b border-muted-foreground/20">
-                <summary className="relative flex min-h-15 cursor-pointer list-none items-center py-4 ps-1 pe-12 text-base font-[750] leading-[1.4] text-foreground focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-primary/25 [&::-webkit-details-marker]:hidden">
-                  {item.question}
-                  <span aria-hidden="true" className="absolute end-1 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full border border-primary/20 bg-primary/10 text-[1.1rem] font-[650] leading-none text-primary group-open:bg-site-accent/10">
-                    <span className="group-open:hidden">+</span>
-                    <span className="hidden group-open:inline">-</span>
-                  </span>
-                </summary>
-                <p className="mt-[-0.15rem] mb-4 ms-1 max-w-[74ch] text-[0.94rem] leading-[1.68] text-foreground/75"><RichText text={item.answer} /></p>
+              <details key={item.question} className="tl-scenario-disclosure">
+                <summary>{item.question}</summary>
+                <p><RichText text={item.answer} /></p>
               </details>
             ))}
           </div>
 
           <SubHeading>{t('marketing.policies.wont_do_heading')}</SubHeading>
-          <ul className="m-0 mb-[1.6rem] grid max-w-[82ch] list-none gap-[0.65rem] p-0">
+          <ul className="tl-policy-plain-list tl-policy-checklist">
             {[1, 2, 3, 4].map((index) => (
-              <li key={index} className="relative m-0 min-w-0 ps-[1.85rem] text-[0.96rem] leading-[1.62] text-foreground/75">
-                <span aria-hidden="true" className="absolute start-0 top-[0.08rem] text-base font-black leading-[1.4] text-site-accent">✓</span>
-                {t(`marketing.policies.wont_do_${index}`)}
-              </li>
+              <li key={index}>{t(`marketing.policies.wont_do_${index}`)}</li>
             ))}
           </ul>
         </section>
@@ -172,22 +156,22 @@ export function PoliciesLegal() {
   );
 }
 
-/** The closing contact card. */
+/** P:policies.blade.php:252-266, the closing contact card. */
 export function PoliciesContact({ contactUrl, homeUrl }: { contactUrl: string; homeUrl: string }) {
   const { t } = useT();
 
   return (
-    <section aria-labelledby="policies-contact-title" className="relative z-1 bg-background pt-[clamp(0.5rem,1.5vw,1rem)] pb-[clamp(2.5rem,5vw,3.5rem)]">
-      <div className={CONTAINER}>
-        <div className="mx-auto flex w-[min(100%,1080px)] items-center justify-between gap-8 rounded-xl border border-primary/20 bg-primary/10 p-[clamp(26px,4vw,38px)] shadow-card max-md:flex-col max-md:items-start max-md:gap-5.5">
-          <div className="max-w-162.5">
-            <p className={EYEBROW}>{t('marketing.policies.contact_eyebrow')}</p>
-            <h2 id="policies-contact-title" className="m-0 mb-2 text-[clamp(1.65rem,2.6vw,2.3rem)] leading-[1.18] tracking-tight text-foreground">{t('marketing.policies.contact_heading')}</h2>
-            <p className="m-0 leading-[1.65] text-muted-foreground"><RichText text={t('marketing.policies.contact_copy')} /></p>
+    <section className="tl-policies-band tl-policies-band--contact" aria-labelledby="policies-contact-title">
+      <div className="tl-policies-container">
+        <div className="tl-policies-contact">
+          <div>
+            <p className="tl-policies-eyebrow">{t('marketing.policies.contact_eyebrow')}</p>
+            <h2 id="policies-contact-title">{t('marketing.policies.contact_heading')}</h2>
+            <p><RichText text={t('marketing.policies.contact_copy')} /></p>
           </div>
-          <div className="flex flex-none gap-2.5 max-md:w-full max-phone-lg:flex-col">
-            <CtaLink href={contactUrl}>{t('site.nav.contact')}</CtaLink>
-            <CtaLink href={homeUrl} variant="secondary">{t('site.nav.back_to_home')}</CtaLink>
+          <div className="tl-policies-contact__actions">
+            <a href={contactUrl} className={BUTTON.primary}>{t('site.nav.contact')}</a>
+            <a href={homeUrl} className={BUTTON.secondary}>{t('site.nav.back_to_home')}</a>
           </div>
         </div>
       </div>

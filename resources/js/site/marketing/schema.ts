@@ -21,6 +21,9 @@ export const chromeSchema = z.object({
   assetVersion: z.string(),
 });
 
+/** One favicon `<link>`: absolute URL with the `?v=` cache buster (MarketingSeo::icons). */
+const iconSchema = z.object({ rel: z.string(), href: z.string(), type: z.string().optional(), sizes: z.string().optional() });
+
 /** `seo` props (App\Http\Resources\Site\Marketing\MarketingSeo): the URLs and config of the head. */
 export const seoSchema = z.object({
   themeColor: z.string(),
@@ -32,6 +35,8 @@ export const seoSchema = z.object({
   logoUrl: z.string(),
   sameAs: z.array(z.string()),
   verification: z.object({ google: z.string().nullable(), bing: z.string().nullable() }),
+  icons: z.array(iconSchema),
+  preloadImages: z.array(z.object({ href: z.string(), type: z.string() })),
   fonts: z.array(z.string()),
 });
 
@@ -75,11 +80,15 @@ const stringRecord = z.preprocess((value) => (Array.isArray(value) && value.leng
 export const contactPageSchema = marketingPageSchema.extend({
   form: z.object({
     action: z.string(),
+    /** The session CSRF token (hidden `_token`). */
+    csrfToken: z.string(),
+    /** The one-time spam token (hidden `_contact_token`). */
     token: z.string(),
     enquiryTypes: z.array(z.string()),
     contactEmail: z.string(),
     privacyUrl: z.string(),
-    phoneCountriesUrl: z.string(),
+    phoneCountries: z.array(z.object({ iso: z.string(), name: z.string(), dial: z.string(), label: z.string(), flag: z.string() }).passthrough()),
+    phone: z.object({ iso: z.string(), local: z.string() }),
     values: stringRecord,
     errors: stringRecord,
     success: z.string().nullable(),

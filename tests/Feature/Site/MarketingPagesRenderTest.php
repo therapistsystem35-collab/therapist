@@ -125,7 +125,7 @@ it('publishes the home structured data and its seven questions', function (): vo
         ->and(marketingPageText($html))->toContain(marketingTrans('marketing.home.faq_1_question'))
         ->and(marketingPageText($html))->toContain(marketingTrans('marketing.home.faq_7_question'))
         ->and($schemas->pluck('@type')->all())->toContain('SoftwareApplication', 'WebSite', 'FAQPage', 'Organization')
-        ->and($schemas->firstWhere('@type', 'SoftwareApplication')['description'])->toBe(__('site.entity.one_line'))
+        ->and($schemas->firstWhere('@type', 'SoftwareApplication')['description'])->toBe(__('site.seo.schema_description'))
         ->and($schemas->firstWhere('@type', 'Organization')['sameAs'] ?? [])->toContain('https://www.instagram.com/theralink.lb', 'https://www.facebook.com/theralink.lb')
         ->and($schemas->firstWhere('@type', 'FAQPage')['mainEntity'])->toHaveCount(7);
 })->group('renderer');

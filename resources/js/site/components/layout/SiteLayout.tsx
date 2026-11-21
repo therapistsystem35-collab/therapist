@@ -4,25 +4,18 @@ import { SiteFooter } from './SiteFooter';
 import { SiteNav } from './SiteNav';
 
 /**
- * The frame of every marketing, blog and site error page: favicon links (React hoists them into <head>), nav, the <main id="main-content"> landmark, footer.
- * The document root carries data-portal="site" (SpaDocument), which sets the site tokens.
+ * The frame of every marketing, blog and site error page: nav, the <main id="main-content"> landmark, footer.
+ * The body reads production's tokens and font (spa/styles/site.css); the wrapper is production's sticky-footer column.
+ * Like production, <main> takes focus from the skip link on every page but Home.
  */
-export function SiteLayout({ links, contact, current = null, assetVersion, children }: SiteChrome & { children?: ReactNode }) {
-  const version = assetVersion ? `?v=${encodeURIComponent(assetVersion)}` : '';
-
+export function SiteLayout({ links, contact, current = null, children }: SiteChrome & { children?: ReactNode }) {
   return (
-    <>
-      <link rel="icon" type="image/x-icon" href={`/favicon.ico${version}`} sizes="any" />
-      <link rel="icon" type="image/png" href={`/favicon-32x32.png${version}`} sizes="32x32" />
-      <link rel="apple-touch-icon" href={`/apple-touch-icon.png${version}`} />
-
-      <div className="flex min-h-screen flex-col bg-site-surface font-sans text-foreground" data-site-layout>
-        <SiteNav links={links} current={current} />
-        <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-          {children}
-        </main>
-        <SiteFooter links={links} contact={contact} current={current} />
-      </div>
-    </>
+    <div className="relative flex min-h-svh flex-col" data-site-layout>
+      <SiteNav links={links} current={current} />
+      <main id="main-content" tabIndex={current === 'home' ? undefined : -1} className="flex-[1_0_auto]">
+        {children}
+      </main>
+      <SiteFooter links={links} contact={contact} current={current} />
+    </div>
   );
 }
