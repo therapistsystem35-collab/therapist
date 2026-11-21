@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult;
 use App\Domains\Booking\Interface\IBookingOtpRepository;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
-use App\Domains\Booking\Support\BookingOtpTemplate;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\SessionPhone;
@@ -56,17 +54,6 @@ final class BookingOtpService
             return new SendBookingOtpResult(SendBookingOtpResult::UNAVAILABLE);
         }
 
-        // Chosen here, in the patient's request, where the app locale is theirs.
-        // No Twilio booking template for this language: closed, never the password one.
-        // Meta sends verification_code by name, in English only, so it needs no SID.
-        $contentSid = BookingOtpTemplate::sid();
-
-        if ($contentSid === null && ! WhatsAppProvider::isMeta() && config('services.message_channel') !== 'log') {
-            BookingOtpTemplate::reportMissing();
-
-            return new SendBookingOtpResult(SendBookingOtpResult::UNAVAILABLE);
-        }
-
         $wait = BookingRateLimits::otpRetryAfter($phone->hash, $ipHash);
 
         if ($wait > 0) {
@@ -78,7 +65,7 @@ final class BookingOtpService
         $code = (string) random_int(100000, 999999);
         $now = CarbonImmutable::now();
 
-        DB::transaction(function () use ($therapistId, $phone, $code, $now, $contentSid): void {
+        DB::transaction(function () use ($therapistId, $phone, $code, $now): void {
             $this->otps->invalidateActive($therapistId, $phone->hash, $now);
             $this->otps->create(
                 $therapistId,
@@ -88,7 +75,7 @@ final class BookingOtpService
                 $now,
             );
 
-            SendBookingOtpJob::dispatch($phone->e164, $code, $contentSid)->afterCommit();
+            SendBookingOtpJob::dispatch($phone->e164, $code)->afterCommit();
         });
 
         return SendBookingOtpResult::sent();

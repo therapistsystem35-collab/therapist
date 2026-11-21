@@ -23,11 +23,6 @@ require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
 it('keeps booking codes open under Meta without any Twilio booking SID', function (): void {
     otpSetUp();
-    config([
-        'services.whatsapp_provider' => 'meta',
-        'services.twilio.whatsapp_booking_otp_template_en' => '',
-        'services.twilio.whatsapp_booking_otp_template_ar' => '',
-    ]);
     Queue::fake([SendBookingOtpJob::class]);
 
     $result = otpSend((int) otpTherapist()->id, '71 123 456');
@@ -36,17 +31,9 @@ it('keeps booking codes open under Meta without any Twilio booking SID', functio
     Queue::assertPushed(SendBookingOtpJob::class, fn (SendBookingOtpJob $job): bool => $job->contentSid === null);
 });
 
-it('still closes booking codes under Twilio without a booking SID', function (): void {
-    otpSetUp();
-    config(['services.whatsapp_provider' => 'twilio', 'services.twilio.whatsapp_booking_otp_template_en' => '']);
-
-    expect(otpSend((int) otpTherapist()->id, '71 123 456')->status)->toBe(SendBookingOtpResult::UNAVAILABLE);
-});
-
 it('sends the code through verification_code in English even from the Arabic page', function (): void {
     $channel = otpSetUp();
-    config(['services.whatsapp_provider' => 'meta']);
-    app()->setLocale('ar');
+        app()->setLocale('ar');
     Queue::fake([SendBookingOtpJob::class]);
 
     otpSend((int) otpTherapist()->id, '71 123 456');
@@ -63,8 +50,7 @@ it('sends the code through verification_code in English even from the Arabic pag
 
 it('sends English for a job queued with a locale', function (): void {
     $channel = otpSetUp();
-    config(['services.whatsapp_provider' => 'meta']);
-
+    
     (new SendBookingOtpJob('+96171123456', '123456', null, 'ar'))->handle($channel);
 
     expect($channel->sent[0]->template?->language)->toBe('en');
@@ -102,8 +88,7 @@ it('does not queue booking_confirmed for a returning patient request', function 
 it('sends booking_confirmed with the reminder layout to the number the patient booked with', function (): void {
     $channel = new OtpRecordingChannel;
     app()->instance(IMessageChannel::class, $channel);
-    config(['services.whatsapp_provider' => 'meta', 'services.message_channel' => 'whatsapp']);
-    Queue::fake([SendBookingConfirmedWhatsAppJob::class]);
+        Queue::fake([SendBookingConfirmedWhatsAppJob::class]);
     [$therapist, [$location]] = acceptSetUp();
     $request = acceptPending($therapist, $location);
     metaBookingAccept((int) $request->id);
@@ -118,7 +103,6 @@ it('sends booking_confirmed with the reminder layout to the number the patient b
     expect($channel->sent)->toHaveCount(1);
     $sent = $channel->sent[0];
     expect($sent->to)->toBe('+96171123456')
-        ->and($sent->contentSid)->toBeNull()
         ->and($sent->template?->template)->toBe(WhatsAppTemplate::BookingConfirmed)
         ->and($sent->template->bodyParameters)->toHaveCount(12)
         ->and($sent->template->bodyParameters[0])->toBe('Rami Khoury')
@@ -126,28 +110,9 @@ it('sends booking_confirmed with the reminder layout to the number the patient b
         ->and(AuditLog::query()->where('action', 'booking_request.confirmation_whatsapp_sent')->count())->toBe(1);
 });
 
-it('sends no booking_confirmed under Twilio, which has no template for it', function (): void {
-    $channel = new OtpRecordingChannel;
-    config(['services.whatsapp_provider' => 'twilio', 'services.message_channel' => 'whatsapp']);
-    Queue::fake([SendBookingConfirmedWhatsAppJob::class]);
-    [$therapist, [$location]] = acceptSetUp();
-    $request = acceptPending($therapist, $location);
-    metaBookingAccept((int) $request->id);
-
-    Queue::pushed(SendBookingConfirmedWhatsAppJob::class)->sole()->handle(
-        $channel,
-        app(App\Domains\Appointments\Support\AppointmentWhatsAppMessageBuilder::class),
-        app(AdminSettingService::class),
-        app(App\Core\Audit\Services\AuditLogService::class),
-    );
-
-    expect($channel->sent)->toBe([]);
-});
-
 it('audits the booking_confirmed send as the system, with no phone or name, even with a therapist signed in', function (): void {
     $channel = new OtpRecordingChannel;
-    config(['services.whatsapp_provider' => 'meta', 'services.message_channel' => 'whatsapp']);
-    Queue::fake([SendBookingConfirmedWhatsAppJob::class]);
+        Queue::fake([SendBookingConfirmedWhatsAppJob::class]);
     [$therapist, [$location]] = acceptSetUp();
     $request = acceptPending($therapist, $location);
     metaBookingAccept((int) $request->id);
@@ -199,8 +164,7 @@ function metaConfirmSetUp(): array
 {
     $channel = new OtpRecordingChannel;
     app()->instance(IMessageChannel::class, $channel);
-    config(['services.whatsapp_provider' => 'meta', 'services.message_channel' => 'whatsapp']);
-    Queue::fake([SendBookingConfirmedWhatsAppJob::class]);
+        Queue::fake([SendBookingConfirmedWhatsAppJob::class]);
     [$therapist, [$location]] = acceptSetUp();
     $request = acceptPending($therapist, $location);
     metaBookingAccept((int) $request->id);
@@ -252,15 +216,6 @@ it('sends no booking_confirmed when the appointment was cancelled before the job
     expect($channel->sent)->toBe([])
         ->and(AuditLog::query()->where('action', 'like', 'booking_request.confirmation_whatsapp_%')->count())->toBe(0)
         ->and(metaFailureNotes())->toHaveCount(0);
-});
-
-it('sends nothing and reports no failure under Twilio', function (): void {
-    [$channel, $job] = metaConfirmSetUp();
-    config(['services.whatsapp_provider' => 'twilio']);
-
-    metaRunConfirm($job, $channel);
-
-    expect($channel->sent)->toBe([])->and(metaFailureNotes())->toHaveCount(0);
 });
 
 it('audits a booking_confirmed the webhook reports failed and tells the therapist once', function (): void {

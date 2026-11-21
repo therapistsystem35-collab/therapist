@@ -30,6 +30,7 @@ use App\Filament\Admin\Pages\SystemSettings;
 use App\Filament\Admin\Pages\Templates;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use App\Filament\Admin\Pages\Therapist\Therapists;
+use App\Filament\Admin\Pages\WhatsAppMessages;
 use App\Filament\Admin\Pages\WhishPay;
 
 /**
@@ -128,6 +129,7 @@ final class AdminStyleRegistry
             SystemErrors::class,
             SystemSettings::class,
             Templates::class,
+            WhatsAppMessages::class,
             WhishPay::class => [
                 self::BUNDLE_PCD,
                 self::BUNDLE_MODALS,

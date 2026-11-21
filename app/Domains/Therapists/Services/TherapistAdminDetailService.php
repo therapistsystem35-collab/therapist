@@ -150,6 +150,7 @@ final class TherapistAdminDetailService
                 'password' => '',
                 'password_confirmation' => '',
             ],
+            canEditPatientIdentity: (bool) $profile->can_edit_patient_identity,
         );
     }
 

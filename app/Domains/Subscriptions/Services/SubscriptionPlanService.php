@@ -45,6 +45,7 @@ class SubscriptionPlanService
         $this->fieldGuard->assertValidUpdate($dto, $planId);
 
         $previousSnapshot = SubscriptionPlanAuditSerializer::serialize($plan);
+        $previousFeatures = $plan->features ?? [];
 
         $updated = $this->planRepository->update($plan, $dto->toArray());
 
@@ -52,6 +53,8 @@ class SubscriptionPlanService
             (int) $updated->getKey(),
             $previousSnapshot,
             SubscriptionPlanAuditSerializer::serialize($updated),
+            $previousFeatures,
+            $updated->features ?? [],
         ));
 
         return $updated;

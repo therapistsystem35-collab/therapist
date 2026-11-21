@@ -6,6 +6,7 @@ use App\Filament\Physio\Pages\Analysis;
 use App\Filament\Physio\Pages\Appointments;
 use App\Filament\Physio\Pages\Dashboard;
 use App\Filament\Physio\Pages\PatientsList;
+use App\Filament\Physio\Pages\Reminders;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
@@ -35,6 +36,19 @@ it('maps physio appointments to pcd and modals without patient journey css', fun
         'css/filament/Physio/physio-pcd-components.css',
         'css/filament/form-modal.css',
     ]);
+});
+
+it('maps the reminders page to pcd and modals plus the shared feature lock screen', function (): void {
+    expect(PhysioStyleRegistry::resolve(new Reminders))->toBe([
+        'css/filament/Physio/daily-briefing.css',
+        'css/filament/Physio/physio-pcd-components.css',
+        'css/filament/form-modal.css',
+        'css/filament/Physio/feature-lock-screen.css',
+    ]);
+
+    foreach (['css/filament/Physio/feature-lock-screen.css', 'css/filament/Physio/Pages/reminders.css'] as $path) {
+        expect(is_file(public_path($path)))->toBeTrue();
+    }
 });
 
 it('maps patient list and profile to thin patient chrome without case-detail', function (): void {

@@ -5,21 +5,32 @@ declare(strict_types=1);
 namespace App\Domains\PublicIntake\TherapistLeads\Actions;
 
 use App\Domains\PublicIntake\TherapistLeads\DTO\UpdateTherapistLeadData;
+use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadEmailException;
+use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadInstagramException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
+use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
-use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
-use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadPhone;
+use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadContactResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 final class UpdateTherapistLeadAction
 {
     public function __construct(
-        private readonly TherapistLeadRepository $repository,
-        private readonly TherapistLeadPhone $leadPhone,
+        private readonly ITherapistLeadRepository $repository,
+        private readonly TherapistLeadContactResolver $contactResolver,
     ) {}
 
+    /**
+     * Stamps last_contacted_at whenever the status changes.
+     *
+     * @throws ModelNotFoundException
+     * @throws InvalidTherapistLeadDataException
+     * @throws DuplicateTherapistLeadPhoneException
+     * @throws DuplicateTherapistLeadInstagramException
+     * @throws DuplicateTherapistLeadEmailException
+     */
     public function execute(UpdateTherapistLeadData $data): TherapistLead
     {
         $lead = $this->repository->find($data->leadId);
@@ -28,17 +39,7 @@ final class UpdateTherapistLeadAction
             throw new ModelNotFoundException('Therapist lead not found.');
         }
 
-        $normalizedPhone = $this->leadPhone->normalize($data->phone);
-
-        if ($normalizedPhone === '') {
-            throw new InvalidTherapistLeadDataException('Phone number must be in E.164 format.');
-        }
-
-        $phoneDigits = $this->leadPhone->digits($normalizedPhone);
-
-        if ($this->repository->existsByPhoneDigits($phoneDigits, $data->leadId)) {
-            throw new DuplicateTherapistLeadPhoneException;
-        }
+        $contact = $this->contactResolver->resolve($data->phone, $data->instagramHandle, $data->website, $data->email, $data->leadId);
 
         $lastContactedAt = $lead->status !== $data->status
             ? CarbonImmutable::now()
@@ -47,8 +48,7 @@ final class UpdateTherapistLeadAction
         return $this->repository->update(
             lead: $lead,
             data: $data,
-            normalizedPhone: $normalizedPhone,
-            phoneDigits: $phoneDigits,
+            contact: $contact,
             lastContactedAt: $lastContactedAt,
         );
     }

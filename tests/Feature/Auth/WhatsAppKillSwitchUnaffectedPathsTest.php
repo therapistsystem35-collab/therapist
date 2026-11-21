@@ -18,7 +18,6 @@ beforeEach(function (): void {
 });
 
 it('still sends password reset otp when whatsapp reminders are disabled', function (): void {
-    config(['services.twilio.whatsapp_otp_template' => 'HX_OTP_TEMPLATE']);
 
     $user = User::factory()->patient()->create([
         'phone' => '+96170123456',
@@ -32,7 +31,6 @@ it('still sends password reset otp when whatsapp reminders are disabled', functi
 });
 
 it('still dispatches and sends account lockout whatsapp notifications when whatsapp reminders are disabled', function (): void {
-    config(['services.twilio.whatsapp_account_locked_template' => 'HX_ACCOUNT_LOCKED_TEMPLATE']);
 
     $user = User::factory()->patient()->create([
         'email' => null,

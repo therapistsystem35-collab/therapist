@@ -138,6 +138,7 @@
                 </x-laralcn.sidebar>
 
                 @include('filament.physio.laralcn.mobile-nav')
+                @include('filament.physio.laralcn.plan-lock-dialog')
             </div>
         @endpersist
 
@@ -177,6 +178,7 @@
                 @include('filament.shared.panel-page-search', [
                     'pages' => $searchPages,
                     'panelId' => $panelId,
+                    'recentPatientsUrl' => route('physio.api.recent-patients'),
                 ])
 
                 <div class="physio-laralcn-shell__header-end">

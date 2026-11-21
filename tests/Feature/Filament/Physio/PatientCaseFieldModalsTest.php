@@ -120,9 +120,13 @@ describe('PatientCaseFieldModals standalone component', function () {
             ->assertHasNoErrors()
             ->assertDispatched('case-updated');
 
-        expect($patient->fresh()->reffered_by)->toBe('Dr. Island')
-            ->and($patient->fresh()->note)->toBe('Island chief complaint')
-            ->and($case->fresh()->activities_personal)->toBe('Island personal');
+        $case->refresh();
+
+        expect($case->referred_by_dr)->toBe('Dr. Island')
+            ->and($case->chief_complaint)->toBe('Island chief complaint')
+            ->and($case->activities_personal)->toBe('Island personal')
+            ->and($patient->fresh()->reffered_by)->not->toBe('Dr. Island')
+            ->and($patient->fresh()->note)->not->toBe('Island chief complaint');
     });
 
     it('closes and reopens a case from the island', function (): void {

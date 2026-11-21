@@ -2,145 +2,247 @@
 
 declare(strict_types=1);
 
-use App\Domains\Automation\Channels\WhatsAppChannel;
+use App\Core\Audit\Services\AuditLogService;
+use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
+use App\Domains\Automation\Actions\HandleInboundWhatsAppMessageAction;
+use App\Domains\Automation\Actions\ProcessWhatsAppButtonReplyAction;
+use App\Domains\Automation\Actions\ProcessWhatsAppStatusAction;
+use App\Domains\Automation\Channels\MetaWhatsAppChannel;
+use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
-use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
+use App\Domains\Automation\Enums\WhatsAppTemplate;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
+use App\Domains\Automation\Jobs\SendQueuedWhatsAppJob;
 use App\Domains\Automation\Models\OutboundMessage;
-use Twilio\Exceptions\TwilioException;
-use Twilio\Security\RequestValidator;
+use App\Domains\Automation\Models\WhatsAppOrphanEvent;
+use App\Domains\Automation\Support\WhatsAppRecipientHash;
+use App\Domains\Settings\Services\AdminSettingService;
+use App\Domains\Users\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
     config([
-        'services.twilio.whatsapp_from' => 'whatsapp:+96170000000',
-        'services.twilio.whatsapp_appointment_reminder_template' => 'HXreminderclinic',
-        'services.twilio.token' => 'test-auth-token',
-        'services.twilio.status_callback_enabled' => false,
+        'services.meta_whatsapp.access_token' => 'test-system-user-token',
+        'services.meta_whatsapp.phone_number_id' => '1448175831706017',
+        'services.meta_whatsapp.base_url' => 'https://graph.facebook.com',
     ]);
 });
 
-function fakeTwilio(?Closure $create = null): object
+function outboundRepository(): IOutboundMessageRepository
 {
-    return new class($create)
-    {
-        public object $messages;
-
-        public array $calls = [];
-
-        public function __construct(?Closure $create)
-        {
-            $outer = $this;
-            $this->messages = new class($outer, $create)
-            {
-                public function __construct(private object $outer, private ?Closure $create) {}
-
-                public function create(string $to, array $options): object
-                {
-                    $this->outer->calls[] = [$to, $options];
-
-                    return $this->create ? ($this->create)($to, $options) : (object) ['sid' => 'SMtest123', 'status' => 'queued'];
-                }
-            };
-        }
-    };
+    return app(IOutboundMessageRepository::class);
 }
 
-it('stores a row with the Twilio sid and template key after a successful send', function (): void {
-    $client = fakeTwilio();
-    (new WhatsAppChannel($client))->send(new MessageData(
-        to: '+96171123456', body: '', variables: ['1' => 'x'], contentSid: 'HXreminderclinic', therapistId: null,
-    ));
-
-    $row = OutboundMessage::query()->firstOrFail();
-
-    expect($row->provider_sid)->toBe('SMtest123')
-        ->and($row->template_key)->toBe('reminder_clinic')
-        ->and($row->status)->toBe('queued')
-        ->and($client->calls)->toHaveCount(1)
-        ->and($client->calls[0][1])->not->toHaveKey('statusCallback');
-});
-
-it('passes the status callback url only when enabled', function (): void {
-    config(['services.twilio.status_callback_enabled' => true]);
-    $client = fakeTwilio();
-
-    (new WhatsAppChannel($client))->send(new MessageData(to: '+96171123456', body: '', variables: ['1' => 'x'], contentSid: 'HXreminderclinic'));
-
-    expect($client->calls[0][1]['statusCallback'])->toBe(route('webhooks.twilio.status'));
-});
-
 it('never blocks or fails a send when the outbound log breaks', function (): void {
-    $broken = new class implements IOutboundMessageRepository
+    Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.LOGBROKEN']]])]);
+    app()->instance(IOutboundMessageRepository::class, new class implements IOutboundMessageRepository
     {
-        public function recordAccepted(?string $providerSid, string $templateKey, ?int $therapistId, ?int $userId, string $providerStatus): void
+        public function recordAccepted(?string $providerSid, string $templateKey, ?int $therapistId, ?int $userId, string $providerStatus, string $provider = 'meta', ?MessageContext $context = null, ?string $recipientHash = null): void
         {
             throw new RuntimeException('log table is down');
         }
 
-        public function recordFailedSend(string $templateKey, ?int $therapistId, ?int $userId, ?string $errorCode): void
+        public function recordFailedSend(string $templateKey, ?int $therapistId, ?int $userId, ?string $errorCode, string $provider = 'meta', ?MessageContext $context = null, ?string $recipientHash = null): void
         {
             throw new RuntimeException('log table is down');
         }
 
-        public function applyReceipt(string $providerSid, string $providerStatus, ?string $errorCode): bool
+        public function existsForProviderSid(string $providerSid): bool
         {
             return false;
         }
-    };
-    $client = fakeTwilio();
 
-    (new WhatsAppChannel($client, $broken))->send(new MessageData(to: '+96171123456', body: '', variables: ['1' => 'x'], contentSid: 'HXreminderclinic'));
+        public function applyStatus(string $providerSid, string $status, CarbonImmutable $at, ?string $errorCode = null, ?string $errorTitle = null, array $details = []): ?OutboundMessage
+        {
+            return null;
+        }
 
-    expect($client->calls)->toHaveCount(1);
+        public function recordButtonTap(string $providerSid, ?string $text, CarbonImmutable $at): bool
+        {
+            return false;
+        }
+
+        public function applyOrphanEvents(string $providerSid): int
+        {
+            return 0;
+        }
+
+        public function insertBackfill(array $attributes): bool
+        {
+            return false;
+        }
+    });
+
+    app(MetaWhatsAppChannel::class)->send(new MessageData(to: '+96171123456', body: '', template: new WhatsAppTemplateMessage(WhatsAppTemplate::AccountLocked)));
+
+    Http::assertSentCount(1);
 });
 
-it('records a failed row when Twilio rejects the message and still raises the delivery error', function (): void {
-    $client = fakeTwilio(fn () => throw new TwilioException('rejected', 63016));
+it('moves a Meta status forward only and keeps failed final', function (): void {
+    $repository = outboundRepository();
+    $repository->recordAccepted('wamid.STATUS', 'reminder_clinic', null, null, 'accepted');
+    $at = CarbonImmutable::parse('2026-11-01 10:00:00');
 
-    expect(fn () => (new WhatsAppChannel($client))->send(new MessageData(to: '+96171123456', body: '', variables: ['1' => 'x'], contentSid: 'HXreminderclinic')))
-        ->toThrow(MessageDeliveryException::class);
+    expect($repository->applyStatus('wamid.STATUS', 'delivered', $at))->not->toBeNull()
+        ->and($repository->applyStatus('wamid.STATUS', 'sent', $at->addMinute()))->toBeNull()
+        ->and($repository->applyStatus('wamid.STATUS', 'read', $at->addMinutes(2)))->not->toBeNull()
+        ->and($repository->applyStatus('wamid.STATUS', 'failed', $at->addMinutes(3), '131026', 'Message undeliverable', ['error_message' => 'Message undeliverable.', 'error_details' => 'Not on WhatsApp']))->not->toBeNull()
+        ->and($repository->applyStatus('wamid.STATUS', 'delivered', $at->addMinutes(4)))->toBeNull()
+        ->and($repository->applyStatus('wamid.UNKNOWN', 'delivered', $at))->toBeNull();
 
-    $row = OutboundMessage::query()->firstOrFail();
-
-    expect($row->status)->toBe('failed')
-        ->and($row->provider_sid)->toBeNull()
-        ->and($row->error_code)->toBe('63016')
-        ->and($row->failed_at)->not->toBeNull();
+    $row = OutboundMessage::query()->where('provider_sid', 'wamid.STATUS')->sole();
+    expect($row->provider)->toBe('meta')
+        ->and($row->status)->toBe('failed')
+        ->and($row->delivered_at?->equalTo($at))->toBeTrue()
+        ->and($row->read_at?->equalTo($at->addMinutes(2)))->toBeTrue()
+        ->and($row->failed_at?->equalTo($at->addMinutes(3)))->toBeTrue()
+        ->and($row->last_status_at?->equalTo($at->addMinutes(3)))->toBeTrue()
+        ->and($row->error_code)->toBe('131026')
+        ->and($row->error_title)->toBe('Message undeliverable')
+        ->and($row->error_message)->toBe('Message undeliverable.')
+        ->and($row->error_details)->toBe('Not on WhatsApp');
 });
 
-function twilioSignature(string $url, array $params): string
-{
-    return (new RequestValidator('test-auth-token'))->computeSignature($url, $params);
-}
+it('keeps the first pricing Meta reports, even on a status that does not move the message', function (): void {
+    $repository = outboundRepository();
+    $repository->recordAccepted('wamid.PRICE', 'reminder_clinic', null, null, 'accepted');
+    $at = CarbonImmutable::parse('2026-11-01 10:00:00');
+    $repository->applyStatus('wamid.PRICE', 'delivered', $at);
 
-it('rejects a status callback with a bad or missing signature', function (): void {
-    OutboundMessage::query()->create(['template_key' => 'reminder_clinic', 'provider_sid' => 'SMabc', 'status' => 'queued', 'queued_at' => now()]);
-    $params = ['MessageSid' => 'SMabc', 'MessageStatus' => 'delivered'];
+    $repository->applyStatus('wamid.PRICE', 'sent', $at->subMinute(), details: ['pricing' => ['billable' => true, 'pricing_model' => 'PMP', 'category' => 'utility', 'type' => 'regular']]);
 
-    $this->post(route('webhooks.twilio.status'), $params)->assertForbidden();
-    $this->post(route('webhooks.twilio.status'), $params, ['X-Twilio-Signature' => 'not-valid'])->assertForbidden();
-
-    expect(OutboundMessage::query()->firstOrFail()->status)->toBe('queued');
+    $row = OutboundMessage::query()->sole();
+    expect($row->status)->toBe('delivered')
+        ->and($row->pricing_category)->toBe('utility')
+        ->and($row->billable)->toBeTrue();
 });
 
-it('applies delivery receipts with a valid signature and never moves a message backwards', function (): void {
-    OutboundMessage::query()->create(['template_key' => 'reminder_clinic', 'provider_sid' => 'SMabc', 'status' => 'queued', 'queued_at' => now()]);
-    $url = route('webhooks.twilio.status');
+it('stores a Meta message id longer than 64 characters', function (): void {
+    $wamid = 'wamid.'.str_repeat('HBgLOTYxNzExMjM0NTY3FQIAERgS', 4);
 
-    $delivered = ['MessageSid' => 'SMabc', 'MessageStatus' => 'delivered'];
-    $this->post($url, $delivered, ['X-Twilio-Signature' => twilioSignature($url, $delivered)])->assertNoContent();
+    outboundRepository()->recordAccepted($wamid, 'otp', null, null, 'accepted');
 
-    $row = OutboundMessage::query()->firstOrFail();
-    expect($row->status)->toBe('delivered')->and($row->delivered_at)->not->toBeNull();
+    expect(strlen($wamid))->toBeGreaterThan(64)
+        ->and(OutboundMessage::query()->sole()->provider_sid)->toBe($wamid);
+});
 
-    $late = ['MessageSid' => 'SMabc', 'MessageStatus' => 'sent'];
-    $this->post($url, $late, ['X-Twilio-Signature' => twilioSignature($url, $late)])->assertNoContent();
+// ─── Button taps ───────────────────────────────────────────────────────────
 
-    expect(OutboundMessage::query()->firstOrFail()->status)->toBe('delivered');
+it('counts button taps on the message row, once per delivered tap', function (): void {
+    outboundRepository()->recordAccepted('wamid.TAP', 'reminder_clinic', null, null, 'accepted');
+    $action = app(ProcessWhatsAppButtonReplyAction::class);
 
-    $failed = ['MessageSid' => 'SMabc', 'MessageStatus' => 'undelivered', 'ErrorCode' => '30008'];
-    $this->post($url, $failed, ['X-Twilio-Signature' => twilioSignature($url, $failed)])->assertNoContent();
+    $action->execute('wamid.REPLY1', 1_793_000_000, 'wamid.TAP', 'Map', null);
+    $action->execute('wamid.REPLY1', 1_793_000_000, 'wamid.TAP', 'Map', null);
+    $action->execute('wamid.REPLY2', 1_793_000_100, 'wamid.TAP', 'Therapist', null);
 
-    $row = OutboundMessage::query()->firstOrFail();
-    expect($row->status)->toBe('failed')->and($row->error_code)->toBe('30008')->and($row->failed_at)->not->toBeNull();
+    $row = OutboundMessage::query()->sole();
+    expect($row->button_taps)->toBe(2)
+        ->and($row->last_button_text)->toBe('Therapist')
+        ->and($row->last_button_at?->getTimestamp())->toBe(1_793_000_100)
+        ->and(WhatsAppOrphanEvent::query()->count())->toBe(0);
+});
+
+// ─── Orphan webhook events ─────────────────────────────────────────────────
+
+it('keeps statuses and taps for an unknown wamid and applies them when the row is inserted', function (): void {
+    $status = app(ProcessWhatsAppStatusAction::class);
+    $status->execute('wamid.EARLY', 'delivered', 1_793_000_050, null, null, ['raw' => ['id' => 'wamid.EARLY']]);
+    $status->execute('wamid.EARLY', 'delivered', 1_793_000_050, null, null);
+    $status->execute('wamid.EARLY', 'sent', 1_793_000_010, null, null, ['pricing' => ['billable' => false, 'pricing_model' => 'PMP', 'category' => 'utility', 'type' => 'free_customer_service']]);
+    app(ProcessWhatsAppButtonReplyAction::class)->execute('wamid.REPLY', 1_793_000_090, 'wamid.EARLY', 'Map', null);
+
+    expect(WhatsAppOrphanEvent::query()->count())->toBe(3)
+        ->and(OutboundMessage::query()->count())->toBe(0);
+
+    outboundRepository()->recordAccepted('wamid.EARLY', 'reminder_clinic', null, null, 'accepted');
+
+    $row = OutboundMessage::query()->sole();
+    expect($row->status)->toBe('delivered')
+        ->and($row->delivered_at?->getTimestamp())->toBe(1_793_000_050)
+        ->and($row->pricing_category)->toBe('utility')
+        ->and($row->billable)->toBeFalse()
+        ->and($row->button_taps)->toBe(1)
+        ->and($row->last_button_text)->toBe('Map');
+});
+
+it('never stores an orphan for a known wamid whose status does not move', function (): void {
+    outboundRepository()->recordAccepted('wamid.KNOWN', 'otp', null, null, 'accepted');
+    $status = app(ProcessWhatsAppStatusAction::class);
+
+    $status->execute('wamid.KNOWN', 'read', 1_793_000_050, null, null);
+    $status->execute('wamid.KNOWN', 'delivered', 1_793_000_040, null, null);
+
+    expect(WhatsAppOrphanEvent::query()->count())->toBe(0)
+        ->and(OutboundMessage::query()->sole()->status)->toBe('read');
+});
+
+it('clears the raw object of old orphan events with the reminder log prune', function (): void {
+    app(ProcessWhatsAppStatusAction::class)->execute('wamid.OLD', 'sent', 1_793_000_000, null, null, ['raw' => ['id' => 'wamid.OLD']]);
+    WhatsAppOrphanEvent::query()->update(['created_at' => now()->subDays(31)]);
+
+    $this->artisan('theralink:prune-whatsapp-reminder-log')
+        ->expectsOutputToContain('1 orphan event(s)')
+        ->assertSuccessful();
+
+    expect(WhatsAppOrphanEvent::query()->sole()->raw)->toBeNull();
+});
+
+// ─── Sends that never reached Meta ─────────────────────────────────────────
+
+it('logs a queued send dropped at its deadline as not sent', function (): void {
+    Http::fake();
+    $user = User::factory()->patient()->create();
+    $job = new SendQueuedWhatsAppJob(new MessageData(
+        to: '+96171123456',
+        body: '',
+        userId: (int) $user->id,
+        template: new WhatsAppTemplateMessage(WhatsAppTemplate::LoginReady, buttonParameters: [0 => 'login']),
+        context: new MessageContext(MessageContext::USER, (int) $user->id),
+    ));
+    $job->deferrals = 3;
+    $job->deferredSince = now()->subHours(25)->getTimestamp();
+
+    $job->handle(app(IMessageChannel::class), app(AdminSettingService::class), app(AuditLogService::class));
+
+    Http::assertNothingSent();
+    $row = OutboundMessage::query()->sole();
+    expect($row->status)->toBe(OutboundMessage::STATUS_FAILED)
+        ->and($row->error_code)->toBe('deferral_expired')
+        ->and($row->template_key)->toBe('login_ready')
+        ->and($row->user_id)->toBe($user->id)
+        ->and($row->recipient_hash)->toBe(WhatsAppRecipientHash::fromE164('+96171123456'));
+});
+
+it('logs a deferred password reset code dropped after it expired as not sent', function (): void {
+    Http::fake();
+    $user = User::factory()->patient()->create(['phone' => '+96171123456', 'otp_code' => null]);
+    $job = new DispatchPasswordResetOtpJob((int) $user->id, '482913', 'whatsapp', '+96171123456');
+    $job->deferrals = 1;
+
+    $job->handle(app(IMessageChannel::class), app(AuditLogService::class));
+
+    Http::assertNothingSent();
+    $row = OutboundMessage::query()->sole();
+    expect($row->error_code)->toBe('deferral_expired')
+        ->and($row->template_key)->toBe('otp')
+        ->and($row->context_type)->toBe(MessageContext::USER)
+        ->and($row->context_id)->toBe($user->id);
+});
+
+// ─── Auto reply ────────────────────────────────────────────────────────────
+
+it('logs a refused auto reply as failed, with the sender hash', function (): void {
+    Http::fake(['graph.facebook.com/*' => Http::response(['error' => ['message' => 'Re-engagement message', 'code' => 131047]], 400)]);
+
+    app(HandleInboundWhatsAppMessageAction::class)->execute('96171123456');
+
+    $row = OutboundMessage::query()->sole();
+    expect($row->template_key)->toBe(OutboundMessage::TEMPLATE_AUTO_REPLY)
+        ->and($row->status)->toBe(OutboundMessage::STATUS_FAILED)
+        ->and($row->error_code)->toBe('131047')
+        ->and($row->recipient_hash)->toBe(WhatsAppRecipientHash::fromE164('+96171123456'));
 });

@@ -354,6 +354,8 @@ final class NotificationRepository
             'backup_failed' => 'danger',
             'booking_link_paused' => 'warning',
             'booking_confirmation_failed', 'booking_request_expiring' => 'warning',
+            'whatsapp_recipients_95', 'whatsapp_quality_dropped', 'whatsapp_account_update' => 'danger',
+            'whatsapp_recipients_80', 'whatsapp_limit_changed' => 'warning',
             default => null,
         };
     }

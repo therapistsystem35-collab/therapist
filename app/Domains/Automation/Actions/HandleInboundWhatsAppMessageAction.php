@@ -7,10 +7,16 @@ namespace App\Domains\Automation\Actions;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Automation\Enums\WhatsAppSendClass;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
+use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
-use App\Domains\Automation\Interface\Repositories\IWhatsAppMessageRepository;
+use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
 use App\Domains\Automation\Interface\Support\IInboundSenderContactResolver;
+use App\Domains\Automation\Models\OutboundMessage;
+use App\Domains\Automation\Services\WhatsAppSendBudget;
+use App\Domains\Automation\Support\WhatsAppProvider;
+use App\Domains\Automation\Support\WhatsAppRecipientHash;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -18,21 +24,29 @@ use Illuminate\Support\Facades\Cache;
  * sender per 24 hours, in English and Arabic, and points to the therapist: by number when the
  * sender is a patient (or guardian) with a recent or upcoming appointment. The inbound text is
  * never read, echoed or stored. Free-form text is allowed because the sender opened the window.
+ * The reply draws from the shared send budget's global windows and cooldown only: Meta does not
+ * count it against the daily recipient limit. Over budget it throws WhatsAppSendDeferred and the
+ * webhook job retries (statuses and this reply are both safe to repeat).
  */
 final class HandleInboundWhatsAppMessageAction
 {
-    public const string AUTO_REPLY_TEMPLATE = 'auto_reply';
+    public const string AUTO_REPLY_TEMPLATE = OutboundMessage::TEMPLATE_AUTO_REPLY;
 
     private const int WINDOW_SECONDS = 86_400;
 
-    /** Not a message from a person: a reaction to one of ours, or a type WhatsApp could not read. */
-    private const array IGNORED_TYPES = ['reaction', 'unsupported', 'system', 'ephemeral'];
+    /**
+     * Not a question from a person: a reaction to one of ours, a type WhatsApp could not read, or a
+     * tap on one of our buttons (quick reply or reply button). A tap is recorded by
+     * ProcessWhatsAppButtonReplyAction and gets no auto-reply.
+     */
+    private const array IGNORED_TYPES = ['reaction', 'unsupported', 'system', 'ephemeral', 'button', 'interactive'];
 
     public function __construct(
         private readonly IMetaWhatsAppClient $client,
         private readonly IInboundSenderContactResolver $contacts,
-        private readonly IWhatsAppMessageRepository $messages,
+        private readonly IOutboundMessageRepository $messages,
         private readonly AuditLogService $auditLogService,
+        private readonly WhatsAppSendBudget $budget,
     ) {}
 
     public function execute(string $fromDigits, string $type = 'text'): void
@@ -49,7 +63,17 @@ final class HandleInboundWhatsAppMessageAction
             return;
         }
 
+        $decision = $this->budget->acquire(WhatsAppSendClass::Standard, null);
+
+        if (! $decision->allowed && $decision->reason !== null) {
+            // Let the retried webhook job answer this sender.
+            Cache::forget($key);
+
+            throw new WhatsAppSendDeferred($decision->reason, $decision->retryAfterSeconds);
+        }
+
         $sender = '+'.$digits;
+        $recipientHash = WhatsAppRecipientHash::fromE164($sender);
         $therapistPhone = $this->contacts->therapistPhoneFor($sender);
 
         try {
@@ -57,6 +81,20 @@ final class HandleInboundWhatsAppMessageAction
         } catch (MetaWhatsAppApiException $e) {
             // Let the next message from this sender try again.
             Cache::forget($key);
+
+            try {
+                $this->messages->recordFailedSend(
+                    self::AUTO_REPLY_TEMPLATE,
+                    null,
+                    null,
+                    $e->graphCode !== null ? (string) $e->graphCode : null,
+                    WhatsAppProvider::META,
+                    null,
+                    $recipientHash,
+                );
+            } catch (\Throwable) {
+                // The failure is reported below either way.
+            }
 
             try {
                 SystemErrorReporter::report('whatsapp.auto_reply_failed', 'warning', [
@@ -70,7 +108,8 @@ final class HandleInboundWhatsAppMessageAction
             return;
         }
 
-        $this->messages->recordAccepted($wamid, self::AUTO_REPLY_TEMPLATE, $sender, null);
+        // Logged for delivery status; analytics leave auto replies out of every count.
+        $this->messages->recordAccepted($wamid, self::AUTO_REPLY_TEMPLATE, null, null, 'accepted', WhatsAppProvider::META, null, $recipientHash);
 
         $this->auditLogService->log(
             'whatsapp.inbound_autoreplied',

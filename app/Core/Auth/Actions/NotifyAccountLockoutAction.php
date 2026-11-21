@@ -17,11 +17,15 @@ final class NotifyAccountLockoutAction
             return;
         }
 
-        DispatchAccountLockoutNotificationJob::dispatch(
-            (int) $user->id,
-            $channel,
-            $channel === 'whatsapp' ? trim((string) ($user->phone ?? '')) : null,
-        )->afterResponse();
+        // WhatsApp goes on the whatsapp-otp queue (the job's constructor), so the shared budget can
+        // hold it there. Email still runs right after the response.
+        if ($channel === 'whatsapp') {
+            DispatchAccountLockoutNotificationJob::dispatch((int) $user->id, $channel, trim((string) ($user->phone ?? '')));
+
+            return;
+        }
+
+        DispatchAccountLockoutNotificationJob::dispatch((int) $user->id, $channel, null)->afterResponse();
     }
 
     private function resolveChannel(User $user): ?string

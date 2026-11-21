@@ -14,6 +14,7 @@ use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Services\InjuryService;
+use App\Domains\Patients\Actions\RecordRecentPatientAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Sessions\DTO\CreateSessionData;
@@ -169,6 +170,8 @@ class PatientCaseDetail extends Page
         if (! $case) {
             abort(404);
         }
+
+        app(RecordRecentPatientAction::class)->execute($this->therapistUserId(), (int) $patient->id);
 
         $this->patientId = (int) $patient->id;
         $this->caseId = (int) $case->id;
@@ -716,23 +719,23 @@ class PatientCaseDetail extends Page
 
     public function combinedReferralDisplay(): string
     {
-        $patient = $this->patient;
-        if ($patient === null) {
+        $case = $this->case;
+        if ($case === null) {
             return 'No referral details';
         }
 
         $referral = collect([
-            filled($patient->reffered_by) ? 'Referred by Dr.: '.$patient->reffered_by : null,
-            filled($patient->referred_date) ? 'Date of referral: '.$patient->referred_date?->format('M d, Y') : null,
+            filled($case->referred_by_dr) ? 'Referred by Dr.: '.$case->referred_by_dr : null,
+            filled($case->date_of_referral) ? 'Date of referral: '.$case->date_of_referral?->format('M d, Y') : null,
         ])->filter()->implode("\n");
 
         $reason = collect([
-            filled($patient->note) ? "Chief Complaint:\n".$patient->note : null,
-            filled($patient->pmh) ? "Past Medical History:\n".$patient->pmh : null,
-            filled($patient->family_history) ? "Family History:\n".$patient->family_history : null,
-            filled($patient->general_health_status) ? "General Health Status:\n".$patient->general_health_status : null,
-            filled($patient->referral_medication) ? "Medication:\n".$patient->referral_medication : null,
-            filled($patient->diagnosis) ? "Referral Diagnosis:\n".$patient->diagnosis : null,
+            filled($case->chief_complaint) ? "Chief Complaint:\n".$case->chief_complaint : null,
+            filled($case->past_medical_history) ? "Past Medical History:\n".$case->past_medical_history : null,
+            filled($case->family_history) ? "Family History:\n".$case->family_history : null,
+            filled($case->general_health_status) ? "General Health Status:\n".$case->general_health_status : null,
+            filled($case->referral_medication) ? "Medication:\n".$case->referral_medication : null,
+            filled($case->referral_diagnosis) ? "Referral Diagnosis:\n".$case->referral_diagnosis : null,
         ])->filter()->implode("\n\n");
 
         $combined = collect([$referral, $reason])
@@ -747,14 +750,14 @@ class PatientCaseDetail extends Page
      */
     public function referralSourceFields(): array
     {
-        $patient = $this->patient;
-        if ($patient === null) {
+        $case = $this->case;
+        if ($case === null) {
             return [];
         }
 
         return $this->filledDisplayFields([
-            ['label' => 'Referred by Dr.', 'value' => $patient->reffered_by],
-            ['label' => 'Date of referral', 'value' => $patient->referred_date?->format('M d, Y')],
+            ['label' => 'Referred by Dr.', 'value' => $case->referred_by_dr],
+            ['label' => 'Date of referral', 'value' => $case->date_of_referral?->format('M d, Y')],
         ]);
     }
 
@@ -763,18 +766,18 @@ class PatientCaseDetail extends Page
      */
     public function clinicalBackgroundFields(): array
     {
-        $patient = $this->patient;
-        if ($patient === null) {
+        $case = $this->case;
+        if ($case === null) {
             return [];
         }
 
         return $this->filledDisplayFields([
-            ['label' => 'Chief Complaint', 'value' => $patient->note],
-            ['label' => 'Past Medical History', 'value' => $patient->pmh],
-            ['label' => 'Family History', 'value' => $patient->family_history],
-            ['label' => 'General Health Status', 'value' => $patient->general_health_status],
-            ['label' => 'Medication', 'value' => $patient->referral_medication],
-            ['label' => 'Referral Diagnosis', 'value' => $patient->diagnosis],
+            ['label' => 'Chief Complaint', 'value' => $case->chief_complaint],
+            ['label' => 'Past Medical History', 'value' => $case->past_medical_history],
+            ['label' => 'Family History', 'value' => $case->family_history],
+            ['label' => 'General Health Status', 'value' => $case->general_health_status],
+            ['label' => 'Medication', 'value' => $case->referral_medication],
+            ['label' => 'Referral Diagnosis', 'value' => $case->referral_diagnosis],
         ]);
     }
 

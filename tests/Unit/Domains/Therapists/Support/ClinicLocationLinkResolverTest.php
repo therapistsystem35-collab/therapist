@@ -58,17 +58,3 @@ it('returns no URL when neither a link nor coordinates are stored', function ():
 it('returns no URL when only one coordinate is stored', function (): void {
     expect(clinicLinkResolver()->patientFacingUrl(unsavedLocation(['latitude' => '33.8959203'])))->toBeNull();
 });
-
-it('builds the reminder line from address and resolved URL', function (): void {
-    $resolver = clinicLinkResolver();
-
-    expect($resolver->reminderLocationLine(unsavedLocation([
-        'address' => '123 Hamra Street',
-        'latitude' => '33.8959203',
-        'longitude' => '35.4784300',
-    ])))->toBe('123 Hamra Street — https://www.google.com/maps/search/?api=1&query=33.8959203,35.47843')
-        ->and($resolver->reminderLocationLine(unsavedLocation(['address' => '123 Hamra Street'])))
-        ->toBe('123 Hamra Street')
-        ->and($resolver->reminderLocationLine(unsavedLocation([])))->toBe('Clinic location')
-        ->and($resolver->reminderLocationLine(null))->toBe('Clinic location');
-});

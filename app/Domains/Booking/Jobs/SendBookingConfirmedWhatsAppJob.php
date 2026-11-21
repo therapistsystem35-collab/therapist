@@ -17,7 +17,6 @@ use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingConfirmationFailureService;
@@ -72,12 +71,6 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
         AdminSettingService $adminSettingService,
         AuditLogService $auditLogService,
     ): void {
-        if (! WhatsAppProvider::isMeta() && config('services.message_channel') !== 'log') {
-            Log::info('Booking confirmation WhatsApp skipped: only sent with WHATSAPP_PROVIDER=meta.', ['booking_request_id' => $this->bookingRequestId]);
-
-            return;
-        }
-
         $request = BookingRequest::query()->find($this->bookingRequestId);
         $appointment = AppointmentSchedule::query()
             ->with(['therapist.therapistProfile', 'therapistLocation'])
@@ -111,7 +104,6 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
             $channel->send(new MessageData(
                 to: $phone,
                 body: '',
-                variables: $message->variables,
                 template: $message->meta,
                 context: new MessageContext(MessageContext::BOOKING_REQUEST, (int) $request->id),
             ));

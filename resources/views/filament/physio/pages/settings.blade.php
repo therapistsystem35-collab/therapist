@@ -1,5 +1,4 @@
 <x-filament::page>
-    @include('filament.physio.partials.modal-draft-js')
     @include('filament.physio.partials.geolocate-js')
 
     @push('styles')

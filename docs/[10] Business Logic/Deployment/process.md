@@ -28,7 +28,7 @@ cd YOUR_PROJECT
 
 ```bash
 cp .env.production.example .env.production
-# fill secrets (APP_KEY, DB_PASSWORD, R2, Twilio, etc.)
+# fill secrets (APP_KEY, DB_PASSWORD, R2, META_WA_ACCESS_TOKEN, META_APP_SECRET, etc.)
 ```
 
 ### 3. Build Docker Images

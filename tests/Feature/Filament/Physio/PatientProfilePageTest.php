@@ -194,7 +194,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
             ->assertSeeHtml('wire:model="form_blood_type"');
     });
 
-    it('renders read-only with already-set notice when field has a value on a claimed account', function (): void {
+    it('renders locked values as plain text with the locked notice when every field has a value', function (): void {
         $user = physioTherapistWithProfile();
         $patient = makePatient((int) $user->id);
         $patient->user->forceFill([
@@ -213,10 +213,13 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
 
         subjectiveOverviewSection($user, (int) $patient->id)
             ->assertSet('hasEditablePortalIdentityFields', false)
-            ->assertSee('Already set')
+            ->assertSee('Identity is locked. Ask admin to change it.')
             ->assertSee('Save changes')
+            ->assertSee('LockedName')
             ->assertDontSeeHtml('wire:model="profileForm_first_name"')
-            ->assertSeeHtml('pp-inp--readonly');
+            ->assertSeeHtml('si-identity-locked')
+            ->assertDontSeeHtml('<input id="pi-first-name"')
+            ->assertDontSeeHtml('readonly tabindex="-1"');
     });
 
     it('stores therapist overview address encrypted at rest', function (): void {

@@ -6,33 +6,31 @@ namespace App\Domains\PublicIntake\TherapistLeads\Actions;
 
 use App\Domains\PublicIntake\TherapistLeads\DTO\CreateTherapistLeadData;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadStatus;
+use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadEmailException;
+use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadInstagramException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
+use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
-use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
-use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadPhone;
+use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadContactResolver;
 use Carbon\CarbonImmutable;
 
 final class CreateTherapistLeadAction
 {
     public function __construct(
-        private readonly TherapistLeadRepository $repository,
-        private readonly TherapistLeadPhone $leadPhone,
+        private readonly ITherapistLeadRepository $repository,
+        private readonly TherapistLeadContactResolver $contactResolver,
     ) {}
 
+    /**
+     * @throws InvalidTherapistLeadDataException
+     * @throws DuplicateTherapistLeadPhoneException
+     * @throws DuplicateTherapistLeadInstagramException
+     * @throws DuplicateTherapistLeadEmailException
+     */
     public function execute(CreateTherapistLeadData $data): TherapistLead
     {
-        $normalizedPhone = $this->leadPhone->normalize($data->phone);
-
-        if ($normalizedPhone === '') {
-            throw new InvalidTherapistLeadDataException('Phone number must be in E.164 format.');
-        }
-
-        $phoneDigits = $this->leadPhone->digits($normalizedPhone);
-
-        if ($this->repository->existsByPhoneDigits($phoneDigits)) {
-            throw new DuplicateTherapistLeadPhoneException;
-        }
+        $contact = $this->contactResolver->resolve($data->phone, $data->instagramHandle, $data->website, $data->email);
 
         $lastContactedAt = $data->status === TherapistLeadStatus::NotContacted
             ? null
@@ -40,8 +38,7 @@ final class CreateTherapistLeadAction
 
         return $this->repository->create(
             data: $data,
-            normalizedPhone: $normalizedPhone,
-            phoneDigits: $phoneDigits,
+            contact: $contact,
             lastContactedAt: $lastContactedAt,
         );
     }

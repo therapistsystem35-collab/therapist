@@ -49,22 +49,6 @@ final class PatientProfileSectionAttributes
         'referral_medication',
     ];
 
-    /**
-     * Referral source + reason for referral only (Case Details patient-level card).
-     *
-     * @var list<string>
-     */
-    public const REFERRAL_REASON = [
-        'reffered_by',
-        'referred_date',
-        'note',
-        'pmh',
-        'family_history',
-        'general_health_status',
-        'referral_medication',
-        'diagnosis',
-    ];
-
     /** @var list<string> */
     public const EMERGENCY_CONTACT = [
         'emergency_contact_name',
@@ -87,12 +71,12 @@ final class PatientProfileSectionAttributes
 
     /**
      * All patient-table keys the profile page is allowed to mass-assign
-     * through the section updater (defense in depth).
+     * through the section updater (defense in depth). file_no is never editable
+     * after creation, so it is not in this list.
      *
      * @var list<string>
      */
     public const ALLOWED = [
-        'file_no',
         'mother_name',
         'father_name',
         'family_tel',

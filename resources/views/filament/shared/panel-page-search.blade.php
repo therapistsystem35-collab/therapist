@@ -9,11 +9,17 @@
         ])
         ->values()
         ->all();
+
+    // Physio-only "Recent patients" section: only the Physio shell passes this URL.
+    $recentPatientsUrl ??= null;
+    $recentPatientsOption = is_string($recentPatientsUrl) && $recentPatientsUrl !== ''
+        ? ', recentPatientsUrl: '.\Illuminate\Support\Js::from($recentPatientsUrl)->toHtml()
+        : '';
 @endphp
 
 <div
     class="panel-page-search"
-    x-data="panelPageSearch({ pages: @js($serializedPages) })"
+    x-data="panelPageSearch({ pages: @js($serializedPages){!! $recentPatientsOption !!} })"
     x-on:keydown.window="handleGlobalShortcut($event)"
     x-on:click.outside="close()"
     wire:ignore
@@ -58,6 +64,9 @@
             x-transition.opacity.duration.150ms
             x-cloak
         >
+@if ($recentPatientsOption !== '')
+@include('filament.physio.laralcn._search-recent-patients', ['panelId' => $panelId])
+@endif
             <template x-if="filteredPages.length === 0">
                 <x-ui.empty-state
                     title="No pages match"

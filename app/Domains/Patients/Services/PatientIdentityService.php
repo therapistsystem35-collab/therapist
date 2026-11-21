@@ -4,38 +4,47 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
-use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Patients\DTO\Patient\PatientIdentityAccess;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
+use App\Domains\Patients\Enums\PatientIdentityEditBasis;
+use App\Domains\Patients\Enums\PatientIdentityLockReason;
+use App\Domains\Patients\Interface\IPatientIdentityAccessRepository;
 use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Support\PatientUniqueConstraint;
+use App\Domains\Therapists\Interface\ITherapistIdentityPermissionRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PatientIdentityService
 {
     /** @var list<string> */
-    public const SHARED_IDENTITY_FIELDS = [
+    public const IDENTITY_FIELDS = [
         'first_name',
         'last_name',
         'middle_name',
         'date_of_birth',
         'gender',
+        'nationality',
+    ];
+
+    /** @var list<string> */
+    public const CONTACT_FIELDS = [
         'phone',
         'email',
-        'nationality',
         'blood_type',
         'address',
     ];
 
+    /** @var list<string> */
+    public const SHARED_IDENTITY_FIELDS = [...self::IDENTITY_FIELDS, ...self::CONTACT_FIELDS];
+
     public function __construct(
-        private readonly PatientSearchService $patientSearchService,
-        private readonly AuditLogService $auditLogService,
+        private readonly IPatientIdentityAccessRepository $accessRepository,
+        private readonly ITherapistIdentityPermissionRepository $therapistPermissionRepository,
+        private readonly PatientContactUniquenessService $uniquenessService,
+        private readonly PatientIdentityAuditService $identityAuditService,
     ) {}
 
     public function updateSharedIdentity(
@@ -46,107 +55,100 @@ final class PatientIdentityService
     ): User {
         $user = User::query()->findOrFail($userId);
 
-        $candidateUpdates = $this->buildCandidateUpdates($data, $user, $actorRole);
-        $changedFields = $this->resolveChangedFields($user, $candidateUpdates);
-
-        if ($changedFields !== []) {
-            $this->assertActorAuthorized(
-                $user,
-                $actorUserId,
-                $actorRole,
-                array_keys($changedFields),
-            );
-        }
+        $changedFields = $this->changedFields($user, $this->buildCandidateUpdates($data));
 
         if ($changedFields === []) {
             return $user;
         }
 
-        $this->assertPhoneUnique($userId, $changedFields);
-        $this->assertEmailUnique($userId, $changedFields);
+        $access = $this->accessFor($user, $actorUserId, $actorRole);
 
-        return DB::transaction(function () use ($user, $changedFields, $actorUserId, $actorRole): User {
-            $auditEntries = [];
+        foreach (array_keys($changedFields) as $field) {
+            abort_unless(
+                $access->canEdit($field),
+                Response::HTTP_FORBIDDEN,
+                $access->lockNotice() ?? PatientIdentityLockReason::Locked->notice(),
+            );
+        }
 
-            foreach ($changedFields as $field => $values) {
-                $auditEntries[] = [
-                    'field' => $field,
-                    'old' => $values['old'],
-                    'new' => $values['new'],
-                ];
+        $this->uniquenessService->assertAvailable(
+            $userId,
+            $changedFields['phone']['new'] ?? null,
+            $changedFields['email']['new'] ?? null,
+        );
+
+        return DB::transaction(function () use ($user, $changedFields, $access, $actorUserId, $actorRole): User {
+            $this->uniquenessService->guardWrite(function () use ($user, $changedFields): void {
+                $user->forceFill(array_map(
+                    static fn (array $values): mixed => $values['new'],
+                    $changedFields,
+                ))->save();
+            });
+
+            $basisByChangedField = [];
+            foreach (array_keys($changedFields) as $field) {
+                $basisByChangedField[$field] = $access->basisFor($field);
             }
 
-            try {
-                // Nested transaction → savepoint so a phone/email 23505 does not
-                // abort the outer identity-update transaction before mapping.
-                DB::transaction(function () use ($user, $changedFields): void {
-                    $user->forceFill(array_map(
-                        static fn (array $values): mixed => $values['new'],
-                        $changedFields,
-                    ))->save();
-                });
-            } catch (UniqueConstraintViolationException $exception) {
-                if (PatientUniqueConstraint::is($exception, PatientUniqueConstraint::USERS_PHONE)) {
-                    throw ValidationException::withMessages([
-                        'phone' => PatientUniqueConstraint::phoneInUseByAnotherAccountMessage(),
-                    ]);
-                }
-
-                if (PatientUniqueConstraint::is($exception, PatientUniqueConstraint::USERS_EMAIL)) {
-                    throw ValidationException::withMessages([
-                        'email' => PatientUniqueConstraint::emailInUseByAnotherAccountMessage(),
-                    ]);
-                }
-
-                throw $exception;
-            }
-
-            foreach ($auditEntries as $entry) {
-                $this->auditLogService->log(
-                    'patient.identity_field_updated',
-                    $user,
-                    $actorUserId,
-                    [
-                        'field' => $entry['field'],
-                        'value' => $this->serializeAuditValue($entry['old']),
-                        'actor_role' => $actorRole,
-                    ],
-                    [
-                        'field' => $entry['field'],
-                        'value' => $this->serializeAuditValue($entry['new']),
-                        'actor_role' => $actorRole,
-                    ],
-                );
-            }
+            $this->identityAuditService->logFieldChanges($user, $basisByChangedField, $actorUserId, $actorRole);
 
             return $user->fresh() ?? $user;
         });
     }
 
-    public function isSharedIdentityFieldBlank(User $user, string $field): bool
+    /**
+     * Single source for which fields $actor may change on $target: the Physio form,
+     * its validation and 403 pre-check, and the write re-check all read this.
+     */
+    public function editableFieldsFor(User $target, User $actor): PatientIdentityAccess
     {
-        if (! in_array($field, self::SHARED_IDENTITY_FIELDS, true)) {
-            return false;
-        }
+        $role = $actor->role instanceof UserRole ? $actor->role->value : (string) $actor->role;
 
-        return $this->fieldIsBlank($user, $field);
+        return $this->accessFor($target, (int) $actor->id, $role);
     }
 
-    public function canTherapistEditIdentityField(User $user, string $field): bool
+    /**
+     * Fields whose normalized value differs from what is stored. Shared with the admin edit.
+     *
+     * @param  array<string, mixed>  $candidateUpdates
+     * @return array<string, array{old: mixed, new: mixed}>
+     */
+    public function changedFields(User $user, array $candidateUpdates): array
     {
-        if (! in_array($field, self::SHARED_IDENTITY_FIELDS, true)) {
-            return false;
+        $changed = [];
+
+        foreach ($candidateUpdates as $field => $newValue) {
+            if (! in_array($field, self::SHARED_IDENTITY_FIELDS, true)) {
+                continue;
+            }
+
+            $oldValue = $user->{$field};
+
+            if ($field === 'date_of_birth') {
+                $oldComparable = $oldValue instanceof Carbon
+                    ? $oldValue->format('Y-m-d')
+                    : ($oldValue !== null ? (string) $oldValue : null);
+                $newComparable = $newValue !== null && $newValue !== ''
+                    ? (string) $newValue
+                    : null;
+
+                if ($oldComparable === $newComparable) {
+                    continue;
+                }
+
+                $changed[$field] = ['old' => $oldComparable, 'new' => $newComparable];
+
+                continue;
+            }
+
+            if ($this->valuesEqual($oldValue, $newValue)) {
+                continue;
+            }
+
+            $changed[$field] = ['old' => $oldValue, 'new' => $newValue];
         }
 
-        if ($this->fieldIsBlank($user, $field)) {
-            return true;
-        }
-
-        if ($field === 'phone' && $this->isGuardianHandoffPhoneEditable($user)) {
-            return true;
-        }
-
-        return false;
+        return $changed;
     }
 
     public function requiresGuardianHandoffConfirmation(User $user, string $submittedPhone): bool
@@ -207,75 +209,70 @@ final class PatientIdentityService
         return $this->userHasGuardianLink($user);
     }
 
-    public function therapistIdentityFieldLockNotice(User $user, string $field): ?string
+    private function accessFor(User $target, int $actorUserId, string $actorRole): PatientIdentityAccess
     {
-        if ($this->canTherapistEditIdentityField($user, $field)) {
-            return null;
+        return match (UserRole::tryFrom($actorRole)) {
+            UserRole::Admin => $this->allFields(PatientIdentityEditBasis::Admin),
+            UserRole::Patient => $this->patientAccess($target, $actorUserId),
+            UserRole::Therapist => $this->therapistAccess($target, $actorUserId),
+            default => PatientIdentityAccess::none(),
+        };
+    }
+
+    private function patientAccess(User $target, int $actorUserId): PatientIdentityAccess
+    {
+        if ($actorUserId === (int) $target->id) {
+            return $this->allFields(PatientIdentityEditBasis::Patient);
         }
 
-        if (! $this->fieldIsBlank($user, $field)) {
-            return 'Already set — only the patient or an admin can change this.';
+        if ($this->guardianActorLinkedToTargetUser($actorUserId, (int) $target->id)) {
+            return $this->allFields(PatientIdentityEditBasis::Guardian);
         }
 
-        return null;
+        return PatientIdentityAccess::none();
     }
 
     /**
-     * @param  list<string>  $fieldsBeingChanged
+     * Switch ON + only therapist following the user: every field. Otherwise blank fields only.
      */
-    private function assertActorAuthorized(
-        User $user,
-        int $actorUserId,
-        string $actorRole,
-        array $fieldsBeingChanged,
-    ): void {
-        $role = UserRole::tryFrom($actorRole);
+    private function therapistAccess(User $target, int $therapistUserId): PatientIdentityAccess
+    {
+        if (! $this->accessRepository->therapistFollowsUser($therapistUserId, (int) $target->id)) {
+            return PatientIdentityAccess::none();
+        }
 
-        abort_unless($role !== null, Response::HTTP_FORBIDDEN);
+        $unlocked = $this->therapistPermissionRepository->canTherapistUserEditPatientIdentity($therapistUserId);
+        $shared = $unlocked
+            && $this->accessRepository->userFollowedByAnotherTherapist((int) $target->id, $therapistUserId);
 
-        $authorized = match ($role) {
-            UserRole::Admin => true,
-            UserRole::Patient => $this->patientActorAuthorized($user, $actorUserId),
-            UserRole::Therapist => $this->therapistCanUpdateFields(
-                $user,
-                $actorUserId,
-                $fieldsBeingChanged,
-            ),
-            default => false,
+        $basisByField = [];
+        $hasLockedField = false;
+
+        foreach (self::SHARED_IDENTITY_FIELDS as $field) {
+            if ($this->fieldIsBlank($target, $field)) {
+                $basisByField[$field] = PatientIdentityEditBasis::BlankFill;
+            } elseif ($unlocked && ! $shared) {
+                $basisByField[$field] = PatientIdentityEditBasis::TherapistUnlocked;
+            } else {
+                $hasLockedField = true;
+            }
+        }
+
+        $lockReason = match (true) {
+            ! $hasLockedField => PatientIdentityLockReason::None,
+            $shared => PatientIdentityLockReason::Shared,
+            default => PatientIdentityLockReason::Locked,
         };
 
-        abort_unless($authorized, Response::HTTP_FORBIDDEN);
+        return new PatientIdentityAccess($basisByField, $lockReason);
     }
 
-    /**
-     * Therapist may fill blank identity fields for a linked patient.
-     *
-     * @param  list<string>  $fieldsBeingChanged
-     */
-    private function therapistCanUpdateFields(
-        User $user,
-        int $actorUserId,
-        array $fieldsBeingChanged,
-    ): bool {
-        if (! $this->therapistLinkedToUser($actorUserId, (int) $user->id)) {
-            return false;
-        }
-
-        foreach ($fieldsBeingChanged as $field) {
-            if (! in_array($field, self::SHARED_IDENTITY_FIELDS, true)) {
-                return false;
-            }
-
-            if ($field === 'phone' && $this->isGuardianHandoffPhoneEditable($user)) {
-                continue;
-            }
-
-            if (! $this->isSharedIdentityFieldBlank($user, $field)) {
-                return false;
-            }
-        }
-
-        return true;
+    private function allFields(PatientIdentityEditBasis $basis): PatientIdentityAccess
+    {
+        return new PatientIdentityAccess(
+            array_fill_keys(self::SHARED_IDENTITY_FIELDS, $basis),
+            PatientIdentityLockReason::None,
+        );
     }
 
     private function fieldIsBlank(User $user, string $field): bool
@@ -289,15 +286,6 @@ final class PatientIdentityService
         return $value === null || $value === '';
     }
 
-    private function patientActorAuthorized(User $user, int $actorUserId): bool
-    {
-        if ($actorUserId === (int) $user->id) {
-            return true;
-        }
-
-        return $this->guardianActorLinkedToTargetUser($actorUserId, (int) $user->id);
-    }
-
     private function guardianActorLinkedToTargetUser(int $actorUserId, int $targetUserId): bool
     {
         return GuardianPatient::query()
@@ -306,15 +294,6 @@ final class PatientIdentityService
             ->where('guardian_patients.guardian_user_id', $actorUserId)
             ->where('patients.user_id', $targetUserId)
             ->exists();
-    }
-
-    private function isGuardianHandoffPhoneEditable(User $user): bool
-    {
-        if ($user->hasClaimedAccount()) {
-            return false;
-        }
-
-        return $this->userHasGuardianLink($user);
     }
 
     private function userHasGuardianLink(User $user): bool
@@ -326,22 +305,11 @@ final class PatientIdentityService
             ->exists();
     }
 
-    private function therapistLinkedToUser(int $therapistUserId, int $targetUserId): bool
-    {
-        return Patient::query()
-            ->where('user_id', $targetUserId)
-            ->where('therapist_id', $therapistUserId)
-            ->exists();
-    }
-
     /**
      * @return array<string, mixed>
      */
-    private function buildCandidateUpdates(
-        UpdateSharedPatientIdentityData $data,
-        User $user,
-        string $actorRole,
-    ): array {
+    private function buildCandidateUpdates(UpdateSharedPatientIdentityData $data): array
+    {
         $updates = [];
 
         if ($data->firstName !== null) {
@@ -407,113 +375,11 @@ final class PatientIdentityService
         return $normalized !== '' ? $normalized : null;
     }
 
-    /**
-     * @param  array<string, mixed>  $candidateUpdates
-     * @return array<string, array{old: mixed, new: mixed}>
-     */
-    private function resolveChangedFields(User $user, array $candidateUpdates): array
-    {
-        $changed = [];
-
-        foreach ($candidateUpdates as $field => $newValue) {
-            if (! in_array($field, self::SHARED_IDENTITY_FIELDS, true)) {
-                continue;
-            }
-
-            $oldValue = $user->{$field};
-
-            if ($field === 'date_of_birth') {
-                $oldComparable = $oldValue instanceof Carbon
-                    ? $oldValue->format('Y-m-d')
-                    : ($oldValue !== null ? (string) $oldValue : null);
-                $newComparable = $newValue !== null && $newValue !== ''
-                    ? (string) $newValue
-                    : null;
-
-                if ($oldComparable === $newComparable) {
-                    continue;
-                }
-
-                $changed[$field] = ['old' => $oldComparable, 'new' => $newComparable];
-
-                continue;
-            }
-
-            if ($this->valuesEqual($oldValue, $newValue)) {
-                continue;
-            }
-
-            $changed[$field] = ['old' => $oldValue, 'new' => $newValue];
-        }
-
-        return $changed;
-    }
-
     private function valuesEqual(mixed $oldValue, mixed $newValue): bool
     {
         $oldNormalized = $oldValue === null || $oldValue === '' ? null : $oldValue;
         $newNormalized = $newValue === null || $newValue === '' ? null : $newValue;
 
         return $oldNormalized === $newNormalized;
-    }
-
-    /**
-     * @param  array<string, array{old: mixed, new: mixed}>  $changedFields
-     */
-    private function assertPhoneUnique(int $userId, array $changedFields): void
-    {
-        if (! array_key_exists('phone', $changedFields)) {
-            return;
-        }
-
-        $newPhone = $changedFields['phone']['new'];
-
-        if ($newPhone === null || $newPhone === '') {
-            return;
-        }
-
-        $conflict = $this->patientSearchService->userByNormalizedPhone((string) $newPhone);
-
-        if ($conflict !== null && (int) $conflict->id !== $userId) {
-            throw ValidationException::withMessages([
-                'phone' => PatientUniqueConstraint::phoneInUseByAnotherAccountMessage(),
-            ]);
-        }
-    }
-
-    /**
-     * @param  array<string, array{old: mixed, new: mixed}>  $changedFields
-     */
-    private function assertEmailUnique(int $userId, array $changedFields): void
-    {
-        if (! array_key_exists('email', $changedFields)) {
-            return;
-        }
-
-        $newEmail = $changedFields['email']['new'];
-
-        if ($newEmail === null || $newEmail === '') {
-            return;
-        }
-
-        $conflict = User::query()
-            ->where('email', $newEmail)
-            ->where('id', '!=', $userId)
-            ->exists();
-
-        if ($conflict) {
-            throw ValidationException::withMessages([
-                'email' => PatientUniqueConstraint::emailInUseByAnotherAccountMessage(),
-            ]);
-        }
-    }
-
-    private function serializeAuditValue(mixed $value): mixed
-    {
-        if ($value instanceof Carbon) {
-            return $value->format('Y-m-d');
-        }
-
-        return $value;
     }
 }

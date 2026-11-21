@@ -190,6 +190,7 @@ it('busts plan_features cache immediately when a plan is updated through Subscri
         ),
     );
 
-    expect(Cache::has(FeatureAccessService::planFeaturesCacheKey((int) $plan->id)))->toBeFalse()
+    // The automation edit's reminder reconcile may have read the plan again; the stale grant must be gone.
+    expect(Cache::get(FeatureAccessService::planFeaturesCacheKey((int) $plan->id))['automation_enabled'] ?? null)->not->toBeFalse()
         ->and($service->hasAutomation($therapistUserId))->toBeTrue();
 });

@@ -1,5 +1,4 @@
 <x-filament::page>
-@include('filament.physio.partials.modal-draft-js')
 @include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;
@@ -27,14 +26,12 @@
 
 @php
     $caseDetailCaseId = (int) $case->id;
-    $caseDetailPatientId = (int) $patient->id;
 @endphp
 
 @script
 <script>
 (() => {
     const caseId = @js($caseDetailCaseId);
-    const patientId = @js($caseDetailPatientId);
     const autoOpenAssign = @js($this->autoOpenAssign);
     const caseEditDetailFields = @js([
         'caseEdit_diagnose',
@@ -230,7 +227,7 @@
             }));
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'editReferral',
-                key: `modal-edit-referral:${patientId}`,
+                key: `modal-edit-referral:case:${caseId}`,
                 fields: caseReferralEditFields,
                 alpineShow: 'editCaseReferralModalOpen',
                 wireResetMethod: 'resetEditCaseReferral',
@@ -538,7 +535,7 @@
         async openEditCaseReferralModal() {
             this.goToTab('assessments');
             this.editCaseReferralSubmitting = false;
-            const draftKey = `modal-edit-referral:${patientId}`;
+            const draftKey = `modal-edit-referral:case:${caseId}`;
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
             const formsWire = await this.ensureCaseFormsReady();
             formsWire.openEditCaseReferral().then(() => {

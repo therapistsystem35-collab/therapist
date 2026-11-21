@@ -58,3 +58,11 @@ storage/debugbar/
 # Mobile pass screenshots and HTML dumps: local verification only, deleted after testing
 /docs/najdi/audits/mobile-screens/
 /storage/app/mobile-screens/
+# Database dumps: never commit (production data)
+theralink-prod-*
+/*.sql
+/*.sql.gz
+/*.dump
+
+# Vite SSR build output
+/bootstrap/ssr/

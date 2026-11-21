@@ -39,8 +39,8 @@ final class SendBookingOtpJob implements ShouldBeEncrypted, ShouldQueue
     public function __construct(
         public readonly string $e164,
         public readonly string $code,
-        /** Twilio booking OTP template for the patient's language. Null with MESSAGE_CHANNEL=log or WHATSAPP_PROVIDER=meta. */
-        public readonly ?string $contentSid,
+        /** Unused since Twilio was removed. Kept so payloads already queued with it still unserialize. */
+        public readonly ?string $contentSid = null,
         /**
          * Not used for the send: Meta verification_code is English only. Kept with its 'en' default
          * so payloads already queued with it still unserialize.
@@ -62,12 +62,8 @@ final class SendBookingOtpJob implements ShouldBeEncrypted, ShouldQueue
 
         try {
             $channel->send(new MessageData(
-                to: 'whatsapp:'.$this->e164,
+                to: $this->e164,
                 body: '',
-                // WhatsApp Authentication template: {{1}} is the code, used by
-                // the body and the copy code button.
-                variables: ['1' => $this->code],
-                contentSid: $this->contentSid,
                 // Meta verification_code is English only, whatever the page language.
                 template: WhatsAppTemplateMessage::verificationCode($this->code),
             ));

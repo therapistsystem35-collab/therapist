@@ -18,7 +18,8 @@ final class ActivityPresenterRegistry
         'body', 'notification_body', 'job_id', 'armed_job_id', 'claim_token',
         'content_sid', 'template_sid', 'exception_class', 'error', 'ip_address',
         'user_agent', 'clinical_note', 'notes', 'diagnosis', 'diagnose',
-        'chief_complaint', 'sleep_pattern',
+        'chief_complaint', 'sleep_pattern', 'family_history', 'referral_medication',
+        'referral_diagnosis', 'past_medical_history',
     ];
 
     /**
@@ -38,10 +39,12 @@ final class ActivityPresenterRegistry
         'appointment.' => ['date', 'time', 'location_type', 'guest_patient_name'],
         'reminder.' => ['channel', 'recipient_kind', 'appointment_start', 'remind_at', 'location_type', 'attempts', 'failure_reason', 'trigger'],
         'patient.case_report_' => ['channel', 'recipient_kind', 'recipient_user_id', 'reason'],
+        'patient.identity_field_updated' => ['field', 'actor_role', 'basis'],
         'patient.portal_activation_' => ['channel', 'recipient_kind', 'email', 'phone'],
         'physio.export_' => ['export_type', 'status'],
         'therapist.export_' => ['export_type', 'patient_count', 'status'],
         'therapist.subscription_' => ['plan_name', 'duration_months', 'duration_days', 'subscription_ends_at'],
+        'therapist.patient_identity_' => ['can_edit_patient_identity'],
         'subscription_plan.' => ['name', 'price', 'max_patients', 'max_storage_mb', 'is_active', 'duration_days', 'is_free_trial'],
         'admin.analytics_' => ['format'],
         'admin.broadcast_' => ['audience', 'recipient_count', 'title', 'plan_name'],
@@ -56,6 +59,7 @@ final class ActivityPresenterRegistry
         'booking_link.' => ['slug'],
         'booking_strike.' => ['appointment_schedule_id', 'date', 'removed'],
         'booking_block.' => ['start_date', 'end_date', 'start_time', 'end_time', 'label'],
+        'therapist_leads.' => ['file', 'batch', 'count', 'status', 'follow_up_date'],
     ];
 
     public function __construct(
@@ -120,6 +124,10 @@ final class ActivityPresenterRegistry
             return $this->reminderHeadline($action, $subject, $new);
         }
 
+        if (str_starts_with($action, 'therapist_leads.')) {
+            return $this->leadHeadline($action, $actor, $old, $new);
+        }
+
         return match ($action) {
             'injury.opened' => "{$actor} opened a new case for {$person}{$caseSuffix}.",
             'injury.closed' => "{$actor} closed {$person}'s case{$caseSuffix}.",
@@ -171,6 +179,9 @@ final class ActivityPresenterRegistry
             'physio.export_downloaded' => $actor.' downloaded a physiotherapy data export.',
             'physio.export_failed' => 'A physiotherapy data export could not be prepared.',
             'therapist.panel_theme_updated' => $actor.' changed '.$person."'s panel from ".$this->plainValue($old['panel_theme'] ?? null).' to '.$this->theme($new['panel_theme'] ?? null).'.',
+            'therapist.patient_identity_permission_updated' => ($new['can_edit_patient_identity'] ?? false) === true
+                ? $actor.' allowed '.$person.' to edit patient identity.'
+                : $actor.' stopped '.$person.' from editing patient identity.',
             'therapist.timezone_updated' => $actor.' changed '.$person."'s time zone".$this->fromToSuffix($old, $new, 'timezone').'.',
             'therapist.subscription_assigned' => $actor.' assigned the '.$this->assignedPlanName($new, $context).' plan to '.$person.'.',
             'patient.created' => $actor.' added '.$person.' as a patient.',
@@ -181,6 +192,9 @@ final class ActivityPresenterRegistry
             'patient.restored' => $actor.' restored the removed file of '.$person.'.',
             'patient.portal_activation_sent' => $actor.' sent a portal activation link for '.$person.'.',
             'patient.portal_activation_resent' => $actor.' resent a portal activation link for '.$person.'.',
+            'patient.portal_activation_queued' => 'A portal activation link for '.$person.' was queued and goes out shortly.',
+            'patient.login_ready_message_queued', 'therapist.login_ready_message_queued' => 'A login-ready message for '.$person.' was queued and goes out shortly.',
+            'therapist.activation_message_queued' => 'An activation message for '.$person.' was queued and goes out shortly.',
             'patient.case_report_viewed' => $actor.' viewed a case report for '.$this->caseAbout($subject).'.',
             'patient.session_report_viewed' => $actor.' viewed a session report for '.$person.'.',
             'exercise.created' => $actor.' created '.$about.'.',
@@ -190,6 +204,28 @@ final class ActivityPresenterRegistry
             'patient.user_orphan_cleanup' => $actor.' cleaned up an orphaned patient account.',
             'therapist.subscription_manual_days' => $actor.' added manual validity days for '.$person.'.',
             default => $this->genericHeadline($actor, $action, $about),
+        };
+    }
+
+    /** @param array<string, mixed> $old @param array<string, mixed> $new */
+    private function leadHeadline(string $action, string $actor, array $old, array $new): string
+    {
+        $count = isset($new['count']) && is_numeric($new['count']) ? (int) $new['count'] : null;
+        $leads = $count === null ? 'leads' : $count.' '.($count === 1 ? 'lead' : 'leads');
+        $created = is_array($new['counts'] ?? null) && is_numeric($new['counts']['created'] ?? null)
+            ? (int) $new['counts']['created']
+            : null;
+        $name = trim((string) ($old['name'] ?? ''));
+
+        return match ($action) {
+            'therapist_leads.imported' => $created === null
+                ? $actor.' imported leads from a file.'
+                : $actor.' imported '.$created.' new '.($created === 1 ? 'lead' : 'leads').' from a file.',
+            'therapist_leads.bulk_updated' => $actor.' updated '.$leads.' at once.',
+            'therapist_leads.bulk_deleted' => $actor.' deleted '.$leads.' at once.',
+            'therapist_leads.exported' => $actor.' exported '.$leads.'.',
+            'therapist_leads.deleted' => $name !== '' ? $actor.' deleted the lead '.$name.'.' : $actor.' deleted a lead.',
+            default => $actor.' changed leads.',
         };
     }
 
@@ -215,7 +251,10 @@ final class ActivityPresenterRegistry
             'reminder.skipped_no_contact' => "A reminder for {$session} was skipped because no contact method was available.",
             'reminder.skipped_feature_gate', 'reminder.skipped_subscription_lockout' => "A reminder for {$session} was skipped because the feature was unavailable.",
             'reminder.skipped_whatsapp_reminders_disabled' => "A reminder for {$session} was skipped because WhatsApp reminders were turned off.",
+            'reminder.skipped_deferred_past_start' => "A reminder for {$session} was skipped because the session had started before it could be sent.",
             'reminder.armed', 'reminder.armed_immediate_fixed_time_fallback', 'reminder.timezone_change_rearmed' => "A reminder was scheduled for {$session}.",
+            'reminder.plan_change_rearmed' => 'Upcoming reminders were scheduled after the plan changed to include them.',
+            'reminder.plan_change_cancelled' => 'Upcoming reminders were cancelled because the plan no longer includes them.',
             default => "A reminder update was recorded for {$session}.",
         };
     }
@@ -226,6 +265,9 @@ final class ActivityPresenterRegistry
         if ($subject === null) {
             $action = (string) $log->action;
             $new = is_array($log->new_values) ? $log->new_values : [];
+            if (str_starts_with($action, 'therapist_leads.')) {
+                return 'Leads';
+            }
             if (str_contains($action, 'export')) {
                 $type = isset($new['export_type']) ? Str::headline((string) $new['export_type']).' export' : 'Data export';
 

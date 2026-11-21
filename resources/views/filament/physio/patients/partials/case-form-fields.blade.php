@@ -1,7 +1,7 @@
 @props(['idPrefix' => 'case'])
 
 @once
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         window.theralinkCatalogTypeahead = function (items, wirePath) {
             return {
                 items: Array.isArray(items) ? items : [],

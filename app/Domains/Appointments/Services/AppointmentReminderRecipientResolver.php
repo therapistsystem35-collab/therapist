@@ -9,6 +9,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\PhoneNumberRules;
 
 final class AppointmentReminderRecipientResolver
 {
@@ -55,7 +56,7 @@ final class AppointmentReminderRecipientResolver
     {
         $normalized = $this->phoneNormalizer->formatOrBlank($phone);
 
-        if ($normalized === null || preg_match('/^\+[1-9]\d{6,14}$/', $normalized) !== 1) {
+        if ($normalized === null || preg_match('/^\+[1-9]\d{6,14}$/', $normalized) !== 1 || PhoneNumberRules::isLebanonLandline($normalized)) {
             return null;
         }
 

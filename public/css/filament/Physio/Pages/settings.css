@@ -1409,6 +1409,16 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     margin: 0.72rem 0;
 }
 
+/* The Meta reminder preview: only the <strong> values are bold, as WhatsApp renders *bold*. */
+.appt-phone__bubble--meta span,
+.appt-phone__bubble--meta .appt-phone__rtl:first-of-type {
+    font-weight: inherit;
+}
+
+.appt-phone__bubble strong {
+    font-weight: 800;
+}
+
 /* The template footer: small grey line under the body, as WhatsApp draws it. */
 .appt-phone__bubble .appt-phone__footer {
     margin-top: 0.4rem;

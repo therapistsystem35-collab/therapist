@@ -43,19 +43,10 @@ return [
     ],
 
     /*
-    | How app messages leave the system: "whatsapp" sends through the provider
-    | in whatsapp_provider (Twilio or Meta), "log"
-    | writes them to the "messages" log channel (staging only, refused in
-    | production by AutomationServiceProvider). Spec 12.3.2.
+    | Comma separated numbers whatsapp:test-template may send to outside local and testing. Empty
+    | (the default) means staging and production refuse every number.
     */
-    'message_channel' => env('MESSAGE_CHANNEL', 'whatsapp'),
-
-    /*
-    | Which WhatsApp provider sends when message_channel is "whatsapp": "twilio" (Content
-    | Templates by SID) or "meta" (WhatsApp Cloud API, templates by name and language).
-    | Twilio stays the default until cutover and stays the rollback.
-    */
-    'whatsapp_provider' => env('WHATSAPP_PROVIDER', 'twilio'),
+    'whatsapp_test_phones' => env('WHATSAPP_TEST_PHONES', ''),
 
     'meta_whatsapp' => [
         'access_token' => env('META_WA_ACCESS_TOKEN'),
@@ -66,36 +57,6 @@ return [
         'app_secret' => env('META_APP_SECRET'),
         'base_url' => env('META_WA_BASE_URL', 'https://graph.facebook.com'),
         'timeout' => (int) env('META_WA_TIMEOUT', 15),
-    ],
-
-    'twilio' => [
-        'sid' => env('TWILIO_ACCOUNT_SID'),
-        'token' => env('TWILIO_AUTH_TOKEN'),
-        'from' => env('TWILIO_FROM_NUMBER'),
-        'whatsapp_from' => env('TWILIO_WHATSAPP_FROM', 'whatsapp:+14155238886'),
-        'whatsapp_activation_template' => env('TWILIO_WHATSAPP_ACTIVATION_TEMPLATE_SID'),
-        'whatsapp_login_ready_template' => env('TWILIO_WHATSAPP_LOGIN_READY_TEMPLATE_SID', ''),
-        'whatsapp_otp_template' => env('TWILIO_WHATSAPP_OTP_TEMPLATE_SID'),
-        // Online booking phone verification, only used when booking.otp_enabled is on (spec 7.4):
-        // WhatsApp Authentication templates, {{1}} = the code (body and copy code button). One per
-        // language; never the password reset template above.
-        'whatsapp_booking_otp_template_en' => env('TWILIO_WHATSAPP_BOOKING_OTP_TEMPLATE_SID_EN', ''),
-        'whatsapp_booking_otp_template_ar' => env('TWILIO_WHATSAPP_BOOKING_OTP_TEMPLATE_SID_AR', ''),
-        'whatsapp_account_locked_template' => env('TWILIO_WHATSAPP_ACCOUNT_LOCKED_TEMPLATE_SID', ''),
-        'whatsapp_appointment_reminder_template' => env(
-            'TWILIO_WHATSAPP_APPOINTMENT_REMINDER_TEMPLATE_SID',
-            '',
-        ),
-        'whatsapp_appointment_reminder_private_template' => env(
-            'TWILIO_WHATSAPP_APPOINTMENT_REMINDER_PRIVATE_TEMPLATE_SID',
-            '',
-        ),
-        'whatsapp_subscription_expiry_template' => env(
-            'TWILIO_WHATSAPP_SUBSCRIPTION_EXPIRY_TEMPLATE_SID',
-            '',
-        ),
-        // Off by default: when true, sends carry a status callback URL and Twilio posts delivery receipts.
-        'status_callback_enabled' => (bool) env('TWILIO_STATUS_CALLBACK_ENABLED', false),
     ],
 
     'turnstile' => [
@@ -140,14 +101,11 @@ return [
     ],
 
     'theralink' => [
-        'facebook_url' => filled(env('THERALINK_FACEBOOK_URL'))
-            ? env('THERALINK_FACEBOOK_URL')
-            : 'https://www.facebook.com/theralink.lb',
-        // Empty env values must not wipe defaults (Laravel returns "" when the key exists).
+        'facebook_url' => env('THERALINK_FACEBOOK_URL', 'https://www.facebook.com/theralink.lb'),
         'social_links' => array_values(array_filter([
-            filled(env('THERALINK_LINKEDIN_URL')) ? env('THERALINK_LINKEDIN_URL') : null,
-            filled(env('THERALINK_FACEBOOK_URL')) ? env('THERALINK_FACEBOOK_URL') : 'https://www.facebook.com/theralink.lb',
-            filled(env('THERALINK_INSTAGRAM_URL')) ? env('THERALINK_INSTAGRAM_URL') : 'https://www.instagram.com/theralink.lb',
+            env('THERALINK_LINKEDIN_URL'),
+            env('THERALINK_FACEBOOK_URL'),
+            env('THERALINK_INSTAGRAM_URL'),
         ], static fn (?string $url): bool => filled($url))),
     ],
 

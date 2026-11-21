@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Models;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver;
 use App\Domains\Users\Models\User;
 use Database\Factories\TherapistLocationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -56,11 +55,6 @@ class TherapistLocation extends Model
     public function appointments(): HasMany
     {
         return $this->hasMany(AppointmentSchedule::class, 'therapist_location_id');
-    }
-
-    public function formattedReminderLocationLine(): string
-    {
-        return app(IClinicLocationLinkResolver::class)->reminderLocationLine($this);
     }
 
     public function reminderContactPhoneLine(?User $therapistUser): string

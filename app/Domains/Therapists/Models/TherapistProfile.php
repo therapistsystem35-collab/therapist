@@ -55,6 +55,7 @@ class TherapistProfile extends Model
             'max_patients' => 'integer',
             'max_storage' => 'integer',
             'lbp_rate' => 'float',
+            'can_edit_patient_identity' => 'boolean',
         ];
     }
 

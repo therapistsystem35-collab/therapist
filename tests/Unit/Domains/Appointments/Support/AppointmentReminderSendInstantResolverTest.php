@@ -76,3 +76,18 @@ it('applies the same ladder for fixed-time mode as for relative mode', function 
     expect($relative?->format('Y-m-d H:i:s'))->toBe('2026-07-22 10:00:00')
         ->and($fixed?->format('Y-m-d H:i:s'))->toBe('2026-07-22 10:00:00');
 })->with('engine zones');
+
+it('plans the send for start minus 24 hours while that is still ahead', function (): void {
+    $now = Carbon::create(2026, 7, 22, 10, 0, 0, 'Asia/Beirut');
+
+    $planned = AppointmentReminderSendInstantResolver::plannedSendAt(Carbon::create(2026, 7, 24, 14, 30, 0, 'Asia/Beirut'), $now);
+
+    expect($planned?->format('Y-m-d H:i:s'))->toBe('2026-07-23 14:30:00');
+});
+
+it('has no planned send once start minus 24 hours is not after now', function (): void {
+    $now = Carbon::create(2026, 7, 22, 10, 0, 0, 'Asia/Beirut');
+
+    expect(AppointmentReminderSendInstantResolver::plannedSendAt(Carbon::create(2026, 7, 23, 10, 0, 0, 'Asia/Beirut'), $now))->toBeNull()
+        ->and(AppointmentReminderSendInstantResolver::plannedSendAt(Carbon::create(2026, 7, 23, 4, 0, 0, 'Asia/Beirut'), $now))->toBeNull();
+});

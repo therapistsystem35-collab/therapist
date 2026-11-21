@@ -573,7 +573,7 @@ trait ManagesPhysioSettingsReminders
     }
 
     /**
-     * The WhatsApp reminder carries the address text only; the map link is the message's map button.
+     * The address text only; the map link is the message's map button.
      */
     private function formatReminderLocationLineForPreview(TherapistLocation $location): string
     {
@@ -583,12 +583,16 @@ trait ManagesPhysioSettingsReminders
     }
 
     /**
-     * Same order as the message: the location phone, then the therapist's own phone.
+     * The message order: the location phone, then the therapist's own phone.
      */
     private function formatReminderPhoneLineForPreview(TherapistLocation $location): string
     {
         $phone = trim((string) ($location->phone ?? ''));
         $phone = $phone !== '' ? $phone : trim((string) (Auth::user()?->phone ?? ''));
+
+        if ($phone === '') {
+            $phone = trim((string) (Auth::user()?->phone ?? ''));
+        }
 
         if ($phone === '') {
             return 'Not set';

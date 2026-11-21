@@ -9,6 +9,7 @@ use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Services\InjuryService;
+use App\Domains\Patients\Actions\RecordRecentPatientAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -85,6 +86,8 @@ class PatientCaseDocuments extends Page
         if (! $case) {
             abort(404);
         }
+
+        app(RecordRecentPatientAction::class)->execute($this->therapistUserId(), (int) $patient->id);
 
         $this->patientId = (int) $patient->id;
         $this->caseId = (int) $case->id;

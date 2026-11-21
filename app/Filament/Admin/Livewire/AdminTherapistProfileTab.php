@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Livewire;
 
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
+use App\Domains\Therapists\Actions\SetTherapistPatientIdentityPermissionAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
+use App\Domains\Therapists\DTO\SetTherapistPatientIdentityPermissionData;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Services\TherapistAdminDetailService;
 use App\Domains\Therapists\Services\TherapistService;
@@ -37,6 +39,9 @@ final class AdminTherapistProfileTab extends Component
     public bool $canResendActivationLink = false;
 
     public bool $therapistHasKnownPassword = false;
+
+    /** Admin switch "Can edit patient identity" (therapist_profiles.can_edit_patient_identity). */
+    public bool $canEditPatientIdentity = false;
 
     public string $phone = '';
 
@@ -99,6 +104,33 @@ final class AdminTherapistProfileTab extends Component
         $this->validateAdminTherapistProfileRealtime($propertyName);
     }
 
+    public function setPatientIdentityPermission(bool $enabled): void
+    {
+        if ($this->therapistId === null || $this->therapistId <= 0) {
+            return;
+        }
+
+        $profile = $this->therapistRepository->find($this->therapistId);
+
+        if ($profile === null) {
+            return;
+        }
+
+        $this->authorize('update', $profile);
+
+        $this->canEditPatientIdentity = app(SetTherapistPatientIdentityPermissionAction::class)->execute(
+            new SetTherapistPatientIdentityPermissionData(
+                therapistProfileId: (int) $profile->id,
+                enabled: $enabled,
+                actorUserId: auth()->id() !== null ? (int) auth()->id() : null,
+            ),
+        );
+
+        $this->notifySuccess($this->canEditPatientIdentity
+            ? 'Patient identity editing allowed'
+            : 'Patient identity locked');
+    }
+
     public function render(): View
     {
         return view('filament.admin.livewire.admin-therapist-profile-tab');
@@ -129,6 +161,7 @@ final class AdminTherapistProfileTab extends Component
             $this->lastLoginAt = $detail->lastLoginAt;
             $this->phone = $detail->phone;
             $this->editData = $detail->editData;
+            $this->canEditPatientIdentity = $detail->canEditPatientIdentity;
         } finally {
             $this->suppressEditRealtimeValidation = false;
         }

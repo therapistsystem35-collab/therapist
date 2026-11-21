@@ -1,7 +1,5 @@
 <?php
 
-use App\Domains\Booking\Jobs\ExpireBookingRequestsJob;
-use App\Domains\Booking\Jobs\PurgeBookingRequestDataJob;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -97,8 +95,30 @@ Schedule::command('theralink:send-fixed-time-appointment-reminders')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Read the WhatsApp sender's quality rating (Meta only) and alert the admin when it drops.
+Schedule::command('whatsapp:check-quality')
+    ->hourly()
+    ->name('whatsapp-check-quality')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Backstop for the per-appointment auto close job: complete Scheduled rows whose end passed
+// (only those ending at or after config appointments.auto_close_sweep.cutoff).
+Schedule::command('theralink:sweep-overdue-appointments')
+    ->cron(sprintf('*/%d * * * *', (int) config('appointments.auto_close_sweep.every_minutes')))
+    ->name('sweep-overdue-appointments')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Delete WhatsApp map and contact link codes 7 days after their appointment.
 Schedule::command('theralink:prune-appointment-link-codes')->dailyAt('03:30');
+
+// WhatsApp message log: clear raw Meta payloads after 30 days and link clicks after 180; rows are kept (config/whatsapp_reminder_log.php).
+Schedule::command('theralink:prune-whatsapp-reminder-log')
+    ->dailyAt('03:45')
+    ->name('prune-whatsapp-reminder-log')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Resolve appointment reminders stuck after delivery succeeded but mark-sent failed.
 Schedule::command('theralink:reconcile-stuck-reminder-claims')->daily();
@@ -127,18 +147,3 @@ Schedule::command('theralink:prune-system-errors')
 Schedule::call(static function (): void {
     app(\App\Core\Storage\Actions\CleanLivewireTemporaryUploadsAction::class)->execute();
 })->dailyAt('03:00')->name('clean-livewire-tmp')->withoutOverlapping();
-
-// Online booking (spec 18). Both jobs exit at once while BOOKING_ENABLED is off.
-// Expire pending requests past their response window, and void the pending requests of locked out therapists.
-Schedule::job(new ExpireBookingRequestsJob)
-    ->everyFiveMinutes()
-    ->name('booking-expire-requests')
-    ->withoutOverlapping()
-    ->onOneServer();
-
-// Purge names and phone numbers 30 days after a request closed, and delete booking OTPs older than 24 hours.
-Schedule::job(new PurgeBookingRequestDataJob)
-    ->dailyAt('03:15')
-    ->name('booking-purge-request-data')
-    ->withoutOverlapping()
-    ->onOneServer();

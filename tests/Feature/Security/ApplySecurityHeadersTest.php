@@ -114,3 +114,18 @@ it('is the only code in the application that sets a Referrer-Policy before this 
     sort($setters);
     expect($setters)->toBe(['app/Http/Middleware/ApplySecurityHeaders.php', 'app/Http/Middleware/PrivatePageHeaders.php']);
 });
+
+it('keeps a Referrer-Policy the page already chose', function (): void {
+    $middleware = new ApplySecurityHeaders;
+    $request = Request::create('/map/'.str_repeat('a', 22), 'GET');
+
+    $response = $middleware->handle($request, static fn () => response('ok')->header('Referrer-Policy', 'no-referrer'));
+
+    expect($response->headers->get('Referrer-Policy'))->toBe('no-referrer');
+});
+
+it('sends no referrer from the WhatsApp map and contact pages and keeps the default elsewhere', function (): void {
+    test()->get('/map/'.str_repeat('a', 22))->assertNotFound()->assertHeader('Referrer-Policy', 'no-referrer');
+    test()->get('/contact/'.str_repeat('a', 22))->assertNotFound()->assertHeader('Referrer-Policy', 'no-referrer');
+    test()->get('/this/does/not/exist')->assertNotFound()->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+});

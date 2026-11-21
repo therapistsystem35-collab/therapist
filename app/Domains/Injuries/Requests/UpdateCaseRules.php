@@ -46,6 +46,26 @@ final class UpdateCaseRules
     }
 
     /**
+     * Case detail "Edit Referral" modal — referral source + reason for referral,
+     * stored per case on `injuries`.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function detailReferralRules(string $prefix = 'caseReferralEdit'): array
+    {
+        return [
+            "{$prefix}_reffered_by" => ['nullable', 'string', 'max:255'],
+            "{$prefix}_referred_date" => ['nullable', 'date', 'before_or_equal:today'],
+            "{$prefix}_note" => ['nullable', 'string', 'max:5000'],
+            "{$prefix}_pmh" => ['nullable', 'string', 'max:5000'],
+            "{$prefix}_family_history" => ['nullable', 'string', 'max:5000'],
+            "{$prefix}_general_health_status" => ['nullable', 'string', 'max:5000'],
+            "{$prefix}_referral_medication" => ['nullable', 'string', 'max:5000'],
+            "{$prefix}_diagnosis" => ['nullable', 'string', 'max:5000'],
+        ];
+    }
+
+    /**
      * Case detail "edit case info" modal — open cases only (no closed / end_date here).
      *
      * @return array<string, mixed>

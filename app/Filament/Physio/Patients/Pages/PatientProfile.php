@@ -8,6 +8,7 @@ use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Actions\Patient\SetPatientAppointmentRemindersAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
+use App\Domains\Patients\Actions\RecordRecentPatientAction;
 use App\Domains\Patients\DTO\Patient\SetPatientAppointmentRemindersData;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
@@ -76,6 +77,7 @@ class PatientProfile extends Page
         }
 
         $this->authorize('view', $patient);
+        app(RecordRecentPatientAction::class)->execute($this->therapistUserId(), $patientId);
 
         $this->assessmentsCount = app(FormEntryService::class)
             ->countForPatientUser((int) $patient->user_id);

@@ -8,6 +8,7 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
+use App\Domains\Subscriptions\Events\TherapistPlanChanged;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -23,6 +24,7 @@ use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 final class WhishSubscriptionFulfillmentService
 {
@@ -157,6 +159,8 @@ final class WhishSubscriptionFulfillmentService
                 'payment_id' => (int) $payment->id,
                 'subscription_ends_at' => $newEndsAt->toIso8601String(),
             ]);
+
+            Event::dispatch(new TherapistPlanChanged($therapistUserId));
 
             return $subscription;
         });

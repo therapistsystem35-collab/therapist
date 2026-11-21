@@ -8,6 +8,9 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Enums\ReminderMessageStatus;
+use App\Domains\Appointments\Interface\Repositories\ITherapistReminderReadRepository;
+use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
@@ -22,6 +25,7 @@ use App\Filament\Physio\Livewire\IncomeStatementTransactionsTable;
 use App\Filament\Physio\Livewire\PhysioSettingsCategoriesTab;
 use App\Filament\Physio\Livewire\PhysioSettingsLocationsTab;
 use App\Filament\Physio\Pages\Appointments;
+use App\Filament\Physio\Pages\Reminders;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use App\Filament\Physio\Patients\Livewire\SessionAssignedTemplates;
 use App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal;
@@ -29,7 +33,9 @@ use App\Filament\Physio\Patients\Livewire\SessionPaymentModal;
 use App\Filament\Physio\Patients\Livewire\SessionTreatmentSection;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 function crossTenantIdorPhysio(string $emailPrefix): array
@@ -353,4 +359,205 @@ describe('Settings and Locations cross-tenant IDOR protection', function (): voi
             ->and(Gate::forUser($intruder)->denies('delete', $location))->toBeTrue()
             ->and(Gate::forUser($intruder)->denies('update', $ownerProfile))->toBeTrue();
     });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Reminders IDOR
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A Basic-plan therapist with one named patient, one appointment today with a delivered reminder
+ * (Upcoming), and one delivered reminder for yesterday (Past).
+ *
+ * @return array{0: User, 1: Patient, 2: AppointmentReminderMessage}
+ */
+function crossTenantIdorReminderOwner(string $emailPrefix, string $first, string $last): array
+{
+    [$therapist] = crossTenantIdorPhysio($emailPrefix);
+    assignTherapistBasicAutomationPlan($therapist);
+    $patient = crossTenantIdorPatient($therapist);
+    $patient->user->forceFill(['first_name' => $first, 'middle_name' => null, 'last_name' => $last, 'phone' => '+96170'.random_int(100000, 999999)])->save();
+
+    $appointment = AppointmentSchedule::create([
+        'therapist_id' => $therapist->id,
+        'patient_id' => $patient->id,
+        'date' => now('Asia/Beirut')->toDateString(),
+        'time' => '15:00:00',
+        'timezone' => 'Asia/Beirut',
+        'duration' => 45,
+        'status' => AppointmentStatus::Scheduled,
+        'type' => AppointmentType::Initial,
+        'location_type' => AppointmentLocationType::Clinic,
+        'reminder_sent_at' => now(),
+    ]);
+
+    $message = AppointmentReminderMessage::query()->create([
+        'correlation_id' => (string) Str::uuid(),
+        'source' => AppointmentReminderMessage::SOURCE_LIVE,
+        'appointment_schedule_id' => $appointment->id,
+        'therapist_id' => $therapist->id,
+        'patient_id' => $patient->id,
+        'patient_name' => $first.' '.$last,
+        'recipient_user_id' => $patient->user_id,
+        'recipient_kind' => 'patient',
+        'recipient_name' => $first.' '.$last,
+        'appointment_date' => $appointment->date->toDateString(),
+        'appointment_time' => '15:00:00',
+        'appointment_timezone' => 'Asia/Beirut',
+        'template' => 'appointment_reminder',
+        'status' => ReminderMessageStatus::Delivered,
+        'occurred_at' => now()->subHour(),
+        'accepted_at' => now()->subHour(),
+        'delivered_at' => now()->subMinutes(50),
+    ]);
+
+    // A reminder for an appointment yesterday, whose appointment was since deleted: the Past tab.
+    AppointmentReminderMessage::query()->create([
+        'correlation_id' => (string) Str::uuid(),
+        'source' => AppointmentReminderMessage::SOURCE_LIVE,
+        'appointment_schedule_id' => null,
+        'therapist_id' => $therapist->id,
+        'patient_id' => $patient->id,
+        'patient_name' => $first.' '.$last,
+        'recipient_user_id' => $patient->user_id,
+        'recipient_kind' => 'patient',
+        'recipient_name' => $first.' '.$last,
+        'appointment_date' => now('Asia/Beirut')->subDay()->toDateString(),
+        'appointment_time' => '15:00:00',
+        'appointment_timezone' => 'Asia/Beirut',
+        'template' => 'appointment_reminder',
+        'status' => ReminderMessageStatus::Delivered,
+        'occurred_at' => now()->subDays(2),
+        'accepted_at' => now()->subDays(2),
+        'delivered_at' => now()->subDays(2),
+    ]);
+
+    return [$therapist, $patient->fresh('user'), $message];
+}
+
+describe('Reminders cross-tenant IDOR protection', function (): void {
+    beforeEach(function (): void {
+        config(['app.timezone' => 'Asia/Beirut']);
+        Carbon::setTestNow(Carbon::create(2026, 11, 12, 10, 0, 0, 'Asia/Beirut'));
+    });
+
+    afterEach(function (): void {
+        Carbon::setTestNow();
+    });
+
+    it('shows a therapist only their own reminders in both tabs, even when searching another therapists patient', function (): void {
+        [$owner] = crossTenantIdorReminderOwner('owner-rem', 'Alice', 'Owner');
+        [$intruder] = crossTenantIdorReminderOwner('intruder-rem', 'Bruno', 'Intruder');
+
+        $this->actingAs($owner);
+
+        foreach ([['tab' => 'upcoming'], ['tab' => 'past']] as $query) {
+            $tab = Livewire::withQueryParams($query)->test(Reminders::class)
+                ->assertSee('Alice Owner')
+                ->assertDontSee('Bruno Intruder');
+
+            expect($tab->viewData('rows')->total())->toBe(1);
+
+            $search = Livewire::withQueryParams([...$query, 'q' => 'Bruno'])->test(Reminders::class)
+                ->assertDontSee('Bruno Intruder');
+
+            expect($search->viewData('rows')->total())->toBe(0);
+        }
+
+        // Forged state from the browser still reads only the signed-in therapist's rows.
+        Livewire::withQueryParams(['tab' => 'upcoming'])->test(Reminders::class)
+            ->set('listPage', 99)
+            ->assertDontSee('Bruno Intruder')
+            ->set('tab', 'past')
+            ->assertDontSee('Bruno Intruder')
+            ->call('goToPage', 2)
+            ->assertDontSee('Bruno Intruder')
+            ->set('search', 'Intruder')
+            ->assertDontSee('Bruno Intruder')
+            ->set('status', 'not_delivered')
+            ->assertDontSee('Bruno Intruder')
+            ->call('setStatus', 'delivered')
+            ->assertDontSee('Bruno Intruder');
+
+        // A forged status in the URL, on either tab, still reads only the owner's own rows.
+        foreach (['upcoming', 'past'] as $tab) {
+            foreach (['delivered', 'not_delivered', 'bogus'] as $status) {
+                Livewire::withQueryParams(['tab' => $tab, 'status' => $status])->test(Reminders::class)
+                    ->assertDontSee('Bruno Intruder');
+            }
+        }
+
+        $repository = app(ITherapistReminderReadRepository::class);
+        $names = static function (iterable $rows): string {
+            $text = '';
+
+            foreach ($rows as $row) {
+                $text .= ' '.$row->first_name.' '.$row->last_name.' '.$row->cur_patient_name.' '.$row->patient_name;
+            }
+
+            return $text;
+        };
+
+        foreach ([[$owner, 'Bruno', 'Alice'], [$intruder, 'Alice', 'Bruno']] as [$therapist, $other, $self]) {
+            $upcoming = $names($repository->paginateUpcoming((int) $therapist->id, '2026-11-12', '10:00:00', '', 1, 50));
+            $past = $names($repository->paginatePast((int) $therapist->id, '2026-11-12', '10:00:00', '', 1, 50));
+            $searched = $names($repository->paginateUpcoming((int) $therapist->id, '2026-11-12', '10:00:00', $other, 1, 50))
+                .$names($repository->paginatePast((int) $therapist->id, '2026-11-12', '10:00:00', $other, 1, 50));
+
+            expect($upcoming)->toContain($self)->not->toContain($other)
+                ->and($past)->toContain($self)->not->toContain($other)
+                ->and($searched)->not->toContain($other);
+        }
+
+        expect(method_exists(Reminders::class, 'loadDetails'))->toBeFalse();
+    });
+
+    it('never links a therapist to another therapists patient, even from a row that names that patient', function (): void {
+        [$owner, $ownerPatient] = crossTenantIdorReminderOwner('owner-link', 'Alice', 'Owner');
+        [$intruder] = crossTenantIdorReminderOwner('intruder-link', 'Bruno', 'Intruder');
+
+        // A row of the intruder's that points at the owner's patient (bad data, or a forged write).
+        AppointmentReminderMessage::query()->create([
+            'correlation_id' => (string) Str::uuid(),
+            'source' => AppointmentReminderMessage::SOURCE_LIVE,
+            'therapist_id' => $intruder->id,
+            'patient_id' => $ownerPatient->id,
+            'patient_name' => 'Crossed Row',
+            'recipient_kind' => 'patient',
+            'appointment_date' => now('Asia/Beirut')->subDays(3)->toDateString(),
+            'appointment_time' => '15:00:00',
+            'appointment_timezone' => 'Asia/Beirut',
+            'template' => 'appointment_reminder',
+            'status' => ReminderMessageStatus::Failed,
+            'occurred_at' => now()->subDays(3),
+            'accepted_at' => now()->subDays(3),
+            'failed_at' => now()->subDays(3),
+        ]);
+        $this->actingAs($intruder);
+
+        $patientIds = static function (string $html): array {
+            preg_match_all('/patient_id=([^"&]+)/', $html, $matches);
+
+            return array_map(static fn (string $value): int => EncryptedId::decode(rawurldecode($value)), $matches[1]);
+        };
+
+        foreach ([['tab' => 'past'], ['tab' => 'past', 'status' => 'not_delivered'], ['tab' => 'upcoming']] as $query) {
+            $html = Livewire::withQueryParams($query)->test(Reminders::class)->assertDontSee('Alice Owner')->html();
+
+            expect($patientIds($html))->not->toContain($ownerPatient->id);
+        }
+
+        $crossed = Livewire::withQueryParams(['tab' => 'past', 'status' => 'not_delivered'])->test(Reminders::class)
+            ->assertSee('Crossed Row');
+
+        expect(collect($crossed->viewData('rows')->items())->firstWhere('patientName', 'Crossed Row')->patientUrl)->toBeNull();
+    });
+
+    it('keeps admins and patients out of the Physio Reminders page', function (string $role): void {
+        $user = User::factory()->{$role}()->create();
+        $this->actingAs($user);
+
+        expect($this->get(Reminders::getUrl(panel: 'physio'))->status())->toBeIn([302, 403]);
+        Livewire::withQueryParams([])->test(Reminders::class)->assertForbidden();
+    })->with(['admin', 'patient']);
 });

@@ -158,7 +158,7 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
             ->and(AccountActivationToken::query()->where('user_id', $patient->user_id)->exists())->toBeTrue();
     });
 
-    it('allows therapist to re-edit phone before the child claims — no time lock', function (): void {
+    it('locks the handed-off phone while the switch is off and allows re-edit once unlocked', function (): void {
         $messageCapture = phaseECaptureMessage();
         ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
@@ -167,6 +167,22 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
         Carbon::setTestNow(now()->addDays(3));
 
         $messagesBeforeReEdit = $messageCapture->count;
+
+        // Switch OFF: a filled phone is fill-blank only, even before the child claims.
+        Livewire::actingAs($therapistUser)
+            ->test(SubjectiveOverviewSection::class, [
+                'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+            ])
+            ->set('profileForm_phone', '+96179876543')
+            ->call('savePortalIdentity')
+            ->assertForbidden();
+
+        expect($patient->user?->fresh()->phone)->toBe('+96171234567')
+            ->and($messageCapture->count)->toBe($messagesBeforeReEdit);
+
+        // Switch ON and sole therapist: the unlocked rule covers the phone.
+        TherapistProfile::query()->where('user_id', $therapistUser->id)->sole()
+            ->forceFill(['can_edit_patient_identity' => true])->save();
 
         Livewire::actingAs($therapistUser)
             ->test(SubjectiveOverviewSection::class, [
@@ -244,7 +260,7 @@ describe('Phase E — guardian removal on child claim', function (): void {
 
         $patient->user?->refresh();
         expect($patient->user?->account_claimed_at)->not->toBeNull()
-            ->and(app(PatientIdentityService::class)->canTherapistEditIdentityField($patient->user, 'phone'))->toBeFalse();
+            ->and(app(PatientIdentityService::class)->editableFieldsFor($patient->user, $therapistUser)->canEdit('phone'))->toBeFalse();
 
         Livewire::actingAs($therapistUser)
             ->test(SubjectiveOverviewSection::class, [

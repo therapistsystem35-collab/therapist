@@ -13,19 +13,20 @@ use App\Domains\Patients\DTO\Patient\AdminUpdateGuardianContactData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\DTO\Patient\PatientHardDeleteSummary;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
+use App\Domains\Patients\Enums\PatientIdentityEditBasis;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
-use App\Domains\Patients\Support\PatientUniqueConstraint;
+use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
-use App\Domains\Users\Support\UserCredentialGuard;
 use App\Domains\Users\Support\UserPhoneComparableQuery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 class AdminPatientService
@@ -51,6 +52,9 @@ class AdminPatientService
         private readonly UnlinkPatientFromTherapistAction $unlinkPatientFromTherapistAction,
         private readonly HardDeletePatientAction $hardDeletePatientAction,
         private readonly AuditLogService $auditLogService,
+        private readonly PatientIdentityService $patientIdentityService,
+        private readonly PatientContactUniquenessService $contactUniquenessService,
+        private readonly PatientIdentityAuditService $identityAuditService,
     ) {}
 
     public function list(
@@ -150,46 +154,56 @@ class AdminPatientService
         return $this->guardRepository->describeRelationshipClinicalData($patientId);
     }
 
+    /**
+     * Admin may change any identity/contact field; a blank input clears it.
+     * Uniqueness and audit are the same as the shared identity path.
+     */
     public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data, ?int $patientRecordId = null): void
     {
         $user = User::query()->findOrFail($userId);
 
         $email = $data->email !== null ? trim($data->email) : null;
-        $email = $email === '' ? null : $email;
-
-        if ($email !== null && UserCredentialGuard::emailIsReserved($email, $userId)) {
-            throw new RuntimeException(PatientUniqueConstraint::emailInUseByAnotherAccountMessage());
-        }
-
         $phone = $data->phone !== null ? trim($data->phone) : null;
-        $phone = $phone === '' ? null : $phone;
-
-        if ($phone !== null && UserCredentialGuard::phoneIsReserved($phone, $userId)) {
-            throw new RuntimeException(PatientUniqueConstraint::phoneInUseByAnotherAccountMessage());
-        }
-
         $gender = $data->gender !== null && trim($data->gender) !== ''
             ? strtolower(trim($data->gender))
             : null;
 
-        $this->repository->updateUserIdentity($userId, [
+        $changedFields = $this->patientIdentityService->changedFields($user, [
             'first_name' => $data->firstName,
             'last_name' => $data->lastName,
             'middle_name' => $data->middleName,
             'date_of_birth' => $data->dateOfBirth !== null && trim($data->dateOfBirth) !== '' ? $data->dateOfBirth : null,
             'gender' => $gender,
-            'email' => $email,
-            'phone' => $phone,
+            'email' => $email !== '' ? $email : null,
+            'phone' => $phone !== '' ? $phone : null,
             'nationality' => $data->nationality !== null && trim($data->nationality) !== '' ? trim($data->nationality) : null,
             'blood_type' => $data->bloodType !== null && trim($data->bloodType) !== '' ? trim($data->bloodType) : null,
             'address' => $data->address !== null && trim($data->address) !== '' ? trim($data->address) : null,
         ]);
 
-        $this->auditLogService->log(
-            'patient.identity_updated',
-            $user,
-            auth()->id(),
+        if ($changedFields === []) {
+            return;
+        }
+
+        $this->contactUniquenessService->assertAvailable(
+            $userId,
+            $changedFields['phone']['new'] ?? null,
+            $changedFields['email']['new'] ?? null,
         );
+
+        DB::transaction(function () use ($user, $userId, $changedFields): void {
+            $this->contactUniquenessService->guardWrite(fn () => $this->repository->updateUserIdentity(
+                $userId,
+                array_map(static fn (array $values): mixed => $values['new'], $changedFields),
+            ));
+
+            $this->identityAuditService->logFieldChanges(
+                $user,
+                array_fill_keys(array_keys($changedFields), PatientIdentityEditBasis::Admin),
+                auth()->id() !== null ? (int) auth()->id() : null,
+                UserRole::Admin->value,
+            );
+        });
     }
 
     /**

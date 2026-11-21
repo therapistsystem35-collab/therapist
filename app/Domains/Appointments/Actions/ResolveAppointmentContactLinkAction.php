@@ -6,6 +6,7 @@ namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\DTO\AppointmentLinkTarget;
 use App\Domains\Appointments\Enums\AppointmentLinkPurpose;
+use App\Domains\Appointments\Models\AppointmentLinkCode;
 use App\Domains\Appointments\Services\AppointmentLinkCodeService;
 use App\Domains\Appointments\Support\AppointmentLinkDetails;
 use App\Domains\Automation\Support\WhatsAppRecipientNumber;
@@ -32,6 +33,11 @@ final class ResolveAppointmentContactLinkAction
             return AppointmentLinkTarget::notFound();
         }
 
+        return $this->target($link)->forAppointment((int) $link->appointment_schedule_id);
+    }
+
+    private function target(AppointmentLinkCode $link): AppointmentLinkTarget
+    {
         foreach ([$link->appointment?->therapist?->phone, $link->therapistLocation?->phone] as $phone) {
             $e164 = $this->recipientNumber->toE164($phone);
 

@@ -199,7 +199,7 @@ describe('Therapist creation — activation WhatsApp', function (): void {
             ->shouldReceive('send')
             ->once()
             ->andReturnUsing(function ($data) use (&$capturedToken): void {
-                $capturedToken = (string) ($data->variables['1'] ?? '');
+                $capturedToken = (string) ($data->template?->buttonParameters[0] ?? '');
 
                 throw new MessageDeliveryException('WhatsApp delivery failed: test');
             });

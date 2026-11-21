@@ -16,10 +16,4 @@ interface IClinicLocationLinkResolver
      * Stored link, else a URL generated from the coordinates, else null.
      */
     public function patientFacingUrl(?TherapistLocation $location): ?string;
-
-    /**
-     * The clinic reminder location line: address and link, either alone,
-     * or the generic fallback when neither exists.
-     */
-    public function reminderLocationLine(?TherapistLocation $location): string;
 }

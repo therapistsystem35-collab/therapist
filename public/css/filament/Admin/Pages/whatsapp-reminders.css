@@ -1,0 +1,1347 @@
+/* Admin → System → WhatsApp Reminders. Scoped to .whatsapp-reminders-page; colours are local
+   variables, overridden for the .dark theme at the end of the token block. Status tones always pair
+   colour with an icon and a word, never colour alone. */
+
+.whatsapp-reminders-page {
+    --wr-green: #4eae92;
+    --wr-blue: #2080be;
+    --wr-navy: #0a304f;
+    --wr-ink: #10263b;
+    --wr-ink-soft: #3f5568;
+    --wr-ink-muted: #5b6e80;
+    --wr-border: #dbe4ec;
+    --wr-border-soft: #eaf0f5;
+    --wr-surface: #fff;
+    --wr-surface-soft: #f6f9fb;
+    --wr-focus: #2080be;
+    --wr-radius: 0.75rem;
+
+    --wr-amber-bg: #fff4d6;
+    --wr-amber-ink: #7a4c05;
+    --wr-blue-bg: #e3f1fa;
+    --wr-blue-ink: #155b88;
+    --wr-teal-bg: #dcf2ec;
+    --wr-teal-ink: #1d6655;
+    --wr-green-bg: #e2f3eb;
+    --wr-green-ink: #1f6a45;
+    --wr-red-bg: #fdeaea;
+    --wr-red-ink: #9a1f2b;
+    --wr-red-line: #d6455a;
+    --wr-muted-bg: #eef2f5;
+    --wr-muted-ink: #4b5c6c;
+
+    --wr-chat-wall: #e9e2d8;
+    --wr-chat-bubble: #fff;
+    --wr-chat-ink: #111b21;
+
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
+    color: var(--wr-ink);
+}
+
+.dark .whatsapp-reminders-page {
+    --wr-ink: #e6edf3;
+    --wr-ink-soft: #b9c6d2;
+    --wr-ink-muted: #95a5b4;
+    --wr-border: rgb(148 163 184 / 0.22);
+    --wr-border-soft: rgb(148 163 184 / 0.12);
+    --wr-surface: #0f1b2a;
+    --wr-surface-soft: #13233a;
+    --wr-focus: #6cb8e6;
+
+    --wr-amber-bg: rgb(245 176 39 / 0.16);
+    --wr-amber-ink: #f6c766;
+    --wr-blue-bg: rgb(32 128 190 / 0.2);
+    --wr-blue-ink: #8cc8ee;
+    --wr-teal-bg: rgb(78 174 146 / 0.16);
+    --wr-teal-ink: #7fd3bd;
+    --wr-green-bg: rgb(78 174 146 / 0.24);
+    --wr-green-ink: #9ae2c3;
+    --wr-red-bg: rgb(214 69 90 / 0.18);
+    --wr-red-ink: #f5a3ae;
+    --wr-red-line: #e2687a;
+    --wr-muted-bg: rgb(148 163 184 / 0.14);
+    --wr-muted-ink: #b9c6d2;
+
+    --wr-chat-wall: #0b141a;
+    --wr-chat-bubble: #1f2c34;
+    --wr-chat-ink: #e9edef;
+}
+
+.whatsapp-reminders-page *,
+.whatsapp-reminders-page *::before,
+.whatsapp-reminders-page *::after {
+    box-sizing: border-box;
+}
+
+.whatsapp-reminders-page [x-cloak] {
+    display: none !important;
+}
+
+.whatsapp-reminders-page :is(button, input, select, summary, a, [tabindex]):focus-visible {
+    outline: 2px solid var(--wr-focus);
+    outline-offset: 2px;
+}
+
+.whatsapp-reminders-page button {
+    cursor: pointer;
+}
+
+.whatsapp-reminders-page button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.whatsapp-reminders-page__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.whatsapp-reminders-page__muted,
+.whatsapp-reminders-page small {
+    color: var(--wr-ink-muted);
+    font-size: 0.78rem;
+}
+
+/* ─── Header and period pills ───────────────────────────────────────── */
+
+.whatsapp-reminders-page__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.whatsapp-reminders-page__period {
+    display: grid;
+    justify-items: end;
+    gap: 0.625rem;
+}
+
+.whatsapp-reminders-page__pill-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--wr-border);
+    border-radius: 999px;
+    background: var(--wr-surface);
+}
+
+.whatsapp-reminders-page__pill {
+    min-height: 2.25rem;
+    padding: 0.375rem 0.875rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--wr-ink-soft);
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.whatsapp-reminders-page__pill:hover {
+    background: var(--wr-surface-soft);
+    color: var(--wr-ink);
+}
+
+.whatsapp-reminders-page__pill--active,
+.whatsapp-reminders-page__pill--active:hover {
+    background: var(--wr-navy);
+    color: #fff;
+}
+
+.dark .whatsapp-reminders-page__pill--active,
+.dark .whatsapp-reminders-page__pill--active:hover {
+    background: var(--wr-blue);
+}
+
+.whatsapp-reminders-page__range {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--wr-ink-muted);
+    font-size: 0.85rem;
+}
+
+.whatsapp-reminders-page__range input,
+.whatsapp-reminders-page__field select,
+.whatsapp-reminders-page__search input,
+.whatsapp-reminders-page__per-page select,
+.whatsapp-reminders-page__combobox-menu input {
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--wr-border);
+    border-radius: 0.625rem;
+    background: var(--wr-surface);
+    color: var(--wr-ink);
+    font: inherit;
+    font-size: 0.875rem;
+}
+
+/* ─── Buttons ───────────────────────────────────────────────────────── */
+
+.whatsapp-reminders-page__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--wr-border);
+    border-radius: 0.625rem;
+    background: var(--wr-surface);
+    color: var(--wr-ink);
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.whatsapp-reminders-page__button:hover {
+    border-color: var(--wr-blue);
+    background: var(--wr-blue-bg);
+}
+
+.whatsapp-reminders-page__button--primary {
+    border-color: var(--wr-navy);
+    background: var(--wr-navy);
+    color: #fff;
+}
+
+.whatsapp-reminders-page__button--primary:hover {
+    border-color: var(--wr-blue);
+    background: var(--wr-blue);
+}
+
+/* ─── Summary cards ─────────────────────────────────────────────────── */
+
+.whatsapp-reminders-page__summary {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.whatsapp-reminders-page__summary-caption {
+    margin: 0;
+    color: var(--wr-ink-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.whatsapp-reminders-page__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr));
+    gap: 0.75rem;
+}
+
+.whatsapp-reminders-page__card {
+    --wr-card-accent: var(--wr-blue);
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 1rem 1rem 1rem 1.125rem;
+    overflow: hidden;
+    border: 1px solid var(--wr-border);
+    border-radius: var(--wr-radius);
+    background: var(--wr-surface);
+    color: inherit;
+    text-align: left;
+    font: inherit;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.whatsapp-reminders-page__card::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--wr-card-accent);
+}
+
+.whatsapp-reminders-page__card:not(.whatsapp-reminders-page__card--static):hover {
+    border-color: var(--wr-card-accent);
+    box-shadow: 0 4px 14px rgb(10 48 79 / 0.08);
+}
+
+.whatsapp-reminders-page__card--active {
+    border-color: var(--wr-card-accent);
+    box-shadow: 0 0 0 1px var(--wr-card-accent);
+}
+
+.whatsapp-reminders-page__card--teal { --wr-card-accent: var(--wr-green); }
+.whatsapp-reminders-page__card--green { --wr-card-accent: #2f8f72; }
+.whatsapp-reminders-page__card--red { --wr-card-accent: var(--wr-red-line); }
+.whatsapp-reminders-page__card--navy { --wr-card-accent: var(--wr-navy); }
+
+.dark .whatsapp-reminders-page__card--navy { --wr-card-accent: #6cb8e6; }
+
+.whatsapp-reminders-page__card-label {
+    color: var(--wr-ink-soft);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.whatsapp-reminders-page__card-value {
+    color: var(--wr-ink);
+    font-size: 1.6rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.whatsapp-reminders-page__card-value--text {
+    font-size: 1rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.whatsapp-reminders-page__card-note,
+.whatsapp-reminders-page__card-split {
+    color: var(--wr-ink-muted);
+    font-size: 0.78rem;
+}
+
+.whatsapp-reminders-page__card-split {
+    display: grid;
+    gap: 0.125rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ─── Panel and filters ─────────────────────────────────────────────── */
+
+.whatsapp-reminders-page__panel {
+    min-width: 0;
+    border: 1px solid var(--wr-border);
+    border-radius: 1rem;
+    background: var(--wr-surface);
+    box-shadow: 0 4px 20px rgb(10 48 79 / 0.04);
+}
+
+.whatsapp-reminders-page__filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    align-items: end;
+    gap: 0.875rem;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--wr-border);
+    border-radius: 1rem 1rem 0 0;
+    background: var(--wr-surface-soft);
+}
+
+.whatsapp-reminders-page__field {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.whatsapp-reminders-page__field--search {
+    grid-column: span 2;
+}
+
+.whatsapp-reminders-page__field--action {
+    justify-items: start;
+}
+
+.whatsapp-reminders-page__field > label,
+.whatsapp-reminders-page__field-label {
+    color: var(--wr-ink-soft);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.whatsapp-reminders-page__field select {
+    width: 100%;
+}
+
+.whatsapp-reminders-page__search {
+    position: relative;
+}
+
+.whatsapp-reminders-page__search svg {
+    position: absolute;
+    top: 50%;
+    left: 0.75rem;
+    width: 1rem;
+    height: 1rem;
+    color: var(--wr-ink-muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.whatsapp-reminders-page__search input {
+    width: 100%;
+    padding-left: 2.25rem;
+}
+
+.whatsapp-reminders-page__combobox {
+    position: relative;
+}
+
+.whatsapp-reminders-page__combobox summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--wr-border);
+    border-radius: 0.625rem;
+    background: var(--wr-surface);
+    color: var(--wr-ink);
+    font-size: 0.875rem;
+    list-style: none;
+    cursor: pointer;
+}
+
+.whatsapp-reminders-page__combobox summary::-webkit-details-marker {
+    display: none;
+}
+
+.whatsapp-reminders-page__combobox summary span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.whatsapp-reminders-page__combobox summary svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    color: var(--wr-ink-muted);
+}
+
+.whatsapp-reminders-page__combobox-menu {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 0.375rem);
+    left: 0;
+    display: grid;
+    gap: 0.125rem;
+    width: max(100%, 16rem);
+    max-height: 18rem;
+    padding: 0.5rem;
+    overflow-y: auto;
+    border: 1px solid var(--wr-border);
+    border-radius: 0.75rem;
+    background: var(--wr-surface);
+    box-shadow: 0 12px 30px rgb(10 48 79 / 0.14);
+}
+
+.whatsapp-reminders-page__combobox-menu input {
+    width: 100%;
+    margin-bottom: 0.25rem;
+}
+
+.whatsapp-reminders-page__option {
+    min-height: 2.25rem;
+    padding: 0.4rem 0.625rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--wr-ink);
+    font-size: 0.85rem;
+    text-align: left;
+}
+
+.whatsapp-reminders-page__option:hover {
+    background: var(--wr-surface-soft);
+}
+
+.whatsapp-reminders-page__option--active {
+    background: var(--wr-blue-bg);
+    color: var(--wr-blue-ink);
+    font-weight: 700;
+}
+
+.whatsapp-reminders-page__empty-option {
+    padding: 0.5rem 0.625rem;
+    color: var(--wr-ink-muted);
+    font-size: 0.85rem;
+}
+
+.whatsapp-reminders-page__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.875rem 1.5rem 0;
+    list-style: none;
+}
+
+.whatsapp-reminders-page__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2rem;
+    max-width: 100%;
+    padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+    border: 1px solid var(--wr-blue);
+    border-radius: 999px;
+    background: var(--wr-blue-bg);
+    color: var(--wr-blue-ink);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.whatsapp-reminders-page__chip span {
+    overflow-wrap: anywhere;
+}
+
+.whatsapp-reminders-page__chip svg {
+    flex: none;
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+/* ─── Table ─────────────────────────────────────────────────────────── */
+
+.whatsapp-reminders-page__table-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1.25rem 1.5rem 0.75rem;
+}
+
+.whatsapp-reminders-page__table-heading h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.whatsapp-reminders-page__table-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    color: var(--wr-ink-muted);
+    font-size: 0.82rem;
+}
+
+.whatsapp-reminders-page__order {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.whatsapp-reminders-page__order svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.whatsapp-reminders-page__per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.whatsapp-reminders-page__table-section {
+    position: relative;
+    min-width: 0;
+}
+
+/* No scroll box of its own on wide screens: the page scrolls, so every row is reachable and the
+   header sticks to the top of the window. Below the width the columns need, the table keeps its
+   compact rows and scrolls sideways inside the panel instead (see the container queries). */
+.whatsapp-reminders-page__table-wrap {
+    border-top: 1px solid var(--wr-border-soft);
+}
+
+.whatsapp-reminders-page__table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.85rem;
+}
+
+/* #, Sent, From, To, Type, About, Status, Last update, View. About gets the most: the appointment
+   stays on one line and the address takes at most two. */
+.whatsapp-reminders-page__table th:nth-child(1) { width: 3.5%; }
+.whatsapp-reminders-page__table th:nth-child(2) { width: 10%; }
+.whatsapp-reminders-page__table th:nth-child(3) { width: 13.5%; }
+.whatsapp-reminders-page__table th:nth-child(4) { width: 12.5%; }
+.whatsapp-reminders-page__table th:nth-child(5) { width: 11.5%; }
+.whatsapp-reminders-page__table th:nth-child(6) { width: 19.5%; }
+.whatsapp-reminders-page__table th:nth-child(7) { width: 12%; }
+.whatsapp-reminders-page__table th:nth-child(8) { width: 10.5%; }
+.whatsapp-reminders-page__table th:nth-child(9) { width: 7%; }
+
+.whatsapp-reminders-page__table td.whatsapp-reminders-page__row-number {
+    color: var(--wr-ink-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* A date and its time stay on one line; the relative time goes underneath. */
+.whatsapp-reminders-page__nowrap {
+    white-space: nowrap;
+}
+
+.whatsapp-reminders-page__table thead th {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--wr-border);
+    background: var(--wr-surface-soft);
+    color: var(--wr-ink-soft);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.whatsapp-reminders-page__table td {
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--wr-border-soft);
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.whatsapp-reminders-page__table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.whatsapp-reminders-page__table td > small,
+.whatsapp-reminders-page__table td > time {
+    display: block;
+}
+
+.whatsapp-reminders-page__table td > time {
+    font-variant-numeric: tabular-nums;
+}
+
+.whatsapp-reminders-page__table tbody tr:hover td {
+    background: var(--wr-surface-soft);
+}
+
+.whatsapp-reminders-page__row--problem td:first-child {
+    box-shadow: inset 3px 0 0 var(--wr-red-line);
+}
+
+.whatsapp-reminders-page__primary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.375rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: normal;
+}
+
+/* One line, cut with an ellipsis; the full text is in the title. */
+.whatsapp-reminders-page__truncate {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The muted line under a name, with a Guardian tag after it. The file number and masked phone are
+   short and never cut; the tag drops to its own line when they leave no room. */
+.whatsapp-reminders-page__subline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 0.375rem;
+    min-width: 0;
+}
+
+.whatsapp-reminders-page__subline .whatsapp-reminders-page__tag {
+    flex-shrink: 0;
+    padding: 0 0.4rem;
+    font-size: 0.65rem;
+}
+
+/* At most two lines (a long clinic address), the rest in the title. dir="auto" on the element
+   lets Arabic run right to left. */
+.whatsapp-reminders-page__table td > .whatsapp-reminders-page__clamp {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 1.35;
+    overflow-wrap: normal;
+}
+
+.whatsapp-reminders-page__tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: var(--wr-blue-bg);
+    color: var(--wr-blue-ink);
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.whatsapp-reminders-page__tag--muted {
+    background: var(--wr-muted-bg);
+    color: var(--wr-muted-ink);
+}
+
+.whatsapp-reminders-page__template {
+    display: inline-flex;
+    padding: 0.1rem 0.45rem;
+    white-space: nowrap;
+    border: 1px solid var(--wr-border);
+    border-radius: 0.375rem;
+    color: var(--wr-ink-soft);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.whatsapp-reminders-page__template--private {
+    border-style: dashed;
+}
+
+.whatsapp-reminders-page__status {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 0.25rem;
+}
+
+.whatsapp-reminders-page__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.whatsapp-reminders-page__badge svg {
+    width: 0.9rem;
+    height: 0.9rem;
+}
+
+.whatsapp-reminders-page__badge--amber { background: var(--wr-amber-bg); color: var(--wr-amber-ink); }
+.whatsapp-reminders-page__badge--blue { background: var(--wr-blue-bg); color: var(--wr-blue-ink); }
+.whatsapp-reminders-page__badge--teal { background: var(--wr-teal-bg); color: var(--wr-teal-ink); }
+.whatsapp-reminders-page__badge--green { background: var(--wr-green-bg); color: var(--wr-green-ink); }
+.whatsapp-reminders-page__badge--red { background: var(--wr-red-bg); color: var(--wr-red-ink); }
+.whatsapp-reminders-page__badge--muted { background: var(--wr-muted-bg); color: var(--wr-muted-ink); }
+
+/* The failure reason, under the status badge. */
+.whatsapp-reminders-page small.whatsapp-reminders-page__reason {
+    color: var(--wr-red-ink);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.whatsapp-reminders-page__row-action {
+    text-align: right;
+}
+
+.whatsapp-reminders-page__row-action .whatsapp-reminders-page__button {
+    min-height: 2rem;
+    padding: 0.3rem 0.7rem;
+}
+
+.whatsapp-reminders-page__pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem 1.5rem 1.25rem;
+    color: var(--wr-ink-muted);
+    font-size: 0.85rem;
+}
+
+.whatsapp-reminders-page__pagination p {
+    margin: 0;
+}
+
+.whatsapp-reminders-page__pagination-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.whatsapp-reminders-page__pagination-controls button {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--wr-border);
+    border-radius: 0.5rem;
+    background: var(--wr-surface);
+    color: var(--wr-ink);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.whatsapp-reminders-page__pagination-controls button[aria-current='page'] {
+    border-color: var(--wr-navy);
+    background: var(--wr-navy);
+    color: #fff;
+}
+
+/* ─── Detail modal ──────────────────────────────────────────────────── */
+
+.tm-modal.whatsapp-reminders-page__modal {
+    width: min(68rem, calc(100vw - 2rem));
+    max-width: none;
+}
+
+.whatsapp-reminders-page__detail-state {
+    padding: 1.25rem 1.5rem 1.5rem;
+    color: var(--wr-ink-muted);
+}
+
+.whatsapp-reminders-page__detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    padding: 1.1rem 1.5rem 1.5rem;
+    color: var(--wr-ink);
+}
+
+.whatsapp-reminders-page__detail-left,
+.whatsapp-reminders-page__detail-right {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.whatsapp-reminders-page__section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0 0 0.625rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.whatsapp-reminders-page__section-title svg {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.whatsapp-reminders-page__detail-card {
+    padding: 1rem;
+    border: 1px solid var(--wr-border);
+    border-radius: var(--wr-radius);
+    background: var(--wr-surface);
+}
+
+.whatsapp-reminders-page__detail-card p {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+}
+
+.whatsapp-reminders-page__chat {
+    display: grid;
+    justify-items: start;
+    gap: 0.375rem;
+    padding: 1rem;
+    border-radius: var(--wr-radius);
+    background: var(--wr-chat-wall);
+}
+
+.whatsapp-reminders-page__bubble {
+    position: relative;
+    width: min(100%, 26rem);
+    padding: 0.625rem 0.75rem 1.5rem;
+    border-radius: 0 0.75rem 0.75rem 0.75rem;
+    background: var(--wr-chat-bubble);
+    box-shadow: 0 1px 1px rgb(0 0 0 / 0.12);
+    color: var(--wr-chat-ink);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.whatsapp-reminders-page__bubble-header {
+    margin: 0 0 0.5rem;
+    font-weight: 700;
+}
+
+.whatsapp-reminders-page__bubble-body {
+    overflow-wrap: anywhere;
+}
+
+.whatsapp-reminders-page__bubble-body[dir='rtl'] {
+    text-align: right;
+}
+
+.whatsapp-reminders-page__bubble-divider {
+    margin: 0.625rem 0;
+    color: var(--wr-ink-muted);
+    text-align: center;
+}
+
+.whatsapp-reminders-page__bubble-missing {
+    margin: 0;
+    color: var(--wr-ink-muted);
+    font-style: italic;
+}
+
+.whatsapp-reminders-page__bubble-footer {
+    margin: 0.625rem 0 0;
+    color: var(--wr-ink-muted);
+    font-size: 0.78rem;
+}
+
+.whatsapp-reminders-page__bubble-time {
+    position: absolute;
+    right: 0.625rem;
+    bottom: 0.375rem;
+    color: var(--wr-ink-muted);
+    font-size: 0.7rem;
+}
+
+.whatsapp-reminders-page__bubble-buttons {
+    display: grid;
+    gap: 0.25rem;
+    width: min(100%, 26rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.whatsapp-reminders-page__bubble-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.5rem;
+    border-radius: 0.625rem;
+    background: var(--wr-chat-bubble);
+    color: var(--wr-blue);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.dark .whatsapp-reminders-page__bubble-button {
+    color: #53bdeb;
+}
+
+.whatsapp-reminders-page__bubble-button svg {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+.whatsapp-reminders-page__dl {
+    display: grid;
+    gap: 0.625rem;
+    margin: 0;
+}
+
+.whatsapp-reminders-page__dl > div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+}
+
+.whatsapp-reminders-page__dl dt {
+    color: var(--wr-ink-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.whatsapp-reminders-page__dl dd {
+    display: grid;
+    gap: 0.125rem;
+    margin: 0;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+.whatsapp-reminders-page__dl--compact {
+    margin: 0.5rem 0 0.75rem;
+}
+
+.whatsapp-reminders-page__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--wr-blue-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.whatsapp-reminders-page__link svg {
+    width: 0.9rem;
+    height: 0.9rem;
+}
+
+.whatsapp-reminders-page__problem {
+    border-color: var(--wr-red-line);
+    background: var(--wr-red-bg);
+}
+
+.whatsapp-reminders-page__problem .whatsapp-reminders-page__section-title {
+    color: var(--wr-red-ink);
+}
+
+.whatsapp-reminders-page__problem-stage {
+    color: var(--wr-red-ink);
+    font-weight: 700;
+}
+
+.whatsapp-reminders-page__timeline {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.whatsapp-reminders-page__timeline-step {
+    --wr-step: var(--wr-muted-ink);
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    gap: 0.625rem;
+    padding-bottom: 1rem;
+}
+
+.whatsapp-reminders-page__timeline-step:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: 1rem;
+    bottom: 0;
+    left: calc(0.625rem - 1px);
+    width: 2px;
+    background: var(--wr-border);
+}
+
+.whatsapp-reminders-page__timeline-step--amber { --wr-step: #d08c0a; }
+.whatsapp-reminders-page__timeline-step--blue { --wr-step: var(--wr-blue); }
+.whatsapp-reminders-page__timeline-step--teal { --wr-step: var(--wr-green); }
+.whatsapp-reminders-page__timeline-step--green { --wr-step: #2f8f72; }
+.whatsapp-reminders-page__timeline-step--red { --wr-step: var(--wr-red-line); }
+
+.whatsapp-reminders-page__timeline-dot {
+    width: 0.875rem;
+    height: 0.875rem;
+    margin: 0.2rem 0 0 0.1875rem;
+    border: 2px solid var(--wr-step);
+    border-radius: 999px;
+    background: var(--wr-surface);
+}
+
+.whatsapp-reminders-page__timeline-step:not(.whatsapp-reminders-page__timeline-step--muted) .whatsapp-reminders-page__timeline-dot {
+    background: var(--wr-step);
+}
+
+.whatsapp-reminders-page__timeline-label {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.whatsapp-reminders-page__timeline-time {
+    display: block;
+    color: var(--wr-ink-muted);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.whatsapp-reminders-page__timeline-note {
+    margin: 0.25rem 0 0;
+    color: var(--wr-ink-soft);
+    font-size: 0.82rem;
+}
+
+.whatsapp-reminders-page__hint {
+    position: relative;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    font-weight: 400;
+}
+
+.whatsapp-reminders-page__hint-button {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--wr-blue-ink);
+}
+
+.whatsapp-reminders-page__hint-button svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.whatsapp-reminders-page__hint-text {
+    display: block;
+    flex-basis: 100%;
+    color: var(--wr-ink-soft);
+    font-size: 0.8rem;
+}
+
+.whatsapp-reminders-page__raw {
+    margin-top: 0.5rem;
+}
+
+.whatsapp-reminders-page__raw summary {
+    color: var(--wr-blue-ink);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.whatsapp-reminders-page__raw pre {
+    max-height: 16rem;
+    margin: 0.5rem 0 0;
+    padding: 0.75rem;
+    overflow: auto;
+    border-radius: 0.5rem;
+    background: var(--wr-surface-soft);
+    color: var(--wr-ink);
+    font-size: 0.75rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.whatsapp-reminders-page__actions {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+}
+
+.whatsapp-reminders-page__actions li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.whatsapp-reminders-page__actions time {
+    color: var(--wr-ink-muted);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ─── Wide screens: two-column modal ────────────────────────────────── */
+
+@media (min-width: 960px) {
+    .whatsapp-reminders-page__detail {
+        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    }
+
+    .whatsapp-reminders-page__detail-left {
+        position: sticky;
+        top: 0;
+    }
+}
+
+/* ─── Narrow main area: stacked cards instead of the table ──────────── */
+
+/* One filter row when there is room for all seven fields. */
+@container main (min-width: 66rem) {
+    .whatsapp-reminders-page__filters {
+        grid-template-columns: minmax(13rem, 2fr) repeat(5, minmax(7.5rem, 1fr)) auto;
+    }
+
+    .whatsapp-reminders-page__field--search {
+        grid-column: auto;
+    }
+}
+
+@container main (max-width: 66rem) {
+    .whatsapp-reminders-page__filters,
+    .whatsapp-reminders-page__table-heading,
+    .whatsapp-reminders-page__pagination {
+        padding-right: 1rem;
+        padding-left: 1rem;
+    }
+
+    .whatsapp-reminders-page__chips {
+        padding-right: 1rem;
+        padding-left: 1rem;
+    }
+
+    .whatsapp-reminders-page__field--search {
+        grid-column: 1 / -1;
+    }
+
+    .whatsapp-reminders-page__period {
+        justify-items: start;
+    }
+}
+
+/* Narrower than the columns need: same compact rows, scrolled sideways inside the panel. A scroll
+   box cannot stick its header to the window, so the header scrolls with the rows here (a sticky
+   header in this mode also crashed Chromium's renderer at some widths). */
+@container main (max-width: 80rem) {
+    .whatsapp-reminders-page__table-wrap {
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+    }
+
+    .whatsapp-reminders-page__table thead th {
+        position: static;
+    }
+
+    .whatsapp-reminders-page__table {
+        min-width: 74rem;
+    }
+}
+
+/* Phone width: stacked cards instead of the table. */
+@container main (max-width: 40rem) {
+    .whatsapp-reminders-page__table-wrap {
+        overflow-x: visible;
+        border-top: 0;
+    }
+
+    .whatsapp-reminders-page__table {
+        min-width: 0;
+        table-layout: auto;
+    }
+
+    .whatsapp-reminders-page__table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .whatsapp-reminders-page__table,
+    .whatsapp-reminders-page__table tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .whatsapp-reminders-page__table tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.75rem 1.25rem;
+        margin: 0 1rem 0.875rem;
+        padding: 1rem;
+        border: 1px solid var(--wr-border);
+        border-radius: var(--wr-radius);
+        background: var(--wr-surface);
+    }
+
+    .whatsapp-reminders-page__row--problem {
+        border-left: 4px solid var(--wr-red-line) !important;
+    }
+
+    .whatsapp-reminders-page__row--problem td:first-child {
+        box-shadow: none;
+    }
+
+    .whatsapp-reminders-page__table td {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+        justify-items: start;
+        gap: 0.125rem;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    /* Sent and View share the card's top line; every other field takes a full line. */
+    .whatsapp-reminders-page__table td.whatsapp-reminders-page__row-number {
+        display: none;
+    }
+
+    .whatsapp-reminders-page__table td:not(:nth-child(-n+2)):not(.whatsapp-reminders-page__row-action) {
+        grid-column: 1 / -1;
+    }
+
+    .whatsapp-reminders-page__table td.whatsapp-reminders-page__row-action {
+        grid-column: 2;
+        grid-row: 1;
+        justify-items: end;
+    }
+
+    .whatsapp-reminders-page__table td.whatsapp-reminders-page__row-action::before {
+        display: none;
+    }
+
+    .whatsapp-reminders-page__table td::before {
+        content: attr(data-label);
+        color: var(--wr-ink-muted);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .whatsapp-reminders-page__table tbody tr:hover td {
+        background: transparent;
+    }
+}
+
+@container main (max-width: 30rem) {
+    .whatsapp-reminders-page__detail {
+        padding: 1rem;
+    }
+
+    .whatsapp-reminders-page__dl > div {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.125rem;
+    }
+
+    .whatsapp-reminders-page__cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .whatsapp-reminders-page__card-value {
+        font-size: 1.3rem;
+    }
+}
+
+@media (pointer: coarse), (any-pointer: coarse) {
+    .whatsapp-reminders-page__pill,
+    .whatsapp-reminders-page__button,
+    .whatsapp-reminders-page__option,
+    .whatsapp-reminders-page__pagination-controls button {
+        min-height: 2.75rem;
+    }
+
+    .whatsapp-reminders-page__table-wrap {
+        touch-action: pan-y;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .whatsapp-reminders-page *,
+    .whatsapp-reminders-page *::before,
+    .whatsapp-reminders-page *::after {
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
