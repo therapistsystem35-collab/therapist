@@ -84,9 +84,7 @@ subscription-expiry, booking-confirmed, an auto-reply) is sent as an approved Me
 the Cloud API. A shared "budget" throttles all sends; over-budget sends are delayed on the queue, never
 dropped. Meta tells us about delivery through a signed webhook.
 
-**Status in from-play.** Has `MetaWhatsAppChannel`, `MetaGraphWhatsAppClient`, the webhook controller/job,
-`WhatsAppTemplate`, `WhatsAppTemplateMessage` in their first (10-31) form, plus the Twilio code. Missing
-the entire safety layer, the new events, the diagnostics and everything in blocks 3 to 6.
+**Status in from-play.** ✅ Ported (Meta-only channel, safety/budget layer, webhook, events, diagnostics; Twilio removed).
 
 ### 1.1 Third-party facts (must be preserved)
 
@@ -241,7 +239,7 @@ Two queues exist for WhatsApp: `whatsapp` (standard) and `whatsapp-otp` (urgent,
 **What it is.** The reminder / booking-confirmed templates carry two URL buttons. Each button's dynamic part is a short code that opens a public page
 showing or redirecting to the clinic's map location, or the therapist's contact.
 
-**Status in from-play.** Early version (Twilio era). Missing: click tracking, no-referrer headers, page copy, newer code service, prune command.
+**Status in from-play.** ✅ Ported (codes, click tracking, PrivatePageHeaders, React/site pages, prune command).
 
 | Part | Files |
 |---|---|
@@ -270,7 +268,7 @@ Logic:
 **What it is.** Each appointment reminder gets one row in `appointment_reminder_messages` plus an append-only timeline in `appointment_reminder_message_events`. It is the data behind
 blocks 4 (therapist page) and 5 (admin page). It is **best effort**: any failure is reported to `system_errors` and swallowed so it can never retry a reminder or send it twice.
 
-**Status in from-play.** Missing.
+**Status in from-play.** ✅ Ported (tables, write path, listeners, prune/backfill).
 
 | Part | Files (under `app/Domains/Appointments`) |
 |---|---|
@@ -299,7 +297,7 @@ Logic (important):
 
 **What it is.** A Physio page (slug `reminders`, nav group "Account", sort 900) where a therapist sees whether the reminders sent for their appointments reached the patients.
 
-**Status in from-play.** Missing (no React page, no API, backend missing).
+**Status in from-play.** ✅ Ported (backend + Physio API + React `RemindersPage` + nav).
 
 Behaviour:
 
@@ -317,7 +315,7 @@ Behaviour:
 Files: `app/Filament/Physio/Pages/Reminders.php` + `resources/views/filament/physio/pages/reminders.blade.php` and partials (`filters`, `list`, `progress`, `range`, `tracker`, `empty-state`) = UI reference only.
 Backend to port: `Services/TherapistReminderLogService`, `Repositories/TherapistReminderReadRepository` (+interface), `Support/TherapistReminderTracker`, `Support/TherapistReminderStatusMapper`, `Enums/TherapistReminderLabel`, `Enums/TherapistReminderRange`, `DTO/TherapistReminderRowData`, `TherapistReminderStepData`, `TherapistReminderCountsData`, `Policies/AppointmentReminderMessagePolicy`.
 Dev seeder: `database/seeders/DemoTherapistRemindersSeeder` (dev only).
-Needs on `from-play`: a Physio API controller (list upcoming/past, counts), a React page, and the nav entry.
+On `from-play`: Physio API + React `RemindersPage` + nav entry (done).
 
 ---
 
@@ -385,7 +383,7 @@ UI behaviour to rebuild in React (reference: `app/Filament/Physio/Support/Physio
 
 **What it is.** A therapist shares a public link `https://theralink.cloud/book/{code}`. Returning patients (phone + file number match) are confirmed directly; new patients leave name and phone and the therapist reviews, contacts them, and accepts or rejects. Full spec: `docs/najdi/specs/online-booking-spec.md` (959 lines, authoritative, v1.7). Edge cases: `docs/najdi/audits/online-booking-edge-case-matrix.md`. Status reports: `booking-completion-audit.md`, `booking-security-prod.md`, `booking-changes-report.md`.
 
-**Status in from-play.** Backend largely present (150 of 165 added files) and React screens exist (public booking restyled on the system palette; `PhysioBookingSettingsController`, `PhysioBookingStrikesController`, `PatientBookingController`). Remaining work is (a) converting booking's messaging to Meta-only, (b) the 15 missing files (mostly repository/service interfaces under `Booking/Interface`, `Actions/MigrateBookingSlugToCodeAction`, `Support/BookingHeaderComposer`, `app/Console/Commands/BookingRegenerateCodesCommand.php`), (c) every later fix. Run `git diff work/from-play play -- app/Domains/Booking tests/Feature/Domains/Booking` and port the differences.
+**Status in from-play.** ✅ Ported (Meta-only booking messaging, settings/requests/strikes/notifications, React public + physio/patient screens). Blade-only `BookingHeaderComposer` not ported (React booking header). Concrete DI instead of play’s `Booking/Interface` where architecture forbids pass-through `I*`.
 
 ### 8.1 Messaging changes made on play (do these on from-play)
 
@@ -439,7 +437,7 @@ Migrations `2026_10_03_000001` to `2026_10_31_500001`: `booking_settings`, `book
 
 **What it is.** Admin → People → Leads: a CRM-style pipeline of prospective therapists, loaded from a weekly `.xlsx`, with statuses, follow-up dates, bulk actions, export, stats and a details drawer. Reference: `docs/najdi/audits/therapist-leads-recon.md`, `leads-pipeline-recon.md`.
 
-**Status in from-play.** Only the old basic backend (create/update, duplicate phone, `TherapistLeadStatus`/`Source` enums, `AdminLeadController`, `BackfillTherapistLeadLinksCommand`, `LinkTherapistLeadOnTherapistCreatedListener`). The pipeline parts are missing (44 files).
+**Status in from-play.** ✅ Ported (pipeline actions/import/export/bulk/stats + React admin Leads page + API). Concrete repos (no `TherapistLeadsServiceProvider` / `I*`).
 
 Data: `therapist_leads` table (existing) extended by `2026_11_15_000001_add_pipeline_fields_to_therapist_leads_table` (`type` clinic/independent, `city`, `region`, `instagram_handle` (30, partial unique), `website`, `followers`, `found_at`, `external_id`, `import_batch`; `phone`/`phone_digits` become nullable; CHECK phone or instagram) and `2026_11_15_000002_add_email_to_therapist_leads_table` (`email` 254, partial unique, trimmed + lowercase by the app; CHECK `therapist_leads_has_contact` = at least one of phone, Instagram, email).
 
@@ -457,7 +455,7 @@ Behaviour:
 - Row normalizing (`TherapistLeadRowNormalizer`, `TherapistLeadPhoneList`): a phone cell may hold several numbers and faxes ("01/334872 - 03/731930 ; 81/818001 / Fax:01/334872"); split on `;`, `,`, `|` and on `-` or `/` only when surrounded by spaces; a segment starting with Fax and everything after it is a fax; primary = first non-fax mobile, else first non-fax landline, else first fax (warning); the rest go to the notes. Empty phone: use the WhatsApp column when it is a `wa.me`/`api.whatsapp.com` link or digits. Any unusable contact with another valid one: imported without it plus a warning; with none: row invalid. Helpers: `TherapistLeadInstagramHandle`, `TherapistLeadWebsite`, `TherapistLeadEmail`, `TherapistLeadDate`, `TherapistLeadImportBatch`, `TherapistLeadXlsxReader` (+`ITherapistLeadImportReader`).
 - Audit: `TherapistLeadAudit`; activity presenter keys `therapist_leads.` (`file, batch, count, status, follow_up_date`) in `ActivityPresenterRegistry`.
 
-Files: `app/Domains/PublicIntake/TherapistLeads/**` (Actions, DTO, Enums, Exceptions, Exports, Interface, Providers/`TherapistLeadsServiceProvider`, Repositories, Services, Support), `config/therapist_leads.php`. UI reference: `app/Filament/Admin/Pages/Leads.php` and `resources/views/filament/admin/pages/leads.blade.php` + `partials/*`. Needs a React admin page and endpoints (list with filters, stats, status/follow-up patch, bulk, import preview/confirm, export, create/update/delete). The existing `AdminLeadController` should be extended.
+Files: `app/Domains/PublicIntake/TherapistLeads/**` (Actions, DTO, Enums, Exceptions, Exports, Repositories, Services, Support), `config/therapist_leads.php`. UI reference: `app/Filament/Admin/Pages/Leads.php` + Blade partials (behaviour only). On `from-play`: React admin Leads page + `AdminLeadController` endpoints (done).
 
 ---
 
@@ -465,7 +463,7 @@ Files: `app/Domains/PublicIntake/TherapistLeads/**` (Actions, DTO, Enums, Except
 
 **What it is.** Shared identity/contact fields of a patient's user (names, date of birth, gender, phone, email, address...) are shared across therapists, so a therapist may only fill blanks unless an admin granted them the edit permission, and then only when they are the patient's sole therapist.
 
-**Status in from-play.** Missing. Recon docs: `docs/najdi/audits/patient-identity-lock-recon.md` (written for the React branch) and `...-recon-dev.md`.
+**Status in from-play.** ✅ Ported (identity lock services, admin switch, React locked fields). Recon: `docs/najdi/audits/patient-identity-lock-recon*.md`.
 
 Rules (`Patients/Services/PatientIdentityService::editableFieldsFor(target, actor)`, single source for the form, validation, the 403 pre-check and the write re-check):
 
@@ -486,7 +484,7 @@ Files: `Patients/Enums/PatientIdentityEditBasis`, `PatientIdentityLockReason`, `
 
 **What it is.** When the therapist opens the topbar patient search with an empty query it lists the patients they recently opened; the Patients list also gets a recent-patients dropdown with search.
 
-**Status in from-play.** Missing.
+**Status in from-play.** ✅ Ported (session recent list, record/list actions, Physio API, search + Patients dropdown).
 
 Logic: `Patients/Services/RecentPatientsService`: per-therapist, **session only** (key scoped to the therapist's user id), patient ids only, newest first; dedupe on the real id (EncryptedId gives a new token every encode, so tokens are never stored); returned DTOs carry no profile URL, the action layer adds it. `Actions/RecordRecentPatientAction` is called once from a Physio patient page after access is confirmed; `Actions/ListRecentPatientsAction`; `DTO/Patient/RecentPatientData`; `Interface/IRecentPatientsService` + `IRecentPatientsRepository`, `Repositories/RecentPatientsRepository`. JSON endpoint: `app/Http/Controllers/Patients/RecentPatientsJsonController` (physio-api group, Physio only, called each time the search opens with an empty query), route registered in `routes/web.php`.
 UI reference: `resources/views/filament/physio/laralcn/_search-recent-patients.blade.php`, `resources/views/filament/physio/patients/_patients-list-recent.blade.php`. Docs: `docs/najdi/audits/recent-patients-search-recon*.md`.
@@ -548,8 +546,8 @@ New actions: `Therapists/Actions/CreateTherapistLocationAction`, `UpdateTherapis
 
 | Item | Where / commit | Note |
 |---|---|---|
-| Redirect to intended URL after login | `a49659f9d`: `Core/Auth/Middleware/FilamentRedirectToLogin`, `Core/Auth/Responses/LoginResponse` | Re-implement in the SPA login flow |
-| Unsaved-changes guard (modals, state) | `e98b0c057`, `f0e6eecc6`: `resources/views/filament/physio/panel-scripts.blade.php`; audit `unsaved-changes-audit.md` | Pure frontend behaviour |
+| Redirect to intended URL after login | `a49659f9d`: `Core/Auth/Middleware/FilamentRedirectToLogin`, `Core/Auth/Responses/LoginResponse` | ✅ SPA login + `LoginResponse` |
+| Unsaved-changes guard (modals, state) | `e98b0c057`, `f0e6eecc6`: `resources/views/filament/physio/panel-scripts.blade.php`; audit `unsaved-changes-audit.md` | ✅ React `FormModal` dirty / beforeClose |
 | Exercises: unified forms/rules/picker, attachments, share links, visibility, PDF redesign | `c1adb10f0`, `436d20cca`, `bfd9d0a40`; `Exercises/*` (`AssertExerciseAssignableAction`, `ExerciseNotAssignableException`, share repos/services, `ExerciseLibraryJsonController`, `ExerciseSessionUsageJsonController`) | Backend 22 of 28 present; docs `exercise-*.md` |
 | Templates: temporary management hold, responses, fill layout | `7113be882`, `6a3792d51`, `cb05033bf`: `Templates/Support/TemplateFillLayoutResolver`, `TemplateResponseService/Repository`, `TemplateManagementHold` | Check parity |
 | Daily AI brief as login summary | `cb05033bf`, `f8fb894d2`: `Livewire/PhysioDailyBriefing`; `Core/AgenticAi/Support/OpenAiCircuitBreaker` (opens after consecutive failures, caps in-flight concurrency, cool-down), `StoreCaseAgentBriefLimitRules`, brief generator services | `DailyBriefingController` exists in from-play |
@@ -559,7 +557,7 @@ New actions: `Therapists/Actions/CreateTherapistLocationAction`, `UpdateTherapis
 | Admin analytics overhaul, revenue analytics, messaging analytics | `16c1e922b`, `5f3fa1d4b`, `af89479f1`: `Analytics/Admin/*`, `AdminMessagingAnalyticsService`, `AdminRevenueAnalyticsService`, daily snapshot command `CaptureAdminAnalyticsDailySnapshotCommand`, cache observers | Backend 35 of 46 present; missing are the repository interfaces |
 | System activity readability | `6c7a8f63f`, `aa7773352`: `Core/Audit/Presentation/*`, `Core/Audit/Services/ActivityDescriptionResolver` | Add presenter keys from blocks 8 and 9 |
 | Blog: tests, image upload/delete, translation | `fecd96a52`, `209750f81`: `Blog/Actions/UploadBlogImageAction`, `DeleteBlogImageAction`, `Services/BlogTranslationService` | Mostly present |
-| Contact form: honeypot middleware, submission mail | `app/Http/Middleware/RejectContactHoneypot`, `Contact/Actions/SendContactSubmissionAction`, `Contact/Mail/ContactSubmissionMail` | In `from-play` the mail is TSX (`ContactReceivedMail.tsx`): check |
+| Contact form: honeypot middleware, submission mail | `ProtectContactForm` (honeypot), `Contact/Actions/SendContactSubmissionAction`, React Email | ✅ |
 | Public marketing copy | `lang/{en,ar}/public/*.php` (about, contact, entity, features, footer, hero, home, nav, policies, seo, waitlist) | `from-play` moved copy to generated i18n JSON: do not copy PHP lang files, diff the strings |
 | Monthly neglected-cases report delivery tracking | `Patients/Models/MonthlyNeglectedCasesReportDelivery` | Check against `NeglectedReportMail.tsx` |
 | Data-fix commands | `BackfillLeadingZeroPhoneNumbers`, `BackfillNameMetaphoneCommand`, `BackfillPhoneNormalizedCommand`, `EncryptExistingPatientData`, `MigratePhoneToUsers`, `ReconcilePatientLimitNotificationsCommand` | One-off; port only if the data still needs them |

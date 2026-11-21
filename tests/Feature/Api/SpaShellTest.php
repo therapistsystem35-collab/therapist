@@ -135,22 +135,23 @@ it('marks admin groups collapsible with the laralcn persist key', function (): v
 
 it('flags maintenance mode on the admin shell only', function (): void {
     $admin = User::factory()->admin()->create();
-    $setting = App\Domains\Settings\Models\AdminSetting::query()->find(1);
+    $physio = shellPhysio();
+    $maintenance = app(App\Domains\Settings\Interface\IMaintenanceModeRepository::class);
+    $settings = app(App\Domains\Settings\Services\AdminSettingService::class);
 
-    if ($setting === null) {
-        $setting = new App\Domains\Settings\Models\AdminSetting;
-        $setting->id = 1;
-        $setting->fill(App\Domains\Settings\Support\AdminSettingDefaults::defaults());
-    }
-
-    $setting->maintenance_mode = false;
-    $setting->save();
+    $settings->setMaintenanceMode(false, App\Domains\Settings\Services\AdminSettingService::MAINTENANCE_SOURCE_SETTINGS);
+    $maintenance->forget();
     $this->actingAs($admin)->getJson('/api/admin/shell')->assertOk()->assertJsonPath('data.maintenance_mode', false);
+    $this->actingAs($physio)->getJson('/api/physio/shell')->assertOk()->assertJsonPath('data.maintenance_mode', null);
 
-    $setting->maintenance_mode = true;
-    $setting->save();
+    $settings->setMaintenanceMode(true, App\Domains\Settings\Services\AdminSettingService::MAINTENANCE_SOURCE_SETTINGS);
+    $maintenance->forget();
     $this->actingAs($admin)->getJson('/api/admin/shell')->assertOk()->assertJsonPath('data.maintenance_mode', true);
-    $this->actingAs(shellPhysio())->getJson('/api/physio/shell')->assertOk()->assertJsonPath('data.maintenance_mode', null);
+    // Physio (and every non-admin) is blocked from the API while maintenance is on.
+    $this->actingAs($physio)->getJson('/api/physio/shell')->assertServiceUnavailable();
+
+    $settings->setMaintenanceMode(false, App\Domains\Settings\Services\AdminSettingService::MAINTENANCE_SOURCE_SETTINGS);
+    $maintenance->forget();
 });
 
 it('serves the shell (but not the briefing or badge refresh) to a locked-out physio', function (): void {
