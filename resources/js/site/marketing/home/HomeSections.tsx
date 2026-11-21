@@ -3,6 +3,8 @@ import { useT } from '@/lib/i18n/I18nProvider';
 import { JsonLd } from '@site/components/head/JsonLd';
 import { RichText } from '../RichText';
 import { ArrowRightMiniIcon, BellAlertIcon, BellIcon, CalendarDaysIcon, CalendarIcon, ChartBarIcon, ClipboardDocumentListIcon, ClockIcon, DocumentCheckIcon, FolderIcon, FolderOpenIcon, HeartIcon, PresentationChartLineIcon } from './icons';
+// Temporarily hidden — keep ClinicScene.tsx and enhance/clinic/* until we re-enable.
+// import { ClinicScene } from './ClinicScene';
 import { RECORD_DRAWINGS } from './recordDrawings';
 
 type IconComponent = ComponentType<{ size: number }>;
@@ -173,6 +175,7 @@ export function HomeClose({ homeUrl, contactUrl }: { homeUrl: string; contactUrl
 
   return (
     <section className="tl-section tl-section--close" id="get-started" aria-labelledby="tl-close-heading">
+      {/* <ClinicScene /> */}
       <div className="tl-close">
         <h2 id="tl-close-heading">{t('marketing.features.close_heading')}</h2>
         <p>{t('marketing.features.close_lead')}</p>

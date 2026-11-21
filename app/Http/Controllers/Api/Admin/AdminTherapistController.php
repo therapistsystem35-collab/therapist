@@ -215,6 +215,17 @@ final class AdminTherapistController
         return MutationResultResource::of(['is_active' => (bool) $validated['is_active']]);
     }
 
+    /** "Can edit patient identity": lets the therapist change filled identity fields of patients only they follow. */
+    public function patientIdentityPermission(Request $request, string $therapist, AdminTherapistLocator $locator, TherapistService $therapists): JsonResponse
+    {
+        $profile = $locator->profile($therapist);
+        Gate::authorize('update', $profile);
+        $validated = $request->validate(AdminTherapistRules::patientIdentityPermission());
+        $enabled = $therapists->setPatientIdentityPermission((int) $profile->id, (bool) $validated['can_edit_patient_identity'], (int) $request->user()?->id);
+
+        return MutationResultResource::of(['can_edit_patient_identity' => $enabled]);
+    }
+
     public function destroy(string $therapist, AdminTherapistLocator $locator, TherapistService $therapists): JsonResponse
     {
         $profile = $locator->profile($therapist);

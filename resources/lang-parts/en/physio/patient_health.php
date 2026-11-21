@@ -198,6 +198,7 @@ return [
         'saving' => 'Saving…',
         'confirm_transfer' => 'Confirm transfer',
         'identity_locked' => 'Identity is locked. Ask admin to change it.',
+        'identity_shared' => 'This patient is also followed by another practitioner. Ask admin to change identity.',
         'demographics_contact_clinical' => 'Demographics, contact, and clinical details',
         'additional_details' => 'Additional details',
         'emergency' => 'Emergency',

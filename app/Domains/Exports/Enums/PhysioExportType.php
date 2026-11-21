@@ -22,6 +22,9 @@ enum PhysioExportType: string
     case PatientRecordPdf = 'patient_record_pdf';
     case CaseReportPdf = 'case_report_pdf';
     case IncomeStatementPdf = 'income_statement_pdf';
+    case AppointmentsDayPdf = 'appointments_day_pdf';
+    case AppointmentsWeekPdf = 'appointments_week_pdf';
+    case AppointmentsMonthPdf = 'appointments_month_pdf';
     case ExerciseProgramPdf = 'exercise_program_pdf';
 
     public function label(): string
@@ -33,6 +36,9 @@ enum PhysioExportType: string
             self::PatientRecordPdf => 'Patient record PDF',
             self::CaseReportPdf => 'Case report PDF',
             self::IncomeStatementPdf => 'Income statement PDF',
+            self::AppointmentsDayPdf => 'Daily appointments PDF',
+            self::AppointmentsWeekPdf => 'Weekly appointments PDF',
+            self::AppointmentsMonthPdf => 'Monthly appointments PDF',
             self::ExerciseProgramPdf => 'Exercise program PDF',
         };
     }
@@ -44,6 +50,9 @@ enum PhysioExportType: string
             self::PatientRecordPdf,
             self::CaseReportPdf,
             self::IncomeStatementPdf,
+            self::AppointmentsDayPdf,
+            self::AppointmentsWeekPdf,
+            self::AppointmentsMonthPdf,
             self::ExerciseProgramPdf => 'pdf',
             self::AnalyticsXlsx,
             self::UnbookedPatientsXlsx => 'xlsx',

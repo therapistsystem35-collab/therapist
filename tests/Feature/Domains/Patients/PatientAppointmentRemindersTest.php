@@ -59,6 +59,11 @@ function remindersOptedOutPatient(User $therapist, string $by = 'therapist'): Pa
     return $patient->fresh();
 }
 
+function remindersOptOutAudits(): int
+{
+    return AuditLog::query()->where('action', 'reminder.skipped_patient_opted_out')->count();
+}
+
 /**
  * The not-sent log rows written for skips, oldest first.
  *
@@ -81,11 +86,6 @@ function remindersReschedule(int $appointmentId, int $actorId, string $date, str
         notes: null,
         locationType: AppointmentLocationType::Clinic,
     ), $actorId);
-}
-
-function remindersOptOutAudits(): int
-{
-    return AuditLog::query()->where('action', 'reminder.skipped_patient_opted_out')->count();
 }
 
 describe('gate: no reminder is armed for an opted-out patient', function (): void {
@@ -377,7 +377,7 @@ describe('not-sent log rows for skips', function (): void {
             ->and($row->appointment_schedule_id)->toBe($created->id)
             ->and($row->therapist_id)->toBe($therapist->id)
             ->and($row->patient_id)->toBe($patient->id)
-            ->and($row->therapist_name)->toBe('Maya Haddad')
+            ->and($row->therapist_name)->toBe('Dr. Maya Haddad')
             ->and($row->patient_name)->toBe('Rana Saleh')
             ->and($row->appointment_date?->toDateString())->toBe('2026-07-25')
             ->and($row->appointment_time)->toBe('14:30:00')

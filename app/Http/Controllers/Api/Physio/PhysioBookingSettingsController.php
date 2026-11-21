@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Booking\Actions\CreateBlockAndRejectRequestsAction;
 use App\Domains\Booking\Actions\CreateBookingBlockAction;
 use App\Domains\Booking\Actions\DeleteBookingBlockAction;
+use App\Domains\Booking\Actions\MigrateBookingSlugToCodeAction;
 use App\Domains\Booking\Actions\ResetBookingLinkAction;
 use App\Domains\Booking\Actions\SaveLocationSettingsAction;
 use App\Domains\Booking\Actions\SaveWorkingHoursAction;
@@ -49,9 +50,14 @@ final class PhysioBookingSettingsController
         UpdateBookingSettingsAction $settingsAction,
         SaveLocationSettingsAction $locationsAction,
         SaveWorkingHoursAction $hoursAction,
+        MigrateBookingSlugToCodeAction $migrateLink,
+        BookingSetupService $setup,
     ): JsonResponse {
         $user = PhysioRecords::therapist(requireActive: true);
         $payload = $request->validate(BookingSettingsRules::settings());
+
+        // An older link made of a name moves to a random code on the next save. The old one redirects.
+        $migrateLink->execute($setup->bootstrap($user), (int) $user->id);
 
         $locationsAction->execute(array_map(static fn (array $row): array => [
             'location_id' => EncryptedId::decode((string) ($row['id'] ?? '')),

@@ -85,6 +85,7 @@ return [
         'count_patients' => '{0} :count patients|{1} :count patient|[2,*] :count patients',
         'count_open' => ':count open',
         'count_closed' => ':count closed',
+        'recently_opened' => 'Recently opened',
         'filter_case_prefix' => 'Case',
         'filter_portal_prefix' => 'Portal',
         'filter_practice_prefix' => 'Practice',

@@ -7,6 +7,9 @@ namespace App\Domains\Therapists\Jobs;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Automation\DTO\WhatsAppQueuedAudit;
+use App\Domains\Automation\DTO\WhatsAppSendReceipt;
+use App\Domains\Automation\Enums\WhatsAppSendClass;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Notifications\Events\System\TherapistActivationMessageFailed;
 use App\Domains\Notifications\Services\NotificationService;
@@ -22,7 +25,7 @@ use Illuminate\Queue\SerializesModels;
 use Throwable;
 
 /**
- * Queued Twilio send for therapist activation (create/resend). Slot reservation
+ * Queued WhatsApp send for therapist activation (create/resend). Slot reservation
  * happens on the request path before dispatch.
  */
 final class SendTherapistActivationWhatsAppJob implements ShouldQueue
@@ -40,7 +43,9 @@ final class SendTherapistActivationWhatsAppJob implements ShouldQueue
         public readonly int $userId,
         public readonly ?int $actorUserId,
         public readonly bool $hadPriorSend,
-    ) {}
+    ) {
+        $this->onQueue(WhatsAppSendClass::Standard->queue());
+    }
 
     public function handle(
         SendTherapistActivationMessageAction $sendMessageAction,
@@ -59,8 +64,13 @@ final class SendTherapistActivationWhatsAppJob implements ShouldQueue
             return;
         }
 
+        $sentAction = $this->hadPriorSend ? 'therapist.activation_message_resent' : 'therapist.activation_message_sent';
+        $receipt = new WhatsAppSendReceipt;
+        // Written once a message the send budget held goes out later (SendQueuedWhatsAppJob).
+        $sentAudit = new WhatsAppQueuedAudit($sentAction, $user->getMorphClass(), (int) $user->id, $this->actorUserId, ['phone_last4' => substr($phone, -4)]);
+
         try {
-            $sent = $sendMessageAction->execute($user);
+            $sent = $sendMessageAction->execute($user, $sentAudit, $receipt);
         } catch (MessageDeliveryException $exception) {
             $activationService->releaseActivationSendSlot($user);
             $this->reportFailure($user, $exception);
@@ -83,7 +93,7 @@ final class SendTherapistActivationWhatsAppJob implements ShouldQueue
         }
 
         $auditLogService->log(
-            $this->hadPriorSend ? 'therapist.activation_message_resent' : 'therapist.activation_message_sent',
+            $receipt->wasQueued() ? 'therapist.activation_message_queued' : $sentAction,
             $user,
             $this->actorUserId,
             [],

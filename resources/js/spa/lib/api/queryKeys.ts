@@ -87,8 +87,21 @@ export const queryKeys = {
       ['admin', 'ai-brief-limits', 'list', filters] as const,
     /** Prefix of every lead key (lib/api/admin/leads.ts). */
     leadsRoot: ['admin', 'leads'] as const,
-    leads: (filters: { search: string; status: string; source: string; overdue: boolean; page: number }) =>
-      ['admin', 'leads', 'list', filters] as const,
+    leads: (filters: {
+      search: string;
+      status: string;
+      source: string;
+      type: string;
+      region: string;
+      batch: string;
+      contact: string;
+      overdue: boolean;
+      newThisWeek: boolean;
+      sort: string;
+      direction: string;
+      perPage: number;
+      page: number;
+    }) => ['admin', 'leads', 'list', filters] as const,
     contactSubmissions: (filters: { search: string; enquiry: string; datePreset: string; dateFrom: string; dateTo: string; page: number }) =>
       ['admin', 'contact-submissions', 'list', filters] as const,
     /** Prefix of every system key (lib/api/admin/system.ts): errors, activity, seeds and storage. */
@@ -180,6 +193,8 @@ export const queryKeys = {
     templateResponse: (templateId: string, entryId: string) => ['physio', 'templates', 'responses', templateId, entryId] as const,
     /** Prefix of every patients list key (lib/api/physio/patients.ts): add, link and pin writes invalidate it. */
     patientsRoot: ['physio', 'patients'] as const,
+    /** Under patientsRoot, so a patient write also refreshes the recent list. */
+    recentPatients: ['physio', 'patients', 'recent'] as const,
     patients: (filters: { q: string; case: string; account: string; practice: string; cursor: string }) =>
       ['physio', 'patients', filters] as const,
   },

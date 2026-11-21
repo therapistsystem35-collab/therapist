@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { SearchIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
 import { CommandPalette, type CommandPaletteItem } from '@/components/common/CommandPalette';
+import { useRecentPatients } from '@/lib/api/physio/patients';
 import { isMigrated } from '../../lib/shell/paths';
 import type { ShellData } from '../../lib/shell/types';
 import { t } from '@/lib/i18n/t';
@@ -10,6 +11,7 @@ import { t } from '@/lib/i18n/t';
 /**
  * Jump to any page of the panel. The header button or Ctrl/Cmd+K (not while typing) opens the
  * kit CommandPalette; type to filter by page or section, arrows move, Enter opens. Hidden below 1024px.
+ * On Physio, an empty query also lists recently opened patients (session-only).
  */
 const MOBILE_QUERY = '(max-width: 1023px)';
 
@@ -20,10 +22,15 @@ const MOBILE_QUERY = '(max-width: 1023px)';
 const PHYSIO_WRAP =
   'w-[min(var(--shell-search-w),100%)] lg:max-[1280px]:w-full [&>button]:h-(--shell-search-h) [&>button]:rounded-(--shell-search-radius) [&>button]:bg-background [&>button]:text-sm [&>button]:font-normal [&>button]:shadow-chevron [&>button_svg]:size-4';
 
+function profileUrl(id: string): string {
+  return `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(id)}`;
+}
+
 export function PanelPageSearch({ shell, physio = false }: { shell: ShellData; physio?: boolean }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [mobileCollapsed, setMobileCollapsed] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
+  const recent = useRecentPatients(physio && open);
 
   useEffect(() => {
     const media = window.matchMedia(MOBILE_QUERY);
@@ -52,9 +59,19 @@ export function PanelPageSearch({ shell, physio = false }: { shell: ShellData; p
     return null;
   }
 
-  const items: CommandPaletteItem[] = shell.search
+  const pageItems: CommandPaletteItem[] = shell.search
     .filter((page) => page.url)
     .map((page) => ({ key: page.url, label: page.label ?? page.url, group: page.group }));
+
+  const recentItems: CommandPaletteItem[] = physio
+    ? (recent.data ?? []).map((patient) => ({
+        key: profileUrl(patient.id),
+        label: patient.file_no ? `${patient.name} · ${patient.file_no}` : patient.name,
+        group: t('physio.shell.recent_patients'),
+      }))
+    : [];
+
+  const items = [...recentItems, ...pageItems];
 
   const go = (item: CommandPaletteItem) => {
     if (isMigrated(item.key)) {

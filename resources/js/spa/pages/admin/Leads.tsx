@@ -1,56 +1,63 @@
 import { useState } from 'react';
-import { Icon, PencilIcon, PhoneOutgoingIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
-import { Checkbox } from '@/components/common/Checkbox';
-import { Field } from '@/components/common/Field';
-import { FilterSelect } from '@/components/common/FilterSelect';
-import { Input } from '@/components/common/Input';
-import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
-import { Select } from '@/components/common/Select';
-import { Textarea } from '@/components/common/Textarea';
-import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
-import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
-import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
-import { EmptyState } from '@/components/common/EmptyState';
-import { FilterBar } from '@/components/common/FilterBar';
-import { FormSection } from '@/components/common/FormSection';
-import { Stack } from '@/components/common/layout/layout';
-import { IdentityCell } from '@/components/common/IdentityCell';
-import { ListRow } from '@/components/common/List';
-import { Page } from '@/components/common/layout/Page';
-import { RowActions } from '@/components/common/RowActions';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
-import { PageHeader } from '@/components/common/layout/PageHeader';
-import { useCreateLead, useDeleteLead, useLeads, useUpdateLead, type Lead, type LeadFields } from '../../lib/api/admin/leads';
-import type { FieldErrors } from '../../lib/api/mutation';
-import type { Option } from '../../lib/api/types';
-import { useFormModal } from '../../lib/hooks/useFormModal';
-import type { PhoneCountryOption } from '../../lib/phone';
-import { usePageMeta } from '../../lib/shell/pageMeta';
+import { Checkbox } from '@/components/common/Checkbox';
+import { DataTable, type DataTableColumn, type DataTableKey } from '@/components/common/DataTable';
 import { DatePicker } from '@/components/common/DatePicker';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Field } from '@/components/common/Field';
+import { FilterBar } from '@/components/common/FilterBar';
+import { FilterSelect } from '@/components/common/FilterSelect';
+import { IdentityCell } from '@/components/common/IdentityCell';
+import { RowActions } from '@/components/common/RowActions';
+import { Select } from '@/components/common/Select';
+import { SummaryStrip } from '@/components/common/SummaryStrip';
+import { Text } from '@/components/common/Text';
+import { DownloadIcon, Icon, PencilIcon, PhoneOutgoingIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
+import { Cluster, Stack } from '@/components/common/layout/layout';
+import { Page } from '@/components/common/layout/Page';
+import { PageHeader } from '@/components/common/layout/PageHeader';
+import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
+import { FormModal } from '@/components/common/modal/FormModal';
+import {
+  useBulkDeleteLeads,
+  useBulkUpdateLeads,
+  useCreateLead,
+  useDeleteLead,
+  useExportLeads,
+  useLeads,
+  useUpdateLead,
+  useUpdateLeadFollowUp,
+  useUpdateLeadStatus,
+  type Lead,
+  type LeadFilters,
+} from '../../lib/api/admin/leads';
+import { useFormModal } from '../../lib/hooks/useFormModal';
+import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 import { statusTone } from '../../lib/admin/statusTone';
+import { LeadDrawer } from './LeadDrawer';
+import { emptyLead, fieldsOf, LeadForm } from './LeadForm';
+import { LeadImport } from './LeadImport';
 
 type Row = Lead;
 
-const emptyLead = (): LeadFields => ({
-  name: '',
-  phone: '',
-  status: 'not_contacted',
-  source: '',
-  follow_up_date: '',
-  notes: '',
-});
+const FIRST_PAGE: LeadFilters = {
+  search: '',
+  status: 'all',
+  source: 'all',
+  type: 'all',
+  region: 'all',
+  batch: 'all',
+  contact: 'all',
+  overdue: false,
+  newThisWeek: false,
+  sort: '',
+  direction: 'asc',
+  perPage: 25,
+  page: 1,
+};
 
-const fieldsOf = (lead: Lead): LeadFields => ({
-  name: lead.name,
-  phone: lead.phone,
-  status: lead.status,
-  source: lead.source,
-  follow_up_date: lead.follow_up_date,
-  notes: lead.notes,
-});
 
 function initialsOf(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join('');
@@ -60,44 +67,87 @@ function summaryOf(total: number, search: string, filtered: boolean): string {
   return `${total.toLocaleString('en-US')} ${total === 1 ? 'lead' : 'leads'}${search.trim() !== '' ? ` matching “${search.trim()}”` : ''}${filtered ? ' with active filters' : ''}`;
 }
 
+/** The one contact a row shows: the phone, else the Instagram handle, else the email. */
+function contactOf(row: Row): string {
+  if (row.phone_display !== '') return row.phone_display;
+  if (row.instagram_handle !== '') return `@${row.instagram_handle}`;
+  return row.email;
+}
+
+const withAll = (label: string, options: { value: string; label: string }[]) => [{ value: 'all', label }, ...options];
+
 export function LeadsPage() {
   usePageMeta({ title: t('admin.leads.leads'), breadcrumbs: [{ url: null, label: t('admin.leads.leads') }] });
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('all');
-  const [source, setSource] = useState('all');
-  const [overdue, setOverdue] = useState(false);
-  const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<LeadFilters>(FIRST_PAGE);
+  const [selected, setSelected] = useState<DataTableKey[]>([]);
   const [deleting, setDeleting] = useState<Row | null>(null);
+  const [deletingSelected, setDeletingSelected] = useState(false);
+  const [viewingId, setViewingId] = useState<string | null>(null);
 
-  const query = useLeads({ search: search.trim(), status, source, overdue, page });
-  const create = useFormModal(useCreateLead(), { empty: emptyLead, variables: (fields) => fields, onSaved: () => setPage(1) });
+  const query = useLeads({ ...filters, search: filters.search.trim() });
+  const create = useFormModal(useCreateLead(), { empty: emptyLead, variables: (fields) => fields, onSaved: () => setFilters((current) => ({ ...current, page: 1 })) });
   const edit = useFormModal(useUpdateLead(), {
     empty: emptyLead,
     variables: (fields, lead: Lead | null) => ({ ...fields, id: lead?.id ?? '' }),
   });
+  const bulk = useFormModal(useBulkUpdateLeads(), {
+    empty: () => ({ status: '', change_follow_up: false, follow_up_date: '' }),
+    variables: (fields) => ({
+      ids: selected.map(String),
+      status: fields.status || undefined,
+      change_follow_up: fields.change_follow_up,
+      follow_up_date: fields.change_follow_up ? fields.follow_up_date || null : undefined,
+    }),
+    onSaved: () => setSelected([]),
+  });
+  const clearFollowUp = useBulkUpdateLeads();
   const remove = useDeleteLead();
+  const removeSelected = useBulkDeleteLeads();
+  const exportSelected = useExportLeads();
+  const setStatus = useUpdateLeadStatus();
+  const setFollowUp = useUpdateLeadFollowUp();
 
   const rows = query.data?.data.rows ?? [];
   const meta = query.data?.meta;
-  const statusOptions = query.data?.data.status_options ?? [];
-  const sourceOptions = query.data?.data.source_options ?? [];
-  const countries = query.data?.data.phone_countries ?? [];
-  const filtered = query.data?.data.filters.has_active_filters ?? (search !== '' || status !== 'all' || source !== 'all' || overdue);
+  const options = query.data?.data;
+  const stats = options?.stats;
+  const statusOptions = options?.status_options ?? [];
+  const sourceOptions = options?.source_options ?? [];
+  const typeOptions = options?.type_options ?? [];
+  const countries = options?.phone_countries ?? [];
+  const localFiltered = filters.search !== '' || filters.status !== 'all' || filters.source !== 'all' || filters.type !== 'all' || filters.region !== 'all'
+    || filters.batch !== 'all' || filters.contact !== 'all' || filters.overdue || filters.newThisWeek;
+  const filtered = options?.filters.has_active_filters ?? localFiltered;
   const total = meta?.total ?? 0;
+  const viewing = viewingId === null ? null : rows.find((row) => row.id === viewingId) ?? null;
+  const moreCount = [filters.type, filters.region, filters.batch, filters.contact].filter((value) => value !== 'all').length
+    + (filters.newThisWeek ? 1 : 0)
+    + (filters.sort !== '' ? 1 : 0);
+  const number = (value: number | undefined) => (value ?? 0).toLocaleString('en-US');
 
-  // Every filter applies at once, and a new filter starts again at page one.
-  const clear = () => {
-    setSearch('');
-    setStatus('all');
-    setSource('all');
-    setOverdue(false);
-    setPage(1);
+  // Every filter applies at once, starts again at page one and drops the selection (it was made on other rows).
+  const refilter = (change: Partial<LeadFilters>) => {
+    setFilters((current) => ({ ...current, ...change, page: 1 }));
+    setSelected([]);
   };
+  const clear = () => refilter({ ...FIRST_PAGE, sort: filters.sort, direction: filters.direction, perPage: filters.perPage });
 
   const openCreate = () => create.openWith();
 
   const confirmDelete = (id: string) => remove.mutate(id, {
-    onSuccess: () => { setDeleting(null); setPage(1); },
+    onSuccess: () => {
+      setDeleting(null);
+      setViewingId(null);
+      setFilters((current) => ({ ...current, page: 1 }));
+    },
+  });
+
+  const confirmDeleteSelected = () => removeSelected.mutate(selected.map(String), {
+    onSuccess: () => {
+      setDeletingSelected(false);
+      setSelected([]);
+      setFilters((current) => ({ ...current, page: 1 }));
+    },
   });
 
   const actionsFor = (row: Row) => (
@@ -112,27 +162,53 @@ export function LeadsPage() {
     {
       key: 'name',
       header: t('admin.leads.name'),
-      render: (row) => <IdentityCell name={row.name} subtitle={row.source_label} initials={initialsOf(row.name)} />,
+      render: (row) => (
+        <IdentityCell
+          name={row.name}
+          subtitle={[row.type_label, row.city || row.region, row.source_label].filter(Boolean).join(' · ')}
+          initials={initialsOf(row.name)}
+        />
+      ),
     },
-    { key: 'phone_display', header: t('admin.leads.phone') },
+    { key: 'contact', header: t('admin.leads.contact'), render: (row) => <Text as="span" dir="ltr">{contactOf(row)}</Text> },
     {
       key: 'status',
       header: t('admin.leads.status'),
-      render: (row) => <Badge tone={statusTone(row.badge)}>{row.status_label}</Badge>,
+      render: (row) => (
+        <Cluster>
+          <Select aria-label={`${t('admin.leads.status')}: ${row.name}`} value={row.status} onChange={(event) => setStatus.mutate({ id: row.id, status: event.target.value })}>
+            {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </Select>
+          <Badge tone={statusTone(row.badge)}>{row.status_label}</Badge>
+        </Cluster>
+      ),
     },
     {
       key: 'follow_up',
       header: t('admin.leads.follow_up'),
-      render: (row) => (row.follow_up_label ? <Badge tone={row.overdue ? 'danger' : 'neutral'}>{row.follow_up_label}</Badge> : '—'),
+      render: (row) => (
+        <Cluster>
+          <DatePicker aria-label={`${t('admin.leads.follow_up_date')}: ${row.name}`} value={row.follow_up_date} onChange={(date) => setFollowUp.mutate({ id: row.id, date })} />
+          {row.overdue ? <Badge tone="danger">{t('admin.leads.overdue')}</Badge> : null}
+        </Cluster>
+      ),
+    },
+    {
+      key: 'followers',
+      header: t('admin.leads.followers'),
+      numeric: true,
+      hideBelow: 'xl',
+      render: (row) => (row.followers === null ? '—' : row.followers.toLocaleString('en-US')),
     },
     {
       key: 'notes',
       header: t('admin.leads.notes'),
-      render: (row) => (row.notes_preview ? <span title={row.notes}>{row.notes_preview}</span> : '—'),
+      hideBelow: 'lg',
+      render: (row) => (row.notes_preview ? <Text as="span" title={row.notes}>{row.notes_preview}</Text> : '—'),
     },
     {
       key: 'actions',
-      header: <span className="sr-only">{t('admin.leads.actions')}</span>,
+      header: <Text as="span" size="caption">{t('admin.leads.actions')}</Text>,
       align: 'end',
       render: actionsFor,
     },
@@ -144,26 +220,103 @@ export function LeadsPage() {
         title={t('admin.leads.leads')}
         subtitle={t('admin.leads.track_therapists_to_follow_up_about_subscribing')}
         actions={
-          <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.leads.add_lead')}</Button>
+          <Cluster>
+            <LeadImport onImported={() => refilter({})} />
+            <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.leads.add_lead')}</Button>
+          </Cluster>
         }
       />
 
-      <SummaryStrip label={t('admin.leads.leads')} loading={query.isPending} items={[{ label: t('admin.leads.leads'), value: total.toLocaleString('en-US') }]} />
-      <p className="sr-only" aria-live="polite">{summaryOf(total, search, filtered)}</p>
+      <SummaryStrip
+        label={t('admin.leads.pipeline_summary')}
+        loading={query.isPending}
+        items={[
+          { label: t('admin.leads.leads'), value: number(stats?.total) },
+          { label: t('admin.leads.new_this_week'), value: number(stats?.new_this_week) },
+          { label: t('admin.leads.contacted'), value: number(stats?.contacted) },
+          { label: t('admin.leads.interested'), value: number(stats?.interested) },
+          { label: t('admin.leads.subscribed'), value: number(stats?.subscribed) },
+          { label: t('admin.leads.overdue'), value: number(stats?.overdue) },
+        ]}
+      />
+      <p className="sr-only" aria-live="polite">{summaryOf(total, filters.search, filtered)}</p>
 
       <FilterBar
-        search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: t('admin.leads.name_or_phone'), debounceMs: 300 }}
+        search={{ value: filters.search, onChange: (value) => refilter({ search: value }), placeholder: t('admin.leads.search_placeholder'), debounceMs: 300 }}
         filters={
           <>
-            <FilterSelect label={t('admin.leads.status')} value={status} options={[{ value: 'all', label: t('admin.leads.all_statuses') }, ...statusOptions]} onChange={(value) => { setStatus(value); setPage(1); }} />
-            <FilterSelect label={t('admin.leads.source')} value={source} options={[{ value: 'all', label: t('admin.leads.all_sources') }, ...sourceOptions]} onChange={(value) => { setSource(value); setPage(1); }} />
-            <Checkbox id="leads-overdue" checked={overdue} onCheckedChange={(checked) => { setOverdue(checked); setPage(1); }} label={t('admin.leads.overdue_only')} />
+            <FilterSelect label={t('admin.leads.status')} value={filters.status} options={withAll(t('admin.leads.all_statuses'), statusOptions)} onChange={(value) => refilter({ status: value })} />
+            <FilterSelect label={t('admin.leads.source')} value={filters.source} options={withAll(t('admin.leads.all_sources'), sourceOptions)} onChange={(value) => refilter({ source: value })} />
+            <Checkbox id="leads-overdue" checked={filters.overdue} onCheckedChange={(checked) => refilter({ overdue: checked })} label={t('admin.leads.overdue_only')} />
           </>
         }
+        more={
+          <Stack gap="3">
+            <FilterSelect label={t('admin.leads.type')} value={filters.type} options={withAll(t('admin.leads.all_types'), typeOptions)} onChange={(value) => refilter({ type: value })} />
+            <FilterSelect label={t('admin.leads.region')} value={filters.region} options={withAll(t('admin.leads.all_regions'), options?.region_options ?? [])} onChange={(value) => refilter({ region: value })} />
+            <FilterSelect label={t('admin.leads.import_batch')} value={filters.batch} options={withAll(t('admin.leads.all_batches'), options?.batch_options ?? [])} onChange={(value) => refilter({ batch: value })} />
+            <FilterSelect label={t('admin.leads.contact_method')} value={filters.contact} options={withAll(t('admin.leads.any_contact'), options?.contact_options ?? [])} onChange={(value) => refilter({ contact: value })} />
+            <Checkbox id="leads-new-this-week" checked={filters.newThisWeek} onCheckedChange={(checked) => refilter({ newThisWeek: checked })} label={t('admin.leads.new_this_week_only')} />
+            <FilterSelect
+              label={t('admin.leads.sort_by')}
+              value={filters.sort}
+              options={[
+                { value: '', label: t('admin.leads.default_order') },
+                { value: 'name', label: t('admin.leads.sort_name') },
+                { value: 'followers', label: t('admin.leads.sort_followers') },
+                { value: 'found_at', label: t('admin.leads.sort_found_at') },
+                { value: 'follow_up_date', label: t('admin.leads.sort_follow_up_date') },
+                { value: 'status', label: t('admin.leads.sort_status') },
+              ]}
+              onChange={(value) => refilter({ sort: value })}
+            />
+            <FilterSelect
+              label={t('admin.leads.direction')}
+              value={filters.direction}
+              options={[{ value: 'asc', label: t('admin.leads.ascending') }, { value: 'desc', label: t('admin.leads.descending') }]}
+              onChange={(value) => refilter({ direction: value })}
+            />
+            <FilterSelect
+              label={t('admin.leads.per_page')}
+              value={String(filters.perPage)}
+              options={(options?.per_page_options ?? [25, 50, 100]).map((size) => ({ value: String(size), label: String(size) }))}
+              onChange={(value) => refilter({ perPage: Number(value) })}
+            />
+          </Stack>
+        }
+        moreCount={moreCount}
         active={filtered}
         onClear={clear}
         busy={query.isFetching}
       />
+
+      {selected.length > 0 ? (
+        <Cluster>
+          <Text as="span" weight="medium" role="status">{t('admin.leads.selected_count', { count: selected.length })}</Text>
+          <Button variant="secondary" type="button" onClick={() => bulk.openWith()}>{t('admin.leads.update_selected')}</Button>
+          <Button
+            variant="secondary"
+            type="button"
+            busy={clearFollowUp.isPending}
+            busyLabel={t('admin.leads.saving')}
+            onClick={() => clearFollowUp.mutate({ ids: selected.map(String), change_follow_up: true, follow_up_date: null }, { onSuccess: () => setSelected([]) })}
+          >
+            {t('admin.leads.clear_follow_up')}
+          </Button>
+          <Button
+            variant="secondary"
+            type="button"
+            icon={<Icon icon={DownloadIcon} />}
+            busy={exportSelected.isPending}
+            busyLabel={t('admin.leads.generating')}
+            onClick={() => exportSelected.mutate(selected.map(String))}
+          >
+            {t('admin.leads.export_xlsx')}
+          </Button>
+          <Button variant="danger" type="button" icon={<Icon icon={Trash2Icon} />} onClick={() => setDeletingSelected(true)}>{t('admin.leads.delete_selected')}</Button>
+          <Button variant="ghost" type="button" onClick={() => setSelected([])}>{t('admin.leads.deselect_all')}</Button>
+        </Cluster>
+      ) : null}
 
       <DataTable
         columns={columns}
@@ -171,10 +324,18 @@ export function LeadsPage() {
         rowKey={(row) => row.id}
         loading={query.isPending}
         refetching={query.isFetching && !query.isPending}
-        error={query.isError && query.data === undefined}
+        error={query.isError}
         onRetry={() => void query.refetch()}
-        mobile={(row) => <ListRow title={row.name} meta={`${row.phone_display} · ${row.status_label}`} actions={actionsFor(row)} />}
-        pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setPage((current) => Math.max(1, current - 1)), onNext: () => setPage((current) => current + 1), label: t('admin.leads.leads_2') } : undefined}
+        onRowClick={(row) => setViewingId(row.id)}
+        selection={{ selected, onChange: setSelected, rowLabel: (row) => row.name }}
+        pagination={meta ? {
+          page: meta.current_page,
+          lastPage: meta.last_page,
+          total: meta.total,
+          perPage: meta.per_page,
+          onPage: (page) => setFilters((current) => ({ ...current, page })),
+          label: t('admin.leads.leads_2'),
+        } : undefined}
         empty={
           <EmptyState
             icon={PhoneOutgoingIcon}
@@ -189,6 +350,13 @@ export function LeadsPage() {
         }
       />
 
+      <LeadDrawer
+        lead={viewing}
+        onClose={() => setViewingId(null)}
+        onEdit={(lead) => edit.openWith(fieldsOf(lead), lead)}
+        onDelete={setDeleting}
+      />
+
       <FormModal
         title={t('admin.leads.add_lead')}
         subtitle={t('admin.leads.track_a_therapist_you_have_spoken_to_or')}
@@ -197,7 +365,7 @@ export function LeadsPage() {
         submitLabel={t('admin.leads.add_lead')}
         {...create.modal}
       >
-        <LeadForm fields={create.fields} set={create.set} countries={countries} statusOptions={statusOptions} sourceOptions={sourceOptions} errors={create.errors} idPrefix="cl" />
+        <LeadForm fields={create.fields} set={create.set} countries={countries} statusOptions={statusOptions} sourceOptions={sourceOptions} typeOptions={typeOptions} errors={create.errors} idPrefix="cl" />
       </FormModal>
 
       <FormModal
@@ -208,7 +376,29 @@ export function LeadsPage() {
         submitLabel={t('admin.leads.save_changes')}
         {...edit.modal}
       >
-        <LeadForm fields={edit.fields} set={edit.set} countries={countries} statusOptions={statusOptions} sourceOptions={sourceOptions} errors={edit.errors} idPrefix="el" phoneAsInput />
+        <LeadForm fields={edit.fields} set={edit.set} countries={countries} statusOptions={statusOptions} sourceOptions={sourceOptions} typeOptions={typeOptions} errors={edit.errors} idPrefix="el" phoneAsInput />
+      </FormModal>
+
+      <FormModal
+        title={t('admin.leads.update_selected')}
+        subtitle={t('admin.leads.selected_count', { count: selected.length })}
+        dialogId="bulk-leads-modal"
+        busyLabel={t('admin.leads.saving')}
+        submitLabel={t('admin.leads.apply')}
+        {...bulk.modal}
+      >
+        <Stack gap="4">
+          <Field id="bl-status" label={t('admin.leads.status')} optional error={bulk.errors.ids ?? bulk.errors.status}>
+            <Select id="bl-status" name="status" value={bulk.fields.status} onChange={(event) => bulk.set({ status: event.target.value })}>
+              <option value="">{t('admin.leads.keep_current_status')}</option>
+              {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </Select>
+          </Field>
+          <Checkbox id="bl-change-follow-up" checked={bulk.fields.change_follow_up} onCheckedChange={(checked) => bulk.set({ change_follow_up: checked })} label={t('admin.leads.change_follow_up_date')} />
+          <Field id="bl-follow-up" label={t('admin.leads.follow_up_date')} hint={t('admin.leads.leave_empty_to_clear')} error={bulk.errors.follow_up_date}>
+            <DatePicker id="bl-follow-up" name="follow_up_date" disabled={!bulk.fields.change_follow_up} invalid={bulk.errors.follow_up_date !== undefined} value={bulk.fields.follow_up_date} onChange={(value) => bulk.set({ follow_up_date: value })} />
+          </Field>
+        </Stack>
       </FormModal>
 
       <ConfirmModal
@@ -225,65 +415,28 @@ export function LeadsPage() {
         confirmDisabled={remove.isPending}
         variant="danger"
       >
-        <p>{t('admin.leads.are_you_sure_you_want_to_delete')}<strong>{deleting?.name || t('admin.leads.this_lead')}</strong>?</p>
-        <p>{t('admin.leads.this_only_removes_the_lead_record_it_does')}</p>
+        <Stack gap="2">
+          <Text>{t('admin.leads.are_you_sure_you_want_to_delete')}<strong>{deleting?.name || t('admin.leads.this_lead')}</strong>?</Text>
+          <Text>{t('admin.leads.this_only_removes_the_lead_record_it_does')}</Text>
+        </Stack>
+      </ConfirmModal>
+
+      <ConfirmModal
+        title={t('admin.leads.delete_selected_leads')}
+        subtitle={t('admin.leads.remove_these_outreach_records_permanently')}
+        dialogId="delete-selected-leads-modal"
+        open={deletingSelected}
+        locked={removeSelected.isPending}
+        onClose={() => { if (!removeSelected.isPending) setDeletingSelected(false); }}
+        onConfirm={confirmDeleteSelected}
+        confirmLabel={t('admin.leads.delete_n_leads', { count: selected.length })}
+        busy={removeSelected.isPending}
+        busyLabel={t('admin.leads.deleting')}
+        confirmDisabled={removeSelected.isPending}
+        variant="danger"
+      >
+        <Text>{t('admin.leads.delete_selected_body', { count: selected.length })}</Text>
       </ConfirmModal>
     </Page>
-  );
-}
-
-function LeadForm({
-  fields,
-  set,
-  countries,
-  statusOptions,
-  sourceOptions,
-  errors,
-  idPrefix,
-  phoneAsInput = false,
-}: {
-  fields: LeadFields;
-  set: (patch: Partial<LeadFields>) => void;
-  countries: PhoneCountryOption[];
-  statusOptions: Option[];
-  sourceOptions: Option[];
-  errors: FieldErrors;
-  idPrefix: string;
-  phoneAsInput?: boolean;
-}) {
-  return (
-    <Stack gap="4">
-      <FormSection title={t('admin.leads.contact_details')} columns={2}>
-      <Field id={`${idPrefix}-name`} label={t('admin.leads.name')} required error={errors.name}>
-        <Input id={`${idPrefix}-name`} name="name" type="text" invalid={errors.name !== undefined} placeholder={t('admin.leads.dr_jane_smith')} required minLength={1} maxLength={255} autoComplete="name" value={fields.name} onChange={(event) => set({ name: event.target.value })} />
-      </Field>
-      <Field id={`${idPrefix}-phone`} label={t('admin.leads.phone')} required hint={t('admin.leads.e_164_e_g_96170123456')} error={errors.phone}>
-        {phoneAsInput ? (
-          <Input id={`${idPrefix}-phone`} name="phone" type="tel" invalid={errors.phone !== undefined} required pattern="\+[1-9]\d{6,14}" placeholder={t('admin.leads.phone_placeholder')} value={fields.phone} onChange={(event) => set({ phone: event.target.value })} />
-        ) : (
-          <PhoneCountryInput id={`${idPrefix}-phone`} name="phone" options={countries} value={fields.phone} blurSync errorKey="phone" error={errors.phone ?? ''} onChange={(phone) => set({ phone })} />
-        )}
-      </Field>
-      </FormSection>
-      <FormSection title={t('admin.leads.follow_up')} columns={2}>
-      <Field id={`${idPrefix}-status`} label={t('admin.leads.status')} required error={errors.status}>
-        <Select id={`${idPrefix}-status`} name="status" required value={fields.status} onChange={(event) => set({ status: event.target.value })}>
-          {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </Select>
-      </Field>
-      <Field id={`${idPrefix}-source`} label={t('admin.leads.source')} hint={t('admin.leads.optional')} error={errors.source}>
-        <Select id={`${idPrefix}-source`} name="source" value={fields.source} onChange={(event) => set({ source: event.target.value })}>
-          <option value="">{t('admin.leads.not_specified')}</option>
-          {sourceOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </Select>
-      </Field>
-      <Field id={`${idPrefix}-follow-up`} label={t('admin.leads.follow_up_date')} hint={t('admin.leads.optional')} error={errors.follow_up_date}>
-        <DatePicker id={`${idPrefix}-follow-up`} name="follow_up_date" invalid={errors.follow_up_date !== undefined} value={fields.follow_up_date} onChange={(value) => set({ follow_up_date: value })} />
-      </Field>
-      <Field id={`${idPrefix}-notes`} full label={t('admin.leads.notes')} hint={t('admin.leads.optional')} error={errors.notes}>
-        <Textarea id={`${idPrefix}-notes`} name="notes" rows={3} maxLength={5000} placeholder={t('admin.leads.conversation_summary_next_steps')} value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
-      </Field>
-      </FormSection>
-    </Stack>
   );
 }

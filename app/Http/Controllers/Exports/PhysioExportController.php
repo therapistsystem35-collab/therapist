@@ -155,6 +155,41 @@ final class PhysioExportController extends Controller
         ]);
     }
 
+    public function appointmentsDay(Request $request): RedirectResponse|JsonResponse
+    {
+        $this->authorizeTherapistProfile();
+        $this->authorizeDocumentExports();
+
+        return $this->queueExport(PhysioExportType::AppointmentsDayPdf, [
+            'year' => (int) $request->input('year', now()->year),
+            'month' => (int) $request->input('month', now()->month),
+            'day' => (int) $request->input('day', now()->day),
+        ]);
+    }
+
+    public function appointmentsWeek(Request $request): RedirectResponse|JsonResponse
+    {
+        $this->authorizeTherapistProfile();
+        $this->authorizeDocumentExports();
+
+        return $this->queueExport(PhysioExportType::AppointmentsWeekPdf, [
+            'year' => (int) $request->input('year', now()->year),
+            'month' => (int) $request->input('month', now()->month),
+            'day' => (int) $request->input('day', now()->day),
+        ]);
+    }
+
+    public function appointmentsMonth(Request $request): RedirectResponse|JsonResponse
+    {
+        $this->authorizeTherapistProfile();
+        $this->authorizeDocumentExports();
+
+        return $this->queueExport(PhysioExportType::AppointmentsMonthPdf, [
+            'year' => (int) $request->input('year', now()->year),
+            'month' => (int) $request->input('month', now()->month),
+        ]);
+    }
+
     /**
      * @return array<string, mixed>
      */

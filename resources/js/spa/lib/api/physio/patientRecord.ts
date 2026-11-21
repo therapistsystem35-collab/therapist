@@ -39,6 +39,8 @@ export type SubjectiveInfo = {
   profileForm: ProfileForm;
   form_blood_type: string;
   editable: string[];
+  /** PatientIdentityLockReason: none | locked | shared */
+  lock_reason: 'none' | 'locked' | 'shared';
   phone_countries: PhoneCountryOption[];
   nationalities: NationalityOption[];
 };

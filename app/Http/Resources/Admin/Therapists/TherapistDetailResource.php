@@ -43,6 +43,7 @@ final class TherapistDetailResource extends JsonResource
             'email' => $detail->therapistEmail,
             'initials' => $detail->therapistAvatarInitials,
             'is_active' => $detail->isActive,
+            'can_edit_patient_identity' => $detail->canEditPatientIdentity,
             'can_resend_activation' => $detail->canResendActivationLink,
             'has_known_password' => $detail->therapistHasKnownPassword,
             'account_status' => $detail->accountStatus,

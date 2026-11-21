@@ -28,6 +28,7 @@ use App\Domains\Patients\Models\SurgicalHistory;
 use App\Domains\Patients\Requests\MedicationHistoryRecordRules;
 use App\Domains\Patients\Requests\PatientDocumentRecordRules;
 use App\Domains\Patients\Requests\RehabilitationRecordRules;
+use App\Domains\Patients\Services\RecentPatientsService;
 use App\Domains\Patients\Requests\StoreMedicalHistoryRecordRules;
 use App\Domains\Patients\Requests\SurgicalHistoryRecordRules;
 use App\Domains\Patients\Requests\UpdateMedicalHistoryRecordRules;
@@ -69,9 +70,10 @@ final class PhysioMedicalHistoryController
         private readonly DeletePatientDocumentAction $deleteDocument,
     ) {}
 
-    public function show(string $patient): JsonResponse
+    public function show(string $patient, RecentPatientsService $recent): JsonResponse
     {
         $record = $this->patient($patient);
+        $recent->record((int) auth()->id(), (int) $record->id);
         $userId = (int) $record->user_id;
 
         return (new MedicalHistoryResource(

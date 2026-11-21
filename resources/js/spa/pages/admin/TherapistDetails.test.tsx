@@ -28,6 +28,7 @@ function detail(extra: Record<string, unknown> = {}) {
       email: 'maya@example.test',
       initials: 'MS',
       is_active: true,
+      can_edit_patient_identity: false,
       can_resend_activation: false,
       has_known_password: false,
       account_status: 'Active',

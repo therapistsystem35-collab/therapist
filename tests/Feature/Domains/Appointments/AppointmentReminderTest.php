@@ -915,12 +915,12 @@ it('always puts Dr. before the account name in reminder variable four', function
     ]);
 
     app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
-    $variables = $this->channel->messages[0]->variables;
+    $body = $this->channel->messages[0]->template->bodyParameters;
 
-    expect($variables['4'])->toBe('Dr. Maya Haddad')
-        ->and($variables['4'])->toBe('Dr. '.$therapist->fullName())
-        ->and($variables['2'])->toBe('Sep 2, 2026')
-        ->and($variables['3'])->toBe('2:30 PM');
+    expect($body[3])->toBe('Dr. Maya Haddad')
+        ->and($body[3])->toBe('Dr. '.$therapist->fullName())
+        ->and($body[1])->toBe('Sep 2, 2026')
+        ->and($body[2])->toBe('2:30 PM');
 });
 
 it('puts Dr. before the name in reminder variable four, and a custom name still wins', function (): void {
@@ -931,7 +931,7 @@ it('puts Dr. before the name in reminder variable four, and a custom name still 
     $appointment = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId, 'location_type' => AppointmentLocationType::Private->value]);
 
     app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
-    expect($this->channel->messages[0]->variables['4'])->toBe('Dr. Maya Haddad');
+    expect($this->channel->messages[0]->template->bodyParameters[3])->toBe('Dr. Maya Haddad');
 
     $profile->forceFill(['reminder_display_name' => 'Maya Physio Clinic'])->save();
     expect(App\Domains\Therapists\Presenters\TherapistProfilePresenter::reminderDisplayName($profile->fresh(), $therapist))->toBe('Maya Physio Clinic');

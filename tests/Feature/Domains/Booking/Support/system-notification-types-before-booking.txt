@@ -17,4 +17,9 @@ export_failed
 backup_failed
 exercise_library_import_finished
 exercise_library_images_backfill_finished
+whatsapp_recipients_80
+whatsapp_recipients_95
+whatsapp_quality_dropped
+whatsapp_limit_changed
+whatsapp_account_update
 admin_broadcast

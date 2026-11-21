@@ -6,9 +6,9 @@ use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Auth\Responses\TwoFactorLoginResponse;
 use App\Core\Auth\Services\CreateNewUser;
 use App\Core\Auth\Services\LoginAttemptService;
-use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Core\Auth\Services\ResetUserPassword;
 use App\Core\Auth\Support\LoginSpaResponse;
+use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use App\Http\Controllers\Spa\SpaController;
@@ -82,11 +82,12 @@ class FortifyServiceProvider extends ServiceProvider
                 return null;
             }
 
-            $maintenanceLogin = app(MaintenanceModeLoginService::class);
+            // Before any session or 2FA challenge: during maintenance only admins get past here.
+            $maintenance = app(MaintenanceModeService::class);
 
-            if (! $maintenanceLogin->canLogin((string) $user->email)) {
+            if (! $maintenance->allowsUser($user)) {
                 throw ValidationException::withMessages([
-                    Fortify::username() => [$maintenanceLogin->maintenanceBlockedMessage()],
+                    Fortify::username() => [$maintenance->blockedMessage()],
                 ]);
             }
 

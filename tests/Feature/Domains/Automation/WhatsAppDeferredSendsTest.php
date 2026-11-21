@@ -496,6 +496,10 @@ describe('synchronous sends', function (): void {
             actorUserId: (int) $this->admin->id,
         ));
 
+        // The resend runs in its own queued job; run it, then the budget holds the message.
+        $resend = Queue::pushedJobs()[App\Domains\Therapists\Jobs\SendTherapistActivationWhatsAppJob::class][0]['job'];
+        app()->call([$resend, 'handle']);
+
         Queue::assertPushedOn('whatsapp', SendQueuedWhatsAppJob::class);
         expect($result)->toBeTrue()
             ->and(AuditLog::query()->where('action', 'therapist.activation_message_queued')->where('entity_id', $user->id)->count())->toBe(1);

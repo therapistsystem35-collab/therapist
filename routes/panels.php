@@ -79,6 +79,9 @@ $panel('physio', EnsureUserIsPhysioTherapist::class, function () use ($spa): voi
     Route::post('/exports/case-report', [PhysioExportController::class, 'caseReport'])->name('physio.exports.case-report');
     Route::post('/exports/exercise-program', [PhysioExportController::class, 'exerciseProgram'])->name('physio.exports.exercise-program');
     Route::post('/exports/income-statement', [PhysioExportController::class, 'incomeStatement'])->name('physio.exports.income-statement');
+    Route::post('/exports/appointments/day', [PhysioExportController::class, 'appointmentsDay'])->name('physio.exports.appointments.day');
+    Route::post('/exports/appointments/week', [PhysioExportController::class, 'appointmentsWeek'])->name('physio.exports.appointments.week');
+    Route::post('/exports/appointments/month', [PhysioExportController::class, 'appointmentsMonth'])->name('physio.exports.appointments.month');
     Route::get('/physio-exports/{exportRequest}/download', PhysioExportDownloadController::class)->name('physio.exports.download');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('physio.auth.logout');
 

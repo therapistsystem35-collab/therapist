@@ -12,7 +12,7 @@ use App\Domains\Appointments\Enums\ReminderMessageStatus;
 use App\Domains\Appointments\Enums\TherapistReminderLabel;
 use App\Domains\Appointments\Enums\TherapistReminderRange;
 use App\Domains\Appointments\Repositories\TherapistReminderReadRepository;
-use App\Domains\Appointments\Interface\Services\AppointmentClock;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentReminderSendInstantResolver;

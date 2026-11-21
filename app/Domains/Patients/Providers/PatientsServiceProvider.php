@@ -10,6 +10,10 @@ use Illuminate\Support\ServiceProvider;
 
 final class PatientsServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+    }
+
     public function boot(ActivityEntityResolverRegistry $registry, PatientActivityEntityResolver $resolver): void
     {
         $registry->register($resolver);

@@ -25,6 +25,7 @@ use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\PatientPortal\Services\PatientPortalService;
+use App\Domains\Patients\Services\RecentPatientsService;
 use App\Domains\Patients\Actions\DeletePatientDocumentAction;
 use App\Domains\Patients\Actions\Patient\SetPatientAppointmentRemindersAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
@@ -78,9 +79,11 @@ final class PhysioPatientProfileController
         private readonly AppointmentRepository $appointments,
     ) {}
 
-    public function show(string $patient): JsonResponse
+    public function show(string $patient, RecentPatientsService $recent): JsonResponse
     {
         $record = $this->records->patient($patient);
+        // After the access check: only an opened, owned patient joins the search's recent list.
+        $recent->record((int) auth()->id(), (int) $record->id);
 
         return (new PatientProfileResource(
             $record,

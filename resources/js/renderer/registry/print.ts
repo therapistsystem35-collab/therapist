@@ -7,10 +7,21 @@ import { PatientCaseReport, patientCaseReportFixture, patientCaseReportSchema } 
 import { TherapistExportCaseReport, therapistExportCaseReportFixture, therapistExportCaseReportSchema } from '@print/TherapistExportCaseReport';
 import { PatientRecord, patientRecordFixture, patientRecordSchema } from '@print/PatientRecord';
 import { PatientSessionReport, patientSessionReportFixture, patientSessionReportSchema } from '@print/PatientSessionReport';
+import {
+    AppointmentsScheduleReport,
+    appointmentsScheduleFixture,
+    appointmentsScheduleSchema,
+} from '@print/AppointmentsScheduleReport';
 import { defineEntry, type Registry } from './types';
 
 /** PDF templates. The name is the export's (tests/Fixtures/pdf/{name}.json). */
 export const registry: Registry = {
+    'appointments-schedule': defineEntry({
+        component: AppointmentsScheduleReport,
+        schema: appointmentsScheduleSchema,
+        fixture: appointmentsScheduleFixture,
+        pdf: (props) => reportPdf({ footer: props.footer }),
+    }),
     'income-statement-report': defineEntry({
         component: IncomeStatementReport,
         schema: incomeStatementSchema,

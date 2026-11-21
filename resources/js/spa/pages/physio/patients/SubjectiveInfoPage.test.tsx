@@ -61,6 +61,7 @@ function info(extra: Partial<SubjectiveInfo> = {}): SubjectiveInfo {
     phone_countries: [{ iso: 'LB', name: 'Lebanon', dial: '961', flag: '' }],
     nationalities: [],
     ...extra,
+    lock_reason: extra.lock_reason ?? 'locked',
   };
 }
 
@@ -145,10 +146,17 @@ describe('SubjectiveInfoPage', () => {
     locked.unmount();
 
     const unlocked = await loaded({
-      [`GET ${SUBJECTIVE}`]: { data: info({ editable: ['first_name', 'last_name', 'middle_name', 'date_of_birth', 'gender', 'nationality', 'phone', 'email', 'blood_type', 'address'] }) },
+      [`GET ${SUBJECTIVE}`]: { data: info({ editable: ['first_name', 'last_name', 'middle_name', 'date_of_birth', 'gender', 'nationality', 'phone', 'email', 'blood_type', 'address'], lock_reason: 'none' }) },
     });
     expect(hasText(unlocked.root, 'Identity is locked. Ask admin to change it.')).toBe(false);
     expect(hasText(unlocked.root, 'Edit fields directly — save when something changes')).toBe(true);
+  });
+
+  it('shows the shared-patient identity notice when lock_reason is shared', async () => {
+    const page = await loaded({
+      [`GET ${SUBJECTIVE}`]: { data: info({ lock_reason: 'shared' }) },
+    });
+    expect(hasText(page.root, 'This patient is also followed by another practitioner. Ask admin to change identity.')).toBe(true);
   });
 
   it('colours the files access pill by its state', async () => {

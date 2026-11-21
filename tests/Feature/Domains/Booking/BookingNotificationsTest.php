@@ -172,7 +172,7 @@ it('arms the same reminder as a manual appointment at the same time (edges 27 an
 
 // ─── Accept, reject, expire, void: nothing to the patient ──────────────────
 
-it('sends the patient nothing on a therapist accept, sends no therapist email, and arms the reminder', function (): void {
+it('sends a new patient only booking_confirmed on a therapist accept, sends no therapist email, and arms the reminder', function (): void {
     [$therapist, [$location], $channel] = notifySetUp();
     $request = acceptPending($therapist, $location);
     Mail::fake();
@@ -180,7 +180,8 @@ it('sends the patient nothing on a therapist accept, sends no therapist email, a
     app(AcceptBookingRequestAction::class)->execute(new AcceptBookingRequestData($request->id));
 
     $appointment = AppointmentSchedule::query()->sole();
-    expect($channel->sent)->toBe([])
+    expect($channel->sent)->toHaveCount(1)
+        ->and($channel->sent[0]->template?->template)->toBe(App\Domains\Automation\Enums\WhatsAppTemplate::BookingConfirmed)
         ->and($appointment->reminder_job_id)->not->toBeNull();
     Queue::assertPushed(SendAppointmentReminderJob::class, fn (SendAppointmentReminderJob $job): bool => $job->appointmentId === $appointment->id);
     Mail::assertNothingQueued();

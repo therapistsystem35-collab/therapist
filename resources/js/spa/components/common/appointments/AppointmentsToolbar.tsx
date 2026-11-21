@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
-import { InfoIcon, Icon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, SearchIcon, XIcon } from '@/components/common/icons';
+import { FileTextIcon, InfoIcon, Icon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, SearchIcon, XIcon } from '@/components/common/icons';
 import { Popover } from '@/components/common/Popover';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ToolbarIconButton, ToolbarSpinner } from '@/components/common/ToolbarIconButton';
@@ -97,6 +97,8 @@ function PatientSearchControl({ search }: { search: PatientSearch }) {
  */
 export function AppointmentsToolbar({
   onAdd,
+  onExport,
+  exporting = false,
   search,
   filters,
   legend,
@@ -109,6 +111,9 @@ export function AppointmentsToolbar({
   onView,
 }: {
   onAdd: () => void;
+  /** Queues a PDF of the visible day, week or month. */
+  onExport?: () => void;
+  exporting?: boolean;
   search: PatientSearch;
   /** The FilterBar (its trigger is the square filter button). */
   filters: ReactNode;
@@ -131,6 +136,18 @@ export function AppointmentsToolbar({
             {t('physio.appointments_page.add_appointment')}
           </UiButton>
         </div>
+        {onExport !== undefined ? (
+          <UiButton
+            type="button"
+            variant="outline"
+            className={`${TOOLBAR_BUTTON} h-9 gap-1.5 px-3 has-[>svg]:px-3`}
+            disabled={exporting}
+            onClick={onExport}
+          >
+            <Icon icon={FileTextIcon} />
+            {exporting ? t('physio.appointments_page.exporting_pdf') : t('physio.appointments_page.export_pdf')}
+          </UiButton>
+        ) : null}
         <PatientSearchControl search={search} />
         <div className="lg:[&>div]:gap-2">{filters}</div>
         <Popover

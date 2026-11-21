@@ -103,28 +103,17 @@ class AdminPatientRepository
             ->first();
     }
 
+    /**
+     * Plain write. Callers wrap it in PatientContactUniquenessService::guardWrite for 23505 mapping.
+     *
+     * @param  array<string, mixed>  $data
+     */
     public function updateUserIdentity(int $userId, array $data): void
     {
-        try {
-            // Nested transaction → savepoint so a 23505 does not abort an outer
-            // RefreshDatabase / service transaction before we translate the error.
-            DB::transaction(function () use ($userId, $data): void {
-                User::query()
-                    ->findOrFail($userId)
-                    ->forceFill($data)
-                    ->save();
-            });
-        } catch (UniqueConstraintViolationException $exception) {
-            if (PatientUniqueConstraint::is($exception, PatientUniqueConstraint::USERS_PHONE)) {
-                throw new RuntimeException(PatientUniqueConstraint::phoneInUseByAnotherAccountMessage());
-            }
-
-            if (PatientUniqueConstraint::is($exception, PatientUniqueConstraint::USERS_EMAIL)) {
-                throw new RuntimeException(PatientUniqueConstraint::emailInUseByAnotherAccountMessage());
-            }
-
-            throw $exception;
-        }
+        User::query()
+            ->findOrFail($userId)
+            ->forceFill($data)
+            ->save();
     }
 
     public function listGuardianLinks(int $patientId): Collection

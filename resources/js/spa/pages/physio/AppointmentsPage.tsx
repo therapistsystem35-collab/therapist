@@ -50,6 +50,8 @@ import { WeekAgenda, WeekLayoutSwitch, type WeekLayout } from '@/components/comm
 import { effectiveDay, monthDays, toAgendaItems, weekDays, type AgendaItem } from '@/components/common/appointments/agendaModel';
 import { periodLabel, type CalendarPeriod } from './appointments/periodLabel';
 import { fromCalendarDetail } from './appointments/appointmentDetail';
+import { useMutation } from '@tanstack/react-query';
+import { queuePanelExport } from '@/lib/api/queuePanelExport';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
@@ -150,6 +152,22 @@ export function AppointmentsPage(): ReactNode {
   const acceptRequest = useAcceptBookingRequest();
   const reject = useRejectBookingRequests();
   const rememberView = useRememberCalendarView();
+  const exportPdf = useMutation({
+    mutationFn: async (): Promise<boolean> => {
+      const start = period?.start ?? calendarRef.current?.getApi().getDate() ?? new Date();
+      const path = view === 'week'
+        ? '/physio-dashboard/exports/appointments/week'
+        : view === 'month'
+          ? '/physio-dashboard/exports/appointments/month'
+          : '/physio-dashboard/exports/appointments/day';
+
+      return queuePanelExport(path, {
+        year: start.getUTCFullYear(),
+        month: start.getUTCMonth() + 1,
+        day: start.getUTCDate(),
+      });
+    },
+  });
 
   const booking = useFormModal(createAppointment, {
     empty: () => blankBooking('', ''),
@@ -254,6 +272,8 @@ export function AppointmentsPage(): ReactNode {
         toolbar={(
           <AppointmentsToolbar
             onAdd={() => openBooking(anchorDate())}
+            onExport={() => exportPdf.mutate()}
+            exporting={exportPdf.isPending}
             search={{
               term,
               onTerm: setTerm,

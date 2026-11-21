@@ -15,6 +15,8 @@ return [
         'this_week' => ' this week',
         'missed' => 'Missed',
         'add_appointment' => 'Add Appointment',
+        'export_pdf' => 'Export PDF',
+        'exporting_pdf' => 'Exporting…',
         'clear_patient_filter' => 'Clear patient filter',
         'new_appointment' => 'New appointment',
         'search_patients' => 'Search patients',

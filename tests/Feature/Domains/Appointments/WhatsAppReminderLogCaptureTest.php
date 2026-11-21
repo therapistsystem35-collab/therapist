@@ -94,7 +94,7 @@ it('records an accepted reminder with its wamid, snapshots, encrypted phone and 
         ->and($message->wamid)->toBe('wamid.ACCEPTED')
         ->and($message->source)->toBe('live')
         ->and($message->appointment_schedule_id)->toBe($appointment->id)
-        ->and($message->therapist_name)->toBe('Maya Haddad')
+        ->and($message->therapist_name)->toBe('Dr. Maya Haddad')
         ->and($message->patient_name)->toBe('Rana Saleh')
         ->and($message->recipient_kind)->toBe('patient')
         ->and($message->recipient_phone)->toBe('+96170111111')

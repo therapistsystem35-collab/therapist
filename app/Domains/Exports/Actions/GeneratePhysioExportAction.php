@@ -11,7 +11,11 @@ use App\Domains\Analytics\Physio\Actions\ExportPhysioAnalyticsExcelAction;
 use App\Domains\Analytics\Physio\Actions\ExportPhysioAnalyticsPdfAction;
 use App\Domains\Analytics\Physio\Actions\ExportPhysioUnbookedPatientsExcelAction;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
+use App\Domains\Appointments\Actions\ExportAppointmentsDayPdfAction;
+use App\Domains\Appointments\Actions\ExportAppointmentsMonthPdfAction;
+use App\Domains\Appointments\Actions\ExportAppointmentsWeekPdfAction;
 use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
+use Carbon\Carbon;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Exports\Support\SharedExportLifecycle;
@@ -39,6 +43,9 @@ final class GeneratePhysioExportAction
         private readonly ExportPatientRecordAction $patientRecordAction,
         private readonly ExportCaseReportAction $caseReportAction,
         private readonly ExportIncomeStatementAction $incomeStatementAction,
+        private readonly ExportAppointmentsDayPdfAction $appointmentsDayAction,
+        private readonly ExportAppointmentsWeekPdfAction $appointmentsWeekAction,
+        private readonly ExportAppointmentsMonthPdfAction $appointmentsMonthAction,
         private readonly ExportExerciseProgramAction $exerciseProgramAction,
         private readonly TransactionService $transactionService,
         private readonly SharedExportLifecycle $exportLifecycle,
@@ -62,6 +69,9 @@ final class GeneratePhysioExportAction
             PhysioExportType::PatientRecordPdf => $this->generatePatientRecord($therapistId, $payload),
             PhysioExportType::CaseReportPdf => $this->generateCaseReport($therapistId, $payload),
             PhysioExportType::IncomeStatementPdf => $this->generateIncomeStatement($therapistId, $therapistName, $payload),
+            PhysioExportType::AppointmentsDayPdf => $this->generateAppointmentsDay($therapistId, $therapistName, $payload),
+            PhysioExportType::AppointmentsWeekPdf => $this->generateAppointmentsWeek($therapistId, $therapistName, $payload),
+            PhysioExportType::AppointmentsMonthPdf => $this->generateAppointmentsMonth($therapistId, $therapistName, $payload),
             PhysioExportType::ExerciseProgramPdf => $this->generateExerciseProgram($therapistId, $payload),
         };
 
@@ -218,6 +228,51 @@ final class GeneratePhysioExportAction
      * @param  array<string, mixed>  $payload
      * @return array{contents: string, file_name: string, mime_type: string}
      */
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{contents: string, file_name: string, mime_type: string}
+     */
+    private function generateAppointmentsDay(int $therapistId, string $therapistName, array $payload): array
+    {
+        $date = Carbon::create(
+            (int) ($payload['year'] ?? now()->year),
+            (int) ($payload['month'] ?? now()->month),
+            (int) ($payload['day'] ?? now()->day),
+        );
+
+        return $this->fromBinary($this->appointmentsDayAction->execute($therapistId, $therapistName, $date));
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{contents: string, file_name: string, mime_type: string}
+     */
+    private function generateAppointmentsWeek(int $therapistId, string $therapistName, array $payload): array
+    {
+        $weekStart = Carbon::create(
+            (int) ($payload['year'] ?? now()->year),
+            (int) ($payload['month'] ?? now()->month),
+            (int) ($payload['day'] ?? now()->day),
+        );
+
+        return $this->fromBinary($this->appointmentsWeekAction->execute($therapistId, $therapistName, $weekStart));
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{contents: string, file_name: string, mime_type: string}
+     */
+    private function generateAppointmentsMonth(int $therapistId, string $therapistName, array $payload): array
+    {
+        $monthAnchor = Carbon::create(
+            (int) ($payload['year'] ?? now()->year),
+            (int) ($payload['month'] ?? now()->month),
+            1,
+        );
+
+        return $this->fromBinary($this->appointmentsMonthAction->execute($therapistId, $therapistName, $monthAnchor));
+    }
+
     private function generateExerciseProgram(int $therapistId, array $payload): array
     {
         $patientId = (int) ($payload['patient_id'] ?? 0);

@@ -1433,6 +1433,21 @@ function initWaitingListForm(): void {
 /* ==========================================================
    INIT on DOMContentLoaded
    ========================================================== */
+/** The clinic drawing is its own chunk, fetched once the page has settled (it starts and pauses itself by visibility). */
+function initClinicScene(): void {
+  const root = document.querySelector<HTMLElement>('[data-clinic-scene]');
+
+  if (root === null) {
+    return;
+  }
+
+  const load = (): void => {
+    void import('./clinic/scene').then((m) => m.initClinicScene(root));
+  };
+
+  window.setTimeout(load, 2500);
+}
+
 function init(): void {
   initHeroReveal();
   initReveal();
@@ -1441,6 +1456,7 @@ function init(): void {
   initFeatureShowcase();
   initWaitingListModal();
   initWaitingListForm();
+  initClinicScene();
 }
 
 if (document.readyState === 'loading') {

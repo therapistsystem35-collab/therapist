@@ -89,6 +89,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\ApplyLocaleFromCookie::class,
             \App\Http\Middleware\PreventSensitiveResponseCaching::class,
             \App\Core\Auth\Middleware\RejectSoftDeletedAuthenticatedUser::class,
+            \App\Core\Auth\Middleware\BlockDuringMaintenance::class,
             \App\Core\Auth\Middleware\RecordUserLastSeen::class,
         ]);
 
@@ -98,6 +99,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\ApplyContentSecurityPolicy::class,
             \App\Http\Middleware\PreventSensitiveResponseCaching::class,
             \App\Core\Auth\Middleware\RejectSoftDeletedAuthenticatedUser::class,
+            \App\Core\Auth\Middleware\BlockDuringMaintenance::class,
             \App\Core\Auth\Middleware\RejectExpiredTherapistSubscription::class,
             \App\Core\Auth\Middleware\RecordUserLastSeen::class,
         ]);

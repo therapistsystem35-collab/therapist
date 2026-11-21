@@ -85,6 +85,7 @@ return [
         'count_patients' => '{0} :count مريض|{1} :count مريض|{2} :count مريضان|[3,10] :count مرضى|[11,*] :count مريضًا',
         'count_open' => ':count مفتوحة',
         'count_closed' => ':count مغلقة',
+        'recently_opened' => 'Recently opened',
         'filter_case_prefix' => 'الحالة',
         'filter_portal_prefix' => 'البوابة',
         'filter_practice_prefix' => 'الممارسة',

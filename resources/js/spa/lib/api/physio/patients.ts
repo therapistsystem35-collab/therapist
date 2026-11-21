@@ -83,6 +83,18 @@ export function usePhysioPatients(filters: PatientFilters, cursor: string | null
   });
 }
 
+/** One recently opened patient (/api/physio/recent-patients, RecentPatientResource). `id` is an EncryptedId. */
+export type RecentPatient = { id: string; name: string; initials: string; file_no: string | null };
+
+/** The therapist's recently opened patients, newest first (session only; patient page endpoints record visits). */
+export function useRecentPatients(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.physio.recentPatients,
+    queryFn: async () => (await api.get<{ data: RecentPatient[] }>('/physio/recent-patients')).data.data,
+    enabled,
+  });
+}
+
 /**
  * Looks for existing accounts before a new patient is created. A lookup, not an edit: no success
  * toast and nothing to refresh. The 422 keys are `addForm_phone` and `addForm_isClinicPatient`.

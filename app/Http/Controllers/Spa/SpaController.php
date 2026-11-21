@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Spa;
 
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Auth\Services\LoginAttemptService;
-use App\Core\Auth\Services\MaintenanceModeLoginService;
+use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Core\Render\Support\LocaleDirection;
 use App\Core\Spa\DTO\SpaDocumentData;
 use App\Core\Spa\PortalTheme;
@@ -357,9 +357,9 @@ final class SpaController
     /** The notice the login page shows while maintenance mode blocks sign-in; null when it is off. */
     private function maintenanceNotice(): ?string
     {
-        $maintenance = app(MaintenanceModeLoginService::class);
+        $maintenance = app(MaintenanceModeService::class);
 
-        return $maintenance->isMaintenanceModeEnabled() ? $maintenance->maintenanceBlockedMessage() : null;
+        return $maintenance->isOn() ? $maintenance->blockedMessage() : null;
     }
 
     /**

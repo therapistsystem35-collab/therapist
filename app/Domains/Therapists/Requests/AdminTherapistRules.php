@@ -35,6 +35,14 @@ final class AdminTherapistRules
     /**
      * @return array<string, list<string>>
      */
+    public static function patientIdentityPermission(): array
+    {
+        return ['can_edit_patient_identity' => ['required', 'boolean']];
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
     public static function activity(): array
     {
         return [

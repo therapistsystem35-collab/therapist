@@ -85,8 +85,8 @@ it('builds the clinic reminder: a Meta body with an Arabic half and two button c
     expect($message->meta->template)->toBe(WhatsAppTemplate::AppointmentReminder)
         ->and($message->meta->language)->toBe('en')
         ->and($message->meta->bodyParameters)->toBe([
-            'Rana Saleh', 'Aug 1, 2026', '2:30 PM', 'Maya Haddad', 'Hamra Street, Beirut', '01 234 567',
-            ...waIsolated(['Rana Saleh', '1 آب 2026', '2:30 مساءً', 'Maya Haddad', 'Hamra Street, Beirut', '01 234 567']),
+            'Rana Saleh', 'Aug 1, 2026', '2:30 PM', 'Dr. Maya Haddad', 'Hamra Street, Beirut', '01 234 567',
+            ...waIsolated(['Rana Saleh', '1 آب 2026', '2:30 مساءً', 'Dr. Maya Haddad', 'Hamra Street, Beirut', '01 234 567']),
         ])
         ->and(array_keys($message->meta->buttonParameters))->toBe([0, 1]);
 
@@ -129,8 +129,8 @@ it('builds the private reminder with ten parameters and one contact button', fun
     $message = app(AppointmentWhatsAppMessageBuilder::class)->build($appointment, $location, 'Rana Saleh', WhatsAppTemplate::AppointmentReminderPrivate);
 
     expect($message->meta->bodyParameters)->toBe([
-        'Rana Saleh', 'Aug 1, 2026', '2:30 PM', 'Maya Haddad', '+961 70 999 999',
-        ...waIsolated(['Rana Saleh', '1 آب 2026', '2:30 مساءً', 'Maya Haddad', '+961 70 999 999']),
+        'Rana Saleh', 'Aug 1, 2026', '2:30 PM', 'Dr. Maya Haddad', '+961 70 999 999',
+        ...waIsolated(['Rana Saleh', '1 آب 2026', '2:30 مساءً', 'Dr. Maya Haddad', '+961 70 999 999']),
     ])
         ->and(array_keys($message->meta->buttonParameters))->toBe([0])
         ->and(AppointmentLinkCode::query()->sole()->purpose)->toBe(AppointmentLinkPurpose::Contact);

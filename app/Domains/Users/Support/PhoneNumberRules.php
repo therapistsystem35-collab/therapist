@@ -100,6 +100,21 @@ final class PhoneNumberRules
     }
 
     /**
+     * A +961 number with a 7 digit national part not starting with 3 is a landline (no WhatsApp).
+     * 03 mobiles (7 digits) and 8 digit mobiles stay valid.
+     */
+    public static function isLebanonLandline(string $e164): bool
+    {
+        if (! self::isLebanonE164($e164)) {
+            return false;
+        }
+
+        $national = substr(trim($e164), strlen('+'.self::LEBANON_DIAL));
+
+        return strlen($national) === 7 && $national[0] !== '3';
+    }
+
+    /**
      * Laravel attribute rule — no-ops on blank so `nullable` / `required` stay authoritative.
      */
     public static function validationRule(): Closure

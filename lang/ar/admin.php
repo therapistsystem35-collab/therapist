@@ -1866,6 +1866,12 @@ return [
     ],
     'therapist_details' => [
         'back_to_therapists' => 'Therapists',
+        'patient_identity' => 'Patient identity',
+        'can_edit_patient_identity' => 'Can edit patient identity',
+        'patient_identity_help' => 'When on, this therapist can change the name, birth date, phone and other identity details of patients only they follow. Fields a patient left empty can always be filled.',
+        'patient_identity_allowed' => 'Patient identity edits allowed',
+        'patient_identity_locked' => 'Patient identity locked',
+        'could_not_update_patient_identity' => 'Could not update the patient identity setting',
         'section_identity' => 'Identity',
         'section_contact' => 'Contact and licence',
         'section_password' => 'Password',

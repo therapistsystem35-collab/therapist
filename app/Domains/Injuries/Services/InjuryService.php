@@ -16,6 +16,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Repositories\InjuryRepository;
 use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\Injuries\Support\CaseMutationGuard;
+use App\Domains\Injuries\Support\CaseUpdateDataBuilder;
 use App\Domains\Notifications\Events\Clinical\CaseClosed;
 use App\Domains\Notifications\Events\Clinical\CaseOpened;
 use App\Domains\Notifications\Services\NotificationService;
@@ -232,6 +233,21 @@ class InjuryService
         }
 
         return $updated;
+    }
+
+    /**
+     * Closes an open case. Defaults the end date to today when the caller does not pass one.
+     */
+    public function closeCase(Injury $injury, ?string $endDate = null): Injury
+    {
+        if (CaseMutationGuard::isClosed($injury)) {
+            throw new InvalidCaseStateException('Case is already closed.');
+        }
+
+        return $this->updateCase($injury, CaseUpdateDataBuilder::fromInjury($injury, [
+            'status' => CaseStatus::Closed->value,
+            'endDate' => $endDate ?? now()->format('Y-m-d'),
+        ]));
     }
 
     public function updateReferralBackground(Injury $injury, UpdateCaseReferralBackgroundData $data): Injury

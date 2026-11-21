@@ -15,6 +15,7 @@ use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
 use App\Core\AgenticAi\Services\CaseAgentBriefSheetQuery;
 use App\Core\Support\BlankToNull;
 use App\Core\Support\EncryptedId;
+use App\Domains\Injuries\Actions\CloseCaseAction;
 use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Actions\SavePainMapAction;
 use App\Domains\Injuries\Actions\UpdateCaseReferralBackgroundAction;
@@ -27,6 +28,7 @@ use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Injuries\Support\CaseUpdateDataBuilder;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
+use App\Domains\Patients\Services\RecentPatientsService;
 use App\Domains\Sessions\Services\PainProgressionService;
 use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
@@ -67,11 +69,15 @@ final class PhysioCaseDetailController
         private readonly QueueCaseAgentBriefAction $queueBrief,
     ) {}
 
-    public function show(string $patient, string $case): JsonResponse
+    public function show(string $patient, string $case, RecentPatientsService $recent): JsonResponse
     {
         $record = $this->records->case($patient, $case);
         $record->loadMissing(['patient', 'painPoints']);
         $therapistId = (int) auth()->id();
+        $patientId = (int) ($record->patient?->id ?? $record->patient_id);
+        if ($patientId > 0) {
+            $recent->record($therapistId, $patientId);
+        }
         $sessions = $this->sessions->listForCase((int) $record->id);
 
         return (new CaseDetailResource(
@@ -174,15 +180,12 @@ final class PhysioCaseDetailController
         return MutationResultResource::updated();
     }
 
-    public function close(Request $request, string $patient, string $case): JsonResponse
+    public function close(Request $request, string $patient, string $case, CloseCaseAction $closeCase): JsonResponse
     {
         $record = $this->records->openCase($patient, $case);
         Gate::authorize('close', $record);
         $validated = $request->validate(UpdateCaseRules::closeRules($record), UpdateCaseRules::closeMessages());
-        $this->injuries->updateCase($record, CaseUpdateDataBuilder::fromInjury($record, [
-            'status' => 'closed',
-            'endDate' => $validated['closeCaseForm_end_date'],
-        ]));
+        $closeCase->execute($record, $validated['closeCaseForm_end_date']);
 
         return MutationResultResource::updated();
     }

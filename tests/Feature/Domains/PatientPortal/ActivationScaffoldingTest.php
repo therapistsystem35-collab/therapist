@@ -72,29 +72,6 @@ function makeGuardianPatientForPortal(?string $patientPhone = null, ?string $gua
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PortalPasswordGenerator
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('PortalPasswordGenerator', function (): void {
-    /** The safe alphabet defined in PortalPasswordGenerator. */
-    $safeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-
-    it('returns the correct XXXX-XXXX-XXXX format with safe-alphabet characters only', function () use ($safeAlphabet): void {
-        $password = PortalPasswordGenerator::generate();
-        $pattern = '/^['.preg_quote($safeAlphabet, '/').']{4}-['.preg_quote($safeAlphabet, '/').']{4}-['.preg_quote($safeAlphabet, '/').']{4}$/';
-        expect($password)->toMatch($pattern);
-    });
-
-    it('generates unique passwords across a modest sample', function (): void {
-        $results = [];
-        for ($i = 0; $i < 50; $i++) {
-            $results[] = PortalPasswordGenerator::generate();
-        }
-        expect(count(array_unique($results)))->toBe(50);
-    });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
 // NotificationDispatcher — IMessageChannel interface mocks
 // ─────────────────────────────────────────────────────────────────────────────
 

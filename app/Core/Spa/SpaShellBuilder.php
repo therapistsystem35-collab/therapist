@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core\Spa;
 
-use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
@@ -50,7 +50,7 @@ final class SpaShellBuilder
         private readonly NotificationService $notifications,
         private readonly ContactSubmissionAdminService $contactSubmissions,
         private readonly TheraLinkUiAvatarsProvider $avatars,
-        private readonly MaintenanceModeLoginService $maintenance,
+        private readonly MaintenanceModeService $maintenance,
     ) {}
 
     /**
@@ -85,7 +85,7 @@ final class SpaShellBuilder
                     : null,
             ],
             'search' => $this->search($navigation),
-            'maintenance_mode' => $panelId === 'admin' ? $this->maintenance->isMaintenanceModeEnabled() : null,
+            'maintenance_mode' => $panelId === 'admin' ? $this->maintenance->isOn() : null,
         ];
     }
 

@@ -15,6 +15,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Persist portal identity (and optional overview profile attrs) with guardian
@@ -22,6 +23,8 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
  *
  * Caller owns authorize, validation, locked-field
  * gates, and UI (modal open / notifications / ValidationException remapping).
+ *
+ * Profile attrs and identity are written in one transaction; activation is sent after commit.
  *
  * Behaviour freeze: when handoff is required and `$skipHandoffConfirm` is false,
  * this Action returns without writing identity, profile attrs, or activation.
@@ -59,33 +62,36 @@ class SavePatientPortalIdentityWithHandoffAction
             return SavePatientPortalIdentityWithHandoffResult::needsHandoffConfirmation();
         }
 
-        if (
-            $data->mode === PortalIdentitySaveMode::Overview
-            && $data->overviewProfileAttributes !== null
-        ) {
-            $this->updatePatientProfileDetailsAction->executeAttributes(
-                $patient,
-                $data->overviewProfileAttributes,
-            );
-        }
+        // Profile attrs + identity commit together: a 403 or 422 from the identity write saves nothing.
+        DB::transaction(function () use ($data, $patient, $identity): void {
+            if (
+                $data->mode === PortalIdentitySaveMode::Overview
+                && $data->overviewProfileAttributes !== null
+            ) {
+                $this->updatePatientProfileDetailsAction->executeAttributes(
+                    $patient,
+                    $data->overviewProfileAttributes,
+                );
+            }
 
-        $activationRateLimitMessage = null;
+            if ($identity !== null) {
+                $this->updateSharedPatientIdentityAction->execute(
+                    $data->userId,
+                    $identity,
+                    $data->actorUserId,
+                    $data->actorRole,
+                );
+            }
+        });
 
-        if ($identity !== null) {
-            $this->updateSharedPatientIdentityAction->execute(
-                $data->userId,
-                $identity,
-                $data->actorUserId,
-                $data->actorRole,
-            );
-
-            $activationRateLimitMessage = $this->maybeDispatchHandoffActivation(
+        $activationRateLimitMessage = $identity !== null
+            ? $this->maybeDispatchHandoffActivation(
                 $patient,
                 $user->fresh() ?? $user,
                 $identity,
                 $data->actorUserId,
-            );
-        }
+            )
+            : null;
 
         return SavePatientPortalIdentityWithHandoffResult::saved($activationRateLimitMessage);
     }

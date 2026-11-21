@@ -217,6 +217,9 @@ export function SubjectiveInfoPage(): ReactNode {
 
   const editable = new Set(data.editable);
   const identityLocked = IDENTITY_FIELDS.some((field) => !editable.has(field));
+  const lockNotice = data.lock_reason === 'shared'
+    ? t('physio.patients_subjective_info_page.identity_shared')
+    : t('physio.patients_subjective_info_page.identity_locked');
   const text = (key: string): string => String(form[key] ?? '');
   const access = REPORTS_ACCESS[data.reports_access.label];
 
@@ -261,7 +264,7 @@ export function SubjectiveInfoPage(): ReactNode {
               <RecordFormCard
                 eyebrow={t('physio.patients_subjective_info_page.identity_contact')}
                 subtitle={identityLocked
-                  ? <LockNotice>{t('physio.patients_subjective_info_page.identity_locked')}</LockNotice>
+                  ? <LockNotice>{lockNotice}</LockNotice>
                   : t('physio.patients_subjective_info_page.edit_fields_directly_save_when_something_changes')}
                 aside={(
                   <RecordHeadBadges>

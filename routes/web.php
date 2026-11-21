@@ -117,6 +117,7 @@ Route::get('/avatars/{therapist}/{size}.webp', [TherapistPhotoController::class,
 Route::fallback(NotFoundFallbackController::class)
     ->withoutMiddleware([
         RejectSoftDeletedAuthenticatedUser::class,
+        \App\Core\Auth\Middleware\BlockDuringMaintenance::class,
         RejectExpiredTherapistSubscription::class,
         RecordUserLastSeen::class,
     ]);

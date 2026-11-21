@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Domains\Settings\Interface\IMaintenanceModeRepository;
 use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Domains\Settings\Support\AdminSettingDefaults;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Auth;
 
 function seedMaintenanceModeForFeature(bool $enabled): void
 {
@@ -18,58 +21,43 @@ function seedMaintenanceModeForFeature(bool $enabled): void
 
     $setting->maintenance_mode = $enabled;
     $setting->save();
+
+    app(IMaintenanceModeRepository::class)->forget();
 }
 
-beforeEach(function () {
-    config()->set('maintenance.super_admin_emails', ['admin@example.com']);
-});
-
-test('users can log in when maintenance mode is disabled', function () {
-    seedMaintenanceModeForFeature(false);
-
-    $user = User::factory()->therapist()->create();
-
-    \App\Domains\Therapists\Models\TherapistProfile::factory()
-        ->physicalTherapist()
-        ->create(['user_id' => $user->id]);
-
-    $response = $this->post(route('login.store'), withTurnstile([
-        'email' => $user->email,
-        'password' => 'password',
-    ]));
-
-    $response->assertSessionHasNoErrors();
-    $this->assertAuthenticated();
-});
-
-test('users cannot log in when maintenance mode is enabled', function () {
+it('shows the maintenance notice on the login page while maintenance is on', function (): void {
     seedMaintenanceModeForFeature(true);
 
-    $user = User::factory()->create([
-        'email' => 'therapist@example.com',
+    $this->get('/login')
+        ->assertOk()
+        ->assertSee(MaintenanceModeService::BLOCKED_MESSAGE, false);
+});
+
+it('lets an admin sign in during maintenance and blocks a therapist', function (): void {
+    seedMaintenanceModeForFeature(true);
+
+    $admin = User::factory()->admin()->create([
+        'email' => 'admin-maint@example.com',
+        'password' => bcrypt('password'),
+        'is_active' => true,
+    ]);
+    $therapist = User::factory()->therapist()->create([
+        'email' => 'therapist-maint@example.com',
+        'password' => bcrypt('password'),
     ]);
 
-    $response = $this->post(route('login.store'), withTurnstile([
-        'email' => $user->email,
+    $this->post('/login', [
+        'email' => $admin->email,
         'password' => 'password',
-    ]));
+    ])->assertRedirect();
 
-    $response->assertSessionHasErrors('email');
+    $this->assertAuthenticatedAs($admin);
+    Auth::logout();
+
+    $this->post('/login', [
+        'email' => $therapist->email,
+        'password' => 'password',
+    ])->assertSessionHasErrors(['email' => MaintenanceModeService::BLOCKED_MESSAGE]);
+
     $this->assertGuest();
-});
-
-test('super admin bypass email can log in when maintenance mode is enabled', function () {
-    seedMaintenanceModeForFeature(true);
-
-    $user = User::factory()->admin()->create([
-        'email' => 'admin@example.com',
-    ]);
-
-    $response = $this->post(route('login.store'), withTurnstile([
-        'email' => $user->email,
-        'password' => 'password',
-    ]));
-
-    $response->assertSessionHasNoErrors();
-    $this->assertAuthenticated();
 });

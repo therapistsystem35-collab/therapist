@@ -15,7 +15,9 @@ use App\Domains\Patients\Enums\PortalIdentitySaveMode;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
+use App\Domains\Patients\Enums\PatientIdentityLockReason;
 use App\Domains\Patients\Services\PatientIdentityService;
+use App\Domains\Patients\Services\RecentPatientsService;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -43,9 +45,12 @@ final class PhysioSubjectiveInfoController
         private readonly PatientRepository $patients,
     ) {}
 
-    public function show(string $patient): JsonResponse
+    public function show(string $patient, RecentPatientsService $recent): JsonResponse
     {
-        return $this->page($this->records->patient($patient))->response();
+        $record = $this->records->patient($patient);
+        $recent->record((int) auth()->id(), (int) $record->id);
+
+        return $this->page($record)->response();
     }
 
     public function updateOverview(Request $request, string $patient): JsonResponse
@@ -144,15 +149,16 @@ final class PhysioSubjectiveInfoController
     private function page(Patient $patient, array $result = []): SubjectiveInfoResource
     {
         $user = $patient->user;
+        $access = $user === null
+            ? null
+            : $this->identity->editableFieldsFor($user, $this->actor());
 
         return new SubjectiveInfoResource(
             $patient,
             cases: $user === null ? collect() : $this->injuries->listForPatient((int) $user->id, (int) auth()->id()),
             next: $this->appointments->nextForPatient((int) $patient->id),
-            editable: $user === null ? [] : array_values(array_filter(
-                PatientIdentityService::SHARED_IDENTITY_FIELDS,
-                fn (string $field): bool => $this->identity->canTherapistEditIdentityField($user, $field),
-            )),
+            editable: $access === null ? [] : array_keys($access->basisByField),
+            lockReason: ($access?->lockReason ?? PatientIdentityLockReason::None)->value,
             result: $result,
         );
     }
@@ -207,6 +213,7 @@ final class PhysioSubjectiveInfoController
         ];
 
         $payload = [];
+        $access = $this->identity->editableFieldsFor($user, $this->actor());
 
         foreach ($submitted as $field => $value) {
             if ($value === null) {
@@ -225,7 +232,7 @@ final class PhysioSubjectiveInfoController
                 continue;
             }
 
-            abort_unless($this->identity->canTherapistEditIdentityField($user, $field), 403);
+            abort_unless($access->canEdit($field), 403);
             $payload[$field] = $value;
         }
 
@@ -248,5 +255,13 @@ final class PhysioSubjectiveInfoController
             && $data->address === null;
 
         return $empty ? null : $data;
+    }
+
+    private function actor(): User
+    {
+        $actor = auth()->user();
+        abort_unless($actor instanceof User, 403);
+
+        return $actor;
     }
 }

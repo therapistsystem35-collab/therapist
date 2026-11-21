@@ -75,6 +75,8 @@ export type TherapistDetail = {
   email: string;
   initials: string;
   is_active: boolean;
+  /** Admin switch: the therapist may change filled identity fields of patients only they follow. */
+  can_edit_patient_identity: boolean;
   can_resend_activation: boolean;
   has_known_password: boolean;
   account_status: string;
@@ -259,6 +261,17 @@ export function useSetTherapistActive() {
       ? t('admin.therapists.therapist_activated')
       : { title: t('admin.therapists.therapist_deactivated'), status: 'warning' }),
     failure: t('admin.therapists.could_not_update_the_account'),
+  });
+}
+
+/** Turns the "Can edit patient identity" switch on or off for one therapist. */
+export function useSetPatientIdentityPermission() {
+  return useApiMutation({
+    mutationFn: async ({ id, enabled }: { id: string; enabled: boolean }) =>
+      (await api.patch<{ data: { can_edit_patient_identity: boolean } }>(`${therapistUrl(id)}/patient-identity-permission`, { can_edit_patient_identity: enabled })).data,
+    invalidates: refreshArea,
+    success: ({ enabled }) => (enabled ? t('admin.therapist_details.patient_identity_allowed') : t('admin.therapist_details.patient_identity_locked')),
+    failure: t('admin.therapist_details.could_not_update_patient_identity'),
   });
 }
 

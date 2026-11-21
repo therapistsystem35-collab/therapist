@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Core\Auth\Services\MaintenanceModeLoginService;
+use App\Domains\Settings\Interface\IMaintenanceModeRepository;
 use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Domains\Settings\Support\AdminSettingDefaults;
+use App\Domains\Users\Models\User;
 
 function seedMaintenanceMode(bool $enabled): void
 {
@@ -18,35 +20,33 @@ function seedMaintenanceMode(bool $enabled): void
 
     $setting->maintenance_mode = $enabled;
     $setting->save();
+
+    app(IMaintenanceModeRepository::class)->forget();
 }
 
-beforeEach(function () {
-    config()->set('maintenance.super_admin_emails', ['admin@example.com']);
-});
-
-it('allows login for any email when maintenance mode is off', function () {
+it('allows every user when maintenance mode is off', function () {
     seedMaintenanceMode(false);
 
-    $service = app(MaintenanceModeLoginService::class);
+    $service = app(MaintenanceModeService::class);
+    $therapist = User::factory()->therapist()->create();
+    $admin = User::factory()->admin()->create();
 
-    expect($service->canLogin('therapist@example.com'))->toBeTrue();
-    expect($service->canLogin('admin@example.com'))->toBeTrue();
+    expect($service->allowsUser($therapist))->toBeTrue()
+        ->and($service->allowsUser($admin))->toBeTrue()
+        ->and($service->isOn())->toBeFalse();
 });
 
-it('blocks login when maintenance mode is on unless email is a super admin bypass', function () {
+it('allows only active admins when maintenance mode is on', function () {
     seedMaintenanceMode(true);
 
-    $service = app(MaintenanceModeLoginService::class);
+    $service = app(MaintenanceModeService::class);
+    $therapist = User::factory()->therapist()->create();
+    $admin = User::factory()->admin()->create(['is_active' => true]);
+    $inactiveAdmin = User::factory()->admin()->create(['is_active' => false]);
 
-    expect($service->canLogin('therapist@example.com'))->toBeFalse();
-    expect($service->canLogin('admin@example.com'))->toBeTrue();
-    expect($service->canLogin('Admin@Example.com'))->toBeTrue();
-});
-
-it('treats super admin emails as bypass regardless of maintenance mode', function () {
-    seedMaintenanceMode(true);
-    $service = app(MaintenanceModeLoginService::class);
-
-    expect($service->isSuperAdminEmail('admin@example.com'))->toBeTrue();
-    expect($service->canLogin('admin@example.com'))->toBeTrue();
+    expect($service->isOn())->toBeTrue()
+        ->and($service->allowsUser($therapist))->toBeFalse()
+        ->and($service->allowsUser($admin))->toBeTrue()
+        ->and($service->allowsUser($inactiveAdmin))->toBeFalse()
+        ->and($service->allowsUser(null))->toBeFalse();
 });

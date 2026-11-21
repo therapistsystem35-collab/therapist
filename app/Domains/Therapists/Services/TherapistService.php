@@ -20,6 +20,7 @@ use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Repositories\TherapistDeletionGuardRepository;
+use App\Domains\Therapists\Repositories\TherapistIdentityPermissionRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Support\TherapistFieldGuard;
 use App\Domains\Users\Enums\UserRole;
@@ -48,7 +49,35 @@ class TherapistService
         private readonly R2ObjectCleanupService $objectCleanupService,
         private readonly CreateTherapistWithSubscriptionAction $createTherapistWithSubscriptionAction,
         private readonly ApplyTherapistSubscriptionChangesAction $applyTherapistSubscriptionChangesAction,
+        private readonly TherapistIdentityPermissionRepository $identityPermissionRepository,
     ) {}
+
+    /**
+     * Admin switch "Can edit patient identity". Audited only when the value changes.
+     */
+    public function setPatientIdentityPermission(int $therapistProfileId, bool $enabled, ?int $actorUserId): bool
+    {
+        $profile = $this->therapistRepository->findById($therapistProfileId);
+        $previous = $this->identityPermissionRepository->canEditPatientIdentity((int) $profile->id);
+
+        if ($previous === $enabled) {
+            return $enabled;
+        }
+
+        DB::transaction(function () use ($profile, $previous, $enabled, $actorUserId): void {
+            $this->identityPermissionRepository->setCanEditPatientIdentity((int) $profile->id, $enabled);
+
+            $this->auditLogService->log(
+                'therapist.patient_identity_permission_updated',
+                $profile,
+                $actorUserId,
+                ['can_edit_patient_identity' => $previous],
+                ['can_edit_patient_identity' => $enabled],
+            );
+        });
+
+        return $enabled;
+    }
 
     public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
     {

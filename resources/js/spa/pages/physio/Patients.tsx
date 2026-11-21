@@ -13,7 +13,7 @@ import { FormModal } from '@/components/common/modal/FormModal';
 import { Alert } from '@/components/common/Alert';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
+import { Button, ButtonLink } from '@/components/common/Button';
 import { CountLine } from '@/components/common/CountLine';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -29,6 +29,7 @@ import {
   useCreatePatient,
   useLinkPatient,
   usePhysioPatients,
+  useRecentPatients,
   useReorderPinnedPatients,
   useSearchPatients,
   useTogglePatientPin,
@@ -77,6 +78,8 @@ function portalTone(variant: string): BadgeTone {
   return 'neutral';
 }
 
+const profileUrl = (patientId: string) => `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`;
+
 export function PhysioPatientsPage() {
   usePageMeta({ title: t('physio.patients.patients'), breadcrumbs: [{ url: null, label: t('physio.patients.patients') }] });
   const navigate = useNavigate();
@@ -92,6 +95,7 @@ export function PhysioPatientsPage() {
   const [searchState, setSearchState] = useState<'idle' | 'results' | 'toomany' | 'notfound'>('idle');
   const [hits, setHits] = useState<PatientSearchHit[]>([]);
 
+  const recent = useRecentPatients();
   const list = usePhysioPatients({ ...applied, q: applied.q.trim() === '*' ? '' : applied.q.trim() }, cursor);
   const pin = useTogglePatientPin();
   const reorder = useReorderPinnedPatients();
@@ -338,6 +342,17 @@ export function PhysioPatientsPage() {
         onClear={clear}
         busy={list.isFetching}
       />
+
+      {!filtersActive && (recent.data ?? []).length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('physio.patients.recently_opened')}>
+          <Text tone="muted" size="sm">{t('physio.patients.recently_opened')}</Text>
+          {(recent.data ?? []).map((patient) => (
+            <ButtonLink key={patient.id} to={profileUrl(patient.id)} variant="secondary" size="sm">
+              {patient.file_no ? `${patient.name} · ${patient.file_no}` : patient.name}
+            </ButtonLink>
+          ))}
+        </div>
+      ) : null}
 
       <DataTable
         columns={columns}

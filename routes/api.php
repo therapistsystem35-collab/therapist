@@ -93,6 +93,7 @@ use App\Http\Controllers\Api\Physio\PhysioPatientsController;
 use App\Http\Controllers\Api\Physio\PhysioPracticeSettingsController;
 use App\Http\Controllers\Api\Physio\PhysioProfileSettingsController;
 use App\Http\Controllers\Api\Physio\PhysioReminderSettingsController;
+use App\Http\Controllers\Api\Physio\PhysioRecentPatientsController;
 use App\Http\Controllers\Api\Physio\PhysioRemindersController;
 use App\Http\Controllers\Api\Physio\PhysioReportsAccessController;
 use App\Http\Controllers\Api\Physio\PhysioSecuritySettingsController;
@@ -156,6 +157,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::get('/therapists/{therapist}', [AdminTherapistController::class, 'show'])->name('therapists.show');
             Route::put('/therapists/{therapist}', [AdminTherapistController::class, 'update'])->name('therapists.update');
             Route::patch('/therapists/{therapist}/active', [AdminTherapistController::class, 'active'])->name('therapists.active');
+            Route::patch('/therapists/{therapist}/patient-identity-permission', [AdminTherapistController::class, 'patientIdentityPermission'])->name('therapists.patient-identity-permission');
             Route::delete('/therapists/{therapist}', [AdminTherapistController::class, 'destroy'])->name('therapists.destroy');
             Route::post('/therapists/{therapist}/activation', [AdminTherapistController::class, 'resend'])->name('therapists.activation');
             Route::post('/therapists/{therapist}/export', [AdminTherapistController::class, 'export'])->name('therapists.export.store');
@@ -234,7 +236,14 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::post('/ai-brief-limits/{limit}/toggle', [AdminCaseBriefLimitController::class, 'toggle'])->name('ai-brief-limits.toggle');
             Route::get('/leads', [AdminLeadController::class, 'index'])->name('leads.index');
             Route::post('/leads', [AdminLeadController::class, 'store'])->name('leads.store');
+            Route::post('/leads/bulk-update', [AdminLeadController::class, 'bulkUpdate'])->name('leads.bulk-update');
+            Route::post('/leads/bulk-delete', [AdminLeadController::class, 'bulkDestroy'])->name('leads.bulk-delete');
+            Route::post('/leads/export', [AdminLeadController::class, 'export'])->name('leads.export');
+            Route::post('/leads/import/preview', [AdminLeadController::class, 'importPreview'])->name('leads.import.preview');
+            Route::post('/leads/import/confirm', [AdminLeadController::class, 'importConfirm'])->name('leads.import.confirm');
             Route::put('/leads/{lead}', [AdminLeadController::class, 'update'])->name('leads.update');
+            Route::patch('/leads/{lead}/status', [AdminLeadController::class, 'status'])->name('leads.status');
+            Route::patch('/leads/{lead}/follow-up', [AdminLeadController::class, 'followUp'])->name('leads.follow-up');
             Route::delete('/leads/{lead}', [AdminLeadController::class, 'destroy'])->name('leads.destroy');
             Route::get('/contact-submissions', [AdminContactSubmissionController::class, 'index'])->name('contact-submissions.index');
             Route::get('/contact-submissions/{submission}', [AdminContactSubmissionController::class, 'show'])->name('contact-submissions.show');
@@ -340,6 +349,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::post('/templates/editor/preview', [PhysioTemplateEditorController::class, 'preview'])->name('templates.editor.preview');
             Route::post('/templates/{template}/action', [PhysioTemplateController::class, 'action'])->name('templates.action');
             Route::get('/patients', [PhysioPatientsController::class, 'index'])->name('patients.index');
+            Route::get('/recent-patients', [PhysioRecentPatientsController::class, 'index'])->name('recent-patients.index');
             Route::post('/patients/search', [PhysioPatientsController::class, 'searchPatients'])->name('patients.search');
             Route::post('/patients/pins', [PhysioPatientsController::class, 'reorderPins'])->name('patients.pins');
             Route::post('/patients', [PhysioPatientsController::class, 'store'])->name('patients.store');

@@ -312,25 +312,6 @@ final class UpdatePhysioPatientProfileRules
     }
 
     /**
-     * Case Details — patient-level referral + reason for referral (shared across cases).
-     *
-     * @return array<string, array<int, mixed>>
-     */
-    public static function caseDetailReferralRules(): array
-    {
-        return [
-            'caseReferralEdit_reffered_by' => ['nullable', 'string', 'max:255'],
-            'caseReferralEdit_referred_date' => ['nullable', 'date', 'before_or_equal:today'],
-            'caseReferralEdit_note' => ['nullable', 'string', 'max:5000'],
-            'caseReferralEdit_pmh' => ['nullable', 'string', 'max:5000'],
-            'caseReferralEdit_family_history' => ['nullable', 'string', 'max:5000'],
-            'caseReferralEdit_general_health_status' => ['nullable', 'string', 'max:5000'],
-            'caseReferralEdit_referral_medication' => ['nullable', 'string', 'max:5000'],
-            'caseReferralEdit_diagnosis' => ['nullable', 'string', 'max:5000'],
-        ];
-    }
-
-    /**
      * Case Details — case-scoped activities limits.
      *
      * @return array<string, array<int, mixed>>

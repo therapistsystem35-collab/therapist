@@ -30,6 +30,7 @@ final class SubjectiveInfoResource extends JsonResource
     /**
      * @param  Collection<int, Injury>  $cases
      * @param  list<string>  $editable
+     * @param  'none'|'locked'|'shared'  $lockReason  PatientIdentityLockReason value
      * @param  array{saved?: bool, requires_handoff_confirmation?: bool, warning?: string|null}  $result
      */
     public function __construct(
@@ -37,6 +38,7 @@ final class SubjectiveInfoResource extends JsonResource
         private readonly Collection $cases,
         private readonly ?AppointmentSchedule $next,
         private readonly array $editable,
+        private readonly string $lockReason = 'none',
         private readonly array $result = [],
     ) {
         parent::__construct($patient);
@@ -101,6 +103,7 @@ final class SubjectiveInfoResource extends JsonResource
             'phone_countries' => PhoneCountryHelper::options(),
             'nationalities' => NationalityHelper::options(),
             'editable' => $this->editable,
+            'lock_reason' => $this->lockReason,
             ...$this->result,
         ];
     }

@@ -34,6 +34,27 @@ enum TherapistLeadSource: string
     }
 
     /**
+     * Maps the label used in the lead file ("Google Maps", "instagram search") to a case,
+     * ignoring case and surrounding spaces. The stored value is accepted too. Unknown text is null.
+     */
+    public static function fromFileLabel(?string $label): ?self
+    {
+        $needle = mb_strtolower(trim((string) $label));
+
+        if ($needle === '') {
+            return null;
+        }
+
+        foreach (self::cases() as $source) {
+            if ($needle === $source->value || $needle === mb_strtolower($source->label())) {
+                return $source;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @return list<string>
      */
     public static function values(): array

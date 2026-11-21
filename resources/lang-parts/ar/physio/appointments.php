@@ -15,6 +15,8 @@ return [
         'this_week' => ' this week',
         'missed' => 'Missed',
         'add_appointment' => 'إضافة موعد',
+        'export_pdf' => 'تصدير PDF',
+        'exporting_pdf' => 'جارٍ التصدير…',
         'clear_patient_filter' => 'مسح تصفية المريض',
         'new_appointment' => 'New appointment',
         'search_patients' => 'Search patients',

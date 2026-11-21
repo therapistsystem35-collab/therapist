@@ -6,6 +6,7 @@ use App\Core\Render\Interface\IRenderer;
 use App\Core\Render\Testing\FakeRenderer;
 use App\Domains\Analytics\Physio\Actions\ExportPhysioAnalyticsPdfAction;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
+use App\Domains\Appointments\Actions\ExportAppointmentsDayPdfAction;
 use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exports\Actions\RenderTherapistExportCaseReportAction;
@@ -168,6 +169,15 @@ if (! function_exists('pdfContractSeed')) {
                     '2026-07-31',
                 )->contents,
                 ['Analytics Report', 'Maya Haddad', 'APPOINTMENTS BY STATUS', 'CASES OPENED VS CLOSED', 'CASE COMPLETION RATE'],
+                [],
+            ],
+            'appointments-schedule' => [
+                static fn (array $seed): string => app(ExportAppointmentsDayPdfAction::class)->execute(
+                    (int) $seed['therapist']->id,
+                    'Maya Haddad',
+                    Carbon::parse('2026-07-06'),
+                )->contents,
+                ['Daily Schedule', 'Maya Haddad', 'No appointments scheduled'],
                 [],
             ],
             'income-statement-report' => [

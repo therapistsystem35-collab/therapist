@@ -38,10 +38,11 @@ it('hides another therapist patient and shows the owner the subjective page', fu
             'patient_id', 'name', 'age', 'gender', 'nationality', 'active_cases', 'total_cases', 'next_appointment',
             'reports_access' => ['label', 'can_resend'],
             'links' => ['profile', 'appointments'],
-            'profileForm', 'form_blood_type', 'editable',
+            'profileForm', 'form_blood_type', 'editable', 'lock_reason',
             'phone_countries' => [['iso', 'dial', 'flag']],
             'nationalities' => [['iso', 'name', 'flag']],
-        ]]);
+        ]])
+        ->assertJsonPath('data.lock_reason', 'locked');
 });
 
 it('saves the clinical note and the emergency contact', function (): void {
