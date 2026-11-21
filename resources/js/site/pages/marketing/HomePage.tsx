@@ -1,9 +1,9 @@
 import { FeatureWheel } from '@site/marketing/home/FeatureWheel';
 import { HomeHero } from '@site/marketing/home/HomeHero';
 import { HomeI18n } from '@site/marketing/home/HomeI18n';
-import { ClinicalRecord, HomeClose, HomeFaq, ProblemSolution, Testimonials } from '@site/marketing/home/HomeSections';
+import { ClinicalRecord, HomeClose, HomeFaq, HomeMain, ProblemSolution, Testimonials } from '@site/marketing/home/HomeSections';
 import { HomePlans, IconSprite } from '@site/marketing/home/Plans';
-import { WaitingListSection } from '@site/marketing/home/WaitingList';
+import { WaitingListSection, WaitingListSuccessTemplate } from '@site/marketing/home/WaitingList';
 import { MarketingLayout } from '@site/marketing/MarketingLayout';
 import type { HomePageProps } from '@site/marketing/schema';
 
@@ -16,7 +16,7 @@ export function HomePage({ chrome, plans, waitingList }: HomePageProps) {
       <HomeHero contactUrl={contact} />
       {waitingList !== null ? <WaitingListSection waitingList={waitingList} /> : null}
       <IconSprite />
-      <div className="tl-ph-main">
+      <HomeMain>
         <FeatureWheel />
         <ProblemSolution />
         <Testimonials />
@@ -24,7 +24,8 @@ export function HomePage({ chrome, plans, waitingList }: HomePageProps) {
         <ClinicalRecord />
         <HomeFaq />
         <HomeClose homeUrl={home} contactUrl={contact} />
-      </div>
+      </HomeMain>
+      {waitingList !== null ? <WaitingListSuccessTemplate /> : null}
       <HomeI18n plans={plans.plans.length > 0} waitingList={waitingList !== null} />
     </MarketingLayout>
   );

@@ -1,13 +1,7 @@
 import type { ReactNode } from 'react';
-import type { IconComponent } from '@/components/common/icons';
+import type { StatusIcon } from '@site/errors/StatusIcons';
 
 export type StatusTone = 'info' | 'warning' | 'danger';
-
-const TONE: Record<StatusTone, string> = {
-  info: 'bg-primary/12 text-primary',
-  warning: 'bg-warning/10 text-warning',
-  danger: 'bg-destructive/10 text-destructive',
-};
 
 /**
  * A full-height page with one centred card and no site nav: the HTTP error and maintenance pages
@@ -22,7 +16,7 @@ export function StatusLayout({
   message,
   actions,
 }: {
-  icon: IconComponent;
+  icon: StatusIcon;
   tone?: StatusTone;
   code?: ReactNode;
   title: ReactNode;
@@ -30,20 +24,17 @@ export function StatusLayout({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-site-surface px-5 py-10 font-sans text-foreground">
-      <main
-        id="main-content"
-        className="flex w-full max-w-md flex-col items-center gap-6 rounded-2xl border border-border bg-card px-7 py-8 text-center shadow-elevated"
-      >
-        <span aria-hidden="true" className={`flex size-16 items-center justify-center rounded-full ${TONE[tone]} [&_svg]:size-8`}>
+    <div className="status-page">
+      <main id="main-content" className="status-card">
+        <span aria-hidden="true" className={`status-icon status-icon--${tone}`}>
           <IconComponent />
         </span>
-        <div className="flex flex-col gap-2">
-          {code !== undefined ? <p className="text-5xl font-bold tracking-tight text-foreground">{code}</p> : null}
-          <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
-          {message !== undefined ? <p className="text-sm leading-relaxed text-muted-foreground">{message}</p> : null}
+        <div className="status-text">
+          {code !== undefined ? <p className="status-code">{code}</p> : null}
+          <h1 className="status-title">{title}</h1>
+          {message !== undefined ? <p className="status-message">{message}</p> : null}
         </div>
-        {actions !== undefined ? <div className="flex w-full flex-wrap items-center justify-center gap-3">{actions}</div> : null}
+        {actions !== undefined ? <div className="status-actions">{actions}</div> : null}
       </main>
     </div>
   );

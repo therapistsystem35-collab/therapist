@@ -741,7 +741,7 @@ function initGame() {
         // the document listeners below still see the move and the release without it.
         try {
             element.setPointerCapture(event.pointerId);
-        } catch (error) {
+        } catch {
             // The pointer is no longer active (released before this ran); the release ends the drag.
         }
     });
@@ -883,7 +883,7 @@ function hasSameOriginReferrer() {
 
     try {
         return new URL(document.referrer).origin === window.location.origin;
-    } catch (error) {
+    } catch {
         return false;
     }
 }

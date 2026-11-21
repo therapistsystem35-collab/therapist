@@ -9,7 +9,7 @@ type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 type Tone = 'blue' | 'green';
 
 /**
- * The page frame of production's <main class="tl-main tl-policies-main"> and <body class="tl-policies-page">: the site layout owns
+ * The page frame of production's <main class="tl-main tl-policies-main"> plus the body element class="tl-policies-page">: the site layout owns
  * both elements, so this wrapper carries their classes (policies.css scopes everything to them).
  */
 export function PoliciesMain({ children }: { children: ReactNode }) {

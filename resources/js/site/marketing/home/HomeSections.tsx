@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { JsonLd } from '@site/components/head/JsonLd';
 import { RichText } from '../RichText';
@@ -179,7 +179,7 @@ export function HomeClose({ homeUrl, contactUrl }: { homeUrl: string; contactUrl
         <div className="tl-close__actions">
           <a href={`${homeUrl}#waiting-list`} className="tl-btn tl-btn--primary">
             {t('marketing.waitlist.join_cta')}
-          </a>
+          </a>{' '}
           <a href={contactUrl} className="tl-btn tl-close__secondary">
             {t('marketing.features.contact_us')}
           </a>
@@ -187,4 +187,9 @@ export function HomeClose({ homeUrl, contactUrl }: { homeUrl: string; contactUrl
       </div>
     </section>
   );
+}
+
+/** Production's `.tl-ph-main` column: everything on Home after the hero and the waiting list. */
+export function HomeMain({ children }: { children: ReactNode }) {
+  return <div className="tl-ph-main">{children}</div>;
 }

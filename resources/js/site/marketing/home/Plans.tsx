@@ -117,6 +117,7 @@ function PlanCard({ plan, contactUrl }: { plan: HomePlan; contactUrl: string }) 
 
       <a href={contactUrl} className="tl-btn tl-btn--primary tl-public-plans__cta" aria-label={t('marketing.features.discuss_plan_aria_label', { name })}>
         <span>{t('marketing.features.discuss_plan')}</span>
+        {' '}
         <span className="tl-btn__arrow" aria-hidden="true">{'→'}</span>
       </a>
     </article>
@@ -149,6 +150,7 @@ function CustomCard({ contactUrl }: { contactUrl: string }) {
 
       <a href={contactUrl} className="tl-btn tl-btn--secondary tl-public-plans__cta" aria-label={t('marketing.features.custom_contact_aria_label')}>
         <span>{t('marketing.features.custom_contact')}</span>
+        {' '}
         <span className="tl-btn__arrow" aria-hidden="true">{'→'}</span>
       </a>
     </article>

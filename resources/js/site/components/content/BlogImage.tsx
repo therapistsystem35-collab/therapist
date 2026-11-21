@@ -10,10 +10,10 @@ export interface BlogImageData {
 }
 
 /** Responsive blog image (P:components/blog-image): 800w and 1600w variants, lazy unless `eager` (then high fetch priority). The 16:9 crop is in the class's CSS. */
-export function BlogImage({ image, sizes = '(max-width: 768px) 100vw, 50vw', eager = false, className }: { image: BlogImageData; sizes?: string; eager?: boolean; className?: string }) {
+export function BlogImage({ image, sizes = '(max-width: 768px) 100vw, 50vw', eager = false, variant }: { image: BlogImageData; sizes?: string; eager?: boolean; variant?: 'card' | 'cover' }) {
   return (
     <img
-      className={className}
+      className={variant === 'card' ? 'tl-blog-card__image' : variant === 'cover' ? 'tl-article__cover-image' : undefined}
       src={image.hero}
       srcSet={`${image.card} 800w, ${image.hero} 1600w`}
       sizes={sizes}

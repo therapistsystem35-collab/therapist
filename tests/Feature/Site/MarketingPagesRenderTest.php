@@ -130,6 +130,24 @@ it('publishes the home structured data and its seven questions', function (): vo
         ->and($schemas->firstWhere('@type', 'FAQPage')['mainEntity'])->toHaveCount(7);
 })->group('renderer');
 
+it('writes the seven visible FAQ entries and the FAQPage schema from the same text, with no form token in the cached page', function (): void {
+    $html = (string) $this->get('/en/home')->assertOk()->getContent();
+    $entities = collect(marketingJsonLd($html))->firstWhere('@type', 'FAQPage')['mainEntity'];
+    $visible = marketingPageText($html);
+
+    expect($entities)->toHaveCount(7)
+        ->and(substr_count($html, 'class="tl-faq__item"'))->toBe(7)
+        ->and($html)->not->toContain('name="_token"')
+        ->and($html)->not->toContain('csrf-token');
+
+    foreach ($entities as $index => $entity) {
+        expect($entity['name'])->toBe(marketingTrans('marketing.home.faq_'.($index + 1).'_question'))
+            ->and($entity['acceptedAnswer']['text'])->toBe(marketingTrans('marketing.home.faq_'.($index + 1).'_answer'))
+            ->and($visible)->toContain($entity['name'])
+            ->and($visible)->toContain($entity['acceptedAnswer']['text']);
+    }
+})->group('renderer');
+
 it('shows the waiting-list band only while the waiting list is open', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-08-21 12:00:00', config('app.timezone')));
 
@@ -176,7 +194,8 @@ it('renders the contact form, its side card and the Arabic copy', function (): v
     $text = marketingPageText($html);
 
     expect(substr_count($html, '<h1'))->toBe(1)
-        ->and($html)->toContain('id="contact-phone-local"')
+        ->and($html)->toContain('id="contact-phone"')
+        ->and($html)->toContain('id="contact-phone-e164"')
         ->and($html)->toContain('type="tel"')
         ->and($html)->toContain('name="enquiry_type"')
         ->and($html)->toContain('href="mailto:'.config('contact.to_email').'"');

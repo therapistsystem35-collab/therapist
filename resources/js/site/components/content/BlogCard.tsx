@@ -19,7 +19,7 @@ export function BlogCard({ post }: { post: BlogCardPost }) {
   return (
     <article className="tl-blog-card">
       <a href={post.url} className="tl-blog-card__link">
-        {post.image ? <BlogImage image={post.image} className="tl-blog-card__image" sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" /> : null}
+        {post.image ? <BlogImage image={post.image} variant="card" sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" /> : null}
         <div className="tl-blog-card__body">
           {post.category ? <span className="tl-blog-card__category">{post.category}</span> : null}
           <h3>{post.title}</h3>

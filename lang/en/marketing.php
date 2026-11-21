@@ -308,6 +308,7 @@ return [
         'subject_label' => 'Subject',
         'message_label' => 'Message',
         'privacy_note' => 'Do not include urgent medical details or clinical records.',
+        'loading_sr' => 'Loading',
         'privacy_link' => 'Privacy',
         'submit_label' => 'Send message',
         'submitting' => 'Sending…',

@@ -72,8 +72,9 @@ export function HomeHero({ contactUrl }: { contactUrl: string }) {
           <div className="tl-ph-hero__actions" data-hero-animate>
             <a href={contactUrl} className="tl-btn tl-ph-hero__cta tl-ph-hero__cta--primary">
               {t('marketing.hero.primary_cta')}
+              {' '}
               <span className="tl-btn__arrow" aria-hidden="true">{'→'}</span>
-            </a>
+            </a>{' '}
             <a href="#features" className="tl-btn tl-ph-hero__cta tl-ph-hero__cta--ghost">
               {t('marketing.hero.secondary_cta')}
             </a>

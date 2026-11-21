@@ -70,11 +70,11 @@ it('keeps english and arabic public translation keys in parity for all public se
     }
 });
 
-it('preserves the current page when building the nav locale toggle url', function (): void {
+it('builds the nav locale toggle url like production (view defaults, then the query after a second question mark)', function (): void {
     $this->get('/en/about?ref=nav')->assertOk();
 
     app(IRenderer::class)->assertRendered('marketing.about', fn (array $props): bool => $props['chrome']['links']['locales'] === [
-        'en' => url('/en/about').'?ref=nav',
-        'ar' => url('/ar/about').'?ref=nav',
+        'en' => url('/en/about').'?view=public.about&status=200?ref=nav',
+        'ar' => url('/ar/about').'?view=public.about&status=200?ref=nav',
     ]);
 });

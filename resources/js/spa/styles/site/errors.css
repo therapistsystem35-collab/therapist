@@ -2,4 +2,98 @@
 @import '../site.css';
 
 @source '../../../site/pages/ErrorPage.tsx';
-@source '../../../site/components/layout/StatusLayout.tsx';
+
+/* The HTTP error and maintenance pages (StatusLayout): one centred card. The values are the panel tokens this page used to read. */
+@layer components {
+    .status-page {
+        display: flex;
+        min-height: 100dvh;
+        align-items: center;
+        justify-content: center;
+        padding: 2.5rem 1.25rem;
+        background: #faf9f6;
+        color: #0f172a;
+        font-family: 'Manrope', 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    .status-card {
+        display: flex;
+        width: 100%;
+        max-width: 28rem;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.5rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 1rem;
+        background: #ffffff;
+        padding: 2rem 1.75rem;
+        text-align: center;
+        box-shadow: 0 28px 80px rgb(31 42 55 / 14%);
+    }
+
+    .status-icon {
+        display: flex;
+        width: 4rem;
+        height: 4rem;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9999px;
+    }
+
+    .status-icon svg {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    .status-icon--info {
+        background: rgb(26 107 158 / 12%);
+        color: #1a6b9e;
+    }
+
+    .status-icon--warning {
+        background: rgb(180 83 9 / 10%);
+        color: #b45309;
+    }
+
+    .status-icon--danger {
+        background: rgb(225 29 72 / 10%);
+        color: #e11d48;
+    }
+
+    .status-text {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .status-code {
+        margin: 0;
+        font-size: 3rem;
+        line-height: 1;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+    }
+
+    .status-title {
+        margin: 0;
+        font-size: 1.5rem;
+        line-height: 2rem;
+        font-weight: 600;
+    }
+
+    .status-message {
+        margin: 0;
+        font-size: 0.875rem;
+        line-height: 1.625;
+        color: #667085;
+    }
+
+    .status-actions {
+        display: flex;
+        width: 100%;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+    }
+}

@@ -47,6 +47,7 @@ export function WaitingListSection({ waitingList }: { waitingList: NonNullable<H
               <span>{t('marketing.waitlist.launch_chip')}</span>
             </span>
             {t('marketing.waitlist.join_cta')}
+            {' '}
             <span className="tl-btn__arrow" aria-hidden="true">{'→'}</span>
           </SiteButton>
         </article>
@@ -134,5 +135,46 @@ export function WaitingListSection({ waitingList }: { waitingList: NonNullable<H
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * The success dialog of production's public-home.js, as a <template> the script clones into the body on the first success
+ * (production builds the same markup in JS; the guard keeps raw controls out of .ts files). The script fills title and copy.
+ */
+export function WaitingListSuccessTemplate() {
+  const { t } = useT();
+  const close = t('marketing.waitlist.close_confirmation');
+
+  return (
+    <template data-waiting-list-success-template>
+      <div
+        className="tl-waiting-list-success"
+        data-waiting-list-success-dialog
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tl-waiting-list-success-title"
+        aria-describedby="tl-waiting-list-success-message"
+        hidden
+      >
+        <SiteButton className="tl-waiting-list-success__backdrop" data-waiting-list-success-close tabIndex={-1} aria-label={close} />
+        <div className="tl-waiting-list-success__panel" tabIndex={-1}>
+          <SiteButton className="tl-waiting-list-success__close" data-waiting-list-success-close aria-label={close}>
+            <span aria-hidden="true">&times;</span>
+          </SiteButton>
+          <div className="tl-waiting-list-success__icon" aria-hidden="true">
+            <svg className="tl-waiting-list-success__pulse tl-waiting-list-success__pulse--animate" viewBox="0 0 48 48" focusable="false" aria-hidden="true">
+              <path d="M6 25h8l4-10 7 20 5-14 4 4h8" />
+            </svg>
+          </div>
+          <p className="tl-waiting-list-success__eyebrow">{t('marketing.waitlist.confirmed_kicker')}</p>
+          <h2 id="tl-waiting-list-success-title">{t('marketing.waitlist.success_headline')}</h2>
+          <p id="tl-waiting-list-success-message">{t('marketing.waitlist.confirmed_copy')}</p>
+          <SiteButton className="tl-btn tl-btn--primary tl-waiting-list-success__ok" data-waiting-list-success-close>
+            {t('marketing.waitlist.got_it')}
+          </SiteButton>
+        </div>
+      </div>
+    </template>
   );
 }

@@ -1202,29 +1202,13 @@ function initWaitingListForm(): void {
     let shell = document.querySelector<HTMLElement>('[data-waiting-list-success-dialog]');
 
     if (shell === null) {
-      shell = document.createElement('div');
-      shell.className = 'tl-waiting-list-success';
-      shell.setAttribute('data-waiting-list-success-dialog', '');
-      shell.setAttribute('role', 'dialog');
-      shell.setAttribute('aria-modal', 'true');
-      shell.setAttribute('aria-labelledby', 'tl-waiting-list-success-title');
-      shell.setAttribute('aria-describedby', 'tl-waiting-list-success-message');
-      shell.hidden = true;
-      shell.innerHTML = [
-        `<button type="button" class="tl-waiting-list-success__backdrop" data-waiting-list-success-close tabindex="-1" aria-label="${escapeHtml(strings.closeConfirmation || 'Close confirmation')}"></button>`,
-        '<div class="tl-waiting-list-success__panel" tabindex="-1">',
-        `<button type="button" class="tl-waiting-list-success__close" data-waiting-list-success-close aria-label="${escapeHtml(strings.closeConfirmation || 'Close confirmation')}"><span aria-hidden="true">&times;</span></button>`,
-        '<div class="tl-waiting-list-success__icon" aria-hidden="true">',
-        '<svg class="tl-waiting-list-success__pulse tl-waiting-list-success__pulse--animate" viewBox="0 0 48 48" focusable="false" aria-hidden="true">',
-        '<path d="M6 25h8l4-10 7 20 5-14 4 4h8" />',
-        '</svg>',
-        '</div>',
-        `<p class="tl-waiting-list-success__eyebrow">${escapeHtml(strings.waitlistConfirmed || 'Waitlist confirmed')}</p>`,
-        '<h2 id="tl-waiting-list-success-title"></h2>',
-        `<p id="tl-waiting-list-success-message">${escapeHtml(strings.waitlistConfirmedCopy || "We'll message you soon so you're ready to start using TheraLink from September 1, 2026.")}</p>`,
-        `<button type="button" class="tl-btn tl-btn--primary tl-waiting-list-success__ok" data-waiting-list-success-close>${escapeHtml(strings.gotIt || 'Got it')}</button>`,
-        '</div>',
-      ].join('');
+      const template = document.querySelector<HTMLTemplateElement>('[data-waiting-list-success-template]');
+      shell = template?.content.firstElementChild?.cloneNode(true) as HTMLElement | null ?? null;
+
+      if (shell === null) {
+        return;
+      }
+
       document.body.appendChild(shell);
     }
 

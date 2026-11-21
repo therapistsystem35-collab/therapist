@@ -106,7 +106,7 @@ describe('home scroll reveal', () => {
   });
 
   it('reveals an element when the observer sees it, once', async () => {
-    let notify: ((entries: { isIntersecting: boolean; target: Element }[]) => void) | null = null;
+    let notify = null as ((entries: { isIntersecting: boolean; target: Element }[]) => void) | null;
     const unobserve = vi.fn();
     vi.stubGlobal(
       'IntersectionObserver',

@@ -308,6 +308,7 @@ return [
         'subject_label' => 'الموضوع',
         'message_label' => 'الرسالة',
         'privacy_note' => 'يرجى عدم تضمين تفاصيل طبية عاجلة أو سجلات سريرية.',
+        'loading_sr' => 'Loading',
         'privacy_link' => 'الخصوصية',
         'submit_label' => 'إرسال الرسالة',
         'submitting' => 'جارٍ الإرسال…',

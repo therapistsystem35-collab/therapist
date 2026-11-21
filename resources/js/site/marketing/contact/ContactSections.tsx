@@ -144,7 +144,7 @@ export function ContactPanel({ form, phone }: { form: Form; phone: ReactNode }) 
         <SiteButton type="submit" className="tl-btn tl-btn--primary tl-contact-submit" data-contact-submit>
           <span className="tl-contact-submit__loader" data-submit-loader hidden>
             <div className="tl-heartbeat-loader tl-heartbeat-loader--md tl-heartbeat-loader--on-primary" role="status">
-              <span className="tl-heartbeat-loader__sr-only">Loading</span>
+              <span className="tl-heartbeat-loader__sr-only">{t('marketing.contact.loading_sr')}</span>
               <svg className="tl-heartbeat-loader__svg" viewBox="-16 2 632 56" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
                 <path className="tl-heartbeat-loader__underlay" d="M0 30 H160 L190 30 L215 8 L240 52 L275 2 L310 40 L335 30 H600" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
                 <path className="tl-heartbeat-loader__trace" pathLength={100} d="M0 30 H160 L190 30 L215 8 L240 52 L275 2 L310 40 L335 30 H600" fill="none" stroke="currentColor" strokeWidth="4.75" strokeLinecap="round" strokeLinejoin="round" />

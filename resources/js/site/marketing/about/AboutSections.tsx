@@ -10,7 +10,7 @@ type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 type Tone = 'blue' | 'green';
 
 /**
- * The page frame of production's <main class="tl-main tl-about-main"> and <body class="tl-about-page">: the site layout owns
+ * The page frame of production's <main class="tl-main tl-about-main"> plus the body element class="tl-about-page">: the site layout owns
  * both elements, so this wrapper carries their classes (about.css scopes everything to them).
  */
 export function AboutMain({ children }: { children: ReactNode }) {

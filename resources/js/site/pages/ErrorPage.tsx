@@ -1,22 +1,17 @@
 import type { ReactNode } from 'react';
-import { Button, ButtonAnchor } from '@/components/common/Button';
-import {
-  BanIcon,
-  BanknoteIcon,
-  CircleHelpIcon,
-  ClockIcon,
-  LockIcon,
-  ServerIcon,
-  TriangleAlertIcon,
-  WrenchIcon,
-  type IconComponent,
-} from '@/components/common/icons';
-import { Input } from '@/components/common/Input';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { StatusLayout, type StatusTone } from '@site/components/layout/StatusLayout';
+import { BanIcon, BanknoteIcon, CircleHelpIcon, ClockIcon, LockIcon, ServerIcon, TriangleAlertIcon, WrenchIcon, type StatusIcon } from '@site/errors/StatusIcons';
 import { ERROR_KEYS, type ErrorCode, type ErrorPageProps } from '@site/errors/schema';
+import { BUTTON } from '@site/ui/buttons';
+import { SiteButton, SiteInput } from '@site/ui/controls';
 
-const PAGES: Record<ErrorCode, { icon: IconComponent; tone: StatusTone }> = {
+/** An action link in production's .tl-btn look (primary, or the secondary outline). */
+function ButtonAnchor({ href, variant = 'primary', children }: { href: string; variant?: 'primary' | 'secondary'; children: ReactNode }) {
+  return <a href={href} className={BUTTON[variant]}>{children}</a>;
+}
+
+const PAGES: Record<ErrorCode, { icon: StatusIcon; tone: StatusTone }> = {
   '400': { icon: TriangleAlertIcon, tone: 'warning' },
   '401': { icon: LockIcon, tone: 'danger' },
   '402': { icon: BanknoteIcon, tone: 'warning' },
@@ -164,8 +159,8 @@ function MaintenanceActions({ loginUrl, currentUrl }: ErrorPageProps) {
 function SignOutForm({ logoutUrl, csrfToken, variant, label }: { logoutUrl: string | null; csrfToken: string | null; variant: 'primary' | 'secondary'; label: string }) {
   return (
     <form method="POST" action={logoutUrl ?? '/logout'}>
-      <Input type="hidden" name="_token" value={csrfToken ?? ''} readOnly />
-      <Button variant={variant} type="submit">{label}</Button>
+      <SiteInput type="hidden" name="_token" value={csrfToken ?? ''} readOnly />
+      <SiteButton type="submit" className={BUTTON[variant]}>{label}</SiteButton>
     </form>
   );
 }
