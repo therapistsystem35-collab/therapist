@@ -11,6 +11,8 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { RowActions } from '@/components/common/RowActions';
 import { SummaryStrip } from '@/components/common/SummaryStrip';
+import { Text } from '@/components/common/Text';
+import { Stack } from '@/components/common/layout/layout';
 import { useStorageOverview, type StorageRow } from '../../lib/api/admin/system';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
@@ -46,18 +48,26 @@ export function StoragePage() {
       header: t('admin.storage.therapist'),
       render: (row) => <IdentityCell name={row.name} subtitle={row.email ?? '—'} initials={row.initial} />,
     },
-    { key: 'file_count', header: t('admin.storage.files'), render: (row) => row.file_count.toLocaleString('en-US') },
-    { key: 'used_label', header: t('admin.storage.used') },
-    { key: 'quota_label', header: t('admin.storage.quota') },
+    { key: 'file_count', header: t('admin.storage.files'), numeric: true, render: (row) => row.file_count.toLocaleString('en-US') },
+    { key: 'used_label', header: t('admin.storage.used'), numeric: true },
+    { key: 'quota_label', header: t('admin.storage.quota'), hideBelow: 'lg', numeric: true },
     {
       key: 'usage',
       header: t('admin.storage.usage'),
-      render: (row) => <Meter size="sm" value={row.used_percent} label={`${t('admin.storage.usage')}: ${row.name}`} valueText={`${row.used_percent_label}%`} tone={row.status === 'full' ? 'danger' : row.status === 'warning' ? 'warning' : 'success'} />,
+      render: (row) => (
+        <Stack gap="2">
+          <div className="flex items-baseline justify-between gap-2">
+            <Text as="span" size="caption" weight="semibold">{`${row.used_percent}%`}</Text>
+            <Text as="span" size="caption" tone="muted">{t('admin.storage.utilized')}</Text>
+          </div>
+          <Meter size="sm" value={row.used_percent} label={`${t('admin.storage.usage')}: ${row.name}`} valueText={`${row.used_percent}%`} tone={row.status === 'full' ? 'danger' : row.status === 'warning' ? 'warning' : 'success'} />
+        </Stack>
+      ),
     },
     {
       key: 'status',
       header: t('admin.storage.status'),
-      render: (row) => <Badge tone={statusTone(row.status)}>{row.status.toUpperCase()}</Badge>,
+      render: (row) => <Badge tone={statusTone(row.status)}>{t(`admin.storage.status_${row.status}`)}</Badge>,
     },
     {
       key: 'actions',
@@ -96,7 +106,7 @@ export function StoragePage() {
         refetching={list.isFetching && !list.isPending}
         error={list.isError && list.data === undefined}
         onRetry={() => void list.refetch()}
-        mobile={(row) => <ListRow title={row.name} meta={`${row.used_label} / ${row.quota_label} · ${row.status.toUpperCase()}`} actions={actionsFor(row)} />}
+        mobile={(row) => <ListRow title={row.name} meta={`${row.used_label} / ${row.quota_label} · ${row.used_percent}% · ${t(`admin.storage.status_${row.status}`)} · ${t('admin.storage.count_files', { count: row.file_count.toLocaleString('en-US') })}`} actions={actionsFor(row)} />}
         pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.has_more, onPrev: () => setPage((current) => Math.max(1, current - 1)), onNext: () => setPage((current) => current + 1), label: t('admin.storage.therapists') } : undefined}
         empty={<EmptyState icon={ServerIcon} title={t('admin.storage.no_therapists_found')} description={t('admin.storage.try_adjusting_your_search')} />}
       />

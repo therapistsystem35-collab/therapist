@@ -56,11 +56,21 @@ export type BlogPostRow = {
 
 export type BlogChecklistItem = { key: string; label: string };
 
+/** The limits the editor's counters show; the server sends them with the options. */
+export type BlogPostLimits = {
+  excerpt: { min: number; max: number };
+  summary: { min: number; max: number };
+  alt: { max: number };
+  meta_title: { max: number };
+  meta_description: { max: number; max_length: number };
+};
+
 export type BlogPostOptions = {
   arabic_enabled: boolean;
   categories: NamedOption[];
   checklist: BlogChecklistItem[];
   host: string;
+  limits: BlogPostLimits;
   media_template: string;
 };
 
@@ -148,6 +158,20 @@ export function useSaveBlogCategory(id: string) {
       : (await api.post<Created>(CATEGORIES, fields)).data),
     invalidates: refreshArea,
     success: id ? t('admin.blog_categories.category_saved') : t('admin.blog_categories.category_created'),
+    failure: t('admin.blog_categories.save_failed'),
+    form: true,
+  });
+}
+
+/**
+ * Creates a category from the post editor. It refreshes only the category list and the new-post options, so a post
+ * that is open for editing keeps what was typed (the caller adds the answer's category to its own picker).
+ */
+export function useCreateBlogCategoryInline() {
+  return useApiMutation({
+    mutationFn: async (fields: BlogCategoryFields) => (await api.post<Created>(CATEGORIES, fields)).data,
+    invalidates: [['admin', 'blog', 'categories'], queryKeys.admin.blogPostOptions],
+    success: t('admin.blog_categories.category_created'),
     failure: t('admin.blog_categories.save_failed'),
     form: true,
   });

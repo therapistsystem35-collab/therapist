@@ -32,6 +32,9 @@ describe('SubscriptionPlansViewModePage', () => {
     expect(hasText(page.root, 'for 1 month')).toBe(true);
     expect(hasText(page.root, 'Up to 1,500 patients')).toBe(true);
     expect(hasText(page.root, '10 GB total storage')).toBe(true);
+    expect(hasText(page.root, 'Subscription tier')).toBe(true);
+    expect(hasText(page.root, 'Max patients: Up to 1,500')).toBe(true);
+    expect(hasText(page.root, 'Storage: 10 GB')).toBe(true);
   });
 
   it('switches to the yearly price, with the discount and the plans not offered', async () => {

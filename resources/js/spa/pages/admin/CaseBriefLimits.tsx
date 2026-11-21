@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Text } from '@/components/common/Text';
 import { Icon, PencilIcon, PlusIcon, SparklesIcon } from '@/components/common/icons';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -103,7 +104,7 @@ export function CaseBriefLimitsPage() {
 
       <SummaryStrip label={t('admin.case_brief_limits.therapists')} loading={query.isPending} items={[{ label: t('admin.case_brief_limits.therapists'), value: total.toLocaleString('en-US') }]} />
       <p className="sr-only" aria-live="polite">
-        {total.toLocaleString('en-US')} {total === 1 ? 'therapist' : 'therapists'}{filtered ? t('admin.case_brief_limits.with_active_filters') : ''}
+        {t(total === 1 ? 'admin.case_brief_limits.count_therapist' : 'admin.case_brief_limits.count_therapists', { count: total.toLocaleString('en-US') })}{filtered ? t('admin.case_brief_limits.with_active_filters') : ''}
       </p>
 
       <FilterBar
@@ -163,7 +164,7 @@ export function CaseBriefLimitsPage() {
             </Select>
           </Field>
           <Field id="cbl-limit" label={t('admin.case_brief_limits.request_limit')} required error={create.errors.request_limit}>
-            <Input id="cbl-limit" type="number" inputMode="numeric" min={1} max={maxLimit} step={1} required invalid={create.errors.request_limit !== undefined} placeholder={t('admin.case_brief_limits.request_limit_placeholder')} value={create.fields.request_limit} onChange={(event) => create.set({ request_limit: event.target.value })} />
+            <Input id="cbl-limit" type="number" inputMode="numeric" min={1} max={maxLimit} step={1} required invalid={create.errors.request_limit !== undefined} value={create.fields.request_limit} onChange={(event) => create.set({ request_limit: event.target.value })} />
           </Field>
         </div>
       </FormModal>
@@ -177,9 +178,9 @@ export function CaseBriefLimitsPage() {
         {...edit.modal}
       >
         <div className="flex flex-col gap-3">
-          <p>{edit.target?.therapist_name}</p>
+          <Text>{edit.target?.therapist_name}</Text>
           <Field id="ebl-limit" label={t('admin.case_brief_limits.request_limit')} required hint={t('admin.case_brief_limits.cannot_be_below_the_value_requests_already_used', { value: edit.target?.min_limit ?? 1 })} error={edit.errors.request_limit}>
-            <Input id="ebl-limit" type="number" inputMode="numeric" min={edit.target?.min_limit ?? 1} max={maxLimit} step={1} required invalid={edit.errors.request_limit !== undefined} placeholder={t('admin.case_brief_limits.request_limit_placeholder')} value={edit.fields.request_limit} onChange={(event) => edit.set({ request_limit: event.target.value })} />
+            <Input id="ebl-limit" type="number" inputMode="numeric" min={edit.target?.min_limit ?? 1} max={maxLimit} step={1} required invalid={edit.errors.request_limit !== undefined} value={edit.fields.request_limit} onChange={(event) => edit.set({ request_limit: event.target.value })} />
           </Field>
         </div>
       </FormModal>
@@ -196,11 +197,11 @@ export function CaseBriefLimitsPage() {
         busyLabel={t('admin.case_brief_limits.saving')}
         confirmDisabled={toggle.isPending}
       >
-        <p>
+        <Text>
           {toggling?.status === 'active'
             ? t('admin.case_brief_limits.deactivate_case_brief_access_for_therapist_name_the', { therapist_name: toggling.therapist_name })
             : t('admin.case_brief_limits.activate_case_brief_access_for_therapist_name', { therapist_name: toggling?.therapist_name ?? '' })}
-        </p>
+        </Text>
       </ConfirmModal>
     </Page>
   );

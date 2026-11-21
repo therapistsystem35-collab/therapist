@@ -18,7 +18,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
 function Flag({ on }: { on: boolean }) {
-  return <Badge tone={on ? 'success' : 'neutral'}>{on ? 'yes' : 'no'}</Badge>;
+  return <Badge tone={on ? 'success' : 'neutral'}>{on ? t('admin.whish_pay.yes') : t('admin.whish_pay.no')}</Badge>;
 }
 
 function IntentDetail({ intent }: { intent: WhishIntentDetail }) {
@@ -109,13 +109,35 @@ export function WhishPayPage() {
       <PageHeader
         title={t('admin.whish_pay.whish_pay')}
         subtitle={t('admin.whish_pay.live_1_test_checkout_and_failure_follow_up')}
-        actions={
-          <Button variant="primary" type="button" disabled={pay.isPending} onClick={startCheckout} busy={pay.isPending} busyLabel={t('admin.whish_pay.starting_whish')}>{t('admin.whish_pay.pay_1_test')}</Button>
-        }
       />
-      {flash ? <Alert tone={flash.type === 'error' ? 'danger' : 'neutral'}>{flash.message}</Alert> : null}
+      {flash ? <Alert tone={flash.type === 'error' ? 'danger' : flash.type === 'success' ? 'success' : 'neutral'}>{flash.message}</Alert> : null}
       {pay.isError ? <Alert tone="danger">{axiosMessage(pay.error)}</Alert> : null}
       {refresh.isError ? <Alert tone="danger">{axiosMessage(refresh.error)}</Alert> : null}
+      {refresh.isSuccess && refresh.data.external_id === selected?.external_id ? <Alert tone="success">{t('admin.whish_pay.status_refresh_ok_collect_status_processed_see_event_log_below')}</Alert> : null}
+
+      {page.data ? (
+        <Card title={t('admin.whish_pay.configuration')}>
+          <div className="flex flex-col gap-3">
+            <DescriptionList
+              wrap
+              items={[
+                { label: t('admin.whish_pay.enabled'), value: <Flag on={page.data.config.enabled} /> },
+                { label: t('admin.whish_pay.credentials_ready'), value: <Flag on={page.data.config.configured} /> },
+                { label: t('admin.whish_pay.api_base'), value: <code>{page.data.config.base_url}</code> },
+                { label: t('admin.whish_pay.website_url'), value: <code>{page.data.config.website_url}</code> },
+                { label: t('admin.whish_pay.public_callback_base'), value: <code>{page.data.config.public_base_url}</code> },
+                { label: t('admin.whish_pay.currency'), value: page.data.config.currency },
+                { label: t('admin.whish_pay.example_success_callback'), value: <code>{page.data.config.success_callback_example}</code> },
+              ]}
+            />
+            <Text tone="muted" size="caption">{t('admin.whish_pay.secret_is_never_shown_here_for_local_tests')}<code>{t('admin.whish_pay.whish_public_base_url')}</code>{t('admin.whish_pay.to_a_public_https_tunnel_whish_rejects')}</Text>
+          </div>
+        </Card>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="primary" type="button" disabled={pay.isPending} onClick={startCheckout} busy={pay.isPending} busyLabel={t('admin.whish_pay.starting_whish')}>{t('admin.whish_pay.pay_1_test')}</Button>
+        <Button variant="secondary" type="button" disabled={selected === null || refresh.isPending} onClick={() => selected && refresh.mutate(selected.external_id)} busy={refresh.isPending} busyLabel={t('admin.whish_pay.checking')}>{t('admin.whish_pay.check_status')}</Button>
+      </div>
 
       <QueryBoundary query={page} variant="detail">
         {(data) => (
@@ -139,12 +161,7 @@ export function WhishPayPage() {
                 )}
               </Card>
 
-              <Card
-                title={t('admin.whish_pay.follow_up_detail')}
-                headerActions={
-                  <Button variant="secondary" size="sm" type="button" disabled={selected === null || refresh.isPending} onClick={() => selected && refresh.mutate(selected.external_id)} busy={refresh.isPending} busyLabel={t('admin.whish_pay.checking')}>{t('admin.whish_pay.check_status')}</Button>
-                }
-              >
+              <Card title={t('admin.whish_pay.follow_up_detail')}>
                 {selected === null ? (
                   <EmptyState icon={InboxIcon} size="compact" title={t('admin.whish_pay.select_an_intent')} description={t('admin.whish_pay.choose_an_intent_to_inspect_errors_and_the')} />
                 ) : (
@@ -152,23 +169,6 @@ export function WhishPayPage() {
                 )}
               </Card>
             </div>
-
-            <Card title={t('admin.whish_pay.configuration')}>
-              <div className="flex flex-col gap-3">
-                <DescriptionList
-                  items={[
-                    { label: t('admin.whish_pay.enabled'), value: <Flag on={data.config.enabled} /> },
-                    { label: t('admin.whish_pay.credentials_ready'), value: <Flag on={data.config.configured} /> },
-                    { label: t('admin.whish_pay.api_base'), value: <code>{data.config.base_url}</code> },
-                    { label: t('admin.whish_pay.website_url'), value: <code>{data.config.website_url}</code> },
-                    { label: t('admin.whish_pay.public_callback_base'), value: <code>{data.config.public_base_url}</code> },
-                    { label: t('admin.whish_pay.currency'), value: data.config.currency },
-                    { label: t('admin.whish_pay.example_success_callback'), value: <code>{data.config.success_callback_example}</code> },
-                  ]}
-                />
-                <Text tone="muted" size="caption">{t('admin.whish_pay.secret_is_never_shown_here_for_local_tests')}<code>{t('admin.whish_pay.whish_public_base_url')}</code>{t('admin.whish_pay.to_a_public_https_tunnel_whish_rejects')}</Text>
-              </div>
-            </Card>
           </>
         )}
       </QueryBoundary>

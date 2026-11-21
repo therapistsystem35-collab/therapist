@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Text } from '@/components/common/Text';
 import { Icon, PencilIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -43,7 +44,6 @@ export function BlogCategoriesPage() {
   const remove = useDeleteBlogCategory();
 
   const rows = list.data?.data ?? [];
-  const arabic = list.data?.meta.arabic_enabled ?? false;
   const filtered = search.trim() !== '';
 
   const move = (index: number, direction: -1 | 1) => {
@@ -67,9 +67,9 @@ export function BlogCategoriesPage() {
 
   const columns: DataTableColumn<Category>[] = [
     { key: 'name_en', header: t('admin.blog_categories.name_english') },
-    ...(arabic ? [{ key: 'name_ar', header: t('admin.blog_categories.name_arabic'), render: (row: Category) => <span dir="rtl">{row.name_ar}</span> }] as DataTableColumn<Category>[] : []),
-    { key: 'slug', header: t('admin.blog_categories.slug') },
-    { key: 'posts', header: t('admin.blog_categories.posts'), render: (row) => String(row.posts_count) },
+    { key: 'name_ar', header: t('admin.blog_categories.name_arabic'), render: (row) => (row.name_ar ? <span dir="rtl">{row.name_ar}</span> : '—') },
+    { key: 'slug', header: t('admin.blog_categories.slug'), hideBelow: 'lg' },
+    { key: 'posts', header: t('admin.blog_categories.posts'), numeric: true, render: (row) => String(row.posts_count) },
     {
       key: 'active',
       header: t('admin.blog_categories.active'),
@@ -78,11 +78,13 @@ export function BlogCategoriesPage() {
     {
       key: 'order',
       header: t('admin.blog_categories.order'),
+      numeric: true,
+      hideBelow: 'lg',
       render: (row) => {
         const index = rows.findIndex((item) => item.id === row.id);
         return (
           <span className="flex items-center gap-2">
-            <span>{row.sort_order}</span>
+            <Text as="span" tone="inherit">{row.sort_order}</Text>
             {!filtered ? (
               <>
                 <Button type="button" variant="secondary" size="sm" disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)}>{t('admin.blog_categories.up')}</Button>
@@ -132,8 +134,8 @@ export function BlogCategoriesPage() {
           />
         }
       />
-      <ConfirmModal title={t('admin.blog_categories.permanently_delete_category')} dialogId="category-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id, { onSettled: () => setPendingDelete(null) })} confirmLabel={t('admin.blog_categories.delete')} busy={remove.isPending} busyLabel={t('admin.blog_categories.deleting')} confirmDisabled={remove.isPending || pendingDelete === null}>
-        <p>{pendingDelete ? (pendingDelete.posts_count > 0 ? t('admin.blog_categories.this_category_is_used_by_posts_count_value', { posts_count: pendingDelete.posts_count, value: pendingDelete.posts_count === 1 ? 'post' : 'posts' }) : t('admin.blog_categories.this_cannot_be_undone')) : ''}</p>
+      <ConfirmModal title={t('admin.blog_categories.permanently_delete_category')} dialogId="category-delete" variant="alert" open={pendingDelete !== null} locked={remove.isPending} onClose={() => { if (!remove.isPending) setPendingDelete(null); }} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id, { onSettled: () => setPendingDelete(null) })} confirmLabel={t('admin.blog_categories.delete')} busy={remove.isPending} busyLabel={t('admin.blog_categories.deleting')} confirmDisabled={remove.isPending || pendingDelete === null || pendingDelete.posts_count > 0}>
+        <Text>{pendingDelete ? (pendingDelete.posts_count > 0 ? t('admin.blog_categories.this_category_is_used_by_posts_count_value', { posts_count: pendingDelete.posts_count, value: pendingDelete.posts_count === 1 ? t('admin.blog_categories.post_one') : t('admin.blog_categories.post_other') }) : t('admin.blog_categories.this_cannot_be_undone')) : ''}</Text>
       </ConfirmModal>
     </Page>
   );

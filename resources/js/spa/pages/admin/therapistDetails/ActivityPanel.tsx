@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Text } from '@/components/common/Text';
 import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { ErrorState } from '@/components/common/ErrorState';
@@ -17,7 +18,7 @@ export function ActivityPanel({ id, row }: { id: string; row: TherapistDetail })
   return (
     <Card title={t('admin.therapist_details.whatsapp_usage')} subtitle={t('admin.therapist_details.patient_facing_activation_links_and_appointment_reminders_sent')}>
       <div className="flex flex-col gap-4">
-        <p>{query.data?.period_label ?? t('admin.therapist_details.this_month')}</p>
+        <Text>{query.data?.period_label ?? t('admin.therapist_details.this_month')}</Text>
         <DescriptionList
           items={[
             { label: t('admin.therapist_details.reminder_timing'), value: row.reminder_mode_label },
@@ -48,9 +49,9 @@ export function ActivityPanel({ id, row }: { id: string; row: TherapistDetail })
           <ErrorState size="compact" onRetry={() => void query.refetch()} retrying={query.isFetching} />
         ) : (
           <StatGrid>
+            <StatCard loading={query.isPending} label={t('admin.therapist_details.total')} value={query.data?.total ?? 0} />
             <StatCard loading={query.isPending} label={t('admin.therapist_details.activation')} value={query.data?.activation ?? 0} />
             <StatCard loading={query.isPending} label={t('admin.therapist_details.reminders')} value={query.data?.reminders ?? 0} />
-            <StatCard loading={query.isPending} label={t('admin.therapist_details.total')} value={query.data?.total ?? 0} />
           </StatGrid>
         )}
       </div>

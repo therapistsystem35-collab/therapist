@@ -55,6 +55,7 @@ export type RevenueCard = {
   key: string;
   label: string;
   format?: string;
+  hint?: string | null;
   value: number | null;
   previous: number | null;
   signed?: boolean;

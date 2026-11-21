@@ -11,14 +11,14 @@ const shell = shellData('admin', {
   badges: { notifications: null, contact_submissions: 3 },
 });
 
-const open = (unviewed: number) =>
+const open = (unviewed: number, data = shell) =>
   renderPage(<AdminShell />, {
     path: '/admin-dashboard',
     route: '/admin-dashboard/*',
     panel: 'admin',
     routes: {
       'GET /me': meData('admin'),
-      'GET /admin/shell': { data: shell },
+      'GET /admin/shell': { data },
       'GET /admin/contact-submissions/unviewed-count': { data: { unviewed_count: unviewed } },
     },
   });
@@ -31,6 +31,22 @@ describe('AdminShell', () => {
     expect(page.root.querySelector('[data-shell-header]')).toBeNull();
     expect(byRole(page.root, 'button', 'Search pages…')).toBeNull();
     expect(byRole(page.root, 'link', 'Contact submissions3')).not.toBeNull();
+  });
+
+  it('shows the maintenance banner with a link to Settings only while maintenance mode is on', async () => {
+    const on = await open(0, { ...shell, maintenance_mode: true });
+    await waitFor(() => on.root.querySelector('[data-slot="alert"]'));
+
+    expect(on.root.querySelector('[data-slot="alert"]')?.getAttribute('role')).toBe('alert');
+    expect(on.root.querySelector('[data-slot="alert"]')?.textContent).toContain('Maintenance mode is on. Only admins can use TheraLink.');
+    expect(byRole(on.root, 'link', 'Settings')?.getAttribute('href')).toBe('/admin-dashboard/settings');
+  });
+
+  it('shows no maintenance banner while maintenance mode is off', async () => {
+    const page = await open(0, { ...shell, maintenance_mode: false });
+    await waitFor(() => byRole(page.root, 'link', /^Contact submissions/));
+
+    expect(page.root.querySelector('[data-slot="alert"]')).toBeNull();
   });
 
   it('keeps the collapse button in the sidebar, next to the logo', async () => {

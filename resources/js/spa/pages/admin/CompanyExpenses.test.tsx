@@ -110,6 +110,16 @@ describe('admin company expenses: list', () => {
     await actFilter(page, { preset: 'last_30' }, { category: 'c2', preset: 'last_30', page: 1 });
   });
 
+  it('says the range is incomplete, and lists everything, until a custom range is applied', async () => {
+    const page = await open();
+
+    await press(byRole(page.root, 'radio', 'Custom range'));
+
+    await waitFor(() => hasText(page.root, 'Incomplete date range'), 'the incomplete range message');
+    expect(hasText(page.root, 'Set both From and To dates, then click Apply — or use a period pill.')).toBe(true);
+    expect(page.api.last(LIST)?.params?.preset).toBe('all');
+  });
+
   it('offers only active categories as a filter', async () => {
     const page = await open();
 

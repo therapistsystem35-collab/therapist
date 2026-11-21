@@ -1,7 +1,7 @@
 import { useState } from 'react';
+import { Button } from '@/components/common/Button';
 import { List, ListRow } from '@/components/common/List';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
-import { RowActions } from '@/components/common/RowActions';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -30,7 +30,7 @@ export function SeedsPage() {
                 key={item.key}
                 title={item.label}
                 meta={item.description}
-                actions={<RowActions label={item.label} primary={{ label: item.button_label, onSelect: () => setPending(item) }} />}
+                actions={<Button size="sm" onClick={() => setPending(item)}>{item.button_label}</Button>}
               />
             ))}
           </List>

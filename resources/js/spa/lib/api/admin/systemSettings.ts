@@ -49,7 +49,8 @@ export function useSaveGeneralSettings() {
   return useApiMutation({
     mutationFn: async (fields: GeneralSettings) =>
       (await api.put<{ data: GeneralSettings }>(`${SETTINGS}/general`, { formGeneral: fields })).data.data,
-    invalidates: refreshArea,
+    // The shell carries the maintenance banner.
+    invalidates: [...refreshArea, queryKeys.shell('admin')],
     success: t('admin.system_settings.general_settings_saved'),
     failure: t('admin.system_settings.save_failed'),
     form: true,
@@ -95,7 +96,7 @@ export function useChangeAdminPassword() {
     mutationFn: async (fields: { password: string; confirm_password: string }) =>
       (await api.put<Updated>(`${SETTINGS}/password`, { formPassword: fields })).data,
     invalidates: refreshArea,
-    success: t('admin.system_settings.password_changed'),
+    success: () => ({ title: t('admin.system_settings.password_changed'), body: t('admin.system_settings.use_your_new_password_the_next_time_you_sign_in'), status: 'success' }),
     failure: t('admin.system_settings.could_not_change_the_password'),
     form: true,
   });

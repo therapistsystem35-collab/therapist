@@ -1,22 +1,24 @@
 import { useState } from 'react';
+import { Stack } from '@/components/common/layout/layout';
+import { Text } from '@/components/common/Text';
 import { EyeIcon, FunnelIcon, Icon, LayersIcon, PlusIcon, SparklesIcon, SquarePenIcon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
+import { ComparisonTable } from '@/components/common/ComparisonTable';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { Input } from '@/components/common/Input';
-import { Textarea } from '@/components/common/Textarea';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
 import { Button, ButtonLink } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { FilterBar } from '@/components/common/FilterBar';
-import { FormSection } from '@/components/common/FormSection';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { PricingCard } from '@/components/common/PricingCard';
-import { blankPlan, useSavePlan, useSubscriptionPlans, useUpdateAddon, type Addon, type AddonForm, type PlanCard, type PlanEdit } from '@/lib/api/admin/subscriptionPlans';
+import { blankPlan, useSavePlan, useSubscriptionPlans, useUpdateAddon, type Addon, type AddonForm, type PlanCard, type PlanEdit, type PlanFeatureCatalog } from '@/lib/api/admin/subscriptionPlans';
 import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
+import { PlanFormFields } from './PlanFormFields';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
@@ -24,16 +26,15 @@ export function SubscriptionPlansPage() {
   usePageMeta({ title: t('admin.subscription_plans.subscription_plans'), breadcrumbs: [{ url: null, label: t('admin.subscription_plans.subscription_plans') }] });
   const [status, setStatus] = useState('all');
   const [billing, setBilling] = useState('all');
+  const list = useSubscriptionPlans({ status, billing });
   const plan = useFormModal(useSavePlan(), {
-    empty: blankPlan,
+    empty: () => blankPlan(list.data?.meta.feature_catalog.defaults),
     variables: (fields, card: PlanCard | null) => ({ ...fields, id: card?.id }),
   });
   const addon = useFormModal(useUpdateAddon(), {
     empty: (): AddonForm => ({ price: '', is_active: true }),
     variables: (fields, item: Addon | null) => ({ ...fields, id: item?.id ?? '' }),
   });
-
-  const list = useSubscriptionPlans({ status, billing });
 
   return (
     <Page>
@@ -90,117 +91,112 @@ export function SubscriptionPlansPage() {
               {hasAny && rows.length === 0 ? <EmptyState icon={FunnelIcon} title={t('admin.subscription_plans.no_plans_match_this_filter')} description={t('admin.subscription_plans.adjust_the_filters_to_see_matching_plans')} /> : null}
 
               {rows.length > 0 ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {rows.map((card) => (
-            <PricingCard
-              key={card.id}
-              current={card.is_active}
-              name={(
-                <span className="flex flex-wrap items-center gap-2">
-                  <span>{card.name}</span>
-                  <Badge tone={card.is_active ? 'success' : 'neutral'}>{card.is_active ? t('admin.subscription_plans.active') : t('admin.subscription_plans.inactive')}</Badge>
-                </span>
-              )}
-              price={card.price_label}
-              features={[
-                card.desc || 'Subscription tier',
-                `Storage limit: ${card.storage_label}`,
-                `Up to ${card.max_patients.toLocaleString()} patients`,
-                `1 month: ${card.has_1_month ? 'Offered' : 'Not offered'}`,
-                `12 months: ${card.has_12_month ? 'Offered' : 'Not offered'}`,
-              ]}
-              action={
-                <span className="flex flex-wrap items-center gap-2">
-                  <ButtonLink to={`/admin-dashboard/plan-details?plan_id=${encodeURIComponent(card.id)}`} variant="secondary" size="sm" icon={<Icon icon={EyeIcon} />}>{t('admin.subscription_plans.view')}</ButtonLink>
-                  <Button type="button" variant="secondary" size="sm" icon={<Icon icon={SquarePenIcon} />} onClick={() => plan.openWith(card.edit, card)}>{t('admin.subscription_plans.edit')}</Button>
-                </span>
-              }
-            />
-          ))}
-        </div>
-      ) : null}
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {rows.map((card) => (
+                    <PricingCard
+                      key={card.id}
+                      current={card.is_active}
+                      name={(
+                        <span className="flex flex-wrap items-center gap-2">
+                          <Text as="span" tone="inherit">{card.name}</Text>
+                          <Badge tone={card.is_active ? 'success' : 'neutral'}>{card.is_active ? t('admin.subscription_plans.active') : t('admin.subscription_plans.inactive')}</Badge>
+                        </span>
+                      )}
+                      price={card.price_label}
+                      priceNote={card.desc}
+                      features={[
+                        { label: <span title={card.has_1_month ? t('admin.subscription_plans.offered') : t('admin.subscription_plans.not_offered')}>{t('admin.subscription_plans.n1_month')}</span>, included: card.has_1_month },
+                        { label: <span title={card.has_12_month ? t('admin.subscription_plans.offered') : t('admin.subscription_plans.not_offered')}>{t('admin.subscription_plans.n12_months')}</span>, included: card.has_12_month },
+                        t('admin.subscription_plans.up_to_patients', { count: card.max_patients.toLocaleString() }),
+                        t('admin.subscription_plans.total_storage', { size: card.storage_label }),
+                      ]}
+                      action={
+                        <span className="flex flex-wrap items-center gap-2">
+                          <ButtonLink to={`/admin-dashboard/plan-details?plan_id=${encodeURIComponent(card.id)}`} variant="secondary" size="sm" icon={<Icon icon={EyeIcon} />}>{t('admin.subscription_plans.view')}</ButtonLink>
+                          <Button type="button" variant="secondary" size="sm" icon={<Icon icon={SquarePenIcon} />} onClick={() => plan.openWith(card.edit, card)}>{t('admin.subscription_plans.edit')}</Button>
+                        </span>
+                      }
+                    />
+                  ))}
+                </div>
+              ) : null}
 
-      <div className="flex flex-col gap-4">
-        <div>
-          <h2>{t('admin.subscription_plans.add_ons')}</h2>
-          <p>{t('admin.subscription_plans.optional_products_billed_separately_from')}</p>
-        </div>
-        {data.addons.length === 0 ? (
-          <EmptyState icon={SparklesIcon} title={t('admin.subscription_plans.no_add_ons_configured')} description={t('admin.subscription_plans.seed_the_add_on_catalog_to_manage_pricing')} />
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {data.addons.map((item) => (
-              <PricingCard
-                key={item.id}
-                current={item.is_active}
-                name={(
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span>{item.name}</span>
-                    <Badge tone={item.is_active ? 'success' : 'neutral'}>{item.is_active ? t('admin.subscription_plans.active') : t('admin.subscription_plans.inactive')}</Badge>
-                  </span>
+              <div className="flex flex-col gap-4">
+                <Stack gap="2">
+                  <h2>{t('admin.subscription_plans.add_ons')}</h2>
+                  <Text>{t('admin.subscription_plans.optional_products_billed_separately_from')}</Text>
+                </Stack>
+                {data.addons.length === 0 ? (
+                  <EmptyState icon={SparklesIcon} title={t('admin.subscription_plans.no_add_ons_configured')} description={t('admin.subscription_plans.seed_the_add_on_catalog_to_manage_pricing')} />
+                ) : (
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {data.addons.map((item) => (
+                      <PricingCard
+                        key={item.id}
+                        current={item.is_active}
+                        name={(
+                          <span className="flex flex-wrap items-center gap-2">
+                            <Text as="span" tone="inherit">{item.name}</Text>
+                            <Badge tone={item.is_active ? 'success' : 'neutral'}>{item.is_active ? t('admin.subscription_plans.active') : t('admin.subscription_plans.inactive')}</Badge>
+                          </span>
+                        )}
+                        price={t('admin.subscription_plans.price_per_month', { price: item.price_label })}
+                        features={[
+                          t('admin.subscription_plans.addon_description'),
+                          t('admin.subscription_plans.catalog_key', { key: item.addon_key }),
+                        ]}
+                        action={<Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => addon.openWith({ price: item.price, is_active: item.is_active }, item)}>{t('admin.subscription_plans.edit_pricing')}</Button>}
+                      />
+                    ))}
+                  </div>
                 )}
-                price={`${item.price_label} / month`}
-                features={[
-                  'Monthly add-on for the physio AI chat widget.',
-                  `Catalog key: ${item.addon_key}`,
-                ]}
-                action={<Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => addon.openWith({ price: item.price, is_active: item.is_active }, item)}>{t('admin.subscription_plans.edit_pricing')}</Button>}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+              </div>
+
+              {rows.length > 0 ? (
+                <div className="flex flex-col gap-4">
+                  <Stack gap="2">
+                    <h2>{t('admin.subscription_plans.comparison')}</h2>
+                    <Text>{t('admin.subscription_plans.comparison_subtitle')}</Text>
+                  </Stack>
+                  <ComparisonTable
+                    caption={t('admin.subscription_plans.comparison_caption')}
+                    rowHeader={t('admin.subscription_plans.comparison_feature')}
+                    columns={rows.map((card) => ({ key: card.id, header: card.name, highlight: card.id === rows.find((row) => row.is_active)?.id }))}
+                    rows={[
+                      { key: 'status', label: t('admin.subscription_plans.row_status'), values: Object.fromEntries(rows.map((card) => [card.id, card.is_active ? t('admin.subscription_plans.active') : t('admin.subscription_plans.inactive')])) },
+                      { key: 'price', label: t('admin.subscription_plans.row_price'), values: Object.fromEntries(rows.map((card) => [card.id, card.price_label])) },
+                      { key: 'storage', label: t('admin.subscription_plans.row_storage'), values: Object.fromEntries(rows.map((card) => [card.id, card.storage_label])) },
+                      { key: 'patients', label: t('admin.subscription_plans.row_max_patients'), values: Object.fromEntries(rows.map((card) => [card.id, t('admin.subscription_plans.up_to', { count: card.max_patients.toLocaleString() })])) },
+                      { key: 'one_month', label: t('admin.subscription_plans.n1_month'), values: Object.fromEntries(rows.map((card) => [card.id, card.has_1_month])) },
+                      { key: 'twelve_months', label: t('admin.subscription_plans.n12_months'), values: Object.fromEntries(rows.map((card) => [card.id, card.has_12_month])) },
+                    ]}
+                  />
+                </div>
+              ) : null}
             </>
           );
         }}
       </QueryBoundary>
 
-      <PlanModal form={plan} />
+      <PlanModal form={plan} catalog={list.data?.meta.feature_catalog} />
       <AddonModal form={addon} />
     </Page>
   );
 }
 
-function PlanModal({ form }: { form: FormModalState<PlanEdit, PlanCard> }) {
-  const { fields, errors, set } = form;
+function PlanModal({ form, catalog }: { form: FormModalState<PlanEdit, PlanCard>; catalog: PlanFeatureCatalog | undefined }) {
   const prefix = form.target ? 'edit' : 'add';
 
   return (
     <FormModal
-      title={form.target ? t('admin.subscription_plans.edit_plan') : t('admin.subscription_plans.add_plan')}
+      title={form.target ? t('admin.subscription_plans.edit_plan') : t('admin.subscription_plans.add_plan_title')}
+      subtitle={form.target ? t('admin.subscription_plans.edit_plan_subtitle') : t('admin.subscription_plans.add_plan_subtitle')}
       dialogId={`${prefix}-plan`}
-      busyLabel={t('admin.subscription_plans.saving')}
-      submitLabel={t('admin.subscription_plans.save_changes')}
+      busyLabel={form.target ? t('admin.subscription_plans.saving') : t('admin.subscription_plans.creating')}
+      submitLabel={form.target ? t('admin.subscription_plans.save_changes') : t('admin.subscription_plans.create_plan')}
       {...form.modal}
     >
-      <FormSection title={t('admin.plan_details.plan_section')} columns={2}>
-        <Field id={`${prefix}-tier-name`} label={t('admin.subscription_plans.plan_name')} required error={errors.name}>
-          <Input id={`${prefix}-tier-name`} required placeholder={t('admin.subscription_plans.plan_name_placeholder')} value={fields.name} onChange={(event) => set({ name: event.target.value })} />
-        </Field>
-        <Field id={`${prefix}-tier-price`} label={t('admin.subscription_plans.price')} required error={errors.price}>
-          <Input id={`${prefix}-tier-price`} required inputMode="decimal" placeholder={t('admin.subscription_plans.price_placeholder')} value={fields.price} onChange={(event) => set({ price: event.target.value })} />
-        </Field>
-      </FormSection>
-      <FormSection title={t('admin.plan_details.limits_section')} columns={2}>
-        <Field id={`${prefix}-tier-patients`} label={t('admin.subscription_plans.max_patients')}>
-          <Input id={`${prefix}-tier-patients`} type="number" min={0} placeholder={t('admin.subscription_plans.max_patients_placeholder')} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
-        </Field>
-        <Field id={`${prefix}-tier-storage`} label={t('admin.subscription_plans.max_storage_gb')}>
-          <Input id={`${prefix}-tier-storage`} type="number" min={0} placeholder={t('admin.subscription_plans.max_storage_placeholder')} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
-        </Field>
-      </FormSection>
-      <FormSection title={t('admin.plan_details.billing_periods')} columns={2}>
-        <Field id={`${prefix}-tier-desc`} full label={t('admin.subscription_plans.description')}>
-          <Textarea id={`${prefix}-tier-desc`} rows={3} placeholder={t('admin.subscription_plans.description_placeholder')} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
-        </Field>
-        <Field id={`${prefix}-tier-days`} label={t('admin.subscription_plans.duration_in_days')}>
-          <Input id={`${prefix}-tier-days`} type="number" min={1} placeholder={t('admin.subscription_plans.duration_days_placeholder')} value={fields.duration_days ?? ''} onChange={(event) => set({ duration_days: event.target.value === '' ? null : Number(event.target.value) })} />
-        </Field>
-        <Checkbox checked={fields.is_active} label={t('admin.subscription_plans.active')} onCheckedChange={(checked) => set({ is_active: checked })} />
-        <Checkbox checked={fields.has_1_month} label={t('admin.subscription_plans.n1_month')} onCheckedChange={(checked) => set({ has_1_month: checked })} />
-        <Checkbox checked={fields.has_12_month} label={t('admin.subscription_plans.n12_months')} onCheckedChange={(checked) => set({ has_12_month: checked })} />
-        {errors.has_12_month ? <p>{errors.has_12_month}</p> : null}
-      </FormSection>
+      {catalog ? <PlanFormFields prefix={`sp-${prefix}`} fields={form.fields} errors={form.errors} set={form.set} catalog={catalog} /> : null}
     </FormModal>
   );
 }
@@ -208,18 +204,21 @@ function PlanModal({ form }: { form: FormModalState<PlanEdit, PlanCard> }) {
 function AddonModal({ form }: { form: FormModalState<AddonForm, Addon> }) {
   return (
     <FormModal
-      title={t('admin.subscription_plans.edit_add_on_pricing')}
+      title={t('admin.subscription_plans.edit_add_on')}
+      subtitle={t('admin.subscription_plans.edit_add_on_subtitle')}
       dialogId="edit-addon"
       busyLabel={t('admin.subscription_plans.saving')}
       submitLabel={t('admin.subscription_plans.save_changes')}
       {...form.modal}
     >
       <div className="flex flex-col gap-3">
-        <p>{form.target?.name}</p>
-        <Field id="addon-price" label={t('admin.subscription_plans.price')} error={form.errors.price}>
-          <Input id="addon-price" required inputMode="decimal" placeholder={t('admin.subscription_plans.price_placeholder')} value={form.fields.price} onChange={(event) => form.set({ price: event.target.value })} />
+        <Field id="addon-name" label={t('admin.subscription_plans.add_on_name')}>
+          <Input id="addon-name" readOnly disabled value={form.target?.name ?? ''} />
         </Field>
-        <Checkbox checked={form.fields.is_active} label={t('admin.subscription_plans.active')} onCheckedChange={(checked) => form.set({ is_active: checked })} />
+        <Field id="addon-price" label={t('admin.subscription_plans.monthly_price_usd')} required error={form.errors.price}>
+          <Input id="addon-price" required type="number" step="0.01" min={0} value={form.fields.price} onChange={(event) => form.set({ price: event.target.value })} />
+        </Field>
+        <Checkbox checked={form.fields.is_active} label={t('admin.subscription_plans.addon_active_label')} onCheckedChange={(checked) => form.set({ is_active: checked })} />
       </div>
     </FormModal>
   );

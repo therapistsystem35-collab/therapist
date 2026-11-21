@@ -61,6 +61,14 @@ describe('admin storage', () => {
     expect(page.api.unmatched).toEqual([]);
   });
 
+  it('shows the usage percent as the server sent it with the Utilized caption', async () => {
+    const page = await open([row('t1', 'Maya Saab', { used_percent: 12.5, used_percent_label: '12.50' })]);
+
+    expect(hasText(page.root, '12.5%')).toBe(true);
+    expect(hasText(page.root, '12.50%')).toBe(false);
+    expect(hasText(page.root, 'Utilized')).toBe(true);
+  });
+
   it('links each row to that therapist', async () => {
     const page = await open();
 

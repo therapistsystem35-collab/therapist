@@ -72,10 +72,16 @@ describe('admin plan details: a failed load', () => {
  * Characterisation test (UI standardization, Phase 7C) for the plan cards page: the cards and their links, the
  * two filters, the add and edit plan payloads and the add-on pricing edit.
  */
-const edit = { name: 'Pro', price: '30', max_patients: 1500, max_storage_gb: 10, desc: 'For clinics.', is_active: true, has_1_month: true, has_12_month: false, duration_days: null, features: {} };
+const catalog = {
+  metrics: [{ key: 'stat_cards', label: 'Stat cards' }, { key: 'reminders_sent', label: 'WhatsApp reminders sent' }],
+  dependency_pairs: [],
+  defaults: { automation_enabled: false, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: [] },
+  constraints: { name_min: 3, name_max: 120, desc_max: 1000, price_min: 0, price_lt: 5000, max_patients_lt: 5000, max_storage_gb_max: 100, duration_days_min: 1, duration_days_max: 1000 },
+};
+const edit = { name: 'Pro', price: '30', max_patients: 1500, max_storage_gb: 10, desc: 'For clinics.', is_active: true, has_1_month: true, has_12_month: false, duration_days: null, features: { automation_enabled: false, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: [] } };
 const card = { id: 'pl1', name: 'Pro', is_active: true, price_label: '$30 / month', desc: 'For clinics.', storage_label: '10 GB', max_patients: 1500, has_1_month: true, has_12_month: false, edit };
 const addonRow = { id: 'ad1', name: 'AI chat', price: '9', price_label: '$9', is_active: true, addon_key: 'ai_chat' };
-const full = { data: [card], meta: { has_any: true }, addons: [addonRow] };
+const full = { data: [card], meta: { has_any: true, feature_catalog: catalog }, addons: [addonRow] };
 
 async function openFull(routes: Record<string, unknown> = {}) {
   const page = await renderPage(<SubscriptionPlansPage />, { path: '/admin-dashboard/subscription-plans', panel: 'admin', routes: { [LIST]: full, ...routes } as never });
@@ -95,6 +101,15 @@ describe('admin subscription plans: cards', () => {
     expect(byRole(page.root, 'link', 'View')?.getAttribute('href')).toBe('/admin-dashboard/plan-details?plan_id=pl1');
   });
 
+  it('compares the plans side by side', async () => {
+    const page = await openFull();
+
+    expect(hasText(page.root, 'Comparison')).toBe(true);
+    expect(hasText(page.root, 'A quick admin view of tier limits and capabilities.')).toBe(true);
+    expect(byRole(page.root, 'table')).not.toBeNull();
+    expect(hasText(page.root, 'Storage limit')).toBe(true);
+  });
+
   it('filters by status and billing period, shows the filters only when some plan exists, and says when none match', async () => {
     const page = await openFull({ [LIST]: (request: { params?: Record<string, unknown> }) => (request.params?.status === 'inactive' ? { ...full, data: [] } : full) });
 
@@ -108,19 +123,38 @@ describe('admin subscription plans: cards', () => {
     const page = await openFull({ 'POST /admin/subscription-plans': { data: { id: 'new' } } });
 
     await press(byRole(page.root, 'button', 'Add plan'));
-    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Add plan'), 'the add dialog');
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Add subscription plan'), 'the add dialog');
+    expect(hasText(dialog, 'Configure pricing, limits, and availability for a new tier.')).toBe(true);
+    expect(hasText(dialog, 'Plan feature access')).toBe(true);
     await typeInto(byLabel(dialog, /^Plan name/), 'Starter');
     await typeInto(byLabel(dialog, /^Price/), '10');
-    await press(byRole(dialog, 'button', 'Save changes'));
+    await press(allByRole(dialog, 'switch', 'Off')[0]);
+    await press(byRole(dialog, 'button', 'Create plan'));
     await waitFor(() => page.api.last('POST /admin/subscription-plans'), 'the create request');
-    expect(bodyOf(page.api.last('POST /admin/subscription-plans'))).toMatchObject({ name: 'Starter', price: '10' });
+    expect(bodyOf(page.api.last('POST /admin/subscription-plans'))).toMatchObject({
+      name: 'Starter',
+      price: '10',
+      has_1_month: false,
+      has_12_month: false,
+      features: { automation_enabled: true, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: [] },
+    });
+  });
+
+  it('warns when reminders are granted without automation, and still saves', async () => {
+    const page = await openFull();
+
+    await press(byRole(page.root, 'button', 'Add plan'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Add subscription plan'), 'the add dialog');
+    expect(hasText(dialog, 'no reminders are sent')).toBe(false);
+    await press(byRole(dialog, 'checkbox', 'WhatsApp reminders sent'));
+    expect(hasText(dialog, 'no reminders are sent')).toBe(true);
   });
 
   it('edits a plan from its saved values', async () => {
     const page = await openFull({ 'PUT /admin/subscription-plans/:id': { data: { updated: true } } });
 
     await press(byRole(page.root, 'button', 'Edit'));
-    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit plan'), 'the edit dialog');
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit subscription plan'), 'the edit dialog');
     expect((byLabel(dialog, /^Plan name/) as HTMLInputElement).value).toBe('Pro');
     await typeInto(byLabel(dialog, /^Price/), '35');
     await press(byRole(dialog, 'button', 'Save changes'));
@@ -133,8 +167,8 @@ describe('admin subscription plans: cards', () => {
     const page = await openFull({ 'PUT /admin/subscription-plans/addons/:id': { data: { updated: true } } });
 
     await press(byRole(page.root, 'button', 'Edit pricing'));
-    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit add-on pricing'), 'the add-on dialog');
-    await typeInto(byLabel(dialog, /^Price/), '12');
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit add-on'), 'the add-on dialog');
+    await typeInto(byLabel(dialog, /^Monthly price/), '12');
     await press(byRole(dialog, 'button', 'Save changes'));
     await waitFor(() => page.api.last('PUT /admin/subscription-plans/addons/:id'), 'the add-on request');
     expect(page.api.last('PUT /admin/subscription-plans/addons/:id')?.url).toBe('/admin/subscription-plans/addons/ad1');

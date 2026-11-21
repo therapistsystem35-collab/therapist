@@ -23,6 +23,8 @@ export type DashboardAttention = {
   high_storage_users: number;
   pending_activations: number;
 };
+/** One audit event, already worded and timed by the server. */
+export type DashboardActivity = { text: string; meta: string; time: string; badge_label: string; badge_variant: string };
 export type DashboardWhatsapp = { activation: number; reminders: number; total: number };
 
 export type AdminDashboard = {
@@ -34,6 +36,7 @@ export type AdminDashboard = {
   whatsapp_stats: DashboardWhatsapp;
   storage_labels: { total: string; average: string };
   storage_therapist_count: number;
+  recent_activity: DashboardActivity[];
 };
 
 /** An admin or therapist connected now; patients are never listed. */

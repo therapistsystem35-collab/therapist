@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
@@ -26,6 +26,10 @@ export type AdminExerciseCard = ExerciseCardBase & {
   documents_count: number;
   can_delete: boolean;
   creater_owner_label: string | null;
+  /** The catalog labels of the stored values (null when unset); the raw values stay the filter keys. */
+  body_area_label: string | null;
+  difficulty_label: string | null;
+  target_muscle_label: string | null;
 };
 
 export type AdminExerciseStats = {
@@ -42,10 +46,6 @@ export type AdminExerciseList = {
   meta: PageMeta;
   stats?: AdminExerciseStats;
   filterOptions?: ExerciseChoiceOptions;
-};
-
-type AdminExerciseListAnswer = Omit<AdminExerciseList, 'filterOptions'> & {
-  filterOptions?: { body_areas: string[]; difficulties: string[]; target_muscles: string[] };
 };
 
 export type AdminExerciseFilters = { search: string; bodyArea: string; difficulty: string; activeStatus: string; defaultFilter: string };
@@ -71,13 +71,18 @@ export type AdminExerciseDetail = AdminExerciseCard & {
   instruction_steps: string[];
   created_at: string | null;
   updated_at: string | null;
+  /** "M j, Y · H:i", formatted by the server. */
+  created_at_label: string | null;
+  updated_at_label: string | null;
+  /** The exercise's own number, shown as "#N". */
+  exercise_number: number;
   owner_label: string | null;
   documents: ExerciseAttachment[];
   edit: AdminExerciseFields;
   options: AdminExerciseOptions;
 };
 
-export type AdminExerciseUsageRow = { therapist_name: string; date: string | null };
+export type AdminExerciseUsageRow = { patient_user_id: number | null; therapist_name: string; date: string | null };
 
 export type AdminExerciseUsage = {
   rows: AdminExerciseUsageRow[];
@@ -93,8 +98,8 @@ export type LibraryImportProgress = { active: boolean; percent: number; processe
 /** ExerciseLibraryImportResource. */
 export type LibraryImportPage = {
   progress: LibraryImportProgress;
-  body_areas: string[];
-  target_muscles: string[];
+  body_areas: ExerciseOption[];
+  target_muscles: ExerciseOption[];
   exercises: NamedOption[];
 };
 
@@ -107,9 +112,6 @@ const IMPORT = '/admin/exercise-library-import';
 const exerciseUrl = (id: string) => apiUrl(EXERCISES, id);
 const refreshArea = [queryKeys.admin.exercisesRoot] as const;
 
-/** The list filters come as the stored values (ListExerciseLibraryAction), which are also their labels. */
-const valueOptions = (values: string[]): ExerciseOption[] => values.map((value) => ({ value, label: value }));
-
 /** One page per fetch; `fetchNextPage` adds the next, and a refresh reloads every loaded page. */
 export function useAdminExercises(filters: AdminExerciseFilters, enabled = true) {
   return useInfiniteQuery({
@@ -117,26 +119,16 @@ export function useAdminExercises(filters: AdminExerciseFilters, enabled = true)
     enabled,
     initialPageParam: 1,
     getNextPageParam: (last: AdminExerciseList) => (last.meta.has_more ? last.meta.current_page + 1 : undefined),
-    queryFn: async ({ pageParam }): Promise<AdminExerciseList> => {
-      const { filterOptions, ...list } = (await api.get<AdminExerciseListAnswer>(EXERCISES, {
-        params: {
-          page: pageParam,
-          search: filters.search,
-          body_area: filters.bodyArea,
-          difficulty: filters.difficulty,
-          active_status: filters.activeStatus,
-          default_filter: filters.defaultFilter,
-        },
-      })).data;
-      return filterOptions === undefined ? list : {
-        ...list,
-        filterOptions: {
-          body_areas: valueOptions(filterOptions.body_areas),
-          difficulties: valueOptions(filterOptions.difficulties),
-          target_muscles: valueOptions(filterOptions.target_muscles),
-        },
-      };
-    },
+    queryFn: async ({ pageParam }): Promise<AdminExerciseList> => (await api.get<AdminExerciseList>(EXERCISES, {
+      params: {
+        page: pageParam,
+        search: filters.search,
+        body_area: filters.bodyArea,
+        difficulty: filters.difficulty,
+        active_status: filters.activeStatus,
+        default_filter: filters.defaultFilter,
+      },
+    })).data,
   });
 }
 
@@ -168,11 +160,12 @@ export function useUpdateAdminExercise() {
   });
 }
 
-/** Polls every 5 s while a batch runs. */
+/** Polls every 5 s while a batch runs. The delete-by-name search narrows `exercises` only, so the rest stays while it loads. */
 export function useExerciseLibraryImport(search: string) {
   return useQuery({
     queryKey: queryKeys.admin.exerciseImport(search),
     queryFn: async () => (await api.get<{ data: LibraryImportPage }>(IMPORT, { params: { q: search } })).data.data,
+    placeholderData: keepPreviousData,
     refetchInterval: (query) => (query.state.data?.progress.active ? 5000 : false),
   });
 }

@@ -21,25 +21,31 @@ function detail(extra: Record<string, unknown> = {}) {
     data: {
       id: PID,
       name: 'Ali Haddad',
+      full_name: 'Ali Haddad',
       initials: 'AH',
       file_no: 'F-1001',
       is_active: true,
-      date_of_birth: '1990-04-02',
-      age: '36 yrs',
+      has_password: true,
+      date_of_birth: 'Apr 02, 1990',
+      age: '36 years',
       gender: 'Male',
       phone_display: '+961 70 111 222',
       email: 'ali@example.test',
       nationality: 'Lebanese',
       blood_type: 'O+',
       address: 'Hamra, Beirut',
-      created_on: 'Jan 2, 2026',
+      created_on: 'Jan 02, 2026',
       last_login_at: 'Today',
       discipline: 'Physiotherapy',
-      therapist: { id: 'T1', name: 'Dr. Maya Saab' },
-      portal: { badge: 'active', can_send: false, phone: '+96170111222' },
+      therapist: { id: 'T1', name: 'Maya Saab' },
+      account: { account_type: 'Patient', created_by: 'Maya Saab' },
+      therapists: [{ id: 'T1', name: 'Maya Saab', type: 'Physiotherapy', plan: 'Pro', file_no: 'F-1001', first_visit: 'Jan 05, 2026' }],
+      portal: { badge: 'active', can_send: false, phone: '+96170111222', recipient_label: 'Patient', uses_guardian_phone: false, has_prior_send: false, last_sent: null, guardian: null },
       edit: { first_name: 'Ali', last_name: 'Haddad', middle_name: '', date_of_birth: '1990-04-02', gender: 'male', email: 'ali@example.test', phone: '+96170111222', nationality: 'Lebanese', blood_type: 'O+', address: 'Hamra, Beirut' },
-      guardians: [{ id: 'g1', name: 'Rima Haddad', phone_display: '+961 3 000 000', relationship: 'mother', edit: { first_name: 'Rima', last_name: 'Haddad', phone: '+9613000000', relationship: 'mother' } }],
+      guardians: [{ id: 'g1', name: 'Rima Haddad', phone_display: '+961 3 000 000', email: 'rima@example.test', relationship: 'mother', active_patient_count: 2, has_claimed_account: true, edit: { first_name: 'Rima', last_name: 'Haddad', phone: '+9613000000', relationship: 'mother' } }],
+      guardians_need_phone: false,
       phone_countries: [{ iso: 'LB', name: 'Lebanon', dial: '961', flag: '', example: '70 123 456', pinned: true }],
+      nationalities: [],
       blood_types: ['A+', 'O+', 'B+'],
       ...extra,
     },
@@ -55,7 +61,7 @@ async function open(extra: Record<string, unknown> = {}, routes: Record<string, 
 /** How a person edits a guardian: returns the dialog. */
 async function actEditGuardian(page: { root: HTMLElement }, name: string) {
   await press(byRole(page.root, 'button', `Edit: ${name}`));
-  return waitFor(() => byRole(page.root, 'dialog', 'Edit guardian'), `the guardian dialog for ${name}`);
+  return waitFor(() => byRole(page.root, 'dialog', 'Edit guardian contact'), `the guardian dialog for ${name}`);
 }
 
 /** How a person removes a guardian: the confirmation comes next. */
@@ -75,8 +81,17 @@ describe('admin patient detail: loading', () => {
       { url: '/admin-dashboard/patients', label: 'Patients' },
       { url: null, label: 'Ali Haddad' },
     ]);
-    expect(hasText(page.root, 'F-1001')).toBe(true);
+    expect(hasText(page.root, 'F-1001 · Physiotherapy')).toBe(true);
     expect(hasText(page.root, 'Active')).toBe(true);
+  });
+
+  it('prints the identity and the account the way the Filament page does', async () => {
+    const page = await open();
+
+    for (const text of ['Date of birthApr 02, 1990', 'Age36 years', 'PasswordSet · hidden', 'Account typePatient', 'Portal accessActive', 'Created byMaya Saab', 'Created onJan 02, 2026', 'Last loginToday']) {
+      expect(hasText(page.root, text), text).toBe(true);
+    }
+    expect(byRole(page.root, 'switch')?.parentElement?.textContent).toContain('Account active');
   });
 
   it('says the patient was not found, and asks nothing, without an id', async () => {
@@ -95,14 +110,27 @@ describe('admin patient detail: loading', () => {
     await waitFor(() => byRole(page.root, 'heading', 'Ali Haddad'));
   });
 
-  it('shows the assigned therapist as a link when there is an id, and as plain text when there is none', async () => {
-    const linked = await open();
-    expect(byRole(linked.root, 'link', 'Dr. Maya Saab')?.getAttribute('href')).toBe('/admin-dashboard/therapist-details?therapist_id=T1');
+  it('lists every therapist relationship with the plan, file no and first visit, and links them in a new tab', async () => {
+    const linked = await open({ therapists: [
+      { id: 'T1', name: 'Maya Saab', type: 'Physiotherapy', plan: 'Pro', file_no: 'F-1001', first_visit: 'Jan 05, 2026' },
+      { id: null, name: 'Omar Khalil', type: null, plan: null, file_no: 'F-77', first_visit: null },
+    ] });
+    expect(hasText(linked.root, 'Dr. Maya Saab')).toBe(true);
+    expect(hasText(linked.root, 'Dr. Omar Khalil')).toBe(true);
+    expect(hasText(linked.root, 'Physiotherapy · Pro')).toBe(true);
+    expect(hasText(linked.root, 'File no: F-1001')).toBe(true);
+    expect(hasText(linked.root, 'First visit: Jan 05, 2026')).toBe(true);
+    expect(hasText(linked.root, 'First visit: —')).toBe(true);
+    const view = allByRole(linked.root, 'link', 'View therapist →');
+    expect(view).toHaveLength(1);
+    expect(view[0].getAttribute('href')).toBe('/admin-dashboard/therapist-details?therapist_id=T1');
+    expect(view[0].getAttribute('target')).toBe('_blank');
+    expect(byRole(linked.root, 'link', 'View in therapist panel')?.getAttribute('href')).toBe('/admin-dashboard/therapist-details?therapist_id=T1');
     linked.unmount();
 
-    const plain = await open({ therapist: { id: null, name: 'Dr. Removed' } });
-    expect(hasText(plain.root, 'Dr. Removed')).toBe(true);
-    expect(byRole(plain.root, 'link', 'Dr. Removed')).toBeNull();
+    const none = await open({ therapist: null, therapists: [] });
+    expect(hasText(none.root, 'No therapist assigned yet.')).toBe(true);
+    expect(byRole(none.root, 'link', 'View in therapist panel')).toBeNull();
   });
 });
 
@@ -122,11 +150,28 @@ describe('admin patient detail: account', () => {
     expect(byRole(without.root, 'button', 'Send activation link')).toBeNull();
     without.unmount();
 
-    const page = await open({ portal: { badge: 'not_activated', can_send: true, phone: '+96170111222' } }, { 'POST /admin/patients/:id/activation': { data: { sent: true } } });
+    const page = await open({ portal: { badge: 'not_activated', can_send: true, phone: '+96170111222', recipient_label: 'Patient', uses_guardian_phone: false, has_prior_send: true, last_sent: '2 hours ago', guardian: null } }, { 'POST /admin/patients/:id/activation': { data: { sent: true } } });
+    expect(hasText(page.root, 'Portal activation pending')).toBe(true);
+    expect(hasText(page.root, 'Last sent 2 hours ago.')).toBe(true);
+    expect(hasText(page.root, 'Patient phone')).toBe(true);
     await press(byRole(page.root, 'button', 'Send activation link'));
 
     await waitFor(() => page.api.last('POST /admin/patients/:id/activation'));
     expect(page.api.last('POST /admin/patients/:id/activation')?.data).toEqual({ phone: '+96170111222' });
+  });
+
+  it('shows the send limit under the number, and says a guardian gets the link when the patient has no phone', async () => {
+    const page = await open(
+      { portal: { badge: 'not_activated', can_send: true, phone: '+9613000000', recipient_label: 'Guardian', uses_guardian_phone: true, has_prior_send: false, last_sent: null, guardian: { name: 'Rima Haddad', relationship: 'mother', phone_display: '+961 3 000 000' } } },
+      { 'POST /admin/patients/:id/activation': invalid({ phone: ['Too many activation links were sent to this number.'] }) },
+    );
+    expect(hasText(page.root, 'Activate guardian portal access')).toBe(true);
+    expect(hasText(page.root, 'Guardian phone')).toBe(true);
+    expect(hasText(page.root, 'This patient has no phone on file — the activation link is sent to their guardian.')).toBe(true);
+
+    await press(byRole(page.root, 'button', 'Send activation link'));
+
+    await waitFor(() => hasText(page.root, 'Too many activation links were sent to this number.'), 'the limit message');
   });
 });
 
@@ -146,7 +191,7 @@ describe('admin patient detail: identity', () => {
     const page = await open({}, { 'PUT /admin/patients/:id': { data: { updated: true, password_reset: false } } }, `${URL}&edit=identity`);
 
     await typeInto(byLabel(page.root, 'Last name'), 'Haddad-Nasr');
-    await press(byRole(page.root, 'button', 'Save changes'));
+    await press(byRole(page.root, 'button', 'Save'));
 
     await waitFor(() => page.api.last('PUT /admin/patients/:id'));
     expect(page.api.last('PUT /admin/patients/:id')?.url).toBe(BASE);
@@ -157,7 +202,7 @@ describe('admin patient detail: identity', () => {
   it('keeps the form open and shows the server message when the save is refused', async () => {
     const page = await open({}, { 'PUT /admin/patients/:id': invalid({ email: ['That email is already used.'] }) }, `${URL}&edit=identity`);
 
-    await press(byRole(page.root, 'button', 'Save changes'));
+    await press(byRole(page.root, 'button', 'Save'));
 
     await waitFor(() => hasText(page.root, 'That email is already used.'));
     expect(byLabel(page.root, 'First name')).not.toBeNull();
@@ -181,7 +226,10 @@ describe('admin patient detail: guardians', () => {
     expect((byLabel(dialog, 'First name') as HTMLInputElement).value).toBe('Rima');
     expect((byLabel(dialog, 'Relationship') as HTMLSelectElement).value).toBe('mother');
     await choose(byLabel(dialog, 'Relationship'), 'father');
-    await press(byRole(dialog, 'button', 'Save changes'));
+    expect(hasText(dialog, 'Update the guardian contact used for portal access and WhatsApp messages.')).toBe(true);
+    expect(hasText(dialog, 'This guardian is linked to 2 active patients. Contact changes apply to all of them.')).toBe(true);
+    expect(hasText(dialog, 'This guardian has activated their account. Changing this phone also changes their login phone.')).toBe(true);
+    await press(byRole(dialog, 'button', 'Save'));
 
     await waitFor(() => page.api.last('PUT /admin/patients/:id/guardians/:guardian'));
     expect(page.api.last('PUT /admin/patients/:id/guardians/:guardian')?.url).toBe(`${BASE}/guardians/g1`);
@@ -199,15 +247,21 @@ describe('admin patient detail: guardians', () => {
     expect(page.api.calls('DELETE /admin/patients/:id/guardians/:guardian')).toHaveLength(0);
 
     const again = await actRemoveGuardian(page, 'Rima Haddad');
-    await press(byRole(again, 'button', 'Remove'));
+    expect(hasText(again, 'This guardian will lose portal access to this patient. Clinical records are not affected.')).toBe(true);
+    await press(byRole(again, 'button', 'Remove guardian'));
     await waitFor(() => page.api.last('DELETE /admin/patients/:id/guardians/:guardian'));
     expect(page.api.last('DELETE /admin/patients/:id/guardians/:guardian')?.url).toBe(`${BASE}/guardians/g1`);
   });
 
-  it('shows a dash when the patient has no guardians', async () => {
-    const page = await open({ guardians: [] });
+  it('shows the guardian card, with the email, only when the patient has guardians', async () => {
+    const page = await open();
+    expect(hasText(page.root, 'Linked guardian')).toBe(true);
+    expect(hasText(page.root, 'Mother · +961 3 000 000 · rima@example.test')).toBe(true);
+    page.unmount();
 
-    expect(byRole(page.root, 'button', /More actions for/)).toBeNull();
+    const none = await open({ guardians: [] });
+    expect(hasText(none.root, 'Linked guardian')).toBe(false);
+    expect(byRole(none.root, 'button', /More actions for/)).toBeNull();
   });
 });
 
@@ -232,15 +286,18 @@ describe('admin patient detail: frame', () => {
   it('keeps the #linked-clinicians anchor, which the patients list links to', async () => {
     const page = await open();
 
-    expect(page.root.querySelector('#linked-clinicians a')?.textContent).toBe('Dr. Maya Saab');
+    expect(page.root.querySelector('#linked-clinicians a')?.textContent).toBe('View therapist →');
   });
 
-  it('groups the identity form into Identity, Contact and Password, with a show button on both password fields', async () => {
+  it('shows the password status, the Filament placeholders and a show button on both password fields', async () => {
     const page = await open({}, {}, `${URL}&edit=identity`);
 
-    for (const heading of ['Identity', 'Contact', 'Password']) {
-      expect(byRole(page.root, 'heading', heading)).not.toBeNull();
-    }
+    expect(byRole(page.root, 'heading', 'Password')).not.toBeNull();
+    expect(hasText(page.root, 'Set · hidden')).toBe(true);
+    expect(page.root.querySelector('input[placeholder="Leave blank to keep current"]')).not.toBeNull();
+    expect(page.root.querySelector('input[placeholder="Repeat new password"]')).not.toBeNull();
+    expect(page.root.querySelector('textarea[placeholder="Town · District · Street · Building · Floor"]')).not.toBeNull();
     expect(allByRole(page.root, 'button', 'Show password')).toHaveLength(2);
+    expect(byRole(page.root, 'button', 'Save')).not.toBeNull();
   });
 });

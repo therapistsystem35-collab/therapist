@@ -56,7 +56,7 @@ async function open(rows: unknown[] = [payment('a1', 'Dr. Rana Aoun')], routes: 
 /** How a person edits a payment's amount. */
 async function actEditAmount(page: { root: HTMLElement }, name: string) {
   await press(byRole(page.root, 'button', new RegExp(`^(Edit amount: ${name}|Edit amount for ${name})$`)));
-  return waitFor(() => byRole(page.root, 'dialog', 'Edit amount'), 'the amount dialog');
+  return waitFor(() => byRole(page.root, 'dialog', 'Edit payment amount'), 'the amount dialog');
 }
 
 /** How a person reaches the therapist link of a row. */
@@ -76,7 +76,9 @@ describe('admin billing', () => {
     expect(page.meta().title).toBe('Billing');
     expect(hasText(page.root, 'Dr. Rana Aoun')).toBe(true);
     expect(hasText(page.root, '$1,234.00')).toBe(true);
-    expect(hasText(page.root, 'INV-001')).toBe(true);
+    expect(hasText(page.root, '1 payments')).toBe(true);
+    expect(byRole(page.root, 'button', 'Edit amount for Dr. Rana Aoun')).toBeTruthy();
+    expect(hasText(page.root, 'INV-001')).toBe(false);
     expect(page.api.unmatched).toEqual([]);
   });
 
@@ -111,7 +113,7 @@ describe('admin billing', () => {
     const input = dialog.querySelector('input') as HTMLInputElement;
     expect(input.value).toBe('49.00');
     await typeInto(input, '55.50');
-    await press(byRole(dialog, 'button', 'Save changes'));
+    await press(byRole(dialog, 'button', 'Save amount'));
     await waitFor(() => page.api.last('PUT /admin/billing/payments/:id'), 'the update request');
     expect(page.api.last('PUT /admin/billing/payments/:id')?.url).toBe('/admin/billing/payments/a1');
     expect(bodyOf(page.api.last('PUT /admin/billing/payments/:id'))).toEqual({ amount: '55.50' });
@@ -121,7 +123,7 @@ describe('admin billing', () => {
     const page = await open([payment('a1', 'Dr. Rana Aoun')], { 'PUT /admin/billing/payments/:id': { status: 422, data: { message: 'x', errors: { amount: ['Must be a number.'] } } } });
 
     const dialog = await actEditAmount(page, 'Dr. Rana Aoun');
-    await press(byRole(dialog, 'button', 'Save changes'));
+    await press(byRole(dialog, 'button', 'Save amount'));
     await waitFor(() => hasText(dialog, 'Must be a number.'), 'the field error');
   });
 

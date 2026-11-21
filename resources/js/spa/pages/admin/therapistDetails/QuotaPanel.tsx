@@ -2,13 +2,17 @@ import { useState } from 'react';
 import { Icon, Trash2Icon } from '@/components/common/icons';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
-import { Textarea } from '@/components/common/Textarea';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
-import { StatCard } from '@/components/common/StatCard';
+import { DescriptionList } from '@/components/common/DescriptionList';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Meter } from '@/components/common/Meter';
+import { Badge } from '@/components/common/Badge';
+import { Stack } from '@/components/common/layout/layout';
+import { Text } from '@/components/common/Text';
 import {
   useAddQuotaIncrease,
   useRemoveQuotaIncrease,
@@ -20,6 +24,7 @@ import { useFormModal } from '@/lib/hooks/useFormModal';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
 import { t } from '@/lib/i18n/t';
+import { NotesField } from './NotesField';
 import { type FormParts } from './shared';
 
 type QuotaFields = { nb: string; note: string };
@@ -36,6 +41,7 @@ export function QuotaPanel({ id, row }: { id: string; row: TherapistDetail }) {
   const columns: DataTableColumn<QuotaRow>[] = [
     { key: 'type', header: t('admin.therapist_details.type'), render: (limit) => limit.type_label },
     { key: 'amount', header: t('admin.therapist_details.amount'), render: (limit) => limit.amount },
+    { key: 'note', header: t('admin.therapist_details.note'), render: (limit) => <span title={limit.note.title || undefined}>{limit.note.text}</span> },
     { key: 'created', header: t('admin.therapist_details.created'), render: (limit) => limit.created_at },
     {
       key: 'actions',
@@ -47,11 +53,33 @@ export function QuotaPanel({ id, row }: { id: string; row: TherapistDetail }) {
     },
   ];
 
+  const storage = row.storage;
+  const storageTone = storage.status === 'full' ? 'danger' : storage.status === 'warning' ? 'warning' : 'success';
+  const usage = query.data;
+
   return (
     <div className="flex flex-col gap-4">
       <Card title={t('admin.therapist_details.storage')}>
-        <p>{row.storage.used_label}</p>
-        <p>{row.storage.file_count}{t('admin.therapist_details.files')}{row.storage.remaining_label}{t('admin.therapist_details.remaining')}</p>
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center gap-4">
+            <div className="flex min-w-0 w-full flex-col gap-1">
+              <div className="flex items-center justify-between gap-2">
+                <Text as="span" tone="inherit">{storage.used_label}</Text>
+                <Text as="strong" weight="semibold">{storage.used_percent}%</Text>
+              </div>
+              <Meter value={storage.used_percent} tone={storageTone === 'success' ? 'primary' : storageTone} label={t('admin.therapist_details.storage')} valueText={storage.used_label} />
+            </div>
+            <Badge tone={storageTone}>{t(`admin.storage.status_${storage.status}`)}</Badge>
+          </div>
+          <DescriptionList
+            columns={3}
+            items={[
+              { label: t('admin.therapist_details.storage_limit'), value: storage.quota_label },
+              { label: t('admin.therapist_details.files'), value: storage.file_count.toLocaleString() },
+              { label: t('admin.therapist_details.remaining'), value: storage.remaining_label },
+            ]}
+          />
+        </div>
       </Card>
 
       <Card
@@ -60,7 +88,28 @@ export function QuotaPanel({ id, row }: { id: string; row: TherapistDetail }) {
         actions={<Button type="button" variant="secondary" onClick={() => quota.openWith()}>{t('admin.therapist_details.add_patients')}</Button>}
       >
         <div className="flex flex-col gap-3">
-          <StatCard label={t('admin.therapist_details.patient_limit')} value={row.patient_limit_breakdown} />
+          <DescriptionList
+            columns={3}
+            items={[
+              {
+                label: t('admin.therapist_details.patient_limit'),
+                value: (
+                  <Stack gap="2">
+                    <Text as="span" tone="inherit">{usage?.patient_limit_breakdown ?? '—'}</Text>
+                    {usage && usage.extra_patients > 0 && !usage.plan_max_patients_unlimited && usage.plan_max_patients !== null ? (
+                      <Text as="span" size="caption" tone="muted" weight="regular">
+                        {usage.max_patients !== null
+                          ? t('admin.therapist_details.plan_extra_total', { plan: usage.plan_max_patients.toLocaleString(), extra: usage.extra_patients.toLocaleString(), total: usage.max_patients.toLocaleString() })
+                          : t('admin.therapist_details.plan_extra', { plan: usage.plan_max_patients.toLocaleString(), extra: usage.extra_patients.toLocaleString() })}
+                      </Text>
+                    ) : null}
+                  </Stack>
+                ),
+              },
+              { label: t('admin.therapist_details.patients_in_use'), value: usage ? usage.total_patients.toLocaleString() : '—' },
+              { label: t('admin.therapist_details.remaining_slots'), value: usage?.remaining_patients_label ?? '—' },
+            ]}
+          />
           <DataTable
             columns={columns}
             rows={rows}
@@ -71,6 +120,7 @@ export function QuotaPanel({ id, row }: { id: string; row: TherapistDetail }) {
             onRetry={() => void query.refetch()}
             mobile={(limit) => <ListRow title={limit.type_label} meta={`${limit.amount} · ${limit.created_at}`} />}
             pagination={query.data ? { mode: 'cursor', currentPage: query.data.limits.meta.current_page, perPage: query.data.limits.meta.per_page, total: query.data.limits.meta.total, hasPrev: query.data.limits.meta.current_page > 1, hasMore: query.data.limits.meta.current_page < query.data.limits.meta.last_page, onPrev: () => setPage((current) => Math.max(1, current - 1)), onNext: () => setPage((current) => current + 1), label: t('admin.therapist_details.quota_increases') } : undefined}
+            empty={<EmptyState size="compact" title={t('admin.therapist_details.no_quota_increases_yet')} description={t('admin.therapist_details.no_manual_quota_increases_have_been_recorded_for_this')} />}
           />
         </div>
       </Card>
@@ -78,18 +128,20 @@ export function QuotaPanel({ id, row }: { id: string; row: TherapistDetail }) {
       <QuotaModal form={quota} />
       <ConfirmModal
         title={t('admin.therapist_details.remove_quota_increase')}
+        subtitle={t('admin.therapist_details.this_will_lower_the_therapist_s_limit')}
         dialogId="remove-quota-increase"
         open={pending !== null}
         locked={remove.isPending}
         onClose={() => setPending(null)}
         onConfirm={() => { if (pending) remove.mutate(pending.id, { onSuccess: () => setPending(null) }); }}
-        confirmLabel={t('admin.therapist_details.remove')}
+        confirmLabel={t('admin.therapist_details.remove_increase')}
         busy={remove.isPending}
         busyLabel={t('admin.therapist_details.removing')}
         confirmDisabled={remove.isPending}
         variant="alert"
       >
-        <p>{t('admin.therapist_details.remove_the')}<strong>{pending?.label}</strong>{t('admin.therapist_details.increase')}</p>
+        <Text>{t('admin.therapist_details.are_you_sure_you_want_to_remove', { label: pending?.label ?? '' })}</Text>
+        <Text>{t('admin.therapist_details.removal_is_blocked_if_the_therapist_s_current_usage')}</Text>
       </ConfirmModal>
     </div>
   );
@@ -98,14 +150,19 @@ export function QuotaPanel({ id, row }: { id: string; row: TherapistDetail }) {
 function QuotaModal({ form }: { form: FormParts<QuotaFields> }) {
   const { fields, set, errors } = form;
   return (
-    <FormModal title={t('admin.therapist_details.add_patients')} dialogId="add-quota" submitLabel={t('admin.therapist_details.add_patients')} {...form.modal}>
+    <FormModal
+      title={t('admin.therapist_details.add_quota_increase')}
+      subtitle={t('admin.therapist_details.record_a_manual_increase_to_this_therapist_s_limits')}
+      dialogId="add-quota"
+      submitLabel={t('admin.therapist_details.add_quota')}
+      busyLabel={t('admin.therapist_details.adding')}
+      {...form.modal}
+    >
       <div className="flex flex-col gap-3">
-        <Field id="quota-nb" label={t('admin.therapist_details.patients')} required error={errors.nb}>
-          <Input id="quota-nb" required invalid={errors.nb !== undefined} placeholder={t('admin.therapist_details.patients_placeholder')} value={fields.nb} onChange={(event) => set({ nb: event.target.value })} />
+        <Field id="quota-nb" label={t('admin.therapist_details.patients_to_add')} required hint={t('admin.therapist_details.adds_patients_to_the_therapist_limit_1_1000_per')} error={errors.nb}>
+          <Input id="quota-nb" type="number" min={1} max={1000} step={1} required invalid={errors.nb !== undefined} placeholder={t('admin.therapist_details.patients_placeholder')} value={fields.nb} onChange={(event) => set({ nb: event.target.value })} />
         </Field>
-        <Field id="quota-note" label={t('admin.therapist_details.note')} error={errors.note}>
-          <Textarea id="quota-note" rows={3} invalid={errors.note !== undefined} placeholder={t('admin.therapist_details.quota_note_placeholder')} value={fields.note} onChange={(event) => set({ note: event.target.value })} />
-        </Field>
+        <NotesField id="quota-note" label={t('admin.therapist_details.note')} placeholder={t('admin.therapist_details.optional_reason_or_internal_note')} value={fields.note} error={errors.note} onChange={(note) => set({ note })} />
       </div>
     </FormModal>
   );

@@ -133,7 +133,7 @@ export function useClearSystemErrors() {
   return useApiMutation({
     mutationFn: async () => (await api.post<{ data: { deleted: number } }>('/admin/system-errors/clear')).data,
     invalidates: refreshArea,
-    success: t('admin.system_errors.errors_cleared'),
+    success: (_, result) => (result.data.deleted === 0 ? t('admin.system_errors.no_errors_to_clear') : t('admin.system_errors.cleared_count_errors', { count: result.data.deleted })),
     failure: t('admin.system_errors.clear_failed'),
   });
 }

@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { t } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
 import { api } from '../client';
@@ -42,7 +43,7 @@ export type PlanOption = {
   durations: number[];
   duration_days: number | null;
   allows_custom: boolean;
-  discount: { type: 'percentage' | 'fixed'; value: number; label: string; desc: string; durations: number[] } | null;
+  discount: { type: 'percentage' | 'fixed'; value: number; label: string; desc: string; durations: number[]; durations_label: string } | null;
 };
 
 export type TherapistFormOptions = { plans: PlanOption[]; phone_countries: PhoneCountryOption[] };
@@ -100,11 +101,24 @@ export type TherapistDetail = {
   subscription_ends_state: string;
   edit: TherapistEdit;
   export: ExportStatus;
-  storage: { used_label: string; status: string; used_percent: number; file_count: number; remaining_label: string };
+  storage: { used_label: string; quota_label: string; status: string; used_percent: number; file_count: number; remaining_label: string };
 };
 
-/** SubscriptionTableRowFormatter::formatHistoryRow; `plan_name` may be `{text}`. */
-export type SubscriptionHistoryRow = { id: string; plan_name: unknown; duration: unknown; total_price: unknown; status_label: unknown; created_at: unknown };
+/** SubscriptionTableRowFormatter::formatHistoryRow; `plan_name`, `discount` and `notes` may be `{text, title}`. */
+export type SubscriptionHistoryRow = {
+  id: string;
+  plan_name: unknown;
+  duration: unknown;
+  total_price: unknown;
+  discount: unknown;
+  notes: unknown;
+  status_label: unknown;
+  status_variant: unknown;
+  created_at: unknown;
+};
+
+/** ValidityDayRowFormatter::formatRow; `notes` is `{text, title}`. */
+export type ValidityDayRow = { id: string; days: string; notes: { text: string; title: string }; created_at: string };
 
 export type TherapistSubscriptions = {
   plan: string;
@@ -115,10 +129,10 @@ export type TherapistSubscriptions = {
   days_remaining: number | null;
   ends_state: string;
   history: { data: SubscriptionHistoryRow[]; meta: NumberedPageMeta };
-  validity_days: { data: Array<Record<string, string>>; meta: NumberedPageMeta };
+  validity_days: { data: ValidityDayRow[]; meta: NumberedPageMeta };
 };
 
-export type QuotaRow = { id: string; type_label: string; amount: string; created_at: string };
+export type QuotaRow = { id: string; type_label: string; amount: string; note: { text: string; title: string }; created_at: string };
 
 export type TherapistQuota = {
   total_patients: number;
@@ -127,6 +141,7 @@ export type TherapistQuota = {
   plan_max_patients_unlimited: boolean;
   extra_patients: number;
   patient_limit_breakdown: string;
+  remaining_patients_label: string;
   limits: { data: QuotaRow[]; meta: NumberedPageMeta };
 };
 
@@ -184,10 +199,13 @@ export function useTherapist(id: string) {
   });
 }
 
-export function useTherapistSubscriptions(id: string, filters: { page: number; search: string; status: string }) {
+/** `validityPage` pages the added-days table that comes with the history. */
+export function useTherapistSubscriptions(id: string, filters: { page: number; search: string; status: string; validityPage: number }) {
   return useQuery({
-    queryKey: queryKeys.admin.therapistSubscriptions(id, filters.page, filters.search, filters.status),
-    queryFn: async () => (await api.get<{ data: TherapistSubscriptions }>(`${therapistUrl(id)}/subscriptions`, { params: filters })).data.data,
+    queryKey: queryKeys.admin.therapistSubscriptions(id, filters.page, filters.search, filters.status, filters.validityPage),
+    queryFn: async () => (await api.get<{ data: TherapistSubscriptions }>(`${therapistUrl(id)}/subscriptions`, {
+      params: { page: filters.page, search: filters.search, status: filters.status, validity_page: filters.validityPage },
+    })).data.data,
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey.includes(id) ? previous : undefined),
   });
 }
@@ -214,7 +232,7 @@ export function useCreateTherapist() {
     mutationFn: async (fields: CreateTherapistFields) => (await api.post<Created>(BASE, fields)).data,
     invalidates: refreshArea,
     success: (fields) => (fields.password.trim() === ''
-      ? t('admin.therapist_create_modal.an_activation_link_will_be_sent_by_whats')
+      ? { title: t('admin.therapist_create_modal.therapist_created_successfully'), body: t('admin.therapist_create_modal.an_activation_link_will_be_sent_by_whats'), status: 'success' }
       : t('admin.therapist_create_modal.therapist_created_successfully')),
     failure: t('admin.therapist_create_modal.could_not_create_therapist'),
     form: true,
@@ -226,7 +244,7 @@ export function useUpdateTherapist(id: string) {
     mutationFn: async (fields: UpdateTherapistFields) => (await api.put<{ data: TherapistDetail }>(therapistUrl(id), fields)).data,
     invalidates: refreshArea,
     success: t('admin.therapist_details.therapist_updated_successfully'),
-    failure: t('admin.therapist_details.could_not_save_the_therapist'),
+    failure: t('admin.therapist_details.could_not_update_therapist'),
     form: true,
   });
 }
@@ -237,7 +255,9 @@ export function useSetTherapistActive() {
     mutationFn: async ({ id, active }: { id: string; active: boolean }) =>
       (await api.patch<{ data: { is_active: boolean } }>(`${therapistUrl(id)}/active`, { is_active: active })).data,
     invalidates: refreshArea,
-    success: ({ active }) => (active ? t('admin.therapists.therapist_activated') : t('admin.therapists.therapist_deactivated')),
+    success: ({ active }) => (active
+      ? t('admin.therapists.therapist_activated')
+      : { title: t('admin.therapists.therapist_deactivated'), status: 'warning' }),
     failure: t('admin.therapists.could_not_update_the_account'),
   });
 }
@@ -254,30 +274,51 @@ export function useDeleteTherapist() {
 export function useResendTherapistActivation(id: string) {
   return useApiMutation({
     mutationFn: async () => (await api.post<{ data: { queued: true } }>(`${therapistUrl(id)}/activation`)).data,
-    success: t('admin.therapist_details.activation_whats_app_queued_the_therapist_will_receive'),
+    success: t('admin.therapist_details.activation_link_sent_the_therapist_will_receive_a'),
     failure: t('admin.therapist_details.could_not_resend'),
   });
 }
 
-/** Queues the full data export; a 409 means one is already running (the detail query shows it). */
+/** Queues the full data export; a 409 means one is already running, which is a warning, not a failure. */
 export function useStartTherapistExport(id: string) {
   return useApiMutation({
-    mutationFn: async () => (await api.post<{ data: ExportStatus }>(`${therapistUrl(id)}/export`)).data,
+    mutationFn: async () => {
+      try {
+        return { running: null, ...(await api.post<{ data: ExportStatus }>(`${therapistUrl(id)}/export`)).data };
+      } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 409) {
+          return { running: String(error.response.data?.message ?? '') };
+        }
+        throw error;
+      }
+    },
     invalidates: refreshArea,
-    success: t('admin.therapist_details.export_started_you_ll_be_notified_when_it'),
+    success: (_variables, result) => (result.running === null
+      ? t('admin.therapist_details.export_started_you_ll_be_notified_when_it')
+      : { title: result.running || t('admin.therapist_details.an_export_is_already_in_progress_for_this'), status: 'warning' }),
     failure: t('admin.therapist_details.could_not_start_the_export'),
   });
 }
 
+/** The assign-plan form: `custom_discount_percent` goes with a custom duration only, `include_discount` with a catalog discount. */
+export type AssignPlanFields = {
+  plan_id: string;
+  duration_months: string;
+  custom_discount_percent: string | null;
+  include_discount: string;
+  extra_days: string;
+  extra_days_notes: string;
+};
+
 export function useAssignTherapistPlan(id: string) {
   return useApiMutation({
-    mutationFn: async (fields: { plan_id: string; duration_months: string; extra_days: string }) =>
-      (await api.post<{ data: { assigned: true; extra_days_failed: boolean } }>(`${therapistUrl(id)}/subscriptions`, { ...fields, include_discount: '0' })).data,
+    mutationFn: async (fields: AssignPlanFields) =>
+      (await api.post<{ data: { assigned: true; extra_days_failed: boolean } }>(`${therapistUrl(id)}/subscriptions`, fields)).data,
     invalidates: refreshArea,
     success: (_fields, result) => (result.data.extra_days_failed
-      ? { title: t('admin.therapist_details.subscription_assigned_but_extra_days_failed'), status: 'warning' }
+      ? { title: t('admin.therapist_details.subscription_assigned_but_extra_days_failed'), body: t('admin.therapist_details.the_plan_was_assigned_successfully_but_the_optional'), status: 'warning' }
       : t('admin.therapist_details.subscription_assigned_successfully')),
-    failure: t('admin.therapist_details.could_not_assign_the_subscription'),
+    failure: t('admin.therapist_details.could_not_update_subscription'),
     form: true,
   });
 }
@@ -287,7 +328,7 @@ export function useAddTherapistDays(id: string) {
     mutationFn: async (fields: { days: string; notes: string }) => (await api.post(`${therapistUrl(id)}/subscription-days`, fields)).data,
     invalidates: refreshArea,
     success: t('admin.therapist_details.subscription_days_added_successfully'),
-    failure: t('admin.therapist_details.could_not_add_subscription_days'),
+    failure: t('admin.therapist_details.could_not_update_subscription'),
     form: true,
   });
 }
@@ -297,7 +338,7 @@ export function useSendReferralGift(id: string) {
     mutationFn: async (fields: { notes: string }) => (await api.post(`${therapistUrl(id)}/referral-gift`, fields)).data,
     invalidates: refreshArea,
     success: t('admin.therapist_details.referral_gift_sent_successfully'),
-    failure: t('admin.therapist_details.could_not_send_the_referral_gift'),
+    failure: t('admin.therapist_details.could_not_update_subscription'),
     form: true,
   });
 }
@@ -307,7 +348,7 @@ export function useAddQuotaIncrease(id: string) {
     mutationFn: async (fields: { nb: string; note: string }) => (await api.post(`${therapistUrl(id)}/quota`, { type: 'patients', ...fields })).data,
     invalidates: refreshArea,
     success: t('admin.therapist_details.quota_increase_recorded'),
-    failure: t('admin.therapist_details.could_not_add_the_quota_increase'),
+    failure: t('admin.therapist_details.could_not_add_quota_increase'),
     form: true,
   });
 }

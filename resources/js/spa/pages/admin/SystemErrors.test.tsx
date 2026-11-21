@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { reply } from '@/test/api';
 import { byRole, flush, hasText, key, press, typeInto, waitFor, waitForGone } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
+import { toast } from '../../lib/toast/toast';
 import { SystemErrorsPage } from './SystemErrors';
+
+vi.mock('../../lib/toast/toast', () => ({ toast: vi.fn() }));
 
 /*
  * Characterisation test (UI standardization, Phase 7A) for admin System errors: requests, the detail dialog,
@@ -127,6 +130,19 @@ describe('admin system errors', () => {
     expect(page.api.calls('POST /admin/system-errors/clear')).toHaveLength(0);
     await press(byRole(confirm, 'button', 'Clear all'));
     await waitFor(() => page.api.last('POST /admin/system-errors/clear'), 'the clear request');
+  });
+
+  it.each([
+    [0, 'No errors to clear.'],
+    [3, 'Cleared 3 error(s).'],
+  ])('reports how many errors were cleared (%i)', async (deleted, title) => {
+    const page = await open([err('e1')], { 'POST /admin/system-errors/clear': { data: { deleted } } });
+
+    await press(byRole(page.root, 'button', 'Clear all'));
+    const confirm = await waitFor(() => byRole(page.root, 'alertdialog', 'Clear all errors?'), 'the confirmation');
+    await press(byRole(confirm, 'button', 'Clear all'));
+
+    await waitFor(() => vi.mocked(toast).mock.calls.some(([shown]) => shown.title === title), 'the count toast');
   });
 
   it('pages forward only when there is more than one page', async () => {

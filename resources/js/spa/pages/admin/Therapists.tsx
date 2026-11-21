@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { Text } from '@/components/common/Text';
 import { useNavigate } from 'react-router-dom';
-import { BanIcon, CheckIcon, CircleCheckIcon, ClipboardIcon, ClockIcon, EyeIcon, Icon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
+import { CheckIcon, CircleCheckIcon, ClipboardIcon, ClockIcon, EyeIcon, Icon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { Switch } from '@/components/common/Switch';
@@ -9,6 +10,7 @@ import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Page } from '@/components/common/layout/Page';
+import { PageHeader } from '@/components/common/layout/PageHeader';
 import { FilterBar } from '@/components/common/FilterBar';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
@@ -112,10 +114,11 @@ export function TherapistsPage() {
 
   return (
     <Page>
+      <PageHeader title={t('admin.therapists.therapists')} subtitle={t('admin.therapists.manage_therapist_accounts_subscriptions_and_platform_access')} />
+
       <StatGrid>
-        <StatCard accent tone="primary" loading={list.isPending} label={t('admin.therapists.total_therapists')} value={(stats?.total ?? 0).toLocaleString()} icon={<Icon icon={UsersIcon} />} />
-        <StatCard accent tone="success" loading={list.isPending} label={t('admin.therapists.active_therapists')} value={(stats?.active ?? 0).toLocaleString()} icon={<Icon icon={CircleCheckIcon} />} />
-        <StatCard accent tone="danger" loading={list.isPending} label={t('admin.therapists.suspended')} value={Math.max(0, (stats?.total ?? 0) - (stats?.active ?? 0)).toLocaleString()} icon={<Icon icon={BanIcon} />} />
+        <StatCard accent tone="primary" loading={list.isPending} label={t('admin.therapists.total_therapists')} value={(stats?.total ?? 0).toLocaleString()} hint={t('admin.therapists.all_therapists_on_the_platform')} icon={<Icon icon={UsersIcon} />} />
+        <StatCard accent tone="success" loading={list.isPending} label={t('admin.therapists.active_therapists')} value={(stats?.active ?? 0).toLocaleString()} hint={t('admin.therapists.accounts_currently_active')} icon={<Icon icon={CircleCheckIcon} />} />
         <StatCard accent tone="warning" loading={list.isPending} label={t('admin.therapists.expiring_soon')} value={(stats?.expiring_soon ?? 0).toLocaleString()} hint={t('admin.therapists.subscriptions_expiring_within_30_days')} icon={<Icon icon={ClockIcon} />} />
       </StatGrid>
 
@@ -196,10 +199,10 @@ export function TherapistsPage() {
         busyLabel={t('admin.therapists.deleting')}
         confirmDisabled={remove.isPending}
         variant="danger"
-        body={
-          <p>{t('admin.therapists.delete_2')}<strong>{pendingDelete?.name}</strong>{t('admin.therapists.their_account_and_related_records_that_are')}</p>
-        }
-      />
+      >
+        <Text>{t('admin.therapists.are_you_sure_you_want_to_delete', { name: pendingDelete?.name ?? '' })}</Text>
+        <Text>{t('admin.therapists.the_therapist_profile_subscriptions_and_all_related_records')}</Text>
+      </ConfirmModal>
     </Page>
   );
 }

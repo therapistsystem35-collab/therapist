@@ -1,5 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { t } from '../../i18n/t';
+import { isSessionError } from '../errorPolicy';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
@@ -82,7 +84,15 @@ export function useUpdateExpense() {
 
 export function useDeleteExpense() {
   return useApiMutation({
-    mutationFn: async (id: string) => (await api.delete<Deleted>(expenseUrl(id))).data,
+    mutationFn: async (id: string) => {
+      try {
+        return (await api.delete<Deleted>(expenseUrl(id))).data;
+      } catch (error) {
+        // Main toasts one fixed body for any delete failure, not the server's message.
+        if (isAxiosError(error) && error.response && !isSessionError(error)) error.response.data = { message: t('admin.company_expenses.an_unexpected_error_occurred_please_try_again') };
+        throw error;
+      }
+    },
     invalidates: refreshArea,
     success: t('admin.company_expenses.expense_deleted'),
     failure: t('admin.company_expenses.could_not_delete_expense'),

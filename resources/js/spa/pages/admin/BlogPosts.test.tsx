@@ -18,7 +18,7 @@ const post = (id: string, title: string, extra: Record<string, unknown> = {}) =>
   title,
   locale: 'en',
   category: 'Rehab',
-  status: 'published',
+  status: 'Published',
   published_at: 'Jan 2, 2026',
   updated_at: '2 days ago',
   updated_exact: 'Jan 3, 2026 09:00',
@@ -84,7 +84,7 @@ describe('admin blog posts', () => {
   });
 
   it('offers no live link for a draft', async () => {
-    const page = await open([post('p2', 'Draft one', { status: 'draft', view_url: null })]);
+    const page = await open([post('p2', 'Draft one', { status: 'Draft', view_url: null })]);
 
     const { site, preview } = await actLinks(page, 'Draft one');
     expect(site).toBeNull();

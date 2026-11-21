@@ -20,6 +20,7 @@ const options: BlogPostOptions = {
     { key: 'featured_image', label: 'Cover image' },
   ],
   host: 'https://theralink.test',
+  limits: { excerpt: { min: 120, max: 160 }, summary: { min: 40, max: 60 }, alt: { max: 125 }, meta_title: { max: 60 }, meta_description: { max: 155, max_length: 320 } },
   media_template: '/blog-media/POST_UUID/IMAGE_UUID',
 };
 
@@ -82,6 +83,9 @@ async function pickCover(root: HTMLElement) {
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
 }
+
+/** The fields under "More options" stay folded until it is opened. */
+const openMore = (page: { root: HTMLElement }) => press(byRole(page.root, 'button', /More options/));
 
 const sent = (page: { api: { last: (key: string) => unknown } }, key: string) => bodyOf<FormData>(page.api.last(key) as never);
 
@@ -197,30 +201,99 @@ describe('BlogPostFormPage', () => {
     await press(byRole(dialog, 'button', 'Fill form'));
 
     await waitFor(() => (byLabel(page.root, /^Title/) as HTMLInputElement).value === 'Shoulder rehab', 'the imported title');
+    await openMore(page);
     expect((byLabel(page.root, /^Body/) as HTMLTextAreaElement).value).toBe('Start small.');
     expect((byLabel(page.root, /^Alt text/) as HTMLInputElement).value).toBe('A runner holding a knee');
-    expect((byLabel(page.root, 'Question') as HTMLInputElement).value).toBe('How long?');
+    expect((byLabel(page.root, /^Question/) as HTMLInputElement).value).toBe('How long?');
     expect(bodyOf(page.api.last(`POST ${POSTS}/import`))).toEqual({ markdown: '---\ntitle: Shoulder rehab\n---\nStart small.' });
   });
 
   it('adds and removes FAQ entries', async () => {
     const page = await edit();
 
+    await openMore(page);
     await press(byRole(page.root, 'button', 'Add a question'));
-    await typeInto(byLabel(page.root, 'Question'), 'Is it safe?');
-    expect((byLabel(page.root, 'Question') as HTMLInputElement).value).toBe('Is it safe?');
+    await typeInto(byLabel(page.root, /^Question/), 'Is it safe?');
+    expect((byLabel(page.root, /^Question/) as HTMLInputElement).value).toBe('Is it safe?');
 
     await press(byRole(page.root, 'button', 'Remove question'));
-    expect(byLabel(page.root, 'Question')).toBeNull();
+    expect(byLabel(page.root, /^Question/)).toBeNull();
   });
 
-  it('shows every optional field without opening anything', async () => {
+  it('keeps the optional fields, with the reviewer, under More options', async () => {
     const page = await edit();
 
-    for (const label of [/^Slug/, /^Excerpt/, /^Quick answer/, /^Meta title/, /^Medical reviewer/]) {
+    expect(byLabel(page.root, /^Meta title/)).not.toBeNull();
+    expect(byLabel(page.root, /^Slug/)).toBeNull();
+    expect(hasText(page.root, 'More options · 2 filled')).toBe(true);
+
+    await openMore(page);
+    for (const label of [/^Slug/, /^Excerpt/, /^Quick answer/, /^Medical reviewer/, /^Reviewer credentials/]) {
       expect(byLabel(page.root, label)).not.toBeNull();
     }
     expect(byRole(page.root, 'button', 'Add an inline image')).not.toBeNull();
+  });
+
+  it('counts characters and words against the limits the server sends', async () => {
+    const page = await edit();
+
+    await typeInto(byLabel(page.root, /^Meta title/), 'Knee');
+    expect(hasText(page.root, '4 characters · aim for up to 60')).toBe(true);
+    expect(hasText(page.root, 'outside the suggested range')).toBe(false);
+
+    await openMore(page);
+    await typeInto(byLabel(page.root, /^Quick answer/), 'Too short');
+    expect(hasText(page.root, '2 words · aim for 40 to 60 · outside the suggested range (you can still save)')).toBe(true);
+  });
+
+  it('wraps the selected body text with the toolbar buttons', async () => {
+    const page = await edit();
+    const body = byLabel(page.root, /^Body/) as HTMLTextAreaElement;
+
+    body.setSelectionRange(0, 4);
+    await press(byRole(page.root, 'button', 'Bold'));
+    expect(body.value).toBe('**Rest**, then load slowly.');
+
+    body.setSelectionRange(0, 0);
+    await press(byRole(page.root, 'button', 'Bullet list'));
+    expect(body.value).toBe('- **Rest**, then load slowly.');
+  });
+
+  it('shows 422 errors of an empty FAQ row on that row and opens the folded section', async () => {
+    const page = await edit({ [`POST ${POST}`]: invalid({ 'data.faqs.0.question': ['The question field is required.'] }) });
+
+    await openMore(page);
+    await press(byRole(page.root, 'button', 'Add a question'));
+    await typeInto(byLabel(page.root, /^Question/), ' ');
+    await typeInto(byLabel(page.root, /^Answer/), ' ');
+    await press(byRole(page.root, 'button', 'Save draft'));
+    await waitFor(() => hasText(page.root, 'The question field is required.'), 'the row error');
+  });
+
+  it('creates a category from a modal and picks it', async () => {
+    const page = await edit({ [`POST /admin/blog-categories`]: { data: { id: 'c9' } } });
+
+    await press(byRole(page.root, 'button', '+ New category'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', /New category/));
+    await typeInto(byLabel(dialog, /^Name \(English\)/), 'Shoulder');
+    await typeInto(byLabel(dialog, /^Name \(Arabic\)/), 'كتف');
+    await press(byRole(dialog, 'button', 'Create category'));
+
+    await waitFor(() => byRole(page.root, 'radio', 'Shoulder')?.getAttribute('aria-checked') === 'true', 'the new category');
+    expect(bodyOf(page.api.last('POST /admin/blog-categories'))).toMatchObject({ name_en: 'Shoulder', name_ar: 'كتف', is_active: true });
+    expect((byLabel(page.root, /^Title/) as HTMLInputElement).value).toBe('Knee pain after running');
+  });
+
+  it('asks before removing an inline image and warns when the body still uses it', async () => {
+    const page = await edit();
+    await openMore(page);
+    await press(byRole(page.root, 'button', 'Add an inline image'));
+    await press(byRole(page.root, 'button', 'Delete image'));
+
+    const dialog = await waitFor(() => byRole(page.root, 'alertdialog', /Delete this image/));
+    expect(hasText(dialog, 'Warning: this image is still used')).toBe(false);
+    await press(byRole(dialog, 'button', 'Delete image'));
+    await waitFor(() => byRole(page.root, 'button', 'Delete image') === null, 'the removed image');
   });
 
   it('shows a busy form skeleton, with the way back, while the post loads', async () => {

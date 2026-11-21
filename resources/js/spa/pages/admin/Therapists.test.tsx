@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { reply } from '@/test/api';
-import { byRole, choose, flush, hasText, key, press, typeInto, waitFor } from '@/test/dom';
+import { byLabel, byRole, choose, flush, hasText, key, press, typeInto, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
+import { toast } from '../../lib/toast/toast';
 import { TherapistsPage } from './Therapists';
+
+vi.mock('../../lib/toast/toast', () => ({ toast: vi.fn() }));
 
 /*
  * Characterisation test (UI standardization, Phase 7B) for admin Therapists: requests, filters, the active switch,
@@ -68,7 +71,7 @@ async function actDelete(page: { root: HTMLElement }, name: string) {
     await key(byRole(page.root, 'button', `More actions for ${name}`), 'Enter');
     await press(await waitFor(() => byRole(page.root, 'menuitem', 'Delete'), 'the row menu'));
   }
-  return waitFor(() => byRole(page.root, 'alertdialog', 'Delete therapist?'), 'the delete confirmation');
+  return waitFor(() => byRole(page.root, 'alertdialog', 'Delete therapist'), 'the delete confirmation');
 }
 
 describe('admin therapists: list', () => {
@@ -81,6 +84,20 @@ describe('admin therapists: list', () => {
     expect(hasText(page.root, 'Pro · ends Jan 5')).toBe(true);
     expect(hasText(page.root, '31')).toBe(true);
     expect(page.api.unmatched).toEqual([]);
+  });
+
+  it('has main’s subtitle, stat captions and filter labels, and no card the server does not count', async () => {
+    const page = await open();
+
+    expect(hasText(page.root, 'Manage therapist accounts, subscriptions, and platform access.')).toBe(true);
+    expect(hasText(page.root, 'All therapists on the platform')).toBe(true);
+    expect(hasText(page.root, 'Accounts currently active')).toBe(true);
+    expect(hasText(page.root, 'Subscriptions expiring within 30 days')).toBe(true);
+    expect(hasText(page.root, 'Total Therapists')).toBe(true);
+    expect(Array.from(page.root.querySelectorAll('label, [role="group"] span')).some((node) => node.textContent === 'Suspended')).toBe(false);
+    expect(byLabel(page.root, 'Status')).not.toBeNull();
+    expect(byLabel(page.root, 'Subscription')).not.toBeNull();
+    expect(byLabel(page.root, 'Ending')).not.toBeNull();
   });
 
   it('links the name to the therapist, with the id encoded', async () => {
@@ -127,6 +144,8 @@ describe('admin therapists: row actions', () => {
     await waitFor(() => page.api.last('PATCH /admin/therapists/:id/active'), 'the switch request');
     expect(page.api.last('PATCH /admin/therapists/:id/active')?.url).toBe('/admin/therapists/t1/active');
     expect(page.api.last('PATCH /admin/therapists/:id/active')?.data).toEqual({ is_active: false });
+    await waitFor(() => vi.mocked(toast).mock.calls.length > 0, 'the toast');
+    expect(vi.mocked(toast).mock.calls[0][0]).toMatchObject({ title: 'Therapist deactivated', status: 'warning' });
   });
 
   it('copies the email to the clipboard', async () => {
@@ -143,7 +162,8 @@ describe('admin therapists: row actions', () => {
     const page = await open([therapist('t1', 'Dr. Rana Aoun')], { 'DELETE /admin/therapists/:id': {} });
 
     const confirm = await actDelete(page, 'Dr. Rana Aoun');
-    expect(hasText(confirm, 'Dr. Rana Aoun')).toBe(true);
+    expect(hasText(confirm, 'Are you sure you want to delete Dr. Rana Aoun?')).toBe(true);
+    expect(hasText(confirm, 'This action cannot be undone.')).toBe(true);
     expect(page.api.calls('DELETE /admin/therapists/:id')).toHaveLength(0);
     await press(byRole(confirm, 'button', 'Delete therapist'));
     await waitFor(() => page.api.last('DELETE /admin/therapists/:id'), 'the delete request');

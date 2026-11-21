@@ -25,11 +25,13 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { DateRangeFilter, type DateRange } from '@/components/common/DateRangeFilter';
 import { FilterBar } from '@/components/common/FilterBar';
 import { FilterSelect } from '@/components/common/FilterSelect';
+import { InfoTip } from '@/components/common/InfoTip';
 import { RowButton } from '@/components/common/RowButton';
 import { Select } from '@/components/common/Select';
+import { Separator } from '@/components/common/Separator';
 import { Text } from '@/components/common/Text';
 import { Stack } from '@/components/common/layout/layout';
-import { Badge } from '@/components/common/Badge';
+import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { TableFrame } from '@/components/common/TableFrame';
 import { Tabs } from '@/components/common/Tabs';
 import { Button } from '@/components/common/Button';
@@ -85,6 +87,13 @@ const TABS = [
 ] as const;
 
 const ATTENTION_PREVIEW = 8;
+/** Attention reasons that call for a colour; every other reason stays neutral. */
+const ATTENTION_TONES: Record<string, BadgeTone> = {
+  expiring_inactive: 'warning',
+  in_grace: 'warning',
+  paying_inactive: 'warning',
+  reminders_failing: 'danger',
+};
 const NO_SECTIONS: string[] = [];
 
 const initialFilters: AnalyticsFilters = { period: '30_days', dateFrom: '', dateTo: '', compare: true, plan: '', therapist: '' };
@@ -250,6 +259,7 @@ export function AnalyticsPage() {
             filters={
               <>
                 <FilterSelect
+                  label={t('admin.analytics.current_plan')}
                   value={applied.plan}
                   options={[{ value: '', label: t('admin.analytics.all_plans') }, ...plans.map((plan) => ({ value: plan.id, label: plan.name }))]}
                   onChange={(value) => update({ plan: value })}
@@ -267,7 +277,7 @@ export function AnalyticsPage() {
                     renderValue={(row) => row.name}
                     renderOption={(row) => row.name}
                     placeholder={t('admin.analytics.all_therapists')}
-                    searchPlaceholder="Search therapists…"
+                    searchPlaceholder={t('admin.analytics.search_therapists')}
                     emptyText={query.trim() === '' ? t('admin.analytics.type_a_name_to_search') : t('admin.analytics.no_therapists_match')}
                     aria-label={t('admin.analytics.filter_by_therapist')}
                   />
@@ -338,7 +348,7 @@ const KpiRow = memo(function KpiRow({ label, data, compact = false }: { label: s
                 ? `${card.change.direction === 'up' ? '↑ ' : card.change.direction === 'down' ? '↓ ' : ''}${card.change.label}${card.previous != null ? ` vs ${formatCount(Number(card.previous))}` : ''}`
                 : card.trend_from
                   ? 'No history yet'
-                  : card.note ?? undefined;
+                  : undefined;
               const tone = card.change?.direction === 'up' ? 'success' : card.change?.direction === 'down' ? 'danger' : 'neutral';
               const showSpark = !compact && Boolean(card.spark);
               return (
@@ -348,10 +358,11 @@ const KpiRow = memo(function KpiRow({ label, data, compact = false }: { label: s
                     label={card.label}
                     value={`${formatCount(Number(card.value), Number.isInteger(Number(card.value)) ? 0 : 1)}${card.suffix ?? ''}`}
                     delta={change}
+                    hint={card.note ?? undefined}
                     tone={tone}
                   >
                     {showSpark ? <Sparkline card={card} label={card.label} /> : null}
-                    {card.secondary ? <Badge tone={card.secondary.tone === 'negative' ? 'danger' : 'neutral'}>{card.secondary.text}</Badge> : null}
+                    {card.secondary ? <Text as="span" size="caption" tone={card.secondary.tone === 'negative' ? 'danger' : 'muted'}>{card.secondary.text}</Text> : null}
                   </StatCard>
                 </Fragment>
               );
@@ -361,6 +372,16 @@ const KpiRow = memo(function KpiRow({ label, data, compact = false }: { label: s
     </section>
   );
 });
+
+function BridgeRow({ tone, amount, label, sub, value }: { tone: 'gain' | 'loss'; amount: number; label: string; sub: string; value: string }) {
+  const colour = amount === 0 ? 'muted' : tone === 'gain' ? 'success' : 'danger';
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <dt>{label} <Text as="span" tone="muted" size="caption">{sub}</Text></dt>
+      <dd><Text as="span" tone={colour} weight="semibold">{value}</Text></dd>
+    </div>
+  );
+}
 
 const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.RevenueSection | undefined }) {
   const currency = data?.currency ?? 'USD';
@@ -387,7 +408,12 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
                 <Fragment key={card.key}>
                   <StatCard
                     accent
-                    label={card.label}
+                    label={
+                      <>
+                        {card.label}
+                        {card.hint ? <InfoTip label={t('admin.analytics.about_metric', { label: card.label })}>{card.hint}</InfoTip> : null}
+                      </>
+                    }
                     value={formatRevenueCard(card, currency)}
                     delta={change}
                     tone={card.change?.tone === 'bad' || card.change?.direction === 'down' ? 'danger' : card.change?.direction === 'up' ? 'success' : 'neutral'}
@@ -405,15 +431,20 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
               </PanelChart>
             </div>
             <Card title={t('admin.analytics.mrr_bridge')} subtitle={t('admin.analytics.from_mrr_at_the_start_of_the_period')}>
+              <Stack gap="2">
               <dl className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.starting_mrr')}</dt><dd>{formatMoney(data.retention.opening_mrr, currency)}</dd></div>
-                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.new')}{people(data.movements.counts.new, 'therapist', 'therapists')})</dt><dd>{formatMoney(data.movements.totals.new, currency, true)}</dd></div>
-                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.expansion')}</dt><dd>{formatMoney(data.movements.totals.expansion, currency, true)}</dd></div>
-                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.reactivation')}{people(data.movements.counts.reactivation, 'therapist', 'therapists')})</dt><dd>{formatMoney(data.movements.totals.reactivation, currency, true)}</dd></div>
-                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.contraction')}</dt><dd>{formatMoney(-data.movements.totals.contraction, currency)}</dd></div>
-                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.churn')}{people(data.movements.counts.churn, 'therapist', 'therapists')})</dt><dd>{formatMoney(-data.movements.totals.churn, currency)}</dd></div>
-                <div className="flex items-center justify-between gap-2"><dt>{t('admin.analytics.mrr_now')}</dt><dd>{formatMoney(data.cards[0]?.value ?? null, currency)}</dd></div>
+                <div className="flex items-center justify-between gap-2"><dt><Text as="span" weight="semibold">{t('admin.analytics.starting_mrr')}</Text></dt><dd><Text as="span" weight="semibold">{formatMoney(data.retention.opening_mrr, currency)}</Text></dd></div>
+                <BridgeRow tone="gain" amount={data.movements.totals.new} label={t('admin.analytics.new')} sub={people(data.movements.counts.new, 'therapist', 'therapists')} value={formatMoney(data.movements.totals.new, currency, true)} />
+                <BridgeRow tone="gain" amount={data.movements.totals.expansion} label={t('admin.analytics.expansion')} sub={t('admin.analytics.upgrades')} value={formatMoney(data.movements.totals.expansion, currency, true)} />
+                <BridgeRow tone="gain" amount={data.movements.totals.reactivation} label={t('admin.analytics.reactivation')} sub={people(data.movements.counts.reactivation, 'therapist', 'therapists')} value={formatMoney(data.movements.totals.reactivation, currency, true)} />
+                <BridgeRow tone="loss" amount={data.movements.totals.contraction} label={t('admin.analytics.contraction')} sub={t('admin.analytics.downgrades')} value={formatMoney(-data.movements.totals.contraction, currency)} />
+                <BridgeRow tone="loss" amount={data.movements.totals.churn} label={t('admin.analytics.churn')} sub={people(data.movements.counts.churn, 'therapist', 'therapists')} value={formatMoney(-data.movements.totals.churn, currency)} />
               </dl>
+              <Separator />
+              <dl>
+                <div className="flex items-center justify-between gap-2"><dt><Text as="span" weight="semibold">{t('admin.analytics.mrr_now')}</Text></dt><dd><Text as="span" weight="semibold">{formatMoney(data.cards[0]?.value ?? null, currency)}</Text></dd></div>
+              </dl>
+              </Stack>
               <div className="grid grid-cols-2 gap-3">
                 <Stack gap="2">
                   <Text tone="muted" size="caption">{t('admin.analytics.cash_collected')}</Text>
@@ -422,25 +453,42 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
                 </Stack>
                 <Stack gap="2">
                   <Text tone="muted" size="caption">{t('admin.analytics.refunded')}</Text>
-                  <Text as="strong" weight="semibold" size="base">{formatMoney(data.cash.refunded, currency)}</Text>
+                  <Text as="strong" weight="semibold" size="base" tone={data.cash.refunded > 0 ? 'danger' : 'default'}>{formatMoney(data.cash.refunded, currency)}</Text>
                 </Stack>
               </div>
             </Card>
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <PanelChart title={t('admin.analytics.plan_mix')} description={t('admin.analytics.paying_therapists_and_mrr_by_plan_and')} ready empty={data.plan_mix.rows.length === 0} emptyTitle={t('admin.analytics.no_paying_therapists')} emptyText={t('admin.analytics.nobody_is_on_a_paid_plan_right_now')} icon={LayersIcon}>
-              <div className="flex flex-col gap-2">
-                {data.plan_mix.rows.map((row) => (
-                  <div key={`${row.plan}-${row.billing}`} className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span>{row.plan} · {row.billing}</span>
-                      <span>{formatCount(row.therapists)} · {formatMoney(row.mrr, currency)}</span>
-                    </div>
-                    <Meter value={Math.max(2, row.share)} label={`${row.plan} · ${row.billing}`} />
-                    <span>{formatCount(row.share, 1)}{t('admin.analytics.of_mrr')}</span>
-                  </div>
-                ))}
-              </div>
+              <TableFrame label={t('admin.analytics.plan_mix')}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('admin.analytics.plan')}</th>
+                      <th scope="col">{t('admin.analytics.billing')}</th>
+                      <th scope="col">{t('admin.analytics.therapists')}</th>
+                      <th scope="col">{t('admin.analytics.mrr')}</th>
+                      <th scope="col">{t('admin.analytics.share_of_mrr')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.plan_mix.rows.map((row) => (
+                      <tr key={`${row.plan}-${row.billing}`}>
+                        <td>{row.plan}</td>
+                        <td>{row.billing}</td>
+                        <td>{formatCount(row.therapists)}</td>
+                        <td>{formatMoney(row.mrr, currency)}</td>
+                        <td>
+                          <div className="flex items-center gap-2">
+                            <Meter value={Math.max(2, row.share)} label={`${row.plan} · ${row.billing}`} />
+                            <Text as="span" tone="inherit">{formatCount(row.share, 1)}%</Text>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableFrame>
             </PanelChart>
             <PanelChart title={t('admin.analytics.retention_and_conversion')} description={t('admin.analytics.how_the_therapists_paying_at_the_start_of')} ready empty={false} emptyTitle="" emptyText="" icon={ChartColumnIcon}>
               <StatGrid>
@@ -546,9 +594,9 @@ const EngagementSection = memo(function EngagementSection({ data, distributions 
                     <li key={slice.key} className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2">
                           <ChartSwatch token={sliceToken(slice.color)} />
-                        <span>{slice.label}</span>
+                        <Text as="span" tone="inherit">{slice.label}</Text>
                       </span>
-                      <span>{formatCount(slice.value)} · {formatCount(slice.percent, 1)}%</span>
+                      <Text as="span" tone="inherit">{formatCount(slice.value)} · {formatCount(slice.percent, 1)}%</Text>
                     </li>
                   ))}
                 </ul>
@@ -680,21 +728,33 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
         <PanelChart title={t('admin.analytics.top_therapists')} description={t('admin.analytics.the_ten_therapists_with_the_highest_value')} ready={top != null} empty={emptyTop} emptyTitle={t('admin.analytics.no_activity')} emptyText={t('admin.analytics.no_therapist_has_activity_in_this_period')} icon={TrophyIcon} actions={<Switcher label={t('admin.analytics.measure')} value={measure} options={TOP_OPTIONS} onChange={setMeasure} />}>
           {metric ? (
             metric.rows.length === 0 ? <Text tone="muted">{t('admin.analytics.no_therapist_has')}{String(metric.label).toLowerCase()}{t('admin.analytics.in_this_period')}</Text> : (
-              <div className="flex flex-col gap-2">
-                {metric.rows.map((row, index) => (
-                  <div key={row.therapist_id ?? index} className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2">
-                        <span>{index + 1}.</span>
-                        {row.therapist_id ? <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${row.therapist_id}`}>{row.name}</PanelLink> : <span>{row.name}</span>}
-                        <span>{row.plan}</span>
-                      </span>
-                      <span>{formatCount(Number(row.value), Number.isInteger(Number(row.value)) ? 0 : 1)}</span>
-                    </div>
-                    <Meter value={Math.max(2, Math.round((Number(row.value) / topMax) * 1000) / 10)} label={row.name} />
-                  </div>
-                ))}
-              </div>
+              <TableFrame label={t('admin.analytics.top_therapists')}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('admin.analytics.rank')}</th>
+                      <th scope="col">{t('admin.analytics.therapist')}</th>
+                      <th scope="col">{t('admin.analytics.plan')}</th>
+                      <th scope="col">{metric.label}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {metric.rows.map((row, index) => (
+                      <tr key={row.therapist_id ?? index}>
+                        <td>{index + 1}</td>
+                        <td>{row.therapist_id ? <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${row.therapist_id}`}>{row.name}</PanelLink> : row.name}</td>
+                        <td>{row.plan}</td>
+                        <td>
+                          <div className="flex items-center gap-2">
+                            <Meter value={Math.max(2, Math.round((Number(row.value) / topMax) * 1000) / 10)} label={row.name} />
+                            <Text as="span" tone="inherit">{formatCount(Number(row.value), Number.isInteger(Number(row.value)) ? 0 : 1)}</Text>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableFrame>
             )
           ) : null}
         </PanelChart>
@@ -720,7 +780,7 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
                         <td>{row.therapist_id ? <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${row.therapist_id}`}>{row.name}</PanelLink> : row.name}</td>
                         <td>{row.plan}</td>
                         <td>
-                          <Badge tone={row.reason === 'expired' || row.reason === 'churn_risk' ? 'danger' : row.reason === 'expiring' ? 'warning' : 'neutral'}>{row.reason_label}</Badge>
+                          <Badge tone={ATTENTION_TONES[row.reason] ?? 'neutral'}>{row.reason_label}</Badge>
                           {row.extra && row.extra.length > 0 ? <span title={row.extra.join(', ')}> +{row.extra.length}</span> : null}
                         </td>
                         <td>{row.last_seen ?? t('admin.analytics.never')}</td>

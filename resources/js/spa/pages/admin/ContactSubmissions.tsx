@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { Text } from '@/components/common/Text';
 import { DownloadIcon, EyeIcon, Icon, InboxIcon } from '@/components/common/icons';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { DateRangeFilter } from '@/components/common/DateRangeFilter';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Badge, type BadgeTone } from '@/components/common/Badge';
+import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
@@ -28,6 +29,7 @@ import {
 import type { Option } from '../../lib/api/types';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
+import { statusTone } from '../../lib/admin/statusTone';
 
 type EnquiryOption = Option;
 type Row = ContactSubmissionRow;
@@ -43,13 +45,6 @@ const ENQUIRY_TYPES: EnquiryOption[] = [
   { value: 'waiting_list', get label() { return t('admin.contact_submissions.waiting_list'); } },
   { value: 'other', get label() { return t('admin.contact_submissions.other'); } },
 ];
-
-function badgeTone(variant: string): BadgeTone {
-  if (variant === 'success') return 'success';
-  if (variant === 'warning') return 'warning';
-  if (variant === 'danger') return 'danger';
-  return 'neutral';
-}
 
 export function ContactSubmissionsPage() {
   usePageMeta({ title: t('admin.contact_submissions.contact_submissions'), breadcrumbs: [{ url: null, label: t('admin.contact_submissions.contact_submissions') }] });
@@ -136,7 +131,7 @@ export function ContactSubmissionsPage() {
     {
       key: 'enquiry',
       header: t('admin.contact_submissions.enquiry'),
-      render: (row) => <Badge tone={badgeTone(row.enquiry_type_badge_variant)}>{row.enquiry_type}</Badge>,
+      render: (row) => <Badge tone={statusTone(row.enquiry_type_badge_variant)}>{row.enquiry_type}</Badge>,
     },
     { key: 'subject', header: t('admin.contact_submissions.subject') },
     {
@@ -158,11 +153,6 @@ export function ContactSubmissionsPage() {
       />
 
       <SummaryStrip label={t('admin.contact_submissions.submissions')} loading={list.isPending} items={[{ label: t('admin.contact_submissions.submissions'), value: total.toLocaleString('en-US') }]} />
-      <p className="sr-only" aria-live="polite">
-        {total.toLocaleString('en-US')} {total === 1 ? 'submission' : 'submissions'}
-        {search.trim() !== '' ? <>{t('admin.contact_submissions.matching')}{search.trim()}”</> : null}
-        {(enquiry !== 'all' || dateActive) ? t('admin.contact_submissions.with_active_filters') : null}
-      </p>
 
       <FilterBar
         search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: t('admin.contact_submissions.name_or_email'), debounceMs: 300 }}
@@ -229,7 +219,7 @@ export function ContactSubmissionsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex flex-wrap items-center gap-2">
                 <strong>{viewing.name}</strong>
-                <Badge tone={badgeTone(viewing.enquiry_type_badge_variant)}>{viewing.enquiry_type}</Badge>
+                <Badge tone={statusTone(viewing.enquiry_type_badge_variant)}>{viewing.enquiry_type}</Badge>
               </span>
               <time dateTime={viewing.submitted_at}>{t('admin.contact_submissions.submitted')}{viewing.submitted_at}</time>
             </div>
@@ -278,7 +268,7 @@ export function ContactSubmissionsPage() {
         busyLabel={t('admin.contact_submissions.deleting')}
         variant="danger"
       >
-        <p>{t('admin.contact_submissions.delete_submission_confirm_body')}</p>
+        <Text>{t('admin.contact_submissions.delete_submission_confirm_body')}</Text>
       </ConfirmModal>
     </Page>
   );

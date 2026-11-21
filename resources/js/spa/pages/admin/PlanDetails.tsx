@@ -1,4 +1,5 @@
 import { isAxiosError } from 'axios';
+import { Text } from '@/components/common/Text';
 import { useState } from 'react';
 import { ClipboardListIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -8,7 +9,6 @@ import { FilterSelect } from '@/components/common/FilterSelect';
 import { Input } from '@/components/common/Input';
 import { Select } from '@/components/common/Select';
 import { Switch } from '@/components/common/Switch';
-import { Textarea } from '@/components/common/Textarea';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Button } from '@/components/common/Button';
@@ -34,16 +34,19 @@ import {
   useToggleDiscount,
   type DiscountForm,
   type DiscountRow,
+  type PlanDetails as PlanDetailsType,
   type PlanEdit,
+  type PlanFeatureCatalog,
   type SubscriptionRow,
 } from '@/lib/api/admin/subscriptionPlans';
 import type { Option } from '@/lib/api/types';
 import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
+import { PlanFormFields } from './PlanFormFields';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 
-const blankDiscount = (): DiscountForm => ({ discount_type: 'percentage', discount_value: '', is_active: true, expiry_date: '', has_1_month: true, has_12_month: false });
+const blankDiscount = (): DiscountForm => ({ discount_type: 'percentage', discount_value: '', is_active: true, expiry_date: '', has_1_month: false, has_12_month: false });
 
 export function PlanDetailsPage() {
   const [params] = useSearchParams();
@@ -69,15 +72,16 @@ export function PlanDetailsPage() {
     title: plan?.name || t('admin.plan_details.plan_details'),
     breadcrumbs: [{ url: '/admin-dashboard/subscription-plans', label: t('admin.plan_details.subscription_plans') }, { url: null, label: plan?.name || t('admin.plan_details.plan_details') }],
   });
-  const edit = useFormModal(useSavePlan(), { empty: blankPlan, variables: (fields) => ({ ...fields, id: planId }) });
+  // The edit goes to the plan's own (encrypted) id, which the page may have been opened without (`?plan_id=3`).
+  const edit = useFormModal(useSavePlan(), { empty: () => blankPlan(), variables: (fields) => ({ ...fields, id: plan?.id ?? planId }) });
   const adding = useFormModal(useCreateDiscount(planId), { empty: blankDiscount, variables: (fields) => fields });
   const remove = useDeletePlan(planId);
   const setActive = useToggleDiscount(planId);
 
   const blocked = toggle !== null && !toggle.is_active && (toggle.is_expired || (plan?.meta.has_active_discount ?? false));
   const blockReason = toggle?.is_expired
-    ? 'This discount has expired. Update its expiry date before activating it.'
-    : 'Another discount is already active for this plan. Deactivate it first.';
+    ? t('admin.plan_details.block_expired')
+    : t('admin.plan_details.block_active_exists');
 
   const notFound = planId === '' || (details.isError && !details.isLoading && isAxiosError(details.error) && details.error.response?.status === 404);
   if (notFound) {
@@ -89,11 +93,11 @@ export function PlanDetailsPage() {
       header: t('admin.plan_details.therapist'),
       render: (row) => <IdentityCell name={row.therapist_name} subtitle={row.therapist_email} />,
     },
-    { key: 'total_price', header: t('admin.plan_details.total_price') },
+    { key: 'total_price', header: t('admin.plan_details.total_price'), numeric: true },
     { key: 'created_at', header: t('admin.plan_details.created') },
     {
       key: 'actions',
-      header: <span className="sr-only">{t('admin.plan_details.details')}</span>,
+      header: t('admin.plan_details.details'),
       align: 'end',
       render: (row) => (
         <RowActions label={row.therapist_name} primary={{ label: t('admin.plan_details.view_full_subscription_details'), icon: <Icon icon={EyeIcon} />, onSelect: () => setSubscription(row) }} />
@@ -112,7 +116,7 @@ export function PlanDetailsPage() {
     { key: 'expiry_date', header: t('admin.plan_details.expiry') },
     {
       key: 'actions',
-      header: <span className="sr-only">{t('admin.plan_details.details')}</span>,
+      header: t('admin.plan_details.details'),
       align: 'end',
       render: (row) => (
         <RowActions label={`${row.type_label} ${row.value}`} primary={{ label: t('admin.plan_details.view_full_discount_details'), icon: <Icon icon={EyeIcon} />, onSelect: () => setDiscount(row) }} />
@@ -144,7 +148,7 @@ export function PlanDetailsPage() {
                 items={[
                   { label: t('admin.plan_details.plan_name'), value: plan.name },
                   { label: t('admin.plan_details.price'), value: plan.price_label },
-                  { label: t('admin.plan_details.status'), value: plan.is_active ? 'Active' : 'Inactive' },
+                  { label: t('admin.plan_details.status'), value: plan.is_active ? t('admin.plan_details.active') : t('admin.plan_details.inactive') },
                   { label: t('admin.plan_details.max_patients'), value: plan.max_patients.toLocaleString() },
                   { label: t('admin.plan_details.storage_limit'), value: plan.storage_label },
                   { label: t('admin.plan_details.billing_periods'), value: plan.billing_periods },
@@ -172,7 +176,7 @@ export function PlanDetailsPage() {
               }
             >
               <div className="flex flex-col gap-3">
-                {plan.meta.has_active_discount ? <p>{t('admin.plan_details.this_plan_already_has_an_active_discount')}</p> : null}
+                {plan.meta.has_active_discount ? <Text>{t('admin.plan_details.this_plan_already_has_an_active_discount')}</Text> : null}
                 <FilterBar
                   filters={
                     <>
@@ -212,78 +216,110 @@ export function PlanDetailsPage() {
         )}
       </QueryBoundary>
 
-      <EditPlanModal form={edit} />
-      <DiscountModal form={adding} types={plan?.meta.discount_types ?? []} />
-      <ViewModal title={t('admin.plan_details.subscription')} open={subscription !== null} onClose={() => setSubscription(null)} rows={subscription ? [['Therapist', subscription.therapist_name], ['Email', subscription.therapist_email], ['Plan', subscription.plan_name], ['Total price', subscription.total_price], ['Discount', subscription.discount], ['Created', subscription.created_at], ['Cancelled at', subscription.cancelled_at]] : []} notes={subscription?.notes} />
-      <ViewModal title={t('admin.plan_details.discount')} open={discount !== null} onClose={() => setDiscount(null)} rows={discount ? [['Type', discount.type_label], ['Value', discount.value], ['Status', discount.status_label], ['Expiry date', discount.expiry_date], ['Billing periods', discount.billing_periods], ['Created', discount.created_at]] : []} />
+      <EditPlanModal form={edit} catalog={plan?.meta.feature_catalog} />
+      <DiscountModal form={adding} types={plan?.meta.discount_types ?? []} constraints={plan?.meta.discount_constraints} priceLabel={plan?.price_label ?? ''} />
+      <ViewModal
+        title={t('admin.plan_details.subscription_details')}
+        subtitle={t('admin.plan_details.subscription_details_subtitle')}
+        dialogId="subscription-view"
+        open={subscription !== null}
+        onClose={() => setSubscription(null)}
+        rows={subscription ? [
+          [t('admin.plan_details.therapist'), subscription.therapist_name],
+          [t('admin.plan_details.email'), subscription.therapist_email],
+          [t('admin.plan_details.plan'), subscription.plan_name],
+          [t('admin.plan_details.total_price'), subscription.total_price],
+          [t('admin.plan_details.discount'), subscription.discount],
+          [t('admin.plan_details.created'), subscription.created_at],
+          [t('admin.plan_details.cancelled_at'), subscription.cancelled_at],
+        ] : []}
+        notes={subscription?.notes}
+      />
+      <ViewModal
+        title={t('admin.plan_details.discount_details')}
+        subtitle={t('admin.plan_details.discount_details_subtitle')}
+        dialogId="discount-view"
+        open={discount !== null}
+        onClose={() => setDiscount(null)}
+        rows={discount ? [
+          [t('admin.plan_details.type'), discount.type_label],
+          [t('admin.plan_details.value'), discount.value],
+          [t('admin.plan_details.status'), discount.status_label],
+          [t('admin.plan_details.expiry_date'), discount.expiry_date],
+          [t('admin.plan_details.billing_periods'), discount.billing_periods],
+          [t('admin.plan_details.created'), discount.created_at],
+        ] : []}
+      />
       <ConfirmModal title={t('admin.plan_details.delete_subscription_plan')} subtitle={plan ? t('admin.plan_details.remove_name_permanently', { name: plan.name }) : ''} dialogId="delete-subscription-plan" open={deleting} locked={remove.isPending} onClose={() => setDeleting(false)} onConfirm={() => remove.mutate(undefined, { onSuccess: () => void navigate('/admin-dashboard/subscription-plans') })} confirmLabel={t('admin.plan_details.delete_plan')} busy={remove.isPending} busyLabel={t('admin.plan_details.deleting')} confirmDisabled={remove.isPending} variant="danger">
-        <p>{t('admin.plan_details.are_you_sure_you_want_to_delete')}<strong>{plan?.name}</strong>?</p>
-        <p>{t('admin.plan_details.you_can_only_delete_a_plan_when_no_therapist')}</p>
+        <Text>{t('admin.plan_details.are_you_sure_you_want_to_delete')}<strong>{plan?.name}</strong>?</Text>
+        <Text>{t('admin.plan_details.you_can_only_delete_a_plan_when_no_therapist')}</Text>
       </ConfirmModal>
-      <ConfirmModal title={t('admin.plan_details.update_discount_status')} subtitle={t('admin.plan_details.confirm_before_changing_this_discount_s_availability')} dialogId="toggle-discount-status" open={toggle !== null} locked={setActive.isPending} onClose={() => setToggle(null)} onConfirm={() => toggle && !blocked && setActive.mutate(toggle, { onSuccess: () => setToggle(null) })} confirmDisabled={setActive.isPending || blocked}>
-        <p>{blocked ? t('admin.plan_details.this_discount_cannot_be_activated') : toggle?.is_active ? t('admin.plan_details.deactivate_the_discount') : t('admin.plan_details.activate_the_discount')} <strong>{toggle?.type_label} · {toggle?.value}</strong>.</p>
-        <p>{blocked ? blockReason : toggle?.is_active ? t('admin.plan_details.subscribers_will_no_longer_be_able_to_use') : t('admin.plan_details.it_will_become_available_to_subscribers_immediately')}</p>
+      <ConfirmModal title={t('admin.plan_details.update_discount_status')} subtitle={t('admin.plan_details.confirm_before_changing_this_discount_s_availability')} dialogId="toggle-discount-status" open={toggle !== null} locked={setActive.isPending} onClose={() => setToggle(null)} onConfirm={() => toggle && !blocked && setActive.mutate(toggle, { onSuccess: () => setToggle(null) })} confirmLabel={toggle?.is_active ? t('admin.plan_details.deactivate') : t('admin.plan_details.activate')} cancelLabel={blocked ? t('admin.plan_details.close') : undefined} busy={setActive.isPending} busyLabel={t('admin.plan_details.saving')} confirmDisabled={setActive.isPending || blocked}>
+        <Text>{blocked ? t('admin.plan_details.this_discount_cannot_be_activated') : toggle?.is_active ? t('admin.plan_details.deactivate_the_discount') : t('admin.plan_details.activate_the_discount')} <strong>{toggle?.type_label} · {toggle?.value}</strong>{blocked ? '.' : '?'}</Text>
+        <Text>{blocked ? blockReason : toggle?.is_active ? t('admin.plan_details.subscribers_will_no_longer_be_able_to_use') : t('admin.plan_details.it_will_become_available_to_subscribers_immediately')}</Text>
       </ConfirmModal>
     </Page>
   );
 }
 
-function EditPlanModal({ form }: { form: FormModalState<PlanEdit, never> }) {
-  const { fields, errors, set } = form;
+function EditPlanModal({ form, catalog }: { form: FormModalState<PlanEdit, never>; catalog: PlanFeatureCatalog | undefined }) {
   return (
-    <FormModal title={t('admin.plan_details.edit_plan')} dialogId="edit-tier-details" busyLabel={t('admin.plan_details.saving')} submitLabel={t('admin.plan_details.save_changes')} {...form.modal}>
-      <FormSection title={t('admin.plan_details.plan_section')} columns={2}>
-        <Field id="pd-name" label={t('admin.plan_details.plan_name')} required error={errors.name}><Input id="pd-name" required placeholder={t('admin.plan_details.plan_name_placeholder')} value={fields.name} onChange={(event) => set({ name: event.target.value })} /></Field>
-        <Field id="pd-price" label={t('admin.plan_details.price')} required error={errors.price}><Input id="pd-price" required inputMode="decimal" placeholder={t('admin.plan_details.price_placeholder')} value={fields.price} onChange={(event) => set({ price: event.target.value })} /></Field>
-      </FormSection>
-      <FormSection title={t('admin.plan_details.limits_section')} columns={2}>
-        <Field id="pd-patients" label={t('admin.plan_details.max_patients')}><Input id="pd-patients" type="number" min={0} placeholder={t('admin.plan_details.max_patients_placeholder')} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} /></Field>
-        <Field id="pd-storage" label={t('admin.plan_details.max_storage_gb')}><Input id="pd-storage" type="number" min={0} placeholder={t('admin.plan_details.max_storage_placeholder')} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} /></Field>
-      </FormSection>
-      <FormSection title={t('admin.plan_details.billing_periods')} columns={2}>
-        <Field id="pd-desc" full label={t('admin.plan_details.description')}><Textarea id="pd-desc" rows={3} placeholder={t('admin.plan_details.description_placeholder')} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} /></Field>
-        <Checkbox checked={fields.is_active} onCheckedChange={(checked) => set({ is_active: checked })} label={t('admin.plan_details.active')} />
-        <Checkbox checked={fields.has_1_month} onCheckedChange={(checked) => set({ has_1_month: checked })} label={t('admin.plan_details.n1_month')} />
-        <Checkbox checked={fields.has_12_month} onCheckedChange={(checked) => set({ has_12_month: checked })} label={t('admin.plan_details.n12_months')} />
-        {errors.has_12_month ? <p>{errors.has_12_month}</p> : null}
-      </FormSection>
+    <FormModal title={t('admin.plan_details.edit_plan')} subtitle={t('admin.plan_details.edit_plan_subtitle')} dialogId="edit-tier-details" busyLabel={t('admin.plan_details.saving')} submitLabel={t('admin.plan_details.save_changes')} {...form.modal}>
+      {catalog ? <PlanFormFields prefix="pd" fields={form.fields} errors={form.errors} set={form.set} catalog={catalog} /> : null}
     </FormModal>
   );
 }
 
-function DiscountModal({ form, types }: { form: FormModalState<DiscountForm, never>; types: Option[] }) {
+function DiscountModal({ form, types, constraints, priceLabel }: { form: FormModalState<DiscountForm, never>; types: Option[]; constraints: PlanDetailsType['meta']['discount_constraints'] | undefined; priceLabel: string }) {
   const { fields, errors, set } = form;
+  const percentage = fields.discount_type === 'percentage';
+  const onOff = (value: boolean) => (value ? t('admin.plan_details.on') : t('admin.plan_details.off'));
+  const hint = constraints
+    ? percentage
+      ? t('admin.plan_details.percentage_hint', { min: constraints.value_min, max: constraints.percentage_max })
+      : t('admin.plan_details.fixed_hint', { min: constraints.value_min, max: priceLabel })
+    : undefined;
+
   return (
-    <FormModal title={t('admin.plan_details.add_discount')} dialogId="add-discount" busyLabel={t('admin.plan_details.adding')} submitLabel={t('admin.plan_details.add_discount')} {...form.modal}>
-      <FormSection title={t('admin.plan_details.discounts')} columns={2}>
-        <Field id="pd-discount-type" label={t('admin.plan_details.type')} required>
+    <FormModal title={t('admin.plan_details.add_discount')} subtitle={t('admin.plan_details.add_discount_subtitle')} dialogId="add-discount" busyLabel={t('admin.plan_details.creating')} submitLabel={t('admin.plan_details.create_discount')} {...form.modal}>
+      <FormSection title={t('admin.plan_details.discount_details_section')} columns={2}>
+        <Field id="pd-discount-type" label={t('admin.plan_details.discount_type')} required error={errors.discount_type}>
           <Select id="pd-discount-type" required value={fields.discount_type} onChange={(event) => set({ discount_type: event.target.value })}>
             {types.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
           </Select>
         </Field>
-        <Field id="pd-discount-value" label={t('admin.plan_details.value')} required error={errors.discount_value}>
-          <Input id="pd-discount-value" required inputMode="decimal" placeholder={t('admin.plan_details.discount_value_placeholder')} value={fields.discount_value} onChange={(event) => set({ discount_value: event.target.value })} />
+        <Field id="pd-discount-value" label={t('admin.plan_details.discount_value')} required hint={hint} error={errors.discount_value}>
+          <Input id="pd-discount-value" required type="number" step="0.01" min={constraints?.value_min} max={percentage ? constraints?.percentage_max : constraints?.fixed_max} placeholder={percentage ? t('admin.plan_details.discount_value_placeholder') : t('admin.plan_details.discount_value_placeholder_fixed')} value={fields.discount_value} onChange={(event) => set({ discount_value: event.target.value })} />
         </Field>
-        <Field id="pd-discount-expiry" label={t('admin.plan_details.expiry_date')} error={errors.expiry_date}>
+        <Field id="pd-discount-expiry" full label={t('admin.plan_details.expiry_date')} hint={t('admin.plan_details.expiry_hint')} error={errors.expiry_date}>
           <DatePicker id="pd-discount-expiry" value={fields.expiry_date} onChange={(value) => set({ expiry_date: value })} />
         </Field>
-        <Checkbox checked={fields.has_1_month} onCheckedChange={(checked) => set({ has_1_month: checked })} label={t('admin.plan_details.n1_month')} />
-        <Checkbox checked={fields.has_12_month} onCheckedChange={(checked) => set({ has_12_month: checked })} label={t('admin.plan_details.n12_months')} />
-        {errors.has_1_month ? <p>{errors.has_1_month}</p> : null}
+      </FormSection>
+      <FormSection title={t('admin.plan_details.billing_periods')} description={t('admin.plan_details.billing_periods_hint')} columns={2}>
+        <Field id="pd-discount-has_1_month" label={t('admin.plan_details.n1_month')} error={errors.has_1_month}>
+          <Switch id="pd-discount-has_1_month" checked={fields.has_1_month} onChange={(checked) => set({ has_1_month: checked })} label={onOff(fields.has_1_month)} />
+        </Field>
+        <Field id="pd-discount-has_12_month" label={t('admin.plan_details.n12_months')} error={errors.has_12_month}>
+          <Switch id="pd-discount-has_12_month" checked={fields.has_12_month} onChange={(checked) => set({ has_12_month: checked })} label={onOff(fields.has_12_month)} />
+        </Field>
+      </FormSection>
+      <FormSection title={t('admin.plan_details.status')}>
+        <Checkbox checked={fields.is_active} label={t('admin.plan_details.discount_active_label')} onCheckedChange={(checked) => set({ is_active: checked })} />
+        {errors.is_active ? <Text>{errors.is_active}</Text> : null}
       </FormSection>
     </FormModal>
   );
 }
 
-function ViewModal({ title, open, onClose, rows, notes }: { title: string; open: boolean; onClose: () => void; rows: Array<[string, string]>; notes?: string }) {
+function ViewModal({ title, subtitle, dialogId, open, onClose, rows, notes }: { title: string; subtitle: string; dialogId: string; open: boolean; onClose: () => void; rows: Array<[string, string]>; notes?: string }) {
   return (
-    <FormModal title={title} dialogId={`view-${title.toLowerCase()}`} open={open} onClose={onClose} cancelLabel={t('admin.plan_details.close')}>
+    <FormModal title={title} subtitle={subtitle} dialogId={dialogId} open={open} onClose={onClose} cancelLabel={t('admin.plan_details.close')}>
       <div className="flex flex-col gap-3">
         <DescriptionList items={rows.map(([label, value]) => ({ label, value }))} columns={2} />
         {notes !== undefined ? (
           <div className="flex flex-col gap-1">
-            <span>{t('admin.plan_details.notes')}</span>
-            <p>{notes}</p>
+            <Text as="span" tone="inherit">{t('admin.plan_details.notes')}</Text>
+            <Text>{notes}</Text>
           </div>
         ) : null}
       </div>

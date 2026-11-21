@@ -10,7 +10,6 @@ import { DateRangeFilter, type DateRange } from '@/components/common/DateRangeFi
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { FilterBar } from '@/components/common/FilterBar';
-import { Skeleton } from '@/components/common/Skeleton';
 import { Text } from '@/components/common/Text';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -36,12 +35,12 @@ function chartTheme() {
   };
 }
 
-/** A chart's place while the first answer loads: a quiet bar, nothing that reads as "no data". */
+/** A chart's place while the first answer loads: main's "Loading chart…" line, nothing that reads as "no data". */
 function ChartPlaceholder() {
   return (
-    <div aria-hidden="true">
-      <Skeleton width="lg" />
-    </div>
+    <Text as="p" tone="muted" size="caption">
+      {t('admin.ai_usage.loading_chart')}
+    </Text>
   );
 }
 
@@ -220,7 +219,7 @@ export function AiUsagePage() {
               <StatCard label={t('admin.ai_usage.total_tokens')} value={count(summary?.total_tokens ?? 0)} delta={summary?.token_trend ?? ''} tone={trendTone(Boolean(summary?.token_trend_up), summary?.token_trend ?? '')} loading={query.isPending} />
               <StatCard label={t('admin.ai_usage.input_tokens')} value={count(summary?.prompt_tokens ?? 0)} hint={t('admin.ai_usage.prompt_input')} loading={query.isPending} />
               <StatCard label={t('admin.ai_usage.output_tokens')} value={count(summary?.completion_tokens ?? 0)} hint={t('admin.ai_usage.completion_output')} loading={query.isPending} />
-              <StatCard label={t('admin.ai_usage.successful')} value={count(summary?.success_count ?? 0)} hint={`${count(summary?.failed_count ?? 0)} failed`} loading={query.isPending} />
+              <StatCard label={t('admin.ai_usage.successful')} value={count(summary?.success_count ?? 0)} hint={t('admin.ai_usage.count_failed', { count: count(summary?.failed_count ?? 0) })} loading={query.isPending} />
               <StatCard label={t('admin.ai_usage.therapists')} value={count(summary?.therapist_count ?? 0)} hint={t('admin.ai_usage.with_at_least_one_request')} loading={query.isPending} />
             </StatGrid>
           </section>
@@ -249,7 +248,7 @@ export function AiUsagePage() {
           <section className="flex flex-col gap-3" aria-labelledby="aiu-requests-title">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Text as="h2" id="aiu-requests-title" size="base" weight="semibold">{t('admin.ai_usage.requests')}</Text>
-              {meta ? <Text as="span" tone="muted">{`${count(meta.total)} ${meta.total === 1 ? 'request' : 'requests'}`}</Text> : null}
+              {meta ? <Text as="span" tone="muted">{t(meta.total === 1 ? 'admin.ai_usage.count_request' : 'admin.ai_usage.count_requests', { count: count(meta.total) })}</Text> : null}
             </div>
             <DataTable
               columns={columns}

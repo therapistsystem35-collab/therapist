@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Text } from '@/components/common/Text';
 import { DownloadIcon, Icon, SquarePenIcon } from '@/components/common/icons';
 import { useSearchParams } from 'react-router-dom';
 import { Switch } from '@/components/common/Switch';
@@ -7,6 +8,8 @@ import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
+import { Meter } from '@/components/common/Meter';
+import { StatCard, StatGrid } from '@/components/common/StatCard';
 import { EntityHeader } from '@/components/common/layout/EntityHeader';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
 import { Page } from '@/components/common/layout/Page';
@@ -17,6 +20,7 @@ import {
   useStartTherapistExport,
   useTherapist,
   useUpdateTherapist,
+  type ExportStatus,
   type UpdateTherapistFields,
 } from '../../lib/api/admin/therapists';
 import { useFormModal } from '@/lib/hooks/useFormModal';
@@ -29,7 +33,7 @@ import { QuotaPanel } from './therapistDetails/QuotaPanel';
 import { SubscriptionPanel } from './therapistDetails/SubscriptionPanel';
 import { subTone } from './therapistDetails/shared';
 
-type Tab = 'profile' | 'subscription' | 'activity';
+type Tab = 'profile' | 'subscription' | 'quota' | 'activity';
 
 
 const blankEdit = (): UpdateTherapistFields => ({
@@ -45,6 +49,35 @@ const blankEdit = (): UpdateTherapistFields => ({
   password: '',
   password_confirmation: '',
 });
+
+/** "Queued — waiting to start…" while pending; the percent, step, patient count and ETA while generating. All values come from the export status. */
+function ExportProgress({ status }: { status: ExportStatus }) {
+  if (status.status === 'pending') {
+    return (
+      <Card title={t('admin.therapist_details.export_progress')}>
+        <Text>{t('admin.therapist_details.queued_waiting_to_start')}</Text>
+        <Meter value={0} label={t('admin.therapist_details.export_progress')} />
+      </Card>
+    );
+  }
+
+  const percent = status.progress_percent ?? 0;
+  const eta = status.eta_seconds === null ? null : Math.max(1, Math.ceil(status.eta_seconds / 60));
+  const parts = [
+    status.current_step ? t('admin.therapist_details.export_step', { step: status.current_step }) : '',
+    status.patients_processed !== null && status.total_patients ? t('admin.therapist_details.export_patients_done', { done: status.patients_processed, total: status.total_patients }) : '',
+    eta !== null ? t('admin.therapist_details.export_minutes_remaining', { minutes: eta }) : t('admin.therapist_details.export_estimating'),
+  ].filter((part) => part !== '');
+
+  return (
+    <Card title={t('admin.therapist_details.export_progress')}>
+      <Text>
+        <strong>{percent}%</strong> {parts.join(' ')}
+      </Text>
+      <Meter value={percent} label={t('admin.therapist_details.export_progress')} valueText={`${percent}%`} />
+    </Card>
+  );
+}
 
 export function TherapistDetailsPage() {
   const [params] = useSearchParams();
@@ -71,7 +104,7 @@ export function TherapistDetailsPage() {
   const startExport = useStartTherapistExport(id);
 
   if (id === '') {
-    return <Page><p>{t('admin.therapist_details.therapist_not_found')}</p></Page>;
+    return <Page><Text>{t('admin.therapist_details.therapist_not_found')}</Text></Page>;
   }
 
   return (
@@ -84,7 +117,7 @@ export function TherapistDetailsPage() {
             <>
               <EntityHeader
                 inline
-                avatar={<Avatar alt={therapist.name} fallback={therapist.initials} />}
+                avatar={<Avatar alt={therapist.name} fallback={therapist.initials} tone="auto" />}
                 title={therapist.name}
                 meta={therapist.email}
                 badges={(
@@ -109,14 +142,12 @@ export function TherapistDetailsPage() {
                 )}
               />
 
-              {exportStatus === 'generating' ? (
-                <Card title={t('admin.therapist_details.export_progress')}>
-                  <p>
-                    <strong>{therapist.export.progress_percent ?? 0}%</strong>
-                    {therapist.export.current_step ? ` — ${therapist.export.current_step}` : ''}
-                  </p>
-                </Card>
-              ) : null}
+              {exportBusy ? <ExportProgress status={therapist.export} /> : null}
+
+              <StatGrid>
+                <StatCard label={t('admin.therapist_details.total_patients')} value={therapist.total_patients.toLocaleString()} />
+                <StatCard label={t('admin.therapist_details.current_plan')} value={therapist.subscription_plan || '—'} />
+              </StatGrid>
 
               <Tabs
                 label={t('admin.therapist_details.therapist_detail_sections')}
@@ -125,16 +156,13 @@ export function TherapistDetailsPage() {
                 tabs={[
                   { id: 'profile', label: t('admin.therapist_details.profile') },
                   { id: 'subscription', label: t('admin.therapist_details.subscription') },
+                  { id: 'quota', label: t('admin.therapist_details.quota') },
                   { id: 'activity', label: t('admin.therapist_details.activity') },
                 ]}
               >
-                {tab === 'profile' ? (
-                  <div className="flex flex-col gap-4">
-                    <ProfilePanel row={therapist} />
-                    <QuotaPanel id={id} row={therapist} />
-                  </div>
-                ) : null}
+                {tab === 'profile' ? <ProfilePanel row={therapist} /> : null}
                 {tab === 'subscription' ? <SubscriptionPanel id={id} row={therapist} /> : null}
+                {tab === 'quota' ? <QuotaPanel id={id} row={therapist} /> : null}
                 {tab === 'activity' ? <ActivityPanel id={id} row={therapist} /> : null}
               </Tabs>
             </>
@@ -146,7 +174,7 @@ export function TherapistDetailsPage() {
 
       <ConfirmModal
         title={t('admin.therapist_details.export_therapist_data')}
-        subtitle={t('admin.therapist_details.we_ll_email_you_when_the_file_is')}
+        subtitle={t('admin.therapist_details.generates_a_downloadable_archive_of_this_therapist_s')}
         dialogId="export-clinician-data"
         open={exportOpen}
         locked={startExport.isPending}
@@ -157,7 +185,8 @@ export function TherapistDetailsPage() {
         busyLabel={t('admin.therapist_details.starting')}
         confirmDisabled={startExport.isPending}
       >
-        <p>{t('admin.therapist_details.export_this_therapist_s_data_you_ll_get_a')}</p>
+        <Text>{t('admin.therapist_details.start_a_full_data_export_for', { name: row?.name ?? '' })}</Text>
+        <Text>{t('admin.therapist_details.this_runs_in_the_background_and_may_take_a')}</Text>
       </ConfirmModal>
     </Page>
   );

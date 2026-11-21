@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { t } from '../../i18n/t';
+import { t, tChoice } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
@@ -60,7 +60,7 @@ export function useSendBroadcast() {
         user_ids: audience === 'specific_user' ? userIds : [],
       })).data.data.recipient_count,
     invalidates: [queryKeys.admin.broadcastRoot, queryKeys.notificationsRoot],
-    success: t('admin.broadcast_modal.broadcast_queued'),
+    success: (_fields, count) => ({ title: t('admin.broadcast_modal.broadcast_queued'), body: tChoice('admin.broadcast_modal.sending_to_recipients', count), status: 'success' }),
     failure: t('admin.broadcast_modal.broadcast_failed'),
     form: true,
   });

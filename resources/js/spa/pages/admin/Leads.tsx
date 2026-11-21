@@ -9,7 +9,7 @@ import { Select } from '@/components/common/Select';
 import { Textarea } from '@/components/common/Textarea';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Badge, type BadgeTone } from '@/components/common/Badge';
+import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -30,6 +30,7 @@ import type { PhoneCountryOption } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
+import { statusTone } from '../../lib/admin/statusTone';
 
 type Row = Lead;
 
@@ -50,13 +51,6 @@ const fieldsOf = (lead: Lead): LeadFields => ({
   follow_up_date: lead.follow_up_date,
   notes: lead.notes,
 });
-
-function badgeTone(badge: string): BadgeTone {
-  if (badge === 'success') return 'success';
-  if (badge === 'warning') return 'warning';
-  if (badge === 'danger') return 'danger';
-  return 'neutral';
-}
 
 function initialsOf(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join('');
@@ -124,7 +118,7 @@ export function LeadsPage() {
     {
       key: 'status',
       header: t('admin.leads.status'),
-      render: (row) => <Badge tone={badgeTone(row.badge)}>{row.status_label}</Badge>,
+      render: (row) => <Badge tone={statusTone(row.badge)}>{row.status_label}</Badge>,
     },
     {
       key: 'follow_up',

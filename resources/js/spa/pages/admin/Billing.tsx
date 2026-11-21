@@ -1,12 +1,14 @@
 import { useState } from 'react';
+import { Text } from '@/components/common/Text';
 import { BanknoteIcon, Icon, PencilIcon, CircleUserIcon } from '@/components/common/icons';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { FormFieldError } from '@/components/common/FormFieldError';
 import { Input } from '@/components/common/Input';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Badge, type BadgeTone } from '@/components/common/Badge';
+import { Badge } from '@/components/common/Badge';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
+import { Button } from '@/components/common/Button';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Page } from '@/components/common/layout/Page';
@@ -20,13 +22,7 @@ import { usePayments, useUpdatePaymentAmount, type Payment } from '../../lib/api
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
-
-function badgeTone(variant: string): BadgeTone {
-  if (variant === 'success') return 'success';
-  if (variant === 'warning') return 'warning';
-  if (variant === 'gray') return 'neutral';
-  return 'danger';
-}
+import { statusTone } from '../../lib/admin/statusTone';
 
 export function BillingPage() {
   usePageMeta({ title: t('admin.billing.billing'), breadcrumbs: [{ url: null, label: t('admin.billing.billing') }] });
@@ -56,8 +52,13 @@ export function BillingPage() {
   const actionsFor = (row: Payment) => (
     <RowActions
       label={row.therapist_name_full}
-      primary={{ label: t('admin.billing.edit_amount'), icon: <Icon icon={PencilIcon} />, onSelect: () => openEdit(row) }}
-      items={row.therapist_id ? [{ label: t('admin.billing.view_therapist'), icon: <Icon icon={CircleUserIcon} />, to: `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist_id)}` }] : []}
+      items={[
+        { label: `${t('admin.billing.invoice')}${row.invoice_number}`, title: row.invoice_number_title || undefined, disabled: true },
+        { label: t('admin.billing.edit_amount'), icon: <Icon icon={PencilIcon} />, onSelect: () => openEdit(row) },
+        row.therapist_id
+          ? { label: t('admin.billing.view_therapist'), icon: <Icon icon={CircleUserIcon} />, to: `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist_id)}` }
+          : { label: t('admin.billing.view_therapist'), icon: <Icon icon={CircleUserIcon} />, disabled: true },
+      ]}
     />
   );
 
@@ -73,21 +74,35 @@ export function BillingPage() {
     {
       key: 'therapist',
       header: t('admin.billing.therapist'),
-      render: (row) => <IdentityCell name={row.therapist_name_full} subtitle={row.therapist_email_title || row.therapist_email} initials={row.therapist_initials} />,
+      render: (row) => (
+        <IdentityCell
+          name={<span title={row.therapist_name_title || undefined}>{row.therapist_name}</span>}
+          subtitle={<span title={row.therapist_email_title || undefined}>{row.therapist_email}</span>}
+          initials={row.therapist_initials}
+        />
+      ),
     },
     {
       key: 'plan',
       header: t('admin.billing.plan'),
-      render: (row) => row.plan_name_full,
+      render: (row) => <span title={row.plan_name_title || undefined}>{row.plan_name}</span>,
     },
-    { key: 'amount', header: t('admin.billing.amount') },
+    {
+      key: 'amount',
+      header: t('admin.billing.amount'),
+      numeric: true,
+      render: (row) => (
+        <Button type="button" variant="ghost" size="sm" icon={<Icon icon={PencilIcon} />} aria-label={t('admin.billing.edit_amount_for', { name: row.therapist_name_full })} onClick={() => openEdit(row)}>
+          {row.amount}
+        </Button>
+      ),
+    },
     {
       key: 'status',
       header: t('admin.billing.payment_status_2'),
-      render: (row) => <Badge tone={badgeTone(row.status_variant)}>{row.status_label}</Badge>,
+      render: (row) => <Badge tone={statusTone(row.status_variant, 'danger')}>{row.status_label}</Badge>,
     },
     { key: 'billing_date', header: t('admin.billing.billing_date') },
-    { key: 'invoice_number', header: t('admin.billing.invoice_2') },
     {
       key: 'actions',
       header: <span className="sr-only">{t('admin.billing.actions')}</span>,
@@ -112,15 +127,15 @@ export function BillingPage() {
         ]}
       />
       {(meta?.unfiltered ?? 0) > 0 ? (
-        <p className="sr-only" aria-live="polite">
+        <Text tone="muted" role="status">
           {meta?.total === meta?.unfiltered
             ? `${meta?.total.toLocaleString()} payments`
             : t('admin.billing.value_matching_value_2_total_unfiltered', { value: meta?.total.toLocaleString() ?? '', value_2: meta?.unfiltered.toLocaleString() ?? '' })}
-        </p>
+        </Text>
       ) : null}
 
       <FilterBar
-        search={{ value: search, onChange: setSearch, placeholder: t('admin.billing.search_payments'), debounceMs: 300 }}
+        search={{ value: search, onChange: setSearch, placeholder: t('admin.billing.search_therapist_name_or_email'), debounceMs: 300 }}
         filters={
           <>
             <FilterSelect
@@ -129,8 +144,8 @@ export function BillingPage() {
               options={[
                 { value: 'all', label: t('admin.billing.all_statuses') },
                 { value: 'paid', label: t('admin.billing.paid') },
-                { value: 'failed', label: t('admin.billing.failed') },
                 { value: 'pending', label: t('admin.billing.pending') },
+                { value: 'failed', label: t('admin.billing.failed') },
                 { value: 'overdue', label: t('admin.billing.overdue') },
                 { value: 'refunded', label: t('admin.billing.refunded') },
               ]}
@@ -146,8 +161,8 @@ export function BillingPage() {
               label={t('admin.billing.order')}
               value={order}
               options={[
-                { value: 'newest', label: t('admin.billing.newest') },
-                { value: 'oldest', label: t('admin.billing.oldest') },
+                { value: 'newest', label: t('admin.billing.newest_first') },
+                { value: 'oldest', label: t('admin.billing.oldest_first') },
               ]}
               onChange={setOrder}
             />
@@ -178,9 +193,10 @@ export function BillingPage() {
       />
 
       <FormModal
-        title={t('admin.billing.edit_amount')}
+        title={t('admin.billing.edit_payment_amount')}
+        subtitle={t('admin.billing.correct_the_recorded_charge_this_does_not_refund_or_re_charge')}
         dialogId="edit-payment-amount"
-        submitLabel={t('admin.billing.save_changes')}
+        submitLabel={t('admin.billing.save_amount')}
         busyLabel={t('admin.billing.saving')}
         size="narrow"
         {...edit.modal}
@@ -196,12 +212,12 @@ export function BillingPage() {
           <Field id="payment-edit-amount" label={t('admin.billing.amount')} required error={edit.errors.amount ?? null}>
             <span className="flex items-center gap-2">
               <span aria-hidden="true">$</span>
-              <Input required inputMode="decimal" placeholder={t('admin.billing.amount_placeholder')} value={edit.fields.amount} onChange={(event) => edit.set({ amount: event.target.value })} />
-              <span>{payment?.currency || 'USD'}</span>
+              <Input required inputMode="decimal" pattern="^\d{1,8}(\.\d{1,2})?$" title={t('admin.billing.enter_a_non_negative_amount_with_up_to_two_decimal_places')} placeholder={t('admin.billing.amount_placeholder')} value={edit.fields.amount} onChange={(event) => edit.set({ amount: event.target.value })} />
+              <Text as="span" tone="inherit">{payment?.currency || 'USD'}</Text>
             </span>
           </Field>
           <FormFieldError field="payment-edit-amount" error={edit.errors.amount ?? ''} />
-          <p>{t('admin.billing.updates_the_recorded_payment_only_not_the')}</p>
+          <Text>{t('admin.billing.updates_the_recorded_payment_only_not_the')}</Text>
         </div>
       </FormModal>
     </Page>

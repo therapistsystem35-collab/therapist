@@ -10,6 +10,7 @@ export function ProfilePanel({ row }: { row: TherapistDetail }) {
     <Card title={t('admin.therapist_details.information')}>
       <DescriptionList
         columns={6}
+        wrap
         items={[
           {
             label: t('admin.therapist_details.contact_info'),
@@ -26,7 +27,17 @@ export function ProfilePanel({ row }: { row: TherapistDetail }) {
           { label: t('admin.therapist_details.registration_date'), value: row.registration_date || '—' },
           { label: t('admin.therapist_details.last_login'), value: row.last_login_at },
           { label: t('admin.therapist_details.specialty_category'), value: row.specialty || '—' },
-          { label: t('admin.therapist_details.password'), value: row.has_known_password ? '••••••••' : 'Not set' },
+          {
+            label: t('admin.therapist_details.password'),
+            value: row.has_known_password ? (
+              <Stack gap="2">
+                <Text as="span" dir="ltr">{'••••••••'}</Text>
+                <Text as="span" size="caption" tone="muted" weight="regular">
+                  {t('admin.therapist_details.hidden_from_admins')}
+                </Text>
+              </Stack>
+            ) : '—',
+          },
         ]}
       />
     </Card>

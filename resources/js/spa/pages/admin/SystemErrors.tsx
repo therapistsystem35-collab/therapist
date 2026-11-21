@@ -3,6 +3,7 @@ import { EyeIcon, Icon, TriangleAlertIcon, Trash2Icon } from '@/components/commo
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Button } from '@/components/common/Button';
+import { Text } from '@/components/common/Text';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -64,8 +65,8 @@ export function SystemErrorsPage() {
   const columns: DataTableColumn<ErrorRow>[] = [
     { key: 'datetime_full', header: t('admin.system_errors.when') },
     { key: 'user', header: t('admin.system_errors.user') },
-    { key: 'url_preview', header: t('admin.system_errors.url') },
-    { key: 'preview', header: t('admin.system_errors.preview') },
+    { key: 'url_preview', header: t('admin.system_errors.url'), wrap: true },
+    { key: 'preview', header: t('admin.system_errors.preview'), wrap: true, render: (row) => <Text clamp title={row.preview}>{row.preview}</Text> },
     {
       key: 'actions',
       header: <span className="sr-only">{t('admin.system_errors.actions')}</span>,

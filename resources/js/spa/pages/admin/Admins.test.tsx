@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { act } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { invalid, reply } from '@/test/api';
 import { allByRole, byLabel, byRole, flush, hasText, key, press, typeInto, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
+import { toast } from '../../lib/toast/toast';
 import { AdminsPage } from './Admins';
+
+vi.mock('../../lib/toast/toast', () => ({ toast: vi.fn() }));
 
 /*
  * Characterisation test (UI standardization, Phase 7A) for admin Admins: requests, paging through the address,
@@ -165,6 +168,16 @@ describe('admin admins: create and edit', () => {
     await waitFor(() => page.api.last('PUT /admin/admins/:id'), 'the update request');
     expect(page.api.last('PUT /admin/admins/:id')?.url).toBe('/admin/admins/a1');
     expect(page.api.last('PUT /admin/admins/:id')?.data).toMatchObject({ first_name: 'Rana', last_name: 'Haddad', email: 'a1@example.test', phone: '+96170123456', password: '', password_confirmation: '' });
+  });
+
+  it('says the admin is gone, as a toast, when the account was removed meanwhile (404)', async () => {
+    const page = await open([admin('a1', 'Rana', 'Aoun')], { 'PUT /admin/admins/:id': reply(404, { message: 'Not found.' }) });
+
+    const dialog = await actEdit(page, 'Rana Aoun');
+    await press(byRole(dialog, 'button', 'Save changes'));
+
+    await waitFor(() => vi.mocked(toast).mock.calls.some(([args]) => (args as { title?: string }).title === 'Admin not found'), 'the not found toast');
+    expect(vi.mocked(toast).mock.calls.at(-1)?.[0]).toMatchObject({ body: 'That admin account is no longer available.', status: 'danger' });
   });
 
   it('marks the password fields required only when a new password is being set on edit', async () => {

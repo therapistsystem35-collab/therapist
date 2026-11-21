@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Text } from '@/components/common/Text';
 import { Icon, XIcon } from '@/components/common/icons';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
@@ -17,11 +18,12 @@ import {
   useBroadcastUsers,
   useSendBroadcast,
   type BroadcastAudience,
+  type BroadcastUser,
 } from '../../lib/api/admin/broadcast';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
-import { t } from '@/lib/i18n/t';
+import { t, tChoice } from '@/lib/i18n/t';
 
 /**
  * Admin broadcast notification modal. Specific-user sends go out immediately. Every other audience opens the confirm modal first.
@@ -44,6 +46,9 @@ type BroadcastFields = { audience: Audience; title: string; message: string; pla
 export type BroadcastForm = FormModalState<BroadcastFields, never>;
 
 const EMPTY_ERRORS: Record<string, string> = {};
+
+const suggestionMeta = (suggestion: BroadcastUser): string =>
+  [suggestion.role, suggestion.phone_display !== '' ? suggestion.phone_display : suggestion.email].filter((part) => part !== null && part !== '').join(' · ');
 
 const blankBroadcast = (): BroadcastFields => ({ audience: 'all_users', title: '', message: '', planId: '', selected: [] });
 
@@ -100,10 +105,10 @@ export function BroadcastModal({ form }: { form: BroadcastForm }) {
 
   const submit = () => {
     const next = { ...EMPTY_ERRORS };
-    if (title.trim() === '') next.title = 'Enter a title.';
-    if (message.trim() === '') next.message = 'Enter a message.';
-    if (audience === 'specific_user' && selected.length === 0) next.user_ids = 'Select at least one user.';
-    if (audience === 'therapists_by_plan' && planId === '') next.plan_id = 'Select a subscription plan.';
+    if (title.trim() === '') next.title = t('admin.broadcast_modal.enter_a_title');
+    if (message.trim() === '') next.message = t('admin.broadcast_modal.enter_a_message');
+    if (audience === 'specific_user' && selected.length === 0) next.user_ids = t('admin.broadcast_modal.select_at_least_one_user');
+    if (audience === 'therapists_by_plan' && planId === '') next.plan_id = t('admin.broadcast_modal.select_a_subscription_plan');
     setLocalErrors(next);
     if (Object.keys(next).length > 0) return;
     if (audience === 'specific_user') {
@@ -140,7 +145,7 @@ export function BroadcastModal({ form }: { form: BroadcastForm }) {
                 options={AUDIENCES.map((option) => ({ value: option.value, label: option.label }))}
                 onChange={(value) => changeAudience(value as Audience)}
               />
-              {errors.audience !== undefined ? <p>{errors.audience}</p> : null}
+              {errors.audience !== undefined ? <Text>{errors.audience}</Text> : null}
 
               {audience === 'therapists_by_plan' && plans.isError && plans.data === undefined ? (
                 <ErrorState size="compact" onRetry={() => void plans.refetch()} retrying={plans.isFetching} />
@@ -156,7 +161,7 @@ export function BroadcastModal({ form }: { form: BroadcastForm }) {
               ) : null}
 
               {audience === 'all_patients' ? (
-                <p>{t('admin.broadcast_modal.guardians_who_also_have_a_patient_role_may')}</p>
+                <Text>{t('admin.broadcast_modal.guardians_who_also_have_a_patient_role_may')}</Text>
               ) : null}
             </div>
           </SettingsSection>
@@ -199,9 +204,9 @@ export function BroadcastModal({ form }: { form: BroadcastForm }) {
                     onQueryChange={setSearch}
                     loading={suggestions.isFetching}
                     renderValue={(suggestion) => suggestion.name}
-                    renderOption={(suggestion) => <ComboboxOption title={`${suggestion.name} · ${suggestion.role}`} meta={suggestion.phone_display !== '' ? suggestion.phone_display : suggestion.email} />}
+                    renderOption={(suggestion) => <ComboboxOption title={suggestion.name} meta={suggestionMeta(suggestion)} />}
                     placeholder={selected.length === 0 ? t('admin.broadcast_modal.add_a_recipient') : t('admin.broadcast_modal.add_another_recipient')}
-                    searchPlaceholder="Name, phone, or email"
+                    searchPlaceholder={t('admin.broadcast_modal.search_placeholder')}
                     emptyText={search.trim() === '' ? t('admin.broadcast_modal.type_a_name_phone_or_email') : t('admin.broadcast_modal.no_users_match')}
                   />
                 </Field>
@@ -231,9 +236,7 @@ export function BroadcastModal({ form }: { form: BroadcastForm }) {
                 ? t('admin.broadcast_modal.select_at_least_one_user_to_preview')
                 : audience === 'therapists_by_plan' && planId === ''
                   ? t('admin.broadcast_modal.select_a_plan_to_preview')
-                  : count === 1
-                    ? t('admin.broadcast_modal.1_recipient')
-                    : `${count} recipients`}
+                  : tChoice('admin.broadcast_modal.recipient_count', count)}
             </p>
           )}
         </fieldset>
@@ -254,17 +257,17 @@ export function BroadcastModal({ form }: { form: BroadcastForm }) {
         busyLabel={t('admin.broadcast_modal.sending')}
         confirmDisabled={form.pending}
       >
-        <p>{t('admin.broadcast_modal.send')}<strong>{title.trim() !== '' ? title.trim() : t('admin.broadcast_modal.this_notification')}</strong>{t('admin.broadcast_modal.to')}{' '}
+        <Text>{t('admin.broadcast_modal.send')}<strong>{title.trim() !== '' ? title.trim() : t('admin.broadcast_modal.this_notification')}</strong>{t('admin.broadcast_modal.to')}{' '}
           {audience === 'therapists_by_plan' && planName !== null ? (
             <>
-              <strong>{count}</strong> {count === 1 ? 'therapist' : 'therapists'}{t('admin.broadcast_modal.on_the')}<strong>{planName}</strong>{t('admin.broadcast_modal.plan')}</>
+              <strong>{count}</strong> {tChoice('admin.broadcast_modal.therapist_noun', count)}{t('admin.broadcast_modal.on_the')}<strong>{planName}</strong>{t('admin.broadcast_modal.plan')}</>
           ) : (
             <>
-              <strong>{count}</strong> {count === 1 ? 'recipient' : 'recipients'}
+              <strong>{count}</strong> {tChoice('admin.broadcast_modal.recipient_noun', count)}
             </>
           )}
           ?
-        </p>
+        </Text>
       </ConfirmModal>
     </>
   );

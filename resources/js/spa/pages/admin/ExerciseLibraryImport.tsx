@@ -21,6 +21,7 @@ import {
   useQueueLibraryImport,
   useWipeExercises,
 } from '@/lib/api/admin/exercises';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
@@ -29,12 +30,13 @@ export function ExerciseLibraryImportPage() {
   usePageMeta({ title: t('admin.exercise_library_import.exercise_library_import'), breadcrumbs: [{ url: '/admin-dashboard/exercises', label: t('admin.exercise_library_import.exercises') }, { url: null, label: t('admin.exercise_library_import.library_import') }] });
 
   const [search, setSearch] = useState('');
+  const [searched, settleSearch] = useDebouncedValue(search);
   const [status, setStatus] = useState('');
   const [bodyArea, setBodyArea] = useState('');
   const [muscle, setMuscle] = useState('');
   const [wipe, setWipe] = useState<{ all: boolean; count: number } | null>(null);
 
-  const meta = useExerciseLibraryImport(search);
+  const meta = useExerciseLibraryImport(searched);
   const progress = meta.data?.progress;
   const exercises = meta.data?.exercises ?? [];
 
@@ -54,6 +56,16 @@ export function ExerciseLibraryImportPage() {
     empty: () => ({ exercise_id: '' }),
     variables: (fields) => ({ id: fields.exercise_id, name: exercises.find((exercise) => exercise.id === fields.exercise_id)?.name ?? '' }),
   });
+
+  // The picker starts fresh each time the modal opens or closes.
+  const resetSearch = () => {
+    setSearch('');
+    settleSearch('');
+  };
+  const openRemoveByName = () => {
+    resetSearch();
+    removeByName.openWith();
+  };
 
   const openWipe = (all: boolean) => preview.mutate({ wipeAll: all, filters }, { onSuccess: (count) => setWipe({ all, count }) });
   const confirmWipe = () => {
@@ -103,7 +115,7 @@ export function ExerciseLibraryImportPage() {
 
       <SettingsSection title={t('admin.exercise_library_import.delete_by_name')}>
         <Cluster>
-          <Button type="button" variant="secondary" disabled={busy} onClick={() => removeByName.openWith()}>{t('admin.exercise_library_import.delete_by_name')}</Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={openRemoveByName}>{t('admin.exercise_library_import.delete_by_name')}</Button>
         </Cluster>
       </SettingsSection>
 
@@ -126,13 +138,13 @@ export function ExerciseLibraryImportPage() {
             <FilterSelect
               label={t('admin.exercise_library_import.body_area')}
               value={bodyArea}
-              options={[{ value: '', label: t('admin.exercise_library_import.any') }, ...(meta.data?.body_areas ?? []).map((area) => ({ value: area, label: area }))]}
+              options={[{ value: '', label: t('admin.exercise_library_import.any') }, ...(meta.data?.body_areas ?? [])]}
               onChange={setBodyArea}
             />
             <FilterSelect
               label={t('admin.exercise_library_import.target_muscle')}
               value={muscle}
-              options={[{ value: '', label: t('admin.exercise_library_import.any') }, ...(meta.data?.target_muscles ?? []).map((item) => ({ value: item, label: item }))]}
+              options={[{ value: '', label: t('admin.exercise_library_import.any') }, ...(meta.data?.target_muscles ?? [])]}
               onChange={setMuscle}
             />
           </div>
@@ -163,9 +175,6 @@ export function ExerciseLibraryImportPage() {
 
       <ConfirmModal
         title={wipe?.all ? t('admin.exercise_library_import.wipe_all_exercises') : t('admin.exercise_library_import.wipe_matching_exercises')}
-        subtitle={wipe?.all
-          ? t('admin.exercise_library_import.wipe_count_exercises_can_be_deleted_session_linked', { wipe_count: (wipe?.count ?? 0).toLocaleString() })
-          : t('admin.exercise_library_import.wipe_matching_count', { count: (wipe?.count ?? 0).toLocaleString() })}
         dialogId={wipe?.all ? 'wipe-all-library' : 'wipe-filtered-library'}
         open={wipe !== null}
         locked={wipeJob.isPending}
@@ -177,14 +186,19 @@ export function ExerciseLibraryImportPage() {
         confirmDisabled={wipeJob.isPending}
         variant="alert"
       >
-        <p>{wipe?.all ? t('admin.exercise_library_import.this_queues_a_delete_of_every_exercise_that') : t('admin.exercise_library_import.session_linked_rows_are_kept')}</p>
+        <Text>{t(wipe?.all ? 'admin.exercise_library_import.wipe_all_body' : 'admin.exercise_library_import.wipe_matching_body', { count: (wipe?.count ?? 0).toLocaleString() })}</Text>
       </ConfirmModal>
 
       <FormModal
-        title={t('admin.exercise_library_import.delete_by_name')}
+        title={t('admin.exercise_library_import.delete_by_name_title')}
+        subtitle={t('admin.exercise_library_import.delete_by_name_subtitle')}
         dialogId="delete-movement-by-name"
-        submitLabel={t('admin.exercise_library_import.delete')}
+        submitLabel={t('admin.exercise_library_import.delete_exercise')}
         {...removeByName.modal}
+        onClose={() => {
+          removeByName.modal.onClose();
+          resetSearch();
+        }}
       >
         <Stack gap="3">
           <Field id="delete-by-name-search" label={t('admin.exercise_library_import.search')}>

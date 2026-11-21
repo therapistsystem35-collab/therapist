@@ -1,12 +1,18 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Text } from '@/components/common/Text';
+import { useNavigate } from 'react-router-dom';
 import { ArchiveIcon, CircleCheckIcon, CircleXIcon, ClipboardListIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, UnlinkIcon, UsersIcon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Combobox, ComboboxOption } from '@/components/common/Combobox';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { Input } from '@/components/common/Input';
+import { PasswordInput } from '@/components/common/PasswordInput';
+import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { RadioGroup } from '@/components/common/RadioGroup';
 import { SearchInput } from '@/components/common/SearchInput';
 import { Select } from '@/components/common/Select';
+import { Switch } from '@/components/common/Switch';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
@@ -23,6 +29,7 @@ import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
 import { StatCard, StatGrid } from '@/components/common/StatCard';
 import {
+  GUARDIAN_RELATIONSHIPS,
   useAdminPatientDeletion,
   useAdminPatients,
   useAdminPatientTherapists,
@@ -34,14 +41,16 @@ import {
   type AdminPatientFilters,
   type AdminPatientRow,
   type AdminPatientSearchResult,
+  type AdminPatientTherapistOption,
   type CreateAdminPatientFields,
 } from '../../lib/api/admin/patients';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import type { PhoneCountryOption } from '../../lib/phone';
 import { DatePicker } from '@/components/common/DatePicker';
-import { t } from '@/lib/i18n/t';
+import { t, tChoice } from '@/lib/i18n/t';
 
 type Row = AdminPatientRow;
 
@@ -49,12 +58,21 @@ type Row = AdminPatientRow;
 type AddPatientFields = {
   phone: string;
   first_name: string;
+  middle_name: string;
   last_name: string;
   date_of_birth: string;
   email: string;
   gender: string;
-  therapist_query: string;
+  is_clinic_patient: boolean;
+  is_private_patient: boolean;
   therapist_id: string;
+  password: string;
+  password_confirmation: string;
+  has_guardian: boolean;
+  guardian_first_name: string;
+  guardian_last_name: string;
+  guardian_phone: string;
+  guardian_relationship: string;
   existing_user_id: string;
   lookup: 'idle' | AdminPatientSearchResult['state'];
   matches: AdminPatientSearchResult['results'];
@@ -62,45 +80,93 @@ type AddPatientFields = {
 
 const EMPTY: AdminPatientFilters = { search: '', therapist: '', caseStatus: 'all', accountStatus: 'all', page: 1 };
 
+/** The radio value of "None of these — create new patient": no person is linked. */
+const NEW_PATIENT = 'new';
+
 const blankAddPatient = (): AddPatientFields => ({
   phone: '',
   first_name: '',
+  middle_name: '',
   last_name: '',
   date_of_birth: '',
   email: '',
-  gender: 'male',
-  therapist_query: '',
+  gender: '',
+  is_clinic_patient: false,
+  is_private_patient: false,
   therapist_id: '',
+  password: '',
+  password_confirmation: '',
+  has_guardian: false,
+  guardian_first_name: '',
+  guardian_last_name: '',
+  guardian_phone: '',
+  guardian_relationship: '',
   existing_user_id: '',
   lookup: 'idle',
   matches: [],
 });
 
-const toCreatePatient = (fields: AddPatientFields): CreateAdminPatientFields => ({
-  first_name: fields.first_name,
-  last_name: fields.last_name,
-  date_of_birth: fields.date_of_birth,
-  gender: fields.gender,
-  email: fields.email,
-  phone: fields.phone,
-  therapist_id: fields.therapist_id,
-  existing_user_id: fields.existing_user_id || null,
-  is_clinic_patient: true,
-  is_private_patient: false,
-});
+/** Linking an existing person sends no guardian: it is theirs already. */
+const toCreatePatient = (fields: AddPatientFields): CreateAdminPatientFields => {
+  const guardian = fields.has_guardian && fields.existing_user_id === '';
+  return {
+    first_name: fields.first_name,
+    middle_name: fields.middle_name,
+    last_name: fields.last_name,
+    date_of_birth: fields.date_of_birth,
+    gender: fields.gender,
+    email: fields.email,
+    phone: fields.phone,
+    therapist_id: fields.therapist_id,
+    existing_user_id: fields.existing_user_id || null,
+    is_clinic_patient: fields.is_clinic_patient,
+    is_private_patient: fields.is_private_patient,
+    password: fields.password,
+    guardian_first_name: guardian ? fields.guardian_first_name : '',
+    guardian_last_name: guardian ? fields.guardian_last_name : '',
+    guardian_phone: guardian ? fields.guardian_phone : '',
+    guardian_relationship: guardian ? fields.guardian_relationship : '',
+    direct_create: fields.lookup === 'idle',
+  };
+};
+
+const relationshipLabel = (value: string): string => ({
+  mother: t('admin.patients.relationship_mother'),
+  father: t('admin.patients.relationship_father'),
+  'legal guardian': t('admin.patients.relationship_legal_guardian'),
+  grandparent: t('admin.patients.relationship_grandparent'),
+  sibling: t('admin.patients.relationship_sibling'),
+  other: t('admin.patients.relationship_other'),
+})[value] ?? value;
+
+const detailUrl = (row: Row) => `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id ?? '')}`;
+
+/** A filter control under its visible label. */
+function LabelledFilter({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <Text as="span" size="label" weight="medium" tone="muted">{label}</Text>
+      {children}
+    </div>
+  );
+}
 
 export function PatientsPage() {
   usePageMeta({ title: t('admin.patients.patients'), breadcrumbs: [{ url: null, label: t('admin.patients.patients') }] });
+  const navigate = useNavigate();
 
-  // Every filter applies at once, and a new filter starts again at page one. The therapist box waits for a pause.
+  // Every filter applies at once, and a new filter starts again at page one. The two text boxes wait for a pause.
   const [applied, setApplied] = useState(EMPTY);
+  const [searchText, setSearchText] = useState('');
   const [therapistText, setTherapistText] = useState('');
+  const [search, settleSearch] = useDebouncedValue(searchText.trim(), () => setApplied((current) => ({ ...current, page: 1 })));
   const [therapist, settleTherapist] = useDebouncedValue(therapistText.trim(), () => setApplied((current) => ({ ...current, page: 1 })));
   const change = (patch: Partial<AdminPatientFilters>) => setApplied((current) => ({ ...current, ...patch, page: 1 }));
-  const filters: AdminPatientFilters = { ...applied, search: applied.search.trim(), therapist };
+  const filters: AdminPatientFilters = { ...applied, search, therapist };
   const add = useFormModal(useCreateAdminPatient(), { empty: blankAddPatient, variables: toCreatePatient });
   const [unlink, setUnlink] = useState<Row | null>(null);
   const [unlinkText, setUnlinkText] = useState('');
+  const [blockedReasons, setBlockedReasons] = useState<string[] | null>(null);
   const [hard, setHard] = useState<Row | null>(null);
   const [hardText, setHardText] = useState('');
   const [guardianAck, setGuardianAck] = useState(false);
@@ -112,7 +178,11 @@ export function PatientsPage() {
   const hardMutation = useDeleteAdminPatient();
 
   const confirmUnlink = (id: string) => unlinkMutation.mutate(id, {
-    onSuccess: () => { setUnlink(null); setUnlinkText(''); },
+    onSuccess: (result) => {
+      setUnlink(null);
+      setUnlinkText('');
+      if (!result.unlinked) setBlockedReasons(result.reasons);
+    },
   });
   const confirmHardDelete = (id: string) => hardMutation.mutate({ id, guardianAck }, {
     onSuccess: () => { setHard(null); setHardText(''); setGuardianAck(false); },
@@ -121,9 +191,7 @@ export function PatientsPage() {
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const stats = list.data?.stats;
-  const filtered = filters.search !== '' || therapist !== '' || applied.caseStatus !== 'all' || applied.accountStatus !== 'all';
-
-  const detailUrl = (row: Row) => `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id ?? '')}`;
+  const filtered = search !== '' || therapist !== '' || applied.caseStatus !== 'all' || applied.accountStatus !== 'all';
 
   const actionsFor = (row: Row) => {
     if (!row.id) return null;
@@ -149,30 +217,30 @@ export function PatientsPage() {
     {
       key: 'therapist',
       header: t('admin.patients.assigned_therapist'),
-      render: (row) => {
-        const href = row.id ? `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id)}` : null;
-        return (
-          <span className="flex min-w-0 flex-col gap-1">
-            {row.therapist?.id ? (
-              <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist.id)}`}>{row.therapist.name}</PanelLink>
-            ) : (
-              <span>{row.therapist?.name || '—'}</span>
-            )}
-            {row.therapist?.type ? <span>{row.therapist.type}</span> : null}
-            {row.relationship_count > 1 && href ? (
-              <PanelLink to={`${href}#linked-clinicians`}>+{row.relationship_count - 1}{t('admin.patients.more')}</PanelLink>
-            ) : null}
-          </span>
-        );
-      },
+      render: (row) => (
+        <span className="flex min-w-0 flex-col gap-1">
+          {row.therapist?.id ? (
+            <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist.id)}`} target="_blank" rel="noopener noreferrer">{row.therapist.name}</PanelLink>
+          ) : (
+            <Text as="span" tone="inherit">{row.therapist?.name || '—'}</Text>
+          )}
+          {row.therapist?.type ? <Text as="span" tone="inherit">{row.therapist.type}</Text> : null}
+          {row.relationship_count > 1 && row.id ? (
+            <PanelLink to={`${detailUrl(row)}#linked-clinicians`}>+{row.relationship_count - 1}{t('admin.patients.more')}</PanelLink>
+          ) : null}
+        </span>
+      ),
     },
     {
       key: 'contact',
       header: t('admin.patients.contact'),
       render: (row) => (
         <span className="flex min-w-0 flex-col gap-1">
-          <span>{row.email}</span>
-          <span>{row.phone_display}{row.phone_kind ? ` · ${row.phone_kind}` : ''}</span>
+          <Text as="span" tone="inherit">{row.email}</Text>
+          <Text as="span" tone="inherit">
+            {row.phone_display}
+            {row.phone_kind ? <Text as="span" size="label" tone="muted">{t('admin.patients.guardian')}</Text> : null}
+          </Text>
         </span>
       ),
     },
@@ -194,6 +262,10 @@ export function PatientsPage() {
     },
   ];
 
+  const relationships = deletion.data?.summary.relationship_count ?? 1;
+  const guardianOf = deletion.data?.summary.guardian_of_others_count ?? 0;
+  const soleGuardianOf = deletion.data?.summary.sole_guardian_of_others_count ?? 0;
+
   return (
     <Page>
       <PageHeader
@@ -203,7 +275,7 @@ export function PatientsPage() {
           <span className="flex flex-wrap items-center gap-2">
             <span className="flex flex-wrap items-center gap-2">
               <Button variant="secondary" type="button" busy={exporter.isPending} onClick={() => exporter.mutate(filters)}>{t('admin.patients.export_excel')}</Button>
-              {filtered ? <span>{t('admin.patients.exporting_filtered_results')}</span> : null}
+              {filtered ? <Text as="span" tone="inherit">{t('admin.patients.exporting_filtered_results')}</Text> : null}
             </span>
             <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={() => add.openWith()}>{t('admin.patients.add_patient')}</Button>
           </span>
@@ -211,17 +283,21 @@ export function PatientsPage() {
       />
 
       <StatGrid>
-        <StatCard loading={list.isPending} label={t('admin.patients.total_patients')} value={(stats?.total ?? 0).toLocaleString()} icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard loading={list.isPending} label={t('admin.patients.active_accounts')} value={(stats?.active ?? 0).toLocaleString()} icon={<Icon icon={CircleCheckIcon} size="md" />} />
-        <StatCard loading={list.isPending} label={t('admin.patients.open_cases')} value={(stats?.open ?? 0).toLocaleString()} icon={<Icon icon={ClipboardListIcon} size="md" />} />
-        <StatCard loading={list.isPending} label={t('admin.patients.closed_cases')} value={(stats?.closed ?? 0).toLocaleString()} icon={<Icon icon={ArchiveIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.patients.total_patients')} value={(stats?.total ?? 0).toLocaleString()} hint={t('admin.patients.all_patients_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.patients.active_accounts')} value={(stats?.active ?? 0).toLocaleString()} hint={t('admin.patients.can_log_in_to_the_portal')} icon={<Icon icon={CircleCheckIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.patients.open_cases')} value={(stats?.open ?? 0).toLocaleString()} hint={t('admin.patients.at_least_one_active_injury')} icon={<Icon icon={ClipboardListIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.patients.closed_cases')} value={(stats?.closed ?? 0).toLocaleString()} hint={t('admin.patients.no_active_injuries')} icon={<Icon icon={ArchiveIcon} size="md" />} />
       </StatGrid>
 
       <FilterBar
-        search={{ value: applied.search, onChange: (value) => change({ search: value }), placeholder: t('admin.patients.name_email_or_phone'), debounceMs: 300 }}
         filters={
           <>
-            <SearchInput value={therapistText} placeholder={t('admin.patients.therapist_name_phone_or_email')} onChange={setTherapistText} />
+            <LabelledFilter label={t('admin.patients.search_patients')}>
+              <SearchInput value={searchText} placeholder={t('admin.patients.name_email_or_phone')} label={t('admin.patients.search_patients')} onChange={setSearchText} />
+            </LabelledFilter>
+            <LabelledFilter label={t('admin.patients.therapist')}>
+              <SearchInput value={therapistText} placeholder={t('admin.patients.therapist_name_phone_or_email')} label={t('admin.patients.therapist')} onChange={setTherapistText} />
+            </LabelledFilter>
             <FilterSelect
               label={t('admin.patients.case_status')}
               compact
@@ -247,7 +323,7 @@ export function PatientsPage() {
           </>
         }
         active={filtered}
-        onClear={() => { setApplied(EMPTY); setTherapistText(''); settleTherapist(''); }}
+        onClear={() => { setApplied(EMPTY); setSearchText(''); setTherapistText(''); settleSearch(''); settleTherapist(''); }}
         busy={list.isFetching}
       />
 
@@ -259,146 +335,275 @@ export function PatientsPage() {
         refetching={list.isFetching && !list.isPending}
         error={list.isError && list.data === undefined}
         onRetry={() => void list.refetch()}
-        mobile={(row) => <ListRow title={row.name} meta={`${row.therapist?.name || '—'} · ${row.case_status}`} actions={actionsFor(row)} />}
+        onRowClick={(row) => { if (row.id) void navigate(detailUrl(row)); }}
+        mobile={(row) => (
+          <ListRow
+            title={row.name}
+            meta={(
+              <span className="flex min-w-0 flex-col">
+                <Text as="span" tone="inherit">{row.therapist?.name || '—'}{row.therapist?.type ? ` · ${row.therapist.type}` : ''}</Text>
+                <Text as="span" tone="inherit">{row.email}</Text>
+                <Text as="span" tone="inherit">{row.phone_display}{row.phone_kind ? ` · ${t('admin.patients.guardian')}` : ''}</Text>
+              </span>
+            )}
+            actions={actionsFor(row)}
+          />
+        )}
         pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setApplied((current) => ({ ...current, page: Math.max(1, current.page - 1) })), onNext: () => setApplied((current) => ({ ...current, page: current.page + 1 })), label: t('admin.patients.patients_2') } : undefined}
         empty={
           <EmptyState
             size="compact"
             icon={UsersIcon}
             title={t('admin.patients.no_patients_found')}
-            description={filtered ? t('admin.patients.try_adjusting_your_filters') : t('admin.patients.add_a_patient_to_get_started')}
+            description={t('admin.patients.try_adjusting_your_filters')}
           />
         }
       />
 
-      <AddPatientModal form={add} />
+      <AddPatientModal form={add} phoneCountries={list.data?.phone_countries ?? []} />
 
       <ConfirmModal
-        title={t('admin.patients.unlink_patient')}
-        subtitle={t('admin.patients.type_delete_to_confirm_2')}
+        title={t('admin.patients.unlink_from_therapist')}
         dialogId="unlink-patient"
         open={unlink !== null}
         locked={unlinkMutation.isPending}
         onClose={() => setUnlink(null)}
         onConfirm={() => unlink?.id && confirmUnlink(unlink.id)}
-        confirmLabel={t('admin.patients.unlink')}
+        confirmLabel={t('admin.patients.unlink_from_therapist')}
         busy={unlinkMutation.isPending}
         busyLabel={t('admin.patients.unlinking')}
         confirmDisabled={unlinkText !== 'DELETE' || unlinkMutation.isPending}
         variant="danger"
       >
-        <p>{t('admin.patients.remove')}<strong>{unlink?.name}</strong>{t('admin.patients.from')}{unlink?.therapist?.name || t('admin.patients.this_therapist')}?</p>
-        <Input value={unlinkText} onChange={(event) => setUnlinkText(event.target.value)} placeholder={t('admin.patients.delete')} aria-label={t('admin.patients.type_delete_to_confirm')} />
+        <Text>
+          {t('admin.patients.unlink_you_are_about_to_remove')}<strong>{unlink?.name || t('admin.patients.this_patient')}</strong>
+          {unlink?.therapist?.name ? <>{t('admin.patients.from')}<strong>{unlink.therapist.name}</strong>{t('admin.patients.unlink_patient_list_preserved')}</> : t('admin.patients.unlink_this_therapists_patient_list_preserved')}
+        </Text>
+        {(unlink?.relationship_count ?? 1) > 1 ? <Text>{t('admin.patients.unlink_relationship_count', { count: unlink?.relationship_count ?? 1 })}</Text> : null}
+        <Text>{t('admin.patients.type_delete_to_confirm_2')}</Text>
+        <Input value={unlinkText} onChange={(event) => setUnlinkText(event.target.value)} placeholder={t('admin.patients.type_delete_here')} aria-label={t('admin.patients.type_delete_to_confirm')} />
       </ConfirmModal>
 
       <ConfirmModal
-        title={t('admin.patients.permanently_delete_patient')}
-        subtitle={t('admin.patients.type_delete_to_confirm_2')}
+        title={t('admin.patients.cannot_unlink_patient')}
+        subtitle={t('admin.patients.this_patient_stays_on_the_therapist_list')}
+        dialogId="blocked-unlink-patient"
+        open={blockedReasons !== null}
+        onClose={() => setBlockedReasons(null)}
+        cancelLabel={t('admin.patients.understood')}
+        variant="alert"
+      >
+        <Text>{t('admin.patients.this_patient_cannot_be_removed_because')}</Text>
+        <ul>{(blockedReasons ?? []).map((reason) => <li key={reason}>{reason}</li>)}</ul>
+        <Text>{t('admin.patients.to_remove_access_disable_the_account')}</Text>
+      </ConfirmModal>
+
+      <ConfirmModal
+        title={t('admin.patients.permanently_delete_patient_account')}
         dialogId="hard-delete-patient"
         open={hard !== null}
         locked={hardMutation.isPending}
         onClose={() => setHard(null)}
         onConfirm={() => hard?.id && confirmHardDelete(hard.id)}
-        confirmLabel={t('admin.patients.delete_account')}
+        confirmLabel={t('admin.patients.permanently_delete')}
         busy={hardMutation.isPending}
         busyLabel={t('admin.patients.deleting')}
         confirmDisabled={hardText !== 'DELETE' || (deletion.isError && deletion.data === undefined) || (deletion.data?.requires_guardian_ack && !guardianAck) || hardMutation.isPending}
         variant="danger"
       >
-        <p>{t('admin.patients.delete_2')}<strong>{hard?.name}</strong>{t('admin.patients.and_the_records_listed_below')}</p>
+        <Text>{t('admin.patients.hard_delete_you_are_about_to')}<strong>{hard?.name || t('admin.patients.this_patient')}</strong>{t('admin.patients.hard_delete_entire_account')}</Text>
         {deletion.isError && deletion.data === undefined ? (
           <ErrorState size="compact" onRetry={() => void deletion.refetch()} retrying={deletion.isFetching} />
-        ) : (
-          <ul>{(deletion.data?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
-        )}
-        {deletion.data?.requires_guardian_ack ? (
-          <Checkbox checked={guardianAck} onCheckedChange={(checked) => setGuardianAck(checked)} label={t('admin.patients.this_person_is_a_guardian_of_other_patients')} />
+        ) : deletion.data !== undefined ? (
+          <>
+            <Text>{tChoice('admin.patients.this_will_permanently_delete_across', relationships)}</Text>
+            {deletion.data.lines.length > 0
+              ? <ul>{deletion.data.lines.map((line) => <li key={line}>{line}</li>)}</ul>
+              : <Text>{t('admin.patients.no_clinical_records_on_file')}</Text>}
+          </>
         ) : null}
-        <Input value={hardText} onChange={(event) => setHardText(event.target.value)} placeholder={t('admin.patients.delete')} aria-label={t('admin.patients.type_delete_to_confirm')} />
+        {deletion.data?.requires_guardian_ack ? (
+          <>
+            <Text>
+              {tChoice('admin.patients.guardian_for_other_patients', guardianOf)}
+              {soleGuardianOf > 0 ? ` ${tChoice('admin.patients.of_them_have_no_other_active_guardian', soleGuardianOf)}` : ''}
+            </Text>
+            <Checkbox checked={guardianAck} onCheckedChange={(checked) => setGuardianAck(checked)} label={t('admin.patients.i_understand_this_removes_guardian_access')} />
+          </>
+        ) : null}
+        <Text>{t('admin.patients.type_delete_to_confirm_2')}</Text>
+        <Input value={hardText} onChange={(event) => setHardText(event.target.value)} placeholder={t('admin.patients.type_delete_here')} aria-label={t('admin.patients.type_delete_to_confirm')} />
       </ConfirmModal>
     </Page>
   );
 }
 
-function AddPatientModal({ form }: { form: FormModalState<AddPatientFields, never> }) {
+/** Name, phone and email of a person a search found, as the one line under the radio. */
+const matchLabel = (item: AdminPatientSearchResult['results'][number]) =>
+  [item.name, [item.phone, item.dob, item.email].filter((part) => part !== null && part !== '').join(' · ')].filter((part) => part !== '').join(' — ');
+
+const therapistMatches = (option: AdminPatientTherapistOption, query: string) =>
+  [option.name, option.email ?? '', option.phone ?? '', option.type ?? ''].join(' ').toLowerCase().includes(query);
+
+function AddPatientModal({ form, phoneCountries }: { form: FormModalState<AddPatientFields, never>; phoneCountries: PhoneCountryOption[] }) {
   const { fields, set } = form;
-  const suggestions = useAdminPatientTherapists(fields.therapist_query, form.open);
+  const therapists = useAdminPatientTherapists(form.open);
   const search = useSearchPatientsForCreate();
-  const errors = { ...search.fieldErrors, ...form.errors };
+  const [mismatch, setMismatch] = useState(false);
+  const errors: Record<string, string | undefined> = { ...search.fieldErrors, ...form.errors, ...(mismatch ? { password_confirmation: t('admin.patients.password_confirmation_does_not_match') } : {}) };
+  const existing = fields.existing_user_id !== '';
 
   const runSearch = () => search.mutate({ phone: fields.phone, first_name: fields.first_name, last_name: fields.last_name, date_of_birth: fields.date_of_birth, email: fields.email }, {
     onSuccess: (data) => set({ lookup: data.state, matches: data.results, existing_user_id: '' }),
   });
+  const searchAgain = () => set({ lookup: 'idle', matches: [], existing_user_id: '' });
+  const create = () => {
+    const different = fields.password !== fields.password_confirmation;
+    setMismatch(different);
+    if (different) return;
+    // A refused phone on the second step (the person exists after all) sends the admin back to the search.
+    form.submitWith({ onError: () => { if (fields.lookup !== 'idle') searchAgain(); } });
+  };
 
   const busy = search.isPending || form.pending;
-  const submitLabel = fields.lookup === 'idle' ? 'Search' : fields.existing_user_id ? 'Link patient' : 'Create patient';
-  const busyLabel = fields.lookup === 'idle' ? 'Searching…' : 'Saving…';
-  const canSubmit = fields.lookup === 'idle' ? true : fields.therapist_id !== '';
+  const close = () => {
+    search.reset();
+    setMismatch(false);
+    form.close();
+  };
+
+  const footer = fields.lookup === 'idle' ? (
+    <>
+      <Button variant="secondary" type="button" disabled={busy} busy={form.pending} busyLabel={t('admin.patients.creating')} onClick={create}>{t('admin.patients.create_patient_direct')}</Button>
+      <Button variant="primary" type="button" disabled={busy} busy={search.isPending} busyLabel={t('admin.patients.searching')} onClick={runSearch}>{t('admin.patients.search')}</Button>
+    </>
+  ) : (
+    <>
+      <Button variant="secondary" type="button" disabled={busy} onClick={searchAgain}>{t('admin.patients.search_again')}</Button>
+      {fields.lookup === 'notfound' || existing ? (
+        <Button variant="primary" type="button" disabled={busy} busy={form.pending} busyLabel={t('admin.patients.creating')} onClick={create}>
+          {fields.lookup === 'notfound' ? t('admin.patients.create_new_patient') : t('admin.patients.create_patient')}
+        </Button>
+      ) : null}
+    </>
+  );
 
   return (
     <FormModal
       title={t('admin.patients.add_patient')}
-      subtitle={t('admin.patients.search_first_then_link_an_existing_person_or')}
+      titleHelp={t('admin.patients.add_patient_help')}
       dialogId="add-patient"
-      busyLabel={busyLabel}
-      submitLabel={submitLabel}
       {...form.modal}
       locked={busy}
       busy={busy}
-      onClose={() => {
-        search.reset();
-        form.close();
-      }}
-      onSubmit={() => {
-        if (!canSubmit) return;
-        if (fields.lookup === 'idle') runSearch();
-        else form.submit();
-      }}
+      onClose={close}
+      footer={footer}
+      footerCancel
     >
-      <FormSection title={t('admin.patients.patient')} columns={2}>
-        <Field id="add-phone" label={t('admin.patients.phone')} error={errors.phone}><Input id="add-phone" placeholder={t('admin.patients.phone_placeholder')} value={fields.phone} onChange={(event) => set({ phone: event.target.value })} /></Field>
-        <Field id="add-first" label={t('admin.patients.first_name')} error={errors.first_name}><Input id="add-first" placeholder={t('admin.patients.first_name_placeholder')} value={fields.first_name} onChange={(event) => set({ first_name: event.target.value })} /></Field>
-        <Field id="add-last" label={t('admin.patients.last_name')} error={errors.last_name}><Input id="add-last" placeholder={t('admin.patients.last_name_placeholder')} value={fields.last_name} onChange={(event) => set({ last_name: event.target.value })} /></Field>
-        <Field id="add-dob" label={t('admin.patients.date_of_birth')} error={errors.date_of_birth}><DatePicker id="add-dob" value={fields.date_of_birth} onChange={(value) => set({ date_of_birth: value })} /></Field>
-        <Field id="add-email" label={t('admin.patients.email')} error={errors.email}><Input id="add-email" type="email" placeholder={t('admin.patients.email_placeholder')} value={fields.email} onChange={(event) => set({ email: event.target.value })} /></Field>
-        <Field id="add-gender" label={t('admin.patients.gender')} error={errors.gender}>
-          <Select id="add-gender" value={fields.gender} onChange={(event) => set({ gender: event.target.value })}>
+      <FormSection title={t('admin.patients.patient_information')} columns={2}>
+        <Field id="add-phone" full label={<>{t('admin.patients.phone_number')} <Text as="span" weight="regular" tone="muted">{t('admin.patients.phone_optional_with_guardian')}</Text></>} error={errors.phone}>
+          <PhoneCountryInput id="add-phone" options={phoneCountries} value={fields.phone} placeholder={t('admin.patients.phone_placeholder')} errorKey="phone" error={errors.phone} onChange={(phone) => set({ phone })} />
+        </Field>
+        <Field id="add-first" label={t('admin.patients.first_name')} required error={errors.first_name}><Input id="add-first" placeholder={t('admin.patients.first_name_placeholder')} maxLength={100} disabled={existing} value={fields.first_name} onChange={(event) => set({ first_name: event.target.value })} /></Field>
+        <Field id="add-middle" label={t('admin.patients.middle_name')} optional error={errors.middle_name}><Input id="add-middle" placeholder={t('admin.patients.middle_name_placeholder')} maxLength={100} disabled={existing} value={fields.middle_name} onChange={(event) => set({ middle_name: event.target.value })} /></Field>
+        <Field id="add-last" label={t('admin.patients.last_name')} required error={errors.last_name}><Input id="add-last" placeholder={t('admin.patients.last_name_placeholder')} maxLength={100} disabled={existing} value={fields.last_name} onChange={(event) => set({ last_name: event.target.value })} /></Field>
+        <Field id="add-dob" label={t('admin.patients.date_of_birth')} required error={errors.date_of_birth}><DatePicker id="add-dob" disabled={existing} value={fields.date_of_birth} onChange={(value) => set({ date_of_birth: value })} /></Field>
+        <Field id="add-gender" label={t('admin.patients.gender')} required error={errors.gender}>
+          <Select id="add-gender" disabled={existing} value={fields.gender} onChange={(event) => set({ gender: event.target.value })}>
+            <option value="">{t('admin.patients.select')}</option>
             <option value="male">{t('admin.patients.male')}</option>
             <option value="female">{t('admin.patients.female')}</option>
           </Select>
         </Field>
-      </FormSection>
-      <FormSection title={t('admin.patients.therapist')}>
-        <Field id="add-therapist" label={t('admin.patients.therapist')} error={errors.therapist_id}>
-          <Input id="add-therapist" value={fields.therapist_query} onChange={(event) => set({ therapist_query: event.target.value, therapist_id: '' })} placeholder={t('admin.patients.search_by_name')} />
+        <Field id="add-email" label={t('admin.patients.email')} optional error={errors.email}><Input id="add-email" type="email" maxLength={255} placeholder={t('admin.patients.email_placeholder')} disabled={existing} value={fields.email} onChange={(event) => set({ email: event.target.value })} /></Field>
+        <Field id="add-practice" label={t('admin.patients.practice_setting')} required hint={t('admin.patients.practice_setting_hint')} error={errors.is_clinic_patient ?? errors.is_private_patient} full>
+          <div className="flex flex-wrap items-center gap-4">
+            <Checkbox id="add-clinic" label={t('admin.patients.clinic_patient')} checked={fields.is_clinic_patient} onCheckedChange={(checked) => set({ is_clinic_patient: checked })} />
+            <Checkbox id="add-private" label={t('admin.patients.private_patient')} checked={fields.is_private_patient} onCheckedChange={(checked) => set({ is_private_patient: checked })} />
+          </div>
         </Field>
-        {suggestions.isError && suggestions.data === undefined && fields.therapist_id === '' ? (
-          <ErrorState size="compact" onRetry={() => void suggestions.refetch()} retrying={suggestions.isFetching} />
+        <Field id="add-therapist" full label={t('admin.patients.therapist')} required error={errors.therapist_id}>
+          <Combobox
+            id="add-therapist"
+            options={therapists.data ?? []}
+            getKey={(option) => option.id}
+            value={fields.therapist_id}
+            onChange={(option) => set({ therapist_id: option.id })}
+            matches={therapistMatches}
+            invalid={errors.therapist_id !== undefined}
+            renderValue={(option) => option.name}
+            renderOption={(option) => <ComboboxOption title={option.name} meta={option.type} />}
+            placeholder={t('admin.patients.select_therapist')}
+            searchPlaceholder={t('admin.patients.search_therapist')}
+            emptyText={t('admin.patients.no_therapists_match')}
+          />
+        </Field>
+        {therapists.isError && therapists.data === undefined ? (
+          <ErrorState size="compact" onRetry={() => void therapists.refetch()} retrying={therapists.isFetching} />
         ) : null}
-        {(suggestions.data ?? []).length > 0 && fields.therapist_id === '' ? (
-          <ul className="flex flex-col gap-1">
-            {(suggestions.data ?? []).map((item) => (
-              <li key={item.id}>
-                <Button variant="secondary" type="button" onClick={() => set({ therapist_id: item.id, therapist_query: item.name })}>
-                  {item.name}{item.type ? ` · ${item.type}` : ''}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {fields.lookup === 'results' ? (
+      </FormSection>
+
+      <FormSection title={t('admin.patients.account_access')} columns={2}>
+        <Field id="add-password" label={t('admin.patients.password')} error={errors.password}>
+          <PasswordInput id="add-password" autoComplete="new-password" disabled={existing} value={fields.password} onChange={(event) => set({ password: event.target.value })} onGenerate={(password) => set({ password, password_confirmation: password })} />
+        </Field>
+        <Field id="add-password-confirmation" label={t('admin.patients.confirm_password')} error={errors.password_confirmation}>
+          <PasswordInput id="add-password-confirmation" autoComplete="new-password" disabled={existing} value={fields.password_confirmation} onChange={(event) => set({ password_confirmation: event.target.value })} />
+        </Field>
+        <Field full><Text size="label" tone="muted">{t('admin.patients.password_hint')}</Text></Field>
+      </FormSection>
+
+      {!existing ? (
+        <div className="flex flex-col gap-3">
+          <Switch id="add-has-guardian" label={t('admin.patients.has_a_guardian')} checked={fields.has_guardian} onChange={(checked) => set({ has_guardian: checked })} />
+          {fields.has_guardian ? (
+            <FormSection title={t('admin.patients.guardian')} columns={2}>
+              <Field full><Text size="label" tone="muted">{t('admin.patients.guardian_all_required')}</Text></Field>
+              <Field id="add-g-first" label={t('admin.patients.guardian_first_name')} required error={errors.guardian_first_name}><Input id="add-g-first" maxLength={100} placeholder={t('admin.patients.guardian_first_name')} value={fields.guardian_first_name} onChange={(event) => set({ guardian_first_name: event.target.value })} /></Field>
+              <Field id="add-g-last" label={t('admin.patients.guardian_last_name')} required error={errors.guardian_last_name}><Input id="add-g-last" maxLength={100} placeholder={t('admin.patients.guardian_last_name')} value={fields.guardian_last_name} onChange={(event) => set({ guardian_last_name: event.target.value })} /></Field>
+              <Field id="add-g-phone" label={t('admin.patients.guardian_phone')} required error={errors.guardian_phone}>
+                <PhoneCountryInput id="add-g-phone" options={phoneCountries} value={fields.guardian_phone} blurSync errorKey="guardian_phone" error={errors.guardian_phone} onChange={(phone) => set({ guardian_phone: phone })} />
+              </Field>
+              <Field id="add-g-rel" label={t('admin.patients.guardian_relationship')} required error={errors.guardian_relationship}>
+                <Select id="add-g-rel" value={fields.guardian_relationship} onChange={(event) => set({ guardian_relationship: event.target.value })}>
+                  <option value="">{t('admin.patients.select')}</option>
+                  {GUARDIAN_RELATIONSHIPS.map((value) => <option key={value} value={value}>{relationshipLabel(value)}</option>)}
+                </Select>
+              </Field>
+            </FormSection>
+          ) : null}
+        </div>
+      ) : null}
+
+      {fields.lookup === 'results' ? (
+        <FormSection title={tChoice('admin.patients.patients_found', fields.matches.length)}>
           <RadioGroup
             name="existing"
             value={fields.existing_user_id}
             options={[
-              ...fields.matches.map((item) => ({ value: item.id, label: `${item.name} ${item.phone ?? item.email ?? ''}` })),
-              { value: '', label: t('admin.patients.create_a_new_patient') },
+              ...fields.matches.map((item) => ({ value: item.id, label: matchLabel(item) })),
+              { value: NEW_PATIENT, label: t('admin.patients.none_of_these_create_new_patient') },
             ]}
-            onChange={(existing_user_id) => set({ existing_user_id })}
+            onChange={(value) => (value === NEW_PATIENT ? set({ lookup: 'notfound', matches: [], existing_user_id: '' }) : set({ existing_user_id: value }))}
           />
-        ) : null}
-        {fields.lookup === 'notfound' ? <p>{t('admin.patients.no_matching_person_creating_a_new_patient')}</p> : null}
-      </FormSection>
+        </FormSection>
+      ) : null}
+      {fields.lookup === 'notfound' ? (
+        <FormSection title={t('admin.patients.no_patient_found')}>
+          <Text>{t('admin.patients.patient_will_be_created_with_this_information')}</Text>
+          <dl className="flex flex-col gap-1">
+            {[
+              [t('admin.patients.summary_name'), [fields.first_name, fields.middle_name, fields.last_name].map((part) => part.trim()).filter((part) => part !== '').join(' ')],
+              [t('admin.patients.summary_phone'), fields.phone.trim()],
+              [t('admin.patients.summary_date_of_birth'), fields.date_of_birth],
+              [t('admin.patients.summary_gender'), fields.gender === 'male' ? t('admin.patients.male') : fields.gender === 'female' ? t('admin.patients.female') : ''],
+              [t('admin.patients.summary_email'), fields.email.trim()],
+            ].filter(([, value]) => value !== '').map(([label, value]) => (
+              <div key={label} className="flex gap-2"><dt><Text as="span" tone="muted">{label}</Text></dt><dd>{value}</dd></div>
+            ))}
+          </dl>
+        </FormSection>
+      ) : null}
     </FormModal>
   );
 }

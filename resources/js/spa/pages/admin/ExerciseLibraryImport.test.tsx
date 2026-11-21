@@ -12,8 +12,8 @@ function meta(extra: Partial<LibraryImportPage> = {}): { data: LibraryImportPage
   return {
     data: {
       progress: { active: false, percent: 0, processed: 0, total: 0, label: '', kind: '' },
-      body_areas: ['Knee', 'Back'],
-      target_muscles: ['Quadriceps'],
+      body_areas: [{ value: 'knee', label: 'Knee' }, { value: 'back', label: 'Back' }],
+      target_muscles: [{ value: 'quads', label: 'Quadriceps' }],
       exercises: [{ id: 'x1', name: 'Wall squat' }],
       ...extra,
     },
@@ -27,7 +27,7 @@ const open = (routes: Record<string, Handler> = {}) =>
 
 async function loaded(routes: Record<string, Handler> = {}) {
   const page = await open(routes);
-  await waitFor(() => byLabel(page.root, 'Body area')?.querySelector('option[value="Knee"]'), 'the import page');
+  await waitFor(() => byLabel(page.root, 'Body area')?.querySelector('option[value="knee"]'), 'the import page');
   return page;
 }
 
@@ -59,15 +59,16 @@ describe('ExerciseLibraryImportPage', () => {
   it('counts what a filtered wipe deletes before queuing it', async () => {
     const page = await loaded({ [`GET ${IMPORT}/wipe-preview`]: { data: { count: 37 } }, [`POST ${IMPORT}/wipe`]: job('wipe') });
 
-    await choose(byLabel(page.root, 'Body area'), 'Knee');
+    await choose(byLabel(page.root, 'Body area'), 'knee');
     await press(byRole(page.root, 'button', 'Wipe matching filters'));
     const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
-    expect(hasText(dialog, '37 exercises match these filters.')).toBe(true);
-    expect(page.api.last(`GET ${IMPORT}/wipe-preview`)?.params).toEqual({ wipe_all: 0, active_status: '', body_area: 'Knee', target_muscle: '' });
+    expect(hasText(dialog, 'Queue deletion of 37 exercise(s) matching your status / body area / target muscle filters')).toBe(true);
+    expect(hasText(dialog, 'Attachments are removed from storage.')).toBe(true);
+    expect(page.api.last(`GET ${IMPORT}/wipe-preview`)?.params).toEqual({ wipe_all: 0, active_status: '', body_area: 'knee', target_muscle: '' });
     await press(byRole(dialog, 'button', 'Wipe matching'));
 
     await waitFor(() => page.api.calls(`POST ${IMPORT}/wipe`).length === 1);
-    expect(bodyOf(page.api.last(`POST ${IMPORT}/wipe`))).toEqual({ wipe_all: false, active_status: '', body_area: 'Knee', target_muscle: '' });
+    expect(bodyOf(page.api.last(`POST ${IMPORT}/wipe`))).toEqual({ wipe_all: false, active_status: '', body_area: 'knee', target_muscle: '' });
   });
 
   it('deletes one exercise by name', async () => {
@@ -76,10 +77,31 @@ describe('ExerciseLibraryImportPage', () => {
     await press(byRole(page.root, 'button', 'Delete by name'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog'));
     await choose(byLabel(dialog, /^Exercise/), 'x1');
-    await press(byRole(dialog, 'button', 'Delete'));
+    await press(byRole(dialog, 'button', 'Delete exercise'));
 
     await waitFor(() => page.api.calls(`DELETE ${IMPORT}/exercises`).length === 1);
     expect(bodyOf(page.api.last(`DELETE ${IMPORT}/exercises`))).toEqual({ exercise_id: 'x1' });
+  });
+
+  it('searches the delete-by-name picker after a 300 ms pause and starts it fresh on reopen', async () => {
+    const page = await loaded();
+
+    await press(byRole(page.root, 'button', 'Delete by name'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog'));
+    expect(hasText(dialog, 'Search and pick one exercise. Session-linked exercises are not listed.')).toBe(true);
+    const calls = page.api.calls(`GET ${IMPORT}`).length;
+    await typeInto(byLabel(dialog, 'Search'), 'wal');
+    expect(page.api.calls(`GET ${IMPORT}`).length).toBe(calls);
+    await waitFor(() => page.api.last(`GET ${IMPORT}`)?.params?.q === 'wal', 'the debounced search');
+    expect(byLabel(dialog, 'Search')?.getAttribute('placeholder')).toBe('Type at least 2 characters…');
+
+    await press(byRole(dialog, 'button', 'Cancel'));
+    // Typing in the form counts as an unsaved change, so the modal asks before closing.
+    await press(await waitFor(() => byRole(page.root, 'button', 'Discard'), 'the discard prompt'));
+    await waitFor(() => byRole(page.root, 'dialog') === null, 'the closed modal');
+    await press(await waitFor(() => byRole(page.root, 'button', 'Delete by name'), 'the page again'));
+    const reopened = await waitFor(() => byRole(page.root, 'dialog'));
+    expect((byLabel(reopened, 'Search') as HTMLInputElement).value).toBe('');
   });
 
   it('shows a running job and holds every action until it ends', async () => {

@@ -60,7 +60,7 @@ describe('BroadcastModal', () => {
 
   it('previews the reach, confirms, then sends to everyone', async () => {
     const { page, dialog } = await open();
-    await waitFor(() => hasText(dialog, 'Recipients: 240 recipients'), 'the preview');
+    await waitFor(() => hasText(dialog, 'Recipients 240 recipients'), 'the preview');
     await write(dialog);
 
     await press(byRole(dialog, 'button', 'Review & send'));
@@ -82,7 +82,7 @@ describe('BroadcastModal', () => {
     expect(hasText(dialog, 'Select a subscription plan.')).toBe(true);
 
     await choose(byLabel(dialog, /^Subscription plan/), 'pl1');
-    await waitFor(() => hasText(dialog, 'Recipients: 1 recipient'), 'the plan preview');
+    await waitFor(() => hasText(dialog, 'Recipients 1 recipient'), 'the plan preview');
     await press(byRole(dialog, 'button', 'Review & send'));
     const confirm = await waitFor(() => byRole(page.root, 'alertdialog'));
     expect(hasText(confirm, '1 therapist on the Pro plan')).toBe(true);
@@ -103,7 +103,7 @@ describe('BroadcastModal', () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 350));
     });
-    await press(await waitFor(() => byRole(page.root, 'option', /Rana Haddad · patient/), 'the suggestion'));
+    await press(await waitFor(() => byRole(page.root, 'option', /Rana Haddad/), 'the suggestion'));
     expect(hasText(dialog, 'Rana Haddad · patient')).toBe(true);
     expect(byRole(dialog, 'button', 'Remove Rana Haddad')).not.toBeNull();
 

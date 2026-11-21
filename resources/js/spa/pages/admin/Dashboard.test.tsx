@@ -18,6 +18,7 @@ function dashboard(extra: Partial<Payload> = {}): { data: Payload } {
       whatsapp_stats: { activation: 12, reminders: 340, total: 352 },
       storage_labels: { total: '120 GB', average: '2.9 GB' },
       storage_therapist_count: 42,
+      recent_activity: [{ text: 'New therapist account created', meta: 'Dr. Maya', time: '2 minutes ago', badge_label: 'New', badge_variant: 'success' }],
       ...extra,
     },
   };
@@ -42,6 +43,12 @@ afterEach(() => {
 });
 
 describe('AdminDashboard', () => {
+  it('shows the empty copy when there is no recent activity', async () => {
+    const page = await loaded({ 'GET /admin/dashboard': dashboard({ recent_activity: [] }) });
+    expect(hasText(page.root, 'No activity yet')).toBe(true);
+    expect(hasText(page.root, 'Audit events will appear here as admins and therapists use the platform.')).toBe(true);
+  });
+
   it('shows the key metrics and what needs attention', async () => {
     const page = await loaded();
 
@@ -51,8 +58,13 @@ describe('AdminDashboard', () => {
     expect(hasText(page.root, '+7.7%')).toBe(true);
     expect(hasText(page.root, '2.9 GB avg · Across 42 therapists')).toBe(true);
     expect(hasText(page.root, 'High storage users')).toBe(true);
-    expect(hasText(page.root, 'Recent activity')).toBe(false);
-    expect(hasText(page.root, 'Quick actions')).toBe(false);
+    expect(hasText(page.root, 'Recent activity')).toBe(true);
+    expect(hasText(page.root, 'New therapist account created')).toBe(true);
+    expect(hasText(page.root, '2 minutes ago')).toBe(true);
+    expect(hasText(page.root, 'Quick actions')).toBe(true);
+    expect(hasText(page.root, 'Review therapists')).toBe(true);
+    expect(hasText(page.root, 'Open settings')).toBe(true);
+    expect(hasText(page.root, 'Expires in 2–7 daysAction')).toBe(true);
   });
 
   it('counts who is online live, and names the admins and therapists on request', async () => {

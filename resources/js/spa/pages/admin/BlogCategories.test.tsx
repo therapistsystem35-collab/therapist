@@ -55,7 +55,7 @@ async function actDelete(page: { root: HTMLElement }, name: string) {
 }
 
 describe('admin blog categories: list', () => {
-  it('asks with no search, titles the page and shows both languages when Arabic is on', async () => {
+  it('asks with no search, titles the page and always shows the Arabic name', async () => {
     const page = await open();
 
     expect(page.api.last(LIST)?.params ?? {}).toEqual({});
@@ -66,7 +66,7 @@ describe('admin blog categories: list', () => {
 
     page.unmount();
     const english = await open(TWO, {}, false);
-    expect(hasText(english.root, 'Rehab AR')).toBe(false);
+    expect(hasText(english.root, 'Rehab AR')).toBe(true);
   });
 
   it('links to the create form and to each category\'s edit form', async () => {
@@ -113,10 +113,14 @@ describe('admin blog categories: list', () => {
 
     const confirm = await actDelete(page, 'Sport');
     await waitFor(() => hasText(page.root, /used by 3 posts/i), 'the in-use warning');
+    expect(byRole(confirm, 'button', 'Delete')?.hasAttribute('disabled')).toBe(true);
     expect(page.api.calls('DELETE /admin/blog-categories/:id')).toHaveLength(0);
-    await press(byRole(confirm, 'button', 'Delete'));
+    await press(byRole(page.root, 'button', 'Cancel'));
+
+    const free = await actDelete(page, 'Rehab');
+    await press(byRole(free, 'button', 'Delete'));
     await waitFor(() => page.api.last('DELETE /admin/blog-categories/:id'), 'the delete request');
-    expect(page.api.last('DELETE /admin/blog-categories/:id')?.url).toBe('/admin/blog-categories/c2');
+    expect(page.api.last('DELETE /admin/blog-categories/:id')?.url).toBe('/admin/blog-categories/c1');
   });
 
   it('shows different empty copy for none yet and for no match', async () => {

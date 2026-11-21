@@ -12,6 +12,32 @@ import type { Created, Deleted, Option, PageMeta, Updated } from '../types';
  * app/Http/Resources/Admin/SubscriptionPlans). Every write refreshes the whole area.
  */
 
+/** The plan's feature levers (SubscriptionPlanFeatureCatalog::normalizeForForm). */
+export type PlanFeatures = {
+  automation_enabled: boolean;
+  analytics_exports_enabled: boolean;
+  document_exports_enabled: boolean;
+  analytics_metrics: string[];
+};
+
+/** What the plan form draws from the server: field limits, the metric list, metric pairs, a new plan's features. */
+export type PlanFeatureCatalog = {
+  metrics: Array<{ key: string; label: string }>;
+  dependency_pairs: Array<[string, string]>;
+  defaults: PlanFeatures;
+  constraints: {
+    name_min: number;
+    name_max: number;
+    desc_max: number;
+    price_min: number;
+    price_lt: number;
+    max_patients_lt: number;
+    max_storage_gb_max: number;
+    duration_days_min: number;
+    duration_days_max: number;
+  };
+};
+
 /** The plan form's values (SubscriptionPlanFormMapper::planToRowPayload without the id). */
 export type PlanEdit = {
   name: string;
@@ -23,11 +49,13 @@ export type PlanEdit = {
   has_1_month: boolean;
   has_12_month: boolean;
   duration_days: number | null;
-  features: Record<string, unknown>;
+  features: PlanFeatures;
 };
 
-export const blankPlan = (): PlanEdit => ({
-  name: '', price: '', max_patients: 100, max_storage_gb: 1, desc: '', is_active: true, has_1_month: true, has_12_month: false, duration_days: null, features: {},
+/** A new plan: both billing periods off, the features the server says a new plan starts with. */
+export const blankPlan = (features?: PlanFeatures): PlanEdit => ({
+  name: '', price: '', max_patients: 100, max_storage_gb: 1, desc: '', is_active: true, has_1_month: false, has_12_month: false, duration_days: null,
+  features: features ?? { automation_enabled: false, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: [] },
 });
 
 export type PlanCard = {
@@ -45,7 +73,7 @@ export type PlanCard = {
 
 export type Addon = { id: string; name: string; addon_key: string; is_active: boolean; price: string; price_label: string };
 
-export type PlanList = { data: PlanCard[]; meta: { has_any: boolean }; addons: Addon[] };
+export type PlanList = { data: PlanCard[]; meta: { has_any: boolean; feature_catalog: PlanFeatureCatalog }; addons: Addon[] };
 
 export type PreviewPeriod = {
   available: boolean;
@@ -105,6 +133,8 @@ export type PlanDetails = {
   subscriptions: SubscriptionRow[];
   discounts: DiscountRow[];
   meta: {
+    feature_catalog: PlanFeatureCatalog;
+    discount_constraints: { value_min: number; percentage_max: number; fixed_max: number };
     discount_total: number;
     has_active_discount: boolean;
     discount_types: Option[];

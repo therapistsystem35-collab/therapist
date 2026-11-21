@@ -14,12 +14,13 @@ export function EditModal({ form }: { form: FormParts<UpdateTherapistFields> }) 
   return (
     <FormModal
       title={t('admin.therapist_details.edit_therapist')}
+      subtitle={t('admin.therapist_details.update_the_therapist_account_and_profile_details')}
       dialogId="edit-clinician-modal"
       busyLabel={t('admin.therapist_details.saving')}
       submitLabel={t('admin.therapist_details.save_changes')}
       {...form.modal}
     >
-      <Stack gap="3">
+      <Stack gap="4">
         {options.isError && options.data === undefined ? (
           <ErrorState size="compact" onRetry={() => void options.refetch()} retrying={options.isFetching} />
         ) : null}

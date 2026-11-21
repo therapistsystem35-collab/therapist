@@ -22,3 +22,8 @@
     --primary: #ffffff;
     --primary-foreground: var(--brand-admin);
 }
+
+/* Avatar letters sit on a 15% primary tint; admin blue there is 4.38:1, so light themes use the deeper step (5.4:1). */
+[data-portal="admin"]:not([data-theme="dark"]) [data-slot="avatar-fallback"] {
+    --primary: var(--brand-admin-deep);
+}

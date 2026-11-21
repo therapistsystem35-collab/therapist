@@ -14,6 +14,10 @@ import { useBlogPosts, type BlogPostRow as PostRow } from '../../lib/api/admin/b
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
+/** The list answers `Published` or `Draft`; the label shown comes from the language file. */
+const isPublished = (row: PostRow) => row.status === 'Published';
+const statusLabel = (row: PostRow) => (isPublished(row) ? t('admin.blog_posts.published') : t('admin.blog_posts.draft'));
+
 export function BlogPostsPage() {
   usePageMeta({ title: t('admin.blog_posts.blog_posts'), breadcrumbs: [{ url: null, label: t('admin.blog_posts.blog_posts') }] });
   const [search, setSearch] = useState('');
@@ -57,6 +61,7 @@ export function BlogPostsPage() {
     {
       key: 'title',
       header: t('admin.blog_posts.title'),
+      wrap: true,
       render: (row) => (
         <span className="flex flex-wrap items-center gap-2">
           <strong>{row.title}</strong>
@@ -65,8 +70,8 @@ export function BlogPostsPage() {
       ),
     },
     { key: 'category', header: t('admin.blog_posts.category') },
-    { key: 'status', header: t('admin.blog_posts.status'), render: (row) => <Badge tone={row.status === 'published' ? 'success' : 'neutral'}>{row.status}</Badge> },
-    { key: 'published_at', header: t('admin.blog_posts.published'), render: (row) => row.published_at ?? '—' },
+    { key: 'status', header: t('admin.blog_posts.status'), render: (row) => <Badge tone={isPublished(row) ? 'success' : 'neutral'}>{statusLabel(row)}</Badge> },
+    { key: 'published_at', header: t('admin.blog_posts.published'), hideBelow: 'lg', render: (row) => row.published_at ?? '—' },
     { key: 'updated_at', header: t('admin.blog_posts.updated'), render: (row) => <span title={row.updated_exact ?? undefined}>{row.updated_at}</span> },
     {
       key: 'actions',
@@ -136,7 +141,7 @@ export function BlogPostsPage() {
         refetching={list.isFetching && !list.isPending}
         error={list.isError && list.data === undefined}
         onRetry={() => void list.refetch()}
-        mobile={(row) => <ListRow title={row.title} meta={`${row.category} · ${row.status}`} actions={actionsFor(row)} />}
+        mobile={(row) => <ListRow title={row.title} meta={`${row.category} · ${statusLabel(row)}`} actions={actionsFor(row)} />}
         pagination={meta && meta.last_page > 1 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setPage((current) => Math.max(1, current - 1)), onNext: () => setPage((current) => current + 1), label: t('admin.blog_posts.posts') } : undefined}
         empty={
           <EmptyState

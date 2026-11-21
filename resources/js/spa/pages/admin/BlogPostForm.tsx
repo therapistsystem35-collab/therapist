@@ -18,6 +18,7 @@ import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
+import { CollapsibleCard } from '@/components/common/CollapsibleCard';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { BackLink } from '@/components/common/layout/EntityHeader';
 import { Cluster, Stack } from '@/components/common/layout/layout';
@@ -25,6 +26,7 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import {
   useBlogPost,
+  useCreateBlogCategoryInline,
   useBlogPostOptions,
   useDeleteBlogPost,
   useImportBlogArticle,
@@ -34,8 +36,9 @@ import {
   type BlogPostFields as PostForm,
   type BlogPostIntent,
 } from '../../lib/api/admin/blog';
+import type { NamedOption } from '../../lib/api/types';
 import { useFormModal } from '@/lib/hooks/useFormModal';
-import { PanelLink } from '../../lib/navigation/PanelLink';
+import { BlogMarkdownEditor } from './BlogMarkdownEditor';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
@@ -71,9 +74,24 @@ const EMPTY: PostForm = {
 const FORM_ID = 'blog-post-form';
 const IMAGE_TYPES = 'image/jpeg,image/png,image/webp';
 
+const wordCount = (text: string) => (text.trim() === '' ? 0 : text.trim().split(/\s+/).length);
+
+/** The live count under a field, with the range the server suggests; it turns to a warning outside the range and never blocks saving. */
+function Counter({ value, unit, min, max }: { value: string; unit: 'characters' | 'words'; min?: number; max: number }) {
+  const count = unit === 'words' ? wordCount(value) : value.length;
+  const outside = count > 0 && ((min !== undefined && count < min) || count > max);
+  const range = min !== undefined ? t('admin.blog_post_form.range_between', { min, max }) : t('admin.blog_post_form.range_up_to', { max });
+  const text = t(unit === 'words' ? 'admin.blog_post_form.counter_words' : 'admin.blog_post_form.counter_characters', { count, range });
+
+  return <Text tone={outside ? 'warning' : 'muted'} size="caption">{text}{outside ? t('admin.blog_post_form.counter_outside') : ''}</Text>;
+}
+
+/** Fields of "More options" whose 422 errors must open the folded card. */
+const MORE_OPTION_ERRORS = /^data\.(slug|locale|excerpt|summary|faqs|inline_images|reviewer_name|reviewer_credentials)/;
+
 /**
  * Write / edit a blog post. The article is the main column; publishing, category and search sit beside it.
- * The body is Markdown in a textarea; there is no rich-text editor yet.
+ * The body is Markdown in a textarea with a formatting toolbar (BlogMarkdownEditor).
  */
 export function BlogPostFormPage() {
   const { postId } = useParams();
@@ -91,19 +109,23 @@ export function BlogPostFormPage() {
   const [replacing, setReplacing] = useState(false);
   const [confirm, setConfirm] = useState<'publish' | 'unpublish' | 'delete' | null>(null);
   const [ready, setReady] = useState(!editing);
+  const [imageToDelete, setImageToDelete] = useState<number | null>(null);
+  const [addedCategories, setAddedCategories] = useState<NamedOption[]>([]);
 
   const [formSource, setFormSource] = useState<typeof existing.data>(undefined);
   if (existing.data !== formSource) {
     setFormSource(existing.data);
     if (existing.data) {
-      setForm({ ...EMPTY, ...existing.data.data, faqs: existing.data.data.faqs ?? [], inline_images: existing.data.data.inline_images ?? [] });
+      // The API sends null for empty optional text (meta title, reviewer…); keep the form's '' default so inputs and counters get a string.
+      const loaded = Object.fromEntries(Object.entries(existing.data.data).filter(([, value]) => value !== null));
+      setForm({ ...EMPTY, ...loaded, faqs: existing.data.data.faqs ?? [], inline_images: existing.data.data.inline_images ?? [] });
       setReady(true);
     }
   }
 
   const patch = (partial: Partial<PostForm>) => setForm((current) => ({ ...current, ...partial }));
 
-  const words = (form.body || '').trim() === '' ? 0 : form.body.trim().split(/\s+/).length;
+  const words = wordCount(form.body || '');
   const readingTime = Math.max(1, Math.ceil(words / 200));
   const missing = useMemo(() => {
     const done: Record<string, boolean> = {
@@ -114,7 +136,9 @@ export function BlogPostFormPage() {
     };
     return (options?.checklist ?? []).filter((item) => !done[item.key]);
   }, [form, featuredFile, options]);
-  const hint = missing.length ? `Still needed: ${missing.map((item) => item.label.toLowerCase()).join(', ')}.` : 'Everything is ready to publish.';
+  const hint = missing.length
+    ? t('admin.blog_post_form.still_needed', { items: missing.map((item) => item.label.toLowerCase()).join(', ') })
+    : t('admin.blog_post_form.everything_is_ready_to_publish');
   const published = form.status === 'Published';
 
   const save = useSaveBlogPost(postId ?? '');
@@ -159,6 +183,15 @@ export function BlogPostFormPage() {
     },
   });
 
+  const categoryModal = useFormModal(useCreateBlogCategoryInline(), {
+    empty: () => ({ name_en: '', name_ar: '' }),
+    variables: (fields) => ({ ...fields, description_en: '', description_ar: '', is_active: true, sort_order: 0 }),
+    onSaved: (created) => {
+      setAddedCategories((current) => [...current, { id: created.data.id, name: categoryModal.fields.name_en }]);
+      patch({ blog_category_id: created.data.id });
+    },
+  });
+
   const header = (
     <>
       <BackLink to="/admin-dashboard/blog-posts" label={t('admin.blog_post_form.back_to_posts')} />
@@ -182,6 +215,14 @@ export function BlogPostFormPage() {
   const host = options?.host ?? '';
   const slugPreview = `${host}/${form.locale || 'en'}/blog/${form.slug || 'your-slug'}`;
   const textDir = form.locale === 'ar' ? 'rtl' : 'ltr';
+  const limits = options?.limits;
+  const categories = [...(options?.categories ?? []), ...addedCategories.filter((added) => !(options?.categories ?? []).some((known) => known.id === added.id))];
+  const filledOptions = [
+    form.slug, form.locale, form.excerpt, form.summary, form.faqs.length > 0, form.inline_images.length > 0,
+    form.meta_title, form.meta_description, form.hide_from_search, form.reviewer_name, form.reviewer_credentials,
+  ].filter(Boolean).length;
+  const moreOptionErrors = Object.keys(errors).some((key) => MORE_OPTION_ERRORS.test(key));
+  const imageInBody = imageToDelete !== null && form.inline_images[imageToDelete] !== undefined && form.body.includes(form.inline_images[imageToDelete].uuid);
 
   const confirmTitles = {
     delete: t('admin.blog_post_form.permanently_delete_post'),
@@ -199,7 +240,7 @@ export function BlogPostFormPage() {
               <Input id="post-title" invalid={Boolean(errors['data.title'])} required maxLength={255} dir={textDir} value={form.title} onChange={(event) => patch({ title: event.target.value, featured_alt: form.featured_alt === '' || form.featured_alt === form.title ? event.target.value : form.featured_alt })} />
             </Field>
             <Field id="post-body" label={t('admin.blog_post_form.body')} required error={errors['data.body']} hint={t('admin.blog_post_form.markdown_only_raw_html_and_unsafe_links_are')}>
-              <Textarea id="post-body" required rows={6} dir={textDir} value={form.body} onChange={(event) => patch({ body: event.target.value })} />
+              <BlogMarkdownEditor id="post-body" required dir={textDir} value={form.body} onChange={(body) => patch({ body })} />
             </Field>
           </FormSection>
 
@@ -219,70 +260,97 @@ export function BlogPostFormPage() {
               </Field>
             ) : null}
             <Field id="post-alt" label={t('admin.blog_post_form.alt_text')} hint={t('admin.blog_post_form.describe_the_picture_for_readers_who_cannot_see')} error={errors['data.featured_alt'] || errors['data.featured_image']}>
-              <Input id="post-alt" invalid={Boolean(errors['data.featured_alt'])} maxLength={125} dir={textDir} value={form.featured_alt} onChange={(event) => patch({ featured_alt: event.target.value })} />
+              <Input id="post-alt" invalid={Boolean(errors['data.featured_alt'])} maxLength={limits?.alt.max} dir={textDir} value={form.featured_alt} onChange={(event) => patch({ featured_alt: event.target.value })} />
             </Field>
+            {limits ? <Counter value={form.featured_alt} unit="characters" max={limits.alt.max} /> : null}
           </FormSection>
 
-          <FormSection title={t('admin.blog_post_form.address_and_summary')}>
-            <Field id="post-slug" label={t('admin.blog_post_form.slug')} hint={t('admin.blog_post_form.permanent_after_the_post_has_been_published')}>
-              <Input id="post-slug" dir="ltr" maxLength={200} readOnly={form.slug_locked} value={form.slug} onChange={(event) => patch({ slug: event.target.value })} />
-            </Field>
-            <Text tone="muted" size="caption" dir="ltr">{slugPreview}</Text>
-            {options?.arabic_enabled ? (
-              <Field id="post-locale" label={t('admin.blog_post_form.language')}>
-                <Select id="post-locale" value={form.locale} onChange={(event) => patch({ locale: event.target.value })}>
-                  <option value="en">{t('admin.blog_post_form.english')}</option>
-                  <option value="ar">{t('admin.blog_post_form.arabic')}</option>
-                </Select>
-              </Field>
-            ) : null}
-            <Field id="post-excerpt" label={t('admin.blog_post_form.excerpt')} hint={t('admin.blog_post_form.optional_if_empty_the_first_plain_text_sentences')}>
-              <Textarea id="post-excerpt" rows={3} dir={textDir} value={form.excerpt} onChange={(event) => patch({ excerpt: event.target.value })} />
-            </Field>
-            <Field id="post-summary" label={t('admin.blog_post_form.quick_answer')} hint={t('admin.blog_post_form.optional_when_used_aim_for_40_to_60')}>
-              <Textarea id="post-summary" rows={3} dir={textDir} value={form.summary} onChange={(event) => patch({ summary: event.target.value })} />
-            </Field>
-          </FormSection>
-
-          <FormSection title={t('admin.blog_post_form.faq')}>
-            {form.faqs.map((faq, index) => (
-              <Stack gap="2" key={`faq-${index}`}>
-                <Input aria-label={t('admin.blog_post_form.question')} maxLength={255} value={faq.question} onChange={(event) => patch({ faqs: form.faqs.map((item, itemIndex) => itemIndex === index ? { ...item, question: event.target.value } : item) })} />
-                <Textarea aria-label={t('admin.blog_post_form.answer')} rows={3} value={faq.answer} onChange={(event) => patch({ faqs: form.faqs.map((item, itemIndex) => itemIndex === index ? { ...item, answer: event.target.value } : item) })} />
-                <Cluster>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => patch({ faqs: form.faqs.filter((_, itemIndex) => itemIndex !== index) })}>{t('admin.blog_post_form.remove_question')}</Button>
-                </Cluster>
-              </Stack>
-            ))}
-            <Cluster>
-              <Button type="button" variant="secondary" onClick={() => patch({ faqs: [...form.faqs, { question: '', answer: '' }] })}>{t('admin.blog_post_form.add_a_question')}</Button>
-            </Cluster>
-          </FormSection>
-
-          <FormSection title={t('admin.blog_post_form.inline_images')} description={t('admin.blog_post_form.pictures_used_inside_the_article_copy_the')}>
-            {form.inline_images.map((image, index) => (
-              <Stack gap="2" key={image.uuid}>
-                {image.preview ? <img src={image.preview} alt={image.alt} /> : null}
-                {!image.id ? (
-                  <Field id={`post-inline-${image.uuid}`} label={t('admin.blog_post_form.image')}>
-                    <FileField id={`post-inline-${image.uuid}`} accept={IMAGE_TYPES} onChange={(files) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, file: files[0] ?? null } : item) })} />
+          <CollapsibleCard
+            title={`${t('admin.blog_post_form.more_options')} · ${filledOptions}${t('admin.blog_post_form.filled')}`}
+            subtitle={t('admin.blog_post_form.more_options_description')}
+            forceOpen={moreOptionErrors}
+          >
+            <Stack gap="6">
+              <FormSection title={t('admin.blog_post_form.address_and_summary')}>
+                <Field id="post-slug" label={t('admin.blog_post_form.slug')} error={errors['data.slug']} hint={form.slug === '' && !form.slug_locked ? `${t('admin.blog_post_form.slug_generated_hint')} ${t('admin.blog_post_form.permanent_after_the_post_has_been_published')}` : t('admin.blog_post_form.permanent_after_the_post_has_been_published')}>
+                  <Input id="post-slug" dir="ltr" maxLength={200} readOnly={form.slug_locked} value={form.slug} onChange={(event) => patch({ slug: event.target.value })} />
+                </Field>
+                <Text tone="muted" size="caption" dir="ltr">{slugPreview}</Text>
+                {options?.arabic_enabled ? (
+                  <Field id="post-locale" label={t('admin.blog_post_form.language')} error={errors['data.locale']}>
+                    <Select id="post-locale" value={form.locale} onChange={(event) => patch({ locale: event.target.value })}>
+                      <option value="en">{t('admin.blog_post_form.english')}</option>
+                      <option value="ar">{t('admin.blog_post_form.arabic')}</option>
+                    </Select>
                   </Field>
                 ) : null}
-                <Input aria-label={t('admin.blog_post_form.alt_text')} required maxLength={125} value={image.alt} onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, alt: event.target.value } : item) })} />
+                <Field id="post-excerpt" label={t('admin.blog_post_form.excerpt')} error={errors['data.excerpt']} hint={t('admin.blog_post_form.optional_if_empty_the_first_plain_text_sentences')}>
+                  <Textarea id="post-excerpt" rows={3} dir={textDir} value={form.excerpt} onChange={(event) => patch({ excerpt: event.target.value })} />
+                </Field>
+                {limits ? <Counter value={form.excerpt} unit="characters" min={limits.excerpt.min} max={limits.excerpt.max} /> : null}
+                <Field id="post-summary" label={t('admin.blog_post_form.quick_answer')} error={errors['data.summary']} hint={t('admin.blog_post_form.optional_when_used_aim_for_40_to_60')}>
+                  <Textarea id="post-summary" rows={3} dir={textDir} value={form.summary} onChange={(event) => patch({ summary: event.target.value })} />
+                </Field>
+                {limits ? <Counter value={form.summary} unit="words" min={limits.summary.min} max={limits.summary.max} /> : null}
+              </FormSection>
+
+              <FormSection title={t('admin.blog_post_form.faq')}>
+                {form.faqs.map((faq, index) => (
+                  <Stack gap="2" key={`faq-${index}`}>
+                    <Field id={`post-faq-${index}-question`} label={t('admin.blog_post_form.question')} required error={errors[`data.faqs.${index}.question`]}>
+                      <Input required maxLength={255} dir={textDir} value={faq.question} onChange={(event) => patch({ faqs: form.faqs.map((item, itemIndex) => itemIndex === index ? { ...item, question: event.target.value } : item) })} />
+                    </Field>
+                    <Field id={`post-faq-${index}-answer`} label={t('admin.blog_post_form.answer')} required error={errors[`data.faqs.${index}.answer`]}>
+                      <Textarea rows={3} required dir={textDir} value={faq.answer} onChange={(event) => patch({ faqs: form.faqs.map((item, itemIndex) => itemIndex === index ? { ...item, answer: event.target.value } : item) })} />
+                    </Field>
+                    <Cluster>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => patch({ faqs: form.faqs.filter((_, itemIndex) => itemIndex !== index) })}>{t('admin.blog_post_form.remove_question')}</Button>
+                    </Cluster>
+                  </Stack>
+                ))}
+                <FormFieldError field="post-faqs" error={errors['data.faqs']} />
                 <Cluster>
-                  <Button type="button" variant="secondary" size="sm" onClick={async () => {
-                    const markdownImage = `![${image.alt.replace(/[\]\r\n]/g, '')}](${(options?.media_template ?? '').replace('POST_UUID', form.uuid).replace('IMAGE_UUID', image.uuid)})`;
-                    await navigator.clipboard.writeText(markdownImage);
-                    toast({ title: t('admin.blog_post_form.markdown_copied'), status: 'success' });
-                  }}>{t('admin.blog_post_form.copy_markdown')}</Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => patch({ inline_images: form.inline_images.filter((_, itemIndex) => itemIndex !== index) })}>{t('admin.blog_post_form.delete_image')}</Button>
+                  <Button type="button" variant="secondary" onClick={() => patch({ faqs: [...form.faqs, { question: '', answer: '' }] })}>{t('admin.blog_post_form.add_a_question')}</Button>
                 </Cluster>
+              </FormSection>
+
+              <FormSection title={t('admin.blog_post_form.inline_images')} description={t('admin.blog_post_form.pictures_used_inside_the_article_copy_the')}>
+                {form.inline_images.map((image, index) => (
+                  <Stack gap="2" key={image.uuid}>
+                    {image.preview ? <img src={image.preview} alt={image.alt} /> : null}
+                    {!image.id ? (
+                      <Field id={`post-inline-${image.uuid}`} label={t('admin.blog_post_form.image')} hint={t('admin.blog_post_form.inline_image_types_hint')} error={errors[`data.inline_images.${index}.file`]}>
+                        <FileField id={`post-inline-${image.uuid}`} accept={IMAGE_TYPES} onChange={(files) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, file: files[0] ?? null } : item) })} />
+                      </Field>
+                    ) : null}
+                    <Field id={`post-inline-alt-${image.uuid}`} label={t('admin.blog_post_form.alt_text')} required error={errors[`data.inline_images.${index}.alt`]}>
+                      <Input required maxLength={limits?.alt.max} dir={textDir} value={image.alt} onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, alt: event.target.value } : item) })} />
+                    </Field>
+                    <Cluster>
+                      <Button type="button" variant="secondary" size="sm" onClick={async () => {
+                        const markdownImage = `![${image.alt.replace(/[\]\r\n]/g, '')}](${(options?.media_template ?? '').replace('POST_UUID', form.uuid).replace('IMAGE_UUID', image.uuid)})`;
+                        await navigator.clipboard.writeText(markdownImage);
+                        toast({ title: t('admin.blog_post_form.markdown_copied'), status: 'success' });
+                      }}>{t('admin.blog_post_form.copy_markdown')}</Button>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setImageToDelete(index)}>{t('admin.blog_post_form.delete_image')}</Button>
+                    </Cluster>
+                  </Stack>
+                ))}
+                <Cluster>
+                  <Button type="button" variant="secondary" onClick={() => patch({ inline_images: [...form.inline_images, { uuid: crypto.randomUUID(), alt: '' }] })}>{t('admin.blog_post_form.add_an_inline_image')}</Button>
+                </Cluster>
+              </FormSection>
+
+              <Stack gap="3">
+                <Field id="post-reviewer" label={t('admin.blog_post_form.medical_reviewer')} error={errors['data.reviewer_name']}>
+                  <Input id="post-reviewer" maxLength={255} value={form.reviewer_name} onChange={(event) => patch({ reviewer_name: event.target.value })} />
+                </Field>
+                <Field id="post-credentials" label={t('admin.blog_post_form.reviewer_credentials')} error={errors['data.reviewer_credentials']}>
+                  <Input id="post-credentials" maxLength={255} value={form.reviewer_credentials} onChange={(event) => patch({ reviewer_credentials: event.target.value })} />
+                </Field>
               </Stack>
-            ))}
-            <Cluster>
-              <Button type="button" variant="secondary" onClick={() => patch({ inline_images: [...form.inline_images, { uuid: crypto.randomUUID(), alt: '' }] })}>{t('admin.blog_post_form.add_an_inline_image')}</Button>
-            </Cluster>
-          </FormSection>
+            </Stack>
+          </CollapsibleCard>
 
           {editing ? (
             <Card title={t('admin.blog_post_form.danger_zone')}>
@@ -302,8 +370,8 @@ export function BlogPostFormPage() {
               </Cluster>
               <DescriptionList
                 items={[
-                  { label: t('admin.blog_post_form.first_published'), value: form.published_at ?? 'Not published yet' },
-                  { label: t('admin.blog_post_form.content_updated'), value: form.content_updated_at ?? (published ? 'Not changed since publishing' : '—') },
+                  { label: t('admin.blog_post_form.first_published'), value: form.published_at ?? t('admin.blog_post_form.not_published_yet') },
+                  { label: t('admin.blog_post_form.content_updated'), value: form.content_updated_at ?? (published ? t('admin.blog_post_form.not_changed_since_publishing') : '—') },
                 ]}
               />
               {!published ? (
@@ -339,13 +407,13 @@ export function BlogPostFormPage() {
             </Stack>
           </Card>
 
-          <Card title={t('admin.blog_post_form.category')} headerActions={<PanelLink to="/admin-dashboard/blog-categories/create">{t('admin.blog_post_form.new_category')}</PanelLink>}>
+          <Card title={t('admin.blog_post_form.category')} headerActions={<Button type="button" variant="secondary" size="sm" onClick={() => categoryModal.openWith()}>{t('admin.blog_post_form.new_category')}</Button>}>
             <Stack gap="2">
               <ChoiceGroup
                 label={t('admin.blog_post_form.category')}
                 value={form.blog_category_id}
                 onChange={(value) => patch({ blog_category_id: value })}
-                options={(options?.categories ?? []).map((category) => ({ value: category.id, label: category.name }))}
+                options={categories.map((category) => ({ value: category.id, label: category.name }))}
               />
               <FormFieldError field="post-category" error={errors['data.blog_category_id']} />
             </Stack>
@@ -353,12 +421,14 @@ export function BlogPostFormPage() {
 
           <Card title={t('admin.blog_post_form.seo')}>
             <Stack gap="3">
-              <Field id="post-meta-title" label={t('admin.blog_post_form.meta_title')}>
-                <Input id="post-meta-title" maxLength={60} placeholder={form.title || t('admin.blog_post_form.uses_the_post_title')} value={form.meta_title} onChange={(event) => patch({ meta_title: event.target.value })} />
+              <Field id="post-meta-title" label={t('admin.blog_post_form.meta_title')} error={errors['data.meta_title']}>
+                <Input id="post-meta-title" maxLength={limits?.meta_title.max} placeholder={form.title || t('admin.blog_post_form.uses_the_post_title')} value={form.meta_title} onChange={(event) => patch({ meta_title: event.target.value })} />
               </Field>
-              <Field id="post-meta-description" label={t('admin.blog_post_form.meta_description')}>
-                <Textarea id="post-meta-description" maxLength={320} rows={3} placeholder={form.excerpt || t('admin.blog_post_form.uses_the_post_excerpt')} value={form.meta_description} onChange={(event) => patch({ meta_description: event.target.value })} />
+              {limits ? <Counter value={form.meta_title} unit="characters" max={limits.meta_title.max} /> : null}
+              <Field id="post-meta-description" label={t('admin.blog_post_form.meta_description')} error={errors['data.meta_description']}>
+                <Textarea id="post-meta-description" maxLength={limits?.meta_description.max_length} rows={3} placeholder={form.excerpt || t('admin.blog_post_form.uses_the_post_excerpt')} value={form.meta_description} onChange={(event) => patch({ meta_description: event.target.value })} />
               </Field>
+              {limits ? <Counter value={form.meta_description} unit="characters" max={limits.meta_description.max} /> : null}
               <Stack gap="2">
                 <Text weight="medium">{t('admin.blog_post_form.search_preview')}</Text>
                 <Text tone="muted" size="caption" dir="ltr">{slugPreview}</Text>
@@ -367,12 +437,6 @@ export function BlogPostFormPage() {
               </Stack>
               <Field id="post-noindex" label={t('admin.blog_post_form.hide_from_search_engines')} hint={t('admin.blog_post_form.adds_a_noindex_tag_so_search_engines_will')}>
                 <Switch id="post-noindex" checked={form.hide_from_search} label={t('admin.blog_post_form.hide_from_search_engines')} onChange={(checked) => patch({ hide_from_search: checked })} />
-              </Field>
-              <Field id="post-reviewer" label={t('admin.blog_post_form.medical_reviewer')}>
-                <Input id="post-reviewer" maxLength={255} value={form.reviewer_name} onChange={(event) => patch({ reviewer_name: event.target.value })} />
-              </Field>
-              <Field id="post-credentials" label={t('admin.blog_post_form.reviewer_credentials')}>
-                <Input id="post-credentials" maxLength={255} value={form.reviewer_credentials} onChange={(event) => patch({ reviewer_credentials: event.target.value })} />
               </Field>
             </Stack>
           </Card>
@@ -389,12 +453,26 @@ export function BlogPostFormPage() {
             if (confirm === 'unpublish') unpublishPost();
             if (confirm === 'delete') removePost();
           }} confirmLabel={t('admin.blog_post_form.confirm')} busy={save.isPending || unpublish.isPending || remove.isPending} busyLabel={t('admin.blog_post_form.working')} variant={confirm === 'delete' ? 'danger' : 'confirm'}>
-        <p>
+        <Text>
           {confirm === 'delete' && t('admin.blog_post_form.this_deletes_the_post_and_every_image_it')}
           {confirm === 'unpublish' && t('admin.blog_post_form.its_original_publication_date_will_be_kept')}
           {confirm === 'publish' && t('admin.blog_post_form.it_becomes_visible_on_the_blog')}
-        </p>
+        </Text>
       </ConfirmModal>
+      <ConfirmModal title={t('admin.blog_post_form.delete_this_image')} dialogId="post-image-delete" open={imageToDelete !== null} locked={false} onClose={() => setImageToDelete(null)} onConfirm={() => {
+            patch({ inline_images: form.inline_images.filter((_, itemIndex) => itemIndex !== imageToDelete) });
+            setImageToDelete(null);
+          }} confirmLabel={t('admin.blog_post_form.delete_image')} busy={false} busyLabel={t('admin.blog_post_form.working')} variant="danger">
+        <Text>{imageInBody ? t('admin.blog_post_form.image_in_use_warning') : ''}{t('admin.blog_post_form.image_delete_description')}</Text>
+      </ConfirmModal>
+      <FormModal title={t('admin.blog_post_form.new_category_heading')} dialogId="post-category-create" busyLabel={t('admin.blog_post_form.working')} submitLabel={t('admin.blog_post_form.create_category')} {...categoryModal.modal}>
+        <Field id="post-new-category-en" label={t('admin.blog_categories.name_english')} required error={categoryModal.errors.name_en}>
+          <Input required maxLength={120} value={categoryModal.fields.name_en} onChange={(event) => categoryModal.set({ name_en: event.target.value })} />
+        </Field>
+        <Field id="post-new-category-ar" label={t('admin.blog_categories.name_arabic')} required error={categoryModal.errors.name_ar}>
+          <Input dir="rtl" required maxLength={120} value={categoryModal.fields.name_ar} onChange={(event) => categoryModal.set({ name_ar: event.target.value })} />
+        </Field>
+      </FormModal>
       <FormModal title={t('admin.blog_post_form.import_article')} subtitle={t('admin.blog_post_form.paste_markdown_with_yaml_front_matter_this_fills')} dialogId="post-import" busyLabel={t('admin.blog_post_form.reading')} submitLabel={t('admin.blog_post_form.fill_form')} {...importer.modal}>
         <Field id="post-import-markdown" label={t('admin.blog_post_form.markdown_with_yaml_front_matter')} required hint={t('admin.blog_post_form.maximum_200_kb_images_are_not_imported')} error={importer.errors.markdown}>
           <Textarea id="post-import-markdown" rows={6} dir="ltr" required placeholder={t('admin.blog_post_form.markdown_placeholder')} value={importer.fields.markdown} onChange={(event) => importer.set({ markdown: event.target.value })} />

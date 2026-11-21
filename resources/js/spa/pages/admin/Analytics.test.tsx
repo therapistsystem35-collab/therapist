@@ -206,6 +206,37 @@ describe('admin analytics: subscription status', () => {
   });
 });
 
+describe('admin analytics: parity details', () => {
+  it('shows the note beside the change, "N failed" as text, and the plan filter label', async () => {
+    const withNote = { data: { cards: [{ ...kpi.data.cards[0], note: 'Tracking started Sep 27, 2026.', secondary: { tone: 'negative', text: '3 failed' } }] } };
+    const page = await open({ [SECTION]: (request: { url: string }) => (request.url.includes('kpi_') ? withNote : { data: null }) });
+
+    expect(hasText(page.root, 'Tracking started Sep 27, 2026.')).toBe(true);
+    expect(hasText(page.root, '+5%')).toBe(true);
+    expect(hasText(page.root, '3 failed')).toBe(true);
+    expect(hasText(page.root, 'Current plan')).toBe(true);
+  });
+
+  it('lists the top therapists with column headers and tones the attention reasons', async () => {
+    const top = { data: { metrics: { sessions: { label: 'Sessions', rows: [{ therapist_id: 'e1', name: 'Dr. Maya', plan: 'Pro', value: 12 }] } } } };
+    const attention = { data: { total: 2, rows: [
+      { therapist_id: 'e1', name: 'Dr. Maya', plan: 'Pro', reason: 'in_grace', reason_label: 'In grace', reasons: ['in_grace'], extra: [], last_seen: null, ends_at: null },
+      { therapist_id: 'e2', name: 'Dr. Lina', plan: 'Pro', reason: 'reminders_failing', reason_label: 'Reminders failing', reasons: ['reminders_failing'], extra: [], last_seen: null, ends_at: null },
+    ] } };
+    const page = await open({
+      [META]: meta({ sections: ['kpi_primary', 'top', 'attention'] }),
+      [SECTION]: (request: { url: string }) => (request.url.endsWith('/top') ? top : request.url.endsWith('/attention') ? attention : sectionAnswer(request)),
+    });
+    await press(byRole(page.root, 'tab', 'Therapists'));
+    await waitFor(() => hasText(page.root, 'Reminders failing'), 'the attention rows');
+
+    expect([...page.root.querySelectorAll('th')].map((cell) => cell.textContent)).toEqual(expect.arrayContaining(['#', 'Therapist', 'Plan', 'Sessions']));
+    const badge = (label: string) => [...page.root.querySelectorAll('*')].find((el) => el.children.length === 0 && el.textContent === label);
+    expect(badge('In grace')?.className).toMatch(/warning/);
+    expect(badge('Reminders failing')?.className).toMatch(/destructive|danger/);
+  });
+});
+
 describe('admin analytics: export', () => {
   it('queues the export with the applied filters as the export route expects them', async () => {
     const page = await open();

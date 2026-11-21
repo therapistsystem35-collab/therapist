@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Stack } from '@/components/common/layout/layout';
+import { Text } from '@/components/common/Text';
 import {
   ArrowUpRightIcon,
   BellIcon,
@@ -172,10 +174,10 @@ export function SystemActivityPage() {
           {row.timestamp !== '-' && row.time_iso ? (
             <>
               <time dateTime={row.time_iso} title={`${row.timestamp} ${list.data?.timezone ?? ''}`}>{row.time_ago}</time>
-              <span>{row.time_exact}</span>
+              <Text as="span" tone="inherit">{row.time_exact}</Text>
             </>
           ) : (
-            <span>{t('admin.system_activity.time_not_recorded')}</span>
+            <Text as="span" tone="inherit">{t('admin.system_activity.time_not_recorded')}</Text>
           )}
         </span>
       ),
@@ -193,6 +195,7 @@ export function SystemActivityPage() {
     {
       key: 'about',
       header: t('admin.system_activity.about'),
+      wrap: true,
       render: (row) => <ActivityEvent row={row} mode="entity" />,
     },
     {
@@ -221,8 +224,8 @@ export function SystemActivityPage() {
                     onChange={choosePanel}
                   />
                   <ActorFilter actors={actors} value={actor} onChange={(value) => { setActor(value); resetCursor(); }} />
-                  <OptionFilter label={t('admin.system_activity.action_type')} allLabel={t('admin.system_activity.all_action_types')} options={actions} value={action} searchPlaceholder="Find an action type…" emptyText={t('admin.system_activity.no_action_types_match')} onChange={(value) => { setAction(value); resetCursor(); }} />
-                  <OptionFilter label={t('admin.system_activity.entity')} allLabel={t('admin.system_activity.all_entities')} options={entities} value={entity} searchPlaceholder="Find an entity…" emptyText={t('admin.system_activity.no_entities_match')} onChange={(value) => { setEntity(value); resetCursor(); }} />
+                  <OptionFilter label={t('admin.system_activity.action_type')} allLabel={t('admin.system_activity.all_action_types')} options={actions} value={action} searchPlaceholder={t('admin.system_activity.find_an_action_type')} emptyText={t('admin.system_activity.no_action_types_match')} onChange={(value) => { setAction(value); resetCursor(); }} />
+                  <OptionFilter label={t('admin.system_activity.entity')} allLabel={t('admin.system_activity.all_entities')} options={entities} value={entity} searchPlaceholder={t('admin.system_activity.find_an_entity')} emptyText={t('admin.system_activity.no_entities_match')} onChange={(value) => { setEntity(value); resetCursor(); }} />
                   <DateRangeFilter
                     value={datePreset}
                     options={DATE_PRESETS.map((option) => ({ value: option.value, label: option.label }))}
@@ -253,7 +256,7 @@ export function SystemActivityPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2>{t('admin.system_activity.activity_feed')}</h2>
-            <span>{t('admin.system_activity.newest_first')}</span>
+            <Text as="span" tone="inherit">{t('admin.system_activity.newest_first')}</Text>
           </div>
           {list.isFetching && !list.isPending ? <p role="status" className="sr-only">{t('admin.system_activity.updating_activity')}</p> : null}
 
@@ -296,9 +299,9 @@ export function SystemActivityPage() {
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-3">
                 <Badge tone="neutral">{viewing.action_label}</Badge>
-                <span>{viewing.description}</span>
+                <Text as="span" tone="inherit">{viewing.description}</Text>
               </div>
-              <p>{viewing.timestamp}</p>
+              <Text>{viewing.timestamp}</Text>
               <DescriptionList
                 items={[
                   { label: t('admin.system_activity.who'), value: `${viewing.actor} (${viewing.actor_role})` },
@@ -344,13 +347,13 @@ export function SystemActivityPage() {
 function ActivityEvent({ row, mode = 'activity' }: { row: ActivityRow; mode?: 'activity' | 'entity' }) {
   if (mode === 'entity') {
     return (
-      <div>
+      <Stack gap="2">
         {row.entity_url ? (
           <a href={row.entity_url}>{row.about}<ArrowUpRightIcon aria-hidden="true" /></a>
         ) : (
-          <span>{row.about}</span>
+          <Text as="span" tone="inherit">{row.about}</Text>
         )}
-      </div>
+      </Stack>
     );
   }
 
@@ -359,7 +362,7 @@ function ActivityEvent({ row, mode = 'activity' }: { row: ActivityRow; mode?: 'a
     <span className="flex items-center gap-2">
       <span aria-hidden="true"><Icon width={16} height={16} /></span>
       <span className="flex min-w-0 flex-col gap-1">
-        <span>{row.description}</span>
+        <Text as="span" tone="inherit">{row.description}</Text>
         <Badge tone="neutral">{row.action_label}</Badge>
       </span>
     </span>
@@ -402,7 +405,7 @@ function ActorFilter({ actors, value, onChange }: { actors: Option[]; value: str
       allLabel={t('admin.system_activity.all_actors')}
       options={[{ value: 'system', label: t('admin.system_activity.system') }, { value: 'patient', label: t('admin.system_activity.patient') }, ...actors]}
       value={value}
-      searchPlaceholder="Search all actors…"
+      searchPlaceholder={t('admin.system_activity.search_all_actors')}
       emptyText={t('admin.system_activity.no_actors_match_try_another_name')}
       onChange={onChange}
     />

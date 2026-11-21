@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { t } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
 import { api } from '../client';
@@ -58,12 +59,21 @@ export function useCreateAdmin() {
   });
 }
 
+/** An admin removed meanwhile (404) is not a failed save: the list refreshes and the toast says so, as Filament did. */
 export function useUpdateAdmin() {
   return useApiMutation({
-    mutationFn: async ({ id, ...fields }: AdminFields & { id: string }) =>
-      (await api.put<{ data: AdminRow }>(apiUrl(BASE, id), fields)).data.data,
+    mutationFn: async ({ id, ...fields }: AdminFields & { id: string }) => {
+      try {
+        return (await api.put<{ data: AdminRow }>(apiUrl(BASE, id), fields)).data.data;
+      } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 404) return null;
+        throw error;
+      }
+    },
     invalidates: refreshArea,
-    success: t('admin.admins.toasts.updated'),
+    success: (_fields, admin) => (admin === null
+      ? { title: t('admin.admins.toasts.not_found'), body: t('admin.admins.toasts.not_found_body'), status: 'danger' }
+      : t('admin.admins.toasts.updated')),
     failure: t('admin.admins.toasts.update_failed'),
     form: true,
   });

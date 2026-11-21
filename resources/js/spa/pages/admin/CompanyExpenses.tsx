@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Text } from '@/components/common/Text';
 import { EyeOffIcon, Icon, PlusIcon, ReceiptTextIcon, SquarePenIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
+import { Alert } from '@/components/common/Alert';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -53,8 +55,10 @@ export function CompanyExpensesPage() {
   const [categoryName, setCategoryName] = useState('');
   const [categoryEdit, setCategoryEdit] = useState<ExpenseCategory | null>(null);
 
-  // A custom range only filters once it is complete; until then the list stays as it was.
-  const rangeReady = preset !== 'custom' || (dateFrom !== '' && dateTo !== '');
+  // A custom range only filters once it is complete and ordered; until then the list shows every period.
+  const rangeIncomplete = preset === 'custom' && (dateFrom === '' || dateTo === '');
+  const rangeInverted = preset === 'custom' && dateFrom !== '' && dateTo !== '' && dateFrom > dateTo;
+  const rangeReady = preset !== 'custom' || (!rangeIncomplete && !rangeInverted);
   const query = useCompanyExpenses({ category, preset: rangeReady ? preset : 'all', dateFrom, dateTo, page });
   const categories = query.data?.data.categories ?? [];
   const activeCategories = categories.filter((category) => category.is_active);
@@ -128,7 +132,7 @@ export function CompanyExpensesPage() {
       header: t('admin.company_expenses.payee'),
       render: (row) => <IdentityCell name={row.payee} subtitle={row.description_short} />,
     },
-    { key: 'amount', header: t('admin.company_expenses.amount'), render: (row) => row.amount_label },
+    { key: 'amount', header: t('admin.company_expenses.amount'), numeric: true, render: (row) => row.amount_label },
     { key: 'paid', header: t('admin.company_expenses.paid'), render: (row) => row.paid_at_label },
     {
       key: 'actions',
@@ -183,6 +187,11 @@ export function CompanyExpensesPage() {
         busy={query.isFetching}
       />
 
+      {rangeIncomplete ? (
+        <Alert tone="warning" title={t('admin.company_expenses.incomplete_date_range')}>{t('admin.company_expenses.set_both_from_and_to_dates_then_click_apply_or_use_a_period_pill')}</Alert>
+      ) : null}
+      {rangeInverted ? <Alert tone="warning" title={t('admin.company_expenses.invalid_date_range')}>{t('admin.company_expenses.from_date_must_be_on_or_before_to_date')}</Alert> : null}
+
       <DataTable
         columns={columns}
         rows={expenses}
@@ -213,12 +222,12 @@ export function CompanyExpensesPage() {
         submitLabel={t('admin.company_expenses.record_expense')}
         {...create.modal}
       >
-        <ExpenseFields idPrefix="create" form={create.fields} categories={activeCategories} errors={create.errors} onChange={create.set} />
+        <ExpenseFields idPrefix="create" showOptionalHint form={create.fields} categories={activeCategories} errors={create.errors} onChange={create.set} />
       </FormModal>
 
       <FormModal
         title={t('admin.company_expenses.edit_expense')}
-        subtitle={t('admin.company_expenses.update_this_operating_expense')}
+        subtitle={t('admin.company_expenses.update_expense_details')}
         dialogId="edit-company-expense-modal"
         busyLabel={t('admin.company_expenses.saving')}
         submitLabel={t('admin.company_expenses.save_changes')}
@@ -240,7 +249,7 @@ export function CompanyExpensesPage() {
         confirmDisabled={removeExpense.isPending}
         variant="alert"
       >
-        <p>{t('admin.company_expenses.delete_expense_for')}<strong>{deleting?.payee}</strong>{t('admin.company_expenses.this_cannot_be_undone')}</p>
+        <Text>{t('admin.company_expenses.delete_expense_for')}<strong>{deleting?.payee}</strong>{t('admin.company_expenses.this_cannot_be_undone')}</Text>
       </ConfirmModal>
 
       <FormModal
@@ -266,7 +275,7 @@ export function CompanyExpensesPage() {
               <Input type="text" value={categoryName} maxLength={255} aria-label={t('admin.company_expenses.new_category_name')} placeholder={t('admin.company_expenses.new_category_name')} onChange={(event) => setCategoryName(event.target.value)} />
               <Button variant="primary" type="button" disabled={createCategory.isPending} onClick={() => createCategory.mutate(categoryName, { onSuccess: () => setCategoryName('') })} busy={createCategory.isPending} busyLabel={t('admin.company_expenses.adding')}>{t('admin.company_expenses.add')}</Button>
             </div>
-            {createCategory.fieldErrors.name ? <p>{createCategory.fieldErrors.name}</p> : null}
+            {createCategory.fieldErrors.name ? <Text>{createCategory.fieldErrors.name}</Text> : null}
           </div>
 
           <div className="flex flex-col gap-2">
@@ -296,11 +305,11 @@ export function CompanyExpensesPage() {
             <div className="flex flex-col gap-2">
               <h4>{t('admin.company_expenses.edit_category')}</h4>
               <div className="flex flex-wrap items-center gap-2">
-                <Input type="text" maxLength={255} aria-label={t('admin.company_expenses.category_name')} placeholder={t('admin.company_expenses.category_name')} value={categoryEdit.name} onChange={(event) => setCategoryEdit({ ...categoryEdit, name: event.target.value })} />
+                <Input type="text" maxLength={255} aria-label={t('admin.company_expenses.category_name')} value={categoryEdit.name} onChange={(event) => setCategoryEdit({ ...categoryEdit, name: event.target.value })} />
                 <Checkbox label={t('admin.company_expenses.active')} checked={categoryEdit.is_active} onCheckedChange={(checked) => setCategoryEdit({ ...categoryEdit, is_active: checked })} />
                 <Button type="button" variant="primary" disabled={updateCategory.isPending} onClick={() => saveCategory(categoryEdit)}>{t('admin.company_expenses.save')}</Button>
               </div>
-              {updateCategory.fieldErrors.name ? <p>{updateCategory.fieldErrors.name}</p> : null}
+              {updateCategory.fieldErrors.name ? <Text>{updateCategory.fieldErrors.name}</Text> : null}
             </div>
           ) : null}
         </div>
@@ -309,8 +318,9 @@ export function CompanyExpensesPage() {
   );
 }
 
-function ExpenseFields({ idPrefix, form, categories, errors, onChange }: {
+function ExpenseFields({ idPrefix, showOptionalHint = false, form, categories, errors, onChange }: {
   idPrefix: string;
+  showOptionalHint?: boolean;
   form: ExpenseForm;
   categories: ExpenseCategory[];
   errors: FieldErrors;
@@ -333,7 +343,7 @@ function ExpenseFields({ idPrefix, form, categories, errors, onChange }: {
         <Field id={`${idPrefix}-cexp-paid`} label={t('admin.company_expenses.paid_date')} required error={errors.paid_at}>
           <DatePicker id={`${idPrefix}-cexp-paid`} required invalid={Boolean(errors.paid_at)} value={form.paid_at} onChange={(value) => onChange({ paid_at: value })} />
         </Field>
-      <Field id={`${idPrefix}-cexp-description`} full label={t('admin.company_expenses.description')} hint={t('admin.company_expenses.optional')} error={errors.description}>
+      <Field id={`${idPrefix}-cexp-description`} full label={t('admin.company_expenses.description')} hint={showOptionalHint ? t('admin.company_expenses.optional') : undefined} error={errors.description}>
         <Textarea id={`${idPrefix}-cexp-description`} rows={3} maxLength={5000} invalid={Boolean(errors.description)} placeholder={t('admin.company_expenses.invoice_notes_plan_tier_billing_period')} value={form.description} onChange={(event) => onChange({ description: event.target.value })} />
       </Field>
     </FormSection>

@@ -1,4 +1,5 @@
 import { ErrorState } from '@/components/common/ErrorState';
+import { Text } from '@/components/common/Text';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BellIcon, CircleUserIcon, DatabaseIcon, Icon, LockIcon, SendIcon, SettingsIcon, SlidersHorizontalIcon } from '@/components/common/icons';
@@ -49,11 +50,11 @@ const SECTIONS: { id: SectionId; icon: typeof SettingsIcon; label: () => string 
   { id: 'data', icon: DatabaseIcon, label: () => t('admin.system_settings.data_export') },
 ];
 
-const SECTION_LABEL: Record<SaveTarget, string> = {
-  general: 'General Settings',
-  notifications: 'Notifications',
-  profile: 'Profile',
-  activation: 'Activation limits',
+const SECTION_LABEL: Record<SaveTarget, () => string> = {
+  general: () => t('admin.system_settings.general_settings'),
+  notifications: () => t('admin.system_settings.notifications'),
+  profile: () => t('admin.system_settings.profile'),
+  activation: () => t('admin.system_settings.activation_limits'),
 };
 
 /**
@@ -138,7 +139,7 @@ export function SystemSettingsPage() {
   }
 
   return (
-    <Page>
+    <Page srTitle={t('admin.system_settings.settings')}>
       {loading ? (
         <PageSkeleton variant="form" />
       ) : (
@@ -261,7 +262,7 @@ export function SystemSettingsPage() {
         hint={t('admin.system_settings.these_values_will_be_persisted_to_the_admin')}
         open={pending !== null}
         submitting={saving}
-        pendingSectionLabel={pending ? SECTION_LABEL[pending] : null}
+        pendingSectionLabel={pending ? SECTION_LABEL[pending]() : null}
         onCancel={() => { if (!saving) setPending(null); }}
         onConfirm={confirmSave}
       />
@@ -282,8 +283,8 @@ export function SystemSettingsPage() {
         busyLabel={t('admin.system_settings.changing')}
         confirmDisabled={savePassword.isPending}
       >
-        <p>{t('admin.system_settings.your_new_password_will_replace_the_current')}</p>
-        <p>{t('admin.system_settings.you_will_need_to_use_the_new_password_the')}</p>
+        <Text>{t('admin.system_settings.your_new_password_will_replace_the_current')}</Text>
+        <Text>{t('admin.system_settings.you_will_need_to_use_the_new_password_the')}</Text>
       </ConfirmModal>
 
       <ConfirmModal
@@ -298,8 +299,8 @@ export function SystemSettingsPage() {
         busyLabel={t('admin.system_settings.preparing')}
         confirmDisabled={backup.isPending}
       >
-        <p>{t('admin.system_settings.generate_an_encrypted_database_backup_and')}</p>
-        <p>{t('admin.system_settings.the_file_is_not_stored_on_the_server_or')}</p>
+        <Text>{t('admin.system_settings.generate_an_encrypted_database_backup_and')}</Text>
+        <Text>{t('admin.system_settings.the_file_is_not_stored_on_the_server_or')}</Text>
       </ConfirmModal>
     </Page>
   );

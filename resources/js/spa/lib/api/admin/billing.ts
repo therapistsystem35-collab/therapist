@@ -122,7 +122,7 @@ export function useRefreshWhishIntent() {
     mutationFn: async (externalId: string) =>
       (await api.post<{ data: { external_id: string; status: string } }>(apiUrl('/admin/whish-pay/intents', externalId, 'refresh'))).data.data,
     invalidates: refreshArea,
-    success: t('admin.whish_pay.status_refreshed'),
+    success: (_externalId, result) => ({ title: t('admin.whish_pay.status_refreshed'), body: t('admin.whish_pay.intent_value_is_now_value_2', { value: result.external_id, value_2: result.status }), status: 'success' }),
     failure: t('admin.whish_pay.status_refresh_failed'),
   });
 }

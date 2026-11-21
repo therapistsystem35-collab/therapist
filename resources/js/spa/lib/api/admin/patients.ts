@@ -1,9 +1,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { t } from '../../i18n/t';
+import { toast } from '../../toast/toast';
 import type { PhoneCountryOption } from '../../phone';
 import { api } from '../client';
+import { axiosMessage } from '../errors';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
+import { unlinkBlockedReasons } from '../physio/patientProfile';
 import { useQueuePanelExport } from '../queuePanelExport';
 import { apiUrl } from '../url';
 import type { Created, Deleted, NumberedPageMeta, Updated } from '../types';
@@ -38,7 +42,8 @@ export type AdminPatientList = {
 
 export type AdminPatientFilters = { search: string; therapist: string; caseStatus: string; accountStatus: string; page: number };
 
-export type AdminPatientTherapistOption = { id: string; name: string; type: string | null };
+/** One active therapist of the add-patient combobox; the browser filters the list on name, email, phone and type. */
+export type AdminPatientTherapistOption = { id: string; name: string; type: string | null; email: string | null; phone: string | null };
 
 export type AdminPatientSearchCriteria = { phone: string; first_name: string; last_name: string; date_of_birth: string; email: string };
 
@@ -49,6 +54,7 @@ export type AdminPatientSearchResult = {
 
 export type CreateAdminPatientFields = {
   first_name: string;
+  middle_name: string;
   last_name: string;
   date_of_birth: string;
   gender: string;
@@ -59,16 +65,55 @@ export type CreateAdminPatientFields = {
   existing_user_id: string | null;
   is_clinic_patient: boolean;
   is_private_patient: boolean;
+  /** Blank sends an activation link instead. */
+  password: string;
+  guardian_first_name: string;
+  guardian_last_name: string;
+  guardian_phone: string;
+  guardian_relationship: string;
+  /** The "+ Create patient" path that skips the search: the server then checks the phone against the chosen therapist. */
+  direct_create: boolean;
 };
 
-export type AdminPatientDeletion = { lines: string[]; requires_guardian_ack: boolean; summary: Record<string, unknown> };
+export type AdminPatientDeletion = {
+  lines: string[];
+  requires_guardian_ack: boolean;
+  summary: { relationship_count: number; guardian_of_others_count: number; sole_guardian_of_others_count: number };
+};
+
+/** The unlink answer: done, or refused with the reasons the blocked dialog lists. */
+export type AdminUnlinkResult = { unlinked: true } | { unlinked: false; reasons: string[] };
 
 export type AdminGuardianFields = { first_name: string; last_name: string; phone: string; relationship: string };
 
 /** The only `relationship` values the server accepts (StorePhysioPatientRules::GUARDIAN_RELATIONSHIPS, compared trimmed and lowercased). */
 export const GUARDIAN_RELATIONSHIPS: readonly string[] = ['mother', 'father', 'legal guardian', 'grandparent', 'sibling', 'other'];
 
-export type AdminGuardian = { id: string; name: string; phone_display: string; relationship: string; edit: AdminGuardianFields };
+export type AdminGuardian = {
+  id: string;
+  name: string;
+  phone_display: string | null;
+  email: string | null;
+  relationship: string;
+  /** Other active patients this guardian also looks after, and whether they have logged in: the edit modal's notes. */
+  active_patient_count: number;
+  has_claimed_account: boolean;
+  edit: AdminGuardianFields;
+};
+
+export type AdminPatientTherapist = { id: string | null; name: string; type: string | null; plan: string | null; file_no: string; first_visit: string | null };
+
+export type AdminPatientPortal = {
+  badge: 'active' | 'awaiting_first_login' | 'activation_pending' | 'not_activated';
+  can_send: boolean;
+  phone: string;
+  recipient_label: string;
+  uses_guardian_phone: boolean;
+  has_prior_send: boolean;
+  /** "2 hours ago" (server-formatted), null before the first send. */
+  last_sent: string | null;
+  guardian: { name: string; relationship: string | null; phone_display: string | null } | null;
+};
 
 export type AdminPatientIdentityFields = {
   first_name: string;
@@ -85,12 +130,16 @@ export type AdminPatientIdentityFields = {
 
 export type AdminPatientDetail = {
   id: string;
+  /** First and last name: the header title. */
   name: string;
+  /** First, middle and last name. */
+  full_name: string;
   initials: string;
   file_no: string;
   is_active: boolean;
+  has_password: boolean;
   date_of_birth: string | null;
-  /** PatientHeaderResource: "36 yrs". */
+  /** "36 years". */
   age: string | null;
   gender: string | null;
   phone_display: string;
@@ -101,11 +150,17 @@ export type AdminPatientDetail = {
   created_on: string | null;
   last_login_at: string;
   discipline: string | null;
+  /** The therapist of this record: "View in therapist panel". */
   therapist: { id: string | null; name: string } | null;
-  portal: { badge: string; can_send: boolean; phone: string };
+  account: { account_type: string; created_by: string | null };
+  /** Every therapist relationship of the person. */
+  therapists: AdminPatientTherapist[];
+  portal: AdminPatientPortal;
   edit: AdminPatientIdentityFields;
   guardians: AdminGuardian[];
+  guardians_need_phone: boolean;
   phone_countries: PhoneCountryOption[];
+  nationalities: PhoneCountryOption[];
   blood_types: string[];
 };
 
@@ -126,25 +181,35 @@ export function useExportAdminPatients() {
 export function useAdminPatients(filters: AdminPatientFilters) {
   return useQuery({
     queryKey: queryKeys.admin.patients(filters),
-    queryFn: async () => (await api.get<AdminPatientList>(PATIENTS, {
-      params: {
-        page: filters.page,
-        search: filters.search,
-        therapist_search: filters.therapist,
-        case_status: filters.caseStatus,
-        account_status: filters.accountStatus,
-      },
-    })).data,
+    queryFn: async () => {
+      try {
+        return (await api.get<AdminPatientList>(PATIENTS, {
+          params: {
+            page: filters.page,
+            search: filters.search,
+            therapist_search: filters.therapist,
+            case_status: filters.caseStatus,
+            account_status: filters.accountStatus,
+          },
+        })).data;
+      } catch (error) {
+        // Searches are rate limited per admin; the list keeps its rows, so say why nothing changed.
+        if (isAxiosError(error) && error.response?.status === 429) {
+          toast({ id: 'admin-patients-throttled', title: t('admin.patients.too_many_searches'), body: axiosMessage(error), status: 'warning' });
+        }
+        throw error;
+      }
+    },
     placeholderData: keepPreviousData,
   });
 }
 
-/** Therapist suggestions of the add-patient form; asks once the term has two characters. */
-export function useAdminPatientTherapists(term: string, enabled: boolean) {
+/** The active therapists of the add-patient form: the whole list, as the Filament combobox. */
+export function useAdminPatientTherapists(enabled: boolean) {
   return useQuery({
-    queryKey: queryKeys.admin.patientTherapists(term),
-    enabled: enabled && term.trim().length > 1,
-    queryFn: async () => (await api.get<{ data: AdminPatientTherapistOption[] }>(`${PATIENTS}/therapists`, { params: { q: term } })).data.data,
+    queryKey: queryKeys.admin.patientTherapists(''),
+    enabled,
+    queryFn: async () => (await api.get<{ data: AdminPatientTherapistOption[] }>(`${PATIENTS}/therapists`)).data.data,
   });
 }
 
@@ -186,12 +251,23 @@ export function useCreateAdminPatient() {
   });
 }
 
+/** A refused unlink is an answer, not an error: the page lists its reasons in the blocked dialog. */
 export function useUnlinkAdminPatient() {
   return useApiMutation({
-    mutationFn: async (id: string) =>
-      (await api.post<{ data: { unlinked: true } }>(`${patientUrl(id)}/unlink`, { confirm: 'DELETE' })).data,
+    mutationFn: async (id: string): Promise<AdminUnlinkResult> => {
+      try {
+        await api.post(`${patientUrl(id)}/unlink`, { confirm: 'DELETE' });
+        return { unlinked: true };
+      } catch (error) {
+        const reasons = unlinkBlockedReasons(error);
+        if (reasons.length > 0) return { unlinked: false, reasons };
+        throw error;
+      }
+    },
     invalidates: refreshArea,
-    success: t('admin.patients.patient_unlinked'),
+    success: (_id, result) => (result.unlinked
+      ? { title: t('admin.patients.patient_unlinked'), body: t('admin.patients.patient_unlinked_body'), status: 'success' }
+      : null),
     failure: t('admin.patients.cannot_unlink_patient'),
   });
 }
@@ -201,7 +277,7 @@ export function useDeleteAdminPatient() {
     mutationFn: async ({ id, guardianAck }: { id: string; guardianAck: boolean }) =>
       (await api.delete<Deleted>(patientUrl(id), { data: { confirm: 'DELETE', guardian_ack: guardianAck } })).data,
     invalidates: refreshArea,
-    success: t('admin.patients.patient_deleted'),
+    success: () => ({ title: t('admin.patients.patient_deleted'), body: t('admin.patients.patient_deleted_body'), status: 'success' }),
     failure: t('admin.patients.cannot_delete_patient'),
   });
 }
@@ -216,12 +292,14 @@ export function useSetAdminPatientActive(id: string) {
   });
 }
 
+/** A rejected number or a send limit answers 422 on `phone`: the page shows it under the field. */
 export function useSendAdminPatientActivation(id: string) {
   return useApiMutation({
     mutationFn: async (phone: string) => (await api.post<{ data: { sent: true } }>(`${patientUrl(id)}/activation`, { phone })).data,
     invalidates: refreshArea,
-    success: t('admin.patient_detail.activation_link_sent'),
+    success: () => ({ title: t('admin.patient_detail.activation_link_sent'), body: t('admin.patient_detail.activation_link_sent_body'), status: 'success' }),
     failure: t('admin.patient_detail.could_not_send_the_activation_link'),
+    form: true,
   });
 }
 

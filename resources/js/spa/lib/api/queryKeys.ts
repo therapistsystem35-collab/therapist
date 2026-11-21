@@ -34,8 +34,8 @@ export const queryKeys = {
       ['admin', 'therapists', 'list', filters] as const,
     therapistOptions: ['admin', 'therapists', 'options'] as const,
     therapist: (id: string) => ['admin', 'therapists', 'detail', id] as const,
-    therapistSubscriptions: (id: string, page: number, search: string, status: string) =>
-      ['admin', 'therapists', 'detail', id, 'subscriptions', page, search, status] as const,
+    therapistSubscriptions: (id: string, page: number, search: string, status: string, validityPage = 1) =>
+      ['admin', 'therapists', 'detail', id, 'subscriptions', page, search, status, validityPage] as const,
     therapistQuota: (id: string, page: number) => ['admin', 'therapists', 'detail', id, 'quota', page] as const,
     therapistActivity: (id: string, period: string, from: string, to: string) =>
       ['admin', 'therapists', 'detail', id, 'activity', period, from, to] as const,

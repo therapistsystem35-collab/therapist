@@ -119,7 +119,7 @@ export function AdminsPage() {
         refetching={list.isFetching && !list.isPending}
         error={list.isError && list.data === undefined}
         onRetry={() => void list.refetch()}
-        mobile={(row) => <ListRow title={row.name} meta={`${row.email} · ${row.phone_display}`} actions={actionsFor(row)} />}
+        mobile={(row) => <ListRow title={row.name} meta={[row.email, row.phone_display].filter((part) => part !== '').join(' · ')} actions={actionsFor(row)} />}
         pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => goToPage(meta.current_page - 1), onNext: () => goToPage(meta.current_page + 1), label: t('admin.admins.admins_2') } : undefined}
         empty={<EmptyState title={t('admin.admins.no_admin_accounts_yet')} description={t('admin.admins.admin_accounts_will_appear_here_once_created')} icon={UsersIcon} size="compact" />}
       />

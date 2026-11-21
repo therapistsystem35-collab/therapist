@@ -4,6 +4,8 @@ import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
+import type { FormMutation } from '../../hooks/useFormModal';
+import type { TemplateFieldRow } from '../physio/templates';
 import type { LabeledOption, Option } from '../types';
 
 /**
@@ -19,6 +21,8 @@ export type TemplateFields = {
   type: string;
   applies_to_case: boolean;
   applies_to_session: boolean;
+  /** The builder rows of a new template (optional: none makes a metadata-only template). Never sent on edit. */
+  fields?: TemplateFieldRow[];
 };
 
 export type TemplateCard = {
@@ -33,9 +37,21 @@ export type TemplateCard = {
   edit: TemplateFields;
 };
 
+/** The setup of the field builder, as the physio template editor gets it. */
+export type TemplateFieldBuilder = {
+  empty_field: TemplateFieldRow;
+  type_options: Option[];
+  option_types: string[];
+  scale_type: string;
+  section_type: string;
+  scale_min: number;
+  scale_max: number;
+};
+
 export type TemplateOptions = {
   types: Option[];
   therapists: LabeledOption[];
+  field_builder: TemplateFieldBuilder;
 };
 
 const BASE = '/admin/templates';
@@ -55,15 +71,32 @@ export function useTemplateOptions() {
   });
 }
 
-/** Creates a template, or updates the template `id` when there is one. */
-export function useSaveTemplate() {
-  return useApiMutation({
-    mutationFn: async ({ id, ...fields }: TemplateFields & { id?: string }) => (id
-      ? (await api.put(apiUrl(BASE, id), fields)).data
-      : (await api.post(BASE, fields)).data),
+type SaveVariables = TemplateFields & { id?: string };
+
+/** Creates a template, or updates the template `id` when there is one (for `useFormModal`). */
+export function useSaveTemplate(): FormMutation<SaveVariables, unknown> {
+  const create = useApiMutation({
+    mutationFn: async (fields: TemplateFields) => (await api.post(BASE, fields)).data,
     invalidates: refreshArea,
-    success: ({ id }) => (id ? t('admin.templates.toasts.updated') : t('admin.templates.toasts.created')),
-    failure: t('admin.templates.toasts.save_failed'),
+    success: t('admin.templates.toasts.created'),
+    failure: t('admin.templates.toasts.create_failed'),
     form: true,
   });
+  const update = useApiMutation({
+    mutationFn: async ({ id, fields: _rows, ...fields }: SaveVariables & { id: string }) => (await api.put(apiUrl(BASE, id), fields)).data,
+    invalidates: refreshArea,
+    success: t('admin.templates.toasts.updated'),
+    failure: t('admin.templates.toasts.update_failed'),
+    form: true,
+  });
+
+  return {
+    mutate: ({ id, ...fields }, options) => (id ? update.mutate({ ...fields, id }, options) : create.mutate(fields, options)),
+    reset: () => {
+      create.reset();
+      update.reset();
+    },
+    isPending: create.isPending || update.isPending,
+    fieldErrors: { ...create.fieldErrors, ...update.fieldErrors },
+  };
 }

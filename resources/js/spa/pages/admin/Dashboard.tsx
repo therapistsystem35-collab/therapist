@@ -2,20 +2,27 @@ import { useState, useSyncExternalStore } from 'react';
 import {
   BanknoteIcon,
   CircleCheckIcon,
+  ClipboardListIcon,
   ClockIcon,
+  FileTextIcon,
   HeartIcon,
   Icon,
   type IconComponent,
   MessagesSquareIcon,
+  ReceiptTextIcon,
   ServerIcon,
+  SettingsIcon,
   SignalIcon,
   TriangleAlertIcon,
   UserPlusIcon,
   UsersIcon,
+  UsersRoundIcon,
 } from '@/components/common/icons';
 import { Page } from '@/components/common/layout/Page';
 import { Button } from '@/components/common/Button';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
+import { BoxList, BoxRow } from '@/components/common/BoxList';
+import { Grid } from '@/components/common/layout/layout';
 import { DataTable } from '@/components/common/DataTable';
 import { Drawer } from '@/components/common/Drawer';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -27,11 +34,13 @@ import {
   useAdminDashboard,
   useOnlineAccounts,
   type AdminDashboard as DashboardPayload,
+  type DashboardActivity as Activity,
   type DashboardAttention as Attention,
   type OnlineAccount,
 } from '../../lib/api/admin/dashboard';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
+import { statusTone } from '../../lib/admin/statusTone';
 
 type AccountRow = OnlineAccount & { nb: number };
 type Presence = {
@@ -111,6 +120,10 @@ export function AdminDashboard() {
 
       <Metrics data={data} loading={loading} online={online} connected={connected} onViewOnline={() => setSheetOpen(true)} />
       <AttentionBlock stats={data?.attention_stats} loading={loading} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <RecentActivity items={data?.recent_activity} loading={loading} />
+        <QuickActions />
+      </div>
 
       <Drawer open={sheetOpen} title={t('admin.dashboard.online_accounts')} subtitle={t('admin.dashboard.admins_and_therapists_connected_now')} onClose={() => setSheetOpen(false)}>
         <DataTable
@@ -121,7 +134,7 @@ export function AdminDashboard() {
               header: t('admin.dashboard.name'),
               render: (row) => (
                 <span className="flex flex-wrap items-center gap-2">
-                  <span>{row.name}</span>
+                  <Text as="span" tone="inherit">{row.name}</Text>
                   {row.is_you ? <Badge tone="success">{t('admin.dashboard.you')}</Badge> : null}
                 </span>
               ),
@@ -184,9 +197,9 @@ function Metrics({
           value={formatNumber(online.total)}
           hint={
             <span className="flex flex-col items-start gap-2">
-              <span>
+              <Text as="span" tone="inherit">
                 {connected ? t('admin.dashboard.live') : t('admin.dashboard.connecting')} · {formatNumber(online.therapists)}{t('admin.dashboard.therapists')}{' '}
-                {formatNumber(online.patients)}{t('admin.dashboard.patients')}{formatNumber(online.admins)}{t('admin.dashboard.admins')}</span>
+                {formatNumber(online.patients)}{t('admin.dashboard.patients')}{formatNumber(online.admins)}{t('admin.dashboard.admins')}</Text>
               <Button type="button" variant="secondary" size="sm" onClick={onViewOnline} aria-label={t('admin.dashboard.view_online_accounts')}>{t('admin.dashboard.view')}</Button>
             </span>
           }
@@ -218,8 +231,13 @@ function Metrics({
           loading={loading}
           label={t('admin.dashboard.subscriptions_expiring_in_7_days')}
           value={formatNumber(expiring)}
-          hint={t('admin.dashboard.expires_in_2_7_days')}
-          tone={expiring > 0 ? 'warning' : 'neutral'}
+          hint={
+            <span className="flex flex-wrap items-center gap-2">
+              <Text as="span" tone="inherit">{t('admin.dashboard.expires_in_2_7_days')}</Text>
+              <Badge tone="warning">{t('admin.dashboard.action')}</Badge>
+            </span>
+          }
+          tone="warning"
           icon={<Icon icon={ClockIcon} size="md" />}
         />
         <StatCard
@@ -244,7 +262,7 @@ function Metrics({
 function AttentionBlock({ stats, loading }: { stats: Attention | undefined; loading: boolean }) {
   const cards: Array<{ key: keyof Attention; title: string; hint: string; badge: string; tone: StatTone & BadgeTone; icon: IconComponent }> = [
     { key: 'expired_subscriptions', title: t('admin.dashboard.expired_subscriptions'), hint: t('admin.dashboard.expired_subscriptions_hint'), badge: t('admin.dashboard.urgent'), tone: 'danger', icon: TriangleAlertIcon },
-    { key: 'payment_alerts', title: t('admin.dashboard.payment_alerts'), hint: t('admin.dashboard.payment_alerts_hint'), badge: t('admin.dashboard.review'), tone: 'warning', icon: BanknoteIcon },
+    { key: 'payment_alerts', title: t('admin.dashboard.payment_alerts'), hint: t('admin.dashboard.payment_alerts_hint'), badge: t('admin.dashboard.review'), tone: 'warning', icon: ReceiptTextIcon },
     { key: 'high_storage_users', title: t('admin.dashboard.high_storage_users'), hint: t('admin.dashboard.high_storage_users_hint'), badge: t('admin.dashboard.monitor'), tone: 'neutral', icon: ServerIcon },
     { key: 'pending_activations', title: t('admin.dashboard.pending_activations'), hint: t('admin.dashboard.pending_activations_hint'), badge: t('admin.dashboard.new'), tone: 'success', icon: UserPlusIcon },
   ];
@@ -258,8 +276,8 @@ function AttentionBlock({ stats, loading }: { stats: Attention | undefined; load
             key={card.key}
             loading={loading}
             label={
-              <span className="flex flex-wrap items-center justify-between gap-2">
-                <span>{card.title}</span>
+              <span className="flex items-start justify-between gap-2">
+                <Text as="span" tone="inherit">{card.title}</Text>
                 <Badge tone={card.tone}>{card.badge}</Badge>
               </span>
             }
@@ -270,6 +288,65 @@ function AttentionBlock({ stats, loading }: { stats: Attention | undefined; load
           />
         ))}
       </StatGrid>
+    </section>
+  );
+}
+
+function RecentActivity({ items, loading }: { items: Activity[] | undefined; loading: boolean }) {
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="ops-dash-activity-heading">
+      <SectionTitle id="ops-dash-activity-heading">{t('admin.dashboard.recent_activity')}</SectionTitle>
+      {loading ? null : items === undefined || items.length === 0 ? (
+        <EmptyState
+          title={t('admin.dashboard.no_activity_yet')}
+          description={t('admin.dashboard.audit_events_will_appear_here_as_admins_and')}
+          icon={ClipboardListIcon}
+          size="compact"
+        />
+      ) : (
+        <BoxList>
+          {items.map((item, index) => (
+            <BoxRow
+              key={`${item.text}-${index}`}
+              variant="muted"
+              trailing={(
+                <div className="flex flex-col items-end gap-2">
+                  <Text as="p" size="caption" tone="muted">{item.time}</Text>
+                  <Badge tone={statusTone(item.badge_variant)}>{item.badge_label}</Badge>
+                </div>
+              )}
+            >
+              <Text as="p" size="sm" weight="medium">{item.text}</Text>
+              <Text as="p" size="caption" tone="muted">{item.meta}</Text>
+            </BoxRow>
+          ))}
+        </BoxList>
+      )}
+    </section>
+  );
+}
+
+function QuickActions() {
+  const links: Array<{ to: string; label: string; icon: IconComponent }> = [
+    { to: '/admin-dashboard/therapists', label: t('admin.dashboard.review_therapists'), icon: UsersRoundIcon },
+    { to: '/admin-dashboard/billing', label: t('admin.dashboard.view_billing'), icon: BanknoteIcon },
+    { to: '/admin-dashboard/system-errors', label: t('admin.dashboard.system_errors'), icon: TriangleAlertIcon },
+    { to: '/admin-dashboard/system-activity', label: t('admin.dashboard.system_activity'), icon: FileTextIcon },
+    { to: '/admin-dashboard/settings', label: t('admin.dashboard.open_settings'), icon: SettingsIcon },
+  ];
+
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="ops-dash-quick-heading">
+      <SectionTitle id="ops-dash-quick-heading">{t('admin.dashboard.quick_actions')}</SectionTitle>
+      <Grid>
+        {links.map((link) => (
+          <BoxList key={link.to}>
+            <BoxRow to={link.to} chevron leading={<Icon icon={link.icon} size="md" />}>
+              <Text as="span" tone="inherit" weight="medium">{link.label}</Text>
+            </BoxRow>
+          </BoxList>
+        ))}
+      </Grid>
     </section>
   );
 }
