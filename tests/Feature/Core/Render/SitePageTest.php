@@ -9,6 +9,7 @@ use App\Core\Render\SitePage;
 use App\Core\Render\SiteDocument;
 use App\Core\Render\SitePageCache;
 use App\Core\Render\Testing\FakeRenderer;
+use App\Domains\PublicIntake\Submissions\Support\ContactFormProtection;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use App\Core\Render\SiteStaleStore;
@@ -65,7 +66,19 @@ beforeEach(function (): void {
 
         return SitePage::make('marketing.test', ['heading' => 'Hello', 'items' => [1, 2]]);
     });
-    Route::middleware('web')->get('/_test/site-contact', fn () => SitePage::make('marketing.contact', ['form' => ['token' => 'tok-'.Str::random(8)]], cache: false));
+    Route::middleware('web')->get('/{locale}/_test-contact', function (string $locale) {
+        app()->setLocale($locale);
+        $request = request();
+
+        return SitePage::make('marketing.contact', ['form' => [
+            'csrfToken' => csrf_token(),
+            'token' => app(ContactFormProtection::class)->issue($request),
+            'values' => (object) $request->old(),
+            'errors' => (object) [],
+            'success' => session('contact_success'),
+            'error' => session('contact_error'),
+        ]], cache: false);
+    })->whereIn('locale', ['en', 'ar']);
     Route::middleware('web')->get('/_test/site-missing', fn () => SitePage::make('errors.404', ['code' => 404], 404));
     Route::middleware('web')->get('/_test/site-error', fn () => SitePage::make('errors.500', ['code' => 500], 500, cache: false));
 });
@@ -243,12 +256,77 @@ it('answers the prerendered 503 with no stored copy, and never mixes locales or 
     File::deleteDirectory($public);
 });
 
-it('never stores or serves the contact page stale', function (): void {
-    $this->get('/_test/site-contact')->assertOk();
-    expect(app(SiteStaleStore::class)->get('marketing.contact', 'en', '/_test/site-contact'))->toBeNull();
+/** The two per-request values of a rendered contact page: [session CSRF token, one-time form token]. */
+function sitePageContactTokens(string $html): array
+{
+    expect(preg_match('/"csrfToken":"([^"]*)"/', $html, $csrf))->toBe(1)
+        ->and(preg_match('/"token":"([^"]*)"/', $html, $token))->toBe(1);
+
+    return [$csrf[1], $token[1]];
+}
+
+it('serves the last good contact page when the renderer is down, with fresh form tokens', function (): void {
+    [$csrf, $token] = sitePageContactTokens((string) $this->get('/en/_test-contact')->assertOk()->getContent());
+    $stored = json_encode(app(SiteStaleStore::class)->get('marketing.contact', 'en', '/en/_test-contact'));
+
+    expect($stored)->not->toContain($token)->and($stored)->not->toContain($csrf)
+        ->and($stored)->toContain('__TL_CSRF_TOKEN__')->and($stored)->toContain('__TL_CONTACT_TOKEN__');
 
     sitePageRenderer()->down();
-    $this->get('/_test/site-contact')->assertStatus(503);
+    $html = (string) $this->get('/en/_test-contact')->assertOk()->getContent();
+    [$freshCsrf, $freshToken] = sitePageContactTokens($html);
+
+    expect($freshCsrf)->not->toBe($csrf === $freshCsrf ? '' : '__TL_CSRF_TOKEN__')->not->toBe('')
+        ->and($freshToken)->not->toBe($token)->not->toBe('__TL_CONTACT_TOKEN__')
+        ->and($html)->not->toContain('__TL_')
+        ->and($freshToken)->toContain('.');
+});
+
+it('keeps the contact fallback per locale', function (): void {
+    $this->get('/en/_test-contact')->assertOk();
+    $this->get('/ar/_test-contact')->assertOk();
+    sitePageRenderer()->down();
+
+    $en = (string) $this->get('/en/_test-contact')->assertOk()->getContent();
+    $ar = (string) $this->get('/ar/_test-contact')->assertOk()->getContent();
+
+    expect($en)->toContain('lang="en"')->and($ar)->toContain('lang="ar"')->toContain('dir="rtl"')
+        ->and($ar)->toContain('"locale":"ar"')->and($en)->toContain('"locale":"en"');
+});
+
+it('never stores the contact page after a post: flash, errors or old input', function (): void {
+    $this->withSession(['contact_success' => 'Thanks'])->get('/en/_test-contact')->assertOk();
+    expect(app(SiteStaleStore::class)->get('marketing.contact', 'en', '/en/_test-contact'))->toBeNull();
+
+    $this->flushSession();
+    $this->withSession(['_old_input' => ['name' => 'Sam']])->get('/en/_test-contact')->assertOk();
+    expect(app(SiteStaleStore::class)->get('marketing.contact', 'en', '/en/_test-contact'))->toBeNull();
+
+    $this->flushSession();
+    $this->withSession(['errors' => new Illuminate\Support\ViewErrorBag])->get('/en/_test-contact')->assertOk();
+    expect(app(SiteStaleStore::class)->get('marketing.contact', 'en', '/en/_test-contact'))->not->toBeNull();
+
+    $this->flushSession();
+    $bag = (new Illuminate\Support\ViewErrorBag)->put('default', new Illuminate\Support\MessageBag(['name' => ['Required']]));
+    Cache::flush();
+    $this->withSession(['errors' => $bag])->get('/en/_test-contact')->assertOk();
+    expect(app(SiteStaleStore::class)->get('marketing.contact', 'en', '/en/_test-contact'))->toBeNull();
+});
+
+it('answers the prerendered 503 for a contact request with flash, errors or old input, even with a stored copy', function (): void {
+    $this->get('/en/_test-contact')->assertOk();
+    sitePageRenderer()->down();
+
+    $this->withSession(['contact_success' => 'Thanks'])->get('/en/_test-contact')->assertStatus(503);
+    $this->flushSession();
+    $this->withSession(['contact_error' => 'Failed'])->get('/en/_test-contact')->assertStatus(503);
+    $this->flushSession();
+    $this->withSession(['_old_input' => ['name' => 'Sam']])->get('/en/_test-contact')->assertStatus(503);
+    $this->flushSession();
+    $this->withSession(['errors' => (new Illuminate\Support\ViewErrorBag)->put('default', new Illuminate\Support\MessageBag(['name' => ['Required']]))])
+        ->get('/en/_test-contact')->assertStatus(503);
+    $this->flushSession();
+    $this->get('/en/_test-contact')->assertOk();
 });
 
 it('never stores a page for a signed-in visitor, nor serves one to them', function (): void {

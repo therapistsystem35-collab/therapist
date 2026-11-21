@@ -65,7 +65,6 @@ final class SpaDocument
                 'theme' => $data->theme,
                 ...$data->document,
             ]], self::JSON_FLAGS),
-            '<!--app-body-->' => $data->bodyHtml,
         ]);
 
         return new Response($html, $status, ['Content-Type' => 'text/html; charset=UTF-8']);
@@ -120,7 +119,6 @@ final class SpaDocument
             '<meta name="csrf-token" content="'.e(csrf_token()).'">',
             '<meta name="csp-nonce" content="'.e($nonce).'" id="theralink-csp-nonce">',
             ...$this->favicons($data->favicon),
-            $data->headHtml,
         ];
 
         foreach ($data->preloadImages as $url) {
@@ -139,10 +137,6 @@ final class SpaDocument
      */
     private function favicons(string $style): array
     {
-        if ($style === 'none') {
-            return [];
-        }
-
         $path = public_path('favicon.ico');
         $version = is_file($path) ? (string) filemtime($path) : '';
 

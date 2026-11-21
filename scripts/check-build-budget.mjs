@@ -50,18 +50,21 @@ const BUDGETS = {
 };
 
 // Site pages carry no React: each page is one stylesheet plus its enhancement scripts (resources/js/site/enhance).
-// These caps are generous while briefs B and C restyle the pages; brief I pins them to the measured sizes.
+// Caps are the built raw bytes (brief I, after the shared base dropped the panel tokens and kit) plus ~1.5 KB of room.
+// Production's CSS for the same page is 84-151 KB, so every cap stays well under it. Raise one only on purpose.
 const SITE_PAGE_BUDGETS = {
-  home: { css: 'resources/js/spa/styles/site/home.css', js: ['nav', 'home'], cssBytes: 180_000, jsBytes: 40_000 },
-  about: { css: 'resources/js/spa/styles/site/about.css', js: ['nav', 'about'], cssBytes: 180_000, jsBytes: 40_000 },
-  policies: { css: 'resources/js/spa/styles/site/policies.css', js: ['nav'], cssBytes: 180_000, jsBytes: 40_000 },
-  contact: { css: 'resources/js/spa/styles/site/contact.css', js: ['nav', 'contact'], cssBytes: 180_000, jsBytes: 40_000 },
-  blog: { css: 'resources/js/spa/styles/site/blog.css', js: ['nav', 'blog'], cssBytes: 180_000, jsBytes: 40_000 },
-  errors: { css: 'resources/js/spa/styles/site/errors.css', js: [], cssBytes: 180_000, jsBytes: 40_000 },
+  home: { css: 'resources/js/spa/styles/site/home.css', js: ['nav', 'home'], cssBytes: 100_500, jsBytes: 26_000 },
+  about: { css: 'resources/js/spa/styles/site/about.css', js: ['nav', 'about'], cssBytes: 62_000, jsBytes: 6_500 },
+  policies: { css: 'resources/js/spa/styles/site/policies.css', js: ['nav'], cssBytes: 53_000, jsBytes: 2_500 },
+  contact: { css: 'resources/js/spa/styles/site/contact.css', js: ['nav', 'contact'], cssBytes: 57_000, jsBytes: 16_500 },
+  blog: { css: 'resources/js/spa/styles/site/blog.css', js: ['nav', 'blog'], cssBytes: 62_000, jsBytes: 3_000 },
+  errors: { css: 'resources/js/spa/styles/site/errors.css', js: [], cssBytes: 43_000, jsBytes: 0 },
+  notFound: { css: 'resources/js/spa/styles/site/not-found.css', js: ['not-found'], cssBytes: 22_000, jsBytes: 15_500 },
 };
 
-// The only chunk a site script may import: the phone picker (contact imports it, home loads it on demand).
-const SITE_SHARED_CHUNKS = ['phonePicker'];
+// The only chunks a site script may import: the phone picker (contact imports it, home loads it on demand)
+// and Vite's tiny preload helper that on-demand import() brings in.
+const SITE_SHARED_CHUNKS = ['phonePicker', 'preload-helper'];
 
 const PORTAL_CSS_BASENAMES = ['admin-', 'physio-', 'patient-', 'auth-', 'booking-', 'public-'];
 

@@ -37,8 +37,7 @@ function load(boot: Boot, prefersDark = false): ThemeWindow {
         .replace('<!--app-html-attrs-->', attributes)
         .replace('<!--app-body-attrs-->', '')
         .replace('<!--app-head-->', '<link rel="icon" href="/favicon.ico">')
-        .replace('<!--app-data-->', json)
-        .replace('<!--app-body-->', '');
+        .replace('<!--app-data-->', json);
 
     const dom = new JSDOM(html, {
         url: 'https://app.test/',
@@ -66,7 +65,7 @@ describe('host documents', () => {
         expect(html).not.toContain('<!--app-boot-->');
         expect(html).toContain('__theralinkSpa');
 
-        for (const placeholder of ['<!--app-html-attrs-->', '<!--app-body-attrs-->', '<!--app-head-->', '<!--app-data-->', '<!--app-body-->']) {
+        for (const placeholder of ['<!--app-html-attrs-->', '<!--app-body-attrs-->', '<!--app-head-->', '<!--app-data-->']) {
             expect(html).toContain(placeholder);
         }
     });

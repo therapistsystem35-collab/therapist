@@ -11,11 +11,8 @@ namespace App\Core\Spa\DTO;
 final readonly class SpaDocumentData
 {
     /**
-     * `title` '' leaves the <title> to `headHtml` (server-rendered pages), and favicon 'none'
-     * leaves the icons to it. `headHtml` and `bodyHtml` are trusted renderer output.
-     *
      * @param  list<string>  $viteEntries
-     * @param  'panel'|'site'|'none'  $favicon
+     * @param  'panel'|'site'  $favicon
      * @param  array<string, mixed>  $spa
      * @param  array<string, mixed>  $document
      * @param  list<string>  $preloadImages
@@ -32,7 +29,5 @@ final readonly class SpaDocumentData
         public array $spa,
         public array $document = [],
         public array $preloadImages = [],
-        public string $headHtml = '',
-        public string $bodyHtml = '',
     ) {}
 }

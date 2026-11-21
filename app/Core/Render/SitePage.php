@@ -10,6 +10,7 @@ use App\Core\Render\Exceptions\RendererUnavailableException;
 use App\Core\Render\Exceptions\RendererValidationException;
 use App\Core\Render\Interface\IRenderer;
 use App\Core\Render\Support\LocaleDirection;
+use App\Domains\PublicIntake\Submissions\Support\ContactFormProtection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -24,9 +25,18 @@ use Illuminate\Support\Facades\Log;
  * page's own status. With no copy it is the page prerendered at build, public/build/errors/503.html, with
  * status 503 and Retry-After, never cached; an `errors.*` template then serves public/build/errors/404.html
  * for a 404 when built, or throws so ErrorPageResponder keeps Laravel's own response.
+ *
+ * The contact page is stored only from a clean guest GET (no flash, errors or old input), with its two per-request form values
+ * (the session CSRF token and the one-time `_contact_token`) swapped for placeholders; a stored copy gets fresh values when served.
  */
 final class SitePage
 {
+    private const CONTACT = 'marketing.contact';
+
+    private const CSRF_PLACEHOLDER = '__TL_CSRF_TOKEN__';
+
+    private const CONTACT_PLACEHOLDER = '__TL_CONTACT_TOKEN__';
+
     public function __construct(
         private readonly IRenderer $renderer,
         private readonly SitePageCache $cache,
@@ -54,10 +64,13 @@ final class SitePage
         $isError = str_starts_with($page, 'errors.');
         $cacheable = $cache && $status === 200 && $request->isMethod('GET') && $guest;
 
-        // The contact page carries a one-time form token, flash and old input: never stored, never served stale.
+        // The contact page is kept only as a clean guest GET (see contactIsClean), with its form tokens as placeholders.
         // Any other page only when it is a plain guest page (an error page, or a cacheable 200).
-        $stale = $guest && $page !== 'marketing.contact' && ($isError || ($cache && $status === 200));
-        $variant = $isError ? 'guest' : $url;
+        $contact = $page === self::CONTACT;
+        $stale = $guest && ($contact
+            ? $status === 200 && $request->isMethod('GET') && $this->contactIsClean($request, $props)
+            : ($isError || ($cache && $status === 200)));
+        $variant = $isError ? 'guest' : ($contact ? $request->getPathInfo() : $url);
 
         $rendered = $cacheable ? $this->cache->get($page, $locale, $url) : null;
 
@@ -65,7 +78,7 @@ final class SitePage
             try {
                 $rendered = $this->renderer->page($page, $props, $locale);
             } catch (RendererException $e) {
-                return $this->fallback($e, $page, $locale, $variant, $status, $stale, $isError);
+                return $this->fallback($e, $request, $page, $locale, $variant, $status, $stale, $isError);
             }
 
             if ($cacheable) {
@@ -73,7 +86,7 @@ final class SitePage
             }
 
             if ($stale && $request->isMethod('GET')) {
-                $this->stale->put($page, $locale, $variant, $rendered);
+                $this->stale->put($page, $locale, $variant, $contact ? $this->withContactPlaceholders($rendered, $props) : $rendered);
             }
         }
 
@@ -85,7 +98,7 @@ final class SitePage
      * with none, the prerendered 503 (a 404 page: the prerendered 404 when built), and an error template
      * throws so ErrorPageResponder keeps Laravel's own response.
      */
-    private function fallback(RendererException $e, string $page, string $locale, string $variant, int $status, bool $stale, bool $isError): Response
+    private function fallback(RendererException $e, Request $request, string $page, string $locale, string $variant, int $status, bool $stale, bool $isError): Response
     {
         $reason = match (true) {
             $e instanceof RendererUnavailableException => 'unavailable',
@@ -104,7 +117,9 @@ final class SitePage
         if ($copy !== null) {
             Log::warning('site.render_fallback', $context + ['served' => 'stale', 'age' => $copy['age'], 'cross_deploy' => $copy['cross_deploy']]);
 
-            return $this->document->render($copy['page'], $locale, LocaleDirection::for($locale), $status);
+            $served = $page === self::CONTACT ? $this->withFreshContactTokens($copy['page'], $request) : $copy['page'];
+
+            return $this->document->render($served, $locale, LocaleDirection::for($locale), $status);
         }
 
         if ($isError) {
@@ -117,6 +132,87 @@ final class SitePage
         Log::error('site.render_fallback', $context + ['served' => 'prerendered']);
 
         return $this->unavailable();
+    }
+
+    /**
+     * Clean = nothing that belongs to one visitor's last post: no flashed errors, success or error message, no old input,
+     * and no values, errors or messages in the page props.
+     *
+     * @param  array<string, mixed>  $props
+     */
+    private function contactIsClean(Request $request, array $props): bool
+    {
+        $form = (array) ($props['form'] ?? []);
+
+        foreach (['values', 'errors'] as $key) {
+            if ((array) ($form[$key] ?? []) !== []) {
+                return false;
+            }
+        }
+
+        foreach (['success', 'error'] as $key) {
+            if (($form[$key] ?? null) !== null) {
+                return false;
+            }
+        }
+
+        if (! $request->hasSession()) {
+            return true;
+        }
+
+        $session = $request->session();
+        $errors = $session->get('errors');
+
+        return $request->old() === []
+            && ($errors === null || ! method_exists($errors, 'any') || ! $errors->any())
+            && $session->get('contact_success') === null
+            && $session->get('contact_error') === null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $props
+     */
+    private function withContactPlaceholders(RenderedPage $rendered, array $props): RenderedPage
+    {
+        $form = (array) ($props['form'] ?? []);
+        $pairs = [];
+
+        foreach (['csrfToken' => self::CSRF_PLACEHOLDER, 'token' => self::CONTACT_PLACEHOLDER] as $key => $placeholder) {
+            if (is_string($form[$key] ?? null) && $form[$key] !== '') {
+                $pairs[$form[$key]] = $placeholder;
+            }
+        }
+
+        return new RenderedPage(
+            html: strtr($rendered->html, $pairs),
+            locale: $rendered->locale,
+            dir: $rendered->dir,
+            head: strtr($rendered->head, $pairs),
+            body: strtr($rendered->body, $pairs),
+            assets: $rendered->assets,
+            htmlDir: $rendered->htmlDir,
+            bodyClass: $rendered->bodyClass,
+        );
+    }
+
+    /** A stored contact page with this request's session CSRF token and a fresh one-time form token, as ContactPageProps issues them. */
+    private function withFreshContactTokens(RenderedPage $stored, Request $request): RenderedPage
+    {
+        $pairs = [
+            self::CSRF_PLACEHOLDER => $request->hasSession() ? (string) $request->session()->token() : '',
+            self::CONTACT_PLACEHOLDER => $request->hasSession() ? app(ContactFormProtection::class)->issue($request) : '',
+        ];
+
+        return new RenderedPage(
+            html: strtr($stored->html, $pairs),
+            locale: $stored->locale,
+            dir: $stored->dir,
+            head: strtr($stored->head, $pairs),
+            body: strtr($stored->body, $pairs),
+            assets: $stored->assets,
+            htmlDir: $stored->htmlDir,
+            bodyClass: $stored->bodyClass,
+        );
     }
 
     public static function locale(): string

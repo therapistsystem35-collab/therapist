@@ -20,7 +20,7 @@ function spaDocumentUnitDirectories(?string $built = null): array
     File::ensureDirectoryExists($directories['built']);
     File::ensureDirectoryExists($directories['source']);
 
-    File::put($directories['source'].'/document.html', '<html <!--app-html-attrs-->><head><script id="boot"><!--app-boot--></script><!--app-head--></head><body <!--app-body-attrs-->><script type="application/json" id="app-bootstrap"><!--app-data--></script><div id="root"><!--app-body--></div></body></html>');
+    File::put($directories['source'].'/document.html', '<html <!--app-html-attrs-->><head><script id="boot"><!--app-boot--></script><!--app-head--></head><body <!--app-body-attrs-->><script type="application/json" id="app-bootstrap"><!--app-data--></script><div id="root"></div></body></html>');
 
     if ($built !== null) {
         File::put($directories['built'].'/document.html', $built);
