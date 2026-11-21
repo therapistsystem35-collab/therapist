@@ -19,4 +19,5 @@ return [
     ...require __DIR__.'/../../resources/lang-parts/ar/physio/cases.php',
     ...require __DIR__.'/../../resources/lang-parts/ar/physio/patient_health.php',
     ...require __DIR__.'/../../resources/lang-parts/ar/physio/sessions.php',
+    ...require __DIR__.'/../../resources/lang-parts/ar/physio/reminders.php',
 ];

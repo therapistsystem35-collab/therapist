@@ -138,6 +138,9 @@ export const queryKeys = {
       ['physio', 'exercises-area', 'detail', id, 'usage', filters] as const,
     /** lib/api/physio/dashboard.ts; the area only reads. */
     dashboard: ['physio', 'dashboard', 'home'] as const,
+    /** lib/api/physio/reminders.ts; the area only reads. */
+    reminders: (filters: { tab: string; q: string; status: string; range: string; page: number }) =>
+      ['physio', 'reminders', filters] as const,
     /** Prefix of every income statement key (lib/api/physio/income.ts): the currency switch invalidates it. */
     incomeRoot: ['physio', 'income'] as const,
     income: (filters: { period: string; dateFrom: string; dateTo: string; cursor: string }) =>

@@ -140,6 +140,7 @@ const routes: RouteObject[] = [
             { index: true, lazy: page(() => import('./pages/physio/DashboardPage'), 'PhysioDashboardPage') },
             { path: 'income-statement', lazy: page(() => import('./pages/physio/IncomeStatementPage'), 'IncomeStatementPage') },
             { path: 'analysis', lazy: page(() => import('./pages/physio/AnalysisPage'), 'PhysioAnalysisPage') },
+            { path: 'reminders', lazy: page(() => import('./pages/physio/RemindersPage'), 'RemindersPage') },
             { path: 'notifications', lazy: page(() => import('./pages/shared/NotificationsPage'), 'NotificationsPage') },
             { path: 'subscription', lazy: page(() => import('./pages/physio/Subscription'), 'SubscriptionPage') },
             { path: 'settings', lazy: page(() => import('./pages/physio/Settings'), 'SettingsPage') },

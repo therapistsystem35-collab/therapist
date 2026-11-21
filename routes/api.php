@@ -93,6 +93,7 @@ use App\Http\Controllers\Api\Physio\PhysioPatientsController;
 use App\Http\Controllers\Api\Physio\PhysioPracticeSettingsController;
 use App\Http\Controllers\Api\Physio\PhysioProfileSettingsController;
 use App\Http\Controllers\Api\Physio\PhysioReminderSettingsController;
+use App\Http\Controllers\Api\Physio\PhysioRemindersController;
 use App\Http\Controllers\Api\Physio\PhysioReportsAccessController;
 use App\Http\Controllers\Api\Physio\PhysioSecuritySettingsController;
 use App\Http\Controllers\Api\Physio\PhysioSettingsController;
@@ -445,6 +446,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::put('/income-statement/currency', [PhysioIncomeStatementController::class, 'updateCurrency'])->name('income-statement.currency');
             Route::post('/ui-prefs/period', [PhysioIncomeStatementController::class, 'rememberPeriod'])->name('ui-prefs.period');
             Route::get('/analysis', [PhysioAnalysisController::class, 'show'])->name('analysis.show');
+            Route::get('/reminders', [PhysioRemindersController::class, 'index'])->name('reminders.index');
         });
 
     Route::prefix('patient')

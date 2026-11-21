@@ -320,6 +320,7 @@ final class SpaShellBuilder
             $this->item('Business', 'Analytics', $base.'/analysis', 'heroicon-o-chart-bar-square', 60, hideWhenLocked: true),
             $this->item('Business', 'My Income', $base.'/income-statement', 'heroicon-o-document-chart-bar', 70, hideWhenLocked: true),
             $this->item('Business', 'Subscription', $base.'/subscription', 'heroicon-o-credit-card', 80),
+            $this->item('Account', 'WhatsApp reminders', $base.'/reminders', 'heroicon-o-chat-bubble-left-right', 900, hideWhenLocked: true),
             $this->item('Account', 'Notifications', $base.'/notifications', 'heroicon-o-bell', 910, hideWhenLocked: true),
             $this->item('Account', 'Settings', $base.'/settings', 'heroicon-o-cog-6-tooth', 920),
         ];
