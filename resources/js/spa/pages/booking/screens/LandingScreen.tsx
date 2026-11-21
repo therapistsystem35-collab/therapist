@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { CalendarDaysIcon, CircleUserIcon, UserPlusIcon } from '@/components/common/icons';
+import { useState, type ReactNode } from 'react';
+import { CalendarDaysIcon, ChevronRightIcon, CircleUserIcon, UserPlusIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps } from '@/lib/booking/types';
@@ -21,6 +21,7 @@ export function LandingScreen({ payload }: { payload: BookingPayload }): ReactNo
   const { t } = useT();
   const { submit, pending } = useBookingActions();
   const props = payload.props as LandingProps;
+  const [picked, setPicked] = useState<'new' | 'returning' | null>(null);
 
   if (props.locationCount === 0) {
     return (
@@ -33,10 +34,16 @@ export function LandingScreen({ payload }: { payload: BookingPayload }): ReactNo
 
   const choose = (type: 'new' | 'returning') => {
     if (!pending) {
+      setPicked(type);
       void submit(`/book/${props.slug}/type`, { patient_type: type });
     }
   };
+  // Same time for both types (the pill already says it): the cards stay quiet.
+  const sameNext = props.typeNext?.new != null && props.typeNext.new === props.typeNext.returning;
   const nextLine = (type: 'new' | 'returning') => {
+    if (sameNext) {
+      return null;
+    }
     const when = props.typeNext?.[type] ?? null;
 
     return (
@@ -46,39 +53,41 @@ export function LandingScreen({ payload }: { payload: BookingPayload }): ReactNo
     );
   };
   const choiceClass =
-    'tlb-choice min-h-28 items-center gap-4 p-4 text-start min-[600px]:min-h-44 min-[600px]:flex-col min-[600px]:justify-center min-[600px]:gap-2 min-[600px]:p-6 min-[600px]:text-center';
+    'tlb-choice min-h-24 items-center gap-4 p-4 text-start min-[600px]:min-h-[180px] min-[600px]:flex-col min-[600px]:justify-center min-[600px]:gap-3 min-[600px]:p-7 min-[600px]:text-center';
+  const chevron = <ChevronRightIcon className="ms-auto size-5 flex-none text-tl-muted rtl:rotate-180 min-[600px]:hidden" aria-hidden="true" />;
 
   return (
     <>
       <ErrorSummary props={props} />
       <div className="w-full" data-screen="landing">
-        <h1 className={`mt-0 mb-1 text-center ${BOOKING_H1}`}>{t('booking.landing.who')}</h1>
-        <p className="mt-0 mb-6 text-center text-tl-muted">{t('booking.landing.lead')}</p>
+        <h1 className={`mt-0 mb-2 text-center ${BOOKING_H1}`}>{t('booking.landing.who')}</h1>
+        <p className="mt-0 mb-6 text-center text-base text-tl-muted">{t('booking.landing.lead')}</p>
 
         {props.nextAvailable ? (
-          <p className="mx-auto mt-0 mb-6 flex w-fit items-center gap-2 rounded-2xl bg-tl-pale-green px-4 py-1.5 text-sm font-semibold text-tl-green-dark" data-next-available>
+          <p className="tlb-pill mx-auto mt-0 mb-6 flex w-fit max-w-full text-center" data-next-available>
             <CalendarDaysIcon className="size-4 flex-none" aria-hidden="true" />
             <span>{props.nextAvailable}</span>
           </p>
         ) : null}
 
-        <div className="grid gap-3 min-[600px]:grid-cols-2 min-[600px]:gap-4">
+        <div className="grid gap-3 min-[600px]:grid-cols-2 min-[600px]:gap-4" aria-busy={pending ? 'true' : undefined} data-choices>
           <button
             type="button"
-            className={props.newPaused ? `${choiceClass} cursor-not-allowed opacity-60` : choiceClass}
+            className={choiceClass}
+            data-picked={picked === 'new' ? '' : undefined}
             data-chosen={props.chosen === 'new' ? 'true' : 'false'}
             aria-pressed={props.chosen === 'new'}
-            aria-describedby="landing-new-next"
+            aria-describedby={sameNext && !props.newPaused ? undefined : 'landing-new-next'}
             disabled={props.newPaused}
             data-new-paused={props.newPaused ? '' : undefined}
             onClick={() => choose('new')}
           >
-            <span className="flex size-14 flex-none items-center justify-center rounded-full bg-tl-tint text-tl-blue" aria-hidden="true">
-              <UserPlusIcon className="size-7" />
+            <span className="tlb-choice__icon min-[600px]:size-14" aria-hidden="true">
+              <UserPlusIcon className="size-6" />
             </span>
             <span className="flex min-w-0 flex-col gap-1">
               <span className="text-lg font-bold">{t('booking.landing.new')}</span>
-              <span className="text-[0.95rem] text-tl-muted">{t('booking.landing.new_hint')}</span>
+              <span className="text-sm text-tl-muted">{t('booking.landing.new_hint')}</span>
               {props.newPaused ? (
                 <span id="landing-new-next" className="text-sm font-semibold text-tl-muted">
                   {t('booking.notice.link_paused_title')}
@@ -87,29 +96,32 @@ export function LandingScreen({ payload }: { payload: BookingPayload }): ReactNo
                 nextLine('new')
               )}
             </span>
+            {chevron}
           </button>
           <button
             type="button"
             className={choiceClass}
+            data-picked={picked === 'returning' ? '' : undefined}
             data-chosen={props.chosen === 'returning' ? 'true' : 'false'}
             aria-pressed={props.chosen === 'returning'}
-            aria-describedby="landing-returning-next"
+            aria-describedby={sameNext ? undefined : 'landing-returning-next'}
             onClick={() => choose('returning')}
           >
-            <span className="flex size-14 flex-none items-center justify-center rounded-full bg-tl-tint text-tl-blue" aria-hidden="true">
-              <CircleUserIcon className="size-7" />
+            <span className="tlb-choice__icon min-[600px]:size-14" aria-hidden="true">
+              <CircleUserIcon className="size-6" />
             </span>
             <span className="flex min-w-0 flex-col gap-1">
               <span className="text-lg font-bold">{t('booking.landing.returning')}</span>
-              <span className="text-[0.95rem] text-tl-muted">{t('booking.landing.returning_hint')}</span>
+              <span className="text-sm text-tl-muted">{t('booking.landing.returning_hint')}</span>
               {nextLine('returning')}
             </span>
+            {chevron}
           </button>
         </div>
 
         {props.newPaused ? (
           <div className="mt-6 text-center" role="status" data-link-paused>
-            <p className="mx-auto mt-0 mb-4 max-w-md text-tl-muted">{t('booking.notice.link_paused_lead')}</p>
+            <p className="mx-auto mt-0 mb-4 max-w-md text-base text-tl-muted">{t('booking.notice.link_paused_lead')}</p>
             <PhoneButtons props={props} quiet />
           </div>
         ) : null}

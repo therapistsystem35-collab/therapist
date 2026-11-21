@@ -154,7 +154,7 @@ function BookingPhoneField({
         <div className="tlb-country relative flex flex-none" data-country-picker data-enhanced>
           <span className="tlb-country__face tlb-input" aria-hidden="true">
             <img
-              className="h-[18px] w-6 flex-none rounded-[2px] object-cover"
+              className="h-[18px] w-6 flex-none rounded-[2px] bg-tl-page-soft object-cover"
               src={selected?.flag}
               alt=""
               width={24}
@@ -371,7 +371,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
                 aria-invalid={nameError ? 'true' : undefined}
                 required
               />
-              <p className="mt-2 mb-0 text-sm text-tl-muted" id="full_name-hint">
+              <p className="mt-2 mb-0 text-[0.8125rem] text-tl-muted" id="full_name-hint">
                 {t('booking.details.name_hint')}
               </p>
               <BookingFieldError name="full_name" error={nameError} />
@@ -419,13 +419,13 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
                 aria-invalid={fileError ? 'true' : undefined}
                 required
               />
-              <p className="mt-2 mb-0 text-sm text-tl-muted" id="file_number-hint">
+              <p className="mt-2 mb-0 text-[0.8125rem] text-tl-muted" id="file_number-hint">
                 {t('booking.details.file_hint')}
               </p>
               <BookingFieldError name="file_number" error={fileError} />
             </>
           ) : otp ? (
-            <p className="mt-2 mb-0 flex items-center gap-1.5 text-sm text-tl-muted" id="phone-hint">
+            <p className="mt-2 mb-0 flex items-center gap-1.5 text-[0.8125rem] text-tl-muted" id="phone-hint">
               <MessagesSquareIcon className="size-4 flex-none" aria-hidden="true" />
               {t('booking.details.code_note')}
             </p>

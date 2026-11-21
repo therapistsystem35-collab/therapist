@@ -164,19 +164,19 @@ export function BookingCalendar({
           ))}
         </tbody>
       </table>
-      <p className="mt-2 mb-0 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs leading-5 text-tl-muted [word-spacing:0.2em]" aria-hidden="true">
+      <p className="mt-3 mb-0 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs leading-5 text-tl-muted [word-spacing:0.2em]" aria-hidden="true">
         <span className="inline-flex items-center gap-2">
-          <span className="tlb-legend-day tlb-day--open">12</span>
+          <span className="tlb-swatch tlb-swatch--open" />
           {t('booking.time.legend_open')}
         </span>
         {calendar.hasBeyond ? (
           <span className="inline-flex items-center gap-2">
-            <span className="tlb-legend-day tlb-day--beyond">28</span>
+            <span className="tlb-swatch tlb-swatch--beyond" />
             {t('booking.time.legend_beyond')}
           </span>
         ) : null}
         <span className="inline-flex items-center gap-2">
-          <span className="inline-block size-1.5 rounded-full bg-tl-muted" />
+          <span className="tlb-swatch tlb-swatch--today" />
           {t('booking.time.legend_today')}
         </span>
       </p>

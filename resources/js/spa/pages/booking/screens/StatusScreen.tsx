@@ -33,12 +33,12 @@ export function StatusPage({
   const Glyph = ICONS[icon];
 
   return (
-    <div className="mx-auto w-full py-4 text-center" data-status-page={icon}>
-      <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-tl-tint text-tl-blue" aria-hidden="true">
+    <div className="mx-auto w-full py-6 text-center sm:py-8" data-status-page={icon}>
+      <span className="tlb-status-icon" aria-hidden="true">
         <Glyph className="size-8" />
       </span>
       <h1 className={`mt-5 mb-2 ${BOOKING_H1}`}>{title}</h1>
-      <p className="mx-auto mb-6 max-w-md text-tl-muted">{lead}</p>
+      <p className="mx-auto mb-6 max-w-md text-base text-tl-muted">{lead}</p>
       {props ? <PhoneButtons props={props} /> : null}
       {back ? (
         <p className="mt-4 mb-0">

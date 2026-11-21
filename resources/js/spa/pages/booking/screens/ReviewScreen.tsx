@@ -66,7 +66,7 @@ export function ReviewScreen({ payload }: { payload: BookingPayload }): ReactNod
           send();
         }}
       >
-        <label className={consentError !== null ? 'tlb-choice mt-5 items-center border-tl-danger' : 'tlb-choice mt-5 items-center'} data-consent-row>
+        <label className={consentError !== null ? 'tlb-choice tlb-consent mt-5 items-center border-tl-danger' : 'tlb-choice tlb-consent mt-5 items-center'} data-consent-row>
           <input
             type="checkbox"
             id="consent"

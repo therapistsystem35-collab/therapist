@@ -75,7 +75,7 @@ function Manage({ props }: { props: ManageProps }): ReactNode {
 
   return (
     <div className="w-full" data-screen="manage">
-      <h1 className={`mt-0 mb-4 ${BOOKING_H1}`}>{t('booking.manage.title')}</h1>
+      <h1 className={`mt-0 mb-6 ${BOOKING_H1}`}>{t('booking.manage.title')}</h1>
       {notice ? (
         <div className={notice.className} role={props.notice === 'not_allowed' ? 'alert' : 'status'} data-manage-notice={props.notice ?? ''}>
           {t(`booking.manage.${notice.key}`)}
@@ -84,7 +84,7 @@ function Manage({ props }: { props: ManageProps }): ReactNode {
 
       <div className={'mb-5 flex items-start gap-3 rounded-brand-card border p-4 ' + TONE_BOX[flags.tone]} data-status={flags.tone} data-state={state}>
         <span
-          className={'mt-0.5 flex size-9 flex-none items-center justify-center rounded-full bg-white ' + TONE_ICON_COLOR[flags.tone]}
+          className={'mt-0.5 flex size-9 flex-none items-center justify-center rounded-full bg-tl-surface ' + TONE_ICON_COLOR[flags.tone]}
           aria-hidden="true"
         >
           <ToneIcon className="size-5" />
@@ -164,8 +164,8 @@ function ManageConfirm({ props }: { props: ManageProps }): ReactNode {
         <ChevronLeftIcon className="size-4 rtl:rotate-180" aria-hidden="true" />
         {t('booking.back')}
       </BookingLink>
-      <h1 className={`mt-4 mb-2 ${BOOKING_H1}`}>{t(`booking.manage.confirm_title_${kind}`)}</h1>
-      <p className="mt-0 mb-5 text-tl-muted">{t(`booking.manage.confirm_lead_${kind}`)}</p>
+      <h1 className={`mt-5 mb-2 ${BOOKING_H1}`}>{t(`booking.manage.confirm_title_${kind}`)}</h1>
+      <p className="mt-0 mb-6 text-base text-tl-muted">{t(`booking.manage.confirm_lead_${kind}`)}</p>
       <SummaryList summary={props.summary} />
       <BookingActionBar>
         <button

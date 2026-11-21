@@ -106,7 +106,7 @@ export function ErrorSummary({ props }: { props: BookingProps }): ReactNode {
               messages.map((message) => (
                 <li key={`${key}-${message}`}>
                   {FIELD_KEYS.includes(key) ? (
-                    <a className="tlb-link font-semibold text-tl-text" href={`#${key}`} onClick={focus(key)} data-errors-link={key}>
+                    <a className="tlb-link tlb-tap font-semibold text-tl-text" href={`#${key}`} onClick={focus(key)} data-errors-link={key}>
                       {message}
                     </a>
                   ) : (
@@ -148,7 +148,7 @@ export function TurnstileBox({ id, failed, error }: { id: string; failed: boolea
   }
 
   return (
-    <div className="tlb-turnstile my-2 [&_.turnstile-status-text]:block [&_.turnstile-status-text]:text-[0.85rem] [&_.turnstile-status-text]:text-tl-muted" data-turnstile-box>
+    <div className="tlb-turnstile my-2 [&_.turnstile-status-text]:block [&_.turnstile-status-text]:text-sm [&_.turnstile-status-text]:text-tl-muted" data-turnstile-box>
       <div id={id} />
       <BookingFieldError name="turnstile" error={error} />
       {failed ? (
@@ -168,23 +168,27 @@ export function TurnstileBox({ id, failed, error }: { id: string; failed: boolea
 }
 
 /**
- * The submit of a form with the bot check (partials/turnstile-submit): "Checking…" until the token comes.
- * It stays pressable: a press before the token is held and sent once the token arrives.
+ * The submit of a form with the bot check (partials/turnstile-submit). It shows its own label from the start.
+ * A press before the token is there is held: only then it reads "Checking…" and the form is sent once the token comes.
  */
 export function TurnstileSubmit({ label, token, onSubmit }: { label: string; token: string; onSubmit: () => void }): ReactNode {
   const { t } = useT();
   const { pending } = useBookingActions();
-  const checking = turnstileOn() && token === '';
-  const held = useRef(false);
+  const [held, setHeld] = useState(false);
+  const checking = held && turnstileOn() && token === '';
   const submit = useRef(onSubmit);
   submit.current = onSubmit;
 
+  const release = useRef(() => {
+    setHeld(false);
+    submit.current();
+  });
+
   useEffect(() => {
-    if (held.current && !checking) {
-      held.current = false;
-      submit.current();
+    if (held && token !== '') {
+      release.current();
     }
-  }, [checking]);
+  }, [held, token]);
 
   return (
     <button
@@ -193,8 +197,8 @@ export function TurnstileSubmit({ label, token, onSubmit }: { label: string; tok
       aria-busy={pending ? 'true' : undefined}
       aria-disabled={checking ? 'true' : undefined}
       onClick={() => {
-        if (checking) {
-          held.current = true;
+        if (turnstileOn() && token === '') {
+          setHeld(true);
         } else {
           onSubmit();
         }
@@ -322,7 +326,7 @@ export function SummaryList({
 
   return rows.length > 0 ? (
     <dl
-      className="my-0 grid w-full gap-px overflow-hidden rounded-brand-card border border-tl-border bg-tl-border min-[40rem]:gap-0 min-[40rem]:rounded-none min-[40rem]:border-0 min-[40rem]:bg-transparent min-[40rem]:[&>div]:border-b min-[40rem]:[&>div]:border-tl-border min-[40rem]:[&>div]:px-0 min-[40rem]:[&>div:last-child]:border-b-0 [&>div]:grid [&>div]:grid-cols-[minmax(4.5rem,6.5rem)_minmax(0,1fr)] [&>div]:items-baseline [&>div]:gap-3 [&>div]:bg-white [&>div]:px-4 [&>div]:py-3 [&_dt]:text-sm [&_dt]:text-tl-muted [&_dd]:m-0 [&_dd]:font-semibold"
+      className="tlb-summary"
       data-booking-summary
     >
       {rows}
@@ -393,7 +397,7 @@ export function LinkTools({ url }: { url: string }): ReactNode {
           {t('booking.done.link_field')}
         </label>
         <input className="tlb-linkfield" id="booking-link-field" type="text" readOnly value={url} autoComplete="off" spellCheck={false} onFocus={select} onClick={select} data-copy-field />
-        <p className="mt-2 mb-0 text-sm text-tl-muted">{t('booking.done.copy_hint')}</p>
+        <p className="mt-2 mb-0 text-[0.8125rem] text-tl-muted">{t('booking.done.copy_hint')}</p>
       </div>
     </>
   );

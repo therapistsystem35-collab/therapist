@@ -27,7 +27,11 @@ function Logo({ locale, alt, footer = false }: { locale: string; alt: string; fo
   return (
     <a href={`/${locale}`} className={footer ? 'tl-nav__logo tlb-footer-logo' : 'tl-nav__logo'}>
       <span className="tl-nav__logo-crop">
-        <img className="tl-nav__logo-img" src="/Images/Logo-dashboards.webp" alt={alt} decoding="async" loading={footer ? 'lazy' : undefined} />
+        {footer ? (
+          <img className="tl-nav__logo-img" src="/Images/Logo-dashboards.webp" alt={alt} decoding="async" loading="lazy" />
+        ) : (
+          <img className="tl-nav__logo-img" src="/Images/white-logo-dashbaord.png" alt={alt} width={107} height={28} decoding="async" />
+        )}
       </span>
     </a>
   );
@@ -122,17 +126,19 @@ function HeaderCard({ payload }: { payload: BookingPayload }) {
   const location = header?.location ?? null;
 
   return (
-    <section className="tlb-card tlb-headcard flex flex-col gap-3" aria-label={t('booking.online_booking')} data-booking-headcard>
+    <section className="tlb-headcard flex flex-col gap-3" aria-label={t('booking.online_booking')} data-booking-headcard>
       <div className="flex min-w-0 items-center gap-3">
         {header?.photoUrl ? (
-          <img className="size-12 flex-none rounded-full object-cover" src={header.photoUrl} alt="" width={48} height={48} data-therapist-photo />
+          <span className="tlb-avatar tlb-avatar--photo size-12 flex-none overflow-hidden rounded-full bg-tl-tint sm:size-14">
+            <img className="size-full origin-top scale-125 object-cover object-top" src={header.photoUrl} alt="" width={56} height={56} data-therapist-photo />
+          </span>
         ) : (
-          <span className="inline-flex size-12 flex-none items-center justify-center rounded-full bg-tl-blue-dark text-base font-bold text-white" aria-hidden="true" data-therapist-initials>
+          <span className="tlb-avatar inline-flex size-12 flex-none items-center justify-center rounded-full bg-tl-blue-dark text-base font-bold text-white sm:size-14 sm:text-lg" aria-hidden="true" data-therapist-initials>
             {therapist?.initials ?? 'T'}
           </span>
         )}
         <div className="min-w-0">
-          <p className="m-0 truncate text-[1.05rem] leading-tight font-bold" data-therapist-name>
+          <p className="m-0 truncate text-lg leading-tight font-bold" data-therapist-name>
             {name}
           </p>
           {mode === 'chosen' && location ? (
@@ -164,7 +170,7 @@ function HeaderCard({ payload }: { payload: BookingPayload }) {
           <p className="m-0 truncate font-bold">{location.name}</p>
           {location.address.trim() !== '' ? <p className="m-0 hidden text-tl-muted sm:col-start-2 sm:block">{location.address}</p> : null}
           {header?.directions ? (
-            <a className="tlb-link tlb-tap font-semibold sm:col-start-2" href={header.directions} rel="noopener noreferrer" target="_blank">
+            <a className="tlb-link tlb-tap -my-2 font-semibold sm:col-start-2" href={header.directions} rel="noopener noreferrer" target="_blank">
               {t('booking.get_directions')}
             </a>
           ) : null}
@@ -215,12 +221,11 @@ export function BookingShell({ payload, busy = false, children }: { payload: Boo
 
   return (
     <div className="flex min-h-dvh w-full flex-col font-sans text-base leading-relaxed text-tl-text antialiased" dir={payload.dir} lang={locale}>
-      <header className="bg-white" data-public-nav data-booking-header>
-        <div className="tlb-gutter mx-auto flex min-h-14 max-w-[640px] items-center justify-between gap-3 py-1.5">
+      <header className="tlb-band" data-public-nav data-booking-header>
+        <div className="tlb-gutter mx-auto flex min-h-16 max-w-[640px] items-center justify-between gap-3 py-1.5">
           <Logo locale={locale} alt={t('site.nav.logo_alt')} />
           <BookingLocaleSwitcher payload={payload} />
         </div>
-        <div className="tlb-brand-rule" aria-hidden="true" />
       </header>
 
       <p className="sr-only" role="status" aria-live="polite" data-busy-status>
@@ -234,9 +239,8 @@ export function BookingShell({ payload, busy = false, children }: { payload: Boo
         </div>
       </main>
 
-      <footer className="bg-white" data-booking-footer>
-        <div className="tlb-brand-rule" aria-hidden="true" />
-        <div className="tlb-gutter mx-auto flex max-w-[640px] flex-col items-center gap-1 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center text-xs text-tl-muted sm:flex-row sm:justify-between sm:gap-2 sm:text-start sm:text-sm">
+      <footer className="border-t border-tl-border bg-tl-surface" data-booking-footer>
+        <div className="tlb-gutter mx-auto flex max-w-[640px] flex-col items-center gap-1 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center text-[0.8125rem] text-tl-muted sm:flex-row sm:justify-between sm:gap-2 sm:text-start">
           <nav className="flex items-center justify-center gap-2" aria-label={t('booking.footer_links')}>
             <a className="tlb-link tlb-tap justify-center px-2" href={`/${locale}/policies`}>
               {t('booking.terms')}

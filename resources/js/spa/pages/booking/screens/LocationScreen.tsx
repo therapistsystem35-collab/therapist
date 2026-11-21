@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronRightIcon, MapPinIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useBookingActions } from '@/lib/booking/BookingActions';
@@ -27,12 +27,13 @@ export function LocationScreen({ payload }: { payload: BookingPayload }): ReactN
   const { t } = useT();
   const { submit, pending } = useBookingActions();
   const props = payload.props as LocationProps;
+  const [picked, setPicked] = useState<number | string | null>(null);
 
   return (
     <div className="w-full" data-screen="location">
       <BookingProgress progress={props.progress} title={t('booking.location.title')} />
       <ErrorSummary props={props} />
-      <div className="grid gap-3">
+      <div className="grid gap-3" aria-busy={pending ? 'true' : undefined} data-choices>
         {props.rows.map(({ location, nextDate, nextText }) => {
           const open = nextDate !== null;
           const chosen = open && props.selected !== null && String(props.selected) === String(location.id);
@@ -43,40 +44,42 @@ export function LocationScreen({ payload }: { payload: BookingPayload }): ReactN
           return (
             <div
               key={location.id}
-              className={open ? 'tlb-choice flex-col gap-1 pe-12' : 'tlb-choice flex-col gap-1 pe-12 cursor-not-allowed opacity-60'}
+              className="tlb-choice flex-col gap-1 p-4 pe-12 sm:py-5 sm:ps-5"
+              data-picked={picked === location.id ? '' : undefined}
               data-chosen={chosen ? 'true' : 'false'}
               data-location-row
               data-location-closed={open ? undefined : ''}
             >
               <button
                 type="button"
-                className="tlb-choice__stretch cursor-pointer border-0 bg-transparent p-0 text-start text-[1.05rem] font-bold text-inherit disabled:cursor-not-allowed"
+                className="tlb-choice__stretch cursor-pointer border-0 bg-transparent p-0 text-start text-lg font-bold text-inherit disabled:cursor-not-allowed"
                 disabled={!open}
                 aria-describedby={described}
                 aria-pressed={chosen}
                 data-location-choice
                 onClick={() => {
                   if (!pending) {
+                    setPicked(location.id);
                     void submit(`/book/${props.slug}/location`, { location_id: location.id });
                   }
                 }}
               >
                 <span className="inline-flex flex-wrap items-center gap-1.5">
-                  <MapPinIcon className="size-5 flex-none text-tl-blue" aria-hidden="true" />
+                  <MapPinIcon className="size-5 flex-none text-tl-primary" aria-hidden="true" />
                   {location.name}
                   {chosen ? <span className="sr-only">, {t('booking.location.chosen')}</span> : null}
                   {String(props.soonestId) === String(location.id) ? (
-                    <span className="rounded-full bg-tl-pale-green px-2 py-0.5 text-xs font-bold text-tl-green-dark" data-soonest>
+                    <span className="tlb-pill px-2.5 py-0.5 text-xs font-bold" data-soonest>
                       {t('booking.location.soonest')}
                     </span>
                   ) : null}
                 </span>
               </button>
               {open ? (
-                <ChevronRightIcon className="pointer-events-none absolute end-4 top-1/2 size-5 -translate-y-1/2 text-tl-blue rtl:rotate-180" aria-hidden="true" />
+                <ChevronRightIcon className="pointer-events-none absolute end-4 top-1/2 size-5 -translate-y-1/2 text-tl-muted rtl:rotate-180" aria-hidden="true" />
               ) : null}
               {hasAddress ? (
-                <span className="text-tl-muted" id={`loc-${location.id}-address`}>
+                <span className="text-sm text-tl-muted" id={`loc-${location.id}-address`}>
                   {location.address}
                 </span>
               ) : null}
@@ -85,7 +88,7 @@ export function LocationScreen({ payload }: { payload: BookingPayload }): ReactN
               </span>
               {directions ? (
                 <a
-                  className="tlb-link tlb-tap relative z-10 w-fit text-sm font-semibold"
+                  className="tlb-link tlb-tap relative z-10 -mt-1 -mb-3 w-fit text-sm font-semibold"
                   href={directions}
                   rel="noopener noreferrer"
                   target="_blank"

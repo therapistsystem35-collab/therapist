@@ -39,14 +39,14 @@ export function TakenScreen({ payload }: { payload: BookingPayload }): ReactNode
 
       {props.slots.length > 0 ? (
         <>
-          <p className="mt-0 mb-2 text-tl-muted">{t('booking.taken.lead')}</p>
-          <p className="mt-0 mb-5 text-sm text-tl-muted" data-taken-facts>
-            <span className="block">{t('booking.time.session', { minutes: t('booking.minutes', { count: props.duration }) })}</span>
-            <span className="block">{t('booking.zone_hint', { zone: props.zoneLabel })}</span>
+          <p className="mt-0 mb-2 text-base text-tl-muted">{t('booking.taken.lead')}</p>
+          <p className="tlb-meta mb-6" data-taken-facts>
+            <span>{t('booking.time.session', { minutes: t('booking.minutes', { count: props.duration }) })}</span>
+            <span>{t('booking.zone_hint', { zone: props.zoneLabel })}</span>
           </p>
           {byDay(props.slots).map(([date, slots]) => (
-            <fieldset key={date} className="m-0 mb-4 border-0 p-0" data-taken-day={date}>
-              <legend className="mb-2 p-0 text-[0.95rem] font-semibold text-tl-muted">{props.slotDays?.[date] ?? date}</legend>
+            <fieldset key={date} className="m-0 mt-5 border-0 p-0" data-taken-day={date}>
+              <legend className="tlb-part w-full">{props.slotDays?.[date] ?? date}</legend>
               <div className="tlb-chips">
                 {slots.map((item) => {
                   const value = `${item.date}|${item.start_time}`;
@@ -76,7 +76,7 @@ export function TakenScreen({ payload }: { payload: BookingPayload }): ReactNode
         </>
       ) : (
         <>
-          <p className="mt-0 mb-5 text-tl-muted">{t('booking.taken.none')}</p>
+          <p className="mt-0 mb-6 text-base text-tl-muted">{t('booking.taken.none')}</p>
           <PhoneButtons props={props} quiet />
         </>
       )}

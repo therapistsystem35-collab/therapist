@@ -10,7 +10,8 @@ describe('landing screen', () => {
     expect(text).toContain('New patient');
     expect(text).toContain('Returning patient');
     expect(text).toContain('Next available: Today, 1:00 PM, Hamra Clinic');
-    expect(text).toContain('Next free time: Today, 1:00 PM');
+    // Both types share the pill's time, so the cards do not repeat it.
+    expect(text).not.toContain('Next free time');
   });
 
   it('is in Arabic for an Arabic payload', () => {

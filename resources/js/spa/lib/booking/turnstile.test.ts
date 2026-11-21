@@ -36,11 +36,12 @@ describe('booking bot check', () => {
 
     await draw('');
     const button = container.querySelector('[data-turnstile-submit]');
-    expect(button?.getAttribute('aria-disabled')).toBe('true');
-    expect(button?.textContent).toBe('turnstile.checking');
+    expect(button?.getAttribute('aria-disabled')).toBeNull();
+    expect(button?.textContent).toBe('Send request');
 
     await press(button);
     expect(onSubmit).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-turnstile-submit]')?.textContent).toBe('turnstile.checking');
 
     await draw('token');
     expect(onSubmit).toHaveBeenCalledTimes(1);

@@ -49,9 +49,9 @@ function Times({ props }: { props: TimeProps }): ReactNode {
         {props.dateCarbon ? t('booking.time.available_on', { date: props.dateCarbon.day }) : t('booking.time.available_title')}
       </h2>
       {props.dateCarbon ? (
-        <p className="mt-0 mb-4 text-sm text-tl-muted">
-          <span className="block">{t('booking.time.session', { minutes: t('booking.minutes', { count: props.duration }) })}</span>
-          <span className="block">{t('booking.zone_hint', { zone: props.zoneLabel })}</span>
+        <p className="tlb-meta">
+          <span>{t('booking.time.session', { minutes: t('booking.minutes', { count: props.duration }) })}</span>
+          <span>{t('booking.zone_hint', { zone: props.zoneLabel })}</span>
         </p>
       ) : null}
 
@@ -84,8 +84,8 @@ function Times({ props }: { props: TimeProps }): ReactNode {
             const slots = props.grouped?.[part] ?? [];
 
             return slots.length > 0 ? (
-              <fieldset key={part} className="m-0 mb-4 border-0 p-0" data-part={part}>
-                <legend className="mb-2 p-0 text-[0.95rem] font-semibold text-tl-muted">{t(`booking.time.${part}`)}</legend>
+              <fieldset key={part} className="m-0 mt-5 border-0 p-0" data-part={part}>
+                <legend className="tlb-part w-full">{t(`booking.time.${part}`)}</legend>
                 <div className="tlb-chips">
                   {slots.map((slot) => (
                     <label key={slot.start_time} className="tlb-chip">
