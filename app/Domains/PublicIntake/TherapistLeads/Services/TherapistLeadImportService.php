@@ -8,7 +8,6 @@ use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportDuplicateData
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportPreviewData;
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportRowData;
 use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
-use App\Domains\PublicIntake\TherapistLeads\Services\TherapistLeadImportService;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadXlsxReader;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadImportBatch;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadPhone;

@@ -10,7 +10,6 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Events\AppointmentDeleting;
 use App\Domains\Appointments\Events\AppointmentStatusChanged;
-use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Models\AppointmentStatusEvent;
 use Carbon\Carbon;

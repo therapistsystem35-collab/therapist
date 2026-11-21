@@ -7,7 +7,6 @@ namespace App\Domains\Automation\Repositories;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\WhatsAppMessageFilterData;
-use App\Domains\Automation\Repositories\OutboundMessageReadRepository;
 use App\Domains\Automation\Models\OutboundMessage;
 use App\Domains\Automation\Support\WhatsAppErrorExplanation;
 use App\Domains\Automation\Support\WhatsAppRecipientHash;

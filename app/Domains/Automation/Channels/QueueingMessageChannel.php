@@ -9,7 +9,6 @@ use App\Domains\Automation\DTO\WhatsAppQueuedAudit;
 use App\Domains\Automation\Enums\WhatsAppSendOutcome;
 use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Channels\QueueingMessageChannel;
 use App\Domains\Automation\Jobs\SendQueuedWhatsAppJob;
 use App\Domains\Automation\Support\WhatsAppBackoff;
 

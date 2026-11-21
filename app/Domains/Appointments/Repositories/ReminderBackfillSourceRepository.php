@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Repositories;
 
 use App\Core\Audit\Models\AuditLog;
-use App\Domains\Appointments\Repositories\ReminderBackfillSourceRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\Models\OutboundMessage;

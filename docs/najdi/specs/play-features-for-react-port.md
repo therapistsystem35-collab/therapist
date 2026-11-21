@@ -55,23 +55,25 @@ Meta WhatsApp Cloud API (Graph API), by approved template name. `from-play` stil
 
 | # | Block | Backend in from-play | Needs |
 |---|---|---|---|
-| 1 | Meta WhatsApp Cloud API integration + safety layer | Older dual-provider version only | Port backend, convert everything to Meta-only |
-| 2 | Appointment link codes (`/map/{code}`, `/contact/{code}`) | Early version | Port newer code, click tracking, restyled page |
-| 3 | WhatsApp reminder log (per-reminder timeline) | Missing | Port backend |
-| 4 | Therapist "WhatsApp reminders" page | Missing | Backend + new React page + API |
-| 5 | Admin "WhatsApp Messages" page + WhatsApp admin alerts | Missing | Backend + new React page + API |
-| 6 | WhatsApp operations: commands, quality check, account events, backoff | Missing | Port |
-| 7 | Plan-change reminder reconcile + locked-feature upsell | Partly missing | Port events/listeners, React lock dialog |
-| 8 | Online booking (public flow, settings, requests, strikes, notifications) | Backend present (150 of 165 files) and React screens exist | Convert booking messaging to Meta-only, port the 15 missing files and later fixes |
-| 9 | Therapist leads pipeline (import/export/bulk/stats/drawer) | Only the old basic create/update | Port backend + rebuild admin page |
-| 10 | Patient identity lock + admin "can edit patient identity" switch | Missing | Port |
-| 11 | Recent patients in the Physio search bar | Missing | Port + React search dropdown |
-| 12 | Appointment improvements (auto-close sweep, chain stats, PDF day/week/month, patient selection) | Partly missing | Port |
-| 13 | Case referral detail columns | Missing | Port |
-| 14 | Maintenance mode + command | Partly (login service exists) | Port rest |
-| 15 | Role-aware 404 page with fallback route | Partly (`NotFoundPageContext`) | Port controller + routes |
-| 16 | Therapist locations actions, deletability check | Missing | Port |
-| 17 | Misc smaller items (see list) | Mixed | Check each |
+| 1 | Meta WhatsApp Cloud API integration + safety layer | ✅ | ✅ |
+| 2 | Appointment link codes (`/map/{code}`, `/contact/{code}`) | ✅ | ✅ |
+| 3 | WhatsApp reminder log (per-reminder timeline) | ✅ | ✅ |
+| 4 | Therapist "WhatsApp reminders" page | ✅ | ✅ |
+| 5 | Admin "WhatsApp Messages" page + WhatsApp admin alerts | Partial (services/alerts; no admin API/React page) | Admin API + React page |
+| 6 | WhatsApp operations: commands, quality check, account events, backoff | ✅ | ✅ |
+| 7 | Plan-change reminder reconcile + locked-feature upsell | Partial (reconcile + in-page FeatureLock; no nav upsell dialog) | React nav plan-lock upsell |
+| 8 | Online booking (public flow, settings, requests, strikes, notifications) | ✅ | ✅ |
+| 9 | Therapist leads pipeline (import/export/bulk/stats/drawer) | ✅ | ✅ |
+| 10 | Patient identity lock + admin "can edit patient identity" switch | ✅ | ✅ |
+| 11 | Recent patients in the Physio search bar | ✅ | ✅ |
+| 12 | Appointment improvements (auto-close sweep, chain stats, PDF day/week/month, patient selection) | ✅ | ✅ |
+| 13 | Case referral detail columns | ✅ | ✅ |
+| 14 | Maintenance mode + command | ✅ | ✅ |
+| 15 | Role-aware 404 page with fallback route | ✅ | ✅ |
+| 16 | Therapist locations actions, deletability check | ✅ | ✅ |
+| 17 | Misc smaller items (see list) | ✅ | ✅ |
+| 18 | Cross-cutting checklist (env, migrations, scheduler, providers, policies, rate limits, headers) | ✅ | ✅ |
+| 19 | Suggested port order | ✅ | ✅ (done; see §19) |
 
 ---
 
@@ -494,7 +496,7 @@ React port: record on patient page load (API), expose `GET recent patients`, add
 
 ## 12. Appointment improvements
 
-**Status in from-play.** Partly missing (see file lists).
+**Status in from-play.** ✅ Ported (sweep, clock, chain stats, day/week/month PDF via React print, patient selection).
 
 - **Auto-close backstop sweep.** Every Scheduled appointment already has a delayed job that completes it at its end time. `Actions/SweepOverdueAppointmentsAction` + command `theralink:sweep-overdue-appointments` (scheduled every `appointments.auto_close_sweep.every_minutes` = 5 minutes, `withoutOverlapping`, `onOneServer`) completes Scheduled rows whose end (practice zone) has passed and ended at or after the cutoff (`config/appointments.php`: `cutoff` `2026-11-05 00:00:00` in `Asia/Beirut`, `batch_size` 200). It reads rows by `date` first with two days of slack each side, then checks each end instant in PHP; closing goes through the repository's locked `completeIfScheduled` so the job and the sweep never double-write. Rows that ended before the cutoff are never touched.
 - **Appointment clock.** `Interface/Services/IAppointmentClock`: an appointment's `date` + `time` are a wall clock read in the therapist's **current** practice zone (`therapist_profiles.timezone`); `appointment_schedules.timezone` is a display label only. A zone change moves instants without rewriting rows.
@@ -510,11 +512,15 @@ React port: record on patient page load (API), expose `GET recent patients`, add
 
 ## 13. Case referral detail columns
 
+**Status in from-play.** ✅ Ported (columns, backfill, CloseCase, ownership context, React case form).
+
 `injuries` gets `referral_diagnosis`, `family_history`, `referral_medication` (migration `2026_11_10_000001`, after `general_health_status`). `Injuries/Services/CaseReferralBackfillService` + command `BackfillCaseReferralDataCommand` copy data from older fields. `Injuries/Actions/CloseCaseAction`, `Injuries/DTO/ResolvedPhysioSessionOwnership`, `Services/PhysioSessionOwnershipContext` (request-scoped authorize+load for patient -> case -> session so the ownership waterfall runs once per request). Also "global documents": a patient-level documents modal (commit `444f1b063`: `InjuryDocumentRepository/Service`, `PatientGlobalDocumentTree`), command `NormalizeInjuryDocumentPaths`. React: add the three fields to the case form/API and the report print.
 
 ---
 
 ## 14. Maintenance mode
+
+**Status in from-play.** ✅ Ported (`MaintenanceModeService`, `BlockDuringMaintenance`, artisan command, admin Settings toggle). `MaintenanceModeLoginService` removed; one service decides.
 
 Setting `Settings → General` toggles maintenance mode. `Settings/Services/MaintenanceModeService` is the single decision: while on, only **active, non-deleted admins** use TheraLink; everyone else gets the 503 maintenance page except routes/paths in `config/maintenance.php`. `Core/Auth/Middleware/BlockDuringMaintenance` is the only gate for web requests (web group: login, Fortify, `/livewire/update`, `/broadcasting/auth`, public routes, and the Physio/Patient panels); the session is left as is so a signed-in user resumes after maintenance. `Settings/Actions/SetMaintenanceModeAction`, `IMaintenanceModeRepository`/`MaintenanceModeRepository`, `SettingsServiceProvider`. Command `theralink:maintenance {on|off|status}` (`MaintenanceModeCommand`) is the safety net for a locked-out admin: writes the same setting audited as `settings.updated` with source `artisan`; it **never** uses `php artisan down` (that would stop the scheduler and queue). `from-play` already has `Core/Auth/Services/MaintenanceModeLoginService`; compare. Audit: `maintenance-mode-admin-access-recon.md`. In `bootstrap/app.php` the Twilio webhook CSRF exception is gone.
 
@@ -522,17 +528,23 @@ Setting `Settings → General` toggles maintenance mode. `Settings/Services/Main
 
 ## 15. Role-aware 404 page
 
+**Status in from-play.** ✅ Ported (`NotFoundFallbackController`, fallback routes, React `errors.404` / site not-found).
+
 A URL no route matches goes to `NotFoundFallbackController` (`Route::fallback`, GET/HEAD) which throws `NotFoundHttpException` so `errors.404` renders inside the route pipeline **with session and auth**, making it role-aware, while removing the middleware that would turn the 404 into a 503/redirect or write `last_seen_at`/activity rows (`RejectSoftDeletedAuthenticatedUser`, `BlockDuringMaintenance`, `RejectExpiredTherapistSubscription`, `RecordUserLastSeen`). A trashed or inactive user gets the guest version. A second route `Route::match(['POST','PUT','PATCH','DELETE','OPTIONS'], '{fallbackPlaceholder}', ...)` with `withoutMiddleware('web')` handles other verbs (no session, no CSRF 419). Because a fallback matches every path it would turn Laravel's 405 into a 404, so the controller does the alternate-verb check itself (skipping fallback routes) and answers 405 with allowed verbs, or 200 + `Allow` for OPTIONS. Guests are sent back to the **localized home** (`PublicLocaleRoute`, `Support/Localization`). Page content: `resources/views/errors/404.blade.php`, `config/not_found_page.php` (neck-stretch timer 20 s, "realign the spine" puzzle: displaced vertebrae count, snap distance, key step, idle hint), `Core/ErrorPages/NotFoundPageContext` (already in `from-play`). Docs: `404-page-redesign-recon.md`. React: render the 404 in the SPA/renderer with the same role logic; keep the fallback routes and the 405/OPTIONS behaviour.
 
 ---
 
 ## 16. Therapist locations
 
+**Status in from-play.** ✅ Ported (`TherapistLocationService` + API controller; `CheckTherapistDeletableAction`). Thin Action→Service pass-throughs skipped by design.
+
 New actions: `Therapists/Actions/CreateTherapistLocationAction`, `UpdateTherapistLocationAction`, `DeleteTherapistLocationAction`, `SetDefaultTherapistLocationAction`, `CheckTherapistDeletableAction` (+ `DTO/TherapistDeletabilityResult`), `Interface/Repositories/ITherapistLocationRepository`, `Interface/Services/ITherapistLocationService`, `Interface/Support/IGoogleMapsUrlParser` and `IClinicLocationLinkResolver` (map pin from a pasted Google Maps URL, feeds `/map/{code}`). Audits: `clinic-location-map-pin-audit.md`, `location-deletion-fk-options.md`, `clinic-locations-live-refresh.md`, `multi-location-appointments-*.md`. Booking depends on locations (block 8). `PhysioLocationSettingsController` exists in `from-play`: compare with these actions.
 
 ---
 
 ## 17. Smaller items (verify each against `from-play`; many have backend present but no React parity)
+
+**Status in from-play.** ✅ Verified. OpenAI circuit is shared `Core/Support/CircuitBreaker` (not play’s `OpenAiCircuitBreaker`). Contact honeypot is `ProtectContactForm`. Blade-only `TemplateFillLayoutResolver` not ported (React fill layouts).
 
 | Item | Where / commit | Note |
 |---|---|---|
@@ -558,18 +570,22 @@ New actions: `Therapists/Actions/CreateTherapistLocationAction`, `UpdateTherapis
 
 ## 18. Cross-cutting checklist for the port
 
-1. **Environment** (add to `.env.example` / deploy secrets): `META_WA_ACCESS_TOKEN`, `META_WA_PHONE_NUMBER_ID`, `META_WA_WABA_ID`, `META_WA_API_VERSION`, `META_WA_VERIFY_TOKEN`, `META_APP_SECRET`, `META_WA_BASE_URL`, `META_WA_TIMEOUT`, `WHATSAPP_TEST_PHONES`, `BOOKING_ENABLED`, `BOOKING_OTP_ENABLED`, `BOOKING_PHONE_HASH_KEY`, `BOOKING_IP_HASH_KEY`, `BOOKING_MANAGE_TOKEN_KEY`, `BOOKING_ALLOWED_COUNTRIES`, `BOOKING_DEFAULT_COUNTRY`, Turnstile keys. Remove all `TWILIO_*`, `WHATSAPP_PROVIDER`, `MESSAGE_CHANNEL`. Webhook URL to register in the Meta app: `https://<host>/webhooks/meta/whatsapp`.
-2. **Migrations to add** (in order): `2026_10_03_000001..2026_10_05_000005` booking set, `2026_10_25_000001` perf indexes, `2026_10_25_000002` patient exports, `2026_10_31_000001..500001`, `2026_11_01_000001`, `2026_11_02_000001/2`, `2026_11_04_000001`, `2026_11_04_100001/2/3`, `2026_11_05_000001/2`, `2026_11_10_000001`, `2026_11_14_000001`, `2026_11_15_000001/2`. Skip any `from-play` already has (compare filenames). The `2026_10_31_000001_create_whatsapp_messages_table` migration belongs to the abandoned parallel log: do **not** port it (play still has the file, but the model/repository are deleted).
-3. **Scheduler entries** (`routes/console.php`): `whatsapp:check-quality` hourly; `theralink:sweep-overdue-appointments` every 5 min; `theralink:prune-appointment-link-codes` 03:30; `theralink:prune-whatsapp-reminder-log` 03:45; `ExpireBookingRequestsJob` every 5 min; `PurgeBookingRequestDataJob` 03:15.
-4. **Service-provider wiring**: `AutomationServiceProvider`, `AppointmentsServiceProvider` (new interface bindings for reminder log, link clicks, chain stats = `AppointmentRepository`), `SettingsServiceProvider`, `TherapistLeadsServiceProvider`, `BookingServiceProvider`; event listeners in `AppServiceProvider` (`WhatsAppTemplateAccepted/Refused/StatusReceived/SendDropped/ButtonReplied/MessageFailed`, `TherapistPlanChanged`, `AppointmentStatusChanged`).
-5. **Authorization policies** to register: `OutboundMessagePolicy`, `AppointmentReminderMessagePolicy`, `PatientExportRequestPolicy`, `BookingRequestPolicy`.
-6. **Rate limiters**: `meta-webhook`, `booking-public` (and the other booking limits), appointment-link throttle (`appointment_links.per_minute`).
-7. **Security headers**: `ApplySecurityHeaders` default `strict-origin-when-cross-origin` unless the response already chose; `PrivatePageHeaders` for booking and `/map`, `/contact`; keep `tests/Feature/Security/ApplySecurityHeadersTest` (it asserts which classes may set `Referrer-Policy`).
-8. **Tests to port with each block**: copy the matching `tests/Feature/**` and `tests/Unit/**` files from `play` (names mirror the classes). Playwright/browser tests in `tests/Browser/Physio` are Livewire-specific: rewrite for React.
-9. **Known traps already hit on play** (avoid on `from-play`): (a) taking one side of a conflicted file silently drops the other branch's additions: `AppointmentReminderService::invalidateKeepingClaim`, the booking scheduler entries, the export policy and the Postgres timeout hook were lost once; (b) mixing `whatsapp:+961...` and plain numbers: the new channel expects plain/E.164; (c) `WhatsAppProvider::isMeta()` no longer exists: remove every call site; (d) `PhysioAppointmentsChainController` on `main`/`play` imports `App\Core\Spa\AppointmentDetailPayload`, a class that exists only on `from-play`.
-10. **Reference docs in the repo** (read before each block): `docs/najdi/specs/online-booking-spec.md`, `docs/najdi/audits/whatsapp-to-dev-plan.md`, `therapist-leads-recon.md`, `leads-pipeline-recon.md`, `therapist-reminders-page-recon.md`, `reminders-page-ux-recon.md`, `patient-identity-lock-recon*.md`, `recent-patients-search-recon*.md`, `404-page-redesign-recon.md`, `maintenance-mode-admin-access-recon.md`, `appointment-chain-status-breakdown-recon.md`, `docs/najdi/audits/online-booking-edge-case-matrix.md`.
+**Status in from-play.** ✅ Verified 2026-11-21. Gaps closed: `.env.example` now has `META_WA_BASE_URL`, `META_WA_TIMEOUT`, `BOOKING_DEFAULT_COUNTRY`, and the Meta webhook URL note. Remaining open feature work is **block 5** (admin WhatsApp Messages React page) and **block 7** (nav plan-lock upsell), not this checklist.
+
+1. **Environment** ✅ — Meta WA + booking + Turnstile keys in `.env.example` / `config/services.php` + `config/booking.php`. No `TWILIO_*`, `WHATSAPP_PROVIDER`, or `MESSAGE_CHANNEL`. Webhook: `/webhooks/meta/whatsapp`.
+2. **Migrations** ✅ — booking set, perf indexes, patient exports, link codes, reminder log, Meta outbound columns, identity lock, referral, leads pipeline present. `2026_10_31_000001_create_whatsapp_messages_table` is leftover dead schema (no model/repo); leave it, do not revive.
+3. **Scheduler** ✅ — `whatsapp:check-quality` hourly; `theralink:sweep-overdue-appointments` every N min; prune link codes 03:30; prune reminder log 03:45; `ExpireBookingRequestsJob` every 5 min; `PurgeBookingRequestDataJob` 03:15.
+4. **Service-provider wiring** ✅ — `AutomationServiceProvider`, `AppointmentsServiceProvider`, `SettingsServiceProvider`, `BookingServiceProvider` registered. Leads use concrete repos (no `I*` / no `TherapistLeadsServiceProvider`; architecture: `I*` only for polymorphic drivers). WhatsApp + plan-change listeners in `AppServiceProvider`; `AppointmentStatusChanged` → strike sync in `BookingServiceProvider`.
+5. **Authorization policies** ✅ — `OutboundMessagePolicy`, `AppointmentReminderMessagePolicy`, `PatientExportRequestPolicy` (AppServiceProvider); `BookingRequestPolicy` (BookingServiceProvider).
+6. **Rate limiters** ✅ — `meta-webhook`, `booking-public` (+ other booking limits), `appointment_links.per_minute`.
+7. **Security headers** ✅ — `ApplySecurityHeaders` default `strict-origin-when-cross-origin`; `PrivatePageHeaders` on booking and appointment link pages; `ApplySecurityHeadersTest` passes.
+8. **Tests** ✅ — ported with each block (Pest Feature/Unit). No Playwright/browser suite (React Vitest where needed).
+9. **Known traps** ✅ — `invalidateKeepingClaim`, booking scheduler, export policy, `PostgresStatementTimeout` present; no `WhatsAppProvider::isMeta()`; plain E.164 phones; chain controller uses from-play payloads.
+10. **Reference docs** — listed below; used during blocks 1–17.
 
 ## 19. Suggested port order
+
+**Status.** ✅ Followed. Done: 1→2→3→6→7(reconcile)→8→4→(5 partial)→10→11→12→13→14→15→16→9→17→18. Still open from the order: **block 5** admin WhatsApp Messages page + **block 7** React nav plan-lock upsell.
 
 1. Block 1 (Meta-only core) -> 2 (link codes) -> 3 (reminder log) -> 6 (commands/scheduler) -> 7 (plan changes). These share tables, events and listeners, so port them together and run the Automation/Appointments tests.
 2. Block 8 (booking messaging conversion plus the missing files).

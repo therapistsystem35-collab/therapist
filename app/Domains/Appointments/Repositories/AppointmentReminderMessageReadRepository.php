@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Repositories;
 
-use App\Domains\Appointments\Repositories\AppointmentReminderMessageReadRepository;
 use App\Domains\Appointments\Models\AppointmentLinkClick;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Therapists\Models\TherapistProfile;

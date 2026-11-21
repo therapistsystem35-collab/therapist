@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Repositories;
 
-use App\Domains\Automation\Repositories\WhatsAppRecipientWindow;
 use App\Domains\Automation\Models\OutboundMessage;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;

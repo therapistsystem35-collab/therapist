@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
-use App\Domains\Patients\Repositories\RecentPatientsRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Collection;

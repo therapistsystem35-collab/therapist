@@ -6,7 +6,6 @@ namespace App\Domains\Appointments\Repositories;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\TherapistReminderLabel;
-use App\Domains\Appointments\Repositories\TherapistReminderReadRepository;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use Carbon\CarbonImmutable;

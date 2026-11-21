@@ -10,7 +10,6 @@ use App\Domains\Patients\Enums\PatientIdentityEditBasis;
 use App\Domains\Patients\Enums\PatientIdentityLockReason;
 use App\Domains\Patients\Repositories\PatientIdentityAccessRepository;
 use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\Therapists\Repositories\TherapistIdentityPermissionRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
@@ -42,7 +41,6 @@ final class PatientIdentityService
 
     public function __construct(
         private readonly PatientIdentityAccessRepository $accessRepository,
-        private readonly TherapistIdentityPermissionRepository $therapistPermissionRepository,
         private readonly PatientContactUniquenessService $uniquenessService,
         private readonly PatientIdentityAuditService $identityAuditService,
     ) {}
@@ -241,7 +239,7 @@ final class PatientIdentityService
             return PatientIdentityAccess::none();
         }
 
-        $unlocked = $this->therapistPermissionRepository->canTherapistUserEditPatientIdentity($therapistUserId);
+        $unlocked = $this->accessRepository->therapistCanEditPatientIdentity($therapistUserId);
         $shared = $unlocked
             && $this->accessRepository->userFollowedByAnotherTherapist((int) $target->id, $therapistUserId);
 

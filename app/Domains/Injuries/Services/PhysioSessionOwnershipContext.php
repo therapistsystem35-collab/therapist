@@ -41,7 +41,7 @@ final class PhysioSessionOwnershipContext
                     abort(404);
                 }
 
-                $this->guard->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
+                $this->guard->authorizeCaseOwnership($caseId, (int) $patient->user_id, $therapistUserId);
 
                 $case = $this->injuryService->findForPatient($caseId, (int) $patient->user_id);
                 if ($case === null) {

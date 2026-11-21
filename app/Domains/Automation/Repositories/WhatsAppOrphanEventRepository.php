@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Repositories;
 
-use App\Domains\Automation\Repositories\WhatsAppOrphanEventRepository;
 use App\Domains\Automation\Models\WhatsAppOrphanEvent;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;

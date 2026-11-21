@@ -67,7 +67,7 @@ export function PanelPageSearch({ shell, physio = false }: { shell: ShellData; p
     ? (recent.data ?? []).map((patient) => ({
         key: profileUrl(patient.id),
         label: patient.file_no ? `${patient.name} · ${patient.file_no}` : patient.name,
-        group: t('physio.shell.recent_patients'),
+        group: t('physio.dashboard_page.recent_patients'),
       }))
     : [];
 

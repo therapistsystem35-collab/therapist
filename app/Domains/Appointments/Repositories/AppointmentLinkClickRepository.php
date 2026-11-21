@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Repositories;
 
 use App\Domains\Appointments\Enums\AppointmentLinkPurpose;
-use App\Domains\Appointments\Repositories\AppointmentLinkClickRepository;
 use App\Domains\Appointments\Models\AppointmentLinkClick;
 use Carbon\CarbonInterface;
 

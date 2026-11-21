@@ -6,9 +6,9 @@ namespace App\Domains\Appointments\Actions;
 
 use App\Core\Export\ExportBinary;
 use App\Core\Export\ExportLogoHelper;
-use App\Core\Pdf\PdfRenderer;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\AppointmentsSchedulePrintProps;
+use App\Domains\Appointments\Support\RenderAppointmentsSchedulePdf;
 use Carbon\Carbon;
 
 final class ExportAppointmentsWeekPdfAction
@@ -16,7 +16,7 @@ final class ExportAppointmentsWeekPdfAction
     public function __construct(
         private readonly AppointmentRepository $repository,
         private readonly AppointmentsSchedulePrintProps $props,
-        private readonly PdfRenderer $pdfRenderer,
+        private readonly RenderAppointmentsSchedulePdf $render,
     ) {}
 
     public function execute(int $therapistId, string $therapistName, Carbon $weekStart): ExportBinary
@@ -44,7 +44,7 @@ final class ExportAppointmentsWeekPdfAction
         $weekLabel = $weekStart->format('M d').' – '.$weekEnd->format('M d, Y');
         $generatedAt = Carbon::now()->format('M d, Y \a\t g:i A');
 
-        $contents = $this->pdfRenderer->render('appointments-schedule', [
+        return $this->render->execute([
             'logo' => ExportLogoHelper::logoDataUri(),
             'therapistName' => $therapistName,
             'title' => __('print.appointments_schedule.weekly_title', [], 'en'),
@@ -54,12 +54,6 @@ final class ExportAppointmentsWeekPdfAction
             'generatedAt' => $generatedAt,
             'footer' => __('print.appointments_schedule.footer', ['date' => $generatedAt], 'en'),
             'empty' => __('print.appointments_schedule.empty', [], 'en'),
-        ], 'en');
-
-        return new ExportBinary(
-            contents: $contents,
-            fileName: 'schedule-'.$weekStart->format('Y-m-d').'.pdf',
-            mimeType: 'application/pdf',
-        );
+        ], 'schedule-'.$weekStart->format('Y-m-d').'.pdf');
     }
 }

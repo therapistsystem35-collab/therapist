@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Repositories;
 
-use App\Domains\Therapists\Repositories\TherapistIdentityPermissionRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 
 final class TherapistIdentityPermissionRepository

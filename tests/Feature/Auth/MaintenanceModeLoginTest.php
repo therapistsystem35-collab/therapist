@@ -46,18 +46,18 @@ it('lets an admin sign in during maintenance and blocks a therapist', function (
         'password' => bcrypt('password'),
     ]);
 
-    $this->post('/login', [
+    $this->post('/login', withTurnstile([
         'email' => $admin->email,
         'password' => 'password',
-    ])->assertRedirect();
+    ]))->assertRedirect();
 
     $this->assertAuthenticatedAs($admin);
     Auth::logout();
 
-    $this->post('/login', [
+    $this->post('/login', withTurnstile([
         'email' => $therapist->email,
         'password' => 'password',
-    ])->assertSessionHasErrors(['email' => MaintenanceModeService::BLOCKED_MESSAGE]);
+    ]))->assertSessionHasErrors(['email' => MaintenanceModeService::BLOCKED_MESSAGE]);
 
     $this->assertGuest();
 });

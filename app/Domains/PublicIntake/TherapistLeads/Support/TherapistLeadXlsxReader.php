@@ -6,7 +6,6 @@ namespace App\Domains\PublicIntake\TherapistLeads\Support;
 
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportRawRowData;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\TherapistLeadImportException;
-use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadXlsxReader;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
