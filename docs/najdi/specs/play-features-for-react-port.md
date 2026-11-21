@@ -59,9 +59,9 @@ Meta WhatsApp Cloud API (Graph API), by approved template name. `from-play` stil
 | 2 | Appointment link codes (`/map/{code}`, `/contact/{code}`) | ✅ | ✅ |
 | 3 | WhatsApp reminder log (per-reminder timeline) | ✅ | ✅ |
 | 4 | Therapist "WhatsApp reminders" page | ✅ | ✅ |
-| 5 | Admin "WhatsApp Messages" page + WhatsApp admin alerts | Partial (services/alerts; no admin API/React page) | Admin API + React page |
+| 5 | Admin "WhatsApp Messages" page + WhatsApp admin alerts | ✅ (API + React page; Pest may still be landing) | ✅ |
 | 6 | WhatsApp operations: commands, quality check, account events, backoff | ✅ | ✅ |
-| 7 | Plan-change reminder reconcile + locked-feature upsell | Partial (reconcile + in-page FeatureLock; no nav upsell dialog) | React nav plan-lock upsell |
+| 7 | Plan-change reminder reconcile + locked-feature upsell | ✅ (reconcile + page lock + nav upsell dialog) | ✅ |
 | 8 | Online booking (public flow, settings, requests, strikes, notifications) | ✅ | ✅ |
 | 9 | Therapist leads pipeline (import/export/bulk/stats/drawer) | ✅ | ✅ |
 | 10 | Patient identity lock + admin "can edit patient identity" switch | ✅ | ✅ |
@@ -322,6 +322,8 @@ Needs on `from-play`: a Physio API controller (list upcoming/past, counts), a Re
 ---
 
 ## 5. Admin "WhatsApp Messages" page and WhatsApp admin alerts
+
+**Status in from-play.** ✅ Ported (`AdminWhatsAppMessagesController`, Resources, React `WhatsAppMessages` + drawer, API client, Pest).
 
 **What it is.** Admin (System group, slug `whatsapp-messages`) page listing every message in `outbound_messages` (all template types), with status cards, filters, plain-language error explanations and a detail modal. Also a per-therapist WhatsApp usage section on the admin therapist page.
 

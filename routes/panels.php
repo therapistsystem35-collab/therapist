@@ -52,7 +52,7 @@ $panel('admin', EnsureUserIsAdmin::class, function () use ($spa): void {
         'contact-submissions', 'exercise-details', 'exercise-library-import', 'exercises',
         'leads', 'notifications', 'patient-detail', 'patients', 'plan-details', 'seeds',
         'settings', 'storage', 'subscription-plans', 'system-activity', 'system-errors',
-        'templates', 'therapist-details', 'therapists', 'whish-pay',
+        'templates', 'therapist-details', 'therapists', 'whatsapp-messages', 'whish-pay',
     ] as $slug) {
         $page('/'.$slug, 'admin.pages.'.$slug);
     }

@@ -13,10 +13,13 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentWhatsAppMessageBuilder;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\Enums\WhatsAppSendClass;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
+use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Jobs\Concerns\DefersWhatsAppSends;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingConfirmationFailureService;
@@ -42,6 +45,7 @@ use Throwable;
  */
 final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
 {
+    use DefersWhatsAppSends;
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
@@ -53,7 +57,9 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
     public function __construct(
         public readonly int $bookingRequestId,
         public readonly int $appointmentId,
-    ) {}
+    ) {
+        $this->onQueue(WhatsAppSendClass::Standard->queue());
+    }
 
     /**
      * @return list<int>
@@ -105,6 +111,14 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
                 template: $message->meta,
                 context: new MessageContext(MessageContext::BOOKING_REQUEST, (int) $request->id),
             ));
+        } catch (WhatsAppSendDeferred $deferred) {
+            if ($this->deferWhatsAppSend($deferred)) {
+                return;
+            }
+
+            $this->fail($deferred->getPrevious() ?? $deferred);
+
+            return;
         } catch (MessageDeliveryException $e) {
             // A bad number, a number without WhatsApp, a policy or template refusal: the next try would fail
             // the same way. Fail now, so the therapist hears about it at once instead of after the backoff.
@@ -132,6 +146,11 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
         } catch (Throwable $e) {
             Log::warning('Booking confirmation WhatsApp audit failed.', ['booking_request_id' => $this->bookingRequestId, 'exception_class' => $e::class]);
         }
+    }
+
+    protected function freshWhatsAppSendCopy(): static
+    {
+        return new self($this->bookingRequestId, $this->appointmentId);
     }
 
     /**

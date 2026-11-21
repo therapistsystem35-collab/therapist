@@ -115,6 +115,7 @@ const routes: RouteObject[] = [
             { path: 'storage', lazy: page(() => import('./pages/admin/Storage'), 'StoragePage') },
             { path: 'system-activity', lazy: page(() => import('./pages/admin/SystemActivity'), 'SystemActivityPage') },
             { path: 'system-errors', lazy: page(() => import('./pages/admin/SystemErrors'), 'SystemErrorsPage') },
+            { path: 'whatsapp-messages', lazy: page(() => import('./pages/admin/WhatsAppMessages'), 'WhatsAppMessagesPage') },
             { path: 'settings', lazy: page(() => import('./pages/admin/SystemSettings'), 'SystemSettingsPage') },
             { path: 'seeds', lazy: page(() => import('./pages/admin/Seeds'), 'SeedsPage') },
             { path: 'blog-posts', lazy: page(() => import('./pages/admin/BlogPosts'), 'BlogPostsPage') },

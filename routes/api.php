@@ -50,6 +50,7 @@ use App\Http\Controllers\Api\Admin\AdminTherapistController;
 use App\Http\Controllers\Api\Admin\AdminTherapistQuotaController;
 use App\Http\Controllers\Api\Admin\AdminTherapistSubscriptionController;
 use App\Http\Controllers\Api\Admin\AdminUserController;
+use App\Http\Controllers\Api\Admin\AdminWhatsAppMessagesController;
 use App\Http\Controllers\Api\Admin\AdminWhishPayController;
 use App\Http\Controllers\Api\Admin\ContactSubmissionUnviewedCountController;
 use App\Http\Controllers\Api\Admin\DashboardController;
@@ -250,6 +251,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::delete('/contact-submissions/{submission}', [AdminContactSubmissionController::class, 'destroy'])->name('contact-submissions.destroy');
             Route::get('/storage', [AdminStorageController::class, 'index'])->name('storage.index');
             Route::get('/system-activity', [AdminSystemActivityController::class, 'index'])->name('system-activity.index');
+            Route::get('/whatsapp-messages', [AdminWhatsAppMessagesController::class, 'index'])->name('whatsapp-messages.index');
+            Route::get('/whatsapp-messages/{message}', [AdminWhatsAppMessagesController::class, 'show'])->name('whatsapp-messages.show');
             Route::get('/system-errors', [AdminSystemErrorController::class, 'index'])->name('system-errors.index');
             Route::post('/system-errors/clear', [AdminSystemErrorController::class, 'clear'])->name('system-errors.clear');
             Route::delete('/system-errors/{error}', [AdminSystemErrorController::class, 'destroy'])->name('system-errors.destroy');

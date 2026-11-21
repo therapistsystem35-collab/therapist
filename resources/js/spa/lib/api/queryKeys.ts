@@ -110,6 +110,11 @@ export const queryKeys = {
     systemActivity: (filters: { search: string; panel: string; action: string; actor: string; entity: string; datePreset: string; dateFrom: string; dateTo: string; perPage: number; cursor: string }) =>
       ['admin', 'system', 'activity', filters] as const,
     systemErrors: (filters: { search: string; page: number }) => ['admin', 'system', 'errors', filters] as const,
+    /** Prefix of every WhatsApp Messages key (lib/api/admin/whatsappMessages.ts). */
+    whatsappMessagesRoot: ['admin', 'whatsapp-messages'] as const,
+    whatsappMessages: (filters: { search: string; status: string; therapist: string; type: string; reason: string; source: string; period: string; from: string; to: string; perPage: number; page: number }) =>
+      ['admin', 'whatsapp-messages', 'list', filters] as const,
+    whatsappMessage: (id: string) => ['admin', 'whatsapp-messages', 'message', id] as const,
     /** Prefix of every system settings key (lib/api/admin/systemSettings.ts). */
     settingsRoot: ['admin', 'settings'] as const,
     settings: ['admin', 'settings', 'form'] as const,

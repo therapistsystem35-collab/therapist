@@ -6,14 +6,8 @@ namespace App\Domains\Automation;
 
 use App\Domains\Automation\Channels\GuardedMessageChannel;
 use App\Domains\Automation\Channels\MetaWhatsAppChannel;
-use App\Domains\Automation\Channels\QueueingMessageChannel;
-use App\Domains\Automation\Clients\MetaGraphWhatsAppClient;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Repositories\OutboundMessageReadRepository;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
-use App\Domains\Automation\Repositories\WhatsAppLogBackfillSourceRepository;
-use App\Domains\Automation\Repositories\WhatsAppOrphanEventRepository;
-use App\Domains\Automation\Repositories\WhatsAppRecipientWindow;
 use App\Domains\Automation\Repositories\OutboundMessageRepository;
 use App\Domains\Automation\Services\WhatsAppSendBudget;
 use App\Domains\Automation\Support\WhatsAppRecipientHash;
@@ -41,7 +35,7 @@ final class AutomationServiceProvider extends ServiceProvider
         }
 
         // Image builds run composer's post-autoload-dump artisan scripts with no env vars; skip the guard there only.
-        if ($this->app->runningInConsole() && array_intersect(['package:discover', 'filament:upgrade'], $_SERVER['argv'] ?? []) !== []) {
+        if ($this->app->runningInConsole() && array_intersect(['package:discover'], $_SERVER['argv'] ?? []) !== []) {
             return;
         }
 

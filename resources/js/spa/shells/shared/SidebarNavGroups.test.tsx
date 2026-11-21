@@ -4,6 +4,7 @@ import { byRole, hasText, press } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { navGroup, navItem, shellData } from '@/test/shell';
 import { AppShell } from './AppShell';
+import { PlanLockProvider } from './PlanLockDialog';
 
 const shell = shellData('physio', {
   navigation: [
@@ -55,6 +56,34 @@ describe('SidebarNavGroups', () => {
 
     await press(byRole(sidebar(page.root), 'link', 'Dashboard'));
     expect(page.location().pathname).toBe('/physio-dashboard');
+  });
+
+  it('opens the plan-lock upsell instead of navigating for a locked item', async () => {
+    const lockedShell = shellData('physio', {
+      navigation: [
+        navGroup('Account', [
+          navItem('WhatsApp reminders', '/physio-dashboard/reminders', {
+            plan_lock: {
+              title: 'WhatsApp reminders are on the Basic plan.',
+              body: 'TheraLink sends your patients a WhatsApp reminder before each appointment.',
+              chip: 'Basic plan',
+              upgrade_url: '/physio-dashboard/subscription',
+            },
+          }),
+        ], { collapsible: true, persist_key: 'physio.nav.account' }),
+      ],
+    });
+    const page = await renderPage(
+      <PlanLockProvider>
+        <AppShell shell={lockedShell} />
+      </PlanLockProvider>,
+      { path: '/physio-dashboard', route: '/physio-dashboard/*' },
+    );
+
+    await press(byRole(sidebar(page.root), 'link', /WhatsApp reminders/));
+    expect(page.location().pathname).toBe('/physio-dashboard');
+    expect(hasText(page.root, 'WhatsApp reminders are on the Basic plan.')).toBe(true);
+    expect(hasText(page.root, 'Upgrade plan')).toBe(true);
   });
 });
 

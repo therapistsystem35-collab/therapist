@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import { Badge } from '@/components/common/Badge';
+import { Icon, LockIcon } from '@/components/common/icons';
 import {
   SidebarCollapsibleGroup,
   SidebarGroup,
@@ -13,6 +14,7 @@ import { shellPath, isActivePath } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { ContactSubmissionBadge, NotificationBadge } from './NavBadges';
 import { NavIcon } from './NavIcon';
+import { interceptPlanLockClick, usePlanLock } from './PlanLockDialog';
 import { ShellLink } from './ShellLink';
 import { t } from '@/lib/i18n/t';
 
@@ -63,8 +65,11 @@ export function SidebarNavGroups({ shell }: { shell: ShellData }) {
 
 function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell: ShellData; active: boolean; collapsed: boolean }) {
   const label = item.ghost ? t('portal.shells_shared_sidebar_nav_groups.upgrading') : item.label;
+  const planLock = usePlanLock();
   // Physio draws the notification count as a red pill at the end of the row, a sibling of the link.
   const physioBadge = shell.panel === 'physio' && item.badge === 'notifications';
+  const locked = item.plan_lock ?? null;
+  const tooltip = locked ? `${label} · ${locked.chip}` : label;
 
   if (item.ghost) {
     return (
@@ -82,20 +87,23 @@ function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={label}>
+      <SidebarMenuButton asChild isActive={active} tooltip={tooltip}>
         <ShellLink
           href={item.url ?? shell.urls.dashboard}
           aria-current={active ? 'page' : undefined}
+          aria-haspopup={locked ? 'dialog' : undefined}
           target={item.new_tab ? '_blank' : undefined}
           rel={item.new_tab ? 'noopener noreferrer' : undefined}
+          onClick={interceptPlanLockClick(locked, planLock.open)}
         >
-          <NavIcon name={item.icon} size="sm" />
+          {locked ? <Icon icon={LockIcon} size="sm" /> : <NavIcon name={item.icon} size="sm" />}
           <span className="truncate">{item.label}</span>
-          {collapsed || physioBadge ? null : item.badge === 'notifications' ? <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} /> : null}
-          {collapsed ? null : item.badge === 'contact-submissions' ? <ContactSubmissionBadge initial={shell.badges.contact_submissions} /> : null}
+          {collapsed || !locked ? null : <Badge tone="outline">{locked.chip}</Badge>}
+          {collapsed || physioBadge || locked ? null : item.badge === 'notifications' ? <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} /> : null}
+          {collapsed || locked ? null : item.badge === 'contact-submissions' ? <ContactSubmissionBadge initial={shell.badges.contact_submissions} /> : null}
         </ShellLink>
       </SidebarMenuButton>
-      {collapsed || !physioBadge ? null : <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} />}
+      {collapsed || !physioBadge || locked ? null : <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} />}
     </SidebarMenuItem>
   );
 }

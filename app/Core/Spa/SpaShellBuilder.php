@@ -7,6 +7,7 @@ namespace App\Core\Spa;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
+use App\Domains\Subscriptions\Enums\PhysioPlanFeature;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 
@@ -183,6 +184,7 @@ final class SpaShellBuilder
                         default => null,
                     },
                     'active_paths' => array_values(array_unique($active)),
+                    'plan_lock' => $this->planLockPayload($row['plan_feature'] ?? null),
                 ];
             }
 
@@ -258,7 +260,7 @@ final class SpaShellBuilder
     }
 
     /**
-     * @return list<array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>}>
+     * @return list<array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>, plan_feature: PhysioPlanFeature|null}>
      */
     private function items(string $panelId): array
     {
@@ -270,7 +272,7 @@ final class SpaShellBuilder
     }
 
     /**
-     * @return list<array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>}>
+     * @return list<array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>, plan_feature: PhysioPlanFeature|null}>
      */
     private function adminItems(): array
     {
@@ -298,6 +300,7 @@ final class SpaShellBuilder
             $this->item('System', 'Storage', $base.'/storage', 'heroicon-o-circle-stack', 31),
             $this->item('System', 'Contact Submissions', $base.'/contact-submissions', 'heroicon-o-inbox-stack', 32),
             $this->item('System', 'System Activity', $base.'/system-activity', 'heroicon-o-clipboard-document-list', 33),
+            $this->item('System', 'WhatsApp Messages', $base.'/whatsapp-messages', 'heroicon-o-chat-bubble-left-right', 33),
             $this->item('System', 'Notifications', $base.'/notifications', 'heroicon-o-bell', 34),
             $this->item('System', 'Settings', $base.'/settings', 'heroicon-o-cog-6-tooth', 35),
             $this->item('System', 'Seeds', $base.'/seeds', 'heroicon-o-archive-box', 36),
@@ -305,7 +308,7 @@ final class SpaShellBuilder
     }
 
     /**
-     * @return list<array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>}>
+     * @return list<array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>, plan_feature: PhysioPlanFeature|null}>
      */
     private function physioItems(): array
     {
@@ -320,14 +323,14 @@ final class SpaShellBuilder
             $this->item('Business', 'Analytics', $base.'/analysis', 'heroicon-o-chart-bar-square', 60, hideWhenLocked: true),
             $this->item('Business', 'My Income', $base.'/income-statement', 'heroicon-o-document-chart-bar', 70, hideWhenLocked: true),
             $this->item('Business', 'Subscription', $base.'/subscription', 'heroicon-o-credit-card', 80),
-            $this->item('Account', 'WhatsApp reminders', $base.'/reminders', 'heroicon-o-chat-bubble-left-right', 900, hideWhenLocked: true),
+            $this->item('Account', 'WhatsApp reminders', $base.'/reminders', 'heroicon-o-chat-bubble-left-right', 900, hideWhenLocked: true, planFeature: PhysioPlanFeature::WhatsAppReminders),
             $this->item('Account', 'Notifications', $base.'/notifications', 'heroicon-o-bell', 910, hideWhenLocked: true),
             $this->item('Account', 'Settings', $base.'/settings', 'heroicon-o-cog-6-tooth', 920),
         ];
     }
 
     /**
-     * @return list<array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>}>
+     * @return list<array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>, plan_feature: PhysioPlanFeature|null}>
      */
     private function patientItems(): array
     {
@@ -341,8 +344,35 @@ final class SpaShellBuilder
     }
 
     /**
+     * Upsell copy for a plan-gated nav item, or null when the feature is unlocked / ungated.
+     *
+     * @return array{title: string, body: string, chip: string, upgrade_url: string}|null
+     */
+    private function planLockPayload(?PhysioPlanFeature $feature): ?array
+    {
+        if ($feature === null) {
+            return null;
+        }
+
+        $lock = PhysioFeatureLock::current();
+
+        if (! $lock->locks($feature)) {
+            return null;
+        }
+
+        $plan = $lock->unlockingPlan($feature);
+
+        return [
+            'title' => $lock->lockedTitle($feature),
+            'body' => $feature->upsellDescription(),
+            'chip' => $plan !== null ? $plan.' plan' : 'Locked',
+            'upgrade_url' => '/physio-dashboard/subscription',
+        ];
+    }
+
+    /**
      * @param  list<string>  $active
-     * @return array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>}
+     * @return array{group: string|null, label: string, path: string, icon: string, sort: int, hide_when_locked: bool, active: list<string>, plan_feature: PhysioPlanFeature|null}
      */
     private function item(
         ?string $group,
@@ -352,6 +382,7 @@ final class SpaShellBuilder
         int $sort,
         bool $hideWhenLocked = false,
         array $active = [],
+        ?PhysioPlanFeature $planFeature = null,
     ): array {
         return [
             'group' => $group,
@@ -361,6 +392,7 @@ final class SpaShellBuilder
             'sort' => $sort,
             'hide_when_locked' => $hideWhenLocked,
             'active' => $active,
+            'plan_feature' => $planFeature,
         ];
     }
 }

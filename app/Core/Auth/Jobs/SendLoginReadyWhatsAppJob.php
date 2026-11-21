@@ -7,6 +7,7 @@ namespace App\Core\Auth\Jobs;
 use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Automation\Enums\WhatsAppSendClass;
 use App\Domains\Users\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -28,7 +29,9 @@ final class SendLoginReadyWhatsAppJob implements ShouldQueue
 
     public function __construct(
         public readonly int $userId,
-    ) {}
+    ) {
+        $this->onQueue(WhatsAppSendClass::Standard->queue());
+    }
 
     public function handle(SendLoginReadyMessageAction $action): void
     {

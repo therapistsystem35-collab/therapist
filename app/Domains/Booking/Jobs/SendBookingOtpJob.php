@@ -7,7 +7,10 @@ namespace App\Domains\Booking\Jobs;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
+use App\Domains\Automation\Enums\WhatsAppSendClass;
+use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Jobs\Concerns\DefersWhatsAppSends;
 use App\Domains\Automation\Support\WhatsAppParameterRedactor;
 use App\Domains\Booking\Exceptions\BookingOtpDeliveryException;
 use Illuminate\Bus\Queueable;
@@ -19,15 +22,15 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Sends one booking OTP over WhatsApp (spec 12.1, 12.1.5). Retries like
- * SendAppointmentReminderJob, then lands in failed_jobs.
+ * Sends one booking OTP over WhatsApp (spec 12.1, 12.1.5). Urgent: runs on whatsapp-otp and may
+ * use the budget reserve. A deferred send waits on that queue without burning a try.
  *
- * Encrypted: the payload carries the plain code and the phone, so neither may
- * sit readable in the jobs or failed_jobs tables. Every log line and the final
- * failure exception have the code removed.
+ * Encrypted: the payload carries the plain code and the phone, so neither may sit readable in the
+ * jobs or failed_jobs tables. Every log line and the final failure exception have the code removed.
  */
 final class SendBookingOtpJob implements ShouldBeEncrypted, ShouldQueue
 {
+    use DefersWhatsAppSends;
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
@@ -46,7 +49,9 @@ final class SendBookingOtpJob implements ShouldBeEncrypted, ShouldQueue
          * so payloads already queued with it still unserialize.
          */
         public readonly string $locale = 'en',
-    ) {}
+    ) {
+        $this->onQueue(WhatsAppSendClass::Urgent->queue());
+    }
 
     /**
      * @return list<int>
@@ -61,12 +66,16 @@ final class SendBookingOtpJob implements ShouldBeEncrypted, ShouldQueue
         $attempt = $this->attempts();
 
         try {
-            $channel->send(new MessageData(
-                to: $this->e164,
-                body: '',
-                // Meta verification_code is English only, whatever the page language.
-                template: WhatsAppTemplateMessage::verificationCode($this->code),
-            ));
+            $channel->send($this->message());
+        } catch (WhatsAppSendDeferred $deferred) {
+            if ($this->deferWhatsAppSend($deferred)) {
+                return;
+            }
+
+            $failure = $deferred->getPrevious() ?? $deferred;
+            $safe = $this->scrub($failure->getMessage());
+            $this->writeLog('error', 'Booking OTP delivery failed permanently.', $failure, $safe, ['attempt' => $attempt]);
+            $this->fail(new BookingOtpDeliveryException('Booking OTP delivery failed: '.$safe));
         } catch (Throwable $failure) {
             $safe = $this->scrub($failure->getMessage());
 
@@ -81,6 +90,21 @@ final class SendBookingOtpJob implements ShouldBeEncrypted, ShouldQueue
             $this->writeLog('error', 'Booking OTP delivery failed permanently.', $failure, $safe, ['attempt' => $attempt]);
             $this->fail(new BookingOtpDeliveryException('Booking OTP delivery failed: '.$safe));
         }
+    }
+
+    protected function freshWhatsAppSendCopy(): static
+    {
+        return new self($this->e164, $this->code, $this->contentSid, $this->locale);
+    }
+
+    private function message(): MessageData
+    {
+        return new MessageData(
+            to: $this->e164,
+            body: '',
+            // Meta verification_code is English only, whatever the page language.
+            template: WhatsAppTemplateMessage::verificationCode($this->code),
+        );
     }
 
     private function scrub(string $message): string

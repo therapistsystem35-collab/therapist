@@ -232,12 +232,42 @@ export function LeadsPage() {
         label={t('admin.leads.pipeline_summary')}
         loading={query.isPending}
         items={[
-          { label: t('admin.leads.leads'), value: number(stats?.total) },
-          { label: t('admin.leads.new_this_week'), value: number(stats?.new_this_week) },
-          { label: t('admin.leads.contacted'), value: number(stats?.contacted) },
-          { label: t('admin.leads.interested'), value: number(stats?.interested) },
-          { label: t('admin.leads.subscribed'), value: number(stats?.subscribed) },
-          { label: t('admin.leads.overdue'), value: number(stats?.overdue) },
+          {
+            label: t('admin.leads.leads'),
+            value: number(stats?.total),
+            selected: !filters.overdue && !filters.newThisWeek && filters.status === 'all',
+            onSelect: () => refilter({ status: 'all', overdue: false, newThisWeek: false }),
+          },
+          {
+            label: t('admin.leads.new_this_week'),
+            value: number(stats?.new_this_week),
+            selected: filters.newThisWeek,
+            onSelect: () => refilter({ newThisWeek: !filters.newThisWeek, overdue: false, status: 'all' }),
+          },
+          {
+            label: t('admin.leads.contacted'),
+            value: number(stats?.contacted),
+            selected: filters.status === 'contacted',
+            onSelect: () => refilter({ status: filters.status === 'contacted' ? 'all' : 'contacted', overdue: false, newThisWeek: false }),
+          },
+          {
+            label: t('admin.leads.interested'),
+            value: number(stats?.interested),
+            selected: filters.status === 'interested',
+            onSelect: () => refilter({ status: filters.status === 'interested' ? 'all' : 'interested', overdue: false, newThisWeek: false }),
+          },
+          {
+            label: t('admin.leads.subscribed'),
+            value: number(stats?.subscribed),
+            selected: filters.status === 'subscribed',
+            onSelect: () => refilter({ status: filters.status === 'subscribed' ? 'all' : 'subscribed', overdue: false, newThisWeek: false }),
+          },
+          {
+            label: t('admin.leads.overdue'),
+            value: number(stats?.overdue),
+            selected: filters.overdue,
+            onSelect: () => refilter({ overdue: !filters.overdue, newThisWeek: false, status: 'all' }),
+          },
         ]}
       />
       <p className="sr-only" aria-live="polite">{summaryOf(total, filters.search, filtered)}</p>

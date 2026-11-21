@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { EllipsisIcon, Icon, LogOutIcon } from '@/components/common/icons';
+import { EllipsisIcon, Icon, LockIcon, LogOutIcon } from '@/components/common/icons';
+import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Drawer } from '@/components/common/Drawer';
 import { shellPath, isActivePath, pathMatches } from '../../lib/shell/paths';
@@ -8,6 +9,7 @@ import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { LogoutForm } from './LogoutForm';
 import { NotificationBadge } from './NavBadges';
 import { NavIcon } from './NavIcon';
+import { interceptPlanLockClick, usePlanLock } from './PlanLockDialog';
 import { ShellLink } from './ShellLink';
 import { t } from '@/lib/i18n/t';
 
@@ -30,6 +32,7 @@ export function MobileNav({
 }) {
   const currentPath = shellPath(useLocation().pathname);
   const physio = shell.panel === 'physio';
+  const planLock = usePlanLock();
   const [moreOpen, setMoreOpen] = useState(false);
   const [openedAt, setOpenedAt] = useState(currentPath);
   const items = shell.navigation.flatMap((group) => group.items).filter((item): item is Item => !item.ghost && item.url !== null);
@@ -93,11 +96,14 @@ export function MobileNav({
                 href={item.url}
                 className={moreLinkClass(isActive(item))}
                 aria-current={isActive(item) ? 'page' : undefined}
+                aria-haspopup={item.plan_lock ? 'dialog' : undefined}
                 target={item.new_tab ? '_blank' : undefined}
                 rel={item.new_tab ? 'noopener noreferrer' : undefined}
+                onClick={interceptPlanLockClick(item.plan_lock, planLock.open)}
               >
-                <NavIcon name={item.icon} />
+                {item.plan_lock ? <Icon icon={LockIcon} size="md" /> : <NavIcon name={item.icon} />}
                 <span>{item.label}</span>
+                {item.plan_lock ? <Badge tone="outline">{item.plan_lock.chip}</Badge> : null}
               </ShellLink>
             ))}
           </div>

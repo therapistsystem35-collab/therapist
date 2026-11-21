@@ -9,6 +9,7 @@ import type { ShellData } from '../lib/shell/types';
 import { useTheme } from '../lib/theme/useTheme';
 import { bindFirstLetterCapitalize } from '../lib/uiPrefs/firstLetterCapitalize';
 import { AppShell } from './shared/AppShell';
+import { PlanLockProvider } from './shared/PlanLockDialog';
 import { ShellFrame } from './shared/ShellFrame';
 import { ThemeSelector } from './shared/ThemeSelector';
 import { BriefUsageMeter } from './physio/BriefUsageMeter';
@@ -42,7 +43,7 @@ function PhysioChrome({ shell: apiShell }: { shell: ShellData }) {
   useEffect(() => bindFirstLetterCapitalize(), []);
 
   return (
-    <>
+    <PlanLockProvider>
       <AppShell
         shell={shell}
         width={fullBleed ? 'full' : 'wide'}
@@ -70,6 +71,6 @@ function PhysioChrome({ shell: apiShell }: { shell: ShellData }) {
         themeControl={<ThemeSelector panel="physio" />}
       />
       <GlobalPopups />
-    </>
+    </PlanLockProvider>
   );
 }

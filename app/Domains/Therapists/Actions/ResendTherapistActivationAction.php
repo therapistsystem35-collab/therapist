@@ -20,8 +20,8 @@ final class ResendTherapistActivationAction
     ) {}
 
     /**
-     * Reserves the activation send slot synchronously, then queues Twilio delivery.
-     * Returns true when a WhatsApp job was queued (not when Twilio has already sent).
+     * Reserves the activation send slot synchronously, then queues WhatsApp delivery.
+     * Returns true when a WhatsApp job was queued (not when Meta has already accepted it).
      *
      * @throws RuntimeException
      */

@@ -18,6 +18,7 @@ return [
     'confirm' => 'Confirm',
     'close' => 'Close',
     'cancel' => 'Cancel',
+    'not_now' => 'Not now',
     'unsaved_title' => 'Discard unsaved changes?',
     'unsaved_body' => 'You changed this form but have not saved it. Closing it will lose those changes.',
     'keep_editing' => 'Keep editing',

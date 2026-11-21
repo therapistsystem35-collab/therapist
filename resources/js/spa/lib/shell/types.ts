@@ -1,6 +1,14 @@
 import type { Panel } from '../spaConfig';
 
 /** GET /api/{panel}/shell — App\Core\Spa\SpaShellBuilder. All URLs are root-relative panel paths. */
+/** Present when the therapist's plan lacks this page's feature; a click opens the upsell dialog instead of navigating. */
+export type ShellPlanLock = {
+  title: string;
+  body: string;
+  chip: string;
+  upgrade_url: string;
+};
+
 export type ShellNavItem = {
   label: string;
   /** null only for the ghost "Upgrading" item. */
@@ -12,6 +20,7 @@ export type ShellNavItem = {
   badge: 'notifications' | 'contact-submissions' | null;
   /** Path globs (`*` = one or more path chars) for which the item is marked active. */
   active_paths: string[];
+  plan_lock?: ShellPlanLock | null;
 };
 
 export type ShellNavGroup = {

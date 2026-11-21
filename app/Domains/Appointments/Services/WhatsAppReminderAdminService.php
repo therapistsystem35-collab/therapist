@@ -173,6 +173,9 @@ final class WhatsAppReminderAdminService
             'buttons' => $frame['buttons'] ?? $copy['buttons'] ?? [],
             'ltr_html' => isset($parts[0]) ? self::whatsAppHtml($parts[0]) : null,
             'rtl_html' => isset($parts[1]) ? self::whatsAppHtml($parts[1]) : null,
+            // The same halves as plain text with WhatsApp's *bold* markers kept, for a client that lays out the bubble itself.
+            'ltr_text' => isset($parts[0]) ? trim($parts[0]) : null,
+            'rtl_text' => isset($parts[1]) ? trim($parts[1]) : null,
             'copy_version' => $message->template_copy_version !== null ? substr((string) $message->template_copy_version, 0, 12) : null,
         ];
     }
