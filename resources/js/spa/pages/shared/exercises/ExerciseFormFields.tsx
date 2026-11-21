@@ -1,4 +1,5 @@
 import { Checkbox } from '@/components/common/Checkbox';
+import { Text } from '@/components/common/Text';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { Grid } from '@/components/common/layout/layout';
@@ -141,6 +142,7 @@ export function ExerciseFormFields({
         options={target.choices}
         legacy={target.legacy}
         notSpecified={target.notSpecified}
+        admin={panel === 'admin'}
         errors={errors}
         onChange={onChange}
       />
@@ -180,7 +182,7 @@ function AdminOwnerFields({ idPrefix, mode, fields, therapists, errors, onChange
             else onChange({ creater_type: 'other' });
           }}
         />
-        {errors.creater_type ? <p>{errors.creater_type}</p> : null}
+        {errors.creater_type ? <Text>{errors.creater_type}</Text> : null}
         {fields.creater_type === 'therapist' ? (
           <Field id={`${idPrefix}-clinician`} label={t('admin.exercise_form.therapist')} error={errors.creater_therapist_user_id} hint={therapists.length === 0 ? t('admin.exercise_form.no_therapist_accounts_found_add_a_therapist_user') : undefined}>
             <Select id={`${idPrefix}-clinician`} required value={fields.creater_therapist_id} onChange={(event) => onChange({ creater_therapist_id: event.target.value })}>
@@ -194,7 +196,8 @@ function AdminOwnerFields({ idPrefix, mode, fields, therapists, errors, onChange
       <div className="flex flex-col gap-2">
         <h3>{t('admin.exercise_form.visibility_and_library')}</h3>
         <Checkbox label={t('admin.exercise_form.active')} checked={fields.is_active} onCheckedChange={(checked) => onChange({ is_active: checked })} />
-        <p>{t('admin.exercise_form.default_library')}{fields.is_default ? t('admin.exercise_form.yes') : t('admin.exercise_form.no')}{t('admin.exercise_form.auto_on_for_you_off_for_therapist')}</p>
+        <Text>{t('admin.exercise_form.active_hint')}</Text>
+        <Text>{t('admin.exercise_form.default_library')}{fields.is_default ? t('admin.exercise_form.yes') : t('admin.exercise_form.no')}{t('admin.exercise_form.auto_on_for_you_off_for_therapist')}</Text>
       </div>
     </>
   );

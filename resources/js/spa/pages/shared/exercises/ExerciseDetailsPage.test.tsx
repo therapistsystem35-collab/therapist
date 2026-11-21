@@ -147,12 +147,18 @@ describe('ExerciseDetailsPage (admin)', () => {
     name: 'Clamshell',
     is_active: true,
     is_default: true,
-    body_area: 'Hip',
-    target_munscle: 'Glutes',
-    difficulety_klevel: 'Easy',
+    body_area: 'hip',
+    target_munscle: 'glutes',
+    difficulety_klevel: 'easy',
     equipment_needed: '',
     video_url: '',
     cover_url: null,
+    body_area_label: 'Hip',
+    difficulty_label: 'Easy',
+    target_muscle_label: 'Glutes',
+    exercise_number: 42,
+    created_at_label: 'Nov 3, 2026 · 09:05',
+    updated_at_label: null,
     images_count: 0,
     documents_count: 3,
     can_delete: false,
@@ -167,7 +173,8 @@ describe('ExerciseDetailsPage (admin)', () => {
     edit: { name: 'Clamshell', desc: '', instructions: '', video_url: '', target_munscle: 'Glutes', body_area: 'Hip', difficulety_klevel: 'Easy', equipment_needed: '', creater_type: 'me', creater_therapist_id: '', creater_other_label: '', is_active: true, is_default: true },
     options: { body_areas: [], target_muscles: [], difficulties: [], therapists: [], not_specified: 'Not specified' },
   };
-  const usage = { data: { rows: [{ therapist_name: 'Dr. Maya Saab', date: 'Nov 1, 2026' }], pagination: { total: 1, per_page: 50, current_page: 1, last_page: 1, from: 1, to: 1, capped: false, full_total: 1 }, stats: { total: 1, unique_sessions: 1, unique_patients: 4 }, therapist_filter_options: [{ id: 't1', label: 'Dr. Maya Saab' }] } };
+  const usageOf = (patients: number, capped = false, lastPage = 1) => ({ data: { rows: [{ patient_user_id: 7, therapist_name: 'Dr. Maya Saab', date: 'Nov 1, 2026' }], pagination: { total: 1, per_page: 50, current_page: 1, last_page: lastPage, from: 1, to: 1, capped, full_total: 1 }, stats: { total: 1, unique_sessions: 1, unique_patients: patients }, therapist_filter_options: [{ id: 't1', label: 'Dr. Maya Saab' }] } });
+  const usage = usageOf(4);
 
   it('shows the library status, the usage by therapist, and no delete for a used exercise', async () => {
     const page = await renderPage(<ExerciseDetailsPage panel="admin" />, {
@@ -177,15 +184,45 @@ describe('ExerciseDetailsPage (admin)', () => {
     });
     await waitFor(() => hasText(page.root, 'Library status'));
 
-    expect(hasText(page.root, 'No description provided.')).toBe(true);
-    expect(hasText(page.root, 'No instructions provided.')).toBe(true);
-    expect(hasText(page.root, 'Attachments3')).toBe(true);
+    expect(hasText(page.root, 'Body areaHip')).toBe(true);
+    expect(hasText(page.root, 'Attachments3Exercise ID#42')).toBe(true);
+    expect(hasText(page.root, 'CreatedNov 3, 2026 · 09:05Last updated—')).toBe(true);
+    expect(byRole(page.root, 'heading', 'Description')).not.toBeNull();
     await waitFor(() => hasText(page.root, 'Across 4 patient accounts'));
+    expect(hasText(page.root, '#7')).toBe(true);
     const remove = byRole(page.root, 'button', 'Delete');
     expect(remove?.hasAttribute('disabled')).toBe(true);
     expect(remove?.getAttribute('title')).toBe('Cannot delete: this exercise is used in one or more workout sessions');
 
     await choose(byLabel(page.root, 'Therapist'), 't1');
     await waitFor(() => page.api.last('GET /admin/exercises/a1/usage')?.params?.therapist_id === 't1');
+    await waitFor(() => hasText(page.root, 'Filters active — page 1 of 1'));
+  });
+
+  it('says a single patient account in the singular and flags a capped history', async () => {
+    const page = await renderPage(<ExerciseDetailsPage panel="admin" />, {
+      path: '/admin-dashboard/exercise-details?exercise=a1',
+      panel: 'admin',
+      routes: { 'GET /admin/exercises/a1': { data: adminDetail }, 'GET /admin/exercises/a1/usage': usageOf(1, true, 2) },
+    });
+
+    await waitFor(() => hasText(page.root, 'Across 1 patient account)'));
+    expect(hasText(page.root, 'Capped at 5,000 rows (100 pages)')).toBe(true);
+    expect(hasText(page.root, '(max 5,000 displayed)')).toBe(true);
+  });
+
+  it('confirms a delete with the Filament copy and the session-link hint', async () => {
+    const page = await renderPage(<ExerciseDetailsPage panel="admin" />, {
+      path: '/admin-dashboard/exercise-details?exercise=a1',
+      panel: 'admin',
+      routes: { 'GET /admin/exercises/a1': { data: { ...adminDetail, can_delete: true } }, 'GET /admin/exercises/a1/usage': usage },
+    });
+    await waitFor(() => hasText(page.root, 'Library status'));
+
+    await press(byRole(page.root, 'button', 'Delete'));
+    const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
+    expect(hasText(dialog, 'This action cannot be undone.')).toBe(true);
+    expect(hasText(dialog, 'This will permanently remove Clamshell.')).toBe(true);
+    expect(hasText(dialog, 'Deletion is only allowed when the exercise is not linked to any workout session.')).toBe(true);
   });
 });

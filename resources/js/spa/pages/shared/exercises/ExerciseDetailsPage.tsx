@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Stack } from '@/components/common/layout/layout';
+import { Text } from '@/components/common/Text';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -33,9 +35,6 @@ import {
 } from '@/lib/api/shared/exercises';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal } from '@/lib/hooks/useFormModal';
-import { intlLocale } from '@/lib/dates/format';
-import { useLocale } from '@/lib/i18n/I18nProvider';
-import type { Locale } from '@/lib/i18n/translator';
 import { t } from '@/lib/i18n/t';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 import { ExerciseAttachments } from './ExerciseAttachments';
@@ -64,7 +63,6 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
   const [params] = useSearchParams();
   const id = params.get('exercise') ?? '';
   const navigate = useNavigate();
-  const { locale } = useLocale();
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState('');
   const [debounced] = useDebouncedValue(search);
@@ -135,10 +133,11 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
   };
 
   const classification = adminData
-    ? [adminData.body_area, adminData.difficulety_klevel, adminData.target_munscle]
+    ? [adminData.body_area_label, adminData.difficulty_label, adminData.target_muscle_label]
     : [physioData?.body_area_label, physioData?.difficulty_label, physioData?.target_muscle_label];
 
   const adminColumns: DataTableColumn<AdminExerciseUsageRow>[] = [
+    { key: 'patient', header: t('admin.exercise_details.patient_id'), render: (row) => (row.patient_user_id ? `#${row.patient_user_id}` : dash) },
     { key: 'therapist', header: t('admin.exercise_details.therapist'), render: (row) => row.therapist_name },
     { key: 'date', header: t('admin.exercise_details.date'), render: (row) => row.date || dash },
   ];
@@ -163,6 +162,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
     />
   ) : null;
   const pagination = usage.data?.pagination;
+  const uniquePatients = usage.data?.stats.unique_patients ?? 0;
 
   return (
     <Page>
@@ -204,63 +204,89 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
           )}
         />
 
-        <Card
-          title={admin ? t('admin.exercise_details.classification') : t('physio.exercise_details.exercise_overview')}
-          subtitle={admin ? undefined : t('physio.exercise_details.key_attributes_purpose_and_how_to_perform_this')}
-        >
-          <div className="flex flex-col gap-4">
-            <DescriptionList
-              columns={2}
-              items={[
-                { label: t('physio.exercise_details.body_area'), value: classification[0] || dash },
-                { label: t('physio.exercise_details.difficulty'), value: classification[1] || dash },
-                { label: t('physio.exercise_details.target_muscle'), value: classification[2] || dash },
-                { label: t('physio.exercise_details.equipment'), value: data.equipment_needed.trim() || dash },
-              ]}
-            />
-            {data.video_url ? (
-              <p>
-                <a href={data.video_url} target="_blank" rel="noopener noreferrer">{t('physio.exercise_details.watch_exercise_video')}</a>
-              </p>
-            ) : null}
-            <div>
-              <p>{t('physio.exercise_details.description')}</p>
-              <p>{data.desc.trim() || t('physio.exercise_details.no_description_provided')}</p>
-            </div>
-            <div>
-              <p>{t('physio.exercise_details.exercise_flow')}</p>
-              {data.instruction_steps.length > 1 ? (
-                <ol>
-                  {data.instruction_steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
-                </ol>
-              ) : (
-                <p>{data.instruction_steps[0] ?? t('physio.exercise_details.no_instructions_provided')}</p>
-              )}
-            </div>
-          </div>
-        </Card>
-
         {adminData ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card title={t('admin.exercise_details.library_status')}>
-              <DescriptionList
-                items={[
-                  { label: t('admin.exercise_details.status'), value: adminData.is_active ? t('admin.exercise_details.status_active_value') : t('admin.exercise_details.status_inactive_value') },
-                  { label: t('admin.exercise_details.library_type'), value: adminData.is_default ? t('admin.exercise_details.type_default_value') : t('admin.exercise_details.type_custom_value') },
-                  { label: t('admin.exercise_details.attachments'), value: String(adminData.documents_count) },
-                ]}
-              />
+          <>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Card title={t('admin.exercise_details.classification')}>
+                <DescriptionList
+                  items={[
+                    { label: t('admin.exercise_details.body_area'), value: classification[0] || dash },
+                    { label: t('admin.exercise_details.difficulty'), value: classification[1] || dash },
+                    { label: t('admin.exercise_details.target_muscle'), value: classification[2] || dash },
+                    { label: t('admin.exercise_details.equipment'), value: adminData.equipment_needed.trim() || dash },
+                  ]}
+                />
+              </Card>
+              <Card title={t('admin.exercise_details.library_status')}>
+                <DescriptionList
+                  items={[
+                    { label: t('admin.exercise_details.status'), value: adminData.is_active ? t('admin.exercise_details.status_active_value') : t('admin.exercise_details.status_inactive_value') },
+                    { label: t('admin.exercise_details.library_type'), value: adminData.is_default ? t('admin.exercise_details.type_default_value') : t('admin.exercise_details.type_custom_value') },
+                    { label: t('admin.exercise_details.attachments'), value: String(adminData.documents_count) },
+                    { label: t('admin.exercise_details.exercise_id'), value: `#${adminData.exercise_number}` },
+                  ]}
+                />
+              </Card>
+            </div>
+            <Card title={t('admin.exercise_details.description')}>
+              <Text>{adminData.desc.trim() || dash}</Text>
+            </Card>
+            <Card title={t('admin.exercise_details.instructions')}>
+              <Text preWrap>{adminData.instructions.trim() || dash}</Text>
+            </Card>
+            <Card title={t('admin.exercise_details.video')}>
+              {adminData.video_url ? (
+                <a href={adminData.video_url} target="_blank" rel="noopener noreferrer">{adminData.video_url}</a>
+              ) : (
+                <Text>{dash}</Text>
+              )}
             </Card>
             <Card title={t('admin.exercise_details.audit')}>
               <DescriptionList
                 items={[
-                  { label: t('admin.exercise_details.created'), value: formatStamp(adminData.created_at, locale) },
-                  { label: t('admin.exercise_details.last_updated'), value: formatStamp(adminData.updated_at, locale) },
+                  { label: t('admin.exercise_details.created'), value: adminData.created_at_label || dash },
+                  { label: t('admin.exercise_details.last_updated'), value: adminData.updated_at_label || dash },
                 ]}
               />
             </Card>
-          </div>
-        ) : null}
+          </>
+        ) : (
+          <Card
+            title={t('physio.exercise_details.exercise_overview')}
+            subtitle={t('physio.exercise_details.key_attributes_purpose_and_how_to_perform_this')}
+          >
+            <div className="flex flex-col gap-4">
+              <DescriptionList
+                columns={2}
+                items={[
+                  { label: t('physio.exercise_details.body_area'), value: classification[0] || dash },
+                  { label: t('physio.exercise_details.difficulty'), value: classification[1] || dash },
+                  { label: t('physio.exercise_details.target_muscle'), value: classification[2] || dash },
+                  { label: t('physio.exercise_details.equipment'), value: data.equipment_needed.trim() || dash },
+                ]}
+              />
+              {data.video_url ? (
+                <Text>
+                  <a href={data.video_url} target="_blank" rel="noopener noreferrer">{t('physio.exercise_details.watch_exercise_video')}</a>
+                </Text>
+              ) : null}
+              <Stack gap="2">
+                <Text>{t('physio.exercise_details.description')}</Text>
+                <Text>{data.desc.trim() || t('physio.exercise_details.no_description_provided')}</Text>
+              </Stack>
+              <Stack gap="2">
+                <Text>{t('physio.exercise_details.exercise_flow')}</Text>
+                {data.instruction_steps.length > 1 ? (
+                  <ol>
+                    {data.instruction_steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
+                  </ol>
+                ) : (
+                  <Text>{data.instruction_steps[0] ?? t('physio.exercise_details.no_instructions_provided')}</Text>
+                )}
+              </Stack>
+            </div>
+          </Card>
+        )}
 
         <ExerciseAttachments panel={panel} exerciseId={data.id} documents={data.documents} canEdit={canEdit} />
 
@@ -270,14 +296,17 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
         >
           <div className="flex flex-col gap-4">
             {admin ? (
-              <SummaryStrip
-                label={t('admin.exercise_details.session_usage')}
-                loading={usage.isPending}
-                items={[
-                  { label: t('admin.exercise_details.matching_records'), value: usage.data?.stats.total ?? 0 },
-                  { label: `${t('admin.exercise_details.unique_sessions')} (${t('admin.exercise_details.across_value_patient_accounts', { value: usage.data?.stats.unique_patients ?? 0 })})`, value: usage.data?.stats.unique_sessions ?? 0 },
-                ]}
-              />
+              <>
+                <SummaryStrip
+                  label={t('admin.exercise_details.session_usage')}
+                  loading={usage.isPending}
+                  items={[
+                    { label: t('admin.exercise_details.matching_records'), value: usage.data?.stats.total ?? 0 },
+                    { label: `${t('admin.exercise_details.unique_sessions')} (${t(uniquePatients === 1 ? 'admin.exercise_details.across_value_patient_account' : 'admin.exercise_details.across_value_patient_accounts', { value: uniquePatients })})`, value: usage.data?.stats.unique_sessions ?? 0 },
+                  ]}
+                />
+                {pagination?.capped ? <Text>{t('admin.exercise_details.capped_rows')}</Text> : null}
+              </>
             ) : null}
             <FilterBar
               search={{
@@ -324,6 +353,9 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
               onClear={resetUsage}
               busy={usage.isFetching}
             />
+            {admin && usageFiltered && pagination ? (
+              <Text>{t('admin.exercise_details.filters_active_page', { page: pagination.current_page, last: pagination.last_page })}</Text>
+            ) : null}
             {!admin && preset === 'custom' ? (
               <div className="flex flex-wrap items-center gap-3">
                 <Field id="usage-from" label={t('physio.exercise_details.from')}>
@@ -354,6 +386,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
                   showSummary
                 />
               ) : null}
+              {admin && pagination?.capped ? <Text>{t('admin.exercise_details.max_displayed')}</Text> : null}
             </div>
           </div>
         </Card>
@@ -361,7 +394,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
 
       <FormModal
         title={admin ? t('admin.exercise_details.edit_exercise') : t('physio.exercise_details.edit_exercise')}
-        subtitle={admin ? undefined : t('physio.exercise_details.update_this_exercise')}
+        subtitle={admin ? t('admin.exercise_details.edit_exercise_subtitle', { id: adminData?.exercise_number ?? '' }) : t('physio.exercise_details.update_this_exercise')}
         dialogId={admin ? 'edit-movement-details' : 'library-details-edit-dialog'}
         size="lg"
         busyLabel={t('physio.exercise_details.saving')}
@@ -374,28 +407,27 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
       </FormModal>
       <ConfirmModal
         title={admin ? t('admin.exercise_details.delete_exercise') : t('physio.exercise_details.delete_exercise')}
-        subtitle={admin ? undefined : t('physio.exercise_details.remove_name_from_your_library', { name: data.name })}
+        subtitle={admin ? t('admin.exercise_details.delete_subtitle') : t('physio.exercise_details.remove_name_from_your_library', { name: data.name })}
         dialogId={admin ? 'delete-movement' : 'delete-exercise'}
         open={deleting}
         locked={removing}
         onClose={() => setDeleting(false)}
         onConfirm={remove}
-        confirmLabel={admin ? t('admin.exercise_details.delete') : t('physio.exercise_details.delete_exercise_2')}
+        confirmLabel={admin ? t('admin.exercise_details.delete_exercise_confirm') : t('physio.exercise_details.delete_exercise_2')}
         busy={removing}
         busyLabel={t('physio.exercise_details.deleting')}
         confirmDisabled={removing}
         variant="danger"
       >
         {admin
-          ? <p>{t('admin.exercise_details.delete_2')}<strong>{data.name}</strong>{t('admin.exercise_details.and_its_attachments')}</p>
-          : <p>{t('physio.exercise_details.this_cannot_be_undone_exercises_already_used')}</p>}
+          ? (
+            <>
+              <Text>{t('admin.exercise_details.delete_body', { name: data.name })}</Text>
+              <Text>{t('admin.exercise_details.delete_hint')}</Text>
+            </>
+          )
+          : <Text>{t('physio.exercise_details.this_cannot_be_undone_exercises_already_used')}</Text>}
       </ConfirmModal>
     </Page>
   );
-}
-
-function formatStamp(value: string | null, locale: Locale): string {
-  if (!value) return dash;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? dash : date.toLocaleString(intlLocale(locale));
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Text } from '@/components/common/Text';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -58,6 +59,7 @@ export function ExerciseAttachments({
               name: document.file_name,
               meta: document.file_size ? `${document.category.toUpperCase()} · ${document.file_size}` : document.category.toUpperCase(),
               href: document.url ?? undefined,
+              newTab: panel === 'admin',
               onRemove: canEdit ? () => setRemoving(document) : undefined,
             }))}
           />
@@ -76,7 +78,7 @@ export function ExerciseAttachments({
           id={`${panel}-attachment-file`}
           label={t('portal.pages_shared_exercises_exercise_attachments.file')}
           required
-          hint={t('portal.pages_shared_exercises_exercise_attachments.file_hint')}
+          hint={panel === 'admin' ? t('admin.exercise_details.upload_hint') : t('portal.pages_shared_exercises_exercise_attachments.file_hint')}
           error={upload.errors.file}
         >
           <Input
@@ -103,7 +105,7 @@ export function ExerciseAttachments({
         confirmDisabled={remove.isPending}
         variant="danger"
       >
-        <p>{t('portal.pages_shared_exercises_exercise_attachments.remove_body', { name: removing?.file_name ?? '' })}</p>
+        <Text>{t('portal.pages_shared_exercises_exercise_attachments.remove_body', { name: removing?.file_name ?? '' })}</Text>
       </ConfirmModal>
     </>
   );

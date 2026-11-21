@@ -61,6 +61,13 @@ return [
         'template_action' => 'Template action',
         'confirm' => 'Confirm',
         'processing' => 'Processing…',
+        'search_aria' => 'البحث في النماذج',
+        'action_activate' => 'تفعيل',
+        'action_deactivate' => 'إلغاء التفعيل',
+        'action_delete' => 'حذف',
+        'draft' => 'مسودة',
+        'published' => 'منشور',
+        'type_and_status' => 'نوع النموذج وحالته',
     ],
     'template_responses' => [
         'tab_questions' => 'الأسئلة',

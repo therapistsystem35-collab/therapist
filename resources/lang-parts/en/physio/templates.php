@@ -61,6 +61,13 @@ return [
         'template_action' => 'Template action',
         'confirm' => 'Confirm',
         'processing' => 'Processing…',
+        'search_aria' => 'Search templates',
+        'action_activate' => 'Activate',
+        'action_deactivate' => 'Deactivate',
+        'action_delete' => 'Delete',
+        'draft' => 'Draft',
+        'published' => 'Published',
+        'type_and_status' => 'Template type and status',
     ],
     'template_responses' => [
         'tab_questions' => 'Questions',

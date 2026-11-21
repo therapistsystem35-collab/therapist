@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Text } from '@/components/common/Text';
 import { Badge } from '@/components/common/Badge';
 import { Button, ButtonLink } from '@/components/common/Button';
 import { DropdownMenu, DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
@@ -15,7 +16,7 @@ import { MediaCard } from '@/components/common/MediaCard';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Tooltip } from '@/components/common/Tooltip';
 import { useAdminExerciseOptions, useAdminExercises, type AdminExerciseCard } from '@/lib/api/admin/exercises';
-import { useFetchExercise, type ExerciseOption, type ExercisePanel } from '@/lib/api/shared/exercises';
+import { useFetchExercise, type ExercisePanel } from '@/lib/api/shared/exercises';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { t } from '@/lib/i18n/t';
@@ -39,7 +40,8 @@ import { HoverPlayCover } from '@/components/common/HoverPlayCover';
 const NO_CHOICES = { body_areas: [], target_muscles: [], difficulties: [], legacy: {}, not_specified: 'Not specified' };
 const NO_OPTIONS = { therapists: [], body_areas: [], difficulties: [], target_muscles: [], not_specified: 'Not specified' };
 
-const labelOf = (options: ExerciseOption[], value: string): string => options.find((option) => option.value === value)?.label || value;
+/** A stat label with its one-line caption (Filament's stat meta) as the hover title. */
+const captioned = (label: string, caption: string) => <span title={caption}>{label}</span>;
 
 /**
  * The exercise library of the admin: every exercise, stats, library type and owner, with filters and load more.
@@ -137,11 +139,12 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
     );
   }
 
-  const classification = (row: AdminExerciseCard) => [
-    row.target_munscle ? labelOf(choices.target_muscles, row.target_munscle) : null,
-    row.body_area ? labelOf(choices.body_areas, row.body_area) : null,
-    row.difficulety_klevel ? labelOf(choices.difficulties, row.difficulety_klevel) : null,
-  ].filter(Boolean).join(' · ');
+  /** The three classification chips in Filament's order: body area, difficulty, target muscle. */
+  const tags = (row: AdminExerciseCard) => [
+    { key: 'area', label: row.body_area_label, tone: 'neutral' as const },
+    { key: 'difficulty', label: row.difficulty_label, tone: 'primary' as const },
+    { key: 'muscle', label: row.target_muscle_label, tone: 'outline' as const },
+  ].filter((tag) => tag.label);
 
   const statusOptions = [
     { value: 'all', label: t('admin.exercises.active_inactive') },
@@ -177,12 +180,12 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
         label={t('admin.exercises.exercises')}
         loading={list.isPending}
         items={[
-          { label: t('admin.exercises.total_exercises'), value: (stats?.total ?? 0).toLocaleString() },
-          { label: t('admin.exercises.active'), value: (stats?.active ?? 0).toLocaleString() },
-          { label: t('admin.exercises.inactive'), value: (stats?.inactive ?? 0).toLocaleString() },
-          { label: t('admin.exercises.default_library'), value: (stats?.default_library ?? 0).toLocaleString() },
-          { label: t('admin.exercises.with_images'), value: (stats?.with_images ?? 0).toLocaleString() },
-          { label: t('admin.exercises.without_images'), value: (stats?.without_images ?? 0).toLocaleString() },
+          { label: captioned(t('admin.exercises.total_exercises'), t('admin.exercises.caption_total')), value: (stats?.total ?? 0).toLocaleString() },
+          { label: captioned(t('admin.exercises.active'), t('admin.exercises.caption_active')), value: (stats?.active ?? 0).toLocaleString() },
+          { label: captioned(t('admin.exercises.inactive'), t('admin.exercises.caption_inactive')), value: (stats?.inactive ?? 0).toLocaleString() },
+          { label: captioned(t('admin.exercises.default_library'), t('admin.exercises.caption_default')), value: (stats?.default_library ?? 0).toLocaleString() },
+          { label: captioned(t('admin.exercises.with_images'), t('admin.exercises.caption_with_images')), value: (stats?.with_images ?? 0).toLocaleString() },
+          { label: captioned(t('admin.exercises.without_images'), t('admin.exercises.caption_without_images')), value: (stats?.without_images ?? 0).toLocaleString() },
         ]}
       />
 
@@ -220,7 +223,7 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
         )}
       />
 
-      <p>{t('admin.exercises.showing')}<strong>{rows.length}</strong>{t('admin.exercises.displayed')}<strong>{(tail?.meta.total ?? 0).toLocaleString()}</strong>{t('admin.exercises.match_filters')}<strong>{libraryTotal.toLocaleString()}</strong>{t('admin.exercises.total_in_library')}</p>
+      <Text>{t('admin.exercises.showing')}<strong>{rows.length}</strong>{t('admin.exercises.displayed')}<strong>{(tail?.meta.total ?? 0).toLocaleString()}</strong>{t('admin.exercises.match_filters')}<strong>{libraryTotal.toLocaleString()}</strong>{t('admin.exercises.total_in_library')}</Text>
 
       <div className="flex flex-col gap-4 min-w-0 w-full">
         {list.isPending ? <PageSkeleton variant="list" /> : null}
@@ -241,9 +244,13 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
                 )}
                 meta={(
                   <span className="flex flex-col gap-1">
-                    <span>{classification(row)}</span>
-                    {row.equipment_needed ? <span>{t('admin.exercises.equipment')}{row.equipment_needed}</span> : null}
-                    <span>{t('admin.exercises.images')}{row.images_count}</span>
+                    {tags(row).length > 0 ? (
+                      <span className="flex flex-wrap gap-1">
+                        {tags(row).map((tag) => <Badge key={tag.key} tone={tag.tone}>{tag.label}</Badge>)}
+                      </span>
+                    ) : null}
+                    {row.equipment_needed ? <Text as="span" tone="inherit">{t('admin.exercises.equipment')}{row.equipment_needed}</Text> : null}
+                    <Text as="span" tone="inherit">{t('admin.exercises.images')}{row.images_count}</Text>
                   </span>
                 )}
                 actions={rowActions(row)}
@@ -273,6 +280,7 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
 
       <FormModal
         title={t('admin.exercises.add_exercise')}
+        subtitle={t('admin.exercises.add_exercise_subtitle')}
         dialogId="add-movement"
         size="lg"
         busyLabel={t('admin.exercises.saving')}
@@ -285,6 +293,7 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
       </FormModal>
       <FormModal
         title={t('admin.exercises.edit_exercise')}
+        subtitle={t('admin.exercises.edit_exercise_subtitle')}
         dialogId="edit-movement"
         size="lg"
         busyLabel={t('admin.exercises.saving')}

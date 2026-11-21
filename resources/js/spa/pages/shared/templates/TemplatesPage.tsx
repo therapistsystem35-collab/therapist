@@ -1,5 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { Badge } from '@/components/common/Badge';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button, ButtonLink } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { DescriptionList, type DescriptionItem } from '@/components/common/DescriptionList';
@@ -7,8 +8,8 @@ import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { IconTile } from '@/components/common/IconTile';
-import { FilterBar } from '@/components/common/FilterBar';
-import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { CardSkeleton, PageSkeleton } from '@/components/common/PageSkeleton';
+import { SearchInput } from '@/components/common/SearchInput';
 import { Text } from '@/components/common/Text';
 import {
   ArchiveIcon,
@@ -57,17 +58,15 @@ type LibraryCard = {
 
 type LibraryQuery = { isError: boolean; isLoading: boolean; isFetching: boolean; loaded: boolean; refetch: () => unknown };
 
-/** Header, optional search, the empty and failed states, and the card grid both panels share. */
+/** Header, the empty and failed states, and the card grid the admin library shows. */
 function TemplateLibrary({
   title,
   subtitle,
   headerAction,
   query,
   cards,
-  search,
   emptyTitle,
   emptyDescription,
-  descriptionFallback,
   label,
   children,
 }: {
@@ -76,19 +75,11 @@ function TemplateLibrary({
   headerAction: ReactNode;
   query: LibraryQuery;
   cards: LibraryCard[];
-  search?: { value: string; placeholder: string; onChange: (value: string) => void; noMatchTitle: string; noMatchDescription: string };
   emptyTitle: string;
   emptyDescription: string;
-  /** Shown instead of a blank description. */
-  descriptionFallback?: string;
   label?: string;
   children?: ReactNode;
 }) {
-  const term = (search?.value ?? '').trim().toLowerCase();
-  const visible = useMemo(
-    () => cards.filter((card) => term === '' || card.name.toLowerCase().includes(term) || card.description.toLowerCase().includes(term)),
-    [cards, term],
-  );
   const failed = query.isError && !query.loaded;
 
   return (
@@ -97,17 +88,13 @@ function TemplateLibrary({
         <PageHeader title={title} subtitle={subtitle} actions={headerAction} />
         {failed ? <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} /> : (
           <>
-            {search ? <FilterBar search={{ value: search.value, onChange: search.onChange, placeholder: search.placeholder }} active={search.value.trim() !== ''} onClear={() => search.onChange('')} /> : null}
             {query.isLoading ? <PageSkeleton variant="list" /> : null}
             {query.loaded && cards.length === 0 ? (
               <EmptyState title={emptyTitle} description={emptyDescription} icon={FileTextIcon} />
             ) : null}
-            {search && cards.length > 0 && term !== '' && visible.length === 0 ? (
-              <EmptyState title={search.noMatchTitle} description={search.noMatchDescription} icon={SearchIcon} />
-            ) : null}
-            {visible.length > 0 ? (
+            {cards.length > 0 ? (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label={label}>
-                {visible.map((card) => (
+                {cards.map((card) => (
                   <Card key={card.id}>
                     <Stack gap="3">
                       <div className="flex items-start justify-between gap-3">
@@ -119,8 +106,8 @@ function TemplateLibrary({
                       <Cluster>{card.badges}</Cluster>
                       <div className="grid min-w-0 gap-1">
                         <Text as="h2" size="base" weight="semibold" truncate title={card.name}>{card.name}</Text>
-                        {card.description !== '' || descriptionFallback ? (
-                          <Text tone="muted" clamp title={card.description || descriptionFallback}>{card.description || descriptionFallback}</Text>
+                        {card.description !== '' ? (
+                          <Text tone="muted" clamp title={card.description}>{card.description}</Text>
                         ) : null}
                       </div>
                       {card.details ? <DescriptionList columns={2} items={card.details} /> : null}
@@ -197,7 +184,7 @@ function actionCopy(template: PhysioTemplateCard): { heading: string; body: stri
     return {
       heading: t('physio.templates.delete_template'),
       body: t('physio.templates.this_action_cannot_be_undone_the_template_has'),
-      confirm: 'Delete',
+      confirm: t('physio.templates.action_delete'),
       danger: true,
     };
   }
@@ -211,76 +198,157 @@ function actionCopy(template: PhysioTemplateCard): { heading: string; body: stri
 
 const EDITOR = '/physio-dashboard/templates/create';
 
+/** How long the search box waits after the last key before the URL and the list follow it. */
+const SEARCH_DEBOUNCE_MS = 200;
+const SKELETON_CARDS = 6;
+
+/** The typed text, the term the list filters by (the `search` URL parameter) and the typed-text setter. */
+function useUrlSearch(): [string, string, (text: string) => void] {
+  const [params, setParams] = useSearchParams();
+  const applied = params.get('search') ?? '';
+  const [text, setText] = useState(applied);
+
+  useEffect(() => {
+    if (text === applied) return undefined;
+    const timer = window.setTimeout(() => {
+      setParams((current) => {
+        const next = new URLSearchParams(current);
+        if (text === '') next.delete('search');
+        else next.set('search', text);
+        return next;
+      }, { replace: true });
+    }, SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [text, applied, setParams]);
+
+  return [text, applied, setText];
+}
+
+function actionLabel(action: PhysioTemplateCard['action']): string {
+  if (action === 'Activate') return t('physio.templates.action_activate');
+  if (action === 'Delete') return t('physio.templates.action_delete');
+  return t('physio.templates.action_deactivate');
+}
+
+function actionIcon(action: PhysioTemplateCard['action']) {
+  if (action === 'Delete') return <Icon icon={Trash2Icon} />;
+  if (action === 'Activate') return <Icon icon={RefreshCwIcon} />;
+  return <Icon icon={ArchiveIcon} />;
+}
+
+/** A badge the physio skin colors by `kind` (System, Custom, Active, Inactive, Draft, Published). */
+function KindBadge({ kind, tone, children }: { kind: string; tone: BadgeTone; children: ReactNode }) {
+  return <span className="contents" data-kind={kind}><Badge tone={tone}>{children}</Badge></span>;
+}
+
 function PhysioTemplates() {
   usePageMeta({ title: t('physio.templates.templates'), breadcrumbs: [{ url: null, label: t('physio.templates.templates') }] });
-  const [search, setSearch] = useState('');
+  const [text, applied, setText] = useUrlSearch();
   const [pending, setPending] = useState<PhysioTemplateCard | null>(null);
   const list = usePhysioTemplates();
   const action = useTemplateLibraryAction();
   const copy = pending ? actionCopy(pending) : null;
-  const cards = (list.data ?? []).map((template): LibraryCard => ({
-    id: template.id,
-    name: template.name,
-    description: template.description,
-    icon: template.icon === 'chart-bar' ? 'chart' : 'document',
-    badges: (
-      <>
-        <Badge>{template.is_system ? t('physio.templates.system') : t('physio.templates.custom')}</Badge>
-        <Badge tone={template.is_active ? 'success' : 'neutral'}>{template.is_active ? t('physio.templates.active') : t('physio.templates.inactive')}</Badge>
-        {!template.is_system && template.publication_label ? <Badge>{template.publication_label}</Badge> : null}
-      </>
-    ),
-    actions: (
-      <>
-        <ButtonLink
-          to={`${EDITOR}?template_id=${encodeURIComponent(template.id)}`}
-          variant="ghost"
-          size="sm"
-          iconOnly
-          aria-label={t('physio.templates.view_template')}
-          title={t('physio.templates.view')}
-          icon={<Icon icon={EyeIcon} />}
-        >{t('physio.templates.view_template')}</ButtonLink>
-        <DropdownMenu
-          align="end"
-          trigger={(
-            <Button variant="ghost" size="sm" iconOnly type="button" aria-label={t('physio.templates.more_actions')} icon={<Icon icon={EllipsisIcon} />}>{t('physio.templates.more_actions')}</Button>
-          )}
-        >
-          <DropdownMenuItem
-            tone={template.action === 'Delete' ? 'danger' : 'default'}
-            onSelect={() => setPending(template)}
-            icon={
-              template.action === 'Delete' ? <Icon icon={Trash2Icon} />
-                : template.action === 'Activate' ? <Icon icon={RefreshCwIcon} />
-                  : <Icon icon={ArchiveIcon} />
-            }
-          >
-            {template.action}
-          </DropdownMenuItem>
-        </DropdownMenu>
-      </>
-    ),
-  }));
+  const cards = list.data ?? [];
+  const term = applied.trim().toLowerCase();
+  const visible = cards.filter((card) => term === '' || card.name.toLowerCase().includes(term) || card.description.toLowerCase().includes(term));
+  const failed = list.isError && list.data === undefined;
+  const loaded = list.data !== undefined;
 
   return (
-    <TemplateLibrary
-      title={t('physio.templates.templates')}
-      subtitle={t('physio.templates.build_reusable_patient_intake_and_assessment_forms')}
-      headerAction={<ButtonLink to={EDITOR} icon={<Icon icon={PlusIcon} />}>{t('physio.templates.create_template')}</ButtonLink>}
-      query={{ isError: list.isError, isLoading: list.isLoading, isFetching: list.isFetching, loaded: list.data !== undefined, refetch: list.refetch }}
-      cards={cards}
-      search={{
-        value: search,
-        placeholder: t('physio.templates.search_templates'),
-        onChange: setSearch,
-        noMatchTitle: t('physio.templates.no_templates_match_your_search'),
-        noMatchDescription: t('physio.templates.try_a_different_name_or_clear_the_search'),
-      }}
-      emptyTitle={t('physio.templates.no_templates_yet')}
-      emptyDescription={t('physio.templates.create_a_reusable_intake_or_assessment_form')}
-      descriptionFallback={t('physio.templates.no_description_provided')}
-    >
+    <Page>
+      <div className="@container flex min-w-0 flex-col gap-4" data-templates-skin="">
+        <PageHeader title={t('physio.templates.templates')} subtitle={t('physio.templates.build_reusable_patient_intake_and_assessment_forms')} />
+        <div data-part="toolbar">
+          {failed ? null : (
+            <div data-part="search">
+              <SearchInput variant="record" value={text} placeholder={t('physio.templates.search_templates')} label={t('physio.templates.search_aria')} onChange={setText} />
+            </div>
+          )}
+          <div data-part="create">
+            <ButtonLink to={EDITOR} size="section" icon={<Icon icon={PlusIcon} />}>{t('physio.templates.create_template')}</ButtonLink>
+          </div>
+        </div>
+        {failed ? <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} /> : null}
+        {list.isLoading ? (
+          <div data-part="grid" data-tpl-grid aria-busy="true">
+            <span className="sr-only">{t('kit.loading')}</span>
+            {Array.from({ length: SKELETON_CARDS }, (_, index) => <CardSkeleton key={index} />)}
+          </div>
+        ) : null}
+        {loaded && cards.length === 0 ? (
+          <EmptyState appearance="physio" title={t('physio.templates.no_templates_yet')} description={t('physio.templates.create_a_reusable_intake_or_assessment_form')} icon={FileTextIcon} />
+        ) : null}
+        {cards.length > 0 && visible.length === 0 ? (
+          <EmptyState appearance="physio" title={t('physio.templates.no_templates_match_your_search')} description={t('physio.templates.try_a_different_name_or_clear_the_search')} icon={SearchIcon} />
+        ) : null}
+        {visible.length > 0 ? (
+          <ul data-part="grid" data-tpl-grid>
+            {visible.map((template) => {
+              const label = actionLabel(template.action);
+              const description = template.description || t('physio.templates.no_description_provided');
+
+              return (
+                <li key={template.id} data-part="card" data-tpl-card data-inactive={template.is_active ? undefined : ''}>
+                  <div data-part="accent" aria-hidden="true" />
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    size="record"
+                    iconOnly
+                    data-part="corner"
+                    data-tpl-corner-action
+                    data-danger={template.action === 'Delete' ? '' : undefined}
+                    title={label}
+                    aria-label={label}
+                    icon={actionIcon(template.action)}
+                    onClick={() => setPending(template)}
+                  >{label}</Button>
+                  <div data-part="body">
+                    <span className="contents" data-part="icon">
+                      <IconTile>
+                        <Icon icon={template.icon === 'chart-bar' ? ChartColumnIcon : FileTextIcon} size="md" />
+                      </IconTile>
+                    </span>
+                    <div data-part="main">
+                      <div role="group" data-part="badges" aria-label={t('physio.templates.type_and_status')}>
+                        <KindBadge kind={template.is_system ? 'system' : 'custom'} tone={template.is_system ? 'neutral' : 'primary'}>
+                          {template.is_system ? t('physio.templates.system') : t('physio.templates.custom')}
+                        </KindBadge>
+                        <KindBadge kind={template.is_active ? 'active' : 'inactive'} tone={template.is_active ? 'success' : 'neutral'}>
+                          {template.is_active ? t('physio.templates.active') : t('physio.templates.inactive')}
+                        </KindBadge>
+                        {template.is_system ? null : (
+                          <KindBadge kind={template.publication === 'draft' ? 'draft' : 'published'} tone={template.publication === 'draft' ? 'neutral' : 'primary'}>
+                            {template.publication === 'draft' ? t('physio.templates.draft') : t('physio.templates.published')}
+                          </KindBadge>
+                        )}
+                      </div>
+                      <h2 data-part="title" title={template.name}>{template.name}</h2>
+                      <p data-part="description" title={description}>{description}</p>
+                    </div>
+                  </div>
+                  <div data-part="actions">
+                    <ButtonLink to={`${EDITOR}?template_id=${encodeURIComponent(template.id)}`} variant="tinted" size="section" icon={<Icon icon={EyeIcon} />}>{t('physio.templates.view')}</ButtonLink>
+                  </div>
+                  <div data-part="more">
+                    <DropdownMenu
+                      align="end"
+                      appearance="physio"
+                      trigger={(
+                        <Button type="button" variant="tinted" size="section" data-tpl-more-actions icon={<Icon icon={EllipsisIcon} />}>{t('physio.templates.more_actions')}</Button>
+                      )}
+                    >
+                      <DropdownMenuItem tone={template.action === 'Delete' ? 'danger' : 'default'} icon={actionIcon(template.action)} onSelect={() => setPending(template)}>
+                        {label}
+                      </DropdownMenuItem>
+                    </DropdownMenu>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+      </div>
       <ConfirmModal
         title={copy?.heading ?? t('physio.templates.template_action')}
         dialogId="form-action-dialog"
@@ -303,6 +371,6 @@ function PhysioTemplates() {
           </Stack>
         ) : null}
       </ConfirmModal>
-    </TemplateLibrary>
+    </Page>
   );
 }

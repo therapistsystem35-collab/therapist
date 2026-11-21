@@ -23,6 +23,9 @@ const adminCard = (id: string, name: string, extra: Partial<AdminExerciseCard> =
   documents_count: 2,
   can_delete: true,
   creater_owner_label: null,
+  body_area_label: 'Knee',
+  difficulty_label: 'Easy',
+  target_muscle_label: 'Quadriceps',
   ...extra,
 });
 
@@ -30,7 +33,7 @@ const adminList = {
   data: [adminCard('a1', 'Clamshell')],
   meta: { total: 1, per_page: 24, current_page: 1, has_more: false },
   stats: { total: 120, active: 110, inactive: 10, default_library: 100, with_images: 90, without_images: 30 },
-  filterOptions: { body_areas: ['Knee'], difficulties: ['Easy'], target_muscles: ['Quadriceps'] },
+  filterOptions: { body_areas: [{ value: 'knee', label: 'Knee' }], difficulties: [{ value: 'easy', label: 'Easy' }], target_muscles: [{ value: 'quads', label: 'Quadriceps' }] },
 };
 
 const adminOptions = { data: { body_areas: [{ value: 'Knee', label: 'Knee' }], target_muscles: [], difficulties: [], therapists: [{ id: 't1', label: 'Dr. Maya Saab' }], not_specified: 'Not specified' } };
@@ -46,6 +49,10 @@ describe('ExercisesPage (admin)', () => {
     expect(hasText(page.root, 'Total exercises120')).toBe(true);
     expect(hasText(page.root, 'Showing 1 displayed · 1 match filters · 120 total in library')).toBe(true);
     expect(hasText(page.root, 'Equipment: Band')).toBe(true);
+    expect(byLabel(page.root, 'Body area')?.querySelector('option[value="knee"]')?.textContent).toBe('Knee');
+    expect(page.root.querySelector('[title="All records in the library"]')).not.toBeNull();
+    // Area, difficulty and muscle are separate chips, in that order.
+    expect(hasText(page.root, 'KneeEasyQuadriceps')).toBe(true);
 
     await choose(byLabel(page.root, 'Library type'), 'custom');
     await waitFor(() => page.api.last(`GET ${ADMIN}`)?.params?.default_filter === 'custom');
