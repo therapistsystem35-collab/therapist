@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use App\Domains\Booking\Models\BookingOtp;
@@ -9,8 +10,6 @@ use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingStrike;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Users\Models\User;
-use Illuminate\Log\Events\MessageLogged;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
 
@@ -52,9 +51,9 @@ it('creates one hashed code and dispatches exactly one job with the template SID
     $job->handle($this->channel);
 
     expect($this->channel->sent)->toHaveCount(1)
-        ->and($this->channel->sent[0]->to)->toBe('whatsapp:+96171123456')
-        ->and($this->channel->sent[0]->contentSid)->toBe('HXbookingotpen000000000000000000')
-        ->and($this->channel->sent[0]->variables)->toBe(['1' => $job->code]);
+        ->and($this->channel->sent[0]->to)->toBe('+96171123456')
+        ->and($this->channel->sent[0]->template?->template)->toBe(WhatsAppTemplate::VerificationCode)
+        ->and($this->channel->sent[0]->template->bodyParameters)->toBe([$job->code]);
 });
 
 it('invalidates earlier active codes for the same phone and therapist only', function (): void {
@@ -159,9 +158,9 @@ it('returns exactly the same result for an existing patient\'s phone and an unkn
     Queue::assertPushed(SendBookingOtpJob::class, 2);
 });
 
-// ─── Booking OTP template (review fix 1) ───────────────────────────────────
+// ─── Booking OTP template ──────────────────────────────────────────────────
 
-it('picks the booking template for the app locale and never the password reset one', function (string $locale, string $sid): void {
+it('sends the English verification_code template whatever the app locale', function (string $locale): void {
     $therapist = otpTherapist();
     app()->setLocale($locale);
     Queue::fake([SendBookingOtpJob::class]);
@@ -171,52 +170,11 @@ it('picks the booking template for the app locale and never the password reset o
     $job = Queue::pushed(SendBookingOtpJob::class)->sole();
     $job->handle($this->channel);
 
-    expect($job->contentSid)->toBe($sid)
-        ->and($this->channel->sent[0]->contentSid)->toBe($sid)
-        ->and($this->channel->sent[0]->contentSid)->not->toBe('HXpasswordresetotp00000000000000')
-        ->and($this->channel->sent[0]->variables)->toBe(['1' => $job->code]);
-})->with([
-    'English' => ['en', 'HXbookingotpen000000000000000000'],
-    'Arabic' => ['ar', 'HXbookingotpar000000000000000000'],
-    'unsupported locale falls back to English' => ['fr', 'HXbookingotpen000000000000000000'],
-]);
-
-it('returns unavailable and reports once when the template for the locale is missing', function (string $locale, string $emptyKey): void {
-    $therapist = otpTherapist();
-    app()->setLocale($locale);
-    config()->set('services.twilio.whatsapp_booking_otp_template_'.$emptyKey, '');
-    $reports = 0;
-    Event::listen(MessageLogged::class, function (MessageLogged $e) use (&$reports): void {
-        $reports += $e->message === 'booking.otp_template_missing' ? 1 : 0;
-    });
-    Queue::fake([SendBookingOtpJob::class]);
-
-    foreach (['71 123 456', '71 654 321', '71 111 222'] as $phone) {
-        expect(otpSend($therapist->id, $phone)->status)->toBe(SendBookingOtpResult::UNAVAILABLE);
-    }
-
-    Queue::assertNothingPushed();
-    expect(BookingOtp::query()->count())->toBe(0)
-        ->and($reports)->toBe(1)
-        ->and(\Illuminate\Support\Facades\DB::table('system_errors')->count())->toBe(1);
-
-    // Nothing was counted against the limits while closed.
-    config()->set('services.twilio.whatsapp_booking_otp_template_'.$emptyKey, 'HXrestored0000000000000000000000');
-    expect(otpSend($therapist->id, '71 123 456')->status)->toBe(SendBookingOtpResult::SENT);
-})->with([
-    'English missing' => ['en', 'en'],
-    'Arabic missing, English set: no fallback' => ['ar', 'ar'],
-]);
-
-it('still sends with no template when the channel is log', function (): void {
-    $therapist = otpTherapist();
-    config()->set('services.message_channel', 'log');
-    config()->set('services.twilio.whatsapp_booking_otp_template_en', '');
-    Queue::fake([SendBookingOtpJob::class]);
-
-    expect(otpSend($therapist->id, '71 123 456')->status)->toBe(SendBookingOtpResult::SENT)
-        ->and(Queue::pushed(SendBookingOtpJob::class)->sole()->contentSid)->toBeNull();
-});
+    expect($job->contentSid)->toBeNull()
+        ->and($this->channel->sent[0]->template?->template)->toBe(WhatsAppTemplate::VerificationCode)
+        ->and($this->channel->sent[0]->template->language)->toBe('en')
+        ->and($this->channel->sent[0]->template->bodyParameters)->toBe([$job->code]);
+})->with(['en', 'ar', 'fr']);
 
 // ─── 7.3 Limits ────────────────────────────────────────────────────────────
 

@@ -13,7 +13,6 @@ use App\Http\Controllers\PublicSite\TherapistPhotoController;
 use App\Http\Controllers\Rum\WebVitalsBeaconController;
 use App\Http\Controllers\Spa\SpaController;
 use App\Http\Controllers\Webhooks\MetaWhatsAppWebhookController;
-use App\Http\Controllers\Webhooks\TwilioStatusCallbackController;
 use App\Http\Controllers\Whish\WhishCallbackController;
 use App\Http\Middleware\VerifyMetaWebhookSignature;
 use Illuminate\Support\Facades\Route;
@@ -35,10 +34,6 @@ Route::post('/rum/web-vitals', WebVitalsBeaconController::class)
 
 Route::middleware('web')->group(function (): void {
     Route::get('/csrf-token', CsrfTokenController::class)->name('csrf-token');
-
-    Route::post('/webhooks/twilio/status', TwilioStatusCallbackController::class)
-        ->middleware('throttle:120,1')
-        ->name('webhooks.twilio.status');
 
     Route::get('/whish/callback/success', [WhishCallbackController::class, 'success'])
         ->middleware('throttle:60,1')

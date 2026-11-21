@@ -25,7 +25,6 @@ return [
     'Appointments|App\\Domains\\Patients\\Repositories\\PhysioPatientListRepository|Appointments/Services/AppointmentService.php',
     'Appointments|App\\Domains\\Patients\\Repositories\\PhysioPatientListRepository|Appointments/Support/AppointmentFieldGuard.php',
     'Appointments|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Appointments/Actions/QueueFixedTimeAppointmentRemindersAction.php',
-    'Appointments|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Appointments/Services/AppointmentReminderService.php',
     'Appointments|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Appointments/Support/AppointmentReminderEligibility.php',
     'Appointments|App\\Domains\\Therapists\\Services\\TherapistLocationService|Appointments/Services/AppointmentReminderService.php',
     // booking T3: the availability engine reads appointment instants through the clock port (spec 6.3.1).

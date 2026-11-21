@@ -10,6 +10,7 @@ use App\Core\ExceptionHandling\UncaughtExceptionReporter;
 use App\Domains\Notifications\Events\System\TherapistCreationPostCommitFailed;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
+use App\Domains\Subscriptions\Events\TherapistPlanChanged;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -170,6 +171,8 @@ final class CreateTherapistWithSubscriptionAction
             ]);
 
             $this->paymentGateway->charge($subscription, $totalPrice);
+
+            event(new TherapistPlanChanged((int) $user->id));
 
             return $profile;
         });

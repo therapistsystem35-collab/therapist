@@ -10,6 +10,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentLinkCodeService;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
+use App\Domains\Automation\Support\UnicodeIsolate;
 use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Therapists\Models\TherapistLocation;
@@ -18,14 +19,12 @@ use App\Domains\Therapists\Support\ClinicLocationLinkResolver;
 use Carbon\Carbon;
 
 /**
- * Builds the appointment reminder and the booking confirmation, which share one layout.
+ * Builds the appointment reminder and the booking confirmation, which share one layout: an
+ * English half, an Arabic half with Levantine months, the address text (the map is button 0 on
+ * the clinic layout) and the button codes.
  *
- * Twilio variables stay byte for byte what reminders sent before Meta: clinic {{5}} is
- * "address — map URL", {{6}} the contact phone. The Meta templates carry the address text only
- * (the map moves to button 0), an Arabic half with Levantine months, and the button codes.
- *
- * The contact phone is the location phone, then the therapist's phone (spec decision, kept from
- * Twilio). The contact button itself opens the therapist's WhatsApp first (see the contact link).
+ * The contact phone is the location phone, then the therapist's phone (spec decision). The
+ * contact button itself opens the therapist's WhatsApp first (see the contact link).
  */
 final class AppointmentWhatsAppMessageBuilder
 {
@@ -38,7 +37,6 @@ final class AppointmentWhatsAppMessageBuilder
     private const string FALLBACK_PHONE_AR = 'تواصل مع عيادتك';
 
     public function __construct(
-        private readonly ClinicLocationLinkResolver $clinicLocationLinkResolver,
         private readonly WhatsAppVariableSanitizer $sanitizer,
         private readonly AppointmentLinkCodeService $linkCodes,
         private readonly PhoneDisplayFormatter $phoneFormatter,
@@ -63,32 +61,15 @@ final class AppointmentWhatsAppMessageBuilder
         $time = Carbon::parse((string) $appointment->time);
         $phone = $this->contactPhone($clinicLayout ? $location : null, $appointment);
 
-        $variables = [
-            '1' => $recipientName,
-            '2' => $appointment->date?->format('M j, Y') ?? '',
-            '3' => $time->format('g:i A'),
-            '4' => $therapistName,
-        ];
-
-        if ($clinicLayout) {
-            $variables['5'] = $this->clinicLocationLinkResolver->reminderLocationLine($location);
-            $variables['6'] = $phone;
-        } else {
-            $variables['5'] = $phone;
-        }
-
-        $variables = $this->sanitizer->sanitize($variables, [
-            '1' => 'Patient',
-            '2' => 'soon',
-            '3' => 'soon',
-            '4' => 'Therapist',
-            '5' => $clinicLayout ? self::FALLBACK_LOCATION_EN : self::FALLBACK_PHONE_EN,
-            '6' => self::FALLBACK_PHONE_EN,
-        ], maxLength: null);
+        $common = $this->sanitizer->sanitize([
+            $recipientName,
+            $appointment->date?->format('M j, Y') ?? '',
+            $time->format('g:i A'),
+            $therapistName,
+        ], ['Patient', 'soon', 'soon', 'Therapist'], maxLength: null);
 
         return new Message(
-            $variables,
-            $this->metaMessage($appointment, $location, $template, $clinicLayout, $variables, $time, $phone),
+            $this->metaMessage($appointment, $location, $template, $clinicLayout, array_values($common), $time, $phone),
             $clinicLayout
                 ? [...self::clinicSlots(), ...self::clinicSlots()]
                 : [...self::privateSlots(), ...self::privateSlots()],
@@ -96,22 +77,23 @@ final class AppointmentWhatsAppMessageBuilder
     }
 
     /**
-     * @param  array<string, string>  $variables
+     * @param  list<string>  $common  sanitized name, date, time and therapist, as both halves show them
      */
     private function metaMessage(
         AppointmentSchedule $appointment,
         ?TherapistLocation $location,
         WhatsAppTemplate $template,
         bool $clinicLayout,
-        array $variables,
+        array $common,
         Carbon $time,
         string $phone,
     ): WhatsAppTemplateMessage {
         $address = trim((string) ($location?->address ?? ''));
         $dateAr = $appointment->date !== null ? LevantineArabicDate::date($appointment->date) : '';
 
-        $english = [$variables['1'], $variables['2'], $variables['3'], $variables['4']];
-        $arabic = [$variables['1'], $dateAr, LevantineArabicDate::time($time), $variables['4']];
+        [$name, $date, $clock, $therapist] = $common;
+        $english = [$name, $date, $clock, $therapist];
+        $arabic = [$name, $dateAr, LevantineArabicDate::time($time), $therapist];
         $fallbacksEn = ['Patient', 'soon', 'soon', 'Therapist'];
         $fallbacksAr = ['Patient', 'قريباً', 'قريباً', 'Therapist'];
 
@@ -127,9 +109,10 @@ final class AppointmentWhatsAppMessageBuilder
             $fallbacksAr[] = self::FALLBACK_PHONE_AR;
         }
 
-        // A fallback phone text is English; the Arabic half gets the Arabic one.
+        // A fallback phone text is English; the Arabic half gets the Arabic one. Every Arabic half
+        // value is isolated, so a Latin address or a +961 phone keeps its order in the RTL text.
         $arabic = array_map(
-            static fn (string $value): string => $value === self::FALLBACK_PHONE_EN ? self::FALLBACK_PHONE_AR : $value,
+            static fn (string $value): string => UnicodeIsolate::wrap($value === self::FALLBACK_PHONE_EN ? self::FALLBACK_PHONE_AR : $value),
             $arabic,
         );
 

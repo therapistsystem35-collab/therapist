@@ -6,7 +6,6 @@ use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Responses\LoginResponse;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
-use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\PatientPortal\Services\AccountActivationService;
@@ -73,90 +72,26 @@ function makeGuardianPatientForPortal(?string $patientPhone = null, ?string $gua
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// TwilioWhatsAppChannel — uses a duck-typed mock client
+// PortalPasswordGenerator
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('TwilioWhatsAppChannel', function (): void {
-    it('calls the Twilio client with whatsapp-prefixed to and template params', function (): void {
-        $calls = [];
-        config([
-            'services.twilio.whatsapp_from' => '+15555550100',
-            'services.twilio.whatsapp_activation_template' => 'HXtesttemplate',
-        ]);
+describe('PortalPasswordGenerator', function (): void {
+    /** The safe alphabet defined in PortalPasswordGenerator. */
+    $safeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
 
-        $mockClient = new class($calls)
-        {
-            public object $messages;
-
-            public function __construct(array &$callsRef)
-            {
-                $this->messages = new class($callsRef)
-                {
-                    public function __construct(private array &$ref) {}
-
-                    public function create(string $to, array $params): object
-                    {
-                        $this->ref[] = ['to' => $to, 'params' => $params];
-
-                        return new \stdClass;
-                    }
-                };
-            }
-        };
-
-        $channel = new \App\Domains\Automation\Channels\TwilioWhatsAppChannel($mockClient);
-        $channel->send(new MessageData(
-            to: '+9611234567',
-            body: 'Hello test',
-            variables: ['1' => 'token'],
-        ));
-
-        expect($calls)->toHaveCount(1)
-            ->and($calls[0]['to'])->toBe('whatsapp:+9611234567')
-            ->and($calls[0]['params']['from'])->toBe('whatsapp:+15555550100')
-            ->and($calls[0]['params']['contentSid'])->toBe('HXtesttemplate')
-            ->and($calls[0]['params']['contentVariables'])->toBe('{"1":"token"}');
+    it('returns the correct XXXX-XXXX-XXXX format with safe-alphabet characters only', function () use ($safeAlphabet): void {
+        $password = PortalPasswordGenerator::generate();
+        $pattern = '/^['.preg_quote($safeAlphabet, '/').']{4}-['.preg_quote($safeAlphabet, '/').']{4}-['.preg_quote($safeAlphabet, '/').']{4}$/';
+        expect($password)->toMatch($pattern);
     });
 
-    it('rejects the Twilio sandbox sender before calling the API', function (): void {
-        config([
-            'services.twilio.whatsapp_from' => 'whatsapp:+14155238886',
-            'services.twilio.whatsapp_activation_template' => 'HXtesttemplate',
-        ]);
-
-        $calls = [];
-        $mockClient = new class($calls)
-        {
-            public object $messages;
-
-            public function __construct(array &$callsRef)
-            {
-                $this->messages = new class($callsRef)
-                {
-                    public function __construct(private array &$ref) {}
-
-                    public function create(string $to, array $params): object
-                    {
-                        $this->ref[] = ['to' => $to, 'params' => $params];
-
-                        return new \stdClass;
-                    }
-                };
-            }
-        };
-
-        $channel = new \App\Domains\Automation\Channels\TwilioWhatsAppChannel($mockClient);
-
-        expect(fn () => $channel->send(new MessageData(
-            to: '+9611234567',
-            body: '',
-            variables: ['1' => 'token'],
-            contentSid: 'HXtesttemplate',
-        )))->toThrow(MessageDeliveryException::class, 'sandbox sender cannot send Content Templates');
-
-        expect($calls)->toBeEmpty();
+    it('generates unique passwords across a modest sample', function (): void {
+        $results = [];
+        for ($i = 0; $i < 50; $i++) {
+            $results[] = PortalPasswordGenerator::generate();
+        }
+        expect(count(array_unique($results)))->toBe(50);
     });
-
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

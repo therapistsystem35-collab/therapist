@@ -12,8 +12,6 @@ use App\Domains\Therapists\Models\TherapistLocation;
  */
 final class ClinicLocationLinkResolver
 {
-    public const FALLBACK_LOCATION_LINE = 'Clinic location';
-
     private const COORDINATE_URL_TEMPLATE = 'https://www.google.com/maps/search/?api=1&query=%s,%s';
 
     /**

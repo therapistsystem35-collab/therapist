@@ -29,6 +29,11 @@ $testEnv = [
     'CONTACT_TO_EMAIL' => 'info@theralink.cloud',
     'WHISH_ENABLED' => 'false',
     'BOOKING_MANAGE_TOKEN_KEY' => 'test-booking-manage-token-key-do-not-use',
+    // WhatsApp: never a real Meta token or app secret from a developer .env (a Meta test without
+    // Http::fake must not reach Graph).
+    'META_WA_ACCESS_TOKEN' => '',
+    'META_WA_VERIFY_TOKEN' => '',
+    'META_APP_SECRET' => '',
     'BOOKING_IP_HASH_KEY' => 'test-booking-ip-hash-key-do-not-use',
     // Booking tests switch the feature and the phone codes on themselves; a developer .env must not.
     'BOOKING_ENABLED' => 'false',
@@ -100,12 +105,9 @@ pest()->extend(Tests\TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->in('Unit/Core');
 
-// Online booking: no booking WhatsApp template SID is configured in tests, so the log channel mode keeps
-// any message (the optional OTP, reminders) in the log instead of failing. Tests of the real send path set
-// the channel and the SIDs themselves. The public booking pages load their Tailwind entry through @vite,
-// and tests have no build output, so Vite is faked here.
+// Online booking: the public booking pages load their entry through @vite, and tests have no build
+// output, so Vite is faked here. WhatsApp sends go to the no-op channel bound in TestCase.
 pest()->beforeEach(function (): void {
-    config(['services.message_channel' => 'log']);
     $this->withoutVite();
 })->in('Feature/Domains/Booking');
 

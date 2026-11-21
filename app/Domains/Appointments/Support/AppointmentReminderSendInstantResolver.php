@@ -49,4 +49,12 @@ final class AppointmentReminderSendInstantResolver
 
         return $now->addMinutes(self::FALLBACK_DELAY_MINUTES);
     }
+
+    /** When the 24-hour reminder is planned to go out, or null once that moment has passed. */
+    public static function plannedSendAt(CarbonInterface $startAt, CarbonInterface $now): ?CarbonImmutable
+    {
+        $plannedAt = CarbonImmutable::instance($startAt)->subHours(24);
+
+        return $plannedAt->gt(CarbonImmutable::instance($now)) ? $plannedAt : null;
+    }
 }

@@ -53,7 +53,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'csp-violation-report',
             'rum/web-vitals',
             'whish/callback/*',
-            'webhooks/twilio/*',
             'webhooks/meta/whatsapp',
         ]);
 

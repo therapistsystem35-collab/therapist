@@ -17,7 +17,6 @@ use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingConfirmationFailureService;
@@ -34,9 +33,7 @@ use Throwable;
  * (spec 12.1). Same layout, parameters and map/contact buttons as the clinic reminder, built by
  * the same builder, sent to the number the patient booked with.
  *
- * Meta only: there is no Twilio template for it, so with WHATSAPP_PROVIDER=twilio it does
- * nothing (the log channel still logs it on staging). The admin WhatsApp switch applies, like
- * reminders. Dispatched after commit, so a rolled back accept sends nothing.
+ * The admin WhatsApp switch applies, like reminders. Dispatched after commit, so a rolled back accept sends nothing.
  *
  * A send error a retry cannot fix (MessageDeliveryException::isPermanent(): an invalid number, not a
  * WhatsApp user, a policy or template refusal) fails the job at once; any other error keeps the 3 tries.
@@ -72,12 +69,6 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
         AdminSettingService $adminSettingService,
         AuditLogService $auditLogService,
     ): void {
-        if (! WhatsAppProvider::isMeta() && config('services.message_channel') !== 'log') {
-            Log::info('Booking confirmation WhatsApp skipped: only sent with WHATSAPP_PROVIDER=meta.', ['booking_request_id' => $this->bookingRequestId]);
-
-            return;
-        }
-
         $request = BookingRequest::query()->find($this->bookingRequestId);
         $appointment = AppointmentSchedule::query()
             ->with(['therapist.therapistProfile', 'therapistLocation'])
@@ -111,7 +102,6 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
             $channel->send(new MessageData(
                 to: $phone,
                 body: '',
-                variables: $message->variables,
                 template: $message->meta,
                 context: new MessageContext(MessageContext::BOOKING_REQUEST, (int) $request->id),
             ));

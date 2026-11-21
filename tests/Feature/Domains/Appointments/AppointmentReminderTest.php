@@ -15,6 +15,7 @@ use App\Domains\Appointments\Services\AppointmentReminderRecipientResolver;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Services\ReconcileStuckReminderClaimsService;
+use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -25,7 +26,6 @@ use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
-use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -36,8 +36,6 @@ beforeEach(function (): void {
     Carbon::setTestNow(Carbon::create(2026, 7, 22, 10, 0, 0, 'Asia/Beirut'));
     config([
         'app.timezone' => 'Asia/Beirut',
-        'services.twilio.whatsapp_appointment_reminder_template' => 'HXfea8bae2f376b88e6c789c5d7b207e7a',
-        'services.twilio.whatsapp_appointment_reminder_private_template' => 'HX9d4f143b8247ede750a24492396b45ab',
     ]);
     Queue::fake();
 
@@ -295,6 +293,23 @@ it('resolves the guardian from this exact patient relationship', function (): vo
         ->and($recipient?->recipientUserId)->toBe($guardianA->id);
 });
 
+it('skips a landline patient and falls through to the guardian with a mobile', function (): void {
+    [$therapist] = reminderTherapist('Maya', 'Haddad');
+    $patientUser = User::factory()->patient()->create(['phone' => '+9617349737']);
+    $relationship = Patient::factory()->create(['user_id' => $patientUser->id, 'therapist_id' => $therapist->id]);
+    $guardian = User::factory()->patient()->create(['phone' => '+96171111111']);
+    GuardianPatient::query()->create([
+        'guardian_user_id' => $guardian->id,
+        'patient_id' => $relationship->id,
+        'relationship' => 'mother',
+    ]);
+
+    $recipient = app(AppointmentReminderRecipientResolver::class)->resolve(reminderAppointment($therapist, $relationship));
+
+    expect($recipient?->recipientKind)->toBe('guardian')
+        ->and($recipient?->phone)->toBe('+96171111111');
+});
+
 it('sends approved variables and marks success so replay cannot duplicate delivery', function (): void {
     [$therapist] = reminderTherapist('Maya', 'Haddad');
     $therapist->forceFill(['phone' => '+96170999999'])->save();
@@ -313,8 +328,8 @@ it('sends approved variables and marks success so replay cannot duplicate delive
     expect($this->channel->messages)->toHaveCount(1);
     $message = $this->channel->messages[0];
     expect($message->to)->toBe('+96170111111')
-        ->and($message->contentSid)->toBe('HXfea8bae2f376b88e6c789c5d7b207e7a')
-        ->and($message->variables)->toBe([
+        ->and($message->template?->template)->toBe(WhatsAppTemplate::AppointmentReminder)
+        ->and(reminderEnglishBody($message))->toBe([
             '1' => 'Rana Saleh',
             '2' => 'Aug 1, 2026',
             '3' => '2:30 PM',
@@ -328,8 +343,8 @@ it('sends approved variables and marks success so replay cannot duplicate delive
     $sent = AuditLog::query()->where('action', 'reminder.sent')->first();
     expect($sent)->not->toBeNull()
         ->and(AuditLog::query()->where('action', 'reminder.sent')->count())->toBe(1)
-        ->and($sent->new_values['template'] ?? null)->toBe('theralink_appointment_reminder')
-        ->and($sent->new_values['content_sid'] ?? null)->toBe('HXfea8bae2f376b88e6c789c5d7b207e7a')
+        ->and($sent->new_values['template'] ?? null)->toBe('appointment_reminder')
+        ->and($sent->new_values)->not->toHaveKey('content_sid')
         ->and($sent->new_values['location_type'] ?? null)->toBe('clinic')
         ->and($sent->new_values['content_variable_2'] ?? null)->toBe('Aug 1, 2026')
         ->and($sent->new_values['appointment_start'] ?? null)->toBe('2026-08-01T14:30:00+03:00')
@@ -407,9 +422,9 @@ it('formats appointment date as M j Y without zero-padded day in clinic reminder
 
     app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
 
-    expect($this->channel->messages[0]->variables['2'])->toBe('Sep 2, 2026')
-        ->and($this->channel->messages[0]->variables['2'])->not->toBe('Sep 02, 2026')
-        ->and($this->channel->messages[0]->variables['3'])->toBe('2:30 PM');
+    expect(reminderEnglishBody($this->channel->messages[0])['2'])->toBe('Sep 2, 2026')
+        ->and(reminderEnglishBody($this->channel->messages[0])['2'])->not->toBe('Sep 02, 2026')
+        ->and(reminderEnglishBody($this->channel->messages[0])['3'])->toBe('2:30 PM');
 });
 
 it('uses reminder_display_name override for reminder variable four when set', function (): void {
@@ -424,7 +439,7 @@ it('uses reminder_display_name override for reminder variable four when set', fu
 
     app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
 
-    expect($this->channel->messages[0]->variables['4'])->toBe('Dr. Maya');
+    expect(reminderEnglishBody($this->channel->messages[0])['4'])->toBe('Dr. Maya');
 });
 
 it('uses linked therapist location address and phone for clinic reminder variables', function (): void {
@@ -446,7 +461,7 @@ it('uses linked therapist location address and phone for clinic reminder variabl
 
     app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
 
-    $variables = $this->channel->messages[0]->variables;
+    $variables = reminderEnglishBody($this->channel->messages[0]);
 
     expect($variables['5'])->toBe('456 Verdun Ave')
         ->and($variables['6'])->toBe('+961 70 888 888');
@@ -472,7 +487,7 @@ it('sanitizes a multiline clinic address into a single-line content variable fiv
 
     app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
 
-    $variables = $this->channel->messages[0]->variables;
+    $variables = reminderEnglishBody($this->channel->messages[0]);
 
     expect($variables['5'])->toBe('Alfred Naache Street Hashem Building 6th floor')
         ->and($variables['5'])->not->toContain("\n")
@@ -502,7 +517,7 @@ it('never sends a truncated variable payload for clinic appointment reminders', 
 
     app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
 
-    $variables = $this->channel->messages[0]->variables;
+    $variables = reminderEnglishBody($this->channel->messages[0]);
 
     expect(array_keys($variables))->toHaveCount(6)
         ->and($variables)->toHaveKeys(['1', '2', '3', '4', '5', '6'])
@@ -513,7 +528,7 @@ it('never sends a truncated variable payload for clinic appointment reminders', 
         ->and(collect($variables)->every(static fn (string $value): bool => trim($value) !== ''))->toBeTrue();
 });
 
-it('sends the private template SID when location_type is private', function (): void {
+it('sends the private template when location_type is private', function (): void {
     [$therapist] = reminderTherapist('Maya', 'Haddad');
     $therapist->forceFill(['phone' => null])->save();
     $patient = reminderPatient($therapist);
@@ -527,8 +542,8 @@ it('sends the private template SID when location_type is private', function (): 
     app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
 
     expect($this->channel->messages)->toHaveCount(1)
-        ->and($this->channel->messages[0]->contentSid)->toBe('HX9d4f143b8247ede750a24492396b45ab')
-        ->and($this->channel->messages[0]->variables)->toBe([
+        ->and($this->channel->messages[0]->template?->template)->toBe(WhatsAppTemplate::AppointmentReminderPrivate)
+        ->and(reminderEnglishBody($this->channel->messages[0]))->toBe([
             '1' => 'Rana Saleh',
             '2' => 'Aug 1, 2026',
             '3' => '2:30 PM',
@@ -538,8 +553,7 @@ it('sends the private template SID when location_type is private', function (): 
 
     $sent = AuditLog::query()->where('action', 'reminder.sent')->first();
     expect($sent)->not->toBeNull()
-        ->and($sent->new_values['template'] ?? null)->toBe('theralink_appointment_reminder_private')
-        ->and($sent->new_values['content_sid'] ?? null)->toBe('HX9d4f143b8247ede750a24492396b45ab')
+        ->and($sent->new_values['template'] ?? null)->toBe('appointment_reminder_private')
         ->and($sent->new_values['location_type'] ?? null)->toBe('private');
 });
 
@@ -619,8 +633,8 @@ it('releases at 60 and 300 seconds then logs audits and fails on attempt three',
     $failed = AuditLog::query()->where('action', 'reminder.failed_final')->first();
     expect($failed)->not->toBeNull()
         ->and($failed->new_values['location_type'] ?? null)->toBe('clinic')
-        ->and($failed->new_values['template'] ?? null)->toBe('theralink_appointment_reminder')
-        ->and($failed->new_values['content_sid'] ?? null)->toBe('HXfea8bae2f376b88e6c789c5d7b207e7a')
+        ->and($failed->new_values['template'] ?? null)->toBe('appointment_reminder')
+        ->and($failed->new_values)->not->toHaveKey('content_sid')
         ->and($failed->new_values['failure_reason'] ?? null)->toBe('provider_rejected')
         ->and($failed->new_values['channel'] ?? null)->toBe('whatsapp');
 
@@ -856,18 +870,14 @@ it('does not touch already-sent reminder columns when the therapist flips modes'
         ->and($fresh->reminder_sent_at?->equalTo($sentAt))->toBeTrue();
 })->with('engine zones');
 
-it('registers global appointment-reminders rate limiting on the send job', function (): void {
+it('runs on the whatsapp queue with no per-job rate limiter; the shared send budget throttles it', function (): void {
     $job = new SendAppointmentReminderJob(1, (string) Str::uuid());
-    $middleware = $job->middleware();
 
-    expect($middleware)->toHaveCount(1)
-        ->and($middleware[0])->toBeInstanceOf(RateLimited::class);
-
-    $limiterName = new \ReflectionProperty($middleware[0], 'limiterName');
-    expect($limiterName->getValue($middleware[0]))->toBe('appointment-reminders');
+    expect($job->queue)->toBe('whatsapp')
+        ->and(method_exists($job, 'middleware'))->toBeFalse();
 });
 
-it('sends the pasted link in variable five when both a link and a pin exist', function (): void {
+it('sends the address text, never a map link, in body parameter five; the map is a button', function (): void {
     [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
     $location = $profile->locations()->create([
         'name' => 'Hamra',
@@ -888,61 +898,7 @@ it('sends the pasted link in variable five when both a link and a pin exist', fu
 
     app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
 
-    expect($this->channel->messages[0]->variables['5'])
-        ->toBe('123 Hamra Street — https://maps.app.goo.gl/HamraListing')
-        ->not->toContain('api=1');
-});
-
-it('generates a coordinate URL in variable five when only a pin exists', function (): void {
-    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
-    $location = $profile->locations()->create([
-        'name' => 'Hamra',
-        'address' => null,
-        'phone' => '+96170123456',
-        'maps_url' => null,
-        'latitude' => '33.8959203',
-        'longitude' => '35.4784300',
-        'is_default' => true,
-    ]);
-    $patient = reminderPatient($therapist);
-    $jobId = (string) Str::uuid();
-    $appointment = reminderAppointment($therapist, $patient, [
-        'reminder_job_id' => $jobId,
-        'location_type' => AppointmentLocationType::Clinic->value,
-        'therapist_location_id' => $location->id,
-    ]);
-
-    app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
-
-    expect($this->channel->messages[0]->variables['5'])
-        ->toBe('https://www.google.com/maps/search/?api=1&query=33.8959203,35.47843');
-
-    // Generated at render time, never written back to the row.
-    expect($location->fresh()->maps_url)->toBeNull();
-});
-
-it('falls back to plain address text in variable five when neither a link nor a pin exists', function (): void {
-    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
-    $location = $profile->locations()->create([
-        'name' => 'Hamra',
-        'address' => '123 Hamra Street',
-        'phone' => '+96170123456',
-        'maps_url' => null,
-        'latitude' => null,
-        'longitude' => null,
-        'is_default' => true,
-    ]);
-    $patient = reminderPatient($therapist);
-    $jobId = (string) Str::uuid();
-    $appointment = reminderAppointment($therapist, $patient, [
-        'reminder_job_id' => $jobId,
-        'location_type' => AppointmentLocationType::Clinic->value,
-        'therapist_location_id' => $location->id,
-    ]);
-
-    app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
-
-    expect($this->channel->messages[0]->variables['5'])->toBe('123 Hamra Street');
+    expect(reminderEnglishBody($this->channel->messages[0])['5'])->toBe('123 Hamra Street');
 });
 
 // ─── Therapist title (booking pass UX3) ────────────────────────────────────

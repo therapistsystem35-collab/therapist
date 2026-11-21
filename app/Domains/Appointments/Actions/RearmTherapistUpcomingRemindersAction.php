@@ -16,13 +16,18 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Re-arms a therapist's upcoming reminders after a settings change moved
- * their send instants: reminder timing, or the practice time zone.
+ * their send instants (reminder timing, or the practice time zone), or after
+ * a plan change gave the therapist reminders.
  */
 final class RearmTherapistUpcomingRemindersAction
 {
     public const string ACTION_RESEND_SUPPRESSED_TIMEZONE_CHANGE = 'reminder.resend_suppressed_timezone_change';
 
     public const string ACTION_TIMEZONE_CHANGE_REARMED = 'reminder.timezone_change_rearmed';
+
+    public const string ACTION_PLAN_CHANGE_REARMED = 'reminder.plan_change_rearmed';
+
+    public const string TRIGGER_PLAN_CHANGE = 'plan_change';
 
     public function __construct(
         private readonly AppointmentReminderRepository $reminderRepository,
@@ -34,26 +39,47 @@ final class RearmTherapistUpcomingRemindersAction
 
     public function execute(int $therapistUserId, ?int $actorId = null): void
     {
-        $zone = $this->clock->practiceZone($therapistUserId);
-        $now = CarbonImmutable::now($zone);
-
-        // One day of slack covers any zone offset; the instant filter below is exact.
-        $candidates = $this->reminderRepository->findUnsentScheduledOnOrAfterDate(
-            $therapistUserId,
-            $now->utc()->subDay()->toDateString(),
-        );
-
-        foreach ($candidates as $appointment) {
-            if (! $appointment instanceof AppointmentSchedule) {
-                continue;
-            }
-
-            if ($this->clock->startAt($appointment, $zone)->lte($now)) {
-                continue;
-            }
-
+        foreach ($this->upcomingUnsent($therapistUserId) as $appointment) {
             $this->rearmAppointmentReminder->execute($appointment, 'settings_rearm', $actorId);
         }
+    }
+
+    /**
+     * The therapist's plan now includes reminders (or the plan's automation was turned on).
+     * Upcoming unsent appointments with no reminder armed, typically skipped at the feature gate,
+     * are armed through the same ladder as a settings re-arm. A row that already has a job or an
+     * in-flight claim keeps it, so no appointment ends up with two live jobs; sent rows are never
+     * candidates. Fixed-time rows on a later day stay with the daily batch, as arm() decides.
+     *
+     * @return int Reminders armed.
+     */
+    public function executeForPlanChange(int $therapistUserId): int
+    {
+        $armed = 0;
+
+        foreach ($this->upcomingUnsent($therapistUserId) as $appointment) {
+            if ($appointment->reminder_job_id !== null) {
+                continue;
+            }
+
+            $outcome = $this->rearmAppointmentReminder->execute($appointment, self::TRIGGER_PLAN_CHANGE, null);
+
+            if ($outcome === RearmAppointmentReminderAction::OUTCOME_REARMED) {
+                $armed++;
+            }
+        }
+
+        if ($armed > 0) {
+            $this->auditLogService->log(
+                self::ACTION_PLAN_CHANGE_REARMED,
+                TherapistProfile::query()->where('user_id', $therapistUserId)->first(),
+                null,
+                [],
+                ['reminders_rearmed' => $armed, 'trigger' => self::TRIGGER_PLAN_CHANGE],
+            );
+        }
+
+        return $armed;
     }
 
     /**
@@ -204,6 +230,33 @@ final class RearmTherapistUpcomingRemindersAction
             ->filter(fn (mixed $appointment): bool => $appointment instanceof AppointmentSchedule
                 && $this->endsOnlyUnderPreviousZone($appointment, $currentZone, $newZone, $now))
             ->count();
+    }
+
+    /**
+     * Scheduled, unsent, linked rows that have not started yet in the practice zone.
+     *
+     * @return list<AppointmentSchedule>
+     */
+    private function upcomingUnsent(int $therapistUserId): array
+    {
+        $zone = $this->clock->practiceZone($therapistUserId);
+        $now = CarbonImmutable::now($zone);
+
+        // One day of slack covers any zone offset; the instant filter below is exact.
+        $candidates = $this->reminderRepository->findUnsentScheduledOnOrAfterDate(
+            $therapistUserId,
+            $now->utc()->subDay()->toDateString(),
+        );
+
+        $upcoming = [];
+
+        foreach ($candidates as $appointment) {
+            if ($appointment instanceof AppointmentSchedule && $this->clock->startAt($appointment, $zone)->gt($now)) {
+                $upcoming[] = $appointment;
+            }
+        }
+
+        return $upcoming;
     }
 
     /**

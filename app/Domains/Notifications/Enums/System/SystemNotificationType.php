@@ -27,6 +27,11 @@ enum SystemNotificationType: string implements NotificationType
     case BACKUP_FAILED = 'backup_failed';
     case EXERCISE_LIBRARY_IMPORT_FINISHED = 'exercise_library_import_finished';
     case EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED = 'exercise_library_images_backfill_finished';
+    case WHATSAPP_RECIPIENTS_80 = 'whatsapp_recipients_80';
+    case WHATSAPP_RECIPIENTS_95 = 'whatsapp_recipients_95';
+    case WHATSAPP_QUALITY_DROPPED = 'whatsapp_quality_dropped';
+    case WHATSAPP_LIMIT_CHANGED = 'whatsapp_limit_changed';
+    case WHATSAPP_ACCOUNT_UPDATE = 'whatsapp_account_update';
     case AdminBroadcast = 'admin_broadcast';
     case BOOKING_REQUEST = 'booking_request';
     case BOOKING_CONFIRMED = 'booking_confirmed';
@@ -63,6 +68,11 @@ enum SystemNotificationType: string implements NotificationType
             self::BACKUP_FAILED => 'Database Backup Failed',
             self::EXERCISE_LIBRARY_IMPORT_FINISHED => 'Exercise Library Import Finished',
             self::EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED => 'Exercise Library Images Backfill Finished',
+            self::WHATSAPP_RECIPIENTS_80 => 'WhatsApp Recipients at 80%',
+            self::WHATSAPP_RECIPIENTS_95 => 'WhatsApp Recipients at 95%',
+            self::WHATSAPP_QUALITY_DROPPED => 'WhatsApp Quality Dropped',
+            self::WHATSAPP_LIMIT_CHANGED => 'WhatsApp Messaging Limit Changed',
+            self::WHATSAPP_ACCOUNT_UPDATE => 'WhatsApp Account Update',
             self::AdminBroadcast => 'Admin Broadcast',
             self::BOOKING_REQUEST => 'Booking Request',
             self::BOOKING_CONFIRMED => 'Online Booking',

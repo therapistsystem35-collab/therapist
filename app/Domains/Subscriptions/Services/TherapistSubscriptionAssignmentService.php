@@ -9,6 +9,7 @@ use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
+use App\Domains\Subscriptions\Events\TherapistPlanChanged;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
@@ -19,9 +20,12 @@ use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Subscriptions\Support\SubscriptionPlanUsageGuard;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Repositories\TherapistRepository;
+use App\Domains\Users\Models\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 class TherapistSubscriptionAssignmentService
 {
@@ -165,6 +169,8 @@ class TherapistSubscriptionAssignmentService
                 'max_storage' => $profileLimits['max_storage'],
             ]);
 
+            Event::dispatch(new TherapistPlanChanged($data->therapistUserId));
+
             return $subscription;
         });
 
@@ -201,7 +207,12 @@ class TherapistSubscriptionAssignmentService
         $fromDate = SubscriptionDurationCalculator::extensionBase($profile->subscription_ends_at);
         $newEndsAt = $fromDate->copy()->addDays($data->days);
 
-        $subscription = DB::transaction(function () use ($profile, $data, $fromDate, $newEndsAt): Subscription {
+        // Days that lift a hard lockout give back what the plan grants (reminders among them).
+        $liftsLockout = $profile->user instanceof User
+            && TherapistSubscriptionGuard::isLockedOut($profile->user)
+            && $newEndsAt->isFuture();
+
+        $subscription = DB::transaction(function () use ($profile, $data, $fromDate, $newEndsAt, $liftsLockout): Subscription {
             $subscription = $this->subscriptionRepository->create([
                 'therapist_id' => $data->therapistUserId,
                 'plan_id' => null,
@@ -231,6 +242,10 @@ class TherapistSubscriptionAssignmentService
             $this->therapistRepository->update($profile, [
                 'subscription_ends_at' => $newEndsAt,
             ]);
+
+            if ($liftsLockout) {
+                Event::dispatch(new TherapistPlanChanged($data->therapistUserId));
+            }
 
             return $subscription;
         });

@@ -18,10 +18,21 @@ use App\Core\Health\Listeners\CheckDependencyHealth;
 use App\Core\Health\Listeners\CheckRendererHealth;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\Listeners\ApplyPatientReminderPreferenceListener;
+use App\Domains\Appointments\Listeners\ApplyReminderMessageStatusListener;
+use App\Domains\Appointments\Listeners\ReconcileRemindersOnPlanChangedListener;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimezoneChangedListener;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimingChangedListener;
 use App\Domains\Appointments\Listeners\RecordFailedReminderDeliveryListener;
+use App\Domains\Appointments\Listeners\RecordReminderButtonReplyListener;
+use App\Domains\Appointments\Listeners\RecordReminderMessageAcceptedListener;
+use App\Domains\Appointments\Listeners\RecordReminderMessageRefusedListener;
+use App\Domains\Automation\Events\WhatsAppButtonReplied;
 use App\Domains\Automation\Events\WhatsAppMessageFailed;
+use App\Domains\Automation\Events\WhatsAppSendDropped;
+use App\Domains\Automation\Events\WhatsAppStatusReceived;
+use App\Domains\Automation\Events\WhatsAppTemplateAccepted;
+use App\Domains\Automation\Events\WhatsAppTemplateRefused;
+use App\Domains\Automation\Listeners\RecordDroppedWhatsAppSendListener;
 use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Listeners\NotifyPatientTherapistLinkedListener;
@@ -34,6 +45,8 @@ use App\Domains\Subscriptions\Events\PaymentAmountUpdated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
+use App\Domains\Subscriptions\Events\TherapistPlanChanged;
+use App\Domains\Subscriptions\Listeners\QueuePlanTherapistsChangedOnAutomationEditListener;
 use App\Domains\Subscriptions\Listeners\BustAdminBillingCacheListener;
 use App\Domains\Subscriptions\Listeners\BustPlanFeaturesCacheListener;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
@@ -277,8 +290,8 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
-            \App\Domains\Automation\Models\WhatsAppMessage::class,
-            \App\Domains\Automation\Policies\WhatsAppMessagePolicy::class,
+            \App\Domains\Appointments\Models\AppointmentReminderMessage::class,
+            \App\Domains\Appointments\Policies\AppointmentReminderMessagePolicy::class,
         );
 
         // Non-model domain abilities (Phase 6) — no empty Policies/ folders.
@@ -297,6 +310,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(SubscriptionPlanCreated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleCreated']);
         Event::listen(SubscriptionPlanUpdated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleUpdated']);
         Event::listen(SubscriptionPlanUpdated::class, BustPlanFeaturesCacheListener::class);
+        // After the cache bust: the queued reconcile must read the plan's new features.
+        Event::listen(SubscriptionPlanUpdated::class, QueuePlanTherapistsChangedOnAutomationEditListener::class);
         Event::listen(SubscriptionPlanDeleted::class, [RecordSubscriptionPlanAuditLogs::class, 'handleDeleted']);
 
         Event::listen(PaymentAmountUpdated::class, RecordPaymentAmountAuditLogs::class);
@@ -314,6 +329,12 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(TherapistTimezoneChanged::class, RearmUpcomingRemindersOnTimezoneChangedListener::class);
         Event::listen(PatientAppointmentRemindersChanged::class, ApplyPatientReminderPreferenceListener::class);
         Event::listen(WhatsAppMessageFailed::class, RecordFailedReminderDeliveryListener::class);
+        Event::listen(TherapistPlanChanged::class, ReconcileRemindersOnPlanChangedListener::class);
+        Event::listen(WhatsAppTemplateAccepted::class, RecordReminderMessageAcceptedListener::class);
+        Event::listen(WhatsAppTemplateRefused::class, RecordReminderMessageRefusedListener::class);
+        Event::listen(WhatsAppStatusReceived::class, ApplyReminderMessageStatusListener::class);
+        Event::listen(WhatsAppSendDropped::class, RecordDroppedWhatsAppSendListener::class);
+        Event::listen(WhatsAppButtonReplied::class, RecordReminderButtonReplyListener::class);
 
         Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);
         Event::listen(DiagnosingHealth::class, CheckRendererHealth::class);
@@ -323,13 +344,6 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Failed::class, [RecordLoginAuditLogs::class, 'handleLoginFailed']);
         Event::listen(LoginAccountLocked::class, [RecordLoginAuditLogs::class, 'handleAccountLocked']);
         Event::listen(LoginAccountBlocked::class, [RecordLoginAuditLogs::class, 'handleAccountBlocked']);
-
-        \Illuminate\Support\Facades\RateLimiter::for(
-            'appointment-reminders',
-            function (): \Illuminate\Cache\RateLimiting\Limit {
-                return \Illuminate\Cache\RateLimiting\Limit::perSecond(25)->by('twilio-whatsapp');
-            },
-        );
 
         // Map and contact buttons of WhatsApp appointment messages (/map/{code}, /contact/{code}).
         \Illuminate\Support\Facades\RateLimiter::for(

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Automation\Actions;
 
 use App\Core\ExceptionHandling\SystemErrorReporter;
+use App\Domains\Automation\DTO\WhatsAppQueuedAudit;
+use App\Domains\Automation\DTO\WhatsAppSendReceipt;
 use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Settings\Services\AdminSettingService;
@@ -18,7 +20,11 @@ final class SendPatientActivationMessageAction
         private readonly AdminSettingService $adminSettingService,
     ) {}
 
-    public function execute(User $patient): bool
+    /**
+     * @param  WhatsAppQueuedAudit|null  $sentAudit  written once a message the budget queued goes out
+     * @param  WhatsAppSendReceipt|null  $receipt  says whether a true result was sent now or queued
+     */
+    public function execute(User $patient, ?WhatsAppQueuedAudit $sentAudit = null, ?WhatsAppSendReceipt $receipt = null): bool
     {
         if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
             try {
@@ -39,6 +45,8 @@ final class SendPatientActivationMessageAction
             $patient,
             $activationLink->url,
             $activationLink->token,
+            $sentAudit,
+            $receipt,
         );
     }
 }

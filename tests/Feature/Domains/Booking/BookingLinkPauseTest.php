@@ -104,7 +104,6 @@ function acceptPendingForPause(User $therapist, TherapistLocation $location, str
 
 it('tells the therapist the configured number, once per notice window', function (): void {
     [$therapist, [$location]] = createRequestSetUp(capacities: [10]);
-    config()->set('services.message_channel', 'log');
     pauseFill($therapist, $location, 3);
 
     createRequestPhone($therapist, '71 100 001');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Exceptions;
 
+use App\Domains\Automation\Enums\WhatsAppDeferralReason;
 use RuntimeException;
 use Throwable;
 
@@ -39,8 +40,8 @@ final class MetaWhatsAppApiException extends RuntimeException
      *     132015  template paused for low quality
      *     132016  template disabled
      *
-     * Everything else (1, 2, 4, 80007, 130429, 131000, 131016, 131048, 131056, 133004, an expired token,
-     * a timeout) may pass on a later try and keeps the normal retries.
+     * Everything else (1, 2, 4, 131000, 131016, 133004, an expired token, a timeout) may pass on a
+     * later try and keeps the normal retries. The throttle codes below are deferred with backoff.
      *
      * @var list<int>
      */
@@ -49,6 +50,21 @@ final class MetaWhatsAppApiException extends RuntimeException
         368, 131031, 131049, 131050, 130472,
         131008, 131009, 132000, 132001, 132005, 132007, 132012, 132015, 132016,
     ];
+
+    /**
+     * Graph error codes that mean "too fast": the send waits and is tried again with exponential
+     * backoff (GuardedMessageChannel, DefersWhatsAppSends).
+     *
+     *   130429  Cloud API throughput reached
+     *   131048  spam rate limit hit
+     *   80007   WhatsApp Business Account rate limit
+     *   131056  too many messages to the same number (pair rate limit)
+     *
+     * @var list<int>
+     */
+    public const array THROTTLE_CODES = [130429, 131048, 80007, 131056];
+
+    private const int PAIR_RATE_CODE = 131056;
 
     public function __construct(
         string $message,
@@ -67,6 +83,29 @@ final class MetaWhatsAppApiException extends RuntimeException
     public function isPermanent(): bool
     {
         return $this->graphCode !== null && in_array($this->graphCode, self::PERMANENT_CODES, true);
+    }
+
+    /**
+     * True when Meta refused the send for speed (THROTTLE_CODES).
+     */
+    public function isThrottle(): bool
+    {
+        return $this->graphCode !== null && in_array($this->graphCode, self::THROTTLE_CODES, true);
+    }
+
+    /**
+     * Pair rate (one number messaged too often) waits for that number only. Every other throttle
+     * code is about the sender as a whole. Null when this is not a throttle.
+     */
+    public function throttleReason(): ?WhatsAppDeferralReason
+    {
+        if (! $this->isThrottle()) {
+            return null;
+        }
+
+        return $this->graphCode === self::PAIR_RATE_CODE
+            ? WhatsAppDeferralReason::MetaPairRate
+            : WhatsAppDeferralReason::MetaThroughput;
     }
 
     /**

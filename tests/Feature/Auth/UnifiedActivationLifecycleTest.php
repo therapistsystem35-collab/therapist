@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
@@ -50,13 +51,6 @@ function unifiedActivationAdminPatientDto(int $therapistProfileId, ?string $pass
         password: $password,
     );
 }
-
-beforeEach(function (): void {
-    config([
-        'services.twilio.whatsapp_activation_template' => 'HX_ACTIVATION_TEMPLATE',
-        'services.twilio.whatsapp_login_ready_template' => 'HX_LOGIN_READY_TEMPLATE',
-    ]);
-});
 
 describe('Unified activation lifecycle', function (): void {
     // The first-login account_claimed_at stamp: AccountClaimedAtTest.
@@ -128,8 +122,8 @@ describe('Unified activation lifecycle', function (): void {
         );
 
         expect($captured)->not->toBeNull()
-            ->and($captured->contentSid)->toBe('HX_LOGIN_READY_TEMPLATE')
-            ->and($captured->variables['1'] ?? null)->toBe(rtrim((string) config('app.url'), '/').'/login');
+            ->and($captured->template?->template)->toBe(WhatsAppTemplate::LoginReady)
+            ->and($captured->template?->buttonParameters)->toBe([0 => 'login']);
     });
 
     it('issues activation token when therapist is created without admin password', function (): void {
@@ -149,9 +143,9 @@ describe('Unified activation lifecycle', function (): void {
 
         expect(AccountActivationToken::query()->where('user_id', $profile->user_id)->exists())->toBeTrue()
             ->and($captured)->not->toBeNull()
-            ->and($captured->contentSid)->toBe('HX_ACTIVATION_TEMPLATE')
-            ->and($captured->variables['1'] ?? null)->not->toContain('/')
-            ->and($captured->variables['1'] ?? null)->not->toContain('http');
+            ->and($captured->template?->template)->toBe(WhatsAppTemplate::AccountActivation)
+            ->and($captured->template?->buttonParameters[0] ?? null)->not->toContain('/')
+            ->and($captured->template?->buttonParameters[0] ?? null)->not->toContain('http');
     });
 
     it('creates patient with admin password without activation token', function (): void {
@@ -190,7 +184,7 @@ describe('Unified activation lifecycle', function (): void {
         );
 
         expect($captured)->not->toBeNull()
-            ->and($captured->contentSid)->toBe('HX_LOGIN_READY_TEMPLATE');
+            ->and($captured->template?->template)->toBe(WhatsAppTemplate::LoginReady);
     });
 
     it('does not issue activation token when patient is created without admin password', function (): void {

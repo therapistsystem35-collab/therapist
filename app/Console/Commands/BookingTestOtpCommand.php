@@ -42,7 +42,6 @@ final class BookingTestOtpCommand extends Command
 
         $result = $otps->issue((int) $this->argument('therapistId'), $phone, BookingRateLimits::ipHash('cli:booking-test-otp'));
 
-        $this->line('Channel: '.(string) config('services.message_channel'));
         $this->line('Result: '.$result->status);
 
         if ($result->retryAfterSeconds > 0) {

@@ -15,6 +15,10 @@ namespace App\Domains\Automation\Support;
  * Steps per variable: line breaks and tabs become one space, the value is trimmed, runs of five or
  * more spaces collapse to four, an optional cap is applied, and an empty result takes the fallback
  * for that key (or "n/a").
+ *
+ * A value wrapped in a Unicode isolate pair (the Arabic half of a Meta message, UnicodeIsolate)
+ * keeps it: the steps run on the inside and the pair goes back around the result, so a trim or
+ * the cap never drops the closing mark and an empty value still gets its fallback.
  */
 final class WhatsAppVariableSanitizer
 {
@@ -33,7 +37,8 @@ final class WhatsAppVariableSanitizer
 
         foreach ($variables as $key => $value) {
             $key = (string) $key;
-            $text = trim(str_replace(["\r", "\n", "\t"], ' ', (string) $value));
+            $isolated = UnicodeIsolate::isWrapped((string) $value);
+            $text = trim(str_replace(["\r", "\n", "\t"], ' ', UnicodeIsolate::strip((string) $value)));
             $collapsed = preg_replace('/ {5,}/', '    ', $text);
             $text = is_string($collapsed) ? $collapsed : $text;
 
@@ -41,7 +46,8 @@ final class WhatsAppVariableSanitizer
                 $text = rtrim(mb_substr($text, 0, $maxLength));
             }
 
-            $clean[$key] = $text !== '' ? $text : ($fallbacks[$key] ?? self::DEFAULT_FALLBACK);
+            $text = $text !== '' ? $text : ($fallbacks[$key] ?? self::DEFAULT_FALLBACK);
+            $clean[$key] = $isolated ? UnicodeIsolate::wrap($text) : $text;
         }
 
         return $clean;

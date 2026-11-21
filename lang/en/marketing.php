@@ -105,6 +105,7 @@ return [
         'record_step_3_title' => 'One patient record',
         'record_step_3_copy' => 'History, sessions, exercises, reminders, and income stay on the same case.',
         'close_heading' => 'Ready when your practice is.',
+        'close_art_label' => 'A physiotherapist guides a seated patient through a knee exercise in a bright clinic, while a progress chart climbs on the wall.',
         'close_lead' => 'Join the waiting list, or talk with us about setting up your clinic.',
         'plans_kicker' => 'Plans',
         'plans_heading' => 'A plan for the size of your practice.',

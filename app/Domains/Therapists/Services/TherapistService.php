@@ -11,6 +11,7 @@ use App\Domains\Notifications\Events\System\AccountSuspended;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use App\Domains\Storage\Support\PatientDocumentStorage;
+use App\Domains\Subscriptions\Events\TherapistPlanChanged;
 use App\Domains\Therapists\Actions\ApplyTherapistSubscriptionChangesAction;
 use App\Domains\Therapists\Actions\CreateTherapistWithSubscriptionAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
@@ -85,16 +86,17 @@ class TherapistService
             $profile->user->update($userUpdates);
         }
 
-        $profileExtraUpdates = [];
-
-        if ($dto->planId !== null || $dto->durationMonths !== null) {
-            $profileExtraUpdates = $this->applyTherapistSubscriptionChangesAction->execute($profile, $dto);
-        }
+        $subscriptionChanges = $this->applyTherapistSubscriptionChangesAction->execute($profile, $dto);
 
         $updated = $this->therapistRepository->update(
             $profile,
-            array_merge($dto->toArray(), $profileExtraUpdates),
+            array_merge($dto->toArray(), $subscriptionChanges->profileUpdates),
         );
+
+        // After the end date is saved too: the reminder reconcile reads plan and lockout together.
+        if ($subscriptionChanges->entitlementChanged) {
+            event(new TherapistPlanChanged((int) $profile->user_id));
+        }
 
         $this->forgetStatsCache();
 

@@ -10,6 +10,7 @@ use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
 use App\Domains\Subscriptions\DTO\TherapistSubscribeResult;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
+use App\Domains\Subscriptions\Events\TherapistPlanChanged;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
@@ -26,6 +27,7 @@ use App\Domains\Subscriptions\Whish\WhishPayClient;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 final class TherapistSelfSubscriptionService
 {
@@ -149,6 +151,8 @@ final class TherapistSelfSubscriptionService
                 'max_patients' => $profileLimits['max_patients'],
                 'max_storage' => $profileLimits['max_storage'],
             ]);
+
+            Event::dispatch(new TherapistPlanChanged($data->therapistUserId));
 
             return $subscription;
         });

@@ -7,6 +7,7 @@ namespace App\Domains\Analytics\Admin\Repositories;
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsBuckets;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Automation\Models\OutboundMessage;
 use App\Domains\Patients\Models\Patient;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -90,7 +91,10 @@ final class AdminMessagingAnalyticsRepository
     /** First day delivery receipts were stored, or null. */
     public function deliveryTrackingStartedOn(): ?string
     {
-        $first = DB::table('outbound_messages')->whereNotNull('delivered_at')->min('delivered_at');
+        $first = DB::table('outbound_messages')
+            ->where('template_key', '!=', OutboundMessage::TEMPLATE_AUTO_REPLY)
+            ->whereNotNull('delivered_at')
+            ->min('delivered_at');
 
         return $first !== null ? CarbonImmutable::parse((string) $first)->toDateString() : null;
     }
@@ -132,7 +136,9 @@ final class AdminMessagingAnalyticsRepository
     {
         $query = DB::table('outbound_messages')
             ->where('outbound_messages.created_at', '>=', $previous ? $period->storagePreviousFrom() : $period->storageFrom())
-            ->where('outbound_messages.created_at', '<', $previous ? $period->storagePreviousTo() : $period->storageTo());
+            ->where('outbound_messages.created_at', '<', $previous ? $period->storagePreviousTo() : $period->storageTo())
+            // Auto replies answer someone who wrote in; they are not usage.
+            ->where('outbound_messages.template_key', '!=', OutboundMessage::TEMPLATE_AUTO_REPLY);
 
         return $this->facts->scopeOwnedFact($query, 'outbound_messages.therapist_id', $period);
     }
@@ -140,7 +146,9 @@ final class AdminMessagingAnalyticsRepository
     /** Exclusive end of the range the audit log must cover, or null when outbound_messages covers it all. */
     private function legacyEnd(AnalyticsPeriod $period, bool $previous = false): ?CarbonImmutable
     {
-        $first = DB::table('outbound_messages')->min('created_at');
+        $first = DB::table('outbound_messages')
+            ->where('template_key', '!=', OutboundMessage::TEMPLATE_AUTO_REPLY)
+            ->min('created_at');
         $to = $previous ? $period->storagePreviousTo() : $period->storageTo();
         $from = $previous ? $period->storagePreviousFrom() : $period->storageFrom();
         $end = $first === null

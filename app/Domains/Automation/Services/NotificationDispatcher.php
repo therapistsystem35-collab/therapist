@@ -6,8 +6,11 @@ namespace App\Domains\Automation\Services;
 
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Automation\Channels\QueueingMessageChannel;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppQueuedAudit;
+use App\Domains\Automation\DTO\WhatsAppSendReceipt;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Support\ActivationWhatsAppVariables;
@@ -17,13 +20,28 @@ use App\Domains\Users\Models\User;
 
 class NotificationDispatcher
 {
+    private readonly QueueingMessageChannel $sendOrQueue;
+
     public function __construct(
         private readonly IMessageChannel $messageChannel,
         private readonly AdminSettingService $adminSettingService,
-    ) {}
+    ) {
+        $this->sendOrQueue = new QueueingMessageChannel($messageChannel);
+    }
 
-    public function sendActivationMessage(User $patient, string $activationUrl, string $activationToken): bool
-    {
+    /**
+     * True when the message went out now or was put on the whatsapp queue because the send budget
+     * held it; the receipt says which. False when it was skipped or the provider refused it.
+     *
+     * @param  WhatsAppQueuedAudit|null  $sentAudit  written by the queued job once a queued message goes out
+     */
+    public function sendActivationMessage(
+        User $patient,
+        string $activationUrl,
+        string $activationToken,
+        ?WhatsAppQueuedAudit $sentAudit = null,
+        ?WhatsAppSendReceipt $receipt = null,
+    ): bool {
         $phone = $this->resolvePhone($patient);
 
         if ($phone === null) {
@@ -55,14 +73,12 @@ class NotificationDispatcher
         $body = $this->buildMessage($patient, $activationUrl);
 
         try {
-            $this->messageChannel->send(new MessageData(
+            $outcome = $this->sendOrQueue->sendOrQueue(new MessageData(
                 to: $phone,
                 body: $body,
-                variables: ActivationWhatsAppVariables::fromToken($activationToken),
-                contentSid: ActivationWhatsAppVariables::activationTemplateSid(),
                 template: ActivationWhatsAppVariables::metaMessage($activationToken),
                 context: new MessageContext(MessageContext::USER, (int) $patient->id),
-            ));
+            ), $sentAudit);
         } catch (MessageDeliveryException $e) {
             try {
                 SystemErrorReporter::report('notification.delivery_failed', 'error', [
@@ -76,6 +92,10 @@ class NotificationDispatcher
             // Swallowed — notification failure must never block activation.
 
             return false;
+        }
+
+        if ($receipt !== null) {
+            $receipt->outcome = $outcome;
         }
 
         return true;
