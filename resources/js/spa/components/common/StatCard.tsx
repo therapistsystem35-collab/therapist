@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { Card as UiCard } from '@/components/ui/card';
 import { Skeleton as UiSkeleton } from '@/components/ui/skeleton';
 
@@ -14,11 +14,14 @@ import { Skeleton as UiSkeleton } from '@/components/ui/skeleton';
  * `InfoTip`), a 24px value and a trend line coloured by `tone` (`delta`).
  * `variant="finance"` is the Income Statement card: a start accent bar and a bordered 44px icon tile in the `tone`, an uppercase
  * label, a large value (`valueTone` colours it) and a muted `hint`; it lifts on hover.
+ * `variant="compact"` is the admin card: a 12px label, a 20px semibold value that truncates (full value in `title`), an optional delta,
+ * a 12px hint, children under (a sparkline), a 36px tone icon tile at the end (hidden below `sm`). `emptyText` replaces the value
+ * with a muted 14px line. It fills its grid cell's height, so a row of them is one height. `StatGrid columns` picks the columns.
  * The loading state is the one stat placeholder, so a tile keeps its frame and size when the data arrives.
  */
 export type StatTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 
-export type StatVariant = 'default' | 'split' | 'plain' | 'insight' | 'finance';
+export type StatVariant = 'default' | 'split' | 'plain' | 'insight' | 'finance' | 'compact';
 
 /** The leading icon tile of the `insight` variant (Filament's analytics stat icons). */
 export type StatIconTone = 'primary' | 'success' | 'warning';
@@ -103,6 +106,8 @@ export interface StatCardProps {
   iconTone?: StatIconTone;
   /** `finance` only: the colour of the value. */
   valueTone?: StatValueTone;
+  /** `compact` only: a muted 14px line in place of the value ("No data yet"). */
+  emptyText?: ReactNode;
   /** Extra content inside the card under the numbers (a sparkline, a badge). */
   children?: ReactNode;
 }
@@ -123,6 +128,7 @@ export function StatCard({
   variant = 'default',
   iconTone = 'primary',
   valueTone = 'default',
+  emptyText,
   children,
 }: StatCardProps) {
   const showDelta = delta !== undefined && delta !== null && delta !== '';
@@ -130,6 +136,46 @@ export function StatCard({
   const showFooter = showDelta || showHint;
   const split = variant === 'split';
   const hasIcon = icon !== undefined && icon !== null;
+
+  if (variant === 'compact') {
+    const hasEmpty = emptyText !== undefined && emptyText !== null && emptyText !== '';
+    const valueTitle = typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
+
+    return (
+      <UiCard className="h-full gap-0 p-3 shadow-card sm:p-4" aria-busy={loading ? true : undefined}>
+        {loading ? (
+          <>
+            <span className="sr-only">{label}</span>
+            <div className="flex items-start justify-between gap-3" aria-hidden="true">
+              <div className="grid min-w-0 flex-1 gap-2">
+                <UiSkeleton className="h-3 w-24" />
+                <UiSkeleton className="h-6 w-16" />
+                {showHint ? <UiSkeleton className="h-3 w-20" /> : null}
+              </div>
+              {hasIcon ? <UiSkeleton className="size-9 shrink-0 rounded-md max-sm:hidden" /> : null}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-start justify-between gap-3">
+              <div className="grid min-w-0 flex-1 gap-1">
+                <p className="text-xs text-muted-foreground">{label}</p>
+                {hasEmpty ? <p className="text-sm text-muted-foreground">{emptyText}</p> : <p className="truncate text-xl leading-7 font-semibold tracking-tight tabular-nums" title={valueTitle}>{value}</p>}
+                {showDelta ? <p className={`text-xs font-medium ${INSIGHT_DELTA[tone]}`}>{delta}</p> : null}
+                {showHint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+              </div>
+              {hasIcon ? (
+                <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-md max-sm:hidden [&_svg:not([class*='size-'])]:size-5 ${ICON_TONE[tone]}`} aria-hidden="true">
+                  {icon}
+                </span>
+              ) : null}
+            </div>
+            {children !== undefined && children !== null && children !== false ? <div className="mt-3 grid gap-2">{children}</div> : null}
+          </>
+        )}
+      </UiCard>
+    );
+  }
 
   if (variant === 'insight') {
     return (
@@ -319,18 +365,59 @@ export function StatCard({
   );
 }
 
+/** Columns at 1280px and up for `StatGrid columns="auto"`: no row ends with a hole when the count allows it (3, 6 and 9 cards take 3; 5 and 10 take 5). */
+export function autoColumnCount(count: number): 1 | 2 | 3 | 4 | 5 {
+  if (count <= 2) {
+    return Math.max(1, count) as 1 | 2;
+  }
+  if (count === 3 || count === 6 || count === 9) {
+    return 3;
+  }
+  return count === 5 || count === 10 ? 5 : 4;
+}
+
+const FIXED_COLUMNS = {
+  2: 'grid-cols-1 sm:grid-cols-2',
+  3: 'grid-cols-1 sm:grid-cols-3',
+  4: 'grid-cols-2 xl:grid-cols-4',
+} as const;
+
+/** `auto`: two columns up to 1279px (a card left over spans both), then `autoColumnCount`. Literal classes, so Tailwind sees them. */
+const AUTO_COLUMNS = {
+  1: 'grid-cols-1',
+  2: 'grid-cols-2',
+  3: 'grid-cols-2 xl:grid-cols-3',
+  4: 'grid-cols-2 xl:grid-cols-4',
+  5: 'grid-cols-2 xl:grid-cols-5',
+} as const;
+
+const AUTO_ODD_LAST = '[&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child:nth-child(odd)]:col-span-1';
+
 /**
  * Responsive row of StatCards. The grid owns the columns.
  * `strip`: three equal columns; on phones (below md) the cards merge into one bordered strip with dividers
  * (pair it with `<StatCard variant="plain">`).
+ * `columns` (admin): `2`, `3` or `4` fixes them; `"auto"` picks them from the number of cards (see `autoColumnCount`).
+ * Cells stretch to the row's height. Default: auto-fit from 12rem (unchanged).
  */
-export function StatGrid({ children, variant = 'default' }: { children?: ReactNode; variant?: 'default' | 'strip' }) {
+export function StatGrid({ children, variant = 'default', columns }: { children?: ReactNode; variant?: 'default' | 'strip'; columns?: 2 | 3 | 4 | 'auto' }) {
   if (variant === 'strip') {
     return (
       <div className="grid grid-cols-3 gap-3 max-md:gap-0 max-md:overflow-hidden max-md:rounded-lg max-md:border max-md:border-border max-md:bg-card">
         {children}
       </div>
     );
+  }
+
+  if (columns === 'auto') {
+    const count = Children.toArray(children).filter((child) => isValidElement(child)).length;
+    const cols = autoColumnCount(count);
+
+    return <div className={`grid gap-3 sm:gap-4 ${AUTO_COLUMNS[cols]} ${cols === 1 ? '' : AUTO_ODD_LAST}`}>{children}</div>;
+  }
+
+  if (columns !== undefined) {
+    return <div className={`grid gap-3 sm:gap-4 ${FIXED_COLUMNS[columns]}`}>{children}</div>;
   }
 
   return <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-4">{children}</div>;

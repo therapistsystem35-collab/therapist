@@ -16,6 +16,7 @@ import { Text } from '@/components/common/Text';
 import { useDeleteCategory, useSaveCategory, useSettingsCategories, type SettingsCategory, type SettingsCategoryType } from '../../../lib/api/physio/settings';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { Field } from './fields';
+import { formatNumber } from '@/lib/format';
 import { t } from '@/lib/i18n/t';
 
 const PREVIEW_COUNT = 4;
@@ -118,7 +119,7 @@ export function CategoriesPanel() {
                 { label: t('physio.settings_categories_tab.name'), value: <NameCell row={row} /> },
                 { label: t('physio.settings_categories_tab.type'), value: <span><TypePill type={type} /></span> },
                 { label: t('physio.settings_categories_tab.source'), value: <span><SourcePill row={row} /></span> },
-                { label: t('physio.settings_categories_tab.transactions'), value: row.transactionCount.toLocaleString(), end: true },
+                { label: t('physio.settings_categories_tab.transactions'), value: formatNumber(row.transactionCount), end: true },
                 { label: t('physio.settings_categories_tab.actions'), value: actionsFor(row), end: true },
               ].map((field) => (
                 <div key={field.label} className={`grid gap-[0.2rem] text-[13px] ${field.end ? 'justify-items-end' : ''}`}>
@@ -202,7 +203,7 @@ function categoryColumns(type: SettingsCategoryType, actionsFor: (row: SettingsC
     { key: 'name', header: t('physio.settings_categories_tab.name'), render: (row) => <NameCell row={row} /> },
     { key: 'type', header: t('physio.settings_categories_tab.type'), render: () => <TypePill type={type} /> },
     { key: 'source', header: t('physio.settings_categories_tab.source'), render: (row) => <SourcePill row={row} /> },
-    { key: 'transactions', header: t('physio.settings_categories_tab.transactions'), align: 'end', render: (row) => row.transactionCount.toLocaleString() },
+    { key: 'transactions', header: t('physio.settings_categories_tab.transactions'), align: 'end', render: (row) => formatNumber(row.transactionCount) },
     { key: 'actions', header: t('physio.settings_categories_tab.actions'), align: 'end', render: actionsFor },
   ];
 }

@@ -17,7 +17,10 @@ import { InsightSummary } from '@/components/common/insights/InsightSummary';
 import { PainChangeBars, PainChangeTiles } from '@/components/common/insights/PainChange';
 import { SoftButton } from '@/components/common/SoftButton';
 import type { Analysis, AnalysisUpgradeKey } from '@/lib/api/physio/analysis';
-import { useT } from '@/lib/i18n/I18nProvider';
+import type { Locale } from '@/lib/i18n/translator';
+import { formatPercent, formatServerDay } from '@/lib/dates/format';
+import { useLocale, useT } from '@/lib/i18n/I18nProvider';
+import { hourLabel, weekdayLabel, withAxisLabels } from './serverLabels';
 import { busiestChart, leadTimeChart, openedClosedChart, peakChart, peakIndexOf, remindersChart, statusChart, type Palette } from '../analysisCharts';
 
 const PENDING = '–';
@@ -55,7 +58,8 @@ function Locked({ data, metric, height }: { data: Analysis | undefined; metric: 
 export function PeakHoursCard({ data, palette }: PanelProps) {
   const { t } = useT();
   const series = data?.charts.peakHours;
-  const config = useMemo(() => (series?.has_data && palette ? peakChart(series, palette) : null), [series, palette]);
+  const { locale } = useLocale();
+  const config = useMemo(() => (series?.has_data && palette ? peakChart(withAxisLabels(series, locale), palette) : null), [series, palette, locale]);
 
   return (
     <InsightCard
@@ -79,7 +83,8 @@ export function PeakHoursCard({ data, palette }: PanelProps) {
 export function BusiestDaysCard({ data, palette }: PanelProps) {
   const { t } = useT();
   const series = data?.charts.busiestDays;
-  const config = useMemo(() => (series?.has_data && palette ? busiestChart(series, palette) : null), [series, palette]);
+  const { locale } = useLocale();
+  const config = useMemo(() => (series?.has_data && palette ? busiestChart(withAxisLabels(series, locale), palette) : null), [series, palette, locale]);
 
   return (
     <InsightCard
@@ -102,6 +107,7 @@ export function BusiestDaysCard({ data, palette }: PanelProps) {
 
 export function UnbookedCard({ data, onBook, onExport, exporting }: { data: Analysis; onBook: (patientId: string) => void; onExport: () => void; exporting: boolean }) {
   const { t, tChoice } = useT();
+  const { locale } = useLocale();
   const unbooked = data.dashboard.unbookedPatients;
   if (!unbooked) {
     return null;
@@ -112,7 +118,7 @@ export function UnbookedCard({ data, onBook, onExport, exporting }: { data: Anal
     name: patient.full_name,
     initials: patient.initials,
     to: `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patient.patient_id)}`,
-    lastActivity: patient.last_session_date,
+    lastActivity: locale === 'ar' && patient.last_session_date ? formatServerDay(patient.last_session_date, locale) : patient.last_session_date,
     days: patient.days_inactive,
     daysText: tChoice('physio.analysis_page.days_count', patient.days_inactive),
     openCases: patient.open_cases_count,
@@ -164,7 +170,8 @@ export function UnbookedCard({ data, onBook, onExport, exporting }: { data: Anal
 export function StatusCard({ data, palette }: PanelProps) {
   const { t } = useT();
   const series = data?.charts.appointmentsByStatus;
-  const config = useMemo(() => (series?.has_data && palette ? statusChart(series, palette) : null), [series, palette]);
+  const { locale } = useLocale();
+  const config = useMemo(() => (series?.has_data && palette ? statusChart(withAxisLabels(series, locale), palette) : null), [series, palette, locale]);
   const count = (key: string) => (data ? (series?.totals?.[key] ?? 0) : PENDING);
 
   return (
@@ -262,7 +269,8 @@ export function PainCard({ data }: { data: Analysis | undefined }) {
 export function RemindersCard({ data, palette }: PanelProps) {
   const { t } = useT();
   const series = data?.charts.remindersSent;
-  const config = useMemo(() => (series?.has_data && palette ? remindersChart(series, palette) : null), [series, palette]);
+  const { locale } = useLocale();
+  const config = useMemo(() => (series?.has_data && palette ? remindersChart(withAxisLabels(series, locale), palette) : null), [series, palette, locale]);
 
   return (
     <InsightCard
@@ -286,7 +294,8 @@ export function CasesCard({ data, palette }: PanelProps) {
   const { t } = useT();
   const series = data?.charts.casesOpenedVsClosed;
   const locked = data?.charts.locked.casesOpenedVsClosed === true;
-  const config = useMemo(() => (series?.has_data && palette ? openedClosedChart(series, palette) : null), [series, palette]);
+  const { locale } = useLocale();
+  const config = useMemo(() => (series?.has_data && palette ? openedClosedChart(withAxisLabels(series, locale), palette) : null), [series, palette, locale]);
 
   return (
     <InsightCard
@@ -319,6 +328,7 @@ export function CasesCard({ data, palette }: PanelProps) {
 
 export function CompletionCard({ data }: { data: Analysis | undefined }) {
   const { t } = useT();
+  const { locale } = useLocale();
   const completion = data?.dashboard.caseCompletionRate;
   const rate = Number(completion?.rate ?? 0);
 
@@ -330,7 +340,7 @@ export function CompletionCard({ data }: { data: Analysis | undefined }) {
         <CompletionSummary
           period={completion.period_range}
           value={rate}
-          rate={`${oneDecimal(rate)}%`}
+          rate={formatPercent(oneDecimal(rate), locale)}
           caption={t('physio.analysis_page.completion_rate')}
           counts={t('physio.analysis_page.cases_closed_of', { closed: completion.closed_this_period ?? 0, caseload: completion.caseload_in_period ?? 0 })}
           trend={completion.trend_positive ? 'up' : completion.trend_negative ? 'down' : 'flat'}
@@ -341,14 +351,14 @@ export function CompletionCard({ data }: { data: Analysis | undefined }) {
   );
 }
 
-function heatmapRows(slots: NonNullable<Analysis['charts']['noShowBySlot']>, t: ReturnType<typeof useT>['t']): HeatmapRow[] {
+function heatmapRows(slots: NonNullable<Analysis['charts']['noShowBySlot']>, t: ReturnType<typeof useT>['t'], locale: Locale): HeatmapRow[] {
   const hours = slots.hours ?? [];
 
   return (slots.rows ?? []).map((row) => ({
-    day: row.day,
+    day: weekdayLabel(row.day, locale),
     cells: row.cells.map((cell, index) => {
-      const hour = hours[index]?.label ?? '';
-      const named = { day: row.day, hour, missed: cell.missed, rated: cell.rated, rate: cell.rate ?? 0 };
+      const hour = hourLabel(hours[index]?.label ?? '', locale);
+      const named = { day: weekdayLabel(row.day, locale), hour, missed: cell.missed, rated: cell.rated, rate: cell.rate ?? 0 };
       let label = t('physio.analysis_page.no_show_cell_aria_none', named);
       if (cell.rated > 0) {
         label = cell.rate !== null ? t('physio.analysis_page.no_show_cell_aria_rate', named) : t('physio.analysis_page.no_show_cell_aria_sparse', named);
@@ -357,28 +367,29 @@ function heatmapRows(slots: NonNullable<Analysis['charts']['noShowBySlot']>, t: 
       return {
         level: cell.level,
         sparse: cell.sparse,
-        text: cell.rate !== null ? `${cell.rate}%` : null,
+        text: cell.rate !== null ? formatPercent(cell.rate, locale) : null,
         title: cell.rated > 0 ? t(cell.sparse ? 'physio.analysis_page.no_show_cell_title_sparse' : 'physio.analysis_page.no_show_cell_title', named) : undefined,
         label,
       };
     }),
     total: {
-      text: row.rate !== null ? `${row.rate}%` : '—',
+      text: row.rate !== null ? formatPercent(row.rate, locale) : '—',
       sparse: row.sparse,
       title: row.rated > 0 ? t('physio.analysis_page.no_show_total_title', { rated: row.rated }) : undefined,
       label:
         row.rated > 0
-          ? t(row.rate !== null ? 'physio.analysis_page.no_show_total_aria_rate' : 'physio.analysis_page.no_show_total_aria_sparse', { day: row.day, rated: row.rated, rate: row.rate ?? 0 })
-          : t('physio.analysis_page.no_show_total_aria_none', { day: row.day }),
+          ? t(row.rate !== null ? 'physio.analysis_page.no_show_total_aria_rate' : 'physio.analysis_page.no_show_total_aria_sparse', { day: weekdayLabel(row.day, locale), rated: row.rated, rate: row.rate ?? 0 })
+          : t('physio.analysis_page.no_show_total_aria_none', { day: weekdayLabel(row.day, locale) }),
     },
   }));
 }
 
 export function NoShowCard({ data }: { data: Analysis | undefined }) {
   const { t } = useT();
+  const { locale } = useLocale();
   const slots = data?.charts.noShowBySlot;
   const locked = data?.charts.locked.noShowBySlot === true;
-  const rows = useMemo(() => (slots?.has_data ? heatmapRows(slots, t) : []), [slots, t]);
+  const rows = useMemo(() => (slots?.has_data ? heatmapRows(slots, t, locale) : []), [slots, t, locale]);
   const missedOf = slots ? t('physio.analysis_page.no_show_missed_of', { missed: slots.missed ?? 0, rated: slots.rated ?? 0 }) : '';
 
   let body: ReactNode;
@@ -390,7 +401,7 @@ export function NoShowCard({ data }: { data: Analysis | undefined }) {
         <InsightSummary>
           {slots.overall_rate !== null && slots.overall_rate !== undefined ? (
             <>
-              <strong>{slots.overall_rate}%</strong> {t('physio.analysis_page.no_show_overall')} · {missedOf}
+              <strong>{formatPercent(slots.overall_rate, locale)}</strong> {t('physio.analysis_page.no_show_overall')} · {missedOf}
             </>
           ) : (
             <>
@@ -401,7 +412,7 @@ export function NoShowCard({ data }: { data: Analysis | undefined }) {
         <HeatmapTable
           caption={t('physio.analysis_page.no_show_caption')}
           dayHeading={t('physio.analysis_page.day')}
-          hours={(slots.hours ?? []).map((hour) => hour.label)}
+          hours={(slots.hours ?? []).map((hour) => hourLabel(hour.label, locale))}
           rows={rows}
           legend={{ label: t('physio.analysis_page.no_show_legend'), low: t('physio.analysis_page.low'), high: t('physio.analysis_page.high'), aria: t('physio.analysis_page.no_show_legend_aria') }}
         />

@@ -252,6 +252,9 @@ return [
         'hide' => 'إخفاء كلمة المرور',
         'generate' => 'توليد كلمة مرور',
     ],
+    'toaster' => [
+        'notifications_region' => 'الإشعارات alt+T',
+    ],
     'time_field' => [
         'hour' => 'الساعة',
         'minute' => 'الدقيقة',

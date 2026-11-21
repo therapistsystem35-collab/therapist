@@ -13,6 +13,9 @@ export type Messages = { [key: string]: string | Messages };
 /** Group name → that group's messages. */
 export type Catalog = Record<string, Messages>;
 
+/** Digits an Arabic page prints: Arabic-Indic (default) or Latin (physio panel). */
+export type Numerals = 'arab' | 'latn';
+
 export type Replace = Record<string, string | number>;
 
 export interface Translator {
@@ -69,11 +72,11 @@ function isNumeric(value: string | number): boolean {
 }
 
 /** strtr() with `:name`, `:Name` and `:NAME`, longest placeholder first. */
-function makeReplacements(line: string, replace: Replace, locale: Locale): string {
+function makeReplacements(line: string, replace: Replace, locale: Locale, numerals: Numerals): string {
   const map = new Map<string, string>();
 
   for (const [name, raw] of Object.entries(replace)) {
-    const value = locale === 'ar' && isNumeric(raw) ? toArabicDigits(String(raw)) : String(raw);
+    const value = locale === 'ar' && numerals === 'arab' && isNumeric(raw) ? toArabicDigits(String(raw)) : String(raw);
     map.set(`:${ucfirst(name)}`, ucfirst(value));
     map.set(`:${name.toUpperCase()}`, value.toUpperCase());
     map.set(`:${name}`, value);
@@ -134,19 +137,21 @@ function choose(line: string, count: number, locale: Locale): string {
   return stripped.length === 1 || stripped[index] === undefined ? stripped[0] : stripped[index];
 }
 
-export function createTranslator(locale: Locale, catalog: Catalog): Translator {
+export function createTranslator(locale: Locale, catalog: Catalog, options: { numerals?: Numerals } = {}): Translator {
+  const numerals = options.numerals ?? 'arab';
+
   return {
     locale,
     t: (key, replace = {}) => {
       const line = lookup(catalog, key);
-      return line === undefined ? key : makeReplacements(line, replace, locale);
+      return line === undefined ? key : makeReplacements(line, replace, locale, numerals);
     },
     tChoice: (key, count, replace = {}) => {
       const line = lookup(catalog, key);
       if (line === undefined) {
         return key;
       }
-      return makeReplacements(choose(line, count, locale), { count, ...replace }, locale);
+      return makeReplacements(choose(line, count, locale), { count, ...replace }, locale, numerals);
     },
     has: (key) => lookup(catalog, key) !== undefined,
   };

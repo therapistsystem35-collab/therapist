@@ -239,4 +239,14 @@ describe('TemplateEditorPage', () => {
     await waitFor(() => hasText(page.root, 'Submissions will show up here after someone fills this template.'));
     expect(page.api.last('GET /physio/templates/:id/responses')?.url).toBe('/physio/templates/tpl9/responses');
   });
+
+  it('words the status badge and the question types in Arabic from their codes', async () => {
+    const page = await renderPage(<TemplateEditorPage />, { path: '/physio-dashboard/templates/create?template_id=tpl9', locale: 'ar', routes: { [`GET ${EDITOR}`]: { data: saved }, ...RESPONSES } });
+    await waitFor(() => hasText(page.root, 'Knee intake') || byLabel(page.root, 'عنوان النموذج'), 'the editor');
+
+    expect(hasText(page.root, 'منشور')).toBe(true);
+    expect(hasText(page.root, 'Published')).toBe(false);
+    expect(hasText(page.root, 'قائمة منسدلة')).toBe(true);
+    expect(hasText(page.root, 'Dropdown')).toBe(false);
+  });
 });

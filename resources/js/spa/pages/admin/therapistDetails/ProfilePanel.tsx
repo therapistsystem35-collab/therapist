@@ -3,6 +3,7 @@ import { Switch } from '@/components/common/Switch';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { Stack } from '@/components/common/layout/layout';
 import { Text } from '@/components/common/Text';
+import { Ltr } from '@/components/common/Ltr';
 import { type TherapistDetail, useSetPatientIdentityPermission } from '../../../lib/api/admin/therapists';
 import { t } from '@/lib/i18n/t';
 
@@ -20,14 +21,14 @@ export function ProfilePanel({ row }: { row: TherapistDetail }) {
               label: t('admin.therapist_details.contact_info'),
               value: (
                 <Stack gap="2">
-                  <Text as="span" dir="ltr">{row.email}</Text>
+                  <Text as="span"><Ltr>{row.email}</Ltr></Text>
                   <Text as="span" size="caption" tone="muted" weight="regular">
                     {t('admin.therapist_details.official_email_for_account_and_verification')}
                   </Text>
                 </Stack>
               ),
             },
-            { label: t('admin.therapist_details.phone_number'), value: row.phone_display },
+            { label: t('admin.therapist_details.phone_number'), value: <Ltr>{row.phone_display}</Ltr> },
             { label: t('admin.therapist_details.registration_date'), value: row.registration_date || '—' },
             { label: t('admin.therapist_details.last_login'), value: row.last_login_at },
             { label: t('admin.therapist_details.specialty_category'), value: row.specialty || '—' },

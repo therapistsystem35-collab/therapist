@@ -13,6 +13,8 @@ for (let run = 1; run <= RUNS; run++) for (const [pname, prof] of Object.entries
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  // IDENTITY=1 asks for uncompressed responses, so byte counts compare like for like with an uncompressed server
+  if (process.env.IDENTITY) await cdp.send('Network.setExtraHTTPHeaders',{headers:{'Accept-Encoding':'identity'}});
   if (prof.cpu>1) await cdp.send('Emulation.setCPUThrottlingRate',{rate:prof.cpu});
   if (prof.net) await cdp.send('Network.emulateNetworkConditions',{offline:false, ...prof.net});
   let bytes=0, reqs=0; const urls=[];

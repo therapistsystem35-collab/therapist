@@ -173,6 +173,7 @@ export function BookingNumber({
         id={id}
         type="number"
         inputMode="numeric"
+        dir="ltr"
         min={min}
         max={max}
         step={1}
@@ -322,6 +323,7 @@ export function BookingDuration({
               id={`${id}-manual`}
               type="number"
               inputMode="numeric"
+              dir="ltr"
               min={MIN_MINUTES}
               max={MAX_MINUTES}
               step={STEP_MINUTES}

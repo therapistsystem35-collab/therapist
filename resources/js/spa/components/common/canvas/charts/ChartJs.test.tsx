@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { ChartConfiguration } from 'chart.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import { ChartJs } from './ChartJs';
 
 const TOKENS: Record<string, Record<string, string>> = {
@@ -14,10 +15,13 @@ const built: { color: string; borderColor: string }[] = [];
 let destroyed = 0;
 
 class FakeChart {
-  static defaults = { color: '', borderColor: '' };
+  static defaults = { color: '', borderColor: '', font: {} as { family?: string } };
+  static configs: unknown[] = [];
 
-  constructor() {
-    built.push({ ...FakeChart.defaults });
+  constructor(_canvas?: unknown, chartConfig?: unknown) {
+    FakeChart.configs.push(chartConfig);
+    const { color, borderColor } = FakeChart.defaults;
+    built.push({ color, borderColor });
   }
 
   destroy() {
@@ -72,5 +76,26 @@ describe('ChartJs', () => {
       { color: 'light-tick', borderColor: 'light-grid' },
       { color: 'dark-tick', borderColor: 'dark-grid' },
     ]);
+  });
+
+  it('sets the Intl locale and RTL tooltips in Arabic only', async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    cleanup = () => {
+      root.unmount();
+      container.remove();
+    };
+    FakeChart.configs = [];
+
+    await act(async () => root.render(<ChartJs config={config} />));
+    await settle();
+    expect(FakeChart.configs).toEqual([config]);
+
+    FakeChart.configs = [];
+    await act(async () => root.render(<I18nProvider locale="ar" numerals="latn"><ChartJs config={config} /></I18nProvider>));
+    await settle();
+    expect(FakeChart.configs[0]).toMatchObject({ options: { locale: 'ar-u-nu-latn', plugins: { tooltip: { rtl: true, textDirection: 'rtl' } } } });
   });
 });

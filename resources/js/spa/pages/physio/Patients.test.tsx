@@ -816,3 +816,32 @@ describe('physio patients: add patient', () => {
     expect(page.api.last('POST /physio/patients/search')?.data).toMatchObject({ addForm_isClinicPatient: true, addForm_isPrivatePatient: true });
   });
 });
+
+describe('physio patients: Arabic parity', () => {
+  it('isolates the phone and email, and names the portal badge from its status code, not the API label', async () => {
+    const page = await renderPage(<PhysioPatientsPage />, {
+      path: URL,
+      locale: 'ar',
+      routes: { [LIST]: list([row('p1', 'Ali Haddad', { portal_label: 'Not activated', portal_variant: 'disabled' }), row('p2', 'Sara Khalil')]) },
+    });
+    await waitFor(() => hasText(page.root, 'Ali Haddad'));
+
+    const isolated = [...page.root.querySelectorAll('bdi[dir="ltr"]')].map((node) => node.textContent);
+    expect(isolated).toContain('+961 70 111 222');
+    expect(isolated).toContain('p1@example.test');
+    expect(hasText(page.root, 'Not activated')).toBe(false);
+    expect(hasText(page.root, 'نشط')).toBe(true);
+    expect(hasText(page.root, 'غير مفعّل')).toBe(true);
+  });
+
+  it('keeps the English badge label and isolates the phone in English too', async () => {
+    const page = await renderPage(<PhysioPatientsPage />, {
+      path: URL,
+      routes: { [LIST]: list([row('p1', 'Ali Haddad', { portal_label: 'Not activated', portal_variant: 'disabled' })]) },
+    });
+    await waitFor(() => hasText(page.root, 'Ali Haddad'));
+
+    expect(hasText(page.root, 'Not activated')).toBe(true);
+    expect([...page.root.querySelectorAll('bdi[dir="ltr"]')].map((node) => node.textContent)).toContain('+961 70 111 222');
+  });
+});

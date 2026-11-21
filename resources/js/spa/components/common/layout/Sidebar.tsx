@@ -21,6 +21,7 @@ import {
 import { ChevronRightIcon } from '../icons';
 import { useCollapsiblePersist } from '../useCollapsiblePersist';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 
 export { useSidebar };
 
@@ -95,6 +96,7 @@ export function SidebarProvider({
   theme,
   variant = 'sidebar',
   tabletCollapsed = false,
+  tabletRail = false,
   children,
 }: {
   cookieName: string;
@@ -103,9 +105,16 @@ export function SidebarProvider({
   variant?: SidebarVariant;
   /** With nothing stored, start the rail collapsed at 768-1023px. A stored choice always wins. */
   tabletCollapsed?: boolean;
+  /**
+   * At 768-1023px the sidebar is always the icon rail, whatever was stored (Admin). A toggle there opens it for the
+   * moment and is not saved, so the desktop choice is back from 1024px. Default off (unchanged).
+   */
+  tabletRail?: boolean;
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(() => initialOpen(cookieName, tabletCollapsed));
+  const onTablet = useMediaQuery(TABLET_QUERY) && tabletRail;
+  const [tabletOpen, setTabletOpen] = useState(false);
   const onOpenChange = useCallback(
     (value: boolean) => {
       setOpen(value);
@@ -116,8 +125,8 @@ export function SidebarProvider({
 
   return (
     <SidebarProviderPrimitive
-      open={open}
-      onOpenChange={onOpenChange}
+      open={onTablet ? tabletOpen : open}
+      onOpenChange={onTablet ? setTabletOpen : onOpenChange}
       data-shell=""
       data-theme={theme}
       data-shell-variant={variant}

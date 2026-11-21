@@ -12,6 +12,7 @@ import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { useSubscriptionPlanPreview } from '@/lib/api/admin/subscriptionPlans';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
+import { formatCount } from './analyticsFormat';
 
 export function SubscriptionPlansViewModePage() {
   usePageMeta({
@@ -79,9 +80,9 @@ export function SubscriptionPlansViewModePage() {
                   ...(period?.available && period.has_discount && period.discount
                     ? [`${period.discount.label} · ${period.discount.expiry_label}`]
                     : []),
-                  `${t('admin.subscription_plans_view_mode.max_patients')}: ${t('admin.subscription_plans_view_mode.up_to', { count: plan.max_patients.toLocaleString() })}`,
+                  `${t('admin.subscription_plans_view_mode.max_patients')}: ${t('admin.subscription_plans_view_mode.up_to', { count: formatCount(plan.max_patients) })}`,
                   `${t('admin.subscription_plans_view_mode.storage')}: ${plan.max_storage_label}`,
-                  t('admin.subscription_plans_view_mode.up_to_patients', { count: plan.max_patients.toLocaleString() }),
+                  t('admin.subscription_plans_view_mode.up_to_patients', { count: formatCount(plan.max_patients) }),
                   t('admin.subscription_plans_view_mode.total_storage', { size: plan.max_storage_label }),
                 ]}
                 action={period?.available && period.has_discount && period.discount ? (

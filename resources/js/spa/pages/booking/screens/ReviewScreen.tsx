@@ -6,7 +6,7 @@ import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, Progress, Summary } from '@/lib/booking/types';
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
-import { BookingFieldError, bookingTurnstileLook, ErrorSummary, fieldError, SummaryList, TurnstileBox, TurnstileSubmit } from './parts';
+import { BookingFieldError, bookingTurnstileLook, ErrorSummary, fieldError, SummaryList, TurnstileBox, TurnstileSubmit, turnstileOn } from './parts';
 
 export interface ReviewProps extends BookingProps {
   slug: string;
@@ -52,7 +52,7 @@ export function ReviewScreen({ payload }: { payload: BookingPayload }): ReactNod
   return (
     <div className="contents" data-screen="review">
       <BookingProgress progress={props.progress} title={t('booking.review.title')} />
-      <ErrorSummary props={props} />
+      <ErrorSummary props={props} inline={turnstileOn() ? ['consent', 'turnstile'] : ['consent']} />
       <SummaryList summary={props.summary} changeLinks={props.changeLinks} showType={false} />
       <p className="mt-4 mb-0 flex items-start gap-2 text-sm text-tl-muted">
         <InfoIcon className="mt-0.5 size-4 flex-none" aria-hidden="true" />

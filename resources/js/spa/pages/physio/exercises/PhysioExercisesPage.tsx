@@ -12,6 +12,8 @@ import { EllipsisVerticalIcon, Icon, LayoutGridIcon, ListIcon, PlusIcon, TableIc
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { ExerciseActions, ExerciseCard, labelOf, type ExerciseActionHandlers, type ExerciseChoices } from '@/components/common/exercises/ExerciseCard';
+import { levelLabel, levelOptions } from '@/components/common/exercises/levelText';
+import { formatNumber } from '@/lib/format';
 import { ExerciseGrid, ExerciseGridSkeleton, LargeScreenOnly } from '@/components/common/exercises/ExerciseGrid';
 import { ExerciseSelectBar } from '@/components/common/exercises/ExerciseSelectBar';
 import { FormModal } from '@/components/common/modal/FormModal';
@@ -200,7 +202,7 @@ export function PhysioExercisesPage() {
     onToggleActive: (row) => active.mutate({ ids: [row.id], isActive: !row.is_active }),
   };
 
-  const count = (value: number | undefined) => (value === undefined ? '—' : value.toLocaleString());
+  const count = (value: number | undefined) => (value === undefined ? '—' : formatNumber(value));
   const tabs = [
     { id: 'all', label: t('physio.exercises.all_value', { value: count(stats?.total) }) },
     { id: 'mine', label: t('physio.exercises.my_exercises_value', { value: count(stats?.myCustom) }) },
@@ -215,7 +217,7 @@ export function PhysioExercisesPage() {
         ? <Checkbox checked={selected.includes(row.id)} aria-label={t('physio.exercises.select_name', { name: row.name })} onCheckedChange={() => toggleSelected(row.id)} />
         : null),
     }] : []),
-    { key: 'name', header: t('physio.exercises.exercise') },
+    { key: 'name', header: t('physio.exercises.exercise'), render: (row) => <bdi dir="auto">{row.name}</bdi> },
     {
       key: 'target_munscle',
       header: t('physio.exercises.target_muscle'),
@@ -223,7 +225,7 @@ export function PhysioExercisesPage() {
         ? <Button variant="secondary" size="sm" onClick={() => changeFilters({ target_muscle: row.target_munscle })}>{labelOf(choices.target_muscles, row.target_munscle)}</Button>
         : '—'),
     },
-    { key: 'difficulety_klevel', header: t('physio.exercises.difficulty'), render: (row) => (row.difficulety_klevel ? labelOf(choices.difficulties, row.difficulety_klevel) : '—') },
+    { key: 'difficulety_klevel', header: t('physio.exercises.difficulty'), render: (row) => (row.difficulety_klevel ? levelLabel(row.difficulety_klevel, labelOf(choices.difficulties, row.difficulety_klevel)) : '—') },
     {
       key: 'status',
       header: t('physio.exercises.status'),
@@ -322,7 +324,7 @@ export function PhysioExercisesPage() {
               value={filters.difficulty}
               defaultValue=""
               onChange={(value) => changeFilters({ difficulty: value })}
-              options={[{ value: '', label: t('physio.exercises.difficulty') }, ...catalog.difficulties]}
+              options={[{ value: '', label: t('physio.exercises.difficulty') }, ...levelOptions(catalog.difficulties)]}
             />
             <FilterSelect
               compact

@@ -86,12 +86,12 @@ export function ClinicNumberLine({ props, lead, className }: { props: BookingPro
 
 const FIELD_KEYS = ['full_name', 'phone', 'file_number', 'code', 'consent'];
 
-/** Every error of the last failed step, each a link to its field when the field is on the page (partials/errors). */
-export function ErrorSummary({ props }: { props: BookingProps }): ReactNode {
-  const errors = Object.entries(props.errors ?? {});
+/** The errors of the last failed step that the screen does not show under a field (`inline`), each a link to its field when it is on the page (partials/errors). */
+export function ErrorSummary({ props, inline = [] }: { props: BookingProps; inline?: readonly string[] }): ReactNode {
+  const errors = Object.entries(props.errors ?? {}).filter(([key]) => !inline.includes(key));
   const focus = (key: string) => (event: MouseEvent<HTMLAnchorElement>) => {
-    const field = document.getElementById(key) ?? document.getElementById(`${key}-local`);
-    if (field) {
+    const field = document.querySelector<HTMLElement>(`[id="${key}-local"]`) ?? document.getElementById(key);
+    if (field && !(field instanceof HTMLInputElement && field.type === 'hidden')) {
       event.preventDefault();
       field.focus();
     }

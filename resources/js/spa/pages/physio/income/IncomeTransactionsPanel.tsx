@@ -17,6 +17,8 @@ import {
   type IncomeTransaction,
 } from '@/lib/api/physio/income';
 import { useSettingsCategories } from '@/lib/api/physio/settings';
+import { Ltr } from '@/components/common/Ltr';
+import { useLocale } from '@/lib/i18n/I18nProvider';
 import { formatAmountInput, formatStatementDate } from '@/lib/format/statementAmount';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { t } from '@/lib/i18n/t';
@@ -36,6 +38,7 @@ type Props = {
 
 /** Sessions: the Transactions card (period range, table, edit and delete, cursor pager). */
 export function IncomeTransactionsPanel({ statement, loading, refetching, pageNumber, onNext, onPrev, onChanged }: Props) {
+  const { locale } = useLocale();
   const [deleting, setDeleting] = useState<IncomeTransaction | null>(null);
   const rows = statement?.transactions.rows ?? [];
   const meta = statement?.transactions.meta;
@@ -69,19 +72,19 @@ export function IncomeTransactionsPanel({ statement, loading, refetching, pageNu
 
   const description = (row: IncomeTransaction) => (
     <>
-      <Text as="div">{row.description}</Text>
-      {row.category ? <Text as="div" size="caption" tone="muted">{row.category}</Text> : null}
+      <Text as="div" dir="auto">{row.description}</Text>
+      {row.category ? <Text as="div" size="caption" tone="muted" dir="auto">{row.category}</Text> : null}
     </>
   );
   const credit = (row: IncomeTransaction) => row.type === 'income'
-    ? <Text as="span" tone="success" weight="semibold">{`+${row.amount}`}</Text>
+    ? <Text as="span" tone="success" weight="semibold"><Ltr>{`+${row.amount}`}</Ltr></Text>
     : <Text as="span" tone="muted">—</Text>;
   const debit = (row: IncomeTransaction) => row.type === 'expense'
-    ? <Text as="span" tone="danger" weight="semibold">{`-${row.amount}`}</Text>
+    ? <Text as="span" tone="danger" weight="semibold"><Ltr>{`-${row.amount}`}</Ltr></Text>
     : <Text as="span" tone="muted">—</Text>;
 
   const columns: DataTableColumn<IncomeTransaction>[] = [
-    { key: 'date', header: t('physio.income_statement_page.date'), render: (row) => formatStatementDate(row.transaction_date) },
+    { key: 'date', header: t('physio.income_statement_page.date'), render: (row) => formatStatementDate(row.transaction_date, locale) },
     { key: 'description', header: t('physio.income_statement_page.description'), render: description },
     { key: 'credit', header: t('physio.income_statement_page.credit_income'), render: credit },
     { key: 'debit', header: t('physio.income_statement_page.debit_expense'), render: debit },
@@ -107,7 +110,7 @@ export function IncomeTransactionsPanel({ statement, loading, refetching, pageNu
           mobile={(row) => (
             <LabelledRowCard
               fields={[
-                { label: t('physio.income_statement_page.date'), value: formatStatementDate(row.transaction_date) },
+                { label: t('physio.income_statement_page.date'), value: formatStatementDate(row.transaction_date, locale) },
                 { label: t('physio.income_statement_page.description'), value: description(row) },
                 { label: t('physio.income_statement_page.credit'), value: credit(row) },
                 { label: t('physio.income_statement_page.debit'), value: debit(row) },

@@ -3,6 +3,7 @@ import { Table as TablePrimitive, TableBody, TableCell, TableHead, TableHeader, 
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/cn';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
+import { intlLocale } from '@/lib/dates/format';
 import { EmptyState } from './EmptyState';
 import type { IconComponent } from './icons';
 
@@ -373,7 +374,7 @@ export function RecordTableQuickAdd({ label, onClick }: { label: string; onClick
 }
 
 function formatCount(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-arab' : 'en-US').format(value);
+  return new Intl.NumberFormat(intlLocale(locale === 'ar' ? 'ar' : 'en')).format(value);
 }
 
 /*

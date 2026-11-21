@@ -20,6 +20,9 @@ const buttonVariants = cva(
         // app: the portal accent as a tinted outline (a row's "View" link on a dashboard card)
         soft:
           "border border-primary/28 bg-primary/12 text-primary-ink shadow-xs hover:border-primary/40 hover:bg-primary/18 focus-visible:ring-primary/20",
+        // app: the admin's in-page destructive action: a danger outline; the solid red is for the confirm dialog only
+        "destructive-outline":
+          "border border-destructive/40 bg-background text-destructive shadow-xs hover:bg-destructive/10 focus-visible:ring-destructive/20 dark:border-destructive/50 dark:bg-transparent dark:hover:bg-destructive/15 dark:focus-visible:ring-destructive/40",
         outline:
           "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         // app: the record pages' secondary button (Filament .pp-btn-secondary): an 8% accent tint and a 32% accent
@@ -40,10 +43,13 @@ const buttonVariants = cva(
         xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
         lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
+        // app: the admin's large size: 44px, the phone touch target
+        touch: "h-11 rounded-md px-5 has-[>svg]:px-4",
         icon: "size-9",
         "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-8",
         "icon-lg": "size-10",
+        "icon-touch": "size-11",
         // app: the record pages' buttons (Filament .pp-btn-primary / -secondary / .pp-overflow-btn): 13px on an 8px
         // radius; 44px targets below lg, as the record pages' phone and tablet layout has them
         record:

@@ -11,9 +11,15 @@ import { AffixInput } from '@/components/common/practice/AffixInput';
 import { InlineSaveRow } from '@/components/common/practice/InlineSaveRow';
 import { TimezoneCombobox } from '@/components/common/practice/TimezoneCombobox';
 import { useSaveCurrency, useSaveTimezone, type SettingsPayload } from '../../../lib/api/physio/settings';
+import { formatPercent } from '@/lib/dates/format';
+import { formatNumber } from '@/lib/format';
+import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
 
 const text = (key: string) => t(`physio.settings_practice_tab.${key}`);
+
+/** The storage status codes the API sends, as lang keys. */
+const STORAGE_STATUS_KEYS: Record<string, string> = { normal: 'storage_status_normal', warning: 'storage_status_warning', full: 'storage_status_full' };
 
 /** "89500" becomes "89,500" as the user types; anything but digits is dropped. */
 const withSeparators = (value: string) => value.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -29,6 +35,7 @@ function TipLabel({ htmlFor, label, tip }: { htmlFor: string; label: string; tip
 }
 
 export function PracticeForm({ payload }: { payload: SettingsPayload }) {
+  const { locale } = useLocale();
   const [rate, setRate] = useState(payload.lbp_rate);
   const [timezone, setTimezone] = useState(payload.timezone);
   const [confirming, setConfirming] = useState<'rate' | 'zone' | null>(null);
@@ -90,20 +97,20 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex items-center justify-between">
                   <span className="text-small font-medium text-foreground">{storage.used_label}</span>
-                  <span className="text-small font-bold text-foreground">{storage.used_percent}%</span>
+                  <span className="text-small font-bold text-foreground">{formatPercent(storage.used_percent, locale)}</span>
                 </div>
                 <div className="mt-2">
-                  <Meter value={storage.used_percent} tone={STORAGE_METER[storage.status]} label={text('storage_used')} valueText={`${storage.used_label} (${storage.used_percent}%)`} />
+                  <Meter value={storage.used_percent} tone={STORAGE_METER[storage.status]} label={text('storage_used')} valueText={`${storage.used_label} (${formatPercent(storage.used_percent, locale)})`} />
                 </div>
               </div>
               <div className="shrink-0">
-                <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] leading-normal font-semibold tracking-[0.04em] uppercase ${STORAGE_PILL[storage.status] ?? STORAGE_PILL.normal}`}>{storage.status}</span>
+                <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] leading-normal font-semibold tracking-[0.04em] uppercase ${STORAGE_PILL[storage.status] ?? STORAGE_PILL.normal}`}>{STORAGE_STATUS_KEYS[storage.status] ? text(STORAGE_STATUS_KEYS[storage.status]) : storage.status}</span>
               </div>
             </div>
             <dl className="m-0 mt-[0.65rem] grid grid-cols-3 gap-2 border-t border-border pt-[0.55rem] max-[640px]:grid-cols-1 max-[640px]:gap-[0.85rem]">
               {[
                 { label: text('used'), value: storage.used_compact },
-                { label: text('files'), value: storage.file_count.toLocaleString() },
+                { label: text('files'), value: formatNumber(storage.file_count) },
                 { label: text('remaining'), value: storage.remaining_label },
               ].map((item) => (
                 <div key={item.label} className="min-w-0 rounded-lg border border-border bg-muted/50 px-2 py-[0.4rem]">

@@ -18,7 +18,7 @@ import type { BookingPayload, BookingProps, Progress } from '@/lib/booking/types
 import { LOCALE_SWITCH_EVENT } from '../../../shells/BookingLayout';
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
-import { BookingFieldError, bookingTurnstileLook, ClinicNumberLine, ErrorSummary, fieldError, TurnstileBox, TurnstileSubmit } from './parts';
+import { BookingFieldError, bookingTurnstileLook, ClinicNumberLine, ErrorSummary, fieldError, TurnstileBox, TurnstileSubmit, turnstileOn } from './parts';
 
 export interface Country {
   code: string;
@@ -299,6 +299,10 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
   const fileError = fieldError(props, 'file_number');
   const describe = (name: string, hint: string | null, error: string | null) => [hint, error ? `${name}-error` : null].filter(Boolean).join(' ') || undefined;
 
+  // Keys drawn under their field; the summary lists the rest.
+  const formShown = !(returning && (noMatch || locked));
+  const detailsInline = formShown ? [returning ? 'file_number' : 'full_name', 'phone', ...(turnstileOn() ? ['turnstile'] : [])] : [];
+
   return (
     <div className="w-full" data-screen="details">
       <BookingProgress
@@ -306,7 +310,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
         title={t(returning ? 'booking.details.title_returning' : 'booking.details.title_new')}
         lead={t(returning ? 'booking.details.lead_returning' : 'booking.details.lead_new')}
       />
-      <ErrorSummary props={props} />
+      <ErrorSummary props={props} inline={detailsInline} />
 
       {returning && (noMatch || locked) ? (
         <>

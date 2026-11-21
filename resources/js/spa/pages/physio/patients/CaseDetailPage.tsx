@@ -18,9 +18,8 @@ import { useSessionPanel } from '../../../lib/api/physio/caseSession';
 import { useQueuePanelExport } from '../../../lib/api/queuePanelExport';
 import { useMediaQuery } from '../../../lib/hooks/useMediaQuery';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
-import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
-import { toArabicDigits } from '@/lib/i18n/translator';
+import { formatNumber } from '@/lib/format';
 import { CaseAssessmentsTab } from './case/CaseAssessmentsTab';
 import { CaseBackgroundTab } from './case/CaseBackgroundTab';
 import { CaseBriefModal } from './case/CaseBriefModal';
@@ -81,7 +80,6 @@ function useScrollToTabTop(view: string, skip: boolean) {
 function CaseDetailContent() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { locale } = useLocale();
   const patientId = params.get('patient_id') ?? '';
   const caseId = params.get('case_id') ?? '';
   const { tab, sessionId, setTab, openSession } = useCaseTab();
@@ -221,7 +219,7 @@ function CaseDetailContent() {
   const [closedBefore, closedAfter] = text('closed_notice', { action: '\u0000' }).split('\u0000');
   const open = forms.openers(data);
   const goTab = (id: CaseTab) => guard(() => setTab(id));
-  const digits = (value: number): string => (locale === 'ar' ? toArabicDigits(String(value)) : String(value));
+  const digits = (value: number): string => formatNumber(value);
   // A tab's count is hidden at zero.
   const count = (value: number): string | undefined => (value > 0 ? digits(value) : undefined);
   const filled = data.assessments.filter((entry) => entry.filled).length;

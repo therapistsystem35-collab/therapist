@@ -32,6 +32,7 @@ export function Card({
   divided = true,
   variant = 'default',
   spacing = 'default',
+  stackHeaderActions = false,
   children,
 }: {
   title?: ReactNode;
@@ -43,6 +44,8 @@ export function Card({
   divided?: boolean;
   variant?: 'default' | 'hero';
   spacing?: 'default' | 'relaxed';
+  /** Below 1024px the header actions take their own row under the title and subtitle, so a long title never squeezes them. Default off (unchanged). */
+  stackHeaderActions?: boolean;
   children?: ReactNode;
 }) {
   if (variant === 'hero') {
@@ -57,7 +60,7 @@ export function Card({
   return (
     <UiCard className={cn('gap-0 py-0 shadow-card', TONE_SURFACE[tone])}>
       {(hasHeader || title !== undefined || subtitle !== undefined || hasHeaderActions) && (
-        <CardHeader className={cn(relaxed ? 'p-4' : 'px-4 py-3', divided ? (relaxed ? 'border-b [.border-b]:pb-4' : 'border-b') : 'pb-0', hasHeader ? 'grid-rows-1 items-center gap-3' : singleRowActions ? 'grid-rows-1 items-center gap-1' : 'gap-1')}>
+        <CardHeader className={cn(relaxed ? 'p-4' : 'px-4 py-3', divided ? (relaxed ? 'border-b [.border-b]:pb-4' : 'border-b') : 'pb-0', hasHeader ? 'grid-rows-1 items-center gap-3' : singleRowActions ? 'grid-rows-1 items-center gap-1' : 'gap-1', stackHeaderActions && 'max-lg:has-data-[slot=card-action]:grid-cols-1!')}>
           {hasHeader ? (
             <div className="min-w-0">{header}</div>
           ) : (
@@ -70,7 +73,7 @@ export function Card({
               {subtitle !== undefined && <CardDescription>{subtitle}</CardDescription>}
             </>
           )}
-          {hasHeaderActions && <CardAction className={cn('flex flex-wrap items-center gap-2 self-center', relaxed && (hasHeader || singleRowActions) && 'row-span-1')}>{headerActions}</CardAction>}
+          {hasHeaderActions && <CardAction className={cn('flex flex-wrap items-center gap-2 self-center', stackHeaderActions && 'max-lg:col-start-1 max-lg:row-span-1 max-lg:row-start-auto max-lg:justify-self-start', relaxed && (hasHeader || singleRowActions) && 'row-span-1')}>{headerActions}</CardAction>}
         </CardHeader>
       )}
       {children !== undefined && children !== null && children !== false ? <CardContent className={relaxed ? 'p-4' : 'px-4 py-3'}>{children}</CardContent> : null}

@@ -430,7 +430,7 @@ export function NotificationsPage() {
         {detail ? (
           <Stack gap="3">
             <Text weight="medium">{t('portal.pages_shared_notifications_page.message')}</Text>
-            <Text preWrap>{detail.body !== '' ? detail.body : t('portal.notifications_page.no_additional_message_provided')}</Text>
+            <Text preWrap dir="auto">{detail.body !== '' ? detail.body : t('portal.notifications_page.no_additional_message_provided')}</Text>
             {detail.exportReady && detail.actionExpired ? <Alert tone="warning">{t('portal.pages_shared_notifications_page.this_download_link_has_expired_please')}</Alert> : null}
           </Stack>
         ) : null}

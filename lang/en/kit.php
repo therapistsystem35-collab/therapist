@@ -252,6 +252,9 @@ return [
         'hide' => 'Hide password',
         'generate' => 'Generate password',
     ],
+    'toaster' => [
+        'notifications_region' => 'Notifications alt+T',
+    ],
     'time_field' => [
         'hour' => 'Hour',
         'minute' => 'Minute',

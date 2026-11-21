@@ -64,7 +64,7 @@ export function TimeField({ id, value, onChange, disabled = false, invalid = fal
           label={t('kit.time_field.am_or_pm')}
           value={value.period}
           onChange={(period) => onChange({ period: period as TimePeriod })}
-          options={(['AM', 'PM'] as const).map((period) => ({ value: period, label: period }))}
+          options={(['AM', 'PM'] as const).map((period) => ({ value: period, label: period === 'AM' ? t('kit.time_field.am') : t('kit.time_field.pm') }))}
         />
       </div>
     </div>

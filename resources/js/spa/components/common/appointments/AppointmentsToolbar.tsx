@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
+import { Ltr } from '@/components/common/Ltr';
 import { FileTextIcon, InfoIcon, Icon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, SearchIcon, XIcon } from '@/components/common/icons';
 import { Popover } from '@/components/common/Popover';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
@@ -78,9 +79,9 @@ function PatientSearchControl({ search }: { search: PatientSearch }) {
             onQueryChange={search.onTerm}
             loading={search.loading}
             renderValue={(hit) => hit.name}
-            renderOption={(hit) => <ComboboxOption title={hit.name} meta={hit.kind === 'guest' ? t('physio.appointments_page.walk_in') : hit.phone} />}
+            renderOption={(hit) => <ComboboxOption title={hit.name} meta={hit.kind === 'guest' ? t('physio.appointments_page.walk_in') : hit.phone ? <Ltr>{hit.phone}</Ltr> : hit.phone} />}
             placeholder={t('physio.appointments_page.search_patients')}
-            searchPlaceholder="Name or phone…"
+            searchPlaceholder={t('physio.appointments_page.name_or_phone')}
             emptyText={search.term.trim().length < 2 ? t('physio.appointments_page.type_at_least_2_characters') : t('physio.appointments_page.no_patients_found')}
             aria-label={t('physio.appointments_page.search_patients')}
           />

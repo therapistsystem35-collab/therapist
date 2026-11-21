@@ -12,6 +12,8 @@ export interface EntityHeaderProps {
   badges?: ReactNode;
   actions?: ReactNode;
   inline?: boolean;
+  /** `identity`: the admin detail header (see DetailHeader). Default unchanged. */
+  layout?: 'default' | 'identity';
 }
 
 /**

@@ -1,5 +1,7 @@
 /** Money, count and percent formatting for the Admin Analytics revenue cards. */
 
+import { t } from '@/lib/i18n/t';
+
 const SYMBOLS: Record<string, string> = { USD: '$', EUR: '€', GBP: '£' };
 
 export function formatCount(value: number, digits = 0): string {
@@ -24,9 +26,9 @@ export function formatRevenueCard(card: { format?: string; value: number | null;
 
 export function formatPrevious(card: { format?: string; previous: number | null; signed?: boolean }, currency: string): string | null {
   if (card.previous === null) return null;
-  if (card.format === 'money') return `vs ${formatMoney(card.previous, currency, Boolean(card.signed))}`;
-  if (card.format === 'percent') return `vs ${formatCount(card.previous, 1)}%`;
-  return `vs ${formatCount(card.previous)}`;
+  if (card.format === 'money') return t('admin.analytics.vs_value', { value: formatMoney(card.previous, currency, Boolean(card.signed)) });
+  if (card.format === 'percent') return t('admin.analytics.vs_value', { value: `${formatCount(card.previous, 1)}%` });
+  return t('admin.analytics.vs_value', { value: formatCount(card.previous) });
 }
 
 export function people(count: number, singular: string, plural: string): string {

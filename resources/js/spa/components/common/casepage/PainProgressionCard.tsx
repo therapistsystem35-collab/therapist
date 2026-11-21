@@ -46,11 +46,14 @@ function series(label: string, data: Array<number | null>, color: string, soft: 
   };
 }
 
-export function painChartConfig(points: PainChartPoint[], labels: { before: string; after: string; progression: (value: string) => string }, palette: Palette): ChartConfiguration<'line'> {
+/** `date` reprints a server date label ("Nov 21") in the app locale; left out, labels are shown as sent. */
+type PainChartLabels = { before: string; after: string; progression: (value: string) => string; date?: (label: string) => string };
+
+export function painChartConfig(points: PainChartPoint[], labels: PainChartLabels, palette: Palette): ChartConfiguration<'line'> {
   return {
     type: 'line',
     data: {
-      labels: points.map((point) => (point.ordinal ? `#${point.ordinal}` : point.label)),
+      labels: points.map((point) => (point.ordinal ? `#${point.ordinal}` : (labels.date?.(point.label) ?? point.label))),
       datasets: [
         series(labels.before, points.map((point) => point.before), palette.before, palette.beforeSoft, { pointStyle: 'circle', pointRadius: 2.5 }),
         series(labels.after, points.map((point) => point.after), palette.after, palette.afterSoft, { borderDash: [5, 4], pointStyle: 'rectRot', pointRadius: 3.5 }),
@@ -104,7 +107,7 @@ export function painChartConfig(points: PainChartPoint[], labels: { before: stri
             title: (items) => {
               const item = items[0];
               const point = item ? points[item.dataIndex] : undefined;
-              return point?.label ?? item?.label ?? '';
+              return point ? (labels.date?.(point.label) ?? point.label) : (item?.label ?? '');
             },
             afterBody: (items) => {
               const item = items[0];
@@ -138,7 +141,7 @@ export function PainProgressionCard({
   chartLabel: string;
   points: PainChartPoint[];
   hasChart: boolean;
-  labels: { before: string; after: string; progression: (value: string) => string };
+  labels: PainChartLabels;
   empty: ReactNode;
   fill?: boolean;
 }) {

@@ -79,13 +79,15 @@ describe('details screen', () => {
     expect(text).toContain('Send code');
   });
 
-  it('after a failed step: the errors on top and under their field, the typed answers back, the first field focused', async () => {
+  it('after a failed step: each error once, under its field or in the summary, the typed answers back, the first field focused', async () => {
     const payload = recorded('details-new');
-    payload.props.errors = { full_name: ['Enter the patient name.'] };
+    payload.props.errors = { full_name: ['Enter the patient name.'], other: ['Something else went wrong.'] };
     payload.props.old = { full_name: 'S', phone: '71 765 432' };
     const { root, unmount } = await mountBookingScreen(payload);
 
-    expect(root.querySelector('[data-errors] a[href="#full_name"]')?.textContent).toBe('Enter the patient name.');
+    expect(root.querySelector('#full_name-error')?.textContent).toBe('Enter the patient name.');
+    expect(root.querySelector('[data-errors]')?.textContent).not.toContain('Enter the patient name.');
+    expect(root.querySelector('[data-errors]')?.textContent).toContain('Something else went wrong.');
     expect(root.querySelector('#full_name')?.getAttribute('aria-invalid')).toBe('true');
     expect(root.querySelector<HTMLInputElement>('#full_name')?.value).toBe('S');
     expect(root.querySelector<HTMLInputElement>('#phone')?.value).toBe('+96171765432');

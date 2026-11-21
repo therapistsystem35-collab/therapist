@@ -5,7 +5,8 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CalendarIcon } from '@/components/common/icons';
 import { cn } from '@/lib/cn';
-import { useT } from '@/lib/i18n/I18nProvider';
+import { formatDay } from '@/lib/dates/format';
+import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 
 /** Values stay `yyyy-MM-dd` strings, exactly what the native date input sent to the API. */
 const ISO = 'yyyy-MM-dd';
@@ -64,6 +65,7 @@ export function DatePicker({
   'aria-invalid': ariaInvalid,
 }: DatePickerProps) {
   const { t } = useT();
+  const { locale } = useLocale();
   placeholder ??= t('kit.pick_date');
   const [open, setOpen] = useState(false);
   const [inner, setInner] = useState(defaultValue ?? '');
@@ -98,7 +100,7 @@ export function DatePicker({
             className={cn('w-full justify-start gap-2 font-normal data-[empty=true]:text-muted-foreground')}
           >
             {iconPosition === 'start' ? <CalendarIcon aria-hidden="true" /> : null}
-            {selected ? format(selected, 'PP') : placeholder}
+            {selected ? (locale === 'ar' ? (formatDay(format(selected, ISO), 'ar') ?? format(selected, 'PP')) : format(selected, 'PP')) : placeholder}
             {iconPosition === 'end' ? <CalendarIcon aria-hidden="true" className="ms-auto text-muted-foreground" /> : null}
           </Button>
         </PopoverTrigger>

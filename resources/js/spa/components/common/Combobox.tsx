@@ -12,7 +12,7 @@ const WIDTH = { full: 'w-full', sm: 'w-56', md: 'w-64' } as const;
 export function ComboboxOption({ title, meta }: { title: ReactNode; meta?: ReactNode }) {
   return (
     <span className="flex min-w-0 flex-col">
-      <span className="truncate">{title}</span>
+      <span dir="auto" className="truncate">{title}</span>
       {meta !== undefined && meta !== null && meta !== '' ? <span className="truncate text-label text-muted-foreground">{meta}</span> : null}
     </span>
   );

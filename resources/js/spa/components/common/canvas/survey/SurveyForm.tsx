@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Model, settings } from 'survey-core';
 import { Survey } from 'survey-react-ui';
+import { useLocale } from '@/lib/i18n/I18nProvider';
 import 'survey-core/survey-core.fontless.min.css';
 import './surveyjs-physio.css';
 import './survey-font.css';
@@ -82,6 +83,7 @@ export interface SurveyFormProps {
 
 export function SurveyForm({ schema, data, errors, readOnly = false, onChange, id }: SurveyFormProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const { locale } = useLocale();
 
   const model = useMemo(() => {
     applyLibrarySettings();
@@ -107,6 +109,24 @@ export function SurveyForm({ schema, data, errors, readOnly = false, onChange, i
   useEffect(() => {
     model.applyTheme(themeFrom(hostRef.current));
   }, [model]);
+
+  // SurveyJS's own strings (required notice, "Select…", rating hints) follow the app language. English keeps the built-in
+  // locale; the Arabic strings load on demand so no other page pays for them.
+  useEffect(() => {
+    if (locale !== 'ar') {
+      return;
+    }
+    let current = true;
+    // @ts-expect-error survey-core ships the locale files without typings.
+    void import('survey-core/i18n/arabic').then(() => {
+      if (current) {
+        model.locale = 'ar';
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [model, locale]);
 
   useEffect(() => {
     model.readOnly = readOnly;

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { formatClockLabel, intlLocale, formatDay, formatMonthDay, formatMonthYear, formatServerDay, formatWeekdayDay } from './format';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setActiveNumerals } from '@/lib/i18n/t';
+import { formatClockLabel, formatDay, formatMonthDay, formatMonthYear, formatPercent, formatServerDateTime, formatServerDay, formatServerLabel, formatWeekdayDay, intlLocale } from './format';
 
 describe('formatDay', () => {
   it("prints PHP's M d, Y in English, day zero-padded", () => {
@@ -102,5 +103,78 @@ describe('intlLocale', () => {
   it('maps the app locale to its Intl tag, Arabic with Arabic digits', () => {
     expect(intlLocale('en')).toBe('en-US');
     expect(intlLocale('ar')).toBe('ar-u-nu-arab');
+  });
+});
+
+describe('Latin digits (physio panel)', () => {
+  afterEach(() => setActiveNumerals('arab'));
+
+  it('switches only the Arabic Intl tag', () => {
+    setActiveNumerals('latn');
+    expect(intlLocale('en')).toBe('en-US');
+    expect(intlLocale('ar')).toBe('ar-u-nu-latn');
+  });
+
+  it('prints Arabic names with Latin digits', () => {
+    setActiveNumerals('latn');
+    expect(formatDay('2026-11-21', 'ar')).toBe('21 نوفمبر 2026');
+    expect(formatClockLabel('6:31 PM', 'ar')).toBe('6:31 م');
+    expect(formatMonthYear('2026-11-01', 'ar')).toBe('نوفمبر 2026');
+    expect(formatDay('2026-11-10', 'en')).toBe('Nov 10, 2026');
+  });
+});
+
+describe('formatServerDateTime', () => {
+  afterEach(() => setActiveNumerals('arab'));
+
+  it('keeps English as sent and unknown shapes unchanged', () => {
+    expect(formatServerDateTime('Nov 21, 2026 10:00 AM', 'en')).toBe('Nov 21, 2026 10:00 AM');
+    expect(formatServerDateTime('—', 'ar')).toBe('—');
+    expect(formatServerDateTime(null, 'ar')).toBe('');
+  });
+
+  it('reprints in Arabic', () => {
+    setActiveNumerals('latn');
+    expect(formatServerDateTime('Nov 21, 2026 10:00 AM', 'ar')).toBe('21 نوفمبر 2026، 10:00 ص');
+    expect(formatServerDateTime('Nov 5, 2026 6:31 PM', 'ar')).toBe('05 نوفمبر 2026، 6:31 م');
+    setActiveNumerals('arab');
+    expect(formatServerDateTime('Nov 21, 2026 10:00 AM', 'ar')).toBe('٢١ نوفمبر ٢٠٢٦، ١٠:٠٠ ص');
+  });
+});
+
+describe('formatServerLabel', () => {
+  afterEach(() => setActiveNumerals('arab'));
+
+  it('leaves English and unknown shapes alone', () => {
+    for (const label of ['6:31 PM', 'Nov 20', 'Nov 5, 2026', 'Nov 21, 2026 10:00 AM']) {
+      expect(formatServerLabel(label, 'en')).toBe(label);
+    }
+    expect(formatServerLabel('Today', 'ar')).toBe('Today');
+    expect(formatServerLabel('Xyz 20', 'ar')).toBe('Xyz 20');
+    expect(formatServerLabel(undefined, 'ar')).toBe('');
+  });
+
+  it('dispatches each server shape in Arabic', () => {
+    setActiveNumerals('latn');
+    expect(formatServerLabel('6:31 PM', 'ar')).toBe('6:31 م');
+    expect(formatServerLabel('Nov 20', 'ar')).toBe('20 نوفمبر');
+    expect(formatServerLabel('Nov 05', 'ar')).toBe('5 نوفمبر');
+    expect(formatServerLabel('Nov 21, 2026', 'ar')).toBe('21 نوفمبر 2026');
+    expect(formatServerLabel('Nov 21, 2026 10:00 AM', 'ar')).toBe('21 نوفمبر 2026، 10:00 ص');
+  });
+});
+
+describe('formatPercent', () => {
+  afterEach(() => setActiveNumerals('arab'));
+
+  it('prints `${value}%` in English', () => {
+    expect(formatPercent(42, 'en')).toBe('42%');
+    expect(formatPercent('12.5', 'en')).toBe('12.5%');
+  });
+
+  it('follows the panel digits in Arabic', () => {
+    expect(formatPercent(42, 'ar')).toBe('٤٢%');
+    setActiveNumerals('latn');
+    expect(formatPercent(42, 'ar')).toBe('42%');
   });
 });

@@ -186,7 +186,7 @@ export function PhysioAnalysisPage() {
               />
             ) : null}
           </InsightStatGrid>
-          {message ? <InsightBanner label={t('physio.analysis_page.key_insight')}>{message}</InsightBanner> : null}
+          {message ? <InsightBanner label={t('physio.analysis_page.key_insight')}><span dir="auto">{message}</span></InsightBanner> : null}
           <InsightRegion measure={false} busy={analysis.isFetching} busyLabel={t('physio.analysis_page.loading')}>
             <InsightRow>
               <PeakHoursCard data={data} palette={palette} />

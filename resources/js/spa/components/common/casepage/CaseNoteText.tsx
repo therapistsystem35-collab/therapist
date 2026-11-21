@@ -36,7 +36,7 @@ function alertTitle(block: AlertNoteBlock, titles: NoteBlockTitles): string {
 
 function Lines({ lines }: { lines: NoteLine[] }) {
   return (
-    <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
+    <p dir="auto" className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
       {lines.map((line, index) => (
         <Fragment key={index}>
           {index > 0 ? '\n' : null}

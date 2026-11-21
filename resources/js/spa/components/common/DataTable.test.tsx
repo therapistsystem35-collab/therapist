@@ -247,4 +247,47 @@ describe('DataTable', () => {
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onRowClick).not.toHaveBeenCalled();
   });
+
+  it('admin appearance: shows one placeholder, truncates with a title, holds the actions column and uses the footer pager', async () => {
+    type Row = { id: number; name: string; note: string | null };
+    const long = 'A very long clinic name that must end in an ellipsis and never lose its end';
+    const cols: DataTableColumn<Row>[] = [
+      { key: 'name', header: 'Name', truncate: true },
+      { key: 'note', header: 'Note' },
+      { key: 'actions', header: 'Actions', align: 'end', sticky: 'end', render: () => 'Edit' },
+    ];
+    const onPage = vi.fn();
+    const page = await renderPage(
+      <DataTable
+        appearance="admin"
+        columns={cols}
+        rows={[{ id: 1, name: long, note: null }]}
+        pagination={{ page: 1, lastPage: 2, total: 18, perPage: 10, onPage, perPageOptions: [10, 25], onPerPage: vi.fn() }}
+      />,
+      { panel: null },
+    );
+
+    expect(page.root.querySelector(`[title="${long}"]`)?.className).toContain('truncate');
+    expect(hasText(page.root, '—')).toBe(true);
+    expect(page.root.querySelector('td.sticky')).not.toBeNull();
+    expect(page.root.querySelector('th.sticky')).not.toBeNull();
+    expect(hasText(page.root, 'Showing 1 to 10 of 18')).toBe(true);
+    expect(byRole(page.root, 'combobox', /Rows per page/)).not.toBeNull();
+    await press(byRole(page.root, 'button', 'Next'));
+    expect(onPage).toHaveBeenCalledWith(2);
+  });
+
+  it('keeps the default table unchanged: no placeholder, no sticky column, no truncation', async () => {
+    type Row = { id: number; name: string; note: string | null };
+    const cols: DataTableColumn<Row>[] = [
+      { key: 'name', header: 'Name', truncate: true },
+      { key: 'note', header: 'Note' },
+      { key: 'actions', header: 'Actions', sticky: 'end', render: () => 'Edit' },
+    ];
+    const page = await renderPage(<DataTable columns={cols} rows={[{ id: 1, name: 'Rana', note: null }]} />, { panel: null });
+
+    expect(hasText(page.root, '—')).toBe(false);
+    expect(page.root.querySelector('.sticky')).toBeNull();
+    expect(page.root.querySelector('.truncate')).toBeNull();
+  });
 });

@@ -85,6 +85,7 @@ export function TransactionFieldCells({
           id={`${idPrefix}-amount`}
           type="text"
           inputMode="decimal"
+          dir="ltr"
           required
           placeholder={lbp ? t('physio.income_statement_page.amount_lbp_hint') : t('physio.income_statement_page.amount_usd_hint')}
           value={form.amount}

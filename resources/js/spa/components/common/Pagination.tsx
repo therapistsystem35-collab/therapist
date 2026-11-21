@@ -5,6 +5,8 @@ import {
   PaginationItem,
 } from '@/components/ui/pagination';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/common/Select';
+import { formatCount } from '@/lib/admin/format';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { formatNumber } from '@/lib/format';
 import { useT } from '@/lib/i18n/I18nProvider';
@@ -56,11 +58,15 @@ type FooterProps = {
   busy?: boolean;
   /**
    * `filament`: the shared cursor footer of the physio panel: visible "← Prev" / "Next →" (`prevLabel`, `nextLabel`), 34px buttons
-   * (44px below 1024px), and on phones the summary on top with the two buttons stacked under it. Default `default` (unchanged).
+   * (44px below 1024px), and on phones the summary on top with the two buttons stacked under it. `admin`: "Showing 1 to 10 of 18", a rows-per-page
+   * control (from 640px), and labelled Previous / Next buttons, 44px below 1024px, on one row at every width. Default `default` (unchanged).
    */
-  look?: 'default' | 'filament';
+  look?: 'default' | 'filament' | 'admin';
   prevLabel?: string;
   nextLabel?: string;
+  /** `look="admin"`: the rows-per-page choices, with `onPerPage`. Leave out for no control. */
+  perPageOptions?: number[];
+  onPerPage?: (perPage: number) => void;
 };
 
 export type PaginationProps = NumberedProps | FooterProps;
@@ -206,7 +212,7 @@ function NumberedPager({
   );
 }
 
-function FooterPager({ total: knownTotal, perPage, currentPage, hasMore, hasPrev, onNext, onPrev, label = 'records', busy = false, look = 'default', prevLabel, nextLabel }: FooterProps) {
+function FooterPager({ total: knownTotal, perPage, currentPage, hasMore, hasPrev, onNext, onPrev, label = 'records', busy = false, look = 'default', prevLabel, nextLabel, perPageOptions, onPerPage }: FooterProps) {
   const filament = look === 'filament';
   const total = knownTotal ?? 0;
   const from = total === 0 ? 0 : (currentPage - 1) * perPage + 1;
@@ -217,6 +223,10 @@ function FooterPager({ total: knownTotal, perPage, currentPage, hasMore, hasPrev
 
   if (!needsPagination) {
     return null;
+  }
+
+  if (look === 'admin') {
+    return <AdminFooter total={known ? total : undefined} from={from} to={to} currentPage={currentPage} hasMore={hasMore} hasPrev={hasPrev} onNext={onNext} onPrev={onPrev} busy={busy} perPage={perPage} perPageOptions={perPageOptions} onPerPage={onPerPage} />;
   }
 
   return (
@@ -230,15 +240,57 @@ function FooterPager({ total: knownTotal, perPage, currentPage, hasMore, hasPrev
             {known ? (
               <>
                 <Summary from={from} to={to} total={total} label={label} />
-                <span aria-hidden="true"> · </span>{t('kit.app.common_pagination.page')}<strong className="text-foreground">{currentPage}</strong>{t('kit.app.common_pagination.of_2')}<strong className="text-foreground">{pages}</strong>
+                <span aria-hidden="true"> · </span>{t('kit.app.common_pagination.page')}<strong className="text-foreground">{formatNumber(currentPage)}</strong>{t('kit.app.common_pagination.of_2')}<strong className="text-foreground">{formatNumber(pages)}</strong>
               </>
             ) : (
-              <>{t('kit.app.common_pagination.page')}<strong className="text-foreground">{currentPage}</strong></>
+              <>{t('kit.app.common_pagination.page')}<strong className="text-foreground">{formatNumber(currentPage)}</strong></>
             )}
           </p>
         </PaginationItem>
         <PaginationItem>
           <StepButton direction="next" disabled={!hasMore || busy} onClick={onNext} text={filament ? nextLabel : undefined} />
+        </PaginationItem>
+      </PaginationContent>
+    </PaginationNav>
+  );
+}
+
+/** The admin footer pager: summary at the start, rows per page, then labelled Previous / Next (44px below 1024px). One row. */
+function AdminFooter({ total, from, to, currentPage, hasMore, hasPrev, onNext, onPrev, busy, perPage, perPageOptions, onPerPage }: { total: number | undefined; from: number; to: number; currentPage: number; hasMore: boolean; hasPrev: boolean; onNext: () => void; onPrev: () => void; busy: boolean; perPage: number; perPageOptions?: number[]; onPerPage?: (perPage: number) => void }) {
+  const { t } = useT();
+  const step = 'max-lg:h-11 max-lg:min-w-20';
+
+  return (
+    <PaginationNav>
+      <PaginationContent className="w-full flex-nowrap items-center justify-between gap-2 sm:gap-3">
+        <PaginationItem className="min-w-0 flex-1">
+          <p className="truncate text-sm text-muted-foreground" aria-live="polite">
+            {total === undefined ? t('admin.ui.pagination.page', { page: formatCount(currentPage) }) : t('admin.ui.pagination.showing', { from: formatCount(from), to: formatCount(to), total: formatCount(total) })}
+          </p>
+        </PaginationItem>
+        {perPageOptions !== undefined && perPageOptions.length > 0 && onPerPage !== undefined ? (
+          <PaginationItem className="max-sm:hidden">
+            <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+              {t('admin.ui.pagination.rows_per_page')}
+              <Select value={String(perPage)} disabled={busy} onChange={(event) => onPerPage(Number(event.target.value))}>
+                {perPageOptions.map((option) => (
+                  <option key={option} value={option}>{option}</option>
+                ))}
+              </Select>
+            </label>
+          </PaginationItem>
+        ) : null}
+        <PaginationItem>
+          <Button variant="outline" size="sm" type="button" className={step} disabled={!hasPrev || busy} onClick={onPrev}>
+            <ChevronLeftIcon aria-hidden="true" className="rtl:rotate-180" />
+            {t('admin.ui.pagination.previous')}
+          </Button>
+        </PaginationItem>
+        <PaginationItem>
+          <Button variant="outline" size="sm" type="button" className={step} disabled={!hasMore || busy} onClick={onNext}>
+            {t('admin.ui.pagination.next')}
+            <ChevronRightIcon aria-hidden="true" className="rtl:rotate-180" />
+          </Button>
         </PaginationItem>
       </PaginationContent>
     </PaginationNav>

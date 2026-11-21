@@ -8,6 +8,7 @@ import { Switch } from '@/components/common/Switch';
 import { Textarea } from '@/components/common/Textarea';
 import type { PlanEdit, PlanFeatureCatalog, PlanFeatures } from '@/lib/api/admin/subscriptionPlans';
 import { t } from '@/lib/i18n/t';
+import { formatCount } from './analyticsFormat';
 
 const FEATURE_TOGGLES = ['automation_enabled', 'analytics_exports_enabled', 'document_exports_enabled'] as const;
 
@@ -55,7 +56,7 @@ export function PlanFormFields({ prefix, fields, errors, set, catalog }: {
         <Field id={`${prefix}-name`} label={t('admin.subscription_plans.plan_name')} required hint={t('admin.subscription_plans.name_hint', { min: limits.name_min, max: limits.name_max })} error={errors.name}>
           <Input id={`${prefix}-name`} required minLength={limits.name_min} maxLength={limits.name_max} placeholder={t('admin.subscription_plans.plan_name_placeholder')} value={fields.name} onChange={(event) => set({ name: event.target.value })} />
         </Field>
-        <Field id={`${prefix}-price`} label={t('admin.subscription_plans.price')} required hint={t('admin.subscription_plans.price_hint', { max: limits.price_lt.toLocaleString() })} error={errors.price}>
+        <Field id={`${prefix}-price`} label={t('admin.subscription_plans.price')} required hint={t('admin.subscription_plans.price_hint', { max: formatCount(limits.price_lt) })} error={errors.price}>
           <Input id={`${prefix}-price`} required type="number" step="0.01" min={limits.price_min} max={limits.price_lt - 0.01} placeholder={t('admin.subscription_plans.price_placeholder')} value={fields.price} onChange={(event) => set({ price: event.target.value })} />
         </Field>
       </FormSection>
@@ -63,7 +64,7 @@ export function PlanFormFields({ prefix, fields, errors, set, catalog }: {
         <Field id={`${prefix}-patients`} label={t('admin.subscription_plans.max_patients')} required hint={t('admin.subscription_plans.max_hint', { max: limits.max_patients_lt - 1 })} error={errors.max_patients}>
           <Input id={`${prefix}-patients`} required type="number" step="1" min={0} max={limits.max_patients_lt - 1} value={fields.max_patients} onChange={(event) => set({ max_patients: Number(event.target.value) })} />
         </Field>
-        <Field id={`${prefix}-storage`} label={t('admin.subscription_plans.max_storage_gb')} required hint={t('admin.subscription_plans.max_hint', { max: limits.max_storage_gb_max.toLocaleString() })} error={errors.max_storage_gb}>
+        <Field id={`${prefix}-storage`} label={t('admin.subscription_plans.max_storage_gb')} required hint={t('admin.subscription_plans.max_hint', { max: formatCount(limits.max_storage_gb_max) })} error={errors.max_storage_gb}>
           <Input id={`${prefix}-storage`} required type="number" step="1" min={0} max={limits.max_storage_gb_max} value={fields.max_storage_gb} onChange={(event) => set({ max_storage_gb: Number(event.target.value) })} />
         </Field>
       </FormSection>
@@ -97,7 +98,7 @@ export function PlanFormFields({ prefix, fields, errors, set, catalog }: {
         </Field>
       </FormSection>
       <FormSection title={t('admin.subscription_plans.description_section')} columns={2}>
-        <Field id={`${prefix}-desc`} full label={t('admin.subscription_plans.description')} hint={t('admin.subscription_plans.description_hint', { max: limits.desc_max.toLocaleString() })} error={errors.desc}>
+        <Field id={`${prefix}-desc`} full label={t('admin.subscription_plans.description')} hint={t('admin.subscription_plans.description_hint', { max: formatCount(limits.desc_max) })} error={errors.desc}>
           <Textarea id={`${prefix}-desc`} rows={3} maxLength={limits.desc_max} placeholder={t('admin.subscription_plans.description_placeholder')} value={fields.desc} onChange={(event) => set({ desc: event.target.value })} />
         </Field>
         <Checkbox checked={fields.is_active} label={t('admin.subscription_plans.plan_active_label')} onCheckedChange={(checked) => set({ is_active: checked })} />

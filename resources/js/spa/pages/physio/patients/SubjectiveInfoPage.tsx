@@ -5,9 +5,9 @@ import { Field } from '@/components/common/Field';
 import { Fieldset } from '@/components/common/Fieldset';
 import { LockedValue } from '@/components/common/LockedValue';
 import { Button } from '@/components/common/Button';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { FileTextIcon, Icon, SendIcon } from '@/components/common/icons';
-import { useSearchParams } from 'react-router-dom';
+import { useBlocker, useSearchParams } from 'react-router-dom';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { NationalitySelect } from '@/components/common/NationalitySelect';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -124,6 +124,18 @@ export function SubjectiveInfoPage(): ReactNode {
   /** 422 fields the user changed since the failed save: their message goes away. */
   const [fixed, setFixed] = useState<ReadonlySet<string>>(new Set());
   const [handoff, setHandoff] = useState<SubjectiveHandoff | null>(null);
+  /** Leaving with unsaved edits (another tab, a link, back) asks first, as Filament's unsaved-changes store does. */
+  const [pending, setPending] = useState<(() => void) | null>(null);
+  const blocker = useBlocker(dirty);
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const onLeave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', onLeave);
+    return () => window.removeEventListener('beforeunload', onLeave);
+  }, [dirty]);
+  const leaving = pending !== null || blocker.state === 'blocked';
 
   const data = query.data;
   const { locale } = useLocale();
@@ -137,12 +149,13 @@ export function SubjectiveInfoPage(): ReactNode {
 
   const fieldErrors = Object.fromEntries(Object.entries(save.fieldErrors).filter(([key]) => !fixed.has(key)));
 
-  const send = (confirmHandoff: boolean): void => {
+  const send = (confirmHandoff: boolean, afterSave?: () => void): void => {
     setFixed(new Set());
     save.mutate({ tab, profileForm: form, form_blood_type: bloodType, confirm_handoff: confirmHandoff }, {
       onSuccess: (result) => {
         if (!result.saved) {
           setHandoff(result.handoff);
+          closeLeave();
           return;
         }
         setHandoff(null);
@@ -150,8 +163,21 @@ export function SubjectiveInfoPage(): ReactNode {
         setDraft(null);
         setBlood(null);
         save.reset();
+        afterSave?.();
       },
+      onError: closeLeave,
     });
+  };
+
+  const closeLeave = (): void => {
+    setPending(null);
+    if (blocker.state === 'blocked') blocker.reset();
+  };
+  const leave = (): void => {
+    const action = pending;
+    setPending(null);
+    action?.();
+    if (blocker.state === 'blocked') blocker.proceed();
   };
 
   const change = (key: string, value: string): void => {
@@ -253,7 +279,11 @@ export function SubjectiveInfoPage(): ReactNode {
           appearance="record"
           label={t('physio.patients_subjective_info_page.subjective_info_sections')}
           value={tab}
-          onChange={(id) => setTab(id as Tab)}
+          onChange={(id) => {
+            if (id === tab) return;
+            if (dirty) setPending(() => () => setTab(id as Tab));
+            else setTab(id as Tab);
+          }}
           tabs={[
             { id: 'overview', label: t('physio.patients_subjective_info_page.overview') },
             { id: 'clinical', label: t('physio.patients_subjective_info_page.demographic') },
@@ -399,6 +429,24 @@ export function SubjectiveInfoPage(): ReactNode {
           </form>
         </Tabs>
       </Stack>
+
+      <ConfirmModal
+        dialogId="subjective-leave"
+        open={leaving}
+        title={t('physio.patients_subjective_info_page.leave_title')}
+        onClose={closeLeave}
+        locked={save.isPending}
+        onConfirm={() => {
+          discard();
+          leave();
+        }}
+        confirmLabel={t('kit.discard')}
+        cancelLabel={t('kit.keep_editing')}
+        variant="danger"
+        extra={<Button variant="primary" busy={save.isPending} busyLabel={t('physio.patients_subjective_info_page.saving')} onClick={() => send(false, leave)}>{t('kit.save')}</Button>}
+      >
+        <Text>{t('physio.patients_subjective_info_page.leave_body')}</Text>
+      </ConfirmModal>
 
       <ConfirmModal
         dialogId="subjective-handoff"

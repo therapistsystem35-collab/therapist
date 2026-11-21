@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { BanIcon, PartyPopperIcon, XIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
+import { Input } from '@/components/common/Input';
 import { useT } from '@/lib/i18n/I18nProvider';
 
 export type ConfirmModalVariant = 'confirm' | 'danger' | 'alert' | 'celebration';
@@ -27,6 +28,18 @@ export interface ConfirmModalProps {
   locked?: boolean;
   busy?: boolean;
   variant?: ConfirmModalVariant;
+  /** Another footer button after Confirm (the leave prompt's Save). */
+  extra?: ReactNode;
+  /**
+   * What the action removes and how many records ("12 sessions, 3 notes"), in a red-edged box under the body. State
+   * the objects and the counts; it is the line an admin reads before typing the word.
+   */
+  impact?: ReactNode;
+  /**
+   * Typed confirmation: Confirm stays disabled until the field holds `word` exactly. `prompt` is the visible
+   * instruction ("Type DELETE to confirm"), `label` the field's accessible name. The text clears when the dialog closes.
+   */
+  requireText?: { word: string; prompt: ReactNode; label: string; placeholder?: string };
   children?: ReactNode;
 }
 
@@ -50,9 +63,23 @@ export function ConfirmModal({
   locked = false,
   busy = false,
   variant = 'confirm',
+  extra,
+  impact,
+  requireText,
   children,
 }: ConfirmModalProps) {
   const { t } = useT();
+  const [typed, setTyped] = useState('');
+  const [wasOpen, setWasOpen] = useState(open);
+  // The typed word never survives a close: adjusted during render, not in an effect.
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open) {
+      setTyped('');
+    }
+  }
+  const typedMissing = requireText !== undefined && typed !== requireText.word;
+  const hasImpact = impact !== undefined && impact !== null && impact !== false && impact !== '';
   confirmLabel ??= t('kit.confirm');
   cancelLabel ??= t('kit.cancel');
   busyLabel ??= t('kit.working');
@@ -62,7 +89,7 @@ export function ConfirmModal({
   const confirmVariant = variant === 'danger' || variant === 'alert' ? 'danger' : 'primary';
   const hasHeaderIcon = isAlert || isCelebration;
   const hasSubtitle = subtitle !== undefined && subtitle !== null && subtitle !== '';
-  const hasBody = children !== undefined && children !== null && children !== false && children !== '';
+  const hasBody = (children !== undefined && children !== null && children !== false && children !== '') || hasImpact || requireText !== undefined;
 
   const requestClose = useCallback(() => {
     if (!pending) {
@@ -103,15 +130,23 @@ export function ConfirmModal({
           <div className="overflow-y-auto px-5 py-4 text-sm text-foreground">
             {body}
             {children}
+            {hasImpact ? <div data-slot="confirm-impact" className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 p-3">{impact}</div> : null}
+            {requireText !== undefined ? (
+              <div className="mt-3 grid gap-2">
+                <p>{requireText.prompt}</p>
+                <Input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder={requireText.placeholder} aria-label={requireText.label} autoComplete="off" />
+              </div>
+            ) : null}
           </div>
         )}
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4">
           <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
           {onConfirm && (
-            <Button variant={confirmVariant} busy={pending} busyLabel={busyLabel} disabled={confirmDisabled} onClick={onConfirm}>
+            <Button variant={confirmVariant} busy={pending} busyLabel={busyLabel} disabled={confirmDisabled || typedMissing} onClick={onConfirm}>
               {confirmLabel}
             </Button>
           )}
+          {extra}
         </div>
       </AlertDialogContent>
     </AlertDialog>

@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { kitCatalog, loadGroups } from './messages';
-import { setActiveTranslator } from './t';
-import { createTranslator, directionOf, normalizeLocale, type Catalog, type Direction, type Locale, type Translator } from './translator';
+import { setActiveNumerals, setActiveTranslator } from './t';
+import { createTranslator, directionOf, normalizeLocale, type Catalog, type Direction, type Locale, type Numerals, type Translator } from './translator';
 
 interface I18nContextValue {
   locale: Locale;
   dir: Direction;
+  numerals: Numerals;
   translator: Translator;
   has: (group: string) => boolean;
   load: (groups: readonly string[]) => Promise<void>;
@@ -14,6 +15,7 @@ interface I18nContextValue {
 const fallback: I18nContextValue = {
   locale: 'en',
   dir: 'ltr',
+  numerals: 'arab',
   translator: createTranslator('en', kitCatalog('en')),
   has: (group) => group === 'kit',
   load: async () => undefined,
@@ -30,11 +32,14 @@ export function I18nProvider({
   locale: rawLocale,
   dir,
   catalog,
+  numerals = 'arab',
   children,
 }: {
   locale: string | null | undefined;
   dir?: Direction | null;
   catalog?: Catalog;
+  /** Digits in Arabic: `arab` (Arabic-Indic, default) or `latn` (the physio panel). */
+  numerals?: Numerals;
   children?: ReactNode;
 }) {
   const locale = normalizeLocale(rawLocale);
@@ -59,13 +64,15 @@ export function I18nProvider({
     () => ({
       locale,
       dir: dir ?? directionOf(locale),
-      translator: createTranslator(locale, groups),
+      numerals,
+      translator: createTranslator(locale, groups, { numerals }),
       has: (group) => group in groups,
       load,
     }),
-    [dir, groups, load, locale],
+    [dir, groups, load, locale, numerals],
   );
   setActiveTranslator(value.translator);
+  setActiveNumerals(numerals);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
@@ -74,10 +81,10 @@ export function useT(): Translator {
   return useContext(I18nContext).translator;
 }
 
-export function useLocale(): { locale: Locale; dir: Direction } {
-  const { locale, dir } = useContext(I18nContext);
+export function useLocale(): { locale: Locale; dir: Direction; numerals: Numerals } {
+  const { locale, dir, numerals } = useContext(I18nContext);
 
-  return { locale, dir };
+  return { locale, dir, numerals };
 }
 
 /** Loads the groups a page needs; `true` once all of them are available. */

@@ -19,15 +19,21 @@ export interface PageHeaderProps {
   subtitleLabel?: string;
   /** The subtitle's numbers are not here yet: a placeholder bar shows in its place, never a zero. */
   subtitleLoading?: boolean;
+  /**
+   * `admin`: title 20/600, one-line subtitle, actions at the end with the primary last; below 640px the actions go
+   * under the title and stack with the primary first, full width. Default `default` (unchanged).
+   */
+  layout?: 'default' | 'admin';
 }
 
 /** Page title row. Title, subtitle, actions, and an optional breadcrumb. */
-export function PageHeader({ title = '', heading, subtitle, leading, meta, actions, breadcrumb, hideTitle = false, subtitleLabel, subtitleLoading = false }: PageHeaderProps) {
+export function PageHeader({ title = '', heading, subtitle, leading, meta, actions, breadcrumb, hideTitle = false, subtitleLabel, subtitleLoading = false, layout = 'default' }: PageHeaderProps) {
+  const admin = layout === 'admin';
   const hasSubtitle = subtitleLoading || (subtitle !== undefined && subtitle !== null && subtitle !== '');
   const subtitleA11y = subtitleLabel !== undefined ? { role: 'group' as const, 'aria-label': subtitleLabel } : {};
 
   return (
-    <header className="flex flex-wrap items-start justify-between gap-4">
+    <header className={admin ? 'flex flex-wrap items-start justify-between gap-x-4 gap-y-3' : 'flex flex-wrap items-start justify-between gap-4'}>
       <div className="flex min-w-0 items-start gap-3">
         {leading !== undefined && <div className="shrink-0">{leading}</div>}
         <div className="min-w-0">
@@ -44,7 +50,7 @@ export function PageHeader({ title = '', heading, subtitle, leading, meta, actio
             ) : (
               // A string subtitle stays a <p>; a node (chips) goes in a <div> so block children stay valid.
               typeof subtitle === 'string' ? (
-                <p className="mt-1 text-sm text-muted-foreground" {...subtitleA11y}>
+                <p className={admin ? 'mt-1 truncate text-sm text-muted-foreground' : 'mt-1 text-sm text-muted-foreground'} {...subtitleA11y}>
                   {subtitle}
                 </p>
               ) : (
@@ -55,7 +61,7 @@ export function PageHeader({ title = '', heading, subtitle, leading, meta, actio
             ))}
         </div>
       </div>
-      {actions !== undefined && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions !== undefined && <div className={admin ? 'flex flex-wrap items-center justify-end gap-2 max-sm:w-full max-sm:flex-col-reverse max-sm:items-stretch' : 'flex flex-wrap items-center gap-2'}>{actions}</div>}
     </header>
   );
 }

@@ -1,6 +1,6 @@
 import { Badge } from '@/components/common/Badge';
 import { RecordTable, RecordTableActions, RecordTableButton, RecordTableCell, RecordTableFolded, RecordTableFoldedLine, RecordTableRow } from '@/components/common/RecordTable';
-import { formatServerDay } from '@/lib/dates/format';
+import { formatServerLabel } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
 
@@ -47,7 +47,7 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
   onDelete,
 }: TemplateEntryTableProps<Row>) {
   const { locale } = useLocale();
-  const day = (value: string | null) => (value ? formatServerDay(value, locale) : '');
+  const day = (value: string | null) => (value ? formatServerLabel(value, locale) : '');
 
   return (
     <RecordTable

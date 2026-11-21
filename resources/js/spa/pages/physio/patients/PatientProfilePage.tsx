@@ -48,8 +48,9 @@ import { DocumentsModal } from './DocumentsModal';
 import { ExportRecordModal } from './ExportRecordModal';
 import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import { useIsMobile } from '@/lib/hooks/use-mobile';
-import { formatDay, formatMonthDay } from '@/lib/dates/format';
+import { formatClockLabel, formatDay, formatMonthDay } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
+import { Ltr, ltrText } from '@/components/common/Ltr';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 import { Page } from '@/components/common/layout/Page';
 import { BookingStrikesCard } from './BookingStrikesCard';
@@ -214,15 +215,15 @@ export function PatientProfilePage() {
       header: t('physio.patients_patient_profile_page.case_title'),
       render: (row) => <CaseTitle row={row} />,
     },
-    { key: 'body_area', header: t('physio.patients_patient_profile_page.body_area'), render: (row) => row.body_area || '—' },
+    { key: 'body_area', header: t('physio.patients_patient_profile_page.body_area'), render: (row) => (row.body_area ? <span dir="auto">{row.body_area}</span> : '—') },
     { key: 'severity', header: t('physio.patients_patient_profile_page.severity'), render: (row) => severityLabel(row) ?? '—' },
     {
       key: 'assessment',
       header: t('physio.patients_patient_profile_page.assessment'),
-      render: (row) => (row.assessment === 'done' ? t('physio.patients_patient_profile_page.done') : t('physio.patients_patient_profile_page.pending')),
+      render: (row) => <span className="whitespace-nowrap">{row.assessment === 'done' ? t('physio.patients_patient_profile_page.done') : t('physio.patients_patient_profile_page.pending')}</span>,
     },
-    { key: 'status', header: t('physio.patients_patient_profile_page.status'), render: (row) => <CaseStatus status={row.status} /> },
-    { key: 'injury_date', header: t('physio.patients_patient_profile_page.start_date'), render: (row) => formatDay(row.injury_date, locale) ?? '—' },
+    { key: 'status', header: t('physio.patients_patient_profile_page.status'), render: (row) => <span className="whitespace-nowrap"><CaseStatus status={row.status} /></span> },
+    { key: 'injury_date', header: t('physio.patients_patient_profile_page.start_date'), render: (row) => <span className="whitespace-nowrap">{formatDay(row.injury_date, locale) ?? '—'}</span> },
     { key: 'actions', header: '', align: 'end', render: caseActions },
   ];
 
@@ -359,7 +360,7 @@ export function PatientProfilePage() {
       </ConfirmModal>
 
       <ConfirmModal title={t('physio.patients_patient_profile_page.remove_from_your_list')} dialogId="delete-patient" variant="alert" open={deleteOpen} locked={unlink.isPending} onClose={() => setDeleteOpen(false)} onConfirm={removePatient} confirmLabel={t('physio.patients_patient_profile_page.remove')} busy={unlink.isPending} busyLabel={t('physio.patients_patient_profile_page.removing')} confirmDisabled={deleteText.trim().toUpperCase() !== 'DELETE' || unlink.isPending}>
-        <p>{t('physio.patients_patient_profile_page.type_delete_to_remove')}{data.name}{t('physio.patients_patient_profile_page.from_your_list')}</p>
+        <p>{t('physio.patients_patient_profile_page.type_delete_to_remove')}<bdi dir="auto">{data.name}</bdi>{t('physio.patients_patient_profile_page.from_your_list')}</p>
         <Input aria-label={t('physio.patients_patient_profile_page.type_delete')} placeholder={t('physio.patients_patient_profile_page.delete_word')} value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
 
@@ -368,7 +369,7 @@ export function PatientProfilePage() {
       </ConfirmModal>
 
       <ConfirmModal title={data.activation.can_resend ? t('physio.patients_patient_profile_page.resend_activation_link_2') : t('physio.patients_patient_profile_page.send_activation_link_2')} dialogId="activation" open={activationOpen} locked={activation.isPending} onClose={() => setActivationOpen(false)} onConfirm={() => activation.mutate(undefined, { onSuccess: () => setActivationOpen(false) })} confirmLabel={t('physio.patients_patient_profile_page.send')} busy={activation.isPending} busyLabel={t('physio.patients_patient_profile_page.sending')} confirmDisabled={activation.isPending}>
-        <p>{t('physio.patients_patient_profile_page.a_whatsapp_message_goes_to')}{data.activation.phone || t('physio.patients_patient_profile_page.the_phone_on_file')}.</p>
+        <p>{t('physio.patients_patient_profile_page.activation_message_goes_to', { target: data.activation.phone ? ltrText(data.activation.phone) : t('physio.patients_patient_profile_page.the_phone_on_file') })}</p>
       </ConfirmModal>
 
       <DocumentsModal patientId={patientId} patientName={data.name} open={docsOpen} onClose={() => setDocsOpen(false)} />
@@ -382,8 +383,8 @@ export function PatientProfilePage() {
 function CaseTitle({ row }: { row: ProfileCase }) {
   return (
     <div className="min-w-0">
-      <Text weight="medium">{row.title || '—'}</Text>
-      {row.cause ? <Text tone="muted" size="label">{row.cause}</Text> : null}
+      <Text weight="medium" dir="auto">{row.title || '—'}</Text>
+      {row.cause ? <Text tone="muted" size="label" dir="auto">{row.cause}</Text> : null}
     </div>
   );
 }
@@ -405,7 +406,7 @@ function PatientInfoCard({ data, patientId, active, onCases, onBook }: {
   const tel = data.phone ? data.phone.trim().replace(/\s+/g, '') : '';
   const records = data.health_profile_count;
   const next = data.next_appointment;
-  const nextLabel = next ? `${formatMonthDay(next.date, locale) ?? next.date}${next.time ? ` · ${next.time}` : ''}` : null;
+  const nextLabel = next ? `${formatMonthDay(next.date, locale) ?? next.date}${next.time ? ` · ${formatClockLabel(next.time, locale)}` : ''}` : null;
 
   return (
     <SectionCard
@@ -422,7 +423,7 @@ function PatientInfoCard({ data, patientId, active, onCases, onBook }: {
         <InfoGroup
           title={t('physio.patients_patient_profile_page.identity')}
           rows={[
-            { label: t('physio.patients_patient_profile_page.file_number'), value: data.file_no },
+            { label: t('physio.patients_patient_profile_page.file_number'), value: data.file_no ? <Ltr>{data.file_no}</Ltr> : data.file_no },
             { label: t('physio.patients_patient_profile_page.age'), value: data.age_years === null ? null : tChoice('physio.patients_patient_profile_page.age_years', data.age_years, { count: data.age_years }) },
             { label: t('physio.patients_patient_profile_page.gender'), value: data.gender_key === null ? null : t(`physio.patients_patient_profile_page.${data.gender_key}`) },
             { label: t('physio.patients_patient_profile_page.date_of_birth'), value: formatDay(data.date_of_birth, locale) },
@@ -437,7 +438,7 @@ function PatientInfoCard({ data, patientId, active, onCases, onBook }: {
             },
             {
               label: t('physio.patients_patient_profile_page.email'),
-              value: data.email ? <InlineLink variant="info" truncate href={`mailto:${data.email}`}>{data.email}</InlineLink> : null,
+              value: data.email ? <InlineLink variant="info" dir="ltr" truncate href={`mailto:${data.email}`}>{data.email}</InlineLink> : null,
             },
           ]}
         />

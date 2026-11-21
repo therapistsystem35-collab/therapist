@@ -54,28 +54,28 @@ import { Combobox } from '@/components/common/Combobox';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
 
-const PRESETS: Array<[string, string]> = [
-  ['7_days', '7 days'],
-  ['30_days', '30 days'],
-  ['90_days', '90 days'],
-  ['12_months', '12 months'],
-  ['custom', 'Custom'],
+const presets = (): Array<[string, string]> => [
+  ['7_days', t('admin.analytics.preset_7_days')],
+  ['30_days', t('admin.analytics.preset_30_days')],
+  ['90_days', t('admin.analytics.preset_90_days')],
+  ['12_months', t('admin.analytics.preset_12_months')],
+  ['custom', t('admin.analytics.preset_custom')],
 ];
-const WHATSAPP_OPTIONS: Array<[string, string]> = [
-  ['all', 'All'],
-  ['reminder_clinic', 'Clinic reminder'],
-  ['reminder_private', 'Private reminder'],
-  ['activation', 'Activation'],
-  ['subscription_expiry', 'Subscription expiry'],
+const whatsappOptions = (): Array<[string, string]> => [
+  ['all', t('admin.analytics.whatsapp_group_all')],
+  ['reminder_clinic', t('admin.analytics.whatsapp_group_reminder_clinic')],
+  ['reminder_private', t('admin.analytics.whatsapp_group_reminder_private')],
+  ['activation', t('admin.analytics.whatsapp_group_activation')],
+  ['subscription_expiry', t('admin.analytics.whatsapp_group_subscription_expiry')],
 ];
-const TOP_OPTIONS: Array<[string, string]> = [
-  ['sessions', 'Sessions'],
-  ['new_patients', 'New patients'],
-  ['cases_opened', 'Cases opened'],
-  ['whatsapp_sent', 'WhatsApp sent'],
-  ['ai_requests', 'AI requests'],
-  ['active_days', 'Active days'],
-  ['active_hours', 'Active hours'],
+const topOptions = (): Array<[string, string]> => [
+  ['sessions', t('admin.analytics.top_measure_sessions')],
+  ['new_patients', t('admin.analytics.top_measure_new_patients')],
+  ['cases_opened', t('admin.analytics.top_measure_cases_opened')],
+  ['whatsapp_sent', t('admin.analytics.top_measure_whatsapp_sent')],
+  ['ai_requests', t('admin.analytics.top_measure_ai_requests')],
+  ['active_days', t('admin.analytics.top_measure_active_days')],
+  ['active_hours', t('admin.analytics.top_measure_active_hours')],
 ];
 /** The page's groups. Only the open group's sections are requested; the others load when their tab opens. */
 const TABS = [
@@ -250,7 +250,7 @@ export function AnalyticsPage() {
           <DateRangeFilter
             value={periodValue}
             onChange={choosePeriod}
-            options={PRESETS.map(([value, label]) => ({ value, label }))}
+            options={presets().map(([value, label]) => ({ value, label }))}
             range={{ from: applied.dateFrom, to: applied.dateTo }}
             onRange={applyRange}
             onClear={() => choosePeriod('30_days')}
@@ -345,9 +345,9 @@ const KpiRow = memo(function KpiRow({ label, data, compact = false }: { label: s
         {data
           ? data.cards.map((card) => {
               const change = card.change
-                ? `${card.change.direction === 'up' ? '↑ ' : card.change.direction === 'down' ? '↓ ' : ''}${card.change.label}${card.previous != null ? ` vs ${formatCount(Number(card.previous))}` : ''}`
+                ? `${card.change.direction === 'up' ? '↑ ' : card.change.direction === 'down' ? '↓ ' : ''}${card.change.label}${card.previous != null ? ` ${t('admin.analytics.vs_value', { value: formatCount(Number(card.previous)) })}` : ''}`
                 : card.trend_from
-                  ? 'No history yet'
+                  ? t('admin.analytics.no_history_yet')
                   : undefined;
               const tone = card.change?.direction === 'up' ? 'success' : card.change?.direction === 'down' ? 'danger' : 'neutral';
               const showSpark = !compact && Boolean(card.spark);
@@ -403,7 +403,7 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
             {data.cards.map((card, index) => {
               const change = card.change
                 ? `${card.change.direction === 'up' ? '↑ ' : card.change.direction === 'down' ? '↓ ' : ''}${card.format === 'money' && card.signed ? formatMoney(card.change.absolute, currency, true) : card.change.label}`
-                : formatPrevious(card, currency) || (card.value === null ? 'Not enough data' : undefined);
+                : formatPrevious(card, currency) || (card.value === null ? t('admin.analytics.not_enough_data') : undefined);
               return (
                 <Fragment key={card.key}>
                   <StatCard
@@ -634,7 +634,7 @@ const ActivitySection = memo(function ActivitySection({ usage }: { usage: Payloa
           <>
             <div className="flex flex-col gap-4">
               <PanelChart title={usage?.title ?? t('admin.analytics.when_therapists_use_thera_link')} description={t('admin.analytics.distinct_therapists_active_in_each_weekday')} ready={usage != null} empty={false} emptyTitle={t('admin.analytics.no_activity_recorded_yet')} emptyText={t('admin.analytics.usage_tracking_starts_when_this_release_is_deployed')} icon={ClockIcon}>
-                {usage && <Heatmap rows={usage.rows} hours={usage.hours} caption={t('admin.analytics.therapist_activity_by_weekday_and_hour')} noun={usage.single ? 'days active' : 'therapists active'} singular={usage.single ? 'day active' : 'therapist active'} />}
+                {usage && <Heatmap rows={usage.rows} hours={usage.hours} caption={t('admin.analytics.therapist_activity_by_weekday_and_hour')} noun={usage.single ? t('admin.analytics.days_active') : t('admin.analytics.therapists_active')} singular={usage.single ? t('admin.analytics.day_active') : t('admin.analytics.therapist_active')} />}
               </PanelChart>
             </div>
             <div className="flex flex-col gap-4">
@@ -681,7 +681,7 @@ const ChannelsSection = memo(function ChannelsSection({ data }: { data: Payload.
     <section className="flex flex-col gap-4" aria-labelledby="aa-channels-title">
       <SectionHeading id="aa-channels-title" title={t('admin.analytics.messaging_ai')} description={t('admin.analytics.whatsapp_messages_and_ai_requests_which_are')} />
       <div className="grid gap-4 lg:grid-cols-2">
-        <PanelChart title={t('admin.analytics.whatsapp_messages')} description={t('admin.analytics.messages_handed_to_whatsapp_delivered_and')} ready={data != null} empty={data?.whatsapp?.empty} emptyTitle={t('admin.analytics.no_messages')} emptyText={t('admin.analytics.no_whats_app_message_was_sent_in_this')} icon={MessagesSquareIcon} actions={<Switcher label={t('admin.analytics.template_group')} value={group} options={WHATSAPP_OPTIONS} onChange={setGroup} />}>
+        <PanelChart title={t('admin.analytics.whatsapp_messages')} description={t('admin.analytics.messages_handed_to_whatsapp_delivered_and')} ready={data != null} empty={data?.whatsapp?.empty} emptyTitle={t('admin.analytics.no_messages')} emptyText={t('admin.analytics.no_whats_app_message_was_sent_in_this')} icon={MessagesSquareIcon} actions={<Switcher label={t('admin.analytics.template_group')} value={group} options={whatsappOptions()} onChange={setGroup} />}>
           {data && (
             <>
               <AnalyticsChart build={whatsappBuilder} data={data.whatsapp} label={t('admin.analytics.whatsapp_messages_sent_delivered_and_failed')} />
@@ -725,7 +725,7 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
     <section className="flex flex-col gap-4" aria-labelledby="aa-therapists-title">
       <SectionHeading id="aa-therapists-title" title={t('admin.analytics.therapists')} description={t('admin.analytics.who_drives_usage_and_who_needs_a_follow_up')} />
       {!hidden && (
-        <PanelChart title={t('admin.analytics.top_therapists')} description={t('admin.analytics.the_ten_therapists_with_the_highest_value')} ready={top != null} empty={emptyTop} emptyTitle={t('admin.analytics.no_activity')} emptyText={t('admin.analytics.no_therapist_has_activity_in_this_period')} icon={TrophyIcon} actions={<Switcher label={t('admin.analytics.measure')} value={measure} options={TOP_OPTIONS} onChange={setMeasure} />}>
+        <PanelChart title={t('admin.analytics.top_therapists')} description={t('admin.analytics.the_ten_therapists_with_the_highest_value')} ready={top != null} empty={emptyTop} emptyTitle={t('admin.analytics.no_activity')} emptyText={t('admin.analytics.no_therapist_has_activity_in_this_period')} icon={TrophyIcon} actions={<Switcher label={t('admin.analytics.measure')} value={measure} options={topOptions()} onChange={setMeasure} />}>
           {metric ? (
             metric.rows.length === 0 ? <Text tone="muted">{t('admin.analytics.no_therapist_has')}{String(metric.label).toLowerCase()}{t('admin.analytics.in_this_period')}</Text> : (
               <TableFrame label={t('admin.analytics.top_therapists')}>

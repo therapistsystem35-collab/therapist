@@ -2,7 +2,8 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { ChevronRightIcon, Icon } from '@/components/common/icons';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
-import { useT } from '@/lib/i18n/I18nProvider';
+import { formatServerLabel } from '@/lib/dates/format';
+import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 
 export type NotificationRowTone = 'export-ready' | 'export-failed';
 
@@ -39,6 +40,7 @@ const TONE = {
  * button-like element (click or Enter opens it). Unread rows get an inset start bar and bold text, no dot.
  */
 export function NotificationRow({ checkbox, from, subject, preview = '', subjectIcon, dateLabel, dateTime, dateTitle, unread = false, selected = false, tone, label, note, onOpen }: NotificationRowProps) {
+  const { locale } = useLocale();
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter' && event.target === event.currentTarget) {
       event.preventDefault();
@@ -83,7 +85,7 @@ export function NotificationRow({ checkbox, from, subject, preview = '', subject
             </>
           ) : null}
         </div>
-        <time data-pt="row-time" dateTime={dateTime} title={dateTitle} className={cn('min-w-[4.5rem] whitespace-nowrap ps-2 text-end text-xs text-[#5f6368] dark:text-muted-foreground max-[1100px]:inline-flex max-[1100px]:min-h-11 max-[1100px]:items-center max-[1100px]:justify-end', unread && 'font-bold text-[#202124] dark:[[data-portal=physio]_&]:text-[#f8fafc]')}>{dateLabel}</time>
+        <time data-pt="row-time" dateTime={dateTime} title={formatServerLabel(dateTitle, locale)} className={cn('min-w-[4.5rem] whitespace-nowrap ps-2 text-end text-xs text-[#5f6368] dark:text-muted-foreground max-[1100px]:inline-flex max-[1100px]:min-h-11 max-[1100px]:items-center max-[1100px]:justify-end', unread && 'font-bold text-[#202124] dark:[[data-portal=physio]_&]:text-[#f8fafc]')}>{formatServerLabel(dateLabel, locale)}</time>
         <span aria-hidden="true" className="inline-flex w-5 shrink-0 items-center justify-center text-[#9ca3af] dark:text-foreground max-[1100px]:min-h-11">
           <Icon icon={ChevronRightIcon} size="sm" mirrored />
         </span>

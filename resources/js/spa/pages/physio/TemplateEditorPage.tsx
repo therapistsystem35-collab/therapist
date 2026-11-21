@@ -65,6 +65,14 @@ const snapshot = (draft: Draft) => JSON.stringify({ ...draft, fields: draft.fiel
  * (preview, from the unsaved rows), where the template is used (settings), and its answers (responses).
  * Ctrl+S saves in the current state; leaving with unsaved changes asks first.
  */
+const FIELD_TYPES = ['text', 'number', 'textarea', 'select', 'boolean', 'date', 'multiselect', 'scale', 'section', 'grid'];
+
+/** A TemplateFieldType value as the builder's type-menu label; an unknown value keeps the label the server sent. */
+const fieldTypeLabel = (value: string, fallback: string): string => (FIELD_TYPES.includes(value) ? t(`physio.template_editor_page.field_type_${value}`) : fallback);
+
+/** The template's publication status ("draft", "published") as the Templates list words it; anything else keeps the server label. */
+const statusText = (status: string, fallback: string): string => (status === 'draft' || status === 'published' ? t(`physio.templates.${status}`) : fallback);
+
 export function TemplateEditorPage() {
   const [params, setParams] = useSearchParams();
   const templateId = params.get('template_id') ?? '';
@@ -190,7 +198,7 @@ export function TemplateEditorPage() {
   const update = (patch: Partial<Draft>) => setDraft((current) => (current === null ? current : { ...current, ...patch }));
   const locked = new Set(source.locked_field_ids);
   const types: FormBuilderTypes = {
-    options: source.type_options,
+    options: source.type_options.map((option) => ({ ...option, label: fieldTypeLabel(option.value, option.label) })),
     choice: source.option_types,
     multiChoice: 'multiselect',
     scale: source.scale_type,
@@ -316,7 +324,7 @@ export function TemplateEditorPage() {
         title={editorTitle}
         meta={(
           <>
-            <Badge tone={published ? 'success' : 'neutral'}>{source.status_label}</Badge>
+            <Badge tone={published ? 'success' : 'neutral'}>{statusText(source.status, source.status_label)}</Badge>
             {readOnly ? <Badge>{t('physio.template_editor_page.read_only_badge')}</Badge> : null}
           </>
         )}

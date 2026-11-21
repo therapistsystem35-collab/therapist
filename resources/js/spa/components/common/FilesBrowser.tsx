@@ -7,12 +7,13 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Progress } from '@/components/ui/progress';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/cn';
+import { intlLocale } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 
-/** A count in the reading locale's digits (Arabic: ar-u-nu-arab, as lib/dates/format.ts). */
+/** A count in the reading locale's digits (Arabic: the panel's digits, as lib/dates/format.ts). */
 function useCount(): (value: number) => string {
   const { locale } = useLocale();
-  return (value) => value.toLocaleString(locale === 'ar' ? 'ar-u-nu-arab' : 'en-US');
+  return (value) => value.toLocaleString(intlLocale(locale));
 }
 
 /*

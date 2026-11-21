@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { hasText } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
-import { StatCard } from './StatCard';
+import { AdminStatCard } from './admin/AdminStatCard';
+import { StatCard, StatGrid, autoColumnCount } from './StatCard';
 
 describe('StatCard', () => {
   it('shows the hint with and without a delta', async () => {
@@ -101,5 +102,55 @@ describe('StatCard', () => {
     expect(value?.className).toContain('text-destructive');
     expect(hasText(page.root, '9')).toBe(false);
     expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
+  });
+
+  it('compact: truncates the value with its title, shows an empty line instead of the value, and the hint', async () => {
+    const page = await renderPage(
+      <>
+        <StatCard variant="compact" label="Plan" value="Professional annual" hint="Renews Dec 1" />
+        <StatCard variant="compact" label="Storage" value="0 B" emptyText="No uploads yet" />
+      </>,
+      { panel: null },
+    );
+
+    expect(page.root.querySelector('[title="Professional annual"]')?.className).toContain('truncate');
+    expect(hasText(page.root, 'Renews Dec 1')).toBe(true);
+    expect(hasText(page.root, 'No uploads yet')).toBe(true);
+    expect(hasText(page.root, '0 B')).toBe(false);
+  });
+
+  it('AdminStatCard shows the delta with its comparison period', async () => {
+    const page = await renderPage(<AdminStatCard label="Revenue" value="$900.00" delta="+12%" deltaPeriod="vs last month" tone="success" />, { panel: null });
+
+    expect(hasText(page.root, '+12%')).toBe(true);
+    expect(hasText(page.root, 'vs last month')).toBe(true);
+  });
+});
+
+describe('StatGrid', () => {
+  it('picks the columns from the card count so a row never ends with holes', () => {
+    expect([1, 2, 3, 4, 5, 6, 8, 9, 10, 12].map(autoColumnCount)).toEqual([1, 2, 3, 4, 5, 3, 4, 3, 5, 4]);
+  });
+
+  it('auto: two columns on small screens, the picked count from 1280px', async () => {
+    const page = await renderPage(
+      <StatGrid columns="auto">
+        {[1, 2, 3, 4, 5, 6].map((n) => <StatCard key={n} variant="compact" label={`Card ${n}`} value={n} />)}
+      </StatGrid>,
+      { panel: null },
+    );
+    const grid = page.root.querySelector('div.grid') as HTMLElement;
+
+    expect(grid.className).toContain('grid-cols-2');
+    expect(grid.className).toContain('xl:grid-cols-3');
+  });
+
+  it('fixed columns, and the default auto-fit grid is unchanged', async () => {
+    const fixed = await renderPage(<StatGrid columns={3}><StatCard label="A" value={1} /></StatGrid>, { panel: null });
+    expect((fixed.root.querySelector('div.grid') as HTMLElement).className).toContain('sm:grid-cols-3');
+    fixed.unmount();
+
+    const plain = await renderPage(<StatGrid><StatCard label="A" value={1} /></StatGrid>, { panel: null });
+    expect((plain.root.querySelector('div.grid') as HTMLElement).className).toContain('auto-fit');
   });
 });

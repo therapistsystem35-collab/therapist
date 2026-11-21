@@ -36,7 +36,7 @@ export function CaseDischargeDraft({
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <Badge tone="neutral">{draftLabel}</Badge>
-        {open ? null : <span className="min-w-0 flex-[1_1_12rem] truncate text-sm leading-[1.6] text-foreground">{firstSentence(text)}</span>}
+        {open ? null : <span dir="auto" className="min-w-0 flex-[1_1_12rem] truncate text-sm leading-[1.6] text-foreground">{firstSentence(text)}</span>}
         <span className="ms-auto flex shrink-0 items-center gap-2">
           <CaseTextButton expanded={open} controls={open ? id : undefined} label={open ? hideLabel : viewLabel} onClick={() => setOpen((value) => !value)}>
             {open ? hideText : viewText}

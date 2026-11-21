@@ -25,6 +25,7 @@ import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
+import { formatCount } from './analyticsFormat';
 
 export function ExerciseLibraryImportPage() {
   usePageMeta({ title: t('admin.exercise_library_import.exercise_library_import'), breadcrumbs: [{ url: '/admin-dashboard/exercises', label: t('admin.exercise_library_import.exercises') }, { url: null, label: t('admin.exercise_library_import.library_import') }] });
@@ -186,7 +187,7 @@ export function ExerciseLibraryImportPage() {
         confirmDisabled={wipeJob.isPending}
         variant="alert"
       >
-        <Text>{t(wipe?.all ? 'admin.exercise_library_import.wipe_all_body' : 'admin.exercise_library_import.wipe_matching_body', { count: (wipe?.count ?? 0).toLocaleString() })}</Text>
+        <Text>{t(wipe?.all ? 'admin.exercise_library_import.wipe_all_body' : 'admin.exercise_library_import.wipe_matching_body', { count: formatCount(wipe?.count ?? 0) })}</Text>
       </ConfirmModal>
 
       <FormModal

@@ -31,13 +31,13 @@ export function CompletionSummary({
 }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2.5 pt-3 pb-1 text-center">
-      {period ? <p className="m-0 text-xs text-muted-foreground">{period}</p> : null}
+      {period ? <p dir="auto" className="m-0 text-xs text-muted-foreground">{period}</p> : null}
       <ProgressRing value={value} label={rate} caption={caption} />
       <p className="m-0 text-sm font-medium text-foreground">{counts}</p>
       <span className={`inline-flex w-fit items-center gap-1 rounded-full px-2 py-1 text-xs leading-tight font-medium ${TREND[trend]}`}>
         {trend === 'up' ? <TrendingUpIcon aria-hidden="true" className="size-3.5 shrink-0" /> : null}
         {trend === 'down' ? <TrendingDownIcon aria-hidden="true" className="size-3.5 shrink-0" /> : null}
-        <span>{trendText}</span>
+        <span dir="auto">{trendText}</span>
       </span>
     </div>
   );

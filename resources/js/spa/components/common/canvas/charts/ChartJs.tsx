@@ -1,5 +1,8 @@
 import { useEffect, useRef, type CanvasHTMLAttributes } from 'react';
 import type { Chart, ChartConfiguration, ChartType, DefaultDataPoint } from 'chart.js';
+import { intlLocale } from '@/lib/dates/format';
+import { useLocale } from '@/lib/i18n/I18nProvider';
+import type { Direction, Locale } from '@/lib/i18n/translator';
 import { cssVar } from '@/lib/theme/cssVar';
 import { useDocumentTheme } from '@/lib/theme/useDocumentTheme';
 import { loadChart } from './loadChart';
@@ -18,6 +21,27 @@ function applyThemeDefaults(ChartClass: typeof Chart): void {
   if (fontFamily !== '') {
     ChartClass.defaults.font.family = fontFamily;
   }
+}
+
+/**
+ * Arabic: number and date formatting through the app's Intl tag, and RTL tooltips. English (and any `options.locale` the
+ * page set itself) is passed through unchanged.
+ */
+function localized<TConfig extends { options?: unknown }>(config: TConfig, locale: Locale, dir: Direction): TConfig {
+  if (locale !== 'ar') {
+    return config;
+  }
+  const options = (config.options ?? {}) as { locale?: string; plugins?: { tooltip?: object } };
+  const tooltip = options.plugins?.tooltip ?? {};
+
+  return {
+    ...config,
+    options: {
+      ...options,
+      locale: options.locale ?? intlLocale(locale),
+      plugins: { ...options.plugins, tooltip: dir === 'rtl' ? { rtl: true, textDirection: 'rtl', ...tooltip } : tooltip },
+    },
+  };
 }
 
 /**
@@ -44,6 +68,7 @@ export function ChartJs<TType extends ChartType = ChartType, TData = DefaultData
 }: ChartJsProps<TType, TData, TLabel>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const theme = useDocumentTheme();
+  const { locale, dir } = useLocale();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -58,7 +83,7 @@ export function ChartJs<TType extends ChartType = ChartType, TData = DefaultData
       void loadChart().then((ChartClass) => {
         if (!disposed) {
           applyThemeDefaults(ChartClass);
-          chart = new ChartClass(canvas, config);
+          chart = new ChartClass(canvas, localized(config, locale, dir));
         }
       });
     };
@@ -83,7 +108,7 @@ export function ChartJs<TType extends ChartType = ChartType, TData = DefaultData
       observer?.disconnect();
       chart?.destroy();
     };
-  }, [config, lazy, theme]);
+  }, [config, lazy, theme, locale, dir]);
 
   return <canvas ref={canvasRef} {...canvasProps} />;
 }

@@ -8,9 +8,10 @@ import { FormSection } from '@/components/common/FormSection';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
-import { BoxList, BoxRow } from '@/components/common/BoxList';
 import { Card } from '@/components/common/Card';
-import { Grid } from '@/components/common/layout/layout';
+import { Icon, PlusIcon } from '@/components/common/icons';
+import { Stack } from '@/components/common/layout/layout';
+import { NoneText } from '@/components/common/admin/StatusBadge';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import {
@@ -29,7 +30,7 @@ import { ListRow } from '@/components/common/List';
 import { t } from '@/lib/i18n/t';
 import { TherapistPlanFields, planTermsPayload, type PlanTermsValues } from '../TherapistPlanFields';
 import { NotesField } from './NotesField';
-import { subTone, textOf, type FormParts } from './shared';
+import { dateTimeOf, dayOf, endsBadgeLabel, endsTone, isBlank, joinMeta, subTone, textOf, valueOrDash, type FormParts } from './shared';
 
 type PlanFields = PlanTermsValues & { extra_days: string; extra_days_notes: string };
 type DaysFields = { days: string; notes: string };
@@ -70,82 +71,71 @@ export function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetai
     { key: 'discount', header: t('admin.therapist_details.discount'), render: (item) => <TitledText value={item.discount} /> },
     { key: 'status', header: t('admin.therapist_details.status'), render: (item) => <Badge tone={statusTone(item.status_variant)}>{String(item.status_label ?? '')}</Badge> },
     { key: 'notes', header: t('admin.therapist_details.notes'), render: (item) => <TitledText value={item.notes} /> },
-    { key: 'created', header: t('admin.therapist_details.created'), render: (item) => String(item.created_at ?? '') },
+    { key: 'created', header: t('admin.therapist_details.created'), render: (item) => dateTimeOf(String(item.created_at ?? '')) },
   ];
 
   const validityColumns: DataTableColumn<ValidityDayRow>[] = [
     { key: 'days', header: t('admin.therapist_details.days_added'), render: (item) => <Badge tone="info">{t('admin.therapist_details.plus_days', { days: item.days })}</Badge> },
     { key: 'notes', header: t('admin.therapist_details.notes'), render: (item) => <span title={item.notes.title || undefined}>{item.notes.text}</span> },
-    { key: 'created', header: t('admin.therapist_details.created'), render: (item) => item.created_at },
+    { key: 'created', header: t('admin.therapist_details.created'), render: (item) => dateTimeOf(item.created_at) },
   ];
 
   const ends = row.subscription_ends_state;
-  const endsTone = ends === 'expired' ? 'danger' : ends === 'expiring' ? 'warning' : ends === 'active' ? 'success' : 'neutral';
-  const daysLeft = row.subscription_days_remaining;
-  const endsBadge = ends === 'expired'
-    ? t('admin.therapist_details.expired')
-    : daysLeft === 0
-      ? t('admin.therapist_details.ends_today')
-      : daysLeft === 1
-        ? t('admin.therapist_details.1_day_left')
-        : daysLeft !== null
-          ? t('admin.therapist_details.n_days_left', { count: daysLeft })
-          : '';
+  const tone = endsTone(ends);
+  const endsBadge = endsBadgeLabel(ends, row.subscription_days_remaining);
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title={t('admin.therapist_details.subscription')}>
-        <div className="flex flex-col gap-4">
-          <DescriptionList
-            columns={3}
-            items={[
-              { label: t('admin.therapist_details.current_plan'), value: row.subscription_plan || '—' },
-              { label: t('admin.therapist_details.renewal_date'), value: row.renewal_date || '—' },
-              {
-                label: t('admin.therapist_details.status'),
-                value: row.subscription_status !== '' ? <Badge tone={subTone(row.subscription_status)}>{row.subscription_status}</Badge> : '—',
-              },
-            ]}
-          />
-          <BoxList label={t('admin.therapist_details.subscription_end_date')}>
-            <BoxRow trailing={ends !== 'none' && endsBadge !== '' ? <Badge tone={endsTone}>{endsBadge}</Badge> : null}>
-              <Text tone="muted" size="label">{t('admin.therapist_details.subscription_ends')}</Text>
-              {ends === 'none' ? (
-                <>
-                  <Text weight="medium">{t('admin.therapist_details.no_active_subscription')}</Text>
-                  <Text tone="muted" size="label">{t('admin.therapist_details.assign_a_plan_or_add_days_to_start_the_subscription')}</Text>
-                </>
+      <Card
+        title={t('admin.therapist_details.current_subscription')}
+        headerActions={<Button type="button" variant="primary" touch onClick={() => plan.openWith()}>{t('admin.therapist_details.assign_plan')}</Button>}
+        stackHeaderActions
+      >
+        <DescriptionList
+          columns={4}
+          wrap
+          items={[
+            { label: t('admin.therapist_details.plan'), value: isBlank(row.subscription_plan) ? <NoneText>{t('admin.therapist_details.no_plan')}</NoneText> : row.subscription_plan },
+            {
+              label: t('admin.therapist_details.status'),
+              value: isBlank(row.subscription_status) ? '—' : <Badge tone={subTone(row.subscription_status)}>{row.subscription_status}</Badge>,
+            },
+            { label: t('admin.therapist_details.renewal_date'), value: dayOf(row.renewal_date) },
+            {
+              label: t('admin.therapist_details.subscription_ends'),
+              value: ends === 'none' ? (
+                <Stack gap="2">
+                  <Text as="span" weight="medium">{t('admin.therapist_details.no_active_subscription')}</Text>
+                  <Text as="span" size="caption" tone="muted" weight="regular">{t('admin.therapist_details.assign_a_plan_or_add_days_to_start_the_subscription')}</Text>
+                </Stack>
               ) : (
-                <>
-                  <Text weight="medium">{row.subscription_ends_at}</Text>
-                  <Text tone="muted" size="label">
+                <Stack gap="2">
+                  <Text as="span" weight="medium">{valueOrDash(row.subscription_ends_at)}</Text>
+                  {endsBadge !== '' ? <span><Badge tone={tone}>{endsBadge}</Badge></span> : null}
+                  <Text as="span" size="caption" tone="muted" weight="regular">
                     {ends === 'expired'
                       ? t('admin.therapist_details.expired_when', { when: row.subscription_ends_at_human })
                       : t('admin.therapist_details.ends_when', { when: row.subscription_ends_at_human })}
                   </Text>
-                </>
-              )}
-            </BoxRow>
-          </BoxList>
-        </div>
+                </Stack>
+              ),
+            },
+          ]}
+        />
       </Card>
 
-      <Card title={t('admin.therapist_details.extend_subscription')} subtitle={t('admin.therapist_details.add_manual_days_or_send_a_referral_gift_without')}>
+      <Card
+        title={t('admin.therapist_details.day_extensions_title')}
+        subtitle={t('admin.therapist_details.add_manual_days_or_send_a_referral_gift_without')}
+        headerActions={(
+          <>
+            <Button type="button" variant="secondary" touch icon={<Icon icon={PlusIcon} />} onClick={() => days.openWith()}>{t('admin.therapist_details.add_days')}</Button>
+            <Button type="button" variant="secondary" touch onClick={() => gift.openWith()}>{t('admin.therapist_details.send_gift')}</Button>
+          </>
+        )}
+        stackHeaderActions
+      >
         <div className="flex flex-col gap-4">
-          <Grid>
-            <BoxList>
-              <BoxRow trailing={<Button type="button" variant="secondary" onClick={() => days.openWith()}>{t('admin.therapist_details.add_days')}</Button>}>
-                <Text as="h3" weight="semibold">{t('admin.therapist_details.add_subscription_days')}</Text>
-                <Text tone="muted" size="label">{t('admin.therapist_details.extend_access_by_a_custom_number_of_days')}</Text>
-              </BoxRow>
-            </BoxList>
-            <BoxList>
-              <BoxRow trailing={<Button type="button" variant="secondary" onClick={() => gift.openWith()}>{t('admin.therapist_details.send_gift')}</Button>}>
-                <Text as="h3" weight="semibold">{t('admin.therapist_details.send_gift')}</Text>
-                <Text tone="muted" size="label">{t('admin.therapist_details.grant_1_free_month_for_a_successful_referral')}</Text>
-              </BoxRow>
-            </BoxList>
-          </Grid>
           <DataTable
             columns={validityColumns}
             rows={validity?.data ?? []}
@@ -154,7 +144,7 @@ export function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetai
             refetching={query.isFetching && !query.isPending}
             error={query.isError && query.data === undefined}
             onRetry={() => void query.refetch()}
-            mobile={(item) => <ListRow title={t('admin.therapist_details.plus_days', { days: item.days })} meta={`${item.notes.text} · ${item.created_at}`} />}
+            mobile={(item) => <ListRow title={t('admin.therapist_details.plus_days', { days: item.days })} meta={joinMeta([item.notes.text, dateTimeOf(item.created_at)])} />}
             pagination={validity ? { mode: 'cursor', currentPage: validity.meta.current_page, perPage: validity.meta.per_page, total: validity.meta.total, hasPrev: validity.meta.current_page > 1, hasMore: validity.meta.current_page < validity.meta.last_page, onPrev: () => setValidityPage((current) => Math.max(1, current - 1)), onNext: () => setValidityPage((current) => current + 1), label: t('admin.therapist_details.day_extensions') } : undefined}
             empty={<EmptyState size="compact" title={t('admin.therapist_details.no_day_extensions_yet')} description={t('admin.therapist_details.no_manual_day_extensions_have_been_added_for_this')} />}
           />
@@ -163,8 +153,7 @@ export function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetai
 
       <Card
         title={t('admin.therapist_details.subscription_history')}
-        subtitle={t('admin.therapist_details.view_past_subscriptions_or_assign_a_new_plan_for')}
-        headerActions={<Button type="button" variant="primary" onClick={() => plan.openWith()}>{t('admin.therapist_details.assign_plan')}</Button>}
+        subtitle={t('admin.therapist_details.subscription_history_description')}
       >
         <div className="flex flex-col gap-3">
           <FilterBar
@@ -193,7 +182,13 @@ export function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetai
             refetching={query.isFetching && !query.isPending}
             error={query.isError && query.data === undefined}
             onRetry={() => void query.refetch()}
-            mobile={(item) => <ListRow title={textOf(item.plan_name)} meta={`${String(item.duration ?? '')} · ${String(item.status_label ?? '')}`} />}
+            mobile={(item) => (
+              <ListRow
+                title={textOf(item.plan_name)}
+                trailing={<Badge tone={statusTone(item.status_variant)}>{String(item.status_label ?? '')}</Badge>}
+                meta={historyMeta(item)}
+              />
+            )}
             pagination={history ? { mode: 'cursor', currentPage: history.meta.current_page, perPage: history.meta.per_page, total: history.meta.total, hasPrev: history.meta.current_page > 1, hasMore: history.meta.current_page < history.meta.last_page, onPrev: () => setPage((current) => Math.max(1, current - 1)), onNext: () => setPage((current) => current + 1), label: t('admin.therapist_details.subscriptions') } : undefined}
             empty={filtered
               ? <EmptyState size="compact" title={t('admin.therapist_details.no_subscriptions_match_the_current_filters')} description={t('admin.therapist_details.try_adjusting_or_clearing_your_filters')} />
@@ -207,6 +202,11 @@ export function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetai
       <GiftModal form={gift} />
     </div>
   );
+}
+
+/** The phone row's meta: every column the table has, except the plan and the status. */
+function historyMeta(item: SubscriptionHistoryRow): string {
+  return joinMeta([String(item.duration ?? ''), String(item.total_price ?? ''), textOf(item.discount), textOf(item.notes), dateTimeOf(String(item.created_at ?? ''))]);
 }
 
 /** A `{text, title}` cell of the subscription history: the text, with the full text on hover when it was cut. */

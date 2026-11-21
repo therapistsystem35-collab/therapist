@@ -6,18 +6,20 @@ import { PanelLink } from '@/lib/navigation/PanelLink';
 import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
- * The one button, on shadcn's Button. `sm` is the dense toolbar size. `iconOnly` is the bare icon action
+ * The one button, on shadcn's Button. `sm` is the dense toolbar size. The admin uses three sizes: `sm` 32, `md` 36 (default) and `lg` 44
+ * (phones), and the kinds primary, secondary, ghost and danger-outline (the in-page destructive action; solid `danger` is for the confirm dialog). `iconOnly` is the bare icon action
  * (see ICON_ONLY_CLASS): its variant only picks the color, so pages never draw a box around an icon.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'warning' | 'violet' | 'ghost' | 'soft' | 'tinted' | 'outlined';
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'danger-outline' | 'warning' | 'violet' | 'ghost' | 'soft' | 'tinted' | 'outlined';
 /** `record` is the physio record pages' 13px button on an 8px radius (with `primary`, `tinted` or `outlined`). */
 /** `section` is the Health Profile card's "+ Add" header button (7px 16px). */
-export type ButtonSize = 'sm' | 'md' | 'record' | 'section';
+export type ButtonSize = 'sm' | 'md' | 'lg' | 'record' | 'section';
 
 const VARIANT = {
   primary: 'default',
   secondary: 'outline',
   danger: 'destructive',
+  'danger-outline': 'destructive-outline',
   warning: 'warning',
   violet: 'violet',
   ghost: 'ghost',
@@ -39,7 +41,7 @@ const TOUCH_CLASS = 'max-lg:min-h-11 max-lg:min-w-11';
 const TRAILING_CLASS = 'pe-4 -me-4';
 
 function iconOnlyClass(variant: ButtonVariant) {
-  return cn(ICON_ONLY_CLASS, variant === 'danger' && ICON_ONLY_DANGER_CLASS);
+  return cn(ICON_ONLY_CLASS, (variant === 'danger' || variant === 'danger-outline') && ICON_ONLY_DANGER_CLASS);
 }
 
 function uiSize(size: ButtonSize, iconOnly: boolean) {
@@ -52,7 +54,11 @@ function uiSize(size: ButtonSize, iconOnly: boolean) {
   }
 
   if (iconOnly) {
-    return size === 'sm' ? 'icon-sm' : 'icon';
+    return size === 'sm' ? 'icon-sm' : size === 'lg' ? 'icon-touch' : 'icon';
+  }
+
+  if (size === 'lg') {
+    return 'touch';
   }
 
   return size === 'sm' ? 'sm' : 'default';
@@ -133,6 +139,8 @@ type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className'
   size?: ButtonSize;
   iconOnly?: boolean;
   icon?: ReactNode;
+  /** Extra classes, merged last (the icon button's hit area). */
+  className?: string;
 };
 
 type ButtonAnchorProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'style' | 'href'> & {
@@ -156,12 +164,12 @@ export function ButtonAnchor({ href, variant = 'primary', size = 'md', icon, chi
 }
 
 /** A panel link that looks like Button (create, view). */
-export function ButtonLink({ to, variant = 'primary', size = 'md', iconOnly = false, icon, children, ...rest }: ButtonLinkProps) {
+export function ButtonLink({ to, variant = 'primary', size = 'md', iconOnly = false, icon, className, children, ...rest }: ButtonLinkProps) {
   return (
     <PanelLink
       to={to}
       data-slot="button"
-      className={cn(buttonVariants({ variant: VARIANT[variant], size: uiSize(size, iconOnly) }), iconOnlyBare(size, iconOnly) && iconOnlyClass(variant))}
+      className={cn(buttonVariants({ variant: VARIANT[variant], size: uiSize(size, iconOnly) }), iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), className)}
       {...rest}
     >
       {icon}

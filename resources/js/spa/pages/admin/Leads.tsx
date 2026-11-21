@@ -36,6 +36,7 @@ import { useFormModal } from '../../lib/hooks/useFormModal';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 import { statusTone } from '../../lib/admin/statusTone';
+import { Ltr } from '@/components/common/Ltr';
 import { LeadDrawer } from './LeadDrawer';
 import { emptyLead, fieldsOf, LeadForm } from './LeadForm';
 import { LeadImport } from './LeadImport';
@@ -170,7 +171,7 @@ export function LeadsPage() {
         />
       ),
     },
-    { key: 'contact', header: t('admin.leads.contact'), render: (row) => <Text as="span" dir="ltr">{contactOf(row)}</Text> },
+    { key: 'contact', header: t('admin.leads.contact'), render: (row) => <Text as="span"><Ltr>{contactOf(row)}</Ltr></Text> },
     {
       key: 'status',
       header: t('admin.leads.status'),

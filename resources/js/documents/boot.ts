@@ -37,6 +37,15 @@ const initialTheme = data.document?.theme ?? 'colored';
 const favicons: Favicons = data.document?.favicons ?? { light: '', dark: '' };
 
 window.__theralinkCsp = { nonce };
+
+// The server resolves the locale from tl_locale before the session starts, so its
+// admin-to-English override never sees the admin user. The admin panel is English only.
+if (portal === 'admin') {
+    data.spa = { ...data.spa, locale: 'en', dir: 'ltr' };
+    document.documentElement.lang = 'en';
+    document.documentElement.dir = 'ltr';
+}
+
 window.__theralinkSpa = data.spa;
 
 if (data.document?.loopbackRedirect && location.hostname === '127.0.0.1') {

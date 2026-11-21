@@ -42,6 +42,7 @@ import { formatNumber } from '../../lib/format';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t, tChoice } from '@/lib/i18n/t';
+import { Ltr } from '@/components/common/Ltr';
 
 const blankForm = (): AddPatientFields => ({
   addForm_phone: '',
@@ -64,6 +65,16 @@ const blankForm = (): AddPatientFields => ({
 function plainOptions(options: [string, string][]): FilterOption[] {
   return options.map(([value, label]) => ({ value, label }));
 }
+
+/** Stored value sent to the API (English) and the label key shown. */
+const RELATIONSHIPS: [string, string][] = [
+  ['mother', 'relationship_mother'],
+  ['father', 'relationship_father'],
+  ['legal guardian', 'relationship_legal_guardian'],
+  ['grandparent', 'relationship_grandparent'],
+  ['sibling', 'relationship_sibling'],
+  ['other', 'relationship_other'],
+];
 
 function portalTone(variant: string): BadgeTone {
   if (variant === 'active') {
@@ -231,17 +242,17 @@ export function PhysioPatientsPage() {
         <IdentityCell name={row.name} initials={row.initials} tone="primary" />
       ),
     },
-    { key: 'phone', header: t('physio.patients.phone') },
+    { key: 'phone', header: t('physio.patients.phone'), render: (row) => (row.phone ? <Ltr>{row.phone}</Ltr> : row.phone) },
     {
       key: 'email',
       header: t('physio.patients.email'),
       hideBelow: 'xl',
-      render: (row) => row.email ?? '—',
+      render: (row) => (row.email ? <Ltr>{row.email}</Ltr> : '—'),
     },
     {
       key: 'portal',
       header: t('physio.patients.portal'),
-      render: (row) => <Badge tone={portalTone(row.portal_variant)}>{row.portal_label}</Badge>,
+      render: (row) => <Badge tone={portalTone(row.portal_variant)}>{row.portal_variant === 'active' ? t('physio.patients.active') : t('physio.patients.not_activated')}</Badge>,
     },
     {
       key: 'case',
@@ -370,7 +381,7 @@ export function PhysioPatientsPage() {
           <ListRow
             leading={<Avatar fallback={row.initials} alt="" tone="primary" />}
             title={row.name}
-            meta={row.phone}
+            meta={row.phone ? <Ltr>{row.phone}</Ltr> : row.phone}
             actions={pinButton(row)}
             onClick={() => openProfile(row.id)}
           />
@@ -474,6 +485,7 @@ export function PhysioPatientsPage() {
               <Field id="ap-phone" label={t('physio.patients.phone')} error={errors.addForm_phone} required={!form.addForm_hasGuardian}>
                 <PhoneCountryInput
                   id="ap-phone"
+                  ltr
                   options={list.data?.phone_countries ?? []}
                   value={form.addForm_phone}
                   placeholder="81 234 567"
@@ -486,6 +498,7 @@ export function PhysioPatientsPage() {
                 <Input
                   placeholder={t('physio.patients.email_placeholder')}
                   id="ap-email"
+                  dir="ltr"
                   value={form.addForm_email}
                   onChange={(event) => setForm({ ...form, addForm_email: event.target.value })}
                 />
@@ -571,6 +584,7 @@ export function PhysioPatientsPage() {
                 <Field id="ap-g-phone" label={t('physio.patients.guardian_phone')} error={errors.addForm_guardianPhone} required>
                   <PhoneCountryInput
                     id="ap-g-phone"
+                    ltr
                     options={list.data?.phone_countries ?? []}
                     value={form.addForm_guardianPhone}
                     blurSync
@@ -586,8 +600,8 @@ export function PhysioPatientsPage() {
                     onChange={(event) => setForm({ ...form, addForm_guardianRelationship: event.target.value })}
                   >
                     <option value="">{t('physio.patients.select')}</option>
-                    {['mother', 'father', 'legal guardian', 'grandparent', 'sibling', 'other'].map((value) => (
-                      <option key={value} value={value}>{value}</option>
+                    {RELATIONSHIPS.map(([value, key]) => (
+                      <option key={value} value={value}>{t(`physio.patients.${key}`)}</option>
                     ))}
                   </Select>
                 </Field>
@@ -602,7 +616,9 @@ export function PhysioPatientsPage() {
                       key={hit.encrypted_user_id}
                       leading={<Avatar fallback={hit.initials} alt="" tone="primary" />}
                       title={hit.full_name}
-                      meta={[hit.phone, hit.email].filter(Boolean).join(' · ')}
+                      meta={hit.phone || hit.email ? [hit.phone, hit.email].filter(Boolean).map((value, index) => (
+                        <span key={index}>{index > 0 ? ' · ' : null}<Ltr>{value}</Ltr></span>
+                      )) : ''}
                       trailing={hit.already_mine ? (
                         <Text as="span">{t('physio.patients.already_on_your_list')}</Text>
                       ) : (

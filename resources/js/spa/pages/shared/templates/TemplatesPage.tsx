@@ -105,9 +105,9 @@ function TemplateLibrary({
                       </div>
                       <Cluster>{card.badges}</Cluster>
                       <div className="grid min-w-0 gap-1">
-                        <Text as="h2" size="base" weight="semibold" truncate title={card.name}>{card.name}</Text>
+                        <Text as="h2" size="base" weight="semibold" truncate dir="auto" title={card.name}>{card.name}</Text>
                         {card.description !== '' ? (
-                          <Text tone="muted" clamp title={card.description}>{card.description}</Text>
+                          <Text tone="muted" clamp dir="auto" title={card.description}>{card.description}</Text>
                         ) : null}
                       </div>
                       {card.details ? <DescriptionList columns={2} items={card.details} /> : null}

@@ -43,6 +43,7 @@ import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
+import { Ltr } from '@/components/common/Ltr';
 
 const PORTAL_BADGE: Record<AdminPatientPortal['badge'], { label: () => string; tone: 'success' | 'warning' | 'neutral' }> = {
   active: { label: () => t('admin.patient_detail.portal_active'), tone: 'success' },
@@ -115,8 +116,8 @@ export function PatientDetailPage() {
                         { label: t('admin.patient_detail.date_of_birth'), value: row.date_of_birth ?? '—' },
                         { label: t('admin.patient_detail.age'), value: row.age ?? '—' },
                         { label: t('admin.patient_detail.gender'), value: row.gender ?? '—' },
-                        { label: t('admin.patient_detail.phone'), value: row.phone_display },
-                        { label: t('admin.patient_detail.email'), value: row.email ?? '—' },
+                        { label: t('admin.patient_detail.phone'), value: <Ltr>{row.phone_display}</Ltr> },
+                        { label: t('admin.patient_detail.email'), value: row.email ? <Ltr>{row.email}</Ltr> : '—' },
                         { label: t('admin.patient_detail.nationality'), value: row.nationality },
                         { label: t('admin.patient_detail.blood_type'), value: row.blood_type },
                         { label: t('admin.patient_detail.password'), value: row.has_password ? t('admin.patient_detail.password_set_hidden') : t('admin.patient_detail.password_not_set') },
@@ -255,7 +256,7 @@ function ActivationSection({ patientId, portal, phoneCountries }: { patientId: s
         <Stack gap="2">
           <Text size="label" tone="muted">{t('admin.patient_detail.linked_guardian')}</Text>
           <Text weight="medium">{portal.guardian.name}{portal.guardian.relationship ? ` · ${capitalize(portal.guardian.relationship)}` : ''}</Text>
-          {portal.guardian.phone_display ? <Text tone="muted">{portal.guardian.phone_display}</Text> : null}
+          {portal.guardian.phone_display ? <Text tone="muted"><Ltr>{portal.guardian.phone_display}</Ltr></Text> : null}
         </Stack>
       ) : null}
       <Field id="activation-send-phone" label={t('admin.patient_detail.recipient_phone', { recipient: portal.recipient_label })} error={send.fieldErrors.phone}>

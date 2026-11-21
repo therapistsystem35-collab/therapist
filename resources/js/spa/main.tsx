@@ -42,7 +42,7 @@ if (root) {
     .then((catalog) => {
       createRoot(root).render(
         <StrictMode>
-          <I18nProvider locale={locale} dir={config.dir} catalog={catalog}>
+          <I18nProvider locale={locale} dir={config.dir} catalog={catalog} numerals={config.panel === 'physio' ? 'latn' : undefined}>
             <QueryClientProvider client={queryClient}>
               <RouterProvider router={router} />
             </QueryClientProvider>

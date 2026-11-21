@@ -19,6 +19,7 @@ import { useFormModal } from '@/lib/hooks/useFormModal';
 import { formatTelInputDisplay } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
+import { Ltr, ltrText } from '@/components/common/Ltr';
 
 type Fields = AdminFields;
 
@@ -90,8 +91,8 @@ export function AdminsPage() {
 
   const columns: DataTableColumn<AdminRow>[] = [
     { key: 'name', header: t('admin.admins.name'), render: (row) => <IdentityCell name={row.name} initials={row.initials} /> },
-    { key: 'email', header: t('admin.admins.email') },
-    { key: 'phone_display', header: t('admin.admins.phone') },
+    { key: 'email', header: t('admin.admins.email'), render: (row) => <Ltr>{row.email}</Ltr> },
+    { key: 'phone_display', header: t('admin.admins.phone'), render: (row) => <Ltr>{row.phone_display}</Ltr> },
     { key: 'created_at', header: t('admin.admins.created'), render: (row) => row.created_at ?? '—' },
     {
       key: 'actions',
@@ -119,7 +120,7 @@ export function AdminsPage() {
         refetching={list.isFetching && !list.isPending}
         error={list.isError && list.data === undefined}
         onRetry={() => void list.refetch()}
-        mobile={(row) => <ListRow title={row.name} meta={[row.email, row.phone_display].filter((part) => part !== '').join(' · ')} actions={actionsFor(row)} />}
+        mobile={(row) => <ListRow title={row.name} meta={[ltrText(row.email), ltrText(row.phone_display)].filter((part) => part !== '').join(' · ')} actions={actionsFor(row)} />}
         pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => goToPage(meta.current_page - 1), onNext: () => goToPage(meta.current_page + 1), label: t('admin.admins.admins_2') } : undefined}
         empty={<EmptyState title={t('admin.admins.no_admin_accounts_yet')} description={t('admin.admins.admin_accounts_will_appear_here_once_created')} icon={UsersIcon} size="compact" />}
       />

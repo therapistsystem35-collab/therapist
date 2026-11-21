@@ -5,6 +5,10 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import arLocale from '@fullcalendar/core/locales/ar';
 import type { CalendarOptions, DatesSetArg, DayHeaderContentArg, EventContentArg, EventMountArg } from '@fullcalendar/core';
+import { chainText, TYPE_KEYS } from '@/components/common/appointments/appointmentText';
+import { intlLocale } from '@/lib/dates/format';
+import { getActiveNumerals } from '@/lib/i18n/t';
+import { normalizeLocale } from '@/lib/i18n/translator';
 import './fullcalendar.css';
 
 /**
@@ -34,7 +38,9 @@ const scrollTime = (now?: string) => {
   return hour >= 7 && hour <= 17 ? `${String(hour).padStart(2, '0')}:00:00` : '08:00:00';
 };
 
-const locale = () => (typeof document !== 'undefined' && document.documentElement.lang !== '' ? document.documentElement.lang : 'en');
+/** The page language for page code, and its Intl tag (Arabic digits follow the panel) for the header formatters. */
+const pageLocale = () => normalizeLocale(typeof document !== 'undefined' ? document.documentElement.lang : null);
+const locale = () => intlLocale(pageLocale());
 
 /**
  * Day header: month, the short weekday alone; week, the short weekday over "Nov 16"; day, the long weekday over "Nov 20".
@@ -59,8 +65,8 @@ function dayHeader(arg: DayHeaderContentArg) {
  * then the time, then the appointment type when the detail carries one.
  */
 function eventCard(arg: EventContentArg) {
-  const detail = arg.event.extendedProps.detail as { typeLabel?: string } | undefined;
-  const type = detail?.typeLabel;
+  const detail = arg.event.extendedProps.detail as { typeLabel?: string; typeClass?: string } | undefined;
+  const type = detail?.typeLabel === undefined ? undefined : chainText(TYPE_KEYS, detail.typeClass ?? '', detail.typeLabel);
   const month = arg.view.type.startsWith('dayGrid');
   const time = arg.timeText !== '' ? <span className="appt-ev__time">{arg.timeText}</span> : null;
   const title = <span className="fc-event-title appt-ev__title">{arg.event.title}</span>;
@@ -83,14 +89,20 @@ function eventTooltip(onlineLabel: string | undefined) {
   };
 }
 
+/**
+ * FullCalendar builds its Intl formatters from the locale code (`locale.codes`), so a copy of the Arabic strings with the
+ * code 'ar-u-nu-latn' keeps "+N أخرى" and prints Latin digits (physio). Other panels keep the plain 'ar' locale as before.
+ */
+const fullCalendarArabic = () => (getActiveNumerals() === 'latn' ? { ...arLocale, code: intlLocale('ar') } : arLocale);
+
 export function calendarDefaults(): CalendarOptions {
-  const arabic = locale() === 'ar';
+  const arabic = pageLocale() === 'ar';
   return {
     plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
     initialView: 'timeGridWeek',
     timeZone: 'UTC',
     headerToolbar: false,
-    locale: arabic ? arLocale : 'en',
+    locale: arabic ? fullCalendarArabic() : 'en',
     direction: arabic ? 'rtl' : 'ltr',
     // Overrides the Arabic locale's Saturday start so the grid matches the English one.
     firstDay: 0,

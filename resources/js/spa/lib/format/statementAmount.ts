@@ -1,3 +1,6 @@
+import { formatDay } from '@/lib/dates/format';
+import type { Locale } from '@/lib/i18n/translator';
+
 /**
  * Money on the income statement, as the Filament page prints it: USD is "$" with two decimals; LBP is the stored
  * USD amount times the rate, rounded, with thousands separators and a " L.L" suffix. The API already formats the
@@ -32,8 +35,11 @@ export function formatAmountInput(value: string): string {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
-/** A `yyyy-MM-dd` date as the transactions table prints it: "Nov 02, 2026" (PHP's `M d, Y`). Anything else comes back as given. */
-export function formatStatementDate(iso: string): string {
+/** A `yyyy-MM-dd` date as the transactions table prints it: "Nov 02, 2026" (PHP's `M d, Y`). Anything else comes back as given. Arabic: the Arabic month name (formatDay). */
+export function formatStatementDate(iso: string, locale: Locale = 'en'): string {
+  if (locale === 'ar') {
+    return formatDay(iso.slice(0, 10), locale) ?? iso;
+  }
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   const month = match ? MONTHS[Number(match[2]) - 1] : undefined;
   return match && month ? `${month} ${match[3]}, ${match[1]}` : iso;

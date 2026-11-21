@@ -37,6 +37,7 @@ import {
 } from '@/components/common/icons';
 import { Cluster } from '@/components/common/layout/layout';
 import { Text } from '@/components/common/Text';
+import { formatServerLabel } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
 import type { CaseDetail } from '../../../../lib/api/physio/cases';
@@ -136,7 +137,7 @@ export function CaseOverviewTab({
         points={progression.points}
         hasChart={progression.hasChart}
         fill={wide}
-        labels={{ before: text('pain_before'), after: text('pain_after'), progression: (value) => text('progression_line', { value }) }}
+        labels={{ before: text('pain_before'), after: text('pain_after'), progression: (value) => text('progression_line', { value }), date: (label) => formatServerLabel(label, locale) }}
         empty={<CaseEmptyLine>{text('pain_trend_empty')}</CaseEmptyLine>}
       />
     </Card>

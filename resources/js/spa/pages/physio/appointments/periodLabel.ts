@@ -1,8 +1,10 @@
+import { intlLocale } from '@/lib/dates/format';
+import { normalizeLocale } from '@/lib/i18n/translator';
 import type { CalendarView } from '@/lib/api/physio/appointments';
 
 export type CalendarPeriod = { view: CalendarView; start: Date; end: Date };
 
-const locale = () => (typeof document !== 'undefined' && document.documentElement.lang !== '' ? document.documentElement.lang : 'en');
+const locale = () => intlLocale(normalizeLocale(typeof document !== 'undefined' ? document.documentElement.lang : null));
 
 const format = (date: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(), { timeZone: 'UTC', ...options }).format(date);
 

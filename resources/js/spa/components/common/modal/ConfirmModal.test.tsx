@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { byRole, hasText, key, press } from '@/test/dom';
+import { byLabel, byRole, hasText, key, press, typeInto } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { ConfirmModal, type ConfirmModalProps } from './ConfirmModal';
 
@@ -74,5 +74,30 @@ describe('ConfirmModal', () => {
     const { dialog } = await confirm({ open: false });
 
     expect(dialog()).toBeNull();
+  });
+
+  it('with requireText, keeps Confirm disabled until the word is typed exactly, and shows the impact', async () => {
+    const { page, onConfirm, dialog } = await confirm({
+      requireText: { word: 'DELETE', prompt: 'Type DELETE to confirm', label: 'Confirmation word' },
+      impact: <p>12 sessions and 3 notes will be removed.</p>,
+    });
+
+    expect(hasText(dialog()!, '12 sessions and 3 notes will be removed.')).toBe(true);
+    expect(hasText(dialog()!, 'Type DELETE to confirm')).toBe(true);
+    expect((byRole(page.root, 'button', 'Delete') as HTMLButtonElement).disabled).toBe(true);
+
+    await typeInto(byLabel(page.root, 'Confirmation word'), 'delete');
+    expect((byRole(page.root, 'button', 'Delete') as HTMLButtonElement).disabled).toBe(true);
+
+    await typeInto(byLabel(page.root, 'Confirmation word'), 'DELETE');
+    await press(byRole(page.root, 'button', 'Delete'));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no typed field and no impact box by default', async () => {
+    const { dialog } = await confirm();
+
+    expect(dialog()!.querySelector('input')).toBeNull();
+    expect(dialog()!.querySelector('[data-slot="confirm-impact"]')).toBeNull();
   });
 });

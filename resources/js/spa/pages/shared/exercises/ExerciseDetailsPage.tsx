@@ -37,6 +37,7 @@ import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { t } from '@/lib/i18n/t';
 import { usePageMeta } from '@/lib/shell/pageMeta';
+import { levelLabel } from '@/components/common/exercises/levelText';
 import { ExerciseAttachments } from './ExerciseAttachments';
 import {
   ExerciseFormFields,
@@ -134,7 +135,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
 
   const classification = adminData
     ? [adminData.body_area_label, adminData.difficulty_label, adminData.target_muscle_label]
-    : [physioData?.body_area_label, physioData?.difficulty_label, physioData?.target_muscle_label];
+    : [physioData?.body_area_label, levelLabel(physioData?.difficulety_klevel, physioData?.difficulty_label ?? ''), physioData?.target_muscle_label];
 
   const adminColumns: DataTableColumn<AdminExerciseUsageRow>[] = [
     { key: 'patient', header: t('admin.exercise_details.patient_id'), render: (row) => (row.patient_user_id ? `#${row.patient_user_id}` : dash) },
@@ -272,16 +273,16 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
               ) : null}
               <Stack gap="2">
                 <Text>{t('physio.exercise_details.description')}</Text>
-                <Text>{data.desc.trim() || t('physio.exercise_details.no_description_provided')}</Text>
+                <Text dir="auto">{data.desc.trim() || t('physio.exercise_details.no_description_provided')}</Text>
               </Stack>
               <Stack gap="2">
                 <Text>{t('physio.exercise_details.exercise_flow')}</Text>
                 {data.instruction_steps.length > 1 ? (
                   <ol>
-                    {data.instruction_steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
+                    {data.instruction_steps.map((step, index) => <li key={`${index}-${step}`} dir="auto">{step}</li>)}
                   </ol>
                 ) : (
-                  <Text>{data.instruction_steps[0] ?? t('physio.exercise_details.no_instructions_provided')}</Text>
+                  <Text dir="auto">{data.instruction_steps[0] ?? t('physio.exercise_details.no_instructions_provided')}</Text>
                 )}
               </Stack>
             </div>
@@ -382,7 +383,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
                   onPage={setPage}
                   total={pagination.total}
                   perPage={pagination.per_page}
-                  label={t('physio.exercise_details.sessions')}
+                  label={t(admin ? 'admin.exercise_details.sessions_label' : 'physio.exercise_details.sessions')}
                   showSummary
                 />
               ) : null}
@@ -397,7 +398,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
         subtitle={admin ? t('admin.exercise_details.edit_exercise_subtitle', { id: adminData?.exercise_number ?? '' }) : t('physio.exercise_details.update_this_exercise')}
         dialogId={admin ? 'edit-movement-details' : 'library-details-edit-dialog'}
         size="lg"
-        busyLabel={t('physio.exercise_details.saving')}
+        busyLabel={t(admin ? 'admin.exercise_details.saving_label' : 'physio.exercise_details.saving')}
         submitLabel={admin ? t('admin.exercise_details.save_changes') : t('physio.exercise_details.save_changes')}
         {...edit.modal}
       >
@@ -415,7 +416,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
         onConfirm={remove}
         confirmLabel={admin ? t('admin.exercise_details.delete_exercise_confirm') : t('physio.exercise_details.delete_exercise_2')}
         busy={removing}
-        busyLabel={t('physio.exercise_details.deleting')}
+        busyLabel={t(admin ? 'admin.exercise_details.deleting_label' : 'physio.exercise_details.deleting')}
         confirmDisabled={removing}
         variant="danger"
       >

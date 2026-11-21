@@ -1,4 +1,4 @@
-import { Fragment, type DragEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type DragEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/cn';
@@ -33,6 +33,12 @@ export interface DataTableColumn<Row> {
   wrap?: boolean;
   /** A number or money column: end-aligned with tabular figures so digits line up. Default off. */
   numeric?: boolean;
+  /** Long text ends in an ellipsis at the end of the line (never the start), with the full value on hover. Needs `titleOf` for a `render` column. Default off. */
+  truncate?: boolean;
+  /** The text of the hover title for a `truncate` column whose cell is rendered (a string or number cell uses its own value). */
+  titleOf?: (row: Row) => string;
+  /** `end`: the column (the actions) stays at the inline-end edge while the table scrolls sideways. Only with `appearance="admin"`. Default none. */
+  sticky?: 'end';
 }
 
 /** Page numbers (the default mode). */
@@ -44,6 +50,9 @@ export interface DataTablePagePagination {
   total?: number;
   perPage?: number;
   onPage: (page: number) => void;
+  /** Admin pager: the choices of the rows-per-page control, with `onPerPage`. Leave out for none. */
+  perPageOptions?: number[];
+  onPerPage?: (perPage: number) => void;
   /**
    * Always draw the "Showing 1–2 of 2 cases" summary, centred over the page buttons, even on a single page (the
    * record pages' footer). Needs `total` and `perPage`. Default off (unchanged: no summary).
@@ -64,6 +73,9 @@ export interface DataTableCursorPagination {
   hasPrev: boolean;
   onNext: () => void;
   onPrev: () => void;
+  /** Admin pager: the choices of the rows-per-page control, with `onPerPage`. Leave out for none. */
+  perPageOptions?: number[];
+  onPerPage?: (perPage: number) => void;
   label?: string;
   /** The physio panel's footer look (see Pagination `look`) with its visible Prev / Next text. */
   look?: 'default' | 'filament';
@@ -120,9 +132,15 @@ export interface DataTableProps<Row> {
   frame?: 'framed' | 'flush';
   /** The width below which `mobile` replaces the table: `md` (768px, default) or `lg` (1024px, the income statement's labelled cards). */
   mobileBelow?: 'md' | 'lg';
+  /**
+   * `admin`: a missing cell value shows the one placeholder, a `truncate` column ends in an ellipsis with its value on hover, a
+   * `sticky: 'end'` column holds the inline-end edge, a fade marks the side the table still scrolls towards, and the pager is the
+   * one footer pager ("Showing 1 to 10 of 18", rows per page, labelled Prev / Next). Default `default` (unchanged).
+   */
+  appearance?: 'default' | 'admin';
 }
 
-function cellValue<Row>(column: DataTableColumn<Row>, row: Row): ReactNode {
+function cellValue<Row>(column: DataTableColumn<Row>, row: Row, placeholder?: string): ReactNode {
   if (column.render !== undefined) {
     return column.render(row);
   }
@@ -130,7 +148,7 @@ function cellValue<Row>(column: DataTableColumn<Row>, row: Row): ReactNode {
   if (typeof row === 'object' && row !== null && column.key in row) {
     const value = (row as Record<string, unknown>)[column.key];
     if (value === null || value === undefined) {
-      return '';
+      return placeholder ?? '';
     }
     if (typeof value === 'string' || typeof value === 'number') {
       return value;
@@ -139,6 +157,18 @@ function cellValue<Row>(column: DataTableColumn<Row>, row: Row): ReactNode {
   }
 
   return null;
+}
+
+/** A `truncate` cell: one line, ending in an ellipsis, the full value as the hover title. */
+function TruncatedCell<Row>({ column, row, placeholder }: { column: DataTableColumn<Row>; row: Row; placeholder: string | undefined }) {
+  const content = cellValue(column, row, placeholder);
+  const title = column.titleOf !== undefined ? column.titleOf(row) : typeof content === 'string' || typeof content === 'number' ? String(content) : undefined;
+
+  return (
+    <span className="block max-w-72 truncate" title={title}>
+      {content}
+    </span>
+  );
 }
 
 function interactiveTarget(target: EventTarget | null): boolean {
@@ -193,7 +223,28 @@ function rowClass(clickable: boolean, emphasized: boolean, selected: boolean): s
   return emphasized ? 'bg-primary/5 hover:bg-primary/5' : 'hover:bg-transparent';
 }
 
-function Pager({ pagination, busy }: { pagination: DataTablePagination; busy: boolean }) {
+function Pager({ pagination, busy, admin }: { pagination: DataTablePagination; busy: boolean; admin: boolean }) {
+  if (admin) {
+    const cursor = pagination.mode === 'cursor';
+
+    return (
+      <Pagination
+        variant="footer"
+        look="admin"
+        total={pagination.total}
+        perPage={pagination.perPage ?? 0}
+        currentPage={cursor ? pagination.currentPage : pagination.page}
+        hasMore={cursor ? pagination.hasMore : pagination.page < pagination.lastPage}
+        hasPrev={cursor ? pagination.hasPrev : pagination.page > 1}
+        onNext={cursor ? pagination.onNext : () => pagination.onPage(pagination.page + 1)}
+        onPrev={cursor ? pagination.onPrev : () => pagination.onPage(pagination.page - 1)}
+        perPageOptions={pagination.perPageOptions}
+        onPerPage={pagination.onPerPage}
+        busy={busy}
+      />
+    );
+  }
+
   if (pagination.mode === 'cursor') {
     return (
       <Pagination
@@ -233,6 +284,58 @@ function Pager({ pagination, busy }: { pagination: DataTablePagination; busy: bo
   return <Pagination page={pagination.page} lastPage={pagination.lastPage} total={pagination.total} perPage={pagination.perPage} onPage={pagination.onPage} busy={busy} />;
 }
 
+/** Which sides of the table's scroll area have more to scroll to (admin scroll cue). Re-measures on scroll and resize. */
+function useScrollCue(enabled: boolean, version: number) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [cue, setCue] = useState({ start: false, end: false });
+
+  useEffect(() => {
+    const scroller = enabled ? frame.current?.querySelector<HTMLElement>('[data-slot="table-container"]') : null;
+    if (scroller === null || scroller === undefined) {
+      return undefined;
+    }
+    const measure = () => {
+      const offset = Math.abs(scroller.scrollLeft);
+      const next = { start: offset > 1, end: offset < scroller.scrollWidth - scroller.clientWidth - 1 };
+      setCue((previous) => (previous.start === next.start && previous.end === next.end ? previous : next));
+    };
+    measure();
+    scroller.addEventListener('scroll', measure, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(scroller);
+    if (scroller.firstElementChild !== null) {
+      observer?.observe(scroller.firstElementChild);
+    }
+
+    return () => {
+      scroller.removeEventListener('scroll', measure);
+      observer?.disconnect();
+    };
+  }, [enabled, version]);
+
+  return { frame, cue };
+}
+
+const CUE_FADE = 'pointer-events-none absolute inset-y-0 z-10 w-8 from-background to-transparent';
+
+function ScrollCue({ start, end }: { start: boolean; end: boolean }) {
+  return (
+    <>
+      {start ? <span aria-hidden="true" data-scroll-cue="start" className={`${CUE_FADE} start-0 bg-linear-to-r rtl:bg-linear-to-l`} /> : null}
+      {end ? <span aria-hidden="true" data-scroll-cue="end" className={`${CUE_FADE} end-0 bg-linear-to-l rtl:bg-linear-to-r`} /> : null}
+    </>
+  );
+}
+
+/** The sticky column's cell: it holds the inline-end edge on an opaque ground, with a rule once the table scrolls under it. */
+function stickyClass(column: { sticky?: 'end' }, admin: boolean, scrolled: boolean, header: boolean): string | undefined {
+  if (!admin || column.sticky !== 'end') {
+    return undefined;
+  }
+
+  return cn('sticky end-0 z-[5]', header ? 'bg-[color-mix(in_srgb,var(--muted)_40%,var(--background))]' : 'bg-background', scrolled && 'border-s');
+}
+
 export function DataTable<Row>({
   columns,
   rows,
@@ -252,8 +355,12 @@ export function DataTable<Row>({
   density = 'default',
   frame = 'framed',
   mobileBelow = 'md',
+  appearance = 'default',
 }: DataTableProps<Row>) {
   const { t } = useT();
+  const admin = appearance === 'admin';
+  const placeholder = admin ? t('admin.ui.empty_value') : undefined;
+  const { frame: scrollFrame, cue } = useScrollCue(admin, rows.length);
   const belowMd = useIsMobile();
   const belowLg = useMediaQuery('(max-width: 1023px)');
   const isMobile = mobileBelow === 'lg' ? belowLg || belowMd : belowMd;
@@ -313,7 +420,7 @@ export function DataTable<Row>({
             </TableHead>
           ) : null}
           {columns.map((column) => (
-            <TableHead key={column.key} scope="col" className={cn(columnClass(column), HEADER_TONE[headerTone])}>
+            <TableHead key={column.key} scope="col" className={cn(columnClass(column), HEADER_TONE[headerTone], stickyClass(column, admin, cue.end, true))}>
               {column.header}
             </TableHead>
           ))}
@@ -363,8 +470,8 @@ export function DataTable<Row>({
                     </TableCell>
                   ) : null}
                   {columns.map((column) => (
-                    <TableCell key={column.key} data-tone={column.tone === 'muted' ? 'muted' : undefined} className={cn(columnClass(column), CELL_TONE[column.tone ?? 'default'], CELL_DENSITY[density], column.wrap === true && 'min-w-48 whitespace-normal [overflow-wrap:anywhere]')}>
-                      {cellValue(column, row)}
+                    <TableCell key={column.key} data-tone={column.tone === 'muted' ? 'muted' : undefined} className={cn(columnClass(column), CELL_TONE[column.tone ?? 'default'], CELL_DENSITY[density], column.wrap === true && 'min-w-48 whitespace-normal [overflow-wrap:anywhere]', stickyClass(column, admin, cue.end, false))}>
+                      {admin && column.truncate === true ? <TruncatedCell column={column} row={row} placeholder={placeholder} /> : cellValue(column, row, placeholder)}
                     </TableCell>
                   ))}
                 </TableRow>
@@ -379,13 +486,14 @@ export function DataTable<Row>({
   if (frame === 'flush') {
     return (
       <div className="grid" aria-busy={loading || refetching ? true : undefined}>
-        <div className="relative min-w-0">
+        <div ref={scrollFrame} className="relative min-w-0">
           {body}
+          {admin && !showList ? <ScrollCue start={cue.start} end={cue.end} /> : null}
           <TableOverlay show={refetching && rows.length > 0} />
         </div>
         {pagination !== undefined ? (
           <div data-slot="data-table-footer" className="border-t border-muted bg-card px-6 py-4 max-sm:p-4 dark:border-border">
-            <Pager pagination={pagination} busy={refetching} />
+            <Pager pagination={pagination} busy={refetching} admin={admin} />
           </div>
         ) : null}
       </div>
@@ -394,11 +502,12 @@ export function DataTable<Row>({
 
   return (
     <div className="grid gap-3" aria-busy={loading || refetching ? true : undefined}>
-      <div className={cn('relative', showList ? undefined : 'overflow-hidden rounded-md border')}>
+      <div ref={scrollFrame} className={cn('relative', showList ? undefined : 'overflow-hidden rounded-md border')}>
         {body}
+        {admin && !showList ? <ScrollCue start={cue.start} end={cue.end} /> : null}
         <TableOverlay show={refetching && rows.length > 0} />
       </div>
-      {pagination !== undefined ? <Pager pagination={pagination} busy={refetching} /> : null}
+      {pagination !== undefined ? <Pager pagination={pagination} busy={refetching} admin={admin} /> : null}
     </div>
   );
 }

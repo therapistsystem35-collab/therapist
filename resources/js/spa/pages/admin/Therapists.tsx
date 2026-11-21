@@ -20,6 +20,8 @@ import { useDeleteTherapist, useSetTherapistActive, useTherapists, type Therapis
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { TherapistCreateModal, useTherapistCreateForm } from './TherapistCreateModal';
 import { t } from '@/lib/i18n/t';
+import { formatCount } from './analyticsFormat';
+import { Ltr } from '@/components/common/Ltr';
 
 
 const EMPTY: TherapistFilters = { search: '', status: 'all', planId: '', ending: 'all', page: 1 };
@@ -72,13 +74,13 @@ export function TherapistsPage() {
       header: t('admin.therapists.therapist_name'),
       render: (row) => <IdentityCell name={row.name} subtitle={row.type} initials={row.initials} to={viewUrl(row)} />,
     },
-    { key: 'phone_display', header: t('admin.therapists.phone_number') },
+    { key: 'phone_display', header: t('admin.therapists.phone_number'), render: (row) => <Ltr>{row.phone_display}</Ltr> },
     {
       key: 'email',
       header: t('admin.therapists.email'),
       render: (row) => (
         <span className="flex items-center gap-2">
-          <span title={row.email}>{row.email}</span>
+          <span title={row.email}><Ltr>{row.email}</Ltr></span>
           <Button
             type="button"
             variant="ghost"
@@ -117,9 +119,9 @@ export function TherapistsPage() {
       <PageHeader title={t('admin.therapists.therapists')} subtitle={t('admin.therapists.manage_therapist_accounts_subscriptions_and_platform_access')} />
 
       <StatGrid>
-        <StatCard accent tone="primary" loading={list.isPending} label={t('admin.therapists.total_therapists')} value={(stats?.total ?? 0).toLocaleString()} hint={t('admin.therapists.all_therapists_on_the_platform')} icon={<Icon icon={UsersIcon} />} />
-        <StatCard accent tone="success" loading={list.isPending} label={t('admin.therapists.active_therapists')} value={(stats?.active ?? 0).toLocaleString()} hint={t('admin.therapists.accounts_currently_active')} icon={<Icon icon={CircleCheckIcon} />} />
-        <StatCard accent tone="warning" loading={list.isPending} label={t('admin.therapists.expiring_soon')} value={(stats?.expiring_soon ?? 0).toLocaleString()} hint={t('admin.therapists.subscriptions_expiring_within_30_days')} icon={<Icon icon={ClockIcon} />} />
+        <StatCard accent tone="primary" loading={list.isPending} label={t('admin.therapists.total_therapists')} value={formatCount(stats?.total ?? 0)} hint={t('admin.therapists.all_therapists_on_the_platform')} icon={<Icon icon={UsersIcon} />} />
+        <StatCard accent tone="success" loading={list.isPending} label={t('admin.therapists.active_therapists')} value={formatCount(stats?.active ?? 0)} hint={t('admin.therapists.accounts_currently_active')} icon={<Icon icon={CircleCheckIcon} />} />
+        <StatCard accent tone="warning" loading={list.isPending} label={t('admin.therapists.expiring_soon')} value={formatCount(stats?.expiring_soon ?? 0)} hint={t('admin.therapists.subscriptions_expiring_within_30_days')} icon={<Icon icon={ClockIcon} />} />
       </StatGrid>
 
       <FilterBar

@@ -68,6 +68,11 @@ return [
         'inactive' => 'Inactive',
     ],
     'exercises' => [
+        'level_beginner' => 'Beginner',
+        'level_easy' => 'Easy',
+        'level_intermediate' => 'Intermediate',
+        'level_advanced' => 'Advanced',
+        'level_expert' => 'Expert',
         'edit' => 'Edit',
         'view' => 'View',
         'exercise_actions' => 'Exercise actions',

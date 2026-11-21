@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { cn } from '@/lib/cn';
+import { useT } from '@/lib/i18n/I18nProvider';
 import { useIsMobile } from '@/lib/hooks/use-mobile';
 import { Toaster as Sonner } from '@/components/ui/sonner';
 
@@ -60,10 +61,12 @@ function usePauseWhileFocused(): void {
  */
 export function Toaster() {
   const isMobile = useIsMobile();
+  const { t } = useT();
   usePauseWhileFocused();
 
   return (
     <Sonner
+      containerAriaLabel={t('kit.toaster.notifications_region')}
       position={isMobile ? 'top-center' : 'top-right'}
       offset={OFFSET}
       mobileOffset={MOBILE_OFFSET}

@@ -4,6 +4,16 @@ declare(strict_types=1);
 
 return [
     'template_editor_page' => [
+        'field_type_text' => 'Short answer',
+        'field_type_number' => 'Number',
+        'field_type_textarea' => 'Paragraph',
+        'field_type_select' => 'Dropdown',
+        'field_type_boolean' => 'Yes / No',
+        'field_type_date' => 'Date',
+        'field_type_multiselect' => 'Checkboxes',
+        'field_type_scale' => 'Linear scale',
+        'field_type_section' => 'Section',
+        'field_type_grid' => 'Grid',
         'template' => 'Template',
         'back_to_templates' => 'Back to templates',
         'edit_template' => 'Edit template',

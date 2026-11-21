@@ -172,6 +172,7 @@ return [
         'light' => 'Light',
         'dark' => 'Dark',
         'colored' => 'Colored',
+        'white' => 'White',
         'theme_save_failed' => 'Theme save failed',
         'something_went_wrong_while_saving_your_theme_please' => 'Something went wrong while saving your theme. Please try again.',
     ],

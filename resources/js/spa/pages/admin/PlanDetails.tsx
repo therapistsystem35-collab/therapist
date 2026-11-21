@@ -45,6 +45,7 @@ import { PlanFormFields } from './PlanFormFields';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
+import { formatCount } from './analyticsFormat';
 
 const blankDiscount = (): DiscountForm => ({ discount_type: 'percentage', discount_value: '', is_active: true, expiry_date: '', has_1_month: false, has_12_month: false });
 
@@ -149,7 +150,7 @@ export function PlanDetailsPage() {
                   { label: t('admin.plan_details.plan_name'), value: plan.name },
                   { label: t('admin.plan_details.price'), value: plan.price_label },
                   { label: t('admin.plan_details.status'), value: plan.is_active ? t('admin.plan_details.active') : t('admin.plan_details.inactive') },
-                  { label: t('admin.plan_details.max_patients'), value: plan.max_patients.toLocaleString() },
+                  { label: t('admin.plan_details.max_patients'), value: formatCount(plan.max_patients) },
                   { label: t('admin.plan_details.storage_limit'), value: plan.storage_label },
                   { label: t('admin.plan_details.billing_periods'), value: plan.billing_periods },
                   ...(plan.desc !== '' ? [{ label: t('admin.plan_details.description'), value: plan.desc }] : []),

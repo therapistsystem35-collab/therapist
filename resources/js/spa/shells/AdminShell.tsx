@@ -21,7 +21,7 @@ export function AdminShell() {
 function AdminChrome({ shell }: { shell: ShellData }) {
   const { theme } = useTheme('admin');
 
-  return <AppShell shell={shell} width="default" header="none" theme={theme} mobile="more" notice={shell.maintenance_mode === true ? <MaintenanceBanner settingsUrl={shell.urls.settings} /> : null} />;
+  return <AppShell shell={shell} width="default" header="none" theme={theme} mobile="more" tabletRail notice={shell.maintenance_mode === true ? <MaintenanceBanner settingsUrl={shell.urls.settings} /> : null} />;
 }
 
 /** Shown while maintenance mode is on (main: maintenance-banner.blade.php). */

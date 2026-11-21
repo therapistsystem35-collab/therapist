@@ -86,7 +86,7 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
           <Subsection title={t('physio.settings_profile_tab.contact_information')} divided>
             <Grid>
               <Field id="profile-email" label={t('physio.settings_profile_tab.email')} required error={errors.email}>
-                <Input id="profile-email" type="email" required maxLength={255} autoComplete="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
+                <Input id="profile-email" dir="ltr" type="email" required maxLength={255} autoComplete="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
               </Field>
               <Field id="profile-phone" label={t('physio.settings_profile_tab.phone')} required error={errors.phone}>
                 <PhoneCountryInput id="profile-phone" ltr name="phone" options={payload.phone_countries} value={profile.phone} blurSync errorKey="phone" error={errors.phone} placeholder={t('physio.settings_profile_tab.phone_placeholder')} onChange={(phone) => setProfile({ ...profile, phone })} />

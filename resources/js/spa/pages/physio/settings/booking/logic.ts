@@ -1,4 +1,5 @@
 import type { BookingBlock, BookingHourRange, BookingHours, BookingLocation, BookingSettingsForm, BookingSettingsPayload } from '../../../../lib/api/physio/settings';
+import { intlLocale } from '@/lib/dates/format';
 
 /** What the tab edits: the form, the offered places and the weekly hours. */
 export type BookingDraft = Pick<BookingSettingsPayload, 'form' | 'locations' | 'hours'>;
@@ -157,16 +158,14 @@ function localDate(iso: string): Date {
   return new Date(year, month - 1, day);
 }
 
-const LEVANTINE_MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
-
-/** A block's date as the Filament list reads it: "Wed 4 Nov 2026"; Arabic "الأربعاء 4 تشرين الثاني 2026" (Levantine months, Western digits). */
+/** A block's date as the Filament list reads it: "Wed 4 Nov 2026"; Arabic "الأربعاء، 4 نوفمبر 2026" (the calendar's month names, Latin digits). */
 export function blockDate(iso: string, locale: string): string {
   if (iso === '') return '';
   const date = localDate(iso);
+  if (locale === 'ar') return new Intl.DateTimeFormat(intlLocale('ar'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+
   const day = date.getDate();
   const year = date.getFullYear();
-
-  if (locale === 'ar') return `${new Intl.DateTimeFormat('ar', { weekday: 'long' }).format(date)} ${day} ${LEVANTINE_MONTHS[date.getMonth()]} ${year}`;
 
   const weekday = new Intl.DateTimeFormat('en', { weekday: 'short' }).format(date);
   const month = new Intl.DateTimeFormat('en', { month: 'short' }).format(date);

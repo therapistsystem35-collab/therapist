@@ -84,7 +84,7 @@ export function AppointmentDetailModal({ detail, variant, onClose, onDelete, del
       });
     }
     if (detail.notes) {
-      rows.push({ key: 'notes', label: t('physio.appointment_detail.notes'), node: <DetailValue tone="muted">{detail.notes}</DetailValue> });
+      rows.push({ key: 'notes', label: t('physio.appointment_detail.notes'), node: <DetailValue tone="muted"><bdi dir="auto">{detail.notes}</bdi></DetailValue> });
     }
     if (sessions.length > 0) {
       const amount = ctx?.day_paid_total_label ?? null;

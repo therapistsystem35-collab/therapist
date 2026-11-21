@@ -51,6 +51,8 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t, tChoice } from '@/lib/i18n/t';
+import { formatCount } from './analyticsFormat';
+import { Ltr } from '@/components/common/Ltr';
 
 type Row = AdminPatientRow;
 
@@ -165,10 +167,8 @@ export function PatientsPage() {
   const filters: AdminPatientFilters = { ...applied, search, therapist };
   const add = useFormModal(useCreateAdminPatient(), { empty: blankAddPatient, variables: toCreatePatient });
   const [unlink, setUnlink] = useState<Row | null>(null);
-  const [unlinkText, setUnlinkText] = useState('');
   const [blockedReasons, setBlockedReasons] = useState<string[] | null>(null);
   const [hard, setHard] = useState<Row | null>(null);
-  const [hardText, setHardText] = useState('');
   const [guardianAck, setGuardianAck] = useState(false);
 
   const list = useAdminPatients(filters);
@@ -180,12 +180,11 @@ export function PatientsPage() {
   const confirmUnlink = (id: string) => unlinkMutation.mutate(id, {
     onSuccess: (result) => {
       setUnlink(null);
-      setUnlinkText('');
       if (!result.unlinked) setBlockedReasons(result.reasons);
     },
   });
   const confirmHardDelete = (id: string) => hardMutation.mutate({ id, guardianAck }, {
-    onSuccess: () => { setHard(null); setHardText(''); setGuardianAck(false); },
+    onSuccess: () => { setHard(null); setGuardianAck(false); },
   });
 
   const rows = list.data?.data ?? [];
@@ -201,8 +200,8 @@ export function PatientsPage() {
         primary={{ label: t('admin.patients.view_details'), icon: <Icon icon={EyeIcon} />, to: detailUrl(row) }}
         items={[
           { label: t('admin.patients.edit'), icon: <Icon icon={SquarePenIcon} />, to: `${detailUrl(row)}&edit=identity` },
-          { label: t('admin.patients.unlink_from_therapist'), icon: <Icon icon={UnlinkIcon} />, tone: 'danger', onSelect: () => { setUnlink(row); setUnlinkText(''); } },
-          { label: t('admin.patients.permanently_delete_patient_account'), icon: <Icon icon={CircleXIcon} />, tone: 'danger', onSelect: () => { setHard(row); setHardText(''); setGuardianAck(false); } },
+          { label: t('admin.patients.unlink_from_therapist'), icon: <Icon icon={UnlinkIcon} />, tone: 'danger', onSelect: () => { setUnlink(row); } },
+          { label: t('admin.patients.permanently_delete_patient_account'), icon: <Icon icon={CircleXIcon} />, tone: 'danger', onSelect: () => { setHard(row); setGuardianAck(false); } },
         ]}
       />
     );
@@ -236,9 +235,9 @@ export function PatientsPage() {
       header: t('admin.patients.contact'),
       render: (row) => (
         <span className="flex min-w-0 flex-col gap-1">
-          <Text as="span" tone="inherit">{row.email}</Text>
+          <Text as="span" tone="inherit"><Ltr>{row.email}</Ltr></Text>
           <Text as="span" tone="inherit">
-            {row.phone_display}
+            <Ltr>{row.phone_display}</Ltr>
             {row.phone_kind ? <Text as="span" size="label" tone="muted">{t('admin.patients.guardian')}</Text> : null}
           </Text>
         </span>
@@ -283,10 +282,10 @@ export function PatientsPage() {
       />
 
       <StatGrid>
-        <StatCard loading={list.isPending} label={t('admin.patients.total_patients')} value={(stats?.total ?? 0).toLocaleString()} hint={t('admin.patients.all_patients_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard loading={list.isPending} label={t('admin.patients.active_accounts')} value={(stats?.active ?? 0).toLocaleString()} hint={t('admin.patients.can_log_in_to_the_portal')} icon={<Icon icon={CircleCheckIcon} size="md" />} />
-        <StatCard loading={list.isPending} label={t('admin.patients.open_cases')} value={(stats?.open ?? 0).toLocaleString()} hint={t('admin.patients.at_least_one_active_injury')} icon={<Icon icon={ClipboardListIcon} size="md" />} />
-        <StatCard loading={list.isPending} label={t('admin.patients.closed_cases')} value={(stats?.closed ?? 0).toLocaleString()} hint={t('admin.patients.no_active_injuries')} icon={<Icon icon={ArchiveIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.patients.total_patients')} value={formatCount(stats?.total ?? 0)} hint={t('admin.patients.all_patients_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.patients.active_accounts')} value={formatCount(stats?.active ?? 0)} hint={t('admin.patients.can_log_in_to_the_portal')} icon={<Icon icon={CircleCheckIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.patients.open_cases')} value={formatCount(stats?.open ?? 0)} hint={t('admin.patients.at_least_one_active_injury')} icon={<Icon icon={ClipboardListIcon} size="md" />} />
+        <StatCard loading={list.isPending} label={t('admin.patients.closed_cases')} value={formatCount(stats?.closed ?? 0)} hint={t('admin.patients.no_active_injuries')} icon={<Icon icon={ArchiveIcon} size="md" />} />
       </StatGrid>
 
       <FilterBar
@@ -342,8 +341,8 @@ export function PatientsPage() {
             meta={(
               <span className="flex min-w-0 flex-col">
                 <Text as="span" tone="inherit">{row.therapist?.name || '—'}{row.therapist?.type ? ` · ${row.therapist.type}` : ''}</Text>
-                <Text as="span" tone="inherit">{row.email}</Text>
-                <Text as="span" tone="inherit">{row.phone_display}{row.phone_kind ? ` · ${t('admin.patients.guardian')}` : ''}</Text>
+                <Text as="span" tone="inherit"><Ltr>{row.email}</Ltr></Text>
+                <Text as="span" tone="inherit"><Ltr>{row.phone_display}</Ltr>{row.phone_kind ? ` · ${t('admin.patients.guardian')}` : ''}</Text>
               </span>
             )}
             actions={actionsFor(row)}
@@ -372,7 +371,8 @@ export function PatientsPage() {
         confirmLabel={t('admin.patients.unlink_from_therapist')}
         busy={unlinkMutation.isPending}
         busyLabel={t('admin.patients.unlinking')}
-        confirmDisabled={unlinkText !== 'DELETE' || unlinkMutation.isPending}
+        confirmDisabled={unlinkMutation.isPending}
+        requireText={{ word: 'DELETE', prompt: t('admin.patients.type_delete_to_confirm_2'), label: t('admin.patients.type_delete_to_confirm'), placeholder: t('admin.patients.type_delete_here') }}
         variant="danger"
       >
         <Text>
@@ -380,8 +380,6 @@ export function PatientsPage() {
           {unlink?.therapist?.name ? <>{t('admin.patients.from')}<strong>{unlink.therapist.name}</strong>{t('admin.patients.unlink_patient_list_preserved')}</> : t('admin.patients.unlink_this_therapists_patient_list_preserved')}
         </Text>
         {(unlink?.relationship_count ?? 1) > 1 ? <Text>{t('admin.patients.unlink_relationship_count', { count: unlink?.relationship_count ?? 1 })}</Text> : null}
-        <Text>{t('admin.patients.type_delete_to_confirm_2')}</Text>
-        <Input value={unlinkText} onChange={(event) => setUnlinkText(event.target.value)} placeholder={t('admin.patients.type_delete_here')} aria-label={t('admin.patients.type_delete_to_confirm')} />
       </ConfirmModal>
 
       <ConfirmModal
@@ -408,31 +406,34 @@ export function PatientsPage() {
         confirmLabel={t('admin.patients.permanently_delete')}
         busy={hardMutation.isPending}
         busyLabel={t('admin.patients.deleting')}
-        confirmDisabled={hardText !== 'DELETE' || (deletion.isError && deletion.data === undefined) || (deletion.data?.requires_guardian_ack && !guardianAck) || hardMutation.isPending}
+        confirmDisabled={(deletion.isError && deletion.data === undefined) || (deletion.data?.requires_guardian_ack && !guardianAck) || hardMutation.isPending}
+        requireText={{ word: 'DELETE', prompt: t('admin.patients.type_delete_to_confirm_2'), label: t('admin.patients.type_delete_to_confirm'), placeholder: t('admin.patients.type_delete_here') }}
+        impact={(
+          <>
+            {deletion.isError && deletion.data === undefined ? (
+              <ErrorState size="compact" onRetry={() => void deletion.refetch()} retrying={deletion.isFetching} />
+            ) : deletion.data !== undefined ? (
+              <>
+                <Text>{tChoice('admin.patients.this_will_permanently_delete_across', relationships)}</Text>
+                {deletion.data.lines.length > 0
+                  ? <ul>{deletion.data.lines.map((line) => <li key={line}>{line}</li>)}</ul>
+                  : <Text>{t('admin.patients.no_clinical_records_on_file')}</Text>}
+              </>
+            ) : null}
+            {deletion.data?.requires_guardian_ack ? (
+              <>
+                <Text>
+                  {tChoice('admin.patients.guardian_for_other_patients', guardianOf)}
+                  {soleGuardianOf > 0 ? ` ${tChoice('admin.patients.of_them_have_no_other_active_guardian', soleGuardianOf)}` : ''}
+                </Text>
+                <Checkbox checked={guardianAck} onCheckedChange={(checked) => setGuardianAck(checked)} label={t('admin.patients.i_understand_this_removes_guardian_access')} />
+              </>
+            ) : null}
+          </>
+        )}
         variant="danger"
       >
         <Text>{t('admin.patients.hard_delete_you_are_about_to')}<strong>{hard?.name || t('admin.patients.this_patient')}</strong>{t('admin.patients.hard_delete_entire_account')}</Text>
-        {deletion.isError && deletion.data === undefined ? (
-          <ErrorState size="compact" onRetry={() => void deletion.refetch()} retrying={deletion.isFetching} />
-        ) : deletion.data !== undefined ? (
-          <>
-            <Text>{tChoice('admin.patients.this_will_permanently_delete_across', relationships)}</Text>
-            {deletion.data.lines.length > 0
-              ? <ul>{deletion.data.lines.map((line) => <li key={line}>{line}</li>)}</ul>
-              : <Text>{t('admin.patients.no_clinical_records_on_file')}</Text>}
-          </>
-        ) : null}
-        {deletion.data?.requires_guardian_ack ? (
-          <>
-            <Text>
-              {tChoice('admin.patients.guardian_for_other_patients', guardianOf)}
-              {soleGuardianOf > 0 ? ` ${tChoice('admin.patients.of_them_have_no_other_active_guardian', soleGuardianOf)}` : ''}
-            </Text>
-            <Checkbox checked={guardianAck} onCheckedChange={(checked) => setGuardianAck(checked)} label={t('admin.patients.i_understand_this_removes_guardian_access')} />
-          </>
-        ) : null}
-        <Text>{t('admin.patients.type_delete_to_confirm_2')}</Text>
-        <Input value={hardText} onChange={(event) => setHardText(event.target.value)} placeholder={t('admin.patients.type_delete_here')} aria-label={t('admin.patients.type_delete_to_confirm')} />
       </ConfirmModal>
     </Page>
   );

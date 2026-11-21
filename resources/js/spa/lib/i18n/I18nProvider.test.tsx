@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { hasText, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
+import { getActiveNumerals } from './t';
 import { I18nProvider, useLocale, useT, useTranslationGroups } from './I18nProvider';
 
 function AdminTitle() {
@@ -51,5 +52,36 @@ describe('I18nProvider', () => {
       </I18nProvider>,
     );
     expect(hasText(unknown.root, 'en ltr')).toBe(true);
+  });
+
+  it('scopes Latin digits to the numerals prop and exposes it', async () => {
+    const Count = () => {
+      const { t, tChoice } = useT();
+      const { numerals } = useLocale();
+      const countKey = 'x.n';
+      const lineKey = 'x.k';
+      return (
+        <p>
+          {numerals} {tChoice(countKey, 12)} {t(lineKey, { n: 7 })}
+        </p>
+      );
+    };
+    const catalog = { x: { n: ':count items', k: 'No :n' } };
+    const latn = await renderPage(
+      <I18nProvider locale="ar" numerals="latn" catalog={catalog}>
+        <Count />
+      </I18nProvider>,
+    );
+    expect(hasText(latn.root, 'latn 12 items No 7')).toBe(true);
+    expect(getActiveNumerals()).toBe('latn');
+    latn.unmount();
+
+    const arab = await renderPage(
+      <I18nProvider locale="ar" catalog={catalog}>
+        <Count />
+      </I18nProvider>,
+    );
+    expect(hasText(arab.root, 'arab ١٢ items No ٧')).toBe(true);
+    expect(getActiveNumerals()).toBe('arab');
   });
 });

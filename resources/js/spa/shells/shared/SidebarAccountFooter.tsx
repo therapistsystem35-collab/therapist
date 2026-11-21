@@ -1,6 +1,7 @@
 import { Icon, LogOutIcon } from '@/components/common/icons';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
+import { Ltr } from '@/components/common/Ltr';
 import { cn } from '@/lib/cn';
 import { useSidebarCollapsed } from '@/components/common/layout/Sidebar';
 import type { ShellData } from '../../lib/shell/types';
@@ -14,13 +15,15 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
   const { user, urls } = shell;
   const fallback = user.name.slice(0, 1).toUpperCase();
   const physio = shell.panel === 'physio';
+  // Admin: the full name and email on hover, where the sidebar truncates them.
+  const admin = shell.panel === 'admin';
   const identity = (
     <>
       <Avatar shape="rounded" src={user.avatar_url} fallback={fallback} />
       {collapsed ? null : (
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-(weight:--shell-account-name-weight) text-foreground">{user.name}</p>
-          {user.email !== '' ? <p className={cn('truncate text-label', physio ? 'text-sidebar-foreground/75' : 'text-muted-foreground')}>{user.email}</p> : null}
+          <p title={admin ? user.name : undefined} className="truncate text-sm font-(weight:--shell-account-name-weight) text-foreground">{user.name}</p>
+          {user.email !== '' ? <p title={admin ? user.email : undefined} className={cn('truncate text-label', physio ? 'text-sidebar-foreground/75' : 'text-muted-foreground')}><Ltr>{user.email}</Ltr></p> : null}
         </div>
       )}
     </>

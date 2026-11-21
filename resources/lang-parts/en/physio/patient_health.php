@@ -178,6 +178,8 @@ return [
         'general_clinical_observations_reminders_or' => 'General clinical observations, reminders, or context for this patient…',
         'discard' => 'Discard',
         'save_changes' => 'Save changes',
+        'leave_title' => 'You have unsaved changes',
+        'leave_body' => 'Save them before leaving, or discard them.',
         'transfer_portal_access_to_patient' => 'Transfer portal access to patient?',
         'guardian' => 'Guardian ',
         'will_lose_portal_access_to_this_patient' => ') will lose portal access to this patient.',

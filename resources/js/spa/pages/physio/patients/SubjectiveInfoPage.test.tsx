@@ -329,9 +329,10 @@ describe('SubjectiveInfoPage', () => {
       expect(byRole(page.root, 'button', 'Discard')).not.toBeNull();
 
       await press(byRole(page.root, 'tab', 'Demographic'));
+      expect(hasText(document.body, 'You have unsaved changes')).toBe(true);
+      await press(byRole(document.body, 'button', 'Keep editing'));
       expect(hasText(page.root, 'Unsaved changes')).toBe(true);
       expect(hasText(page.root, 'No unsaved changes')).toBe(false);
-      await press(byRole(page.root, 'tab', 'Overview'));
       expect((byLabel(page.root, 'Email') as HTMLInputElement).value).toBe('rana.h@example.test');
 
       await press(byRole(page.root, 'button', 'Discard'));

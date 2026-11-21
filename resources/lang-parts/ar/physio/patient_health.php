@@ -178,6 +178,8 @@ return [
         'general_clinical_observations_reminders_or' => 'ملاحظات سريرية عامة أو تذكيرات أو معلومات عن هذا المريض…',
         'discard' => 'تجاهل',
         'save_changes' => 'حفظ التغييرات',
+        'leave_title' => 'لديك تغييرات غير محفوظة',
+        'leave_body' => 'احفظها قبل المغادرة، أو تجاهلها.',
         'transfer_portal_access_to_patient' => 'نقل صلاحية الدخول إلى البوابة للمريض؟',
         'guardian' => 'الوصي ',
         'will_lose_portal_access_to_this_patient' => ') سيفقد صلاحية الدخول إلى بوابة هذا المريض.',

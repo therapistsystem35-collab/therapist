@@ -4,6 +4,7 @@ import { BookingCopyButton, BookingLinkBlock, BookingLinkBox, BookingLinkFoot, B
 import { BOOKING_BTN_QUIET, BOOKING_BTN_RAW } from '@/components/common/booking-settings/classes';
 import { Button } from '@/components/common/Button';
 import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
+import { Text } from '@/components/common/Text';
 import { EllipsisIcon, Icon, MessageSquareMoreIcon, RefreshCwIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { useState } from 'react';

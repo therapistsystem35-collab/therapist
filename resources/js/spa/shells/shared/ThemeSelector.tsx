@@ -17,7 +17,11 @@ import { t } from '@/lib/i18n/t';
 type ThemePreference = PatientThemePreference;
 type VisualTheme = 'colored' | 'white' | 'dark';
 
-const PHYSIO_LABELS: Record<PanelTheme, string> = { colored: 'Colored', white: 'White', dark: 'Dark' };
+const PHYSIO_LABELS: Record<PanelTheme, string> = {
+  get colored() { return t('portal.shared_theme_selector.colored'); },
+  get white() { return t('portal.shared_theme_selector.white'); },
+  get dark() { return t('portal.shared_theme_selector.dark'); },
+};
 const PATIENT_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
   { value: 'system', get label() { return t('portal.shared_theme_selector.system'); } },
   { value: 'light', get label() { return t('portal.shared_theme_selector.light'); } },

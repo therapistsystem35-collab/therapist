@@ -66,7 +66,7 @@ import {
   type HistorySection,
   type HistorySurgery,
 } from '../../../lib/api/physio/patientRecord';
-import { formatDay, formatDayMonthYear } from '@/lib/dates/format';
+import { formatDay, formatDayMonthYear, formatServerDay } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import type { Locale } from '@/lib/i18n/translator';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
@@ -91,8 +91,8 @@ const tr = (key: string, replace?: Record<string, string>) => t(`physio.patients
 const hp = (key: string, replace?: Record<string, string>) => t(`physio.health_profile_record.${key}`, replace);
 
 /** The API's "Nov 4, 2026" as Filament's `M d, Y` ("Nov 04, 2026"): the day is zero-padded. */
-export function documentDate(value: string | null): string | null {
-  return value === null ? null : value.replace(/^([A-Za-z]{3}) (\d),/, '$1 0$2,');
+export function documentDate(value: string | null, locale: Locale = 'en'): string | null {
+  return value === null ? null : formatServerDay(value.replace(/^([A-Za-z]{3}) (\d),/, '$1 0$2,'), locale);
 }
 
 const today = (): string => new Date().toISOString().slice(0, 10);
@@ -736,6 +736,7 @@ function DocumentsSection({
   const editDirty = editing !== null && (editFileName !== editing.stem || editCategory !== (editing.category ?? ''));
   useReportDirty(uploadDirty || editDirty, onDirty);
 
+  const { locale } = useLocale();
   const { page, lastPage } = pageOf(pageWanted, rows.length);
   const offset = (page - 1) * PAGE_SIZE;
   const pageRows = rows.slice(offset, offset + PAGE_SIZE);
@@ -824,7 +825,7 @@ function DocumentsSection({
             const shown = row.file_name === '' ? hp('unknown_file') : preview(row.file_name);
             const typeCell = <RecordTableCell label={tr('type')} tone="caps">{dash(row.file_type)}</RecordTableCell>;
             const sizeCell = <RecordTableCell label={tr('size')} hideBelow="xl">{row.size}</RecordTableCell>;
-            const dateCell = <RecordTableCell label={tr('date')} tone="muted">{dash(documentDate(row.date))}</RecordTableCell>;
+            const dateCell = <RecordTableCell label={tr('date')} tone="muted">{dash(documentDate(row.date, locale))}</RecordTableCell>;
 
             if (deletingId === row.id) {
               return (

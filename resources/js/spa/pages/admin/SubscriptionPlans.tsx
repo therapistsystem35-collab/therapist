@@ -21,6 +21,7 @@ import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import { PlanFormFields } from './PlanFormFields';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
+import { formatCount } from './analyticsFormat';
 
 export function SubscriptionPlansPage() {
   usePageMeta({ title: t('admin.subscription_plans.subscription_plans'), breadcrumbs: [{ url: null, label: t('admin.subscription_plans.subscription_plans') }] });
@@ -107,7 +108,7 @@ export function SubscriptionPlansPage() {
                       features={[
                         { label: <span title={card.has_1_month ? t('admin.subscription_plans.offered') : t('admin.subscription_plans.not_offered')}>{t('admin.subscription_plans.n1_month')}</span>, included: card.has_1_month },
                         { label: <span title={card.has_12_month ? t('admin.subscription_plans.offered') : t('admin.subscription_plans.not_offered')}>{t('admin.subscription_plans.n12_months')}</span>, included: card.has_12_month },
-                        t('admin.subscription_plans.up_to_patients', { count: card.max_patients.toLocaleString() }),
+                        t('admin.subscription_plans.up_to_patients', { count: formatCount(card.max_patients) }),
                         t('admin.subscription_plans.total_storage', { size: card.storage_label }),
                       ]}
                       action={
@@ -166,7 +167,7 @@ export function SubscriptionPlansPage() {
                       { key: 'status', label: t('admin.subscription_plans.row_status'), values: Object.fromEntries(rows.map((card) => [card.id, card.is_active ? t('admin.subscription_plans.active') : t('admin.subscription_plans.inactive')])) },
                       { key: 'price', label: t('admin.subscription_plans.row_price'), values: Object.fromEntries(rows.map((card) => [card.id, card.price_label])) },
                       { key: 'storage', label: t('admin.subscription_plans.row_storage'), values: Object.fromEntries(rows.map((card) => [card.id, card.storage_label])) },
-                      { key: 'patients', label: t('admin.subscription_plans.row_max_patients'), values: Object.fromEntries(rows.map((card) => [card.id, t('admin.subscription_plans.up_to', { count: card.max_patients.toLocaleString() })])) },
+                      { key: 'patients', label: t('admin.subscription_plans.row_max_patients'), values: Object.fromEntries(rows.map((card) => [card.id, t('admin.subscription_plans.up_to', { count: formatCount(card.max_patients) })])) },
                       { key: 'one_month', label: t('admin.subscription_plans.n1_month'), values: Object.fromEntries(rows.map((card) => [card.id, card.has_1_month])) },
                       { key: 'twelve_months', label: t('admin.subscription_plans.n12_months'), values: Object.fromEntries(rows.map((card) => [card.id, card.has_12_month])) },
                     ]}

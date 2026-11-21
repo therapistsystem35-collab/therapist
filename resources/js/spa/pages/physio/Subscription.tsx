@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/common/Alert';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
@@ -38,6 +38,7 @@ import {
 } from '@/lib/api/physio/subscription';
 import { formatClockLabel, formatDay, formatServerDay } from '@/lib/dates/format';
 import { formatNumber } from '@/lib/format';
+import { Ltr, ltrText } from '@/components/common/Ltr';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import type { Locale } from '@/lib/i18n/translator';
 import { t, tChoice } from '@/lib/i18n/t';
@@ -88,14 +89,6 @@ function historyStatusLabel(row: SubscriptionHistoryRow): string {
   const key = HISTORY_STATUS_KEYS[row.status_variant];
   return key ? t(key) : row.status_label;
 }
-
-/** A server-formatted Latin-script value (sizes, prices) kept in reading order inside right-to-left text. */
-function Ltr({ children }: { children: ReactNode }) {
-  return <bdi dir="ltr">{children}</bdi>;
-}
-
-/** The same isolation for a value interpolated into a translated sentence (LRI … PDI). */
-const ltrText = (value: string): string => (value === '' ? '' : `\u2066${value}\u2069`);
 
 type TabId = 'plan' | 'history';
 
@@ -496,7 +489,7 @@ function Summary({ plan, months }: { plan: Plan; months: number }) {
         { label: t('physio.subscription.billing_period'), value: periodLabel(months) },
         { label: t('physio.subscription.total_due'), value: period?.has_discount ? <><s>{period.base_total_label}</s> {period.discounted_total_label}</> : period?.base_total_label },
         ...(months === 12
-          ? [{ label: t('physio.subscription.display_rate'), value: period?.has_discount ? <><s>{displayLabel(period, false)}</s> {displayLabel(period, true)}{t('physio.subscription.month_2')}</> : `${displayLabel(period, false)}${t('physio.subscription.month_2')}` }]
+          ? [{ label: t('physio.subscription.display_rate'), value: period?.has_discount ? <><s><Ltr>{displayLabel(period, false)}</Ltr></s> <Ltr>{displayLabel(period, true)}</Ltr>{t('physio.subscription.month_2')}</> : <><Ltr>{displayLabel(period, false)}</Ltr>{t('physio.subscription.month_2')}</> }]
           : []),
         ...(plan.active_discount
           ? [{ label: t('physio.subscription.discount'), value: <>{plan.active_discount.label}{!period?.has_discount ? t('physio.subscription.applies_to_value', { value: plan.active_discount.periods_label || '' }) : ''}</> }]

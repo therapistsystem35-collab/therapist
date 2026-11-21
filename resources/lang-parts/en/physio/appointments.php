@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'appointments_page' => [
+        'name_or_phone' => 'Name or phone…',
         'month' => 'Month',
         'week' => 'Week',
         'day' => 'Day',

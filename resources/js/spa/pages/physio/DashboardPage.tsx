@@ -31,8 +31,12 @@ import {
   type PhysioDashboard,
 } from '@/lib/api/physio/dashboard';
 import { PanelLink } from '../../lib/navigation/PanelLink';
+import { chainText, STATUS_KEYS } from './appointments/appointmentDetail';
 import { Page } from '@/components/common/layout/Page';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { formatNumber } from '@/lib/format';
+import { formatServerDay, intlLocale } from '@/lib/dates/format';
+import { Ltr, ltrText } from '@/components/common/Ltr';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t, tChoice } from '@/lib/i18n/t';
 import type { Locale } from '@/lib/i18n/translator';
@@ -89,13 +93,13 @@ function ScheduleRow({ row }: { row: DashboardScheduleRow }) {
   return (
     <BoxRow variant="rail">
       <span className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-3">
-        <span className="text-[0.8125rem] font-bold leading-snug tabular-nums text-primary-ink">{row.time}</span>
+        <span className="text-[0.8125rem] font-bold leading-snug tabular-nums text-primary-ink"><Ltr>{row.time}</Ltr></span>
         <span className="flex min-w-0 flex-col items-start gap-1.5">
-          <span className="w-full truncate font-semibold text-foreground max-md:whitespace-normal max-md:[overflow-wrap:anywhere]" title={row.name}>
+          <span dir="auto" className="w-full truncate font-semibold text-foreground max-md:whitespace-normal max-md:[overflow-wrap:anywhere]" title={row.name}>
             {row.name}
           </span>
           <Badge tone={STATUS_TONE[row.status] ?? 'neutral'}>
-            {row.type_label} · {row.status_label}
+            <bdi dir="auto">{row.type_label}</bdi> · {chainText(STATUS_KEYS, row.status, row.status_label)}
           </Badge>
         </span>
       </span>
@@ -110,7 +114,7 @@ function NextAppointment({ schedule }: { schedule: PhysioDashboard['schedule'] }
       <div className="hidden flex-col gap-1 rounded-sm border-s-[3px] border-s-primary bg-primary/12 p-3 text-[15px] text-foreground [overflow-wrap:anywhere] max-md:flex">
         <span className="text-xs font-semibold">{t('physio.dashboard_page.next_appointment_today')}</span>
         <strong>
-          {schedule.next.time} · {schedule.next.name}
+          <Ltr>{schedule.next.time}</Ltr> · <bdi dir="auto">{schedule.next.name}</bdi>
         </strong>
       </div>
     );
@@ -122,6 +126,7 @@ function NextAppointment({ schedule }: { schedule: PhysioDashboard['schedule'] }
 }
 
 function FollowUpRow({ row }: { row: DashboardFollowUp }) {
+  const { locale } = useLocale();
   const never = row.last_session_date === null;
 
   return (
@@ -130,10 +135,10 @@ function FollowUpRow({ row }: { row: DashboardFollowUp }) {
         <span className="flex min-w-0 items-center gap-3">
           <Avatar fallback={row.initials.toUpperCase()} tone="primary" />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate font-semibold leading-snug text-foreground" title={row.patient_name}>
+            <span dir="auto" className="truncate font-semibold leading-snug text-foreground" title={row.patient_name}>
               {row.patient_name}
             </span>
-            <span className="truncate text-xs text-muted-foreground" title={row.case_title}>
+            <span dir="auto" className="truncate text-xs text-muted-foreground" title={row.case_title}>
               {row.case_title}
             </span>
           </span>
@@ -141,10 +146,10 @@ function FollowUpRow({ row }: { row: DashboardFollowUp }) {
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 @xl:flex-col @xl:flex-nowrap @xl:items-end @xl:gap-1">
           <Badge tone={never ? 'danger' : 'warning'}>
             {never ? <CircleAlertIcon aria-hidden="true" /> : <ClockIcon aria-hidden="true" />}
-            {never ? t('physio.dashboard_page.never') : t('physio.dashboard_page.days_ago', { count: row.days_since_last_session ?? 0 })}
+            {never ? t('physio.dashboard_page.never') : tChoice('physio.dashboard_page.days_ago', row.days_since_last_session ?? 0)}
           </Badge>
           <span className="truncate text-xs text-muted-foreground @xl:text-end">
-            {never ? t('physio.dashboard_page.no_sessions_recorded') : t('physio.dashboard_page.last_session_on', { date: row.last_session_date ?? '' })}
+            {never ? t('physio.dashboard_page.no_sessions_recorded') : t('physio.dashboard_page.last_session_on', { date: formatServerDay(row.last_session_date, locale) })}
           </span>
         </span>
         <span className="grid @xl:justify-self-end">
@@ -160,7 +165,7 @@ function FollowUpRow({ row }: { row: DashboardFollowUp }) {
 function RecentPatientRow({ patient }: { patient: DashboardRecentPatient }) {
   return (
     <BoxRow variant="muted" leading={<Avatar fallback={patient.initials} tone="primary" />} trailing={<ButtonLink to={profileHref(patient)} variant="soft" size="sm">{t('physio.dashboard_page.view')}</ButtonLink>}>
-      <span className="block truncate text-base font-semibold text-foreground" title={patient.name}>
+      <span dir="auto" className="block truncate text-base font-semibold text-foreground" title={patient.name}>
         {patient.name}
       </span>
     </BoxRow>
@@ -173,7 +178,7 @@ function today(locale: Locale): { label: string; iso: string } {
   const pad = (value: number) => String(value).padStart(2, '0');
 
   return {
-    label: new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(now),
+    label: new Intl.DateTimeFormat(intlLocale(locale), { weekday: 'long', day: 'numeric', month: 'long' }).format(now),
     iso: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
   };
 }
@@ -199,6 +204,7 @@ function SummaryChip({ tone = 'primary', icon, children }: { tone?: keyof typeof
  * With nothing booked only the count chip shows ("No appointments today"). Two quiet pills while loading.
  */
 function TodaySummary({ data }: { data: PhysioDashboard | undefined }) {
+  const { locale } = useLocale();
   if (data === undefined) {
     return (
       <div data-slot="hero-summary-loading" className="flex flex-wrap gap-2" aria-hidden="true">
@@ -219,7 +225,7 @@ function TodaySummary({ data }: { data: PhysioDashboard | undefined }) {
     <ul aria-label={t('physio.dashboard_page.today_at_a_glance')} className="flex flex-wrap gap-2">
       <SummaryChip icon={<CalendarDaysIcon aria-hidden="true" />}>{tChoice('physio.dashboard_page.appointments_today_count', count, { count })}</SummaryChip>
       {count > 0 && next !== null ? (
-        <SummaryChip icon={<ClockIcon aria-hidden="true" />}>{t('physio.dashboard_page.next_at', { time: next.time, name: next.name })}</SummaryChip>
+        <SummaryChip icon={<ClockIcon aria-hidden="true" />}>{t('physio.dashboard_page.next_at', { time: locale === 'ar' ? ltrText(next.time) : next.time, name: next.name })}</SummaryChip>
       ) : null}
       {count > 0 && next === null && doneForToday ? (
         <SummaryChip tone="success" icon={<CircleCheckIcon aria-hidden="true" />}>{t('physio.dashboard_page.all_done_for_today')}</SummaryChip>
@@ -254,7 +260,7 @@ function DashboardHero({ greeting, data }: { greeting: ReactNode; data: PhysioDa
           <time dateTime={date.iso} className="text-xs font-semibold uppercase tracking-wider text-primary-ink">
             {date.label}
           </time>
-          <h1 className="text-page-title font-semibold text-foreground">{greeting}</h1>
+          <h1 dir="auto" className="text-page-title font-semibold text-foreground">{greeting}</h1>
           <p className="text-sm text-muted-foreground md:text-base">{t('physio.dashboard_page.ready_to_help_your_patients_today')}</p>
         </div>
         <TodaySummary data={data} />
@@ -312,9 +318,9 @@ export function PhysioDashboardPage() {
               {t('physio.dashboard_page.key_metrics')}
             </h2>
             <StatGrid variant="strip">
-              <StatCard variant="plain" loading={loading} label={t('physio.dashboard_page.today_s_appointments')} value={(data?.stats.today ?? 0).toLocaleString()} hint={t('physio.dashboard_page.all_statuses')} icon={<CalendarDaysIcon />} />
-              <StatCard variant="plain" loading={loading} label={t('physio.dashboard_page.upcoming_sessions')} value={(data?.stats.remaining_week ?? 0).toLocaleString()} hint={t('physio.dashboard_page.this_week')} icon={<ClockIcon />} />
-              <StatCard variant="plain" loading={loading} label={t('physio.dashboard_page.open_cases')} value={(data?.stats.open_cases ?? 0).toLocaleString()} hint={t('physio.dashboard_page.under_your_care')} icon={<UsersIcon />} />
+              <StatCard variant="plain" loading={loading} label={t('physio.dashboard_page.today_s_appointments')} value={formatNumber(data?.stats.today ?? 0)} hint={t('physio.dashboard_page.all_statuses')} icon={<CalendarDaysIcon />} />
+              <StatCard variant="plain" loading={loading} label={t('physio.dashboard_page.upcoming_sessions')} value={formatNumber(data?.stats.remaining_week ?? 0)} hint={t('physio.dashboard_page.this_week')} icon={<ClockIcon />} />
+              <StatCard variant="plain" loading={loading} label={t('physio.dashboard_page.open_cases')} value={formatNumber(data?.stats.open_cases ?? 0)} hint={t('physio.dashboard_page.under_your_care')} icon={<UsersIcon />} />
             </StatGrid>
           </section>
         </Slot>

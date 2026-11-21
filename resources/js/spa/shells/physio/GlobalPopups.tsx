@@ -8,9 +8,12 @@ import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Drawer } from '@/components/common/Drawer';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useDailyBriefing, useDismissExpiryNotice, useDismissReferralGift, usePhysioPopups } from '../../lib/api/shared/shell';
+import { useLocale } from '@/lib/i18n/I18nProvider';
+import { intlLocale } from '@/lib/dates/format';
+import { Ltr, ltrText } from '@/components/common/Ltr';
 import { isMigrated } from '../../lib/shell/paths';
 import { ShellLink } from '../shared/ShellLink';
-import { t } from '@/lib/i18n/t';
+import { t, tChoice } from '@/lib/i18n/t';
 
 /**
  * Physio BODY_END popups (referral gift, expiry notice, daily briefing).
@@ -83,13 +86,49 @@ export function GlobalPopups() {
         onConfirm={goToSubscription}
       >
         {data?.expiry_notice?.show_plan_grace ? (
-          <p>{t('physio.shell_global_popups.your_plan_has_expired_resubscribe_within')}<strong>{days === 1 ? t('portal.physio_global_popups.1_day') : `${days} days`}</strong>{t('physio.shell_global_popups.to_avoid_losing_access_to_the_physio_panel')}</p>
+          <p><ExpirySentence days={days} /></p>
         ) : null}
       </ConfirmModal>
 
       <DailyBriefing />
     </>
   );
+}
+
+const DAYS_MARK = '\u0000';
+
+/** "Your plan has expired. Resubscribe within {days} to avoid …": one sentence key, with the day count in bold. */
+function ExpirySentence({ days }: { days: number }) {
+  const [before, after = ''] = t('physio.shell_global_popups.plan_expired_resubscribe', { days: DAYS_MARK }).split(DAYS_MARK);
+
+  return (
+    <>
+      {before}
+      <strong>{tChoice('physio.shell_global_popups.days_count', days)}</strong>
+      {after}
+    </>
+  );
+}
+
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const BRIEFING_DATE = /^([A-Za-z]+),\s*([A-Za-z]{3})\s+(\d{1,2})$/;
+const MONTH_CODES = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** The briefing's PHP `l, M j` date ("Saturday, Nov 21") in the app locale; English and unknown shapes come back as sent. */
+function briefingDate(label: string, locale: string): string {
+  const match = locale === 'ar' ? BRIEFING_DATE.exec(label.trim()) : null;
+  const month = match === null ? -1 : MONTH_CODES.indexOf(match[2].toLowerCase());
+  const weekday = match === null ? -1 : WEEKDAYS.indexOf(match[1].toLowerCase());
+  if (match === null || month < 0 || weekday < 0) {
+    return label;
+  }
+  // The label has no year: take the nearest one where that day falls on that weekday.
+  const year = [0, -1, 1].map((shift) => new Date().getFullYear() + shift).find((candidate) => new Date(Date.UTC(candidate, month, Number(match[3]))).getUTCDay() === weekday);
+  if (year === undefined) {
+    return label;
+  }
+
+  return new Intl.DateTimeFormat(intlLocale('ar'), { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month, Number(match[3]))));
 }
 
 type BriefingAppointment = DailyBriefingData['today_appointments'][number];
@@ -134,17 +173,15 @@ function nextIndex(rows: BriefingAppointment[]): number {
   });
 }
 
-function summaryLine(b: DailyBriefingData, next: BriefingAppointment | undefined): string {
+function summaryLine(b: DailyBriefingData, next: BriefingAppointment | undefined, locale: string): string {
   if (b.today_appointment_count === 0) {
     return t('physio.shell_global_popups.no_appointments_today');
   }
   if (!next) {
     return t('physio.shell_global_popups.all_done_for_today');
   }
-  const count = b.today_appointment_count === 1
-    ? t('physio.shell_global_popups.one_appointment_today')
-    : t('physio.shell_global_popups.n_appointments_today', { count: b.today_appointment_count });
-  return `${count} · ${t('physio.shell_global_popups.next_name_at_time', { name: next.patient_name, time: next.time_label })}`;
+  const count = tChoice('physio.dashboard_page.appointments_today_count', b.today_appointment_count);
+  return `${count} · ${t('physio.shell_global_popups.next_name_at_time', { name: next.patient_name, time: locale === 'ar' ? ltrText(next.time_label) : next.time_label })}`;
 }
 
 function Reveal({ index, children }: { index: number; children: ReactNode }) {
@@ -177,8 +214,9 @@ function DailyBriefing() {
     return () => window.removeEventListener(OPEN_BRIEFING_EVENT, openSheet);
   }, [openSheet]);
 
+  const { locale } = useLocale();
   const b = briefing;
-  const title = b && b.date_label !== '' ? b.date_label : 'Today';
+  const title = b && b.date_label !== '' ? briefingDate(b.date_label, locale) : t('physio.shell_global_popups.today');
 
   return (
     <Drawer
@@ -208,6 +246,7 @@ function DailyBriefing() {
 }
 
 function BriefingBody({ b }: { b: DailyBriefingData }) {
+  const { locale } = useLocale();
   const nextAt = nextIndex(b.today_appointments);
   const next = nextAt >= 0 ? b.today_appointments[nextAt] : undefined;
   const moreAppointments = b.today_appointment_count - b.today_appointments.length;
@@ -226,8 +265,8 @@ function BriefingBody({ b }: { b: DailyBriefingData }) {
             <Icon icon={CalendarCheckIcon} size="md" />
           </span>
           <div className="min-w-0">
-            <p className="text-lg font-semibold leading-snug">{b.greeting}</p>
-            <p className="mt-0.5 text-sm text-muted-foreground">{summaryLine(b, next)}</p>
+            <p dir="auto" className="text-lg font-semibold leading-snug">{b.greeting}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">{summaryLine(b, next, locale)}</p>
           </div>
         </div>
       </Reveal>
@@ -246,7 +285,7 @@ function BriefingBody({ b }: { b: DailyBriefingData }) {
           )}
           {moreAppointments > 0 ? (
             <ShellLink href={b.urls.appointments} className="mt-2 flex items-center justify-between rounded-lg px-3 py-2 text-[0.8125rem] text-muted-foreground transition-colors hover:bg-primary/5 hover:text-primary">
-              <span>+{moreAppointments}{t('physio.shell_global_popups.more_on_the_schedule')}</span>
+              <span>{tChoice('physio.shell_global_popups.more_on_the_schedule_count', moreAppointments)}</span>
               <Icon icon={ChevronRightIcon} mirrored />
             </ShellLink>
           ) : null}
@@ -265,14 +304,14 @@ function BriefingBody({ b }: { b: DailyBriefingData }) {
                   <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-warning" />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     {followUp.case_url ? (
-                      <ShellLink href={followUp.case_url} className="truncate text-sm font-medium hover:text-primary hover:underline focus-visible:underline">{followUp.patient_name}</ShellLink>
+                      <ShellLink href={followUp.case_url} dir="auto" className="truncate text-sm font-medium hover:text-primary hover:underline focus-visible:underline">{followUp.patient_name}</ShellLink>
                     ) : (
-                      <span className="truncate text-sm font-medium">{followUp.patient_name}</span>
+                      <span dir="auto" className="truncate text-sm font-medium">{followUp.patient_name}</span>
                     )}
-                    <span className="truncate text-xs text-muted-foreground">{followUp.case_title}</span>
+                    <span dir="auto" className="truncate text-xs text-muted-foreground">{followUp.case_title}</span>
                   </span>
                   {followUp.days_since_last_session !== null ? (
-                    <span className={`${CHIP} bg-warning/15 text-warning-soft-foreground`}>{followUp.days_since_last_session}{t('physio.shell_global_popups.d_since_last_visit')}</span>
+                    <span className={`${CHIP} bg-warning/15 text-warning-soft-foreground`}>{tChoice('physio.shell_global_popups.d_since_last_visit_count', followUp.days_since_last_session)}</span>
                   ) : null}
                 </li>
               ))}
@@ -280,7 +319,7 @@ function BriefingBody({ b }: { b: DailyBriefingData }) {
           )}
           {moreFollowUps > 0 ? (
             <ShellLink href={b.urls.patients} className="mt-2 flex items-center justify-between rounded-lg px-3 py-2 text-[0.8125rem] text-muted-foreground transition-colors hover:bg-primary/5 hover:text-primary">
-              <span>+{moreFollowUps}{t('physio.shell_global_popups.more_follow_ups')}</span>
+              <span>{tChoice('physio.shell_global_popups.more_follow_ups_count', moreFollowUps)}</span>
               <Icon icon={ChevronRightIcon} mirrored />
             </ShellLink>
           ) : null}
@@ -350,11 +389,11 @@ function TimelineRow({ appointment, isNext }: { appointment: BriefingAppointment
   return (
     <li className={`relative flex items-center gap-3 rounded-xl border px-3 py-2 ${isNext ? 'border-primary/30 bg-primary/10' : 'border-transparent'}`}>
       <span aria-hidden="true" className={`absolute -start-5 top-1/2 size-[11px] -translate-y-1/2 rounded-full ring-2 ring-background ${isNext ? 'bg-primary' : done ? 'bg-muted-foreground/40' : 'bg-border'}`} />
-      <span className={`w-11 shrink-0 text-[0.8125rem] font-semibold tabular-nums ${done ? 'text-muted-foreground' : 'text-primary'}`}>{appointment.time_label}</span>
+      <span className={`w-11 shrink-0 text-[0.8125rem] font-semibold tabular-nums ${done ? 'text-muted-foreground' : 'text-primary'}`}><Ltr>{appointment.time_label}</Ltr></span>
       <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[0.6875rem] font-semibold text-primary">{initials(appointment.patient_name)}</span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={`truncate text-sm font-medium ${done ? 'text-muted-foreground' : ''}`}>{appointment.patient_name}</span>
-        <span className="truncate text-xs text-muted-foreground">{appointment.type_label}</span>
+        <span dir="auto" className={`truncate text-sm font-medium ${done ? 'text-muted-foreground' : ''}`}>{appointment.patient_name}</span>
+        <span dir="auto" className="truncate text-xs text-muted-foreground">{appointment.type_label}</span>
       </span>
       {isNext ? <span className={`${CHIP} bg-primary text-primary-foreground`}>{t('physio.shell_global_popups.next')}</span> : null}
       {statusChip ? <span className={`${CHIP} ${statusChip.cls}`}>{statusChip.label}</span> : null}
@@ -395,7 +434,7 @@ function FinanceRow({ label, value, net = false, negative = false }: { label: st
   return (
     <div className={net ? 'flex items-center justify-between gap-3 border-t border-border pt-2 font-medium text-foreground' : 'flex items-center justify-between gap-3 text-muted-foreground'}>
       <span>{label}</span>
-      <strong className={`font-semibold tabular-nums ${valueTone}`}>{value}</strong>
+      <strong className={`font-semibold tabular-nums ${valueTone}`}><Ltr>{value}</Ltr></strong>
     </div>
   );
 }

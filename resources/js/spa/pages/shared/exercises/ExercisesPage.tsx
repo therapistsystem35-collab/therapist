@@ -36,6 +36,7 @@ import {
 } from './ExerciseFormFields';
 import { ExerciseCoverPlaceholder } from '@/components/common/ExerciseCoverPlaceholder';
 import { HoverPlayCover } from '@/components/common/HoverPlayCover';
+import { formatCount } from '../../admin/analyticsFormat';
 
 const NO_CHOICES = { body_areas: [], target_muscles: [], difficulties: [], legacy: {}, not_specified: 'Not specified' };
 const NO_OPTIONS = { therapists: [], body_areas: [], difficulties: [], target_muscles: [], not_specified: 'Not specified' };
@@ -165,7 +166,7 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
             <DropdownMenu
               align="end"
               trigger={(
-                <Button variant="ghost" size="sm" iconOnly type="button" aria-label={t('physio.exercises.exercise_actions')} icon={<EllipsisVerticalIcon aria-hidden="true" />}>{t('physio.exercises.exercise_actions')}</Button>
+                <Button variant="ghost" size="sm" iconOnly type="button" aria-label={t('admin.exercises.exercise_actions')} icon={<EllipsisVerticalIcon aria-hidden="true" />}>{t('admin.exercises.exercise_actions')}</Button>
               )}
             >
               <DropdownMenuLinkItem>
@@ -180,12 +181,12 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
         label={t('admin.exercises.exercises')}
         loading={list.isPending}
         items={[
-          { label: captioned(t('admin.exercises.total_exercises'), t('admin.exercises.caption_total')), value: (stats?.total ?? 0).toLocaleString() },
-          { label: captioned(t('admin.exercises.active'), t('admin.exercises.caption_active')), value: (stats?.active ?? 0).toLocaleString() },
-          { label: captioned(t('admin.exercises.inactive'), t('admin.exercises.caption_inactive')), value: (stats?.inactive ?? 0).toLocaleString() },
-          { label: captioned(t('admin.exercises.default_library'), t('admin.exercises.caption_default')), value: (stats?.default_library ?? 0).toLocaleString() },
-          { label: captioned(t('admin.exercises.with_images'), t('admin.exercises.caption_with_images')), value: (stats?.with_images ?? 0).toLocaleString() },
-          { label: captioned(t('admin.exercises.without_images'), t('admin.exercises.caption_without_images')), value: (stats?.without_images ?? 0).toLocaleString() },
+          { label: captioned(t('admin.exercises.total_exercises'), t('admin.exercises.caption_total')), value: formatCount(stats?.total ?? 0) },
+          { label: captioned(t('admin.exercises.active'), t('admin.exercises.caption_active')), value: formatCount(stats?.active ?? 0) },
+          { label: captioned(t('admin.exercises.inactive'), t('admin.exercises.caption_inactive')), value: formatCount(stats?.inactive ?? 0) },
+          { label: captioned(t('admin.exercises.default_library'), t('admin.exercises.caption_default')), value: formatCount(stats?.default_library ?? 0) },
+          { label: captioned(t('admin.exercises.with_images'), t('admin.exercises.caption_with_images')), value: formatCount(stats?.with_images ?? 0) },
+          { label: captioned(t('admin.exercises.without_images'), t('admin.exercises.caption_without_images')), value: formatCount(stats?.without_images ?? 0) },
         ]}
       />
 
@@ -223,7 +224,7 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
         )}
       />
 
-      <Text>{t('admin.exercises.showing')}<strong>{rows.length}</strong>{t('admin.exercises.displayed')}<strong>{(tail?.meta.total ?? 0).toLocaleString()}</strong>{t('admin.exercises.match_filters')}<strong>{libraryTotal.toLocaleString()}</strong>{t('admin.exercises.total_in_library')}</Text>
+      <Text>{t('admin.exercises.showing')}<strong>{rows.length}</strong>{t('admin.exercises.displayed')}<strong>{formatCount(tail?.meta.total ?? 0)}</strong>{t('admin.exercises.match_filters')}<strong>{formatCount(libraryTotal)}</strong>{t('admin.exercises.total_in_library')}</Text>
 
       <div className="flex flex-col gap-4 min-w-0 w-full">
         {list.isPending ? <PageSkeleton variant="list" /> : null}

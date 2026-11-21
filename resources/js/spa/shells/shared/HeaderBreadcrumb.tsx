@@ -21,5 +21,5 @@ export function HeaderBreadcrumb({
 
   const trail = <Breadcrumb items={crumbs.map((crumb) => ({ label: relabel(crumb.label), url: crumb.url }))} maxVisible={4} currentOnlyBelowMd truncate />;
 
-  return physio ? <div className="min-w-0 **:data-[slot=breadcrumb-link]:text-primary-ink **:data-[slot=breadcrumb-link]:hover:text-primary **:data-[slot=breadcrumb-page]:font-semibold">{trail}</div> : trail;
+  return physio ? <div className="min-w-0 **:data-[slot=breadcrumb-link]:text-primary-ink **:data-[slot=breadcrumb-link]:hover:text-primary **:data-[slot=breadcrumb-page]:font-semibold rtl:**:data-[slot=breadcrumb-separator]:-scale-x-100">{trail}</div> : trail;
 }

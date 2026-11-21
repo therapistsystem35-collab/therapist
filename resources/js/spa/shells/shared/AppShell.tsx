@@ -77,6 +77,7 @@ export function AppShell({
   theme,
   sidebarToggle = 'header',
   tabletCollapsed = false,
+  tabletRail = false,
   themeControl,
   notice,
 }: {
@@ -102,13 +103,15 @@ export function AppShell({
   sidebarToggle?: 'header' | 'sidebar';
   /** At 768-1023px the sidebar starts collapsed when no choice is stored (Physio). */
   tabletCollapsed?: boolean;
+  /** At 768-1023px the sidebar is always the icon rail, whatever was stored (Admin). See SidebarProvider. */
+  tabletRail?: boolean;
   /** The theme control, shown in the top bar just before the account menu. */
   themeControl?: ReactNode;
   /** Shown at the top of the page content on every page (the Admin maintenance banner). */
   notice?: ReactNode;
 }) {
   return (
-    <SidebarProvider cookieName={COOKIE[shell.panel]} theme={theme} variant={variant} tabletCollapsed={tabletCollapsed}>
+    <SidebarProvider cookieName={COOKIE[shell.panel]} theme={theme} variant={variant} tabletCollapsed={tabletCollapsed} tabletRail={tabletRail}>
       <AppShellLayout
         shell={shell}
         width={width}

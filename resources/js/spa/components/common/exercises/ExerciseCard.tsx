@@ -9,6 +9,7 @@ import { Tooltip } from '@/components/common/Tooltip';
 import type { PhysioExerciseCard } from '@/lib/api/physio/exercises';
 import type { ExerciseOption } from '@/lib/api/shared/exercises';
 import { t } from '@/lib/i18n/t';
+import { levelLabel } from './levelText';
 
 /** What the card and table row actions need from the page. */
 export type ExerciseActionHandlers = {
@@ -177,7 +178,7 @@ export function ExerciseCard({
           {row.difficulety_klevel ? (
             <span className="inline-flex items-center gap-1.5">
               <DifficultyDots level={row.difficulety_klevel} />
-              {labelOf(choices.difficulties, row.difficulety_klevel)}
+              {levelLabel(row.difficulety_klevel, labelOf(choices.difficulties, row.difficulety_klevel))}
             </span>
           ) : null}
         </span>

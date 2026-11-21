@@ -7,6 +7,7 @@ export function Switch({
   onChange,
   label,
   labelledBy,
+  ariaLabel,
   id,
   disabled = false,
   size = 'default',
@@ -14,6 +15,8 @@ export function Switch({
   id?: string;
   /** The id of text elsewhere that names the switch, when it has no label of its own (a settings row). */
   labelledBy?: string;
+  /** The accessible name when there is no visible `label` (admin: every toggle is named). */
+  ariaLabel?: string;
   checked: boolean;
   disabled?: boolean;
   /** `sm` for a row of many switches (a day of the week). */
@@ -23,7 +26,7 @@ export function Switch({
 }) {
   return (
     <label className="inline-flex items-center gap-2 text-sm text-foreground" htmlFor={id}>
-      <SwitchPrimitive id={id} checked={checked} disabled={disabled} size={size} aria-labelledby={labelledBy} onCheckedChange={onChange} />
+      <SwitchPrimitive id={id} checked={checked} disabled={disabled} size={size} aria-labelledby={labelledBy} aria-label={ariaLabel} onCheckedChange={onChange} />
       {label !== undefined && <span>{label}</span>}
     </label>
   );

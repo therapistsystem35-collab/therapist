@@ -62,7 +62,7 @@ export function SidebarNavGroups({ shell }: { shell: ShellData }) {
 }
 
 function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell: ShellData; active: boolean; collapsed: boolean }) {
-  const label = item.ghost ? 'Upgrading' : item.label;
+  const label = item.ghost ? t('portal.shells_shared_sidebar_nav_groups.upgrading') : item.label;
   // Physio draws the notification count as a red pill at the end of the row, a sibling of the link.
   const physioBadge = shell.panel === 'physio' && item.badge === 'notifications';
 

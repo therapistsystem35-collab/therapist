@@ -23,6 +23,7 @@ import { useFormModal } from '@/lib/hooks/useFormModal';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 import { statusTone } from '../../lib/admin/statusTone';
+import { formatCount } from './analyticsFormat';
 
 export function BillingPage() {
   usePageMeta({ title: t('admin.billing.billing'), breadcrumbs: [{ url: null, label: t('admin.billing.billing') }] });
@@ -121,16 +122,16 @@ export function BillingPage() {
         loading={list.isPending}
         items={[
           { label: t('admin.billing.total_paid'), value: stats?.total_paid_formatted ?? '—' },
-          { label: t('admin.billing.paid_payments'), value: stats ? stats.paid_count.toLocaleString() : '—' },
-          { label: t('admin.billing.failed_payments'), value: stats ? stats.failed_count.toLocaleString() : '—' },
-          { label: t('admin.billing.outstanding'), value: stats ? stats.outstanding_count.toLocaleString() : '—' },
+          { label: t('admin.billing.paid_payments'), value: stats ? formatCount(stats.paid_count) : '—' },
+          { label: t('admin.billing.failed_payments'), value: stats ? formatCount(stats.failed_count) : '—' },
+          { label: t('admin.billing.outstanding'), value: stats ? formatCount(stats.outstanding_count) : '—' },
         ]}
       />
       {(meta?.unfiltered ?? 0) > 0 ? (
         <Text tone="muted" role="status">
           {meta?.total === meta?.unfiltered
-            ? `${meta?.total.toLocaleString()} payments`
-            : t('admin.billing.value_matching_value_2_total_unfiltered', { value: meta?.total.toLocaleString() ?? '', value_2: meta?.unfiltered.toLocaleString() ?? '' })}
+            ? t('admin.billing.count_payments', { count: formatCount(meta?.total ?? 0) })
+            : t('admin.billing.value_matching_value_2_total_unfiltered', { value: meta ? formatCount(meta.total) : '', value_2: meta ? formatCount(meta.unfiltered) : '' })}
         </Text>
       ) : null}
 

@@ -128,16 +128,26 @@ describe('physio dashboard: hero today', () => {
     expect(time.compareDocumentPosition(page.root.querySelector('h1')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('words statuses, follow-up dates and day counts in Arabic', async () => {
+    const page = await renderPage(<PhysioDashboardPage />, { path: '/physio-dashboard', locale: 'ar', routes: { 'GET /physio/dashboard': { data: full } as never } });
+    await waitFor(() => hasText(page.root, 'Noor Saab'), 'the follow-ups');
+
+    expect(hasText(page.root, 'Follow-up · مجدول')).toBe(true);
+    expect(hasText(page.root, 'Assessment · فائت')).toBe(true);
+    expect(hasText(page.root, 'قبل ٤٥ يومًا')).toBe(true);
+    expect(hasText(page.root, 'آخر جلسة ٠١ مايو ٢٠٢٦')).toBe(true);
+  });
+
   it('formats the date in the active locale (Arabic)', async () => {
     const page = await renderPage(<PhysioDashboardPage />, { path: '/physio-dashboard', locale: 'ar', routes: { 'GET /physio/dashboard': { data: full } as never } });
     await waitFor(() => page.root.querySelector('[data-slot="hero-chip"]') !== null, 'hero chips');
     const time = heroOf(page.root).querySelector('time')!;
 
     expect(time.getAttribute('datetime')).toBe('2026-11-16');
-    expect(textOf(time)).toBe(new Intl.DateTimeFormat('ar', { weekday: 'long', day: 'numeric', month: 'long' }).format(monday));
+    expect(textOf(time)).toBe(new Intl.DateTimeFormat('ar-u-nu-arab', { weekday: 'long', day: 'numeric', month: 'long' }).format(monday));
     expect(textOf(time)).toContain('نوفمبر');
     expect(chips(page.root)[0]).toBe('٤ مواعيد اليوم');
-    expect(chips(page.root)[1]).toBe('التالي: 09:00 · Ali Haddad');
+    expect(chips(page.root)[1]).toBe('التالي: ⁦09:00⁩ · Ali Haddad');
   });
 
   it('counts today\'s appointments and names the next visit in two chips', async () => {

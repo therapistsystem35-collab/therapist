@@ -27,3 +27,85 @@
 [data-portal="admin"]:not([data-theme="dark"]) [data-slot="avatar-fallback"] {
     --primary: var(--brand-admin-deep);
 }
+
+/*
+ * Admin building-block tokens. Everything here is scoped to the admin document so Physio and Patient keep
+ * their own values: the shared components read these variables, they never hard-code the admin numbers.
+ *
+ * Type scale: page title 20/600, section title 16/600, card title 14/600, body 14, meta 12 (label and error
+ * text were 12.48px and 11.68px; the admin has one meta size).
+ * Radii: control 10 (md), card 12 (lg), pill full. The 16px step (xl, the SectionNav) joins the card step.
+ * Colour: success #4CAF93 and danger #DC2626 are fills, dots, icons and borders in light themes; text on a soft
+ * tint keeps the deeper -soft-foreground tokens, so it stays at 4.5:1. Dark keeps the dark-theme steps.
+ */
+:root[data-portal="admin"] {
+    --text-label: 0.75rem;
+    --text-label--line-height: 1rem;
+    --text-error: 0.75rem;
+    --text-error--line-height: 1rem;
+    --radius-xl: var(--radius-lg);
+}
+
+:root[data-portal="admin"]:not([data-theme="dark"]) {
+    --success: #4caf93;
+    --destructive: #dc2626;
+    --destructive-soft-foreground: #991b1b;
+}
+
+/* Checkbox: a 20px box on the control scale, with a 44px hit area that does not shift the layout. */
+[data-portal="admin"] [data-slot="checkbox"] {
+    position: relative;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: var(--radius-sm);
+}
+
+[data-portal="admin"] [data-slot="checkbox"] [data-slot="checkbox-indicator"] svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+[data-portal="admin"] [data-slot="checkbox"]::after {
+    content: "";
+    position: absolute;
+    inset: -0.75rem;
+}
+
+/* Switch: the 44px hit area is a pseudo-element, so the 18px track keeps its place in the row. */
+[data-portal="admin"] [data-slot="switch"] {
+    position: relative;
+}
+
+[data-portal="admin"] [data-slot="switch"]::after {
+    content: "";
+    position: absolute;
+    inset: -0.8rem -0.375rem;
+}
+
+/* Shell, below 1024px (T1, T10): the nav scrolls on its own so the last item is never under the footer. */
+[data-portal="admin"] [data-sidebar="content"] {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+[data-portal="admin"] [data-sidebar="footer"] {
+    flex-shrink: 0;
+}
+
+/*
+ * Icon-only buttons (dialog close, copy, row actions): 36px glyph box, 44px hit area. The hit area is a
+ * pseudo-element, so neighbours do not move. IconButton adds the tooltip and the required label.
+ */
+[data-portal="admin"] [data-slot="button"][data-size="icon-sm"],
+[data-portal="admin"] [data-slot="button"][data-size="icon"] {
+    position: relative;
+    width: 2.25rem;
+    height: 2.25rem;
+}
+
+[data-portal="admin"] [data-slot="button"][data-size="icon-sm"]::after,
+[data-portal="admin"] [data-slot="button"][data-size="icon"]::after {
+    content: "";
+    position: absolute;
+    inset: -0.25rem;
+}

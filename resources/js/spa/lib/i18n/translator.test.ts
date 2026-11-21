@@ -77,3 +77,20 @@ describe('createTranslator', () => {
     expect(toArabicDigits('0123456789')).toBe('٠١٢٣٤٥٦٧٨٩');
   });
 });
+
+describe('numerals option', () => {
+  it('keeps Latin digits in Arabic when numerals is latn', () => {
+    const latn = createTranslator('ar', catalog, { numerals: 'latn' });
+    expect(latn.tChoice('site.apples', 12)).toBe('12 apples');
+    expect(latn.t('site.greet', { name: '12' })).toBe('12, 12 and 12');
+  });
+
+  it('still converts by default and in arab', () => {
+    expect(createTranslator('ar', catalog).tChoice('site.apples', 12)).toBe('١٢ apples');
+    expect(createTranslator('ar', catalog, { numerals: 'arab' }).tChoice('site.apples', 12)).toBe('١٢ apples');
+  });
+
+  it('does not change English', () => {
+    expect(createTranslator('en', catalog, { numerals: 'latn' }).tChoice('site.apples', 12)).toBe('12 apples');
+  });
+});

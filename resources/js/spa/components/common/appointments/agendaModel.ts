@@ -1,3 +1,6 @@
+import { intlLocale } from '@/lib/dates/format';
+import { normalizeLocale } from '@/lib/i18n/translator';
+import { chainText, STATUS_KEYS, TYPE_KEYS } from './appointmentText';
 import type { CalendarAppointmentDetail, CalendarEvent } from '@/lib/api/physio/appointments';
 
 export type AgendaStatus = 'scheduled' | 'completed' | 'missed' | 'cancelled' | 'pending';
@@ -22,7 +25,8 @@ export type AgendaLabels = { onlineBooked: string; requestStatus: string };
 
 const STATUSES: AgendaStatus[] = ['scheduled', 'completed', 'missed', 'cancelled', 'pending'];
 
-export const agendaLocale = (): string => (typeof document !== 'undefined' && document.documentElement.lang !== '' ? document.documentElement.lang : 'en');
+/** The Intl tag of the page language (Arabic digits follow the panel). */
+export const agendaLocale = (): string => intlLocale(normalizeLocale(typeof document !== 'undefined' ? document.documentElement.lang : null));
 
 /** The feed's wall-clock string as a Date whose UTC parts are that wall clock. */
 const wallDate = (value: string): Date => new Date(/(?:Z|[+-]\d\d:?\d\d)$/.test(value) ? value : `${value}Z`);
@@ -45,8 +49,8 @@ export function toAgendaItems(events: CalendarEvent[], labels: AgendaLabels | un
       start: event.start,
       end: typeof event.end === 'string' ? event.end : event.start,
       name: event.title ?? '',
-      typeLabel: detail?.typeLabel ?? '',
-      statusLabel: status === 'pending' ? (labels?.requestStatus ?? '') : (detail?.statusLabel ?? ''),
+      typeLabel: detail === null ? '' : chainText(TYPE_KEYS, detail.typeClass, detail.typeLabel),
+      statusLabel: status === 'pending' ? (labels?.requestStatus ?? '') : (detail === null ? '' : chainText(STATUS_KEYS, status, detail.statusLabel)),
       status,
       online: classes.includes('appt-fc-event--online'),
       privateLocation: detail?.isPrivateLocation ?? classes.includes('appt-loc-fc-event--private'),

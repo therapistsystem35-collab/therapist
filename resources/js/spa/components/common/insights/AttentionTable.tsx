@@ -38,6 +38,7 @@ export interface AttentionTableLabels {
 }
 
 const HEAD = 'sticky top-0 z-[1] h-auto bg-card px-0 py-2 pe-2 text-start text-[11px] font-semibold tracking-[0.05em] whitespace-nowrap text-muted-foreground uppercase shadow-[inset_0_-1px_0_var(--border)]';
+const HEAD_END = HEAD.replace('text-start', 'text-end');
 const CELL = 'py-3 ps-0 pe-2 align-middle text-[13px]';
 
 /**
@@ -56,7 +57,7 @@ export function AttentionTable({ rows, labels, footnote }: { rows: AttentionRow[
               <TableHead scope="col" className={`${HEAD} w-[42%] @min-[40rem]:w-[34%]`}>{labels.patient}</TableHead>
               <TableHead scope="col" className={`${HEAD} w-[20%] @max-[39.9375rem]:hidden`}>{labels.lastActivity}</TableHead>
               <TableHead scope="col" className={`${HEAD} w-[17%] @max-[39.9375rem]:w-[36%]`}>{labels.days}</TableHead>
-              <TableHead scope="col" className={`${HEAD} w-[15%] text-end @max-[39.9375rem]:hidden`}>{labels.openCases}</TableHead>
+              <TableHead scope="col" className={`${HEAD_END} w-[15%] @max-[39.9375rem]:hidden`}>{labels.openCases}</TableHead>
               <TableHead scope="col" className={`${HEAD} w-[22%] @min-[40rem]:w-[14%]`}>
                 <span className="sr-only">{labels.actions}</span>
               </TableHead>

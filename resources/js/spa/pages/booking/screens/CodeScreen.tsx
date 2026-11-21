@@ -65,7 +65,7 @@ export function CodeScreen({ payload }: { payload: BookingPayload }): ReactNode 
   return (
     <div className="w-full" data-screen="code">
       <BookingProgress progress={props.progress} title={t('booking.code.title')} lead={t('booking.code.sent_generic')} />
-      <ErrorSummary props={props} />
+      <ErrorSummary props={props} inline={['code']} />
       <form
         className="tlb-form"
         noValidate

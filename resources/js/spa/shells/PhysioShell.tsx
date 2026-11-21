@@ -1,7 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Icon, SparklesIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
+import { useLocale } from '@/lib/i18n/I18nProvider';
+import { localizeShell } from '../lib/shell/localizeShell';
 import { shellPath, pathMatches } from '../lib/shell/paths';
 import type { ShellData } from '../lib/shell/types';
 import { useTheme } from '../lib/theme/useTheme';
@@ -26,7 +28,9 @@ export function PhysioShell() {
   );
 }
 
-function PhysioChrome({ shell }: { shell: ShellData }) {
+function PhysioChrome({ shell: apiShell }: { shell: ShellData }) {
+  const { locale } = useLocale();
+  const shell = useMemo(() => localizeShell(apiShell, locale), [apiShell, locale]);
   const path = shellPath(useLocation().pathname);
   const { theme } = useTheme('physio');
   // Appointments and the template editor need the full-bleed column; only the editor drops to the

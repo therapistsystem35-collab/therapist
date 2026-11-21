@@ -11,6 +11,7 @@ import type {
   ExerciseLegacyChoices,
   ExerciseOption,
 } from '@/lib/api/shared/exercises';
+import { levelOptions } from '@/components/common/exercises/levelText';
 import { t } from '@/lib/i18n/t';
 
 export const NOT_SPECIFIED = 'Not specified';
@@ -89,7 +90,7 @@ export function ExerciseDetailFields<F extends ExerciseDetailValues>({
   );
   const difficulty = (
     <Field id={`${idPrefix}-difficulety_klevel`} label={pick('difficulty_level', 'difficulty')} error={errors.difficulety_klevel}>
-      {choice('difficulety_klevel', options.difficulties)}
+      {choice('difficulety_klevel', admin ? options.difficulties : levelOptions(options.difficulties))}
     </Field>
   );
   const instructions = (

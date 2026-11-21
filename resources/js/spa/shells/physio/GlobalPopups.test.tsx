@@ -99,4 +99,29 @@ describe('GlobalPopups', () => {
     const sheet = await waitFor(() => (hasText(page.root, 'Your daily briefing') ? byRole(page.root, 'dialog') : null), 'the empty briefing');
     expect(hasText(sheet, 'Today')).toBe(true);
   });
+
+  it('words the expiry notice and the briefing counts in Arabic with plural forms', async () => {
+    const todayLabel = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+    const page = await renderPage(<GlobalPopups />, {
+      path: '/physio-dashboard',
+      route: '/physio-dashboard/*',
+      locale: 'ar',
+      routes: {
+        'GET /physio/popups': { data: { referral_gift: false, expiry_notice: { show_plan_grace: true, plan_grace_days_remaining: 2, subscription_path: '/physio-dashboard/subscription' }, daily_briefing_seen_today: true } },
+        'POST /physio/popups/expiry-notice/dismiss': {},
+        'POST /physio/daily-briefing': { data: { ...briefing, date_label: todayLabel, today_appointment_count: 4, follow_ups: [{ ...briefing.follow_ups[0], days_since_last_session: 2 }], follow_up_total: 4 } },
+      },
+    });
+    const expiry = await waitFor(() => byRole(page.root, 'alertdialog'));
+    expect(hasText(expiry, 'جدّد اشتراكك خلال يومين لتجنب فقدان الوصول')).toBe(true);
+    await press(byRole(expiry, 'button'));
+
+    await act(async () => openDailyBriefing());
+    const sheet = await waitFor(() => (hasText(page.root, 'Good morning, Maya') ? byRole(page.root, 'dialog') : null), 'the briefing');
+    const weekday = new Intl.DateTimeFormat('ar-u-nu-arab', { weekday: 'long' }).format(new Date());
+    expect(hasText(sheet, weekday)).toBe(true);
+    expect(hasText(sheet, 'يومان منذ آخر زيارة')).toBe(true);
+    expect(hasText(sheet, '+٣ متابعات أخرى')).toBe(true);
+    expect(hasText(sheet, '+٣ مواعيد أخرى في الجدول')).toBe(true);
+  });
 });

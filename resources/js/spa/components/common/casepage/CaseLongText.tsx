@@ -71,7 +71,7 @@ export function CaseLongText({ text, lead = false }: { text: string; lead?: bool
   const paragraphs = (
     <div className="flex flex-col gap-3">
       {splitParagraphs(text).map((paragraph, index) => (
-        <p key={index} className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
+        <p key={index} dir="auto" className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
           {paragraph}
         </p>
       ))}

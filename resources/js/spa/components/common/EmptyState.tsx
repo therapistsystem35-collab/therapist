@@ -14,8 +14,11 @@ export interface EmptyStateProps {
   icon?: IconComponent;
   iconSlot?: ReactNode;
   action?: ReactNode;
-  /** `physio`: the Filament record empty state (shared/empty-state.css). Default `default` (unchanged). */
-  appearance?: 'default' | 'physio';
+  /**
+   * `physio`: the Filament record empty state (shared/empty-state.css). `admin`: compact, the title no larger than a section
+   * title (16px), one sentence under it and at most one action. Default `default` (unchanged).
+   */
+  appearance?: 'default' | 'physio' | 'admin';
   /** The dashed "+ Add" footer of a physio empty record section (.pmh-empty__add). */
   addAction?: { label: ReactNode; onClick: () => void };
 }
@@ -49,10 +52,11 @@ export function EmptyState({
 }: EmptyStateProps) {
   const hasDescription = description !== undefined && description !== null && description !== '';
   const physio = appearance === 'physio';
+  const admin = appearance === 'admin';
   const look = PHYSIO[size];
 
   return (
-    <Empty role="status" className={physio ? look.root : size === 'compact' ? 'gap-4 p-4 md:p-6' : undefined}>
+    <Empty role="status" className={physio ? look.root : admin ? 'gap-3 p-4 md:p-6' : size === 'compact' ? 'gap-4 p-4 md:p-6' : undefined}>
       <EmptyHeader className={physio ? 'gap-0' : undefined}>
         {iconSlot ? (
           <EmptyMedia className="text-muted-foreground" aria-hidden="true">
@@ -69,7 +73,7 @@ export function EmptyState({
             </EmptyMedia>
           )
         )}
-        <EmptyTitle className={physio ? cn('max-w-[22rem] leading-[1.4] font-semibold tracking-normal text-empty-state-title', look.titleClass) : undefined}>
+        <EmptyTitle className={physio ? cn('max-w-[22rem] leading-[1.4] font-semibold tracking-normal text-empty-state-title', look.titleClass) : admin ? 'text-base' : undefined}>
           <h3>{title}</h3>
         </EmptyTitle>
         {hasDescription && (

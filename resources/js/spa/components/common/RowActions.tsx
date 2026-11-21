@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Button, ButtonLink } from '@/components/common/Button';
+import { IconButton, IconButtonLink } from '@/components/common/IconButton';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuLinkItem, DropdownMenuSeparator } from '@/components/common/DropdownMenu';
 import { EllipsisVerticalIcon, Icon } from '@/components/common/icons';
 import { PanelLink } from '@/lib/navigation/PanelLink';
@@ -48,6 +49,15 @@ export interface RowActionsProps {
   nameSeparator?: string;
   /** `variant="outlined"` only: 48px squares below 1024px instead of 44px (the income statement's rows). Default off. */
   largeTouch?: boolean;
+  /** Ghost look only: `md` makes the inline and menu buttons 36px (default `sm`, 32px, unchanged). */
+  size?: 'sm' | 'md';
+  /** Ghost look only: a 44px hit area below 1024px, a pseudo-element, so the row does not grow. Default off (unchanged). */
+  touch?: boolean;
+  /**
+   * `admin` (ghost look): every action is an IconButton (36px, 44px hit area, tooltip and accessible name from its label); the
+   * menu trigger is named "More actions for <row>". Default `default` (unchanged).
+   */
+  appearance?: 'default' | 'admin';
 }
 
 /**
@@ -65,6 +75,9 @@ const OUTLINED_TONE = {
   view: 'border-primary-border text-primary hover:border-primary-border-strong hover:bg-primary-tint hover:text-primary-ink dark:hover:text-primary',
   danger: 'border-destructive/30 text-destructive hover:border-destructive/45 hover:bg-destructive/5',
 } as const;
+
+const TOUCH_HIT_MD = "max-lg:relative max-lg:after:absolute max-lg:after:-inset-1 max-lg:after:content-['']";
+const TOUCH_HIT_SM = "max-lg:relative max-lg:after:absolute max-lg:after:-inset-1.5 max-lg:after:content-['']";
 
 /** One record-page outlined square: a panel link with `to`, else a button. Its name is "<action>: <row>". */
 function OutlinedAction({ action, row, separator, large }: { action: RowAction; row: string; separator: string; large: boolean }) {
@@ -86,7 +99,10 @@ function OutlinedAction({ action, row, separator, large }: { action: RowAction; 
   );
 }
 
-export function RowActions({ label, primary, secondary, variant = 'ghost', items = [], more = [], nameSeparator = ': ', largeTouch = false }: RowActionsProps) {
+export function RowActions({ label, primary, secondary, variant = 'ghost', items = [], more = [], nameSeparator = ': ', largeTouch = false, size = 'sm', touch = false, appearance = 'default' }: RowActionsProps) {
+  const admin = appearance === 'admin';
+  const buttonSize = admin ? 'md' : size;
+  const hitArea = touch ? (buttonSize === 'md' ? TOUCH_HIT_MD : TOUCH_HIT_SM) : undefined;
   const { t } = useT();
   const normal = items.filter((item) => item.tone !== 'danger');
   const danger = items.filter((item) => item.tone === 'danger');
@@ -125,9 +141,13 @@ export function RowActions({ label, primary, secondary, variant = 'ghost', items
       <DropdownMenu
         align="end"
         trigger={
-          <Button variant="ghost" size="sm" iconOnly icon={<Icon icon={EllipsisVerticalIcon} />}>
-            {t('kit.row_actions.more_for', { name: label })}
-          </Button>
+          admin ? (
+            <IconButton label={t('kit.row_actions.more_for', { name: label })} icon={<Icon icon={EllipsisVerticalIcon} />} />
+          ) : (
+            <Button variant="ghost" size={buttonSize} iconOnly className={hitArea} icon={<Icon icon={EllipsisVerticalIcon} />}>
+              {t('kit.row_actions.more_for', { name: label })}
+            </Button>
+          )
         }
       >
         {normal.map(entry)}
@@ -149,20 +169,32 @@ export function RowActions({ label, primary, secondary, variant = 'ghost', items
 
   return (
     <span className="flex items-center justify-end gap-1">
-      {primary !== undefined
-        ? primary.to !== undefined
-          ? (
-              <ButtonLink to={primary.to} variant="ghost" size="sm" iconOnly={primary.icon !== undefined} icon={primary.icon} title={primary.title}>
-                {primary.icon !== undefined ? `${primary.label}: ${label}` : primary.label}
-              </ButtonLink>
-            )
-          : (
-              <Button variant="ghost" size="sm" iconOnly={primary.icon !== undefined} icon={primary.icon} disabled={primary.disabled} title={primary.title} onClick={primary.onSelect}>
-                {primary.icon !== undefined ? `${primary.label}: ${label}` : primary.label}
-              </Button>
-            )
-        : null}
+      {primary !== undefined ? <InlineAction action={primary} row={label} admin={admin} size={buttonSize} hitArea={hitArea} /> : null}
       {menu}
     </span>
+  );
+}
+
+/** The one inline ghost action: an icon button named "<action>: <row>" when it has an icon, else a text button. */
+function InlineAction({ action, row, admin, size, hitArea }: { action: RowAction; row: string; admin: boolean; size: 'sm' | 'md'; hitArea: string | undefined }) {
+  const iconOnly = action.icon !== undefined;
+  const name = iconOnly ? `${action.label}: ${row}` : action.label;
+
+  if (admin && action.icon !== undefined) {
+    return action.to !== undefined ? (
+      <IconButtonLink to={action.to} label={name} icon={action.icon} />
+    ) : (
+      <IconButton label={name} icon={action.icon} disabled={action.disabled} onClick={action.onSelect} />
+    );
+  }
+
+  return action.to !== undefined ? (
+    <ButtonLink to={action.to} variant="ghost" size={size} iconOnly={iconOnly} className={hitArea} icon={action.icon} title={action.title}>
+      {name}
+    </ButtonLink>
+  ) : (
+    <Button variant="ghost" size={size} iconOnly={iconOnly} className={hitArea} icon={action.icon} disabled={action.disabled} title={action.title} onClick={action.onSelect}>
+      {name}
+    </Button>
   );
 }

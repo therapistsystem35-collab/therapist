@@ -1,10 +1,21 @@
-import type { Replace, Translator } from './translator';
+import type { Numerals, Replace, Translator } from './translator';
 
 let active: Translator | null = null;
 
 /** Called by I18nProvider whenever its translator changes (one provider per document). */
 export function setActiveTranslator(translator: Translator): void {
   active = translator;
+}
+
+let activeNumerals: Numerals = 'arab';
+
+/** Called by I18nProvider with the panel's Arabic digit style, for helpers that format outside React. */
+export function setActiveNumerals(numerals: Numerals): void {
+  activeNumerals = numerals;
+}
+
+export function getActiveNumerals(): Numerals {
+  return activeNumerals;
 }
 
 /**

@@ -34,4 +34,10 @@ describe('statement amounts', () => {
     expect(formatStatementDate('2026-12-31')).toBe('Dec 31, 2026');
     expect(formatStatementDate('soon')).toBe('soon');
   });
+
+  it('prints the statement date in Arabic month names', () => {
+    expect(formatStatementDate('2026-11-02', 'en')).toBe('Nov 02, 2026');
+    expect(formatStatementDate('2026-11-02', 'ar')).toContain('نوفمبر');
+    expect(formatStatementDate('n/a', 'ar')).toBe('n/a');
+  });
 });

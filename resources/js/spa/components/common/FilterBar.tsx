@@ -58,6 +58,13 @@ export interface FilterBarProps {
   actions?: ReactNode;
   /** Touch targets: the search box, "More filters", Apply and Clear are 44px tall below lg (the default is unchanged). */
   touch?: boolean;
+  /**
+   * `admin`: filters collapse behind one "Filters (n)" button on phones, the count of set filters (`activeCount`, else
+   * `moreCount`) shows beside one "Clear all", and the buttons are 44px below lg. Default `default` (unchanged).
+   */
+  appearance?: 'default' | 'admin';
+  /** `appearance="admin"` only: how many filters are set (search included). */
+  activeCount?: number;
 }
 
 /** The search box, with the typed text kept locally so a debounce never fights the keyboard. */
@@ -116,7 +123,11 @@ function FilterSearch({ search, onSubmit, touch }: { search: FilterBarSearch; on
  * list's own actions. Immediate mode (no `onApply`) is the default for new lists; apply mode exists so a page can
  * move over without changing its behaviour in the same step.
  */
-export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'md', moreIconOnly = false, moreIcon = FunnelIcon, moreLook = 'default', collapseOnMobile = false, active = false, onClear, onApply, busy = false, actions, touch = false }: FilterBarProps) {
+export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'md', moreIconOnly = false, moreIcon = FunnelIcon, moreLook = 'default', collapseOnMobile = false, active = false, onClear, onApply, busy = false, actions, touch = false, appearance = 'default', activeCount }: FilterBarProps) {
+  const admin = appearance === 'admin';
+  collapseOnMobile = collapseOnMobile || admin;
+  touch = touch || admin;
+  const count = admin ? (activeCount ?? moreCount) : moreCount;
   const { t } = useT();
   const isMobile = useIsMobile();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -125,7 +136,8 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'm
   const hasMore = more !== undefined && more !== null && more !== false;
   // On a phone with collapseOnMobile, the inline filters move into the drawer, ahead of `more`.
   const collapsed = collapseOnMobile && isMobile && filters !== undefined && filters !== null && filters !== false;
-  const moreLabel = moreCount > 0 ? `${t('kit.filter_bar.more_filters')} (${moreCount})` : t('kit.filter_bar.more_filters');
+  const moreName = admin ? t('admin.ui.filters') : t('kit.filter_bar.more_filters');
+  const moreLabel = count > 0 ? `${moreName} (${count})` : moreName;
   const moreButton = moreIconOnly ? (
     <ToolbarIconButton
       label={moreLabel}
@@ -177,17 +189,20 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'm
             </Button>
           ) : null}
           {active && onClear ? (
-            <Button
-              variant="ghost"
-              touch={touch}
-              disabled={busy}
-              onClick={() => {
-                setCleared((count) => count + 1);
-                onClear();
-              }}
-            >
-              {t('kit.filter_bar.clear')}
-            </Button>
+            <>
+              {admin && count > 0 ? <span className="text-xs text-muted-foreground max-sm:hidden">{t('admin.ui.filters_active', { count })}</span> : null}
+              <Button
+                variant="ghost"
+                touch={touch}
+                disabled={busy}
+                onClick={() => {
+                  setCleared((times) => times + 1);
+                  onClear();
+                }}
+              >
+                {admin ? t('admin.ui.clear_all') : t('kit.filter_bar.clear')}
+              </Button>
+            </>
           ) : null}
         </>
       }
