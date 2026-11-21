@@ -73,8 +73,18 @@ final class AdminBlogPostController
         $record = $this->find($post);
         Gate::authorize('view', $record);
 
-        return (new BlogPostFormResource($record))
-            ->additional(['options' => $this->options($request, $record)])
+        $options = $this->options($request, $record);
+
+        // EncryptedId is not deterministic: hand the form the category id string the options list carries.
+        $categoryKey = null;
+        foreach ($options['categories'] as $category) {
+            if ($record->blog_category_id !== null && EncryptedId::tryDecode($category['id']) === (int) $record->blog_category_id) {
+                $categoryKey = $category['id'];
+            }
+        }
+
+        return (new BlogPostFormResource($record, $categoryKey))
+            ->additional(['options' => $options])
             ->response();
     }
 

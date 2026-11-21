@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Admin session usage of one exercise: therapist and date per row, plus the therapist filter.
+ * Admin session usage of one exercise: patient id, therapist and date per row, plus the therapist filter.
  * `pagination` is lib/api/types.ts RangePageMeta plus the history cap.
  */
 final class AdminExerciseUsageResource extends JsonResource
@@ -28,6 +28,7 @@ final class AdminExerciseUsageResource extends JsonResource
         return [
             ...$result,
             'rows' => array_map(static fn (array $row): array => [
+                'patient_user_id' => $row['patient_user_id'] ?? null,
                 'therapist_name' => $row['therapist_name'],
                 'date' => $row['date'],
             ], $result['rows']),

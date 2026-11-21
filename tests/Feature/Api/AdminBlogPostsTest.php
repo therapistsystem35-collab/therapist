@@ -9,7 +9,7 @@ use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Storage;
 
-const BLOG_POST_OPTIONS_JSON = ['arabic_enabled', 'categories' => ['*' => ['id', 'name']], 'checklist' => ['*' => ['key', 'label']], 'host', 'media_template'];
+const BLOG_POST_OPTIONS_JSON = ['arabic_enabled', 'categories' => ['*' => ['id', 'name']], 'checklist' => ['*' => ['key', 'label']], 'host', 'limits' => ['excerpt' => ['min', 'max'], 'summary' => ['min', 'max'], 'alt' => ['max'], 'meta_title' => ['max'], 'meta_description' => ['max', 'max_length']], 'media_template'];
 
 function blogPostsTestCategory(): BlogCategory
 {
@@ -102,7 +102,9 @@ it('shows, updates, unpublishes and deletes a post', function (): void {
         ])
         ->assertJsonPath('data.title', 'Knee care');
 
-    expect(EncryptedId::decode((string) $shown->json('data.blog_category_id')))->toBe((int) $category->id);
+    expect(EncryptedId::decode((string) $shown->json('data.blog_category_id')))->toBe((int) $category->id)
+        // the same string as the option, so the form can show it as selected
+        ->and(collect($shown->json('options.categories'))->pluck('id')->all())->toContain($shown->json('data.blog_category_id'));
 
     $this->actingAs($admin)
         ->postJson('/api/admin/blog-posts/'.$id, [

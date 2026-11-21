@@ -49,6 +49,36 @@ final class AdminSubscriptionPlanRules
     }
 
     /**
+     * @return array<string, string>
+     */
+    public static function planMessages(): array
+    {
+        return [
+            'duration_days.integer' => 'Duration in days must be a whole number.',
+            'duration_days.min' => 'Duration in days must be at least 1.',
+            'duration_days.max' => 'Duration in days cannot exceed 1000.',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function planAttributes(): array
+    {
+        return [
+            'name' => 'plan name',
+            'price' => 'price',
+            'max_patients' => 'max patients',
+            'max_storage_gb' => 'max storage (GB)',
+            'desc' => 'description',
+            'is_active' => 'active flag',
+            'has_1_month' => 'has 1 month',
+            'has_12_month' => 'has 12 month',
+            'duration_days' => 'duration in days',
+        ];
+    }
+
+    /**
      * @return array<string, list<string>>
      */
     public static function addon(): array
@@ -89,16 +119,27 @@ final class AdminSubscriptionPlanRules
      */
     public static function discount(string $discountType, float $planPrice): array
     {
-        $valueMax = self::isPercentage($discountType) ? 100 : min(100000, $planPrice);
+        $limits = self::discountConstraints($planPrice);
+        $valueMax = self::isPercentage($discountType) ? $limits['percentage_max'] : $limits['fixed_max'];
 
         return [
             'discount_type' => ['required', 'string', Rule::in(DiscountType::values())],
-            'discount_value' => ['required', 'numeric', 'min:0.01', 'max:'.$valueMax],
+            'discount_value' => ['required', 'numeric', 'min:'.$limits['value_min'], 'max:'.$valueMax],
             'is_active' => ['boolean'],
             'expiry_date' => ['nullable', 'date', 'after:today'],
             'has_1_month' => ['boolean'],
             'has_12_month' => ['boolean'],
         ];
+    }
+
+    /**
+     * The bounds of a discount value on a plan priced `$planPrice`.
+     *
+     * @return array{value_min: float, percentage_max: int, fixed_max: float}
+     */
+    public static function discountConstraints(float $planPrice): array
+    {
+        return ['value_min' => 0.01, 'percentage_max' => 100, 'fixed_max' => min(100000, $planPrice)];
     }
 
     /**

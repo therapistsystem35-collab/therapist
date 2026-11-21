@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin\Analytics;
 
+use App\Core\Support\DisplayDate;
 use App\Core\Support\EncryptedId;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,6 +16,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class AnalyticsSectionResource extends JsonResource
 {
+    /** Tracking-start days the services send as `Y-m-d`; the page shows them as text. */
+    private const array DATE_KEYS = ['tracking_started_on', 'delivery_started_on'];
+
     /**
      * @return array<mixed>
      */
@@ -38,6 +43,8 @@ final class AnalyticsSectionResource extends JsonResource
         foreach ($value as $key => $item) {
             if (is_array($item)) {
                 $value[$key] = self::present($item);
+            } elseif (in_array($key, self::DATE_KEYS, true) && is_string($item) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $item) === 1) {
+                $value[$key] = CarbonImmutable::parse($item)->format(DisplayDate::FORMAT);
             }
         }
 

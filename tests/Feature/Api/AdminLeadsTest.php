@@ -143,3 +143,21 @@ it('redirects leads to the react preview', function (): void {
 
     $this->get('/admin-dashboard/leads')->assertOk()->assertSee('id="root"', false);
 });
+
+it('lists leads imported with a google maps source', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    TherapistLead::query()->create([
+        'name' => 'Imported Lead',
+        'phone' => '+96170123456',
+        'phone_digits' => '96170123456',
+        'status' => 'not_contacted',
+        'source' => 'google_maps',
+    ]);
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/leads')
+        ->assertOk()
+        ->assertJsonPath('data.rows.0.source', 'google_maps')
+        ->assertJsonPath('data.rows.0.source_label', 'Google Maps');
+});

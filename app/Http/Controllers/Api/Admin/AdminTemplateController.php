@@ -41,13 +41,18 @@ final class AdminTemplateController
     {
         Gate::authorize('viewAny', Template::class);
 
-        return (new AdminTemplateOptionsResource($this->therapists->activeTherapistsForAdminSelectOrderedByLabel()))->response();
+        return (new AdminTemplateOptionsResource(
+            $this->therapists->activeTherapistsForAdminSelectOrderedByLabel(),
+            $this->templates->emptyBuilderFieldRow(),
+        ))->response();
     }
 
     public function store(Request $request): JsonResponse
     {
         Gate::authorize('create', Template::class);
         [$validated, $ownerId, $isAdminOwner] = $this->validated($request);
+        // Fields are optional: no rows keeps the metadata-only create (the normalizer rejects an empty list).
+        $rows = $validated['fields'] ?? [];
 
         $created = $this->templates->createAdminTemplate(new CreateAdminTemplateData(
             userId: $ownerId,
@@ -57,6 +62,7 @@ final class AdminTemplateController
             appliesToCase: (bool) $validated['applies_to_case'],
             appliesToSession: (bool) $validated['applies_to_session'],
             isDefault: $isAdminOwner,
+            fields: $rows === [] ? [] : $this->templates->normalizeCustomTemplateFields($rows),
         ));
 
         return MutationResultResource::created((int) $created->id);

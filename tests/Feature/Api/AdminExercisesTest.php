@@ -49,6 +49,19 @@ it('answers the library list in its documented shape', function (): void {
         ->assertJsonMissingPath('data.0.session_exercise_count');
 });
 
+it('labels the classification on the list rows and the filter options', function (): void {
+    $admin = User::factory()->admin()->create();
+    Exercise::query()->create(['user_id' => $admin->id, 'name' => 'Labelled', 'is_default' => true, 'is_active' => true, 'body_area' => 'upper_back', 'difficulety_klevel' => 'beginner', 'target_munscle' => 'rhomboids']);
+
+    $response = $this->actingAs($admin)->getJson('/api/admin/exercises')->assertOk()
+        ->assertJsonPath('data.0.body_area', 'upper_back')
+        ->assertJsonPath('data.0.body_area_label', 'Upper Back');
+
+    expect($response->json('data.0.difficulty_label'))->toBeString()
+        ->and($response->json('data.0.target_muscle_label'))->toBeString()
+        ->and($response->json('filterOptions.body_areas'))->toContain(['value' => 'upper_back', 'label' => 'Upper Back']);
+});
+
 it('rejects an unknown list filter on its field', function (): void {
     $admin = User::factory()->admin()->create();
 
@@ -174,6 +187,27 @@ it('answers session usage with the therapist filter only', function (): void {
             ],
         ])
         ->assertJsonMissingPath('data.patient_filter_options');
+});
+
+it('labels the wipe filters of the library import page', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $response = $this->actingAs($admin)->getJson('/api/admin/exercise-library-import')->assertOk();
+
+    expect($response->json('data.body_areas'))->toContain(['value' => 'upper_back', 'label' => 'Upper Back'])
+        ->and($response->json('data.target_muscles.0'))->toHaveKeys(['value', 'label']);
+});
+
+it('answers the details with labels, the exercise number and formatted audit dates', function (): void {
+    $admin = User::factory()->admin()->create();
+    $exercise = Exercise::query()->create(['user_id' => $admin->id, 'name' => 'Detailed', 'is_default' => true, 'is_active' => true, 'body_area' => 'upper_back']);
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/exercises/'.rawurlencode(EncryptedId::encode((int) $exercise->id)))
+        ->assertOk()
+        ->assertJsonPath('data.body_area_label', 'Upper Back')
+        ->assertJsonPath('data.exercise_number', (int) $exercise->id)
+        ->assertJsonPath('data.created_at_label', $exercise->created_at?->format('M j, Y · H:i'));
 });
 
 it('answers the library import page in its documented shape', function (): void {

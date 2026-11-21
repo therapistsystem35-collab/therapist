@@ -109,7 +109,8 @@ final class AdminPlanDetailsController
 
     private function plan(string $plan, SubscriptionPlanRepository $plans): SubscriptionPlan
     {
-        $record = $plans->find(EncryptedId::decode($plan));
+        // Filament linked plans by plain id (`?plan_id=3`), so an admin bookmark still opens.
+        $record = $plans->find(ctype_digit($plan) ? (int) $plan : EncryptedId::decode($plan));
         abort_if($record === null, 404);
 
         return $record;

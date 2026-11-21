@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Core\Auth\Actions\AdminResetUserPasswordAction;
 use App\Core\Support\BlankToNull;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Exports\Actions\RequestTherapistExportAction;
 use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
 use App\Domains\Exports\Models\TherapistExportRequest;
@@ -246,6 +247,10 @@ final class AdminTherapistController
         } catch (ActivationRateLimitException) {
             throw ValidationException::withMessages([
                 'activation' => 'Activation link already sent recently. Please wait before resending.',
+            ]);
+        } catch (MessageDeliveryException) {
+            throw ValidationException::withMessages([
+                'activation' => 'Could not send activation link. WhatsApp delivery failed — please try again later.',
             ]);
         }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Spa;
 
+use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
@@ -49,6 +50,7 @@ final class SpaShellBuilder
         private readonly NotificationService $notifications,
         private readonly ContactSubmissionAdminService $contactSubmissions,
         private readonly TheraLinkUiAvatarsProvider $avatars,
+        private readonly MaintenanceModeLoginService $maintenance,
     ) {}
 
     /**
@@ -83,6 +85,7 @@ final class SpaShellBuilder
                     : null,
             ],
             'search' => $this->search($navigation),
+            'maintenance_mode' => $panelId === 'admin' ? $this->maintenance->isMaintenanceModeEnabled() : null,
         ];
     }
 
@@ -287,7 +290,7 @@ final class SpaShellBuilder
             $this->item('Business', 'Analytics', $base.'/analytics', 'heroicon-o-chart-bar-square', 5),
             $this->item('Business', 'AI Usage', $base.'/ai-usage', 'heroicon-o-cpu-chip', 6),
             $this->item('Business', 'AI Brief Limits', $base.'/ai-brief-limits', 'heroicon-o-sparkles', 7),
-            $this->item('Business', 'Subscription Plans', $base.'/subscription-plans', 'heroicon-o-rectangle-stack', 20),
+            $this->item('Business', 'Subscription Plans', $base.'/subscription-plans', 'heroicon-o-credit-card', 20),
             $this->item('Business', 'Billing', $base.'/billing', 'heroicon-o-banknotes', 21),
             $this->item('Business', 'Whish Pay', $base.'/whish-pay', 'heroicon-o-beaker', 22),
             $this->item('Business', 'Company Expenses', $base.'/company-expenses', 'heroicon-o-receipt-percent', 23),
@@ -297,7 +300,7 @@ final class SpaShellBuilder
             $this->item('System', 'System Activity', $base.'/system-activity', 'heroicon-o-clipboard-document-list', 33),
             $this->item('System', 'Notifications', $base.'/notifications', 'heroicon-o-bell', 34),
             $this->item('System', 'Settings', $base.'/settings', 'heroicon-o-cog-6-tooth', 35),
-            $this->item('System', 'Seeds', $base.'/seeds', 'heroicon-o-circle-stack', 36),
+            $this->item('System', 'Seeds', $base.'/seeds', 'heroicon-o-archive-box', 36),
         ];
     }
 

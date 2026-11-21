@@ -24,6 +24,7 @@ it('returns the admin dashboard payload to an admin', function (): void {
                 'whatsapp_stats' => ['activation', 'reminders', 'total'],
                 'storage_labels' => ['total', 'average'],
                 'storage_therapist_count',
+                'recent_activity',
             ],
         ]);
 });

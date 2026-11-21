@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -55,6 +56,21 @@ it('shows a therapist and toggles the account', function (): void {
         ->assertJsonPath('data.is_active', false);
 
     expect($profile->user->fresh()->is_active)->toBeFalse();
+});
+
+it('opens a therapist from the id the Filament admin put in its links (Laravel encrypt of the profile id)', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+
+    $response = $this->actingAs($admin)
+        ->getJson('/api/admin/therapists/'.urlencode(encrypt($profile->id)))
+        ->assertOk()
+        ->assertJsonPath('data.email', $profile->user->email);
+
+    expect(EncryptedId::decode((string) $response->json('data.id')))->toBe((int) $profile->id);
+
+    $this->actingAs($admin)->getJson('/api/admin/therapists/'.urlencode(encrypt('not-an-id')))->assertNotFound();
+    $this->actingAs($admin)->getJson('/api/admin/therapists/garbage')->assertNotFound();
 });
 
 it('rejects a therapist create with no plan', function (): void {
@@ -114,6 +130,26 @@ it('answers the form options with active plans and phone countries', function ()
     expect($response->json('data.plans'))->toHaveCount(1);
 });
 
+it('words the durations a plan discount covers, for the "Applies to" line', function (): void {
+    $admin = User::factory()->admin()->create();
+    $plan = SubscriptionPlan::factory()->create(['has_1_month' => true, 'has_12_month' => true]);
+    DiscountSubscriptionPlan::query()->create([
+        'subscription_plan_id' => $plan->id,
+        'has_1_month' => true,
+        'has_12_month' => true,
+        'is_active' => true,
+        'expiry_date' => null,
+        'discount_type' => 'percentage',
+        'discount_value' => 10,
+    ]);
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/therapists/options')
+        ->assertOk()
+        ->assertJsonPath('data.plans.0.discount.durations', [1, 12])
+        ->assertJsonPath('data.plans.0.discount.durations_label', '1 month & 12 months');
+});
+
 it('answers the detail, subscription, quota and activity tabs in their shapes', function (): void {
     $admin = User::factory()->admin()->create();
     $profile = TherapistProfile::factory()->create();
@@ -135,7 +171,7 @@ it('answers the detail, subscription, quota and activity tabs in their shapes', 
     ]]);
 
     $quota = $this->actingAs($admin)->getJson($base.'/quota')->assertOk()->assertJsonStructure(['data' => [
-        'total_patients', 'max_patients', 'plan_max_patients', 'plan_max_patients_unlimited', 'extra_patients', 'patient_limit_breakdown',
+        'total_patients', 'max_patients', 'plan_max_patients', 'plan_max_patients_unlimited', 'extra_patients', 'patient_limit_breakdown', 'remaining_patients_label',
         'limits' => ['data' => [['id']], 'meta' => ['total', 'per_page', 'current_page', 'last_page']],
     ]]);
     expect(EncryptedId::decode((string) $quota->json('data.limits.data.0.id')))->toBeInt();

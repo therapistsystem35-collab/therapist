@@ -34,7 +34,7 @@ final class AdminPatientRules
      */
     public static function therapists(): array
     {
-        return ['q' => ['required', 'string', 'max:100']];
+        return ['q' => ['sometimes', 'nullable', 'string', 'max:100']];
     }
 
     /**
@@ -79,6 +79,7 @@ final class AdminPatientRules
                 fields: StorePhysioPatientRules::ADMIN_FIELDS,
             ),
             'therapist_id' => ['required', 'string'],
+            'direct_create' => ['sometimes', 'boolean'],
         ];
     }
 

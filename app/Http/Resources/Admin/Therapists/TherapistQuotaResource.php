@@ -43,6 +43,7 @@ final class TherapistQuotaResource extends JsonResource
             'plan_max_patients_unlimited' => $detail->planMaxPatientsUnlimited,
             'extra_patients' => $detail->extraPatients,
             'patient_limit_breakdown' => $detail->patientLimitBreakdown,
+            'remaining_patients_label' => $this->remainingPatientsLabel($detail),
             'limits' => [
                 'data' => array_map(static function (QuotaLimit $limit): array {
                     $row = QuotaLimitRowFormatter::formatRow($limit);
@@ -53,5 +54,14 @@ final class TherapistQuotaResource extends JsonResource
                 'meta' => NumberedPageMeta::of($this->limits),
             ],
         ];
+    }
+
+    private function remainingPatientsLabel(TherapistAdminDetailData $detail): string
+    {
+        if ($detail->planMaxPatientsUnlimited || $detail->maxPatients === -1) {
+            return 'Unlimited';
+        }
+
+        return $detail->maxPatients === null ? '—' : number_format(max(0, $detail->maxPatients - $detail->totalPatients));
     }
 }

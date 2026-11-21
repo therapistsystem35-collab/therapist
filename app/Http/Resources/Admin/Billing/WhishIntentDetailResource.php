@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin\Billing;
 
-use App\Domains\Subscriptions\Support\PlatformMoney;
+use App\Domains\Finance\Support\CurrencyFormatter;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -28,7 +28,7 @@ final class WhishIntentDetailResource extends JsonResource
             'external_id' => (string) $intent->external_id,
             'status' => $intent->status->value,
             'purpose' => $intent->purpose->value,
-            'amount_label' => PlatformMoney::format($intent->amount, $intent->currency),
+            'amount_label' => CurrencyFormatter::format((float) $intent->amount, strtoupper((string) $intent->currency)).' '.strtoupper((string) $intent->currency),
             'collect_url' => filled($intent->collect_url) ? (string) $intent->collect_url : '',
             'last_error' => filled($intent->last_error) ? (string) $intent->last_error : '',
             'payer_phone' => filled($intent->payer_phone) ? (string) $intent->payer_phone : '',

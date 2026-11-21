@@ -7,7 +7,9 @@ namespace App\Http\Controllers\Api\Admin\Support;
 use App\Core\Support\EncryptedId;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Repositories\TherapistRepository;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 final class AdminTherapistLocator
 {
@@ -15,10 +17,33 @@ final class AdminTherapistLocator
 
     public function profile(string $encryptedId): TherapistProfile
     {
-        $profile = $this->therapists->find(EncryptedId::decode($encryptedId));
+        $profile = $this->therapists->find($this->id($encryptedId));
         abort_if($profile === null, 404);
 
         return $profile;
+    }
+
+    /** The Filament admin linked to a therapist with Laravel `encrypt()` of the profile id; those old links still open. */
+    private function id(string $encrypted): int
+    {
+        $id = EncryptedId::tryDecode($encrypted);
+
+        if ($id !== null) {
+            return $id;
+        }
+
+        try {
+            // Unserialize off: `encrypt($id)` of an int is the string `i:123;`, parsed below instead of unserialized.
+            $legacy = Crypt::decrypt($encrypted, false);
+        } catch (Throwable) {
+            abort(404);
+        }
+
+        if (! is_string($legacy) || preg_match('/^i:(\d+);$/', $legacy, $matches) !== 1) {
+            abort(404);
+        }
+
+        return (int) $matches[1] > 0 ? (int) $matches[1] : abort(404);
     }
 
     public function planId(mixed $encrypted): int

@@ -34,8 +34,8 @@ final class ExerciseLibraryImportResource extends JsonResource
 
         return [
             'progress' => ExerciseLibraryBatchPresenter::progress($this->batch),
-            'body_areas' => ExerciseBodyAreas::values(),
-            'target_muscles' => ExerciseTargetMuscles::values(),
+            'body_areas' => ExerciseBodyAreas::options(),
+            'target_muscles' => ExerciseTargetMuscles::options(),
             'exercises' => array_map(static fn (array $row): array => [
                 'id' => EncryptedId::encode((int) $row['id']),
                 'name' => $row['name'],

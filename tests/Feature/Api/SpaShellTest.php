@@ -113,6 +113,26 @@ it('marks admin groups collapsible with the laralcn persist key', function (): v
         ->assertJsonPath('data.brand.logo_light', fn (string $url): bool => str_starts_with($url, '/Images/Logo-dashboards.webp'));
 });
 
+it('flags maintenance mode on the admin shell only', function (): void {
+    $admin = User::factory()->admin()->create();
+    $setting = App\Domains\Settings\Models\AdminSetting::query()->find(1);
+
+    if ($setting === null) {
+        $setting = new App\Domains\Settings\Models\AdminSetting;
+        $setting->id = 1;
+        $setting->fill(App\Domains\Settings\Support\AdminSettingDefaults::defaults());
+    }
+
+    $setting->maintenance_mode = false;
+    $setting->save();
+    $this->actingAs($admin)->getJson('/api/admin/shell')->assertOk()->assertJsonPath('data.maintenance_mode', false);
+
+    $setting->maintenance_mode = true;
+    $setting->save();
+    $this->actingAs($admin)->getJson('/api/admin/shell')->assertOk()->assertJsonPath('data.maintenance_mode', true);
+    $this->actingAs(shellPhysio())->getJson('/api/physio/shell')->assertOk()->assertJsonPath('data.maintenance_mode', null);
+});
+
 it('serves the shell (but not the briefing or badge refresh) to a locked-out physio', function (): void {
     $physio = shellPhysio(['subscription_ends_at' => now()->subDays(30)]);
 

@@ -57,3 +57,15 @@ it('refuses analytics therapist suggestions to a therapist', function (): void {
         ->getJson('/api/admin/analytics/therapists?q=a')
         ->assertForbidden();
 });
+
+it('formats the tracking-start days of a section as display dates', function (): void {
+    $payload = (new \App\Http\Resources\Admin\Analytics\AnalyticsSectionResource([
+        'weekly' => ['tracking_started_on' => '2026-09-27'],
+        'whatsapp' => ['delivery_started_on' => '2026-10-06', 'delivery_tracked' => true],
+        'usage' => ['tracking_started_on' => 'Oct 6, 2026'],
+    ]))->toArray(request());
+
+    expect($payload['weekly']['tracking_started_on'])->toBe('Sep 27, 2026')
+        ->and($payload['whatsapp']['delivery_started_on'])->toBe('Oct 6, 2026')
+        ->and($payload['usage']['tracking_started_on'])->toBe('Oct 6, 2026');
+});

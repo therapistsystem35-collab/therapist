@@ -21,6 +21,15 @@ use Illuminate\Http\Resources\Json\JsonResource;
 final class BlogPostFormResource extends JsonResource
 {
     /**
+     * @param  string|null  $categoryKey  the category's id exactly as the options list sends it (EncryptedId is
+     *                                    not deterministic), so the editor can show the saved category as selected
+     */
+    public function __construct(BlogPost $resource, private readonly ?string $categoryKey = null)
+    {
+        parent::__construct($resource);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -37,7 +46,7 @@ final class BlogPostFormResource extends JsonResource
             'uuid' => (string) $post->uuid,
             'translation_group_id' => (string) $post->translation_group_id,
             'locale' => (string) $post->locale,
-            'blog_category_id' => $post->blog_category_id !== null ? EncryptedId::encode((int) $post->blog_category_id) : null,
+            'blog_category_id' => $post->blog_category_id !== null ? ($this->categoryKey ?? EncryptedId::encode((int) $post->blog_category_id)) : null,
             'title' => (string) $post->title,
             'slug' => (string) $post->slug,
             'slug_locked' => $post->published_at !== null,

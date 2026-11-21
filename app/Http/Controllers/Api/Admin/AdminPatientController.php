@@ -12,12 +12,15 @@ use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\Actions\Admin\UpdateGuardianContactAction;
+use App\Domains\Patients\Actions\Patient\CheckPatientPhoneDuplicateAction;
 use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\DTO\Patient\AdminUpdateGuardianContactData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
+use App\Domains\Patients\DTO\Patient\CheckPatientPhoneDuplicateData;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
+use App\Domains\Patients\Enums\PatientPhoneDuplicateAudience;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
@@ -30,6 +33,7 @@ use App\Domains\Patients\Requests\AdminPatientRules;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
+use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Domains\Users\Support\NameCasing;
@@ -53,6 +57,8 @@ use RuntimeException;
 final class AdminPatientController
 {
     private const string SEARCH_THROTTLED = 'Please wait a moment before searching again.';
+
+    private const string ALREADY_LOGGED_IN = 'This patient has already logged in.';
 
     public function __construct(
         private readonly AdminPatientRepository $records,
@@ -94,8 +100,12 @@ final class AdminPatientController
         Gate::authorize('viewAny', Patient::class);
         $validated = $request->validate(AdminPatientRules::therapists());
 
-        return AdminPatientTherapistOptionResource::collection(collect($therapists->suggestTherapistsForAdminFilter($validated['q'])))
-            ->response();
+        $term = trim((string) ($validated['q'] ?? ''));
+
+        // No term: the whole active list, as the Filament add-patient combobox filters it in the browser.
+        return AdminPatientTherapistOptionResource::collection(collect(
+            $term === '' ? $therapists->activeTherapistsForPatientAssignCombobox() : $therapists->suggestTherapistsForAdminFilter($term),
+        ))->response();
     }
 
     public function search(Request $request, AdminPatientService $patients): JsonResponse
@@ -123,7 +133,7 @@ final class AdminPatientController
         return (new AdminPatientSearchResource($patients->searchUsersForCreate($criteria)))->response();
     }
 
-    public function store(Request $request, AdminCreatePatientAction $action): JsonResponse
+    public function store(Request $request, AdminCreatePatientAction $action, CheckPatientPhoneDuplicateAction $phoneDuplicates, TherapistUserSelectRepository $therapists): JsonResponse
     {
         $existing = is_string($request->input('existing_user_id')) && $request->input('existing_user_id') !== ''
             ? EncryptedId::decode((string) $request->input('existing_user_id'))
@@ -137,21 +147,36 @@ final class AdminPatientController
         $private = (bool) ($validated['is_private_patient'] ?? false);
 
         if (! $clinic && ! $private) {
-            throw ValidationException::withMessages(['is_clinic_patient' => 'Choose a clinic or private patient.']);
+            throw ValidationException::withMessages(['is_clinic_patient' => PatientPracticeSettingGuard::requiredMessage()]);
         }
 
         $phones = app(PhoneE164Normalizer::class);
+        $phone = $phones->format((string) ($validated['phone'] ?? ''));
+        $therapistProfileId = EncryptedId::decode($validated['therapist_id']);
+
+        if ($existing === null && $phone !== null && $phone !== '') {
+            $duplicate = $phoneDuplicates->execute(new CheckPatientPhoneDuplicateData(
+                phone: $phone,
+                forDirectCreate: $request->boolean('direct_create'),
+                audience: PatientPhoneDuplicateAudience::Admin,
+                therapistUserId: (int) ($therapists->userIdForProfileId($therapistProfileId) ?? 0),
+            ));
+
+            if ($duplicate->blocked) {
+                throw ValidationException::withMessages(['phone' => $duplicate->message]);
+            }
+        }
 
         try {
             $user = $action->execute(new AdminCreatePatientData(
-                phone: $phones->format((string) ($validated['phone'] ?? '')),
+                phone: $phone,
                 firstName: NameCasing::format($validated['first_name']) ?? $validated['first_name'],
                 lastName: NameCasing::format($validated['last_name']) ?? $validated['last_name'],
                 middleName: isset($validated['middle_name']) ? NameCasing::format($validated['middle_name']) : null,
                 dateOfBirth: $validated['date_of_birth'],
                 gender: $validated['gender'],
                 email: $validated['email'] ?? null,
-                therapistProfileId: EncryptedId::decode($validated['therapist_id']),
+                therapistProfileId: $therapistProfileId,
                 existingUserId: $existing,
                 guardianFirstName: $validated['guardian_first_name'] ?? null,
                 guardianLastName: $validated['guardian_last_name'] ?? null,
@@ -250,7 +275,15 @@ final class AdminPatientController
         try {
             $patients->unlinkPatientRelationship((int) $record->id, (int) auth()->id());
         } catch (PatientHasClinicalDataException|PatientHasClaimedAccountException $exception) {
-            throw ValidationException::withMessages(['confirm' => $exception->getMessage()]);
+            // A refusal lists every reason under `errors.reasons` (the blocked dialog), like the physio unlink.
+            $reasons = $exception instanceof PatientHasClinicalDataException
+                ? ($exception->counts?->toReasonItems() ?? [])
+                : ['They have an active portal account'];
+
+            throw ValidationException::withMessages([
+                'confirm' => $exception->getMessage(),
+                'reasons' => $reasons,
+            ]);
         }
 
         return MutationResultResource::of(['unlinked' => true]);
@@ -280,7 +313,7 @@ final class AdminPatientController
         return MutationResultResource::deleted();
     }
 
-    public function activation(Request $request, string $patient, PatientPortalService $portal): JsonResponse
+    public function activation(Request $request, string $patient, PatientPortalService $portal, AdminPatientService $patients, UpdateGuardianContactAction $guardians): JsonResponse
     {
         $record = $this->patient($patient);
         Gate::authorize('update', $record);
@@ -288,17 +321,25 @@ final class AdminPatientController
         $validated = $request->validate(AdminPatientRules::activation());
 
         if ($portal->activationTargetHasClaimedAccount((int) $record->id)) {
-            throw ValidationException::withMessages(['phone' => 'This account has already been activated.']);
+            throw ValidationException::withMessages(['phone' => self::ALREADY_LOGGED_IN]);
+        }
+
+        $phone = trim((string) $validated['phone']);
+        $context = $portal->activationContext((int) $record->id);
+
+        // A new number typed for a guardian-managed patient is saved on the guardian first, like the Filament page.
+        if ($context->usesGuardianPhone && $phone !== trim($context->phone)) {
+            $this->saveGuardianPhone($guardians, $patients, $record, $phone);
         }
 
         try {
-            $sent = $portal->sendActivationLink((int) $record->id, trim((string) $validated['phone']), (int) auth()->id());
+            $sent = $portal->sendActivationLink((int) $record->id, $phone, (int) auth()->id());
         } catch (ActivationRateLimitException $exception) {
             throw ValidationException::withMessages(['phone' => $exception->getMessage()]);
         }
 
         if (! $sent) {
-            throw ValidationException::withMessages(['phone' => 'This account has already been activated.']);
+            throw ValidationException::withMessages(['phone' => self::ALREADY_LOGGED_IN]);
         }
 
         return MutationResultResource::of(['sent' => true]);
@@ -339,6 +380,37 @@ final class AdminPatientController
         ));
 
         return MutationResultResource::of(['removed' => true]);
+    }
+
+    private function saveGuardianPhone(UpdateGuardianContactAction $guardians, AdminPatientService $patients, Patient $record, string $phone): void
+    {
+        $link = $patients->listGuardianLinks((int) $record->id)
+            ->filter(static fn ($candidate): bool => ! $candidate->isRevoked())
+            ->sortBy('created_at')
+            ->first();
+        $guardian = $link?->guardianUser;
+
+        if ($link === null || $guardian === null) {
+            return;
+        }
+
+        try {
+            $guardians->execute(new AdminUpdateGuardianContactData(
+                guardianPatientId: (int) $link->id,
+                firstName: (string) $guardian->first_name,
+                lastName: (string) $guardian->last_name,
+                phone: $phone,
+                relationship: (string) $link->relationship,
+            ), (int) $record->id, (int) auth()->id());
+        } catch (RuntimeException $exception) {
+            // Only the repository's curated plain RuntimeException ("already used by another account") is user-facing;
+            // query, model-not-found and other subclasses may carry SQL or internals, so they propagate.
+            if ($exception::class !== RuntimeException::class) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages(['phone' => $exception->getMessage()]);
+        }
     }
 
     private function patient(string $encrypted, bool $withTrashed = false): Patient

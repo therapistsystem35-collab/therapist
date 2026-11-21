@@ -33,6 +33,7 @@ final class DashboardController
             'whatsapp_stats' => $data->whatsappStats,
             'storage_labels' => $data->storageLabels,
             'storage_therapist_count' => $data->storageTherapistCount,
+            'recent_activity' => $data->recentActivity,
         ]);
     }
 

@@ -65,6 +65,10 @@ final class TherapistPlanOptionResource extends JsonResource
     {
         $isPercentage = $discount->discount_type === DiscountType::Percentage;
         $value = (float) $discount->discount_value;
+        $durations = array_values(array_filter(
+            SubscriptionPlanPricing::billingPeriodMonths(),
+            static fn (int $months): bool => SubscriptionPlanPricing::discountAppliesToPeriod($discount, $months),
+        ));
         $label = $isPercentage
             ? rtrim(rtrim(number_format($value, 2), '0'), '.').'%'
             : PlatformMoney::format($value);
@@ -74,10 +78,25 @@ final class TherapistPlanOptionResource extends JsonResource
             'value' => $value,
             'label' => $label.' off',
             'desc' => $label.' off'.($discount->expiry_date !== null ? ' · valid until '.$discount->expiry_date->format('Y-m-d') : ''),
-            'durations' => array_values(array_filter(
-                SubscriptionPlanPricing::billingPeriodMonths(),
-                static fn (int $months): bool => SubscriptionPlanPricing::discountAppliesToPeriod($discount, $months),
-            )),
+            'durations' => $durations,
+            'durations_label' => self::durationsLabel($durations),
         ];
+    }
+
+    /**
+     * "1 month", "1 month & 12 months", "1 month, 3 months & 6 months".
+     *
+     * @param  list<int>  $months
+     */
+    private static function durationsLabel(array $months): string
+    {
+        if ($months === []) {
+            return 'No durations';
+        }
+
+        $labels = array_map(static fn (int $value): string => $value === 1 ? '1 month' : $value.' months', $months);
+        $last = array_pop($labels);
+
+        return $labels === [] ? $last : implode(', ', $labels).' & '.$last;
     }
 }

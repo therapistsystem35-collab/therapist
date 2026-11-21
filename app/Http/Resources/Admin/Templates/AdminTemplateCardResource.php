@@ -9,6 +9,7 @@ use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Str;
 
 /**
  * A card of the admin template library, with the values of its edit form.
@@ -38,7 +39,7 @@ final class AdminTemplateCardResource extends JsonResource
         return [
             'id' => EncryptedId::encode((int) $template->id),
             'name' => (string) $template->name,
-            'desc' => (string) ($template->desc ?? ''),
+            'desc' => Str::limit((string) ($template->desc ?? ''), 160),
             'is_default' => (bool) $template->is_default,
             'type' => $type?->value ?? (string) $template->type,
             'type_label' => $type?->label() ?? ucfirst((string) $template->type),

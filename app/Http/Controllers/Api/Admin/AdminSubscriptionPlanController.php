@@ -19,6 +19,7 @@ use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper;
 use App\Http\Resources\Admin\SubscriptionPlans\AddonCatalogResource;
+use App\Http\Resources\Admin\SubscriptionPlans\PlanFeatureCatalogPayload;
 use App\Http\Resources\Admin\SubscriptionPlans\SubscriptionPlanCardResource;
 use App\Http\Resources\Admin\SubscriptionPlans\SubscriptionPlanPreviewResource;
 use App\Http\Resources\MutationResultResource;
@@ -50,7 +51,10 @@ final class AdminSubscriptionPlanController
 
         return SubscriptionPlanCardResource::collection($rows->values())
             ->additional([
-                'meta' => ['has_any' => $plans->listAll(null)->isNotEmpty()],
+                'meta' => [
+                    'has_any' => $plans->listAll(null)->isNotEmpty(),
+                    'feature_catalog' => PlanFeatureCatalogPayload::build(),
+                ],
                 'addons' => AddonCatalogResource::collection($addons->listAll())->resolve($request),
             ])
             ->response();
@@ -109,7 +113,7 @@ final class AdminSubscriptionPlanController
             $payload['features'] = SubscriptionPlanFormMapper::featuresToEditFormData(null);
         }
 
-        $validated = validator($payload, AdminSubscriptionPlanRules::plan($ignoreId))->validate();
+        $validated = validator($payload, AdminSubscriptionPlanRules::plan($ignoreId), AdminSubscriptionPlanRules::planMessages(), AdminSubscriptionPlanRules::planAttributes())->validate();
 
         $validated['features'] = $payload['features'];
 

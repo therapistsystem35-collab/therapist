@@ -6,6 +6,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\AdminPatientService;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
 beforeEach(function (): void {
@@ -60,15 +61,23 @@ it('shows a patient and toggles the account', function (): void {
             'data' => [
                 'id', 'name', 'initials', 'file_no', 'is_active', 'date_of_birth', 'age', 'gender', 'phone_display', 'email',
                 'nationality', 'blood_type', 'address', 'created_on', 'last_login_at', 'discipline', 'therapist',
-                'portal' => ['badge', 'can_send', 'phone'],
+                'full_name', 'has_password',
+                'account' => ['account_type', 'created_by'],
+                'therapists' => [['id', 'name', 'type', 'plan', 'file_no', 'first_visit']],
+                'portal' => ['badge', 'can_send', 'phone', 'recipient_label', 'uses_guardian_phone', 'has_prior_send', 'last_sent', 'guardian'],
                 'edit' => ['first_name', 'last_name', 'middle_name', 'date_of_birth', 'gender', 'email', 'phone', 'nationality', 'blood_type', 'address'],
-                'guardians' => [['id', 'name', 'phone_display', 'relationship', 'edit' => ['first_name', 'last_name', 'phone', 'relationship']]],
+                'guardians' => [['id', 'name', 'phone_display', 'email', 'relationship', 'active_patient_count', 'has_claimed_account', 'edit' => ['first_name', 'last_name', 'phone', 'relationship']]],
+                'guardians_need_phone',
                 'phone_countries',
+                'nationalities',
                 'blood_types',
             ],
         ])
         ->assertJsonPath('data.file_no', $patient->file_no)
-        ->assertJsonPath('data.is_active', true);
+        ->assertJsonPath('data.is_active', true)
+        ->assertJsonPath('data.account.account_type', 'Patient')
+        ->assertJsonPath('data.name', trim($patient->user->first_name.' '.$patient->user->last_name))
+        ->assertJsonMissingPath('data.password');
 
     $this->actingAs($admin)
         ->patchJson('/api/admin/patients/'.rawurlencode($id).'/active', ['is_active' => false])
@@ -186,4 +195,84 @@ it('refuses a patient detail, its deletion summary and the search to a therapist
     $this->actingAs($therapist)->getJson('/api/admin/patients/'.$id.'/deletion')->assertForbidden();
     $this->actingAs($therapist)->postJson('/api/admin/patients/search', ['first_name' => 'Nora'])->assertForbidden();
     $this->actingAs($therapist)->patchJson('/api/admin/patients/'.$id.'/active', ['is_active' => false])->assertForbidden();
+});
+
+
+it('prints the patient detail the way the Filament page does: years, "M d, Y" dates and every therapist relationship', function (): void {
+    $admin = User::factory()->admin()->create();
+    $patient = Patient::factory()->create();
+    $patient->user->update(['date_of_birth' => now()->subYears(36)->subDays(3)->toDateString()]);
+    $id = EncryptedId::encode((int) $patient->id);
+
+    $data = $this->actingAs($admin)
+        ->getJson('/api/admin/patients/'.rawurlencode($id))
+        ->assertOk()
+        ->json('data');
+
+    expect($data['age'])->toBe('36 years')
+        ->and($data['date_of_birth'])->toBe($patient->user->fresh()->date_of_birth->format('M d, Y'))
+        ->and($data['created_on'])->toBe($patient->created_at->format('M d, Y'))
+        ->and($data['therapists'])->toHaveCount(1)
+        ->and($data['therapists'][0]['file_no'])->toBe($patient->file_no);
+});
+
+it('lists every active therapist for the add-patient form when no term is given', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+    $profile->load('user');
+
+    $response = $this->actingAs($admin)
+        ->getJson('/api/admin/patients/therapists')
+        ->assertOk()
+        ->assertJsonStructure(['data' => [['id', 'name', 'type', 'email', 'phone']]]);
+
+    expect(EncryptedId::decode($response->json('data.0.id')))->toBe((int) $profile->id)
+        ->and($response->json('data.0.email'))->toBe($profile->user->email);
+});
+
+it('refuses an add-patient create when the phone already belongs to a patient of the chosen therapist', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+    $patient = Patient::factory()->create(['therapist_id' => $profile->user_id]);
+    $patient->user->update(['phone' => '+96170123456']);
+
+    $payload = [
+        'first_name' => 'Nora',
+        'last_name' => 'Haddad',
+        'date_of_birth' => '1990-01-01',
+        'gender' => 'female',
+        'phone' => '+96170123456',
+        'therapist_id' => EncryptedId::encode((int) $profile->id),
+        'is_clinic_patient' => true,
+        'is_private_patient' => false,
+    ];
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/patients', [...$payload, 'direct_create' => true])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.phone.0', 'A patient with this phone number is already assigned to the selected therapist.');
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/patients', $payload)
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.phone.0', 'A patient with this phone number already exists. Search again and select them from the results.');
+});
+
+it('asks for a practice setting with the Filament message', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/patients', [
+            'first_name' => 'Nora',
+            'last_name' => 'Haddad',
+            'date_of_birth' => '1990-01-01',
+            'gender' => 'female',
+            'phone' => '+96170999888',
+            'therapist_id' => EncryptedId::encode((int) $profile->id),
+            'is_clinic_patient' => false,
+            'is_private_patient' => false,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.is_clinic_patient.0', 'Select at least one practice setting: Clinic patient or Private patient.');
 });

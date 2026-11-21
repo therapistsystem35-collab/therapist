@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Requests\AdminSubscriptionPlanRules;
 use App\Domains\Subscriptions\Presenters\SubscriptionPlanLabels;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper;
 use App\Http\Resources\PageMeta;
@@ -60,6 +61,8 @@ final class SubscriptionPlanDetailsResource extends JsonResource
             'subscriptions' => PlanSubscriptionRowResource::collection(collect($this->subscriptions->items()))->resolve($request),
             'discounts' => PlanDiscountRowResource::collection($this->discounts->values())->resolve($request),
             'meta' => [
+                'feature_catalog' => PlanFeatureCatalogPayload::build(),
+                'discount_constraints' => AdminSubscriptionPlanRules::discountConstraints((float) $plan->price),
                 'discount_total' => $this->discountTotal,
                 'has_active_discount' => $this->hasActiveDiscount,
                 'discount_types' => array_map(

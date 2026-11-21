@@ -68,8 +68,15 @@ final class AdminExerciseController
             includeStats: true,
         ));
 
-        return ExerciseCardResource::collection(collect($result['data']))
-            ->additional([...Arr::except($result, ['data', 'page']), 'meta' => PageMeta::of($result['page'])])
+        $extra = Arr::except($result, ['data', 'page']);
+        if (isset($extra['filterOptions'])) {
+            $extra['filterOptions'] = AdminExerciseDetailResource::labelledFilterOptions($extra['filterOptions']);
+        }
+
+        return ExerciseCardResource::collection(collect($result['data'])->map(
+            static fn (array $row): array => [...$row, ...AdminExerciseDetailResource::labels($row)],
+        ))
+            ->additional([...$extra, 'meta' => PageMeta::of($result['page'])])
             ->response();
     }
 

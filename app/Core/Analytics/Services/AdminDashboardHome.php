@@ -47,6 +47,7 @@ final class AdminDashboardHome
                 ),
             ],
             storageTherapistCount: $totalTherapists,
+            recentActivity: $this->dashboard->recentActivity(5),
         );
     }
 }

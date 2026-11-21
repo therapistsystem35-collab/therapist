@@ -30,6 +30,19 @@ it('shows a plan for an admin and hides numeric ids', function (): void {
         ->and($response->json('data.edit'))->not->toHaveKey('id');
 });
 
+it('opens plan details for the plain id filament linked with', function (): void {
+    $admin = User::factory()->admin()->create();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Legacy link']);
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/subscription-plans/'.$plan->id.'/details')
+        ->assertOk()
+        ->assertJsonPath('data.name', 'Legacy link')
+        ->assertJsonStructure(['data' => ['meta' => ['feature_catalog' => ['metrics', 'dependency_pairs', 'defaults']]]]);
+
+    $this->actingAs($admin)->getJson('/api/admin/subscription-plans/999999/details')->assertNotFound();
+});
+
 it('answers plan details in the shape the page reads', function (): void {
     $admin = User::factory()->admin()->create();
     $plan = SubscriptionPlan::factory()->create(['price' => 40, 'max_storage_mb' => 512, 'has_1_month' => true, 'has_12_month' => true]);
