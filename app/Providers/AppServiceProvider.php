@@ -12,6 +12,7 @@ use App\Core\Audit\Listeners\RecordPaymentAmountAuditLogs;
 use App\Core\Audit\Listeners\RecordSubscriptionPlanAuditLogs;
 use App\Core\Audit\Listeners\UpdateLastLoginAt;
 use App\Core\Auth\Listeners\IndexAuthenticatedSessionForRevocationListener;
+use App\Core\Database\PostgresStatementTimeout;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Health\Listeners\CheckDependencyHealth;
 use App\Core\Logging\LogRedactor;
@@ -56,6 +57,7 @@ use App\Domains\Users\Events\AdminUserCreated;
 use App\Domains\Users\Events\AdminUserUpdated;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\DB;
@@ -193,6 +195,11 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\PublicIntake\Submissions\Models\ContactSubmission::class,
             \App\Domains\PublicIntake\Submissions\Policies\ContactSubmissionPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Exports\Models\PatientExportRequest::class,
+            \App\Domains\Exports\Policies\PatientExportRequestPolicy::class,
         );
 
         \Illuminate\Support\Facades\Gate::policy(
@@ -429,6 +436,10 @@ class AppServiceProvider extends ServiceProvider
             }
         );
 
+        Event::listen(ConnectionEstablished::class, function (ConnectionEstablished $event): void {
+            PostgresStatementTimeout::applyDefaults($event->connection);
+        });
+
         if (config('app.env') !== 'testing') {
             DB::listen(function ($query): void {
                 $threshold = (int) env('SLOW_QUERY_MS', 1000);
@@ -447,7 +458,7 @@ class AppServiceProvider extends ServiceProvider
                     'connection' => $event->connectionName,
                     'queue' => $event->job->getQueue(),
                     'exception' => $event->exception->getMessage(),
-                    'trace' => $event->exception->getTraceAsString(),
+                    // No raw trace here: the reporter writes the exception's own trace, without call arguments.
                 ], $event->exception);
             });
         }

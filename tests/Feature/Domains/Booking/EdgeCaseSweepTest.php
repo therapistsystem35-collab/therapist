@@ -91,7 +91,6 @@ it('edge 33: the 31st request is refused, the therapist is told once, and the li
         'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id,
         'status' => 'pending', 'expires_at' => now()->addHours(5), 'date' => '2026-11-20',
     ]);
-    config()->set('services.message_channel', 'log');
 
     createRequestPhone($therapist, '71 111 111');
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::LINK_PAUSED);
@@ -132,7 +131,6 @@ it('edge 33: a link with fewer than 30 live pending is not paused, and expired o
         'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id,
         'status' => 'pending', 'expires_at' => now()->subHour(), 'date' => '2026-11-20',
     ]);
-    config()->set('services.message_channel', 'log');
     createRequestPhone($therapist, '71 111 111');
 
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);

@@ -263,7 +263,6 @@ it('asks for a mobile number when the profile has none', function (): void {
 
 it('sends the same notifications as the public flow', function (): void {
     [$therapist, , $viewer] = portalSetUp();
-    config()->set('services.message_channel', 'log');
     Illuminate\Support\Facades\Mail::fake();
 
     Livewire::test(BookAppointment::class)->set('date', '2026-11-04')->call('chooseTime', '10:00')->set('consent', true)->call('book');

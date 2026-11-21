@@ -2,11 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Automation\AutomationServiceProvider;
-use App\Domains\Automation\Channels\LogMessageChannel;
-use App\Domains\Automation\Channels\TwilioWhatsAppChannel;
-use App\Domains\Automation\DTO\MessageData;
-use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Support\WhatsAppParameterRedactor;
 use App\Domains\Booking\Actions\VerifyBookingOtpAction;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
@@ -14,7 +9,6 @@ use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
 require_once __DIR__.'/Support/OtpTestHelpers.php';
@@ -25,76 +19,6 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
     app()->detectEnvironment(fn () => 'testing');
-});
-
-/**
- * Points the "messages" channel at a throwaway file and returns its path.
- */
-function otpMessagesLogFile(): string
-{
-    $path = storage_path('logs/test-messages-'.uniqid().'.log');
-    config()->set('logging.channels.messages', ['driver' => 'single', 'path' => $path, 'level' => 'info']);
-    Log::forgetChannel('messages');
-
-    return $path;
-}
-
-// ─── 7.5 Channel ───────────────────────────────────────────────────────────
-
-it('binds the log channel for MESSAGE_CHANNEL=log and the Twilio WhatsApp channel otherwise', function (): void {
-    (new AutomationServiceProvider(app()))->register();
-    config()->set('services.whatsapp_provider', 'twilio');
-
-    config()->set('services.message_channel', 'log');
-    expect(app(IMessageChannel::class))->toBeInstanceOf(LogMessageChannel::class);
-
-    config()->set('services.message_channel', 'whatsapp');
-    expect(app(IMessageChannel::class))->toBeInstanceOf(TwilioWhatsAppChannel::class);
-});
-
-it('refuses to boot with the log channel in production', function (): void {
-    config()->set('services.message_channel', 'log');
-    app()->detectEnvironment(fn () => 'production');
-
-    expect(fn () => (new AutomationServiceProvider(app()))->boot())
-        ->toThrow(RuntimeException::class, 'MESSAGE_CHANNEL=log is not allowed in production');
-
-    config()->set('services.message_channel', 'whatsapp');
-    (new AutomationServiceProvider(app()))->boot();
-
-    config()->set('services.message_channel', 'log');
-    app()->detectEnvironment(fn () => 'staging');
-    (new AutomationServiceProvider(app()))->boot();
-});
-
-it('logs messages with only the last 3 digits of the recipient', function (): void {
-    $path = otpMessagesLogFile();
-
-    (new LogMessageChannel)->send(new MessageData('whatsapp:+96171123456', '', ['1' => '482913'], 'HXabc'));
-
-    $written = (string) file_get_contents($path);
-    @unlink($path);
-
-    // The code is masked outside production too (Part C, PB3).
-    expect($written)->toContain('********456')
-        ->toContain('HXabc')
-        ->toContain('[redacted]')
-        ->not->toContain('482913')
-        ->not->toContain('71123456')
-        ->and(LogMessageChannel::maskRecipient('whatsapp:+96171123456'))->toBe('********456')
-        ->and(LogMessageChannel::maskRecipient('12'))->toBe('**');
-});
-
-it('never writes variables from the log channel in production', function (): void {
-    $path = otpMessagesLogFile();
-    app()->detectEnvironment(fn () => 'production');
-
-    (new LogMessageChannel)->send(new MessageData('whatsapp:+96171123456', '', ['1' => '482913'], 'HXabc'));
-
-    $written = (string) file_get_contents($path);
-    @unlink($path);
-
-    expect($written)->toContain('[redacted]')->not->toContain('482913');
 });
 
 // ─── 7.6 The code stays secret ─────────────────────────────────────────────
@@ -108,7 +32,7 @@ it('never puts the code in regular logs or audit_logs, even when delivery fails'
     $therapist = otpTherapist();
     $this->channel->throw = new RuntimeException('Provider rejected it');
     otpSend($therapist->id, '71 123 456');
-    $code = $this->channel->sent[0]->variables['1'];
+    $code = $this->channel->sent[0]->template->bodyParameters[0];
 
     app(VerifyBookingOtpAction::class)->execute($therapist->id, '71 123 456', $code === '111111' ? '222222' : '111111');
     app(VerifyBookingOtpAction::class)->execute($therapist->id, '71 123 456', $code);
@@ -129,7 +53,7 @@ it('scrubs the code from a provider error that echoes it back', function (): voi
     });
     $this->channel->throw = new RuntimeException('Invalid contentVariables {"1":"482913"}');
 
-    (new SendBookingOtpJob('+96171123456', '482913', 'HXbookingotpen000000000000000000'))->handle($this->channel);
+    (new SendBookingOtpJob('+96171123456', '482913'))->handle($this->channel);
 
     expect(implode("\n", $logged))->toContain(WhatsAppParameterRedactor::MASK)->not->toContain('482913');
 });
@@ -140,7 +64,7 @@ it('retries twice with backoff, then lands in failed_jobs without the code or ph
     config()->set('queue.default', 'database');
     $this->channel->throw = new RuntimeException('Twilio said: bad variable {"1":"482913"}');
 
-    SendBookingOtpJob::dispatch('+96171123456', '482913', 'HXbookingotpen000000000000000000');
+    SendBookingOtpJob::dispatch('+96171123456', '482913');
 
     $work = fn () => Artisan::call('queue:work', ['connection' => 'database', '--once' => true, '--stop-when-empty' => true]);
 

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Logging\LogRedactor;
-use App\Domains\Automation\Channels\LogMessageChannel;
-use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingTokenService;
 use Illuminate\Support\Facades\Log;
@@ -97,18 +95,9 @@ it('never writes the token into an audit row', function (): void {
     }
 });
 
-it('masks the token in the message log, in error urls and in redacted messages', function (): void {
+it('masks the token in error urls and in redacted messages', function (): void {
     $token = app(BookingTokenService::class)->forRequest('33333333-3333-4333-8333-333333333333');
     $link = url('/booking/'.$token);
-
-    Log::shouldReceive('channel')->with('messages')->once()->andReturnSelf();
-    Log::shouldReceive('info')->once()->withArgs(function (string $message, array $context) use ($token): bool {
-        $json = json_encode($context, JSON_UNESCAPED_SLASHES);
-
-        return ! str_contains($json, $token) && str_contains($json, '/booking/[token]');
-    });
-
-    (new LogMessageChannel)->send(new MessageData(to: 'whatsapp:+96171123456', body: '', variables: ['1' => 'Rami', '6' => $link], contentSid: 'HX1'));
 
     $context = LogRedactor::exceptionContext(new RuntimeException("Failed on {$link}"), $link, null);
 

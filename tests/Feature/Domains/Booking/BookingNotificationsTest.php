@@ -50,10 +50,6 @@ function notifySetUp(array $settings = [], array $capacities = [1]): array
     [$therapist, $locations] = acceptSetUp($settings, $capacities);
     assignTherapistBasicAutomationPlan($therapist);
 
-    config()->set('services.message_channel', 'whatsapp');
-    config()->set('services.twilio.whatsapp_appointment_reminder_template', 'HXreminderclinic');
-    config()->set('services.twilio.whatsapp_appointment_reminder_private_template', 'HXreminderprivate');
-
     $channel = new OtpRecordingChannel;
     app()->instance(IMessageChannel::class, $channel);
     Mail::fake();
@@ -328,20 +324,12 @@ it('queues the therapist emails with retries so a final failure lands in failed_
 
 // ─── Dropped patient templates (spec 12.1 item 4) ──────────────────────────
 
-it('has no patient booking templates left in the config, and keeps the OTP one only', function (): void {
-    $twilio = config('services.twilio');
+it('has no patient booking templates left in the config', function (): void {
     $services = (string) file_get_contents(base_path('config/services.php'));
     $env = (string) file_get_contents(base_path('.env.example'));
 
-    foreach (['request_received', 'accepted', 'rejected'] as $template) {
-        foreach (['en', 'ar'] as $locale) {
-            expect(array_key_exists("whatsapp_booking_{$template}_template_{$locale}", $twilio))->toBeFalse();
-        }
-    }
-
     expect($services)->not->toContain('BOOKING_ACCEPTED_TEMPLATE')->not->toContain('BOOKING_REQUEST_RECEIVED_TEMPLATE')->not->toContain('BOOKING_REJECTED_TEMPLATE')
         ->and($env)->not->toContain('BOOKING_ACCEPTED_TEMPLATE')
-        ->and(array_key_exists('whatsapp_booking_otp_template_en', $twilio))->toBeTrue()
         ->and(class_exists('App\\Domains\\Booking\\Services\\BookingPatientMessageService'))->toBeFalse()
         ->and(class_exists('App\\Domains\\Booking\\Jobs\\SendBookingPatientMessageJob'))->toBeFalse()
         ->and(method_exists(App\Domains\Appointments\Services\AppointmentReminderService::class, 'sendNowAndMarkSent'))->toBeFalse()

@@ -33,9 +33,7 @@ use Throwable;
  * (spec 12.1). Same layout, parameters and map/contact buttons as the clinic reminder, built by
  * the same builder, sent to the number the patient booked with.
  *
- * Meta only: there is no Twilio template for it, so with WHATSAPP_PROVIDER=twilio it does
- * nothing (the log channel still logs it on staging). The admin WhatsApp switch applies, like
- * reminders. Dispatched after commit, so a rolled back accept sends nothing.
+ * The admin WhatsApp switch applies, like reminders. Dispatched after commit, so a rolled back accept sends nothing.
  *
  * A send error a retry cannot fix (MessageDeliveryException::isPermanent(): an invalid number, not a
  * WhatsApp user, a policy or template refusal) fails the job at once; any other error keeps the 3 tries.

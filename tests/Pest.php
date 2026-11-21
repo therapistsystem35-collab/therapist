@@ -112,7 +112,6 @@ pest()->extend(Tests\TestCase::class)
 // the channel and the SIDs themselves. The public booking pages load their Tailwind entry through @vite,
 // and tests have no build output, so Vite is faked here.
 pest()->beforeEach(function (): void {
-    config(['services.message_channel' => 'log']);
     $this->withoutVite();
 })->in('Feature/Domains/Booking');
 

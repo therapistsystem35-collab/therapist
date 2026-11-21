@@ -166,6 +166,16 @@ class AppointmentReminderService
         $this->repository->clearJobId($appointmentId);
     }
 
+    /**
+     * Cancel paths: clear the pending reminder unless a send() already claimed the row, so a cancel
+     * racing an in-flight send cannot wipe the claim and leave a stuck or duplicate reminder
+     * (spec 13.8, edge 38).
+     */
+    public function invalidateKeepingClaim(int $appointmentId): void
+    {
+        $this->repository->clearJobIdUnlessClaimed($appointmentId);
+    }
+
     private function auditPatientOptedOut(AppointmentSchedule $appointment, ?int $actorId, string $trigger): void
     {
         $this->auditLogService->log(

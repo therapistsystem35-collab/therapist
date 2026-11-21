@@ -18,18 +18,13 @@ use Illuminate\Support\Facades\Queue;
 if (! function_exists('otpSetUp')) {
     /**
      * Booking on with codes on (spec 7.4), a known hash key, and a recording
-     * channel so no test can reach Twilio.
+     * channel so no test can reach Meta.
      */
     function otpSetUp(): OtpRecordingChannel
     {
         config()->set('booking.enabled', true);
         config()->set('booking.otp_enabled', true);
         config()->set('booking.phone_hash_key', 'test-booking-phone-hash-key');
-        // The password reset template is set on purpose: booking must never use it.
-        config()->set('services.twilio.whatsapp_otp_template', 'HXpasswordresetotp00000000000000');
-        config()->set('services.twilio.whatsapp_booking_otp_template_en', 'HXbookingotpen000000000000000000');
-        config()->set('services.twilio.whatsapp_booking_otp_template_ar', 'HXbookingotpar000000000000000000');
-        config()->set('services.message_channel', 'whatsapp');
         app()->setLocale('en');
 
         $channel = new OtpRecordingChannel;

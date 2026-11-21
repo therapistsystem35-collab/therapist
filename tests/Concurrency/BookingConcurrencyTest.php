@@ -73,7 +73,6 @@ function concurrencyRun(array $jobs, ?Closure $whileRunning = null): array
         'CACHE_STORE' => 'array',
         'SESSION_DRIVER' => 'array',
         'QUEUE_CONNECTION' => 'database',
-        'MESSAGE_CHANNEL' => 'log',
         'MAIL_MAILER' => 'array',
         'BROADCAST_CONNECTION' => 'null',
         'BOOKING_ENABLED' => 'true',

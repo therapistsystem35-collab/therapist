@@ -84,8 +84,13 @@ final class SubscriptionExpiryService
             );
         }
 
+        // Only profiles whose end date is in a notification window (past/today
+        // through +7 days). Far-future renewals stay out of memory.
+        $windowEnd = now()->startOfDay()->addDays(7)->endOfDay();
+
         $profiles = TherapistProfile::query()
             ->whereNotNull('subscription_ends_at')
+            ->where('subscription_ends_at', '<=', $windowEnd)
             ->whereHas('user', fn ($query) => $query->whereNull('blocked_at'))
             ->with('user')
             ->get();

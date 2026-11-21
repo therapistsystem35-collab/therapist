@@ -33,7 +33,7 @@ it('keeps booking codes open under Meta without any Twilio booking SID', functio
 
 it('sends the code through verification_code in English even from the Arabic page', function (): void {
     $channel = otpSetUp();
-        app()->setLocale('ar');
+    app()->setLocale('ar');
     Queue::fake([SendBookingOtpJob::class]);
 
     otpSend((int) otpTherapist()->id, '71 123 456');
@@ -50,7 +50,7 @@ it('sends the code through verification_code in English even from the Arabic pag
 
 it('sends English for a job queued with a locale', function (): void {
     $channel = otpSetUp();
-    
+
     (new SendBookingOtpJob('+96171123456', '123456', null, 'ar'))->handle($channel);
 
     expect($channel->sent[0]->template?->language)->toBe('en');
@@ -88,7 +88,7 @@ it('does not queue booking_confirmed for a returning patient request', function 
 it('sends booking_confirmed with the reminder layout to the number the patient booked with', function (): void {
     $channel = new OtpRecordingChannel;
     app()->instance(IMessageChannel::class, $channel);
-        Queue::fake([SendBookingConfirmedWhatsAppJob::class]);
+    Queue::fake([SendBookingConfirmedWhatsAppJob::class]);
     [$therapist, [$location]] = acceptSetUp();
     $request = acceptPending($therapist, $location);
     metaBookingAccept((int) $request->id);
@@ -112,7 +112,7 @@ it('sends booking_confirmed with the reminder layout to the number the patient b
 
 it('audits the booking_confirmed send as the system, with no phone or name, even with a therapist signed in', function (): void {
     $channel = new OtpRecordingChannel;
-        Queue::fake([SendBookingConfirmedWhatsAppJob::class]);
+    Queue::fake([SendBookingConfirmedWhatsAppJob::class]);
     [$therapist, [$location]] = acceptSetUp();
     $request = acceptPending($therapist, $location);
     metaBookingAccept((int) $request->id);
@@ -164,7 +164,7 @@ function metaConfirmSetUp(): array
 {
     $channel = new OtpRecordingChannel;
     app()->instance(IMessageChannel::class, $channel);
-        Queue::fake([SendBookingConfirmedWhatsAppJob::class]);
+    Queue::fake([SendBookingConfirmedWhatsAppJob::class]);
     [$therapist, [$location]] = acceptSetUp();
     $request = acceptPending($therapist, $location);
     metaBookingAccept((int) $request->id);
@@ -220,9 +220,9 @@ it('sends no booking_confirmed when the appointment was cancelled before the job
 
 it('audits a booking_confirmed the webhook reports failed and tells the therapist once', function (): void {
     [$channel, $job, $request, $therapist] = metaConfirmSetUp();
-    app(App\Domains\Automation\Interface\Repositories\IWhatsAppMessageRepository::class)->recordAccepted(
-        'wamid.CONFIRM', 'booking_confirmed', '+96171123456',
-        new App\Domains\Automation\DTO\MessageContext(App\Domains\Automation\DTO\MessageContext::BOOKING_REQUEST, (int) $request->id),
+    app(App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository::class)->recordAccepted(
+        'wamid.CONFIRM', 'booking_confirmed', (int) $therapist->id, null, 'accepted',
+        context: new App\Domains\Automation\DTO\MessageContext(App\Domains\Automation\DTO\MessageContext::BOOKING_REQUEST, (int) $request->id),
     );
 
     foreach ([1, 2] as $ignored) {
@@ -313,8 +313,7 @@ it('runs a permanent failure through the queue once: one try, then the audit and
         ->and(metaFailureNotes())->toHaveCount(1);
 });
 
-it('treats a refusal before any provider call as permanent and a Twilio error as not', function (): void {
+it('treats a refusal before any provider call as permanent and a Meta API error as not', function (): void {
     expect((new App\Domains\Automation\Exceptions\MessageDeliveryException('recipient is not a valid international number'))->isPermanent())->toBeTrue()
-        ->and((new App\Domains\Automation\Exceptions\MessageDeliveryException('twilio', 0, new Twilio\Exceptions\TwilioException('x')))->isPermanent())->toBeFalse()
         ->and((new App\Domains\Automation\Exceptions\MetaWhatsAppApiException('x'))->isPermanent())->toBeFalse();
 });
