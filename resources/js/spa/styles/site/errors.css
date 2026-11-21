@@ -1,0 +1,5 @@
+/* The errors page sheet: the shared site base plus the classes of its own sources. */
+@import '../site.css';
+
+@source '../../../site/pages/ErrorPage.tsx';
+@source '../../../site/components/layout/StatusLayout.tsx';

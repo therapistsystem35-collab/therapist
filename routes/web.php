@@ -1,9 +1,13 @@
 <?php
 
 use App\Core\Auth\Http\Controllers\ResetPasswordController;
+use App\Core\Auth\Middleware\RecordUserLastSeen;
+use App\Core\Auth\Middleware\RejectExpiredTherapistSubscription;
+use App\Core\Auth\Middleware\RejectSoftDeletedAuthenticatedUser;
 use App\Http\Controllers\Auth\ActivateAccountController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\CspViolationReportController;
+use App\Http\Controllers\NotFoundFallbackController;
 use App\Http\Controllers\PublicSite\CsrfTokenController;
 use App\Http\Controllers\PublicSite\TherapistPhotoController;
 use App\Http\Controllers\Rum\WebVitalsBeaconController;
@@ -110,3 +114,22 @@ Route::get('/avatars/{therapist}/{size}.webp', [TherapistPhotoController::class,
     ->whereNumber('therapist')
     ->where('size', '512|128')
     ->name('therapist-photo');
+
+// A URL no route matches. GET and HEAD keep the web group so errors.404 can be role-aware (session
+// and auth), minus the middleware that would turn the 404 into a redirect or write last_seen_at and
+// activity rows. A trashed or inactive user gets the guest version anyway. (Without this, an unmatched
+// URL ran no web middleware at all, so the page could never know the user.)
+Route::fallback(NotFoundFallbackController::class)
+    ->withoutMiddleware([
+        RejectSoftDeletedAuthenticatedUser::class,
+        RejectExpiredTherapistSubscription::class,
+        RecordUserLastSeen::class,
+    ]);
+
+// Every other verb: Route::fallback() is GET-only, and without this the router's alternate-verb
+// check would answer 405 for any unknown POST. No web group at all, so no session and no CSRF 419:
+// the page shows the guest version.
+Route::match(['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], '{fallbackPlaceholder}', NotFoundFallbackController::class)
+    ->where('fallbackPlaceholder', '.*')
+    ->fallback()
+    ->withoutMiddleware('web');

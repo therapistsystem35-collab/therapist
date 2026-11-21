@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Errors;
 
 use App\Core\Auth\Responses\LoginResponse;
+use App\Core\ErrorPages\NotFoundPageContext;
 use App\Core\Render\SitePage;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Support\Responsable;
@@ -94,12 +95,17 @@ final class ErrorPageResponder
     }
 
     /**
-     * Props for resources/js/site/errors/schema.ts.
+     * Props for resources/js/site/errors/schema.ts (the 404: errors/notFound/schema.ts).
      *
      * @return array<string, mixed>
      */
     private function props(Request $request, int $status): array
     {
+        // The 404 is production's own page: its props come from NotFoundPageContext and config/not_found_page.php.
+        if ($status === 404) {
+            return NotFoundPageContext::resolve($request)->toProps();
+        }
+
         $user = $this->user($request);
         $homePath = $user instanceof User ? LoginResponse::redirectPathForUser($user) : null;
 

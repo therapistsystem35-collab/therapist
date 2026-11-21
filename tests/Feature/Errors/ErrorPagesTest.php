@@ -33,13 +33,6 @@ function errorPagesRenderer(): FakeRenderer
     return app(IRenderer::class);
 }
 
-function errorPageRoot(string $html): string
-{
-    expect(preg_match('#<div id="root">(.*?)</div>\s*</body>#s', $html, $match))->toBe(1);
-
-    return $match[1];
-}
-
 /**
  * Writes public/build/errors/{code}.html for one test and puts back whatever was there.
  */
@@ -72,14 +65,13 @@ it('renders an unknown URL as the React 404 page for a guest', function (): void
     $response = $this->get('/definitely-not-a-page')->assertNotFound();
 
     expect((string) $response->getContent())->toContain('data-portal="site"')
-        ->and(spaDocumentBootstrap($response)['document']['site']['page'])->toBe('errors.404');
+        ->and((string) $response->getContent())->toContain('<!--fake-render:errors.404-->')
+        ->and((string) $response->getContent())->not->toContain('app-bootstrap');
 
+    // The 404 is production's own page: its props are tests/Feature/Errors/NotFoundPageTest.php's concern.
     errorPagesRenderer()->assertRendered('errors.404', fn (array $props): bool => $props['code'] === '404'
-        && $props['signedIn'] === false
-        && $props['homePath'] === null
-        && $props['csrfToken'] === null
-        && $props['loginUrl'] === url('/login')
-        && $props['currentUrl'] === url('/definitely-not-a-page'), 'page');
+        && $props['isGuest'] === true
+        && $props['homeUrl'] === url('/'), 'page');
 });
 
 it('renders each client error status as its own page with that status', function (int $status): void {
@@ -181,13 +173,13 @@ it('leaves the 5xx response alone when there is no build', function (): void {
     }
 });
 
-it('still answers a 404 when the renderer is down, rendered in the browser', function (): void {
+it('sends the original 404 response when the renderer is down', function (): void {
     errorPagesRenderer()->down();
 
     $response = $this->get('/definitely-not-a-page')->assertNotFound();
 
-    expect(errorPageRoot((string) $response->getContent()))->toBe('')
-        ->and(spaDocumentBootstrap($response)['document']['site']['ssr'])->toBeFalse();
+    expect((string) $response->getContent())->not->toContain('app-bootstrap')
+        ->and((string) $response->getContent())->not->toContain('fake-render');
 });
 
 it('sends the original response when the error page itself fails', function (): void {

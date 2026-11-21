@@ -35,10 +35,6 @@ return [
             'heading' => 'Forbidden',
             'message' => "You don't have permission to access this resource.",
         ],
-        'not_found' => [
-            'heading' => 'Page Not Found',
-            'message' => "The page you're looking for doesn't exist or has been moved.",
-        ],
         'page_expired' => [
             'heading' => 'Page Expired',
             'message' => 'This page’s security token expired. Refresh to continue — you are usually still signed in.',
@@ -70,5 +66,38 @@ return [
         'refresh' => 'Refresh Page',
         'wait_and_retry' => 'Wait and Retry',
         'try_again' => 'Try Again',
+    ],
+
+    /*
+    | The 404 page (resources/js/site/errors/notFound). Production's 404 is English even on /ar/ URLs, so lang/ar holds the
+    | same text on purpose and the rendered page is identical in both languages.
+    */
+    'not_found' => [
+        'title' => '404 - Page Not Found | :app',
+        'logo_alt' => 'TheraLink',
+        'code' => 'Error 404',
+        'heading' => 'This page pulled a muscle.',
+        'message' => "The page you are looking for does not exist or has moved. Let's get you back on track.",
+        'back_to_home' => 'Back to home',
+        'back_to_dashboard' => 'Back to dashboard',
+        'go_back' => 'Go back',
+        'spine_title' => 'Side view of a human spine with its natural S curve: neck, upper back, lower back, sacrum and tailbone',
+        'game_help' => 'Rotate and drag the :count loose :noun back into place.',
+        'game_bone' => 'bone',
+        'game_bones' => 'bones',
+        'game_tip' => 'Tap a bone to turn it. It only fits upright, in its own gap.',
+        'game_keys' => 'Keys: R or Space turns, arrows move (Shift for bigger steps), Enter drops, Esc returns it to the tray.',
+        'shuffle' => 'Shuffle again',
+        'stretch_toggle' => 'Try a :seconds second neck stretch',
+        'stretch_title' => 'Neck stretch',
+        'seconds' => 'seconds',
+        'done' => 'All done. Your neck thanks you.',
+        'restart' => 'Start again',
+        'steps' => [
+            'tilt_right' => ['name' => 'Tilt right', 'text' => 'Slowly tilt your right ear toward your right shoulder.'],
+            'tilt_left' => ['name' => 'Tilt left', 'text' => 'Come back to center, then tilt your left ear toward your left shoulder.'],
+            'chin' => ['name' => 'Chin to chest', 'text' => 'Gently lower your chin toward your chest and breathe out.'],
+            'roll' => ['name' => 'Neck roll', 'text' => 'Lift your head and roll it in a slow, gentle circle.'],
+        ],
     ],
 ];

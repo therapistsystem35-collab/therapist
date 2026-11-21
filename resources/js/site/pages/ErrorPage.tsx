@@ -14,22 +14,21 @@ import {
 import { Input } from '@/components/common/Input';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { StatusLayout, type StatusTone } from '@site/components/layout/StatusLayout';
-import type { ErrorCode, ErrorPageProps } from '@site/errors/schema';
+import { ERROR_KEYS, type ErrorCode, type ErrorPageProps } from '@site/errors/schema';
 
-const PAGES: Record<ErrorCode, { key: string; icon: IconComponent; tone: StatusTone }> = {
-  '400': { key: 'bad_request', icon: TriangleAlertIcon, tone: 'warning' },
-  '401': { key: 'unauthorized', icon: LockIcon, tone: 'danger' },
-  '402': { key: 'payment_required', icon: BanknoteIcon, tone: 'warning' },
-  '403': { key: 'forbidden', icon: BanIcon, tone: 'danger' },
-  '404': { key: 'not_found', icon: CircleHelpIcon, tone: 'info' },
-  '405': { key: 'method_not_allowed', icon: BanIcon, tone: 'warning' },
-  '410': { key: 'gone', icon: CircleHelpIcon, tone: 'info' },
-  '413': { key: 'payload_too_large', icon: TriangleAlertIcon, tone: 'warning' },
-  '419': { key: 'page_expired', icon: ClockIcon, tone: 'warning' },
-  '429': { key: 'too_many_requests', icon: TriangleAlertIcon, tone: 'warning' },
-  '500': { key: 'server_error', icon: ServerIcon, tone: 'danger' },
-  '502': { key: 'bad_gateway', icon: ServerIcon, tone: 'danger' },
-  '503': { key: 'service_unavailable', icon: WrenchIcon, tone: 'warning' },
+const PAGES: Record<ErrorCode, { icon: IconComponent; tone: StatusTone }> = {
+  '400': { icon: TriangleAlertIcon, tone: 'warning' },
+  '401': { icon: LockIcon, tone: 'danger' },
+  '402': { icon: BanknoteIcon, tone: 'warning' },
+  '403': { icon: BanIcon, tone: 'danger' },
+  '405': { icon: BanIcon, tone: 'warning' },
+  '410': { icon: CircleHelpIcon, tone: 'info' },
+  '413': { icon: TriangleAlertIcon, tone: 'warning' },
+  '419': { icon: ClockIcon, tone: 'warning' },
+  '429': { icon: TriangleAlertIcon, tone: 'warning' },
+  '500': { icon: ServerIcon, tone: 'danger' },
+  '502': { icon: ServerIcon, tone: 'danger' },
+  '503': { icon: WrenchIcon, tone: 'warning' },
 };
 
 /**
@@ -40,21 +39,18 @@ const PAGES: Record<ErrorCode, { key: string; icon: IconComponent; tone: StatusT
 export function ErrorPage(props: ErrorPageProps) {
   const { t } = useT();
   const page = PAGES[props.code];
-  const heading = t(`errors.pages.${page.key}.heading`);
+  const key = ERROR_KEYS[props.code];
+  const heading = t(`errors.pages.${key}.heading`);
 
   return (
-    <>
-      <title>{t('errors.page_title', { code: props.code, heading, app: props.appName })}</title>
-      <meta name="robots" content="noindex" />
-      <StatusLayout
-        icon={page.icon}
-        tone={page.tone}
-        code={props.code}
-        title={heading}
-        message={t(`errors.pages.${page.key}.message`)}
-        actions={<ErrorActions {...props} />}
-      />
-    </>
+    <StatusLayout
+      icon={page.icon}
+      tone={page.tone}
+      code={props.code}
+      title={heading}
+      message={t(`errors.pages.${key}.message`)}
+      actions={<ErrorActions {...props} />}
+    />
   );
 }
 
@@ -81,7 +77,7 @@ function ErrorActions(props: ErrorPageProps): ReactNode {
   }
 }
 
-/** 401, 402, 404. */
+/** 401, 402. */
 function ClientErrorActions({ loginUrl }: ErrorPageProps) {
   const { t } = useT();
 

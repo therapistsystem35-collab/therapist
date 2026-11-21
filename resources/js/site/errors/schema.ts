@@ -1,9 +1,25 @@
 import { z } from 'zod';
 
-/** Every status with its own error page (renderer/registry/errors.ts registers `errors.{code}`). */
-export const ERROR_CODES = ['400', '401', '402', '403', '404', '405', '410', '413', '419', '429', '500', '502', '503'] as const;
+/** Every status with the shared error page (renderer/registry/errors.ts registers `errors.{code}`). The 404 has its own: errors/notFound. */
+export const ERROR_CODES = ['400', '401', '402', '403', '405', '410', '413', '419', '429', '500', '502', '503'] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/** The `errors.pages.{key}` copy group of each status. */
+export const ERROR_KEYS: Record<ErrorCode, string> = {
+  '400': 'bad_request',
+  '401': 'unauthorized',
+  '402': 'payment_required',
+  '403': 'forbidden',
+  '405': 'method_not_allowed',
+  '410': 'gone',
+  '413': 'payload_too_large',
+  '419': 'page_expired',
+  '429': 'too_many_requests',
+  '500': 'server_error',
+  '502': 'bad_gateway',
+  '503': 'service_unavailable',
+};
 
 /**
  * Props of the error pages, built by App\Http\Errors\ErrorPageResponder. Every URL comes from Laravel;
