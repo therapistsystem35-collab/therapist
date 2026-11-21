@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Locale, Registry, RenderKind } from '../registry/types';
 import type { RenderContextValue } from '../render/context';
-import { renderMail, renderPage, renderPrintDocument } from '../render/templates';
+import { splitHoisted } from '../render/document';
+import { PAGE_FILES } from '../registry/pages';
+import { renderMail, renderPage, renderPageParts, renderPrintDocument } from '../render/templates';
 
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
@@ -61,6 +63,15 @@ export function describeRegistry(file: string, registry: Registry, kind: RenderK
             }
         });
 
+        if (kind === 'page' && (PAGE_FILES as readonly string[]).includes(file)) {
+            it('every page entry has a head and assets', () => {
+                for (const [name, entry] of Object.entries(registry)) {
+                    expect(entry.head, name).toBeTypeOf('function');
+                    expect(entry.assets?.css, name).toMatch(/^resources\/js\/spa\/styles\/site\/[\w-]+\.css$/);
+                }
+            });
+        }
+
         for (const [name, entry] of Object.entries(registry)) {
             for (const locale of ['en', 'ar'] as const) {
                 it(`${name} renders its fixture (${locale})`, async () => {
@@ -68,7 +79,11 @@ export function describeRegistry(file: string, registry: Registry, kind: RenderK
                     const props = entry.schema.parse(entry.fixture);
 
                     if (kind === 'page') {
-                        expect(structure(renderPage(entry, props, ctx))).toMatchSnapshot();
+                        const html = renderPage(entry, props, ctx);
+
+                        // React may hoist image preloads only; the page's head comes from `entry.head`, and the body carries no head tag.
+                        expect(splitHoisted(html).head.match(/<[a-z]+\b[^>]*>/gi) ?? [], name).toSatisfy((tags: string[]) => tags.every((tag) => /^<link rel="preload" as="image"/.test(tag)));
+                        expect(structure(renderPageParts(entry, props, ctx).body)).toMatchSnapshot();
 
                         return;
                     }

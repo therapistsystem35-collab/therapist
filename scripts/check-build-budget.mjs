@@ -49,6 +49,20 @@ const BUDGETS = {
   portalCssBytes: 150_000,
 };
 
+// Site pages carry no React: each page is one stylesheet plus its enhancement scripts (resources/js/site/enhance).
+// These caps are generous while briefs B and C restyle the pages; brief I pins them to the measured sizes.
+const SITE_PAGE_BUDGETS = {
+  home: { css: 'resources/js/spa/styles/site/home.css', js: ['nav', 'home'], cssBytes: 180_000, jsBytes: 40_000 },
+  about: { css: 'resources/js/spa/styles/site/about.css', js: ['nav', 'about'], cssBytes: 180_000, jsBytes: 40_000 },
+  policies: { css: 'resources/js/spa/styles/site/policies.css', js: ['nav'], cssBytes: 180_000, jsBytes: 40_000 },
+  contact: { css: 'resources/js/spa/styles/site/contact.css', js: ['nav', 'contact'], cssBytes: 180_000, jsBytes: 40_000 },
+  blog: { css: 'resources/js/spa/styles/site/blog.css', js: ['nav', 'blog'], cssBytes: 180_000, jsBytes: 40_000 },
+  errors: { css: 'resources/js/spa/styles/site/errors.css', js: [], cssBytes: 180_000, jsBytes: 40_000 },
+};
+
+// The only chunk a site script may import: the phone picker (contact imports it, home loads it on demand).
+const SITE_SHARED_CHUNKS = ['phonePicker'];
+
 const PORTAL_CSS_BASENAMES = ['admin-', 'physio-', 'patient-', 'auth-', 'booking-', 'public-'];
 
 function fileSize(relPath) {
@@ -143,6 +157,69 @@ for (const asset of portalCss) {
     failures.push(
       `${asset.rel} is ${kb(asset.bytes)} KB (portal CSS limit ${kb(BUDGETS.portalCssBytes)} KB)`,
     );
+  }
+}
+
+console.log('');
+console.log('Site pages (no React in the browser)');
+console.log('------------------------------------');
+const manifestPath = path.join(root, 'public/build/manifest.json');
+const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : {};
+
+function manifestFileBytes(file) {
+  return fileSize(path.join('public/build', file)) ?? 0;
+}
+
+/** The chunk, its static imports and every stylesheet they carry, once each. */
+function closure(key, seen = new Set()) {
+  const chunk = manifest[key];
+  if (chunk === undefined || seen.has(key)) {
+    return seen;
+  }
+  seen.add(key);
+  for (const imported of chunk.imports ?? []) {
+    closure(imported, seen);
+  }
+
+  return seen;
+}
+
+for (const [page, budget] of Object.entries(SITE_PAGE_BUDGETS)) {
+  const cssChunk = manifest[budget.css];
+  if (cssChunk === undefined) {
+    failures.push(`${budget.css} is not in the Vite manifest (site page "${page}")`);
+    continue;
+  }
+
+  const entries = budget.js.map((name) => `resources/js/site/enhance/${name}.ts`);
+  const keys = new Set();
+  for (const entry of entries) {
+    if (manifest[entry] === undefined) {
+      failures.push(`${entry} is not in the Vite manifest (site page "${page}")`);
+      continue;
+    }
+    closure(entry, keys);
+  }
+
+  for (const key of keys) {
+    const isEntry = entries.includes(key);
+    const name = manifest[key]?.name;
+    if (!isEntry && !SITE_SHARED_CHUNKS.includes(name)) {
+      failures.push(`site page "${page}" imports ${key}: a site script may import only ${SITE_SHARED_CHUNKS.join(', ')}`);
+    }
+  }
+
+  const jsBytes = [...keys].reduce((sum, key) => sum + manifestFileBytes(manifest[key].file), 0);
+  const cssBytes = manifestFileBytes(cssChunk.file);
+  const cssOver = cssBytes > budget.cssBytes ? '  FAIL' : '';
+  const jsOver = jsBytes > budget.jsBytes ? '  FAIL' : '';
+  console.log(`  ${page.padEnd(9)} css ${kb(cssBytes).padStart(7)} KB${cssOver}   js ${kb(jsBytes).padStart(6)} KB${jsOver}`);
+
+  if (cssBytes > budget.cssBytes) {
+    failures.push(`site page "${page}" CSS is ${kb(cssBytes)} KB (limit ${kb(budget.cssBytes)} KB)`);
+  }
+  if (jsBytes > budget.jsBytes) {
+    failures.push(`site page "${page}" eager JS is ${kb(jsBytes)} KB (limit ${kb(budget.jsBytes)} KB)`);
   }
 }
 

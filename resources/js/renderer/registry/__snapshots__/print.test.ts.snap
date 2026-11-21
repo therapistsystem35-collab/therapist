@@ -399,8 +399,8 @@ exports[`registry/print.ts (pdf) > case-report renders its fixture (ar) 1`] = `
       header[class]
         div[class]
           div[class]
-            span[class]
-            span
+            span[class dir=auto]
+            span[class dir=auto]
         div[class]
           h1[class]
           span
@@ -484,8 +484,8 @@ exports[`registry/print.ts (pdf) > case-report renders its fixture (ar) 1`] = `
         span
         span
           span[class]
-            span
-            span"
+            span[dir=auto]
+            span[dir=auto]"
 `;
 
 exports[`registry/print.ts (pdf) > case-report renders its fixture (en) 1`] = `
@@ -499,8 +499,8 @@ exports[`registry/print.ts (pdf) > case-report renders its fixture (en) 1`] = `
       header[class]
         div[class]
           div[class]
-            span[class]
-            span
+            span[class dir=auto]
+            span[class dir=auto]
         div[class]
           h1[class]
           span
@@ -584,8 +584,8 @@ exports[`registry/print.ts (pdf) > case-report renders its fixture (en) 1`] = `
         span
         span
           span[class]
-            span
-            span"
+            span[dir=auto]
+            span[dir=auto]"
 `;
 
 exports[`registry/print.ts (pdf) > exercise-program renders its fixture (ar) 1`] = `
@@ -879,42 +879,43 @@ exports[`registry/print.ts (pdf) > patient-case-report renders its fixture (ar) 
       header[class]
         div[class]
           div[class]
-            span[class]
-            span
+            span[class dir=auto]
+            span[class dir=auto]
         div[class]
           h1[class]
           span
       div[class]
-        h2[class]
+        h2[class dir=auto]
         p[class]
+          bdi[dir=auto]
       section[class]
         h2[class]
         div[class]
           div[class]
             div[class]
-            div[class]
+            div[class dir=auto]
           div[class]
             div[class]
-            div[class]
+            div[class dir=auto]
           div[class]
             div[class]
-            div[class]
+            div[class dir=auto]
           div[class]
             div[class]
-            div[class]
+            div[class dir=auto]
       section[class]
         h2[class]
-        div[class]
+        div[class dir=auto]
           strong[class]
-        div[class]
+        div[class dir=auto]
           strong[class]
-        div[class]
+        div[class dir=auto]
           strong[class]
-        div[class]
+        div[class dir=auto]
           strong[class]
       section[class]
         h2[class]
-        div[class]
+        div[class dir=auto]
       section[class]
         h2[class]
         table[class]
@@ -929,14 +930,14 @@ exports[`registry/print.ts (pdf) > patient-case-report renders its fixture (ar) 
               td[class]
               td[class]
               td[class]
-              td[class]
+              td[class dir=auto]
       footer[class]
         span
         span
           span[class]
-            span
-            span
-            span"
+            span[dir=auto]
+            span[dir=auto]
+            span[dir=auto]"
 `;
 
 exports[`registry/print.ts (pdf) > patient-case-report renders its fixture (en) 1`] = `
@@ -950,42 +951,42 @@ exports[`registry/print.ts (pdf) > patient-case-report renders its fixture (en) 
       header[class]
         div[class]
           div[class]
-            span[class]
-            span
+            span[class dir=auto]
+            span[class dir=auto]
         div[class]
           h1[class]
           span
       div[class]
-        h2[class]
+        h2[class dir=auto]
         p[class]
       section[class]
         h2[class]
         div[class]
           div[class]
             div[class]
-            div[class]
+            div[class dir=auto]
           div[class]
             div[class]
-            div[class]
+            div[class dir=auto]
           div[class]
             div[class]
-            div[class]
+            div[class dir=auto]
           div[class]
             div[class]
-            div[class]
+            div[class dir=auto]
       section[class]
         h2[class]
-        div[class]
+        div[class dir=auto]
           strong[class]
-        div[class]
+        div[class dir=auto]
           strong[class]
-        div[class]
+        div[class dir=auto]
           strong[class]
-        div[class]
+        div[class dir=auto]
           strong[class]
       section[class]
         h2[class]
-        div[class]
+        div[class dir=auto]
       section[class]
         h2[class]
         table[class]
@@ -1000,14 +1001,14 @@ exports[`registry/print.ts (pdf) > patient-case-report renders its fixture (en) 
               td[class]
               td[class]
               td[class]
-              td[class]
+              td[class dir=auto]
       footer[class]
         span
         span
           span[class]
-            span
-            span
-            span"
+            span[dir=auto]
+            span[dir=auto]
+            span[dir=auto]"
 `;
 
 exports[`registry/print.ts (pdf) > patient-record renders its fixture (ar) 1`] = `
@@ -1021,8 +1022,8 @@ exports[`registry/print.ts (pdf) > patient-record renders its fixture (ar) 1`] =
       header[class]
         div[class]
           div[class]
-            span[class]
-            span
+            span[class dir=auto]
+            span[class dir=auto]
         div[class]
           h1[class]
           span
@@ -1269,8 +1270,8 @@ exports[`registry/print.ts (pdf) > patient-record renders its fixture (en) 1`] =
       header[class]
         div[class]
           div[class]
-            span[class]
-            span
+            span[class dir=auto]
+            span[class dir=auto]
         div[class]
           h1[class]
           span
@@ -1517,14 +1518,15 @@ exports[`registry/print.ts (pdf) > patient-session-report renders its fixture (a
       header[class]
         div[class]
           div[class]
-            span[class]
-            span
+            span[class dir=auto]
+            span[class dir=auto]
         div[class]
           h1[class]
           span
       div[class]
-        h2[class]
+        h2[class dir=auto]
         p[class]
+          bdi[dir=auto]
       section[class]
         h2[class]
         div[class]
@@ -1556,22 +1558,22 @@ exports[`registry/print.ts (pdf) > patient-session-report renders its fixture (a
               th[class scope]
           tbody
             tr[class]
+              td[class dir=auto]
               td[class]
               td[class]
               td[class]
-              td[class]
-              td[class]
-              td[class]
+              td[class dir=auto]
+              td[class dir=auto]
       section[class]
         h2[class]
-        div[class]
+        div[class dir=auto]
       footer[class]
         span
         span
           span[class]
-            span
-            span
-            span"
+            span[dir=auto]
+            span[dir=auto]
+            span[dir=auto]"
 `;
 
 exports[`registry/print.ts (pdf) > patient-session-report renders its fixture (en) 1`] = `
@@ -1585,13 +1587,13 @@ exports[`registry/print.ts (pdf) > patient-session-report renders its fixture (e
       header[class]
         div[class]
           div[class]
-            span[class]
-            span
+            span[class dir=auto]
+            span[class dir=auto]
         div[class]
           h1[class]
           span
       div[class]
-        h2[class]
+        h2[class dir=auto]
         p[class]
       section[class]
         h2[class]
@@ -1624,22 +1626,22 @@ exports[`registry/print.ts (pdf) > patient-session-report renders its fixture (e
               th[class scope]
           tbody
             tr[class]
+              td[class dir=auto]
               td[class]
               td[class]
               td[class]
-              td[class]
-              td[class]
-              td[class]
+              td[class dir=auto]
+              td[class dir=auto]
       section[class]
         h2[class]
-        div[class]
+        div[class dir=auto]
       footer[class]
         span
         span
           span[class]
-            span
-            span
-            span"
+            span[dir=auto]
+            span[dir=auto]
+            span[dir=auto]"
 `;
 
 exports[`registry/print.ts (pdf) > therapist-export-case-report renders its fixture (ar) 1`] = `
@@ -1653,8 +1655,8 @@ exports[`registry/print.ts (pdf) > therapist-export-case-report renders its fixt
       header[class]
         div[class]
           div[class]
-            span[class]
-            span
+            span[class dir=auto]
+            span[class dir=auto]
         div[class]
           h1[class]
           span
@@ -1810,8 +1812,8 @@ exports[`registry/print.ts (pdf) > therapist-export-case-report renders its fixt
       header[class]
         div[class]
           div[class]
-            span[class]
-            span
+            span[class dir=auto]
+            span[class dir=auto]
         div[class]
           h1[class]
           span

@@ -16,8 +16,6 @@ enum SpaHost: string
     case Booking = 'booking';
     /** Appointment links and exercise share: private pages with no referrer. */
     case Public = 'public';
-    /** Marketing, blog and error pages (SitePage). */
-    case Site = 'site';
 
     /**
      * @return list<string>
@@ -27,7 +25,7 @@ enum SpaHost: string
         $noindex = '<meta name="robots" content="noindex, nofollow">';
 
         return match ($this) {
-            self::App, self::Site => [],
+            self::App => [],
             self::Auth, self::Booking => [$noindex],
             self::Public => [$noindex, '<meta name="referrer" content="no-referrer">'],
         };

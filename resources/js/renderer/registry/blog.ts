@@ -1,6 +1,8 @@
 import { BlogArticlePage } from '@site/pages/blog/BlogArticlePage';
 import { BlogIndexPage } from '@site/pages/blog/BlogIndexPage';
 import { blogArticleSchema, blogIndexSchema, type BlogArticleProps, type BlogCardProps, type BlogIndexProps, type SiteChromeProps } from '@site/blog/schema';
+import { SITE_ASSETS } from '@site/head/assets';
+import { blogHead } from '@site/head/blog';
 import { defineEntry, type Registry } from './types';
 
 const BASE = 'https://theralink.test';
@@ -37,6 +39,11 @@ function headFixture(path: string, title: string, description: string, type: 'we
         themeColor: '#FAFBFD',
         verification: { google: null, bing: null },
         feed: { url: `${BASE}/en/blog/feed`, title: 'TheraLink Blog' },
+        icons: [
+            { rel: 'icon', type: 'image/x-icon', href: `${BASE}/favicon.ico?v=1`, sizes: 'any' },
+            { rel: 'icon', type: 'image/png', href: `${BASE}/favicon-32x32.png?v=1`, sizes: '32x32' },
+            { rel: 'apple-touch-icon', href: `${BASE}/apple-touch-icon.png?v=1` },
+        ],
         fonts: [`${BASE}/fonts/manrope/manrope-latin-wght-normal.woff2`],
     };
 }
@@ -118,6 +125,6 @@ export function blogArticleFixture(): BlogArticleProps {
 
 /** Blog pages. */
 export const registry: Registry = {
-    'blog.index': defineEntry({ component: BlogIndexPage, schema: blogIndexSchema, fixture: blogIndexFixture() }),
-    'blog.article': defineEntry({ component: BlogArticlePage, schema: blogArticleSchema, fixture: blogArticleFixture() }),
+    'blog.index': defineEntry({ component: BlogIndexPage, schema: blogIndexSchema, fixture: blogIndexFixture(), head: blogHead, assets: SITE_ASSETS.blog, document: { bodyClass: 'tl-blog-page' } }),
+    'blog.article': defineEntry({ component: BlogArticlePage, schema: blogArticleSchema, fixture: blogArticleFixture(), head: blogHead, assets: SITE_ASSETS.blog, document: { bodyClass: 'tl-blog-page tl-blog-article-page' } }),
 };

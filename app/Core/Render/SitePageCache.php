@@ -9,7 +9,7 @@ use App\Core\Render\Support\LocaleDirection;
 use Illuminate\Contracts\Cache\Repository;
 
 /**
- * Server-rendered site HTML (head + body only; per-request data is added by SitePage).
+ * Server-rendered site HTML (head, body and the document facts; per-request data is added by SiteDocument).
  *
  * Key: site:{page}:v{version}:{locale}:{sha1(url)}:{deploy}. forget($page) bumps the page's
  * version, so every URL of that page re-renders at once and the old entries expire by TTL.
@@ -40,6 +40,9 @@ final class SitePageCache
             dir: LocaleDirection::for($locale),
             head: $cached['head'],
             body: $cached['body'],
+            assets: is_array($cached['assets'] ?? null) ? array_values(array_filter($cached['assets'], is_string(...))) : [],
+            htmlDir: ($cached['htmlDir'] ?? true) !== false,
+            bodyClass: is_string($cached['bodyClass'] ?? null) ? $cached['bodyClass'] : null,
         );
     }
 
@@ -47,7 +50,7 @@ final class SitePageCache
     {
         $this->cache->put(
             $this->key($page, $locale, $url),
-            ['head' => $rendered->head, 'body' => $rendered->body],
+            ['head' => $rendered->head, 'body' => $rendered->body, 'assets' => $rendered->assets, 'htmlDir' => $rendered->htmlDir, 'bodyClass' => $rendered->bodyClass],
             max(1, (int) config('renderer.site_cache_ttl', 3600)),
         );
     }
@@ -77,7 +80,7 @@ final class SitePageCache
         return "site:{$page}:version";
     }
 
-    private static function deployId(): string
+    public static function deployId(): string
     {
         if (self::$deployId === null) {
             $manifest = public_path('build/manifest.json');

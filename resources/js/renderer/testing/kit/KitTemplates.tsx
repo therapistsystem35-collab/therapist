@@ -6,8 +6,7 @@ import { DocumentHeader, FooterConfidential, FooterFixed, PrintLayout, PrintSect
 import { MailLayout } from '@mail/MailLayout';
 import { BlogCard } from '@site/components/content/BlogCard';
 import { Prose } from '@site/components/content/Prose';
-import { JsonLd, organizationJsonLd } from '@site/components/head/JsonLd';
-import { Seo } from '@site/components/head/Seo';
+import { JsonLd } from '@site/components/head/JsonLd';
 import { SiteLayout } from '@site/components/layout/SiteLayout';
 import { StatusLayout } from '@site/components/layout/StatusLayout';
 import { ButtonAnchor } from '@/components/common/Button';
@@ -34,12 +33,11 @@ const CHROME: SiteChrome = {
   current: 'home',
 };
 
-/** The site kit server-rendered: layout, head facts, structured data, a section, prose and a card. */
+/** The site kit server-rendered: layout, structured data, a section, prose and a card. */
 export function KitSite({ heading, body }: KitProps) {
   return (
     <SiteLayout {...CHROME}>
-      <Seo title={heading} description={body} canonical="https://theralink.cloud/en/home" locale="en" siteName={heading} alternates={{ en: 'https://theralink.cloud/en/home' }} />
-      <JsonLd node={organizationJsonLd({ name: heading, url: 'https://theralink.cloud', logo: 'https://theralink.cloud/Images/Logo-dashboards.webp' })} />
+      <JsonLd node={{ '@type': 'WebPage', name: heading, description: body }} />
       <Section id="kit" heading={heading} lead={body}>
         <Prose html={`<p>${body}</p>`} />
         <BlogCard post={{ url: '/en/blog/kit', title: heading, excerpt: body, published: { iso: '2026-11-03', label: 'Nov 3, 2026' }, minutes: 3 }} />

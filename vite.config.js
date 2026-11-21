@@ -29,11 +29,22 @@ export default defineConfig(({ isSsrBuild }) => ({
                 'resources/js/spa/styles/auth.css',
                 'resources/js/spa/styles/booking.css',
                 'resources/js/spa/styles/public.css',
-                // The site (marketing, blog, site errors). print.css is not
-                // a browser asset: PrintLayout inlines it (`?inline`) in the renderer bundle.
-                'resources/js/spa/styles/site.css',
-                // Hydrates the server-rendered site pages (App\Core\Render\SitePage).
-                'resources/js/site/entry-client.tsx',
+                // The site (marketing, blog, site errors): one stylesheet per page (they share styles/site.css, which is
+                // not an input) and the vanilla enhancement scripts, with no React in the browser (App\Core\Render\SitePage).
+                // print.css is not a browser asset: PrintLayout inlines it (`?inline`) in the renderer bundle.
+                'resources/js/spa/styles/site/home.css',
+                'resources/js/spa/styles/site/about.css',
+                'resources/js/spa/styles/site/policies.css',
+                'resources/js/spa/styles/site/contact.css',
+                'resources/js/spa/styles/site/blog.css',
+                'resources/js/spa/styles/site/errors.css',
+                'resources/js/spa/styles/site/not-found.css',
+                'resources/js/site/enhance/nav.ts',
+                'resources/js/site/enhance/home.ts',
+                'resources/js/site/enhance/about.ts',
+                'resources/js/site/enhance/contact.ts',
+                'resources/js/site/enhance/blog.ts',
+                'resources/js/site/enhance/not-found.ts',
             ],
             // Node renderer service: `vite build --ssr` → bootstrap/ssr/renderer.mjs.
             ssr: 'resources/js/renderer/server.ts',
@@ -43,7 +54,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         }),
         react(),
         tailwindcss(),
-        // Host template → bootstrap/ssr/documents/document.html.
+        // Host templates → bootstrap/ssr/documents/document.html and site.html.
         documents(),
         analyze && visualizer({ filename: 'storage/bundle-stats.html', gzipSize: true, brotliSize: true, template: 'treemap' }),
     ],

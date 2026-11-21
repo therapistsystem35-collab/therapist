@@ -76,7 +76,7 @@ describe('renderer server', () => {
 
         expect(res.status).toBe(200);
         const page = '<main data-template="_health"><p>hello</p></main>';
-        expect(await res.json()).toEqual({ html: page, head: '', body: page });
+        expect(await res.json()).toEqual({ html: page, head: '', body: page, assets: [], document: { htmlDir: true, bodyClass: null } });
     });
 
     it('renders a mail with html, text and subject, rtl for Arabic', async () => {

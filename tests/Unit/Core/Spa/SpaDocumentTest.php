@@ -126,7 +126,6 @@ test('every host fills the one template, with its own meta tags first in the hea
     $noindex = '<head><meta name="robots" content="noindex, nofollow">';
 
     expect($head(SpaHost::App))->toContain('<head><title>')->not->toContain('robots')
-        ->and($head(SpaHost::Site))->not->toContain('robots')
         ->and($head(SpaHost::Auth))->toContain($noindex)->not->toContain('referrer')
         ->and($head(SpaHost::Booking))->toContain($noindex)
         ->and($head(SpaHost::Public))->toContain($noindex."\n    ".'<meta name="referrer" content="no-referrer">');

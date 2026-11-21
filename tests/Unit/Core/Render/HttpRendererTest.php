@@ -37,6 +37,34 @@ it('posts the envelope with the token and returns the page', function (): void {
         && $request->data() === ['template' => '_health', 'props' => ['message' => 'hi'], 'locale' => 'ar', 'dir' => 'rtl']);
 });
 
+it('reads the head, assets and document facts of a page', function (): void {
+    Http::fake(['*' => Http::response([
+        'html' => '<main>hi</main>',
+        'head' => '<title>x</title>'."\n".'<!--site-assets-->',
+        'body' => '<main>hi</main>',
+        'assets' => ['resources/js/spa/styles/site/home.css', 'resources/js/site/enhance/nav.ts'],
+        'document' => ['htmlDir' => false, 'bodyClass' => 'nf'],
+    ])]);
+
+    $page = httpRenderer()->page('marketing.home', ['a' => 1], 'en');
+
+    expect($page->head)->toBe('<title>x</title>'."\n".'<!--site-assets-->')
+        ->and($page->body)->toBe('<main>hi</main>')
+        ->and($page->assets)->toBe(['resources/js/spa/styles/site/home.css', 'resources/js/site/enhance/nav.ts'])
+        ->and($page->htmlDir)->toBeFalse()
+        ->and($page->bodyClass)->toBe('nf');
+});
+
+it('defaults a page with no document facts to a dir on html and no body class', function (): void {
+    Http::fake(['*' => Http::response(['html' => '<main>hi</main>'])]);
+
+    $page = httpRenderer()->page('_health', ['message' => 'hi'], 'en');
+
+    expect($page->assets)->toBe([])
+        ->and($page->htmlDir)->toBeTrue()
+        ->and($page->bodyClass)->toBeNull();
+});
+
 it('sends empty props as a JSON object', function (): void {
     Http::fake(['*' => Http::response(['html' => ''])]);
 
@@ -103,13 +131,18 @@ it('maps any other 4xx to a renderer exception, without retrying', function (): 
     Http::assertSentCount(1);
 });
 
-it('retries a 5xx twice, then reports the renderer unavailable', function (): void {
+it('does not retry a page, but retries a 5xx twice for mail, then reports the renderer unavailable', function (): void {
     Http::fake(['*' => Http::response(['message' => 'Rendering failed.'], 500)]);
 
     expect(fn () => httpRenderer()->page('_health', ['message' => 'x'], 'en'))
         ->toThrow(RendererUnavailableException::class, 'failed (500)');
 
-    Http::assertSentCount(3);
+    Http::assertSentCount(1);
+
+    expect(fn () => httpRenderer()->mail('_health', ['message' => 'x'], 'en'))
+        ->toThrow(RendererUnavailableException::class, 'failed (500)');
+
+    Http::assertSentCount(4);
 });
 
 it('retries a connection error twice, then reports the renderer unavailable', function (): void {
@@ -122,6 +155,7 @@ it('retries a connection error twice, then reports the renderer unavailable', fu
 });
 
 it('recovers when a retry succeeds', function (): void {
+    config(['renderer.retries.page_times' => 1]);
     Http::fakeSequence()
         ->push(['message' => 'busy'], 503)
         ->push(['html' => '<p>ok</p>']);

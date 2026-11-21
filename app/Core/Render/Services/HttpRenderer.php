@@ -51,6 +51,9 @@ final class HttpRenderer implements IRenderer
             dir: LocaleDirection::for($locale),
             head: (string) ($json['head'] ?? ''),
             body: (string) ($json['body'] ?? $html),
+            assets: is_array($json['assets'] ?? null) ? array_values(array_filter($json['assets'], is_string(...))) : [],
+            htmlDir: ($json['document']['htmlDir'] ?? true) !== false,
+            bodyClass: is_string($json['document']['bodyClass'] ?? null) ? $json['document']['bodyClass'] : null,
         );
     }
 
@@ -127,7 +130,7 @@ final class HttpRenderer implements IRenderer
                 $response = $this->client((int) config("renderer.timeouts.{$kind}"))
                     ->withHeaders(['X-Renderer-Token' => $token])
                     ->retry(
-                        (int) config('renderer.retries.times', 2) + 1,
+                        (int) config("renderer.retries.{$kind}_times", config('renderer.retries.times', 2)) + 1,
                         (int) config('renderer.retries.sleep_ms', 200),
                         fn (Throwable $e): bool => $this->isRetryable($e),
                         throw: false,

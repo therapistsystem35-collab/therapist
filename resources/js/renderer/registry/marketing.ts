@@ -3,6 +3,8 @@ import { ContactPage } from '@site/pages/marketing/ContactPage';
 import { HomePage } from '@site/pages/marketing/HomePage';
 import { PoliciesPage } from '@site/pages/marketing/PoliciesPage';
 import { contactPageSchema, homePageSchema, marketingPageSchema, type ContactPageProps, type HomePageProps, type MarketingPageProps } from '@site/marketing/schema';
+import { SITE_ASSETS } from '@site/head/assets';
+import { marketingHead } from '@site/head/marketing';
 import { defineEntry, type Registry } from './types';
 
 type MarketingPage = MarketingPageProps['chrome']['current'];
@@ -36,6 +38,17 @@ export function marketingFixture(page: MarketingPage): MarketingPageProps {
             logoUrl: `${BASE}/Images/Logo-dashboards.webp`,
             sameAs: ['https://www.instagram.com/theralink.lb'],
             verification: { google: null, bing: null },
+            icons: [
+                { rel: 'icon', type: 'image/x-icon', href: `${BASE}/favicon.ico?v=1`, sizes: 'any' },
+                { rel: 'icon', type: 'image/png', href: `${BASE}/favicon-32x32.png?v=1`, sizes: '32x32' },
+                { rel: 'apple-touch-icon', href: `${BASE}/apple-touch-icon.png?v=1` },
+            ],
+            preloadImages: page === 'home'
+                ? [
+                    { href: `${BASE}/Images/homepage.webp`, type: 'image/webp' },
+                    { href: `${BASE}/Images/spin-images/patient records.webp`, type: 'image/webp' },
+                ]
+                : [],
             fonts: [`${BASE}/fonts/manrope/manrope-latin-wght-normal.woff2`],
         },
     };
@@ -90,11 +103,16 @@ export function contactFixture(): ContactPageProps {
         ...marketingFixture('contact'),
         form: {
             action: `${BASE}/en/contact`,
+            csrfToken: 'fixture-csrf',
             token: 'fixture-token',
             enquiryTypes: ['request_access', 'plans_and_pricing', 'other'],
             contactEmail: 'info@theralink.cloud',
             privacyUrl: `${BASE}/en/policies#privacy`,
-            phoneCountriesUrl: `${BASE}/waiting-list/phone-countries`,
+            phoneCountries: [
+                { iso: 'LB', name: 'Lebanon', dial: '961', label: 'Lebanon +961', example: '+961 12 345 678', flag: 'https://flagcdn.com/w40/lb.png' },
+                { iso: 'US', name: 'United States', dial: '1', label: 'United States +1', example: '+1 12 345 678', flag: 'https://flagcdn.com/w40/us.png' },
+            ],
+            phone: { iso: 'LB', local: '' },
             values: { name: 'Jane Therapist', email: 'jane@example.com', subject: 'Clinic onboarding' },
             errors: { message: 'Add a bit more detail.' },
             success: null,
@@ -105,8 +123,8 @@ export function contactFixture(): ContactPageProps {
 
 /** Marketing pages. Server-rendered by SitePage::make. */
 export const registry: Registry = {
-    'marketing.contact': defineEntry({ component: ContactPage, schema: contactPageSchema, fixture: contactFixture() }),
-    'marketing.home': defineEntry({ component: HomePage, schema: homePageSchema, fixture: homeFixture() }),
-    'marketing.about': defineEntry({ component: AboutPage, schema: marketingPageSchema, fixture: marketingFixture('about') }),
-    'marketing.policies': defineEntry({ component: PoliciesPage, schema: marketingPageSchema, fixture: marketingFixture('policies') }),
+    'marketing.contact': defineEntry({ component: ContactPage, schema: contactPageSchema, fixture: contactFixture(), head: marketingHead, assets: SITE_ASSETS.contact }),
+    'marketing.home': defineEntry({ component: HomePage, schema: homePageSchema, fixture: homeFixture(), head: marketingHead, assets: SITE_ASSETS.home }),
+    'marketing.about': defineEntry({ component: AboutPage, schema: marketingPageSchema, fixture: marketingFixture('about'), head: marketingHead, assets: SITE_ASSETS.about }),
+    'marketing.policies': defineEntry({ component: PoliciesPage, schema: marketingPageSchema, fixture: marketingFixture('policies'), head: marketingHead, assets: SITE_ASSETS.policies }),
 };

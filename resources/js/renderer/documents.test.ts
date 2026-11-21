@@ -53,6 +53,8 @@ function load(boot: Boot, prefersDark = false): ThemeWindow {
     return dom.window as unknown as ThemeWindow;
 }
 
+const sitePath = fileURLToPath(new URL('../../../bootstrap/ssr/documents/site.html', import.meta.url));
+
 const favicons = { light: '/Images/black icon.png', dark: '/Images/white icon.png' };
 
 describe('host documents', () => {
@@ -115,5 +117,21 @@ describe('host documents', () => {
         expect(window.__theralinkSpa).toEqual({ panel: null, login: { error: '</script>' } });
         expect(window.document.documentElement.classList.contains('tl-css-pending')).toBe(false);
         expect(styles(window)).not.toContain('tl-page-loader');
+    });
+});
+
+describe('site host document', () => {
+    it('site.html is built with the site placeholders and no script, bootstrap JSON or React root', () => {
+        expect(existsSync(sitePath)).toBe(true);
+
+        const html = readFileSync(sitePath, 'utf8');
+
+        for (const placeholder of ['<!--site-html-attrs-->', '<!--site-head-->', '<!--site-body-attrs-->', '<!--site-body-->']) {
+            expect(html).toContain(placeholder);
+        }
+        expect(html).not.toContain('<script');
+        expect(html).not.toContain('app-bootstrap');
+        expect(html).not.toContain('id="root"');
+        expect(html).not.toContain('<meta');
     });
 });

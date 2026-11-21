@@ -7,6 +7,11 @@ export const DOCUMENT = 'document';
 
 const BOOT_PLACEHOLDER = '<!--app-boot-->';
 
+/** The site pages' host template (App\Core\Render\SiteDocument): no bootstrap JSON, no script, no React root. */
+export const SITE_DOCUMENT = 'site';
+
+const SITE_PLACEHOLDERS = ['<!--site-html-attrs-->', '<!--site-head-->', '<!--site-body-attrs-->', '<!--site-body-->'];
+
 /** `import css from './x.css?raw'` resolves to the file's text (CSS minified), like Vite's ?raw. */
 const rawImports = {
     name: 'raw-imports',
@@ -53,10 +58,21 @@ export async function writeDocuments(sourceDir, outDir) {
     }
 
     await writeFile(path.join(outDir, `${DOCUMENT}.html`), template.replace(BOOT_PLACEHOLDER, () => boot));
+
+    const site = await readFile(path.join(sourceDir, `${SITE_DOCUMENT}.html`), 'utf8');
+
+    for (const placeholder of SITE_PLACEHOLDERS) {
+        if (!site.includes(placeholder)) {
+            throw new Error(`resources/js/documents/${SITE_DOCUMENT}.html has no ${placeholder} placeholder.`);
+        }
+    }
+
+    await writeFile(path.join(outDir, `${SITE_DOCUMENT}.html`), site);
 }
 
 /**
- * Inlines the compiled boot.ts into the host template and writes bootstrap/ssr/documents/document.html.
+ * Inlines the compiled boot.ts into the host template and writes bootstrap/ssr/documents/document.html,
+ * and copies the site template next to it (site.html).
  * Runs at the end of both `vite build` passes (the SSR pass empties bootstrap/ssr first)
  * and on start and on every change under resources/js/documents in `vite dev`.
  */

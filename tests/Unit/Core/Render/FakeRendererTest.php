@@ -35,6 +35,15 @@ it('returns the wrapper for pages, mail and pdf', function (): void {
         ->and($fake->health()->reachable)->toBeTrue();
 });
 
+it('gives a page a head with the assets marker and the sheet of its area', function (): void {
+    $fake = new FakeRenderer;
+
+    expect($fake->page('marketing.home', [], 'en')->assets)->toBe(['resources/js/spa/styles/site/home.css'])
+        ->and($fake->page('blog.article', [], 'en')->assets)->toBe(['resources/js/spa/styles/site/blog.css'])
+        ->and($fake->page('errors.404', [], 'en')->assets)->toBe(['resources/js/spa/styles/site/errors.css'])
+        ->and($fake->page('errors.404', [], 'en')->head)->toContain('<!--site-assets-->');
+});
+
 it('records calls for assertions', function (): void {
     $fake = new FakeRenderer;
     $fake->assertNothingRendered();

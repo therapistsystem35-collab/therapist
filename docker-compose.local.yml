@@ -166,6 +166,13 @@ services:
       # Template fixtures for the /_dev/mail and /_dev/print previews (never set in production).
       RENDERER_FIXTURES: "1"
     command: node bootstrap/ssr/renderer.mjs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
 
   # Optional HMR: `docker compose … --profile vite up -d vite`

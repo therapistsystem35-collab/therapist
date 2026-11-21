@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
 import type { ZodType } from 'zod';
+import type { HeadTag } from '../render/head';
+import type { RenderContextValue } from '../render/context';
 
 export type Locale = 'en' | 'ar';
 
@@ -33,10 +35,20 @@ export interface RegistryEntry<P extends object = object> {
      */
     staticProps?: () => P;
     /**
-     * Page templates: translation groups the browser loads before hydrating.
-     * Default `['site', <registry file>]`.
+     * Page templates: every tag of the document `<head>`, in the order it is written (render/head.ts).
+     * Whatever React hoists out of the body is thrown away, except image preloads.
      */
-    groups?: string[];
+    head?: (props: P, ctx: RenderContextValue) => HeadTag[];
+    /**
+     * Page templates: the Vite inputs of the page's stylesheet and scripts. Laravel resolves them in the
+     * manifest and writes the tags where the head has its `assets` tag (App\Core\Render\SiteDocument).
+     */
+    assets?: { css: string; js: string[] };
+    /**
+     * Page templates: how the host document differs from the default (`dir` on `<html>`, a body class).
+     * Production's 404 has no `dir`.
+     */
+    document?: { htmlDir?: false; bodyClass?: string };
     /** Required for mail templates. */
     subject?: (props: P, locale: Locale) => string;
     /** Print templates only. */

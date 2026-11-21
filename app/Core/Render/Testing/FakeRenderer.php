@@ -69,8 +69,9 @@ final class FakeRenderer implements IRenderer
             html: $html,
             locale: $locale,
             dir: LocaleDirection::for($locale),
-            head: '',
+            head: '<title>fake:'.$template.'</title>'."\n".'<!--site-assets-->',
             body: $html,
+            assets: ['resources/js/spa/styles/site/'.self::area($template).'.css'],
         );
     }
 
@@ -145,6 +146,18 @@ final class FakeRenderer implements IRenderer
         $this->rendered[] = ['kind' => $kind, 'template' => $template, 'locale' => $locale, 'props' => $props];
 
         return self::payload($template, $props, $locale);
+    }
+
+    /** The page sheet a template uses: `marketing.home` is home.css, a blog or error template its track's sheet. */
+    private static function area(string $template): string
+    {
+        [$track, $page] = array_pad(explode('.', $template, 2), 2, '');
+
+        return match ($track) {
+            'marketing' => $page,
+            'blog', 'errors' => $track,
+            default => $template,
+        };
     }
 
     private static function sortKeys(mixed $value): mixed
