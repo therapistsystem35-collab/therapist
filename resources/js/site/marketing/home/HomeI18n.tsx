@@ -24,10 +24,6 @@ export function HomeI18n({ plans, waitingList }: { plans: boolean; waitingList: 
   if (waitingList) {
     Object.assign(strings, {
       joinWaitingList: t('marketing.waitlist.join_cta'),
-      closeConfirmation: t('marketing.waitlist.close_confirmation'),
-      waitlistConfirmed: t('marketing.waitlist.confirmed_kicker'),
-      waitlistConfirmedCopy: t('marketing.waitlist.confirmed_copy'),
-      gotIt: t('marketing.waitlist.got_it'),
       successHeadlineNamed: t('marketing.waitlist.success_headline_named', { name: ':name' }),
       successHeadline: t('marketing.waitlist.success_headline'),
       submitting: t('marketing.waitlist.submitting'),

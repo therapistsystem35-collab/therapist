@@ -40,6 +40,7 @@ export function AboutHero({ homeUrl, contactUrl }: { homeUrl: string; contactUrl
           <p className="tl-about-hero__lead"><RichText text={t('marketing.about.hero_lead')} /></p>
           <p className="tl-about-availability">
             <span className="tl-about-availability__dot" aria-hidden="true" />
+            {' '}
             {t('marketing.about.availability_copy')}
           </p>
           <div className="tl-about-actions">
@@ -131,6 +132,7 @@ export function AboutAudience() {
         </div>
         <p className="tl-about-audience__note">
           <span>{t('marketing.about.availability_label')}</span>
+          {' '}
           {t('marketing.about.availability_note')}
         </p>
       </div>

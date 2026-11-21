@@ -22,6 +22,8 @@ for (const p of pages) for (const w of widths) {
   }
   if (!res) { await ctx.close(); continue; }
   await page.waitForTimeout(2500);
+  // HIDE="sel1,sel2" removes approved or data-driven blocks so the rest compares like for like
+  if (process.env.HIDE) await page.addStyleTag({ content: `${process.env.HIDE} { display: none !important; }` });
   // scroll through so lazy images and reveal-on-scroll settle, then back to top
   await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 60)); } window.scrollTo(0, 0); });
   await page.waitForTimeout(800);

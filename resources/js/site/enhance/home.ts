@@ -1215,7 +1215,6 @@ function initWaitingListForm(): void {
     const dialogShell = shell;
     const panel = dialogShell.querySelector<HTMLElement>('.tl-waiting-list-success__panel');
     const titleEl = dialogShell.querySelector<HTMLElement>('#tl-waiting-list-success-title');
-    const messageEl = dialogShell.querySelector<HTMLElement>('#tl-waiting-list-success-message');
     const closeButton = dialogShell.querySelector<HTMLElement>('.tl-waiting-list-success__close');
     const okButton = dialogShell.querySelector<HTMLElement>('.tl-waiting-list-success__ok');
 
@@ -1243,10 +1242,6 @@ function initWaitingListForm(): void {
       titleEl.textContent = firstName
         ? (strings.successHeadlineNamed || "You're on the list, :name.").replace(':name', firstName)
         : strings.successHeadline || "You're on the list.";
-    }
-
-    if (messageEl !== null) {
-      messageEl.textContent = strings.waitlistConfirmedCopy || "We'll message you soon so you're ready to start using TheraLink from September 1, 2026.";
     }
 
     dialogShell.hidden = false;
