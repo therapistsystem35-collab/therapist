@@ -1,15 +1,22 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { invalid, type RecordedRequest } from '@/test/api';
 import { allByRole, byLabel, byRole, choose, flush, hasText, key, nameOf, press, typeInto, waitFor } from '@/test/dom';
 import { mockMedia } from '@/test/media';
 import { renderPage } from '@/test/renderPage';
 import { AppointmentsPage } from './AppointmentsPage';
 
+beforeEach(() => {
+  // Characterisation tests target the classic FC7 skin (stable event chip DOM in jsdom).
+  window.localStorage.setItem('physio_calendar_skin', 'classic');
+});
+
+/** FC7 hashes its own `.fc-event` class; our chips expose `data-appt-tip`. */
+const calendarEvent = (root: ParentNode): Element | null => root.querySelector('[data-appt-tip]');
+
 /*
  * Characterisation test (UI standardization, Phase 0) for the Physio calendar page. FullCalendar renders
- * in jsdom, so events are real DOM; they are the one thing found by FullCalendar's own class (`.fc-event`),
- * because the library draws them. Everything else is found by role and name.
+ * in jsdom, so events are real DOM; chips are found by `data-appt-tip`. Everything else is found by role and name.
  */
 
 const URL = '/physio-dashboard/appointments?date=2026-06-10';
@@ -71,7 +78,7 @@ async function open(extra: Record<string, unknown> = {}, path = URL) {
       'GET /physio/calendar/appointments/:id/context': { data: { last_session: null, day_sessions: [], day_paid: false, day_paid_total_label: null } },
     },
   });
-  await waitFor(() => page.root.querySelector('.fc-event'), 'the calendar event');
+  await waitFor(() => calendarEvent(page.root), 'the calendar event');
   return page;
 }
 
@@ -93,7 +100,7 @@ describe('physio appointments: calendar feed', () => {
 
     // An inline event source made FullCalendar refetch after each answer: events never settled, and the burst hit the rate limit.
     expect(page.api.calls(FEED)).toHaveLength(1);
-    expect(page.root.querySelectorAll('.fc-event')).toHaveLength(1);
+    expect(page.root.querySelectorAll('[data-appt-tip]')).toHaveLength(1);
   });
 
   it('tells the server which view was chosen, and moves the calendar to it', async () => {
@@ -315,7 +322,7 @@ describe('physio appointments: new appointment', () => {
 describe('physio appointments: one appointment', () => {
   async function openDetail() {
     const page = await open();
-    await press(page.root.querySelector('.fc-event'));
+    await press(calendarEvent(page.root));
     const dialog = await waitFor(() => byRole(page.root, 'dialog'), 'the appointment dialog');
     return { page, dialog };
   }

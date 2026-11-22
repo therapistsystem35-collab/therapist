@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Events\TherapistCalendarUpdated;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Event;
 
 function statusFixture(array $attributes = []): array
 {
@@ -57,6 +59,15 @@ it('moves an appointment through the statuses the detail modal offers', function
     'missed' => ['missed', AppointmentStatus::Missed],
     'cancel' => ['cancelled', AppointmentStatus::Cancelled],
 ]);
+
+it('broadcasts calendar.updated when status changes', function (): void {
+    Event::fake([TherapistCalendarUpdated::class]);
+    [$owner, , $url] = statusFixture();
+
+    $this->actingAs($owner)->postJson($url, ['status' => 'completed'])->assertOk();
+
+    Event::assertDispatched(TherapistCalendarUpdated::class, fn (TherapistCalendarUpdated $e): bool => $e->therapistId === (int) $owner->id);
+});
 
 it('sets a future appointment back to scheduled', function (): void {
     [$owner, $appointment, $url] = statusFixture(['status' => AppointmentStatus::Cancelled->value]);

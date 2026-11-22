@@ -38,7 +38,7 @@ it('shows pending requests as faded, non draggable placeholders that are not app
 
     expect($events)->toHaveCount(1)
         ->and($events[0]['title'])->toBe('Rami Khoury (request)')
-        ->and($events[0]['classNames'])->toContain('appt-fc-event--pending')
+        ->and($events[0]['className'])->toContain('appt-fc-event--pending')
         ->and($events[0]['editable'])->toBeFalse()
         ->and($events[0]['startEditable'])->toBeFalse()
         ->and($events[0]['durationEditable'])->toBeFalse()
@@ -58,8 +58,8 @@ it('drops the placeholder once the request is accepted and shows a normal appoin
     $events = pageEvents();
 
     expect($events)->toHaveCount(1)
-        ->and($events[0]['classNames'])->not->toContain('appt-fc-event--pending')
-        ->and($events[0]['classNames'])->toContain('appt-fc-event--online')
+        ->and($events[0]['className'])->not->toContain('appt-fc-event--pending')
+        ->and($events[0]['className'])->toContain('appt-fc-event--online')
         ->and($events[0]['extendedProps']['online_booked'])->toBeTrue()
         ->and($events[0]['extendedProps']['detail']['isOnlineBooked'])->toBeTrue()
         ->and($events[0]['extendedProps'])->toHaveKey('appointment_id')
@@ -75,8 +75,8 @@ it('marks a directly confirmed appointment online booked and a manual one not', 
 
     $events = collect(pageEvents())->keyBy(fn ($e) => $e['start']);
 
-    expect($events['2026-11-04T10:00:00']['classNames'])->toContain('appt-fc-event--online')
-        ->and($events['2026-11-05T14:00:00']['classNames'])->not->toContain('appt-fc-event--online')
+    expect($events['2026-11-04T10:00:00']['className'])->toContain('appt-fc-event--online')
+        ->and($events['2026-11-05T14:00:00']['className'])->not->toContain('appt-fc-event--online')
         ->and($events['2026-11-05T14:00:00']['extendedProps']['online_booked'])->toBeFalse()
         ->and($events['2026-11-05T14:00:00']['extendedProps']['detail']['isOnlineBooked'])->toBeFalse();
 });

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 /**
  * A calendar page's frame: the toolbar on the page background, then the card holding the grid.
@@ -14,9 +14,26 @@ export function CalendarFrame({ toolbar, children, fill = false }: { toolbar: Re
 }
 
 /** The grid region inside the card. In a `fill` frame it takes the height left under the card's other content, never under 480px. */
-export function CalendarFrameGrid({ id, hidden, fill = false, children }: { id?: string; hidden?: boolean; fill?: boolean; children: ReactNode }) {
+export function CalendarFrameGrid({
+  id,
+  hidden,
+  fill = false,
+  frameRef,
+  children,
+}: {
+  id?: string;
+  hidden?: boolean;
+  fill?: boolean;
+  frameRef?: Ref<HTMLDivElement>;
+  children: ReactNode;
+}) {
   return (
-    <div id={id} hidden={hidden} className={fill ? 'lg:relative lg:min-h-[480px] lg:flex-1' : undefined}>
+    <div
+      id={id}
+      ref={frameRef}
+      hidden={hidden}
+      className={fill ? 'lg:relative lg:min-h-[480px] lg:flex-1' : undefined}
+    >
       {children}
     </div>
   );

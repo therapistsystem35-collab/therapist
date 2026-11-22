@@ -1,4 +1,4 @@
-import type { EventInput } from '@fullcalendar/core';
+import type { EventInput } from '@fullcalendar/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';

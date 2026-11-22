@@ -49,4 +49,21 @@ describe('ContentLoader', () => {
     await wait(400);
     expect(busy(page.root)).toBe('false');
   });
+
+  it('ignores search-only changes even while a query is fetching', async () => {
+    const page = await renderPage(<ContentLoader />, {
+      path: '/physio-dashboard/patients/case?case_id=c1',
+      route: '/physio-dashboard/*',
+    });
+    let finish: (value: unknown) => void = () => undefined;
+
+    await act(async () => {
+      void page.client.fetchQuery({ queryKey: ['session-panel'], queryFn: () => new Promise((resolve) => (finish = resolve)) });
+    });
+    await page.visit('/physio-dashboard/patients/case?case_id=c1&session_id=s2');
+    await wait(250);
+    expect(busy(page.root)).toBe('false');
+
+    await act(async () => finish({}));
+  });
 });

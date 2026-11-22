@@ -9,11 +9,13 @@ import { Field } from '@/components/common/Field';
 import { Fieldset } from '@/components/common/Fieldset';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { EventClickArg, EventDropArg, EventSourceFuncArg, EventInput } from '@fullcalendar/core';
-import type { DateClickArg, EventResizeDoneArg } from '@fullcalendar/interaction';
+import type { DateClickInfo, EventClickInfo, EventDropInfo, EventResizeDoneInfo, EventSourceFuncInfo, EventInput } from '@fullcalendar/react';
 import { Building2Icon, HouseIcon, Icon, InboxIcon } from '@/components/common/icons';
-import { Calendar } from '@/components/common/canvas/calendar/Calendar';
+import { Calendar, type AppointmentsCalendarRef } from '@/components/common/canvas/calendar/Calendar';
 import { CalendarFrame, CalendarFrameGrid } from '@/components/common/canvas/calendar/CalendarFrame';
+import { useCalendarFrameSize } from '@/components/common/canvas/calendar/useCalendarFrameSize';
+import { useMe } from '@/lib/auth/useMe';
+import { listenCalendar } from '@/lib/realtime/echo';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Drawer } from '@/components/common/Drawer';
@@ -84,11 +86,14 @@ function blankBooking(date: string, locationId: string): CalendarBookingFields {
 export function AppointmentsPage(): ReactNode {
   usePageMeta({ title: t('physio.appointments_page.appointments') });
   const [params] = useSearchParams();
-  const calendarRef = useRef<import('@fullcalendar/react').default>(null);
+  const calendarRef = useRef<AppointmentsCalendarRef | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
   const filters = useRef<CalendarFilters>({ status: 'all', location: 'all', source: 'all', patient: '', guest: '' });
+  const { data: me } = useMe();
+  useCalendarFrameSize(frameRef, calendarRef);
   const confirmCapacity = useRef(false);
   const [filter, setFilter] = useState<CalendarFilters>(filters.current);
-  const [view, setView] = useState<CalendarView>('month');
+  const [view, setView] = useState<CalendarView>('week');
   const [period, setPeriod] = useState<CalendarPeriod | null>(null);
   const [meta, setMeta] = useState<CalendarFeed | null>(null);
   const [feedFailed, setFeedFailed] = useState(false);
@@ -122,16 +127,36 @@ export function AppointmentsPage(): ReactNode {
    * page, so an inline function looped (events never settled, and the burst hit the rate limit). The
    * filters are read from a ref; a filter change asks for a refetch below.
    */
-  const loadEvents = useCallback((info: EventSourceFuncArg, success: (events: EventInput[]) => void, failure: (error: Error) => void): void => {
+  const loadEvents = useCallback((info: EventSourceFuncInfo, success: (events: EventInput[]) => void, failure: (error: Error) => void): void => {
     fetchCalendarFeed({ start: info.startStr, end: info.endStr }, filters.current).then((feed) => {
-      setMeta(feed);
-      setFeedFailed(false);
+      // FC7 can invoke the event source while rendering; defer page state updates.
+      queueMicrotask(() => {
+        setMeta(feed);
+        setFeedFailed(false);
+      });
       success(feed.events);
     }).catch((reason: unknown) => {
-      setFeedFailed(true);
+      queueMicrotask(() => setFeedFailed(true));
       failure(reason instanceof Error ? reason : new Error(String(reason)));
     });
   }, []);
+
+  // Other tabs / accept-reject elsewhere: debounced feed refetch when Echo is configured.
+  const calendarListenTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    const channel = me?.inbox_channel;
+    if (channel === undefined || channel === '') {
+      return;
+    }
+    const stop = listenCalendar(channel, () => {
+      clearTimeout(calendarListenTimer.current);
+      calendarListenTimer.current = setTimeout(() => calendarRef.current?.getApi().refetchEvents(), 300);
+    });
+    return () => {
+      clearTimeout(calendarListenTimer.current);
+      stop();
+    };
+  }, [me?.inbox_channel]);
 
   const filtersChanged = useRef(false);
   useEffect(() => {
@@ -193,7 +218,7 @@ export function AppointmentsPage(): ReactNode {
     }
   };
 
-  const onMove = (info: EventDropArg | EventResizeDoneArg, duration: number | null): void => {
+  const onMove = (info: EventDropInfo | EventResizeDoneInfo, duration: number | null): void => {
     const id = String(info.event.extendedProps.appointment_id ?? '');
     const start = info.event.start;
     if (id === '' || start === null) {
@@ -247,10 +272,13 @@ export function AppointmentsPage(): ReactNode {
   const monthSelection = period?.view === 'month' ? effectiveDay(chosenDay, monthDays(period.start), today) : '';
   const calendarHidden = (weekSwitch && weekLayout === 'agenda') || (view === 'month' && phone);
 
-  // The calendar keeps its size while hidden; measure it again when it comes back.
+  // The calendar keeps its size while hidden; re-apply height when it comes back (FC7 has no updateSize).
   useEffect(() => {
     if (!calendarHidden) {
-      calendarRef.current?.getApi().updateSize();
+      const api = calendarRef.current?.getApi();
+      if (api !== undefined) {
+        api.setOption('height', api.getOption('height'));
+      }
     }
   }, [calendarHidden]);
 
@@ -381,7 +409,7 @@ export function AppointmentsPage(): ReactNode {
           />
         ) : null}
 
-        <CalendarFrameGrid id="appointments-calendar" hidden={calendarHidden} fill>
+        <CalendarFrameGrid id="appointments-calendar" hidden={calendarHidden} fill frameRef={frameRef}>
           <Calendar
             ref={calendarRef}
             fill={!belowLg}
@@ -389,14 +417,17 @@ export function AppointmentsPage(): ReactNode {
             initialView={VIEWS[view]}
             initialDate={params.get('date') ?? undefined}
             now={meta?.now}
-            datesSet={(arg) => setPeriod({
-              view: arg.view.type === 'dayGridMonth' ? 'month' : arg.view.type === 'timeGridWeek' ? 'week' : 'day',
-              start: arg.view.currentStart,
-              end: new Date(arg.view.currentEnd.getTime() - 86_400_000),
-            })}
-            loading={setLoadingRange}
-            events={loadEvents}
-            eventClick={(info: EventClickArg) => {
+              datesSet={(arg) => {
+                const next = {
+                  view: (arg.view.type === 'dayGridMonth' ? 'month' : arg.view.type === 'timeGridWeek' ? 'week' : 'day') as CalendarView,
+                  start: arg.view.currentStart,
+                  end: new Date(arg.view.currentEnd.getTime() - 86_400_000),
+                };
+                queueMicrotask(() => setPeriod(next));
+              }}
+              loading={(busy) => queueMicrotask(() => setLoadingRange(busy))}
+              events={loadEvents}
+            eventClick={(info: EventClickInfo) => {
               if (info.event.extendedProps.pending_request) {
                 setSheetOpen(true);
                 return;
@@ -404,7 +435,7 @@ export function AppointmentsPage(): ReactNode {
               const payload = info.event.extendedProps.detail as CalendarAppointmentDetail | undefined;
               if (payload) setDetail(payload);
             }}
-            dateClick={(info: DateClickArg) => openBooking(wall(info.date).date)}
+            dateClick={(info: DateClickInfo) => openBooking(wall(info.date).date)}
             eventDrop={(info) => onMove(info, null)}
             eventResize={(info) => {
               const start = info.event.start;

@@ -129,64 +129,66 @@ export function AppointmentsToolbar({
   onView: (view: CalendarView) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-2 max-md:w-full">
-        <div className="max-md:flex-1 max-md:[&>button]:w-full">
-          <UiButton type="button" className={`${TOOLBAR_BUTTON} h-9 gap-1.5 px-4 has-[>svg]:px-4`} onClick={onAdd}>
-            <Icon icon={PlusIcon} />
-            {t('physio.appointments_page.add_appointment')}
-          </UiButton>
-        </div>
-        {onExport !== undefined ? (
-          <UiButton
-            type="button"
-            variant="outline"
-            className={`${TOOLBAR_BUTTON} h-9 gap-1.5 px-3 has-[>svg]:px-3`}
-            disabled={exporting}
-            onClick={onExport}
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 max-md:w-full">
+          <div className="max-md:flex-1 max-md:[&>button]:w-full">
+            <UiButton type="button" className={`${TOOLBAR_BUTTON} h-9 gap-1.5 px-4 has-[>svg]:px-4`} onClick={onAdd}>
+              <Icon icon={PlusIcon} />
+              {t('physio.appointments_page.add_appointment')}
+            </UiButton>
+          </div>
+          {onExport !== undefined ? (
+            <UiButton
+              type="button"
+              variant="outline"
+              className={`${TOOLBAR_BUTTON} h-9 gap-1.5 px-3 has-[>svg]:px-3`}
+              disabled={exporting}
+              onClick={onExport}
+            >
+              <Icon icon={FileTextIcon} />
+              {exporting ? t('physio.appointments_page.exporting_pdf') : t('physio.appointments_page.export_pdf')}
+            </UiButton>
+          ) : null}
+          <PatientSearchControl search={search} />
+          <div className="lg:[&>div]:gap-2">{filters}</div>
+          <Popover
+            id="appointments-legend-panel"
+            align="end"
+            width="sm"
+            label={t('physio.appointments_page.view_legends')}
+            trigger={<ToolbarIconButton look="calendar" label={t('physio.appointments_page.view_legends')} icon={InfoIcon} />}
           >
-            <Icon icon={FileTextIcon} />
-            {exporting ? t('physio.appointments_page.exporting_pdf') : t('physio.appointments_page.export_pdf')}
-          </UiButton>
-        ) : null}
-        <PatientSearchControl search={search} />
-        <div className="lg:[&>div]:gap-2">{filters}</div>
-        <Popover
-          id="appointments-legend-panel"
-          align="end"
-          width="sm"
-          label={t('physio.appointments_page.view_legends')}
-          trigger={<ToolbarIconButton look="calendar" label={t('physio.appointments_page.view_legends')} icon={InfoIcon} />}
-        >
-          {legend}
-        </Popover>
-      </div>
-
-      <div className="flex min-w-0 flex-wrap items-center gap-2 lg:ms-auto max-md:w-full">
-        <ToolbarIconButton look="calendar-nav" label={t('physio.appointments_page.previous')} icon={ChevronLeftIcon} mirrored onClick={onPrevious} mobileOrder={2} />
-        <ToolbarIconButton look="calendar-nav" label={t('physio.appointments_page.next')} icon={ChevronRightIcon} mirrored onClick={onNext} mobileOrder={3} />
-        <div className="max-md:order-1">
-          <UiButton type="button" variant="outline" className={`${TOOLBAR_BUTTON} h-auto border-border bg-band px-3 py-[5px] shadow-none hover:bg-muted dark:border-border dark:bg-band dark:hover:bg-muted`} onClick={onToday}>
-            {t('physio.appointments_page.today')}
-          </UiButton>
+            {legend}
+          </Popover>
         </div>
-        <span className="inline-flex min-w-0 items-center gap-2 max-md:order-4">
-          <span className="whitespace-nowrap text-[13px] font-semibold text-foreground" title={period.full} aria-live="polite">{period.label}</span>
-          {busy ? <ToolbarSpinner /> : null}
-        </span>
-        <div className="max-md:order-last max-md:basis-full max-md:[&>[role=radiogroup]]:w-full max-md:[&_[role=radio]]:flex-1">
-          <SegmentedControl
-            variant="track"
-            size="compact"
-            label={t('physio.appointments_page.calendar_view')}
-            value={view}
-            onChange={(next) => onView(next as CalendarView)}
-            options={[
-              { value: 'month', label: t('physio.appointments_page.month') },
-              { value: 'week', label: t('physio.appointments_page.week') },
-              { value: 'day', label: t('physio.appointments_page.day') },
-            ]}
-          />
+
+        <div className="flex min-w-0 flex-wrap items-center gap-2 max-md:w-full max-md:justify-between">
+          <div className="flex items-center gap-1.5">
+            <ToolbarIconButton look="calendar-nav" label={t('physio.appointments_page.previous')} icon={ChevronLeftIcon} mirrored onClick={onPrevious} />
+            <ToolbarIconButton look="calendar-nav" label={t('physio.appointments_page.next')} icon={ChevronRightIcon} mirrored onClick={onNext} />
+            <UiButton type="button" variant="outline" className={`${TOOLBAR_BUTTON} h-9 border-border bg-band px-3 shadow-none hover:bg-muted dark:border-border dark:bg-band dark:hover:bg-muted`} onClick={onToday}>
+              {t('physio.appointments_page.today')}
+            </UiButton>
+          </div>
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <span className="whitespace-nowrap text-[13px] font-semibold text-foreground" title={period.full} aria-live="polite">{period.label}</span>
+            {busy ? <ToolbarSpinner /> : null}
+          </span>
+          <div className="max-md:basis-full max-md:[&>[role=radiogroup]]:w-full max-md:[&_[role=radio]]:flex-1">
+            <SegmentedControl
+              variant="track"
+              size="compact"
+              label={t('physio.appointments_page.calendar_view')}
+              value={view}
+              onChange={(next) => onView(next as CalendarView)}
+              options={[
+                { value: 'month', label: t('physio.appointments_page.month') },
+                { value: 'week', label: t('physio.appointments_page.week') },
+                { value: 'day', label: t('physio.appointments_page.day') },
+              ]}
+            />
+          </div>
         </div>
       </div>
     </div>

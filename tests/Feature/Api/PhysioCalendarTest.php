@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Appointments\Events\TherapistCalendarUpdated;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Event;
 
 require_once __DIR__.'/../Domains/Booking/Support/AcceptTestHelpers.php';
 
@@ -111,6 +113,8 @@ it('validates the calendar feed range', function (): void {
 });
 
 it('lists books moves and deletes a calendar appointment', function (): void {
+    Event::fake([TherapistCalendarUpdated::class]);
+
     $owner = calendarTherapist();
     $patient = makePatient((int) $owner->id);
 
@@ -122,6 +126,8 @@ it('lists books moves and deletes a calendar appointment', function (): void {
 
     $this->postJson('/api/physio/calendar/appointments', calendarBooking())
         ->assertOk()->assertJsonPath('data.saved', true);
+
+    Event::assertDispatched(TherapistCalendarUpdated::class, fn (TherapistCalendarUpdated $e): bool => $e->therapistId === (int) $owner->id);
 
     $created = AppointmentSchedule::query()->where('therapist_id', $owner->id)->where('guest_patient_name', 'Walk In')->first();
     expect($created)->not->toBeNull()

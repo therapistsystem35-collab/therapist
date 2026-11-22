@@ -24,8 +24,10 @@ function reducedMotion(): boolean {
 }
 
 /**
- * Brand loader over the shell body while a panel route change loads its data.
- * The parent must be `position: relative`. Cached pages settle before the show delay, so they never flash it.
+ * Brand loader over the shell body while a panel **page** change loads its data (pathname).
+ * Query-string updates on the same page (session pick, filters, tabs) are not navigation — they must
+ * not flash this spinner. The parent must be `position: relative`. Cached pages settle before the
+ * show delay, so they never flash it.
  */
 export function ContentLoader() {
   const { t } = useT();
@@ -72,7 +74,8 @@ function useRouteLoaderState(): LoaderState {
       return;
     }
     setPending(true);
-  }, [location.pathname, location.search]);
+    // Search-only changes (session_id, filters, tab) stay on the same page — no brand loader.
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!pending) return undefined;

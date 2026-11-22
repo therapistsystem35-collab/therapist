@@ -17,5 +17,8 @@
         "utils": "@/lib/cn",
         "lib": "@/lib",
         "hooks": "@/lib/hooks"
+    },
+    "registries": {
+        "@fullcalendar": "https://shadcn-registry.fullcalendar.io/{name}.json"
     }
 }

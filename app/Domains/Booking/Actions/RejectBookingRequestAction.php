@@ -13,6 +13,7 @@ use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingRequestExpiry;
+use App\Domains\Appointments\Support\CalendarRealtime;
 use App\Domains\Booking\Support\BookingText;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
 use Carbon\CarbonImmutable;
@@ -100,6 +101,10 @@ final class RejectBookingRequestAction
                 'expired' => [$skipped[] = $id, $expired[] = $id],
                 default => $skipped[] = $id,
             };
+        }
+
+        if ($rejected !== [] || $expired !== []) {
+            CalendarRealtime::bump((int) $therapist->id);
         }
 
         return new RejectBookingRequestResult($rejected, $skipped, $reason, $expired);

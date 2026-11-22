@@ -12,6 +12,9 @@ import { spaConfig } from '../spaConfig';
 /** App\Domains\Notifications\Events\NotificationInboxUpdated (broadcastAs). */
 export const INBOX_EVENT = '.notification.inbox.updated';
 
+/** App\Domains\Appointments\Events\TherapistCalendarUpdated (broadcastAs). */
+export const CALENDAR_EVENT = '.calendar.updated';
+
 export type InboxUpdatedPayload = {
   unread_count?: number;
   notification?: { title?: string; body?: string; [key: string]: unknown } | null;
@@ -55,4 +58,17 @@ export function listenInbox(channel: string, onUpdate: (payload: InboxUpdatedPay
   client.private(channel).listen(INBOX_EVENT, onUpdate);
 
   return () => client.private(channel).stopListening(INBOX_EVENT, onUpdate);
+}
+
+/** Listen for calendar feed bumps on the same private user channel. Returns an unsubscribe function. */
+export function listenCalendar(channel: string, onUpdate: () => void): () => void {
+  const client = getEcho();
+
+  if (!client) {
+    return () => {};
+  }
+
+  client.private(channel).listen(CALENDAR_EVENT, onUpdate);
+
+  return () => client.private(channel).stopListening(CALENDAR_EVENT, onUpdate);
 }

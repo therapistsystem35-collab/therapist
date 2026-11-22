@@ -31,7 +31,10 @@ export const agendaLocale = (): string => intlLocale(normalizeLocale(typeof docu
 /** The feed's wall-clock string as a Date whose UTC parts are that wall clock. */
 const wallDate = (value: string): Date => new Date(/(?:Z|[+-]\d\d:?\d\d)$/.test(value) ? value : `${value}Z`);
 
-const classList = (value: CalendarEvent['classNames']): string[] => (Array.isArray(value) ? value : typeof value === 'string' ? value.split(/\s+/) : []);
+const classList = (event: CalendarEvent): string[] => {
+  const value = event.className ?? (event as { classNames?: string | string[] }).classNames;
+  return Array.isArray(value) ? value : typeof value === 'string' ? value.split(/\s+/).filter(Boolean) : [];
+};
 
 /** The events FullCalendar loaded for the visible range, as agenda items ordered by start. Events without a wall-clock start are skipped. */
 export function toAgendaItems(events: CalendarEvent[], labels: AgendaLabels | undefined): AgendaItem[] {
@@ -40,7 +43,7 @@ export function toAgendaItems(events: CalendarEvent[], labels: AgendaLabels | un
     if (typeof event.start !== 'string') {
       continue;
     }
-    const classes = classList(event.classNames);
+    const classes = classList(event);
     const status = STATUSES.find((candidate) => classes.includes(`appt-fc-event--${candidate}`)) ?? 'scheduled';
     const detail = event.extendedProps?.detail ?? null;
     items.push({

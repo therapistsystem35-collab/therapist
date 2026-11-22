@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { calendarDefaults } from './Calendar';
+import { calendarDefaults } from './calendarDefaults';
 
 describe('calendarDefaults', () => {
   beforeEach(() => {

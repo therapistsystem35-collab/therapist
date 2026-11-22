@@ -18,6 +18,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\AppointmentScheduleStatusResolver;
+use App\Domains\Appointments\Support\CalendarRealtime;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
@@ -129,6 +130,8 @@ final class AppointmentService
             }
 
             $this->reminderService->arm($appointment, 'create', $actorId);
+
+            CalendarRealtime::bump($data->therapistId);
 
             return $appointment->refresh();
         });
@@ -281,6 +284,8 @@ final class AppointmentService
             $this->announcePatientChanged((int) $updated->id, $therapistId, $originalPatientId, $updated->patient_id !== null ? (int) $updated->patient_id : null);
         }
 
+        CalendarRealtime::bump($therapistId);
+
         return $updated->refresh();
     }
 
@@ -368,6 +373,7 @@ final class AppointmentService
         $this->repository->updateStatus($id, AppointmentStatus::Scheduled, AppointmentStatusSource::Therapist, $therapistId);
 
         $this->reminderService->reconcileAfterRestore($id, $therapistId);
+        CalendarRealtime::bump($therapistId);
     }
 
     public function complete(int $id, int $therapistId): void
@@ -379,6 +385,7 @@ final class AppointmentService
         $this->repository->updateStatus($id, AppointmentStatus::Completed, AppointmentStatusSource::Therapist, $therapistId);
 
         $this->reminderService->invalidate($id);
+        CalendarRealtime::bump($therapistId);
     }
 
     public function cancel(int $id, int $therapistId): void
@@ -395,6 +402,7 @@ final class AppointmentService
 
         // A cancel racing an in-flight reminder send must not wipe that send's claim (spec 13.8, edge 38).
         $this->reminderService->invalidateKeepingClaim($id);
+        CalendarRealtime::bump($therapistId);
     }
 
     /**
@@ -415,6 +423,7 @@ final class AppointmentService
         $this->repository->updateStatus($id, AppointmentStatus::Cancelled, AppointmentStatusSource::Patient, null);
 
         $this->reminderService->invalidateKeepingClaim($id);
+        CalendarRealtime::bump($therapistId);
     }
 
     public function markNoShow(int $id, int $therapistId): void
@@ -430,6 +439,7 @@ final class AppointmentService
         $this->repository->updateStatus($id, AppointmentStatus::Missed, AppointmentStatusSource::Therapist, $therapistId);
 
         $this->reminderService->invalidate($id);
+        CalendarRealtime::bump($therapistId);
     }
 
     // ─── Revert any status back to Scheduled ─────────────────────────────────
@@ -462,6 +472,8 @@ final class AppointmentService
             $this->scheduleAutoClose($refreshed);
             $this->reminderService->reconcileAfterRestore($id, $therapistId);
         }
+
+        CalendarRealtime::bump($therapistId);
     }
 
     // ─── Delete ───────────────────────────────────────────────────────────────
@@ -476,6 +488,7 @@ final class AppointmentService
 
         $this->reminderService->invalidate($id);
         $this->repository->delete($id, AppointmentStatusSource::Therapist, $therapistId);
+        CalendarRealtime::bump($therapistId);
     }
 
     // ─── Link a workout session to a completed appointment ───────────────────

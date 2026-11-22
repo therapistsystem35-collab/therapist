@@ -1,0 +1,119 @@
+import 'temporal-polyfill/global';
+import type { CalendarOptions, DayHeaderInfo, EventDisplayInfo, PluginInput } from '@fullcalendar/react';
+import dayGridPlugin from '@fullcalendar/react/daygrid';
+import interactionPlugin from '@fullcalendar/react/interaction';
+import timeGridPlugin from '@fullcalendar/react/timegrid';
+import arLocale from '@fullcalendar/react/locales/ar';
+import { chainText, TYPE_KEYS } from '@/components/common/appointments/appointmentText';
+import { Tooltip } from '@/components/common/Tooltip';
+import { intlLocale } from '@/lib/dates/format';
+import { getActiveNumerals } from '@/lib/i18n/t';
+import { normalizeLocale } from '@/lib/i18n/translator';
+
+const phone = (): boolean => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+const narrow = (): boolean => typeof window !== 'undefined' && window.matchMedia('(max-width: 480px)').matches;
+
+/**
+ * During the working day the grid opens an hour before now; outside it, at 8 AM.
+ * `now` is the clinic wall clock ('2026-11-20T10:30:00').
+ */
+export const scrollTime = (now?: string): string => {
+  const clinicHour = now === undefined ? Number.NaN : Number.parseInt(now.slice(11, 13), 10);
+  const hour = (Number.isNaN(clinicHour) ? new Date().getHours() : clinicHour) - 1;
+  return hour >= 7 && hour <= 17 ? `${String(hour).padStart(2, '0')}:00:00` : '08:00:00';
+};
+
+const pageLocale = (): 'en' | 'ar' => normalizeLocale(typeof document !== 'undefined' ? document.documentElement.lang : null);
+const localeTag = (): string => intlLocale(pageLocale());
+
+/** FullCalendar Arabic locale with Latin digits in physio (`ar-u-nu-latn`). */
+const fullCalendarArabic = () => (getActiveNumerals() === 'latn' ? { ...arLocale, code: intlLocale('ar') } : arLocale);
+
+function dayHeader(arg: DayHeaderInfo) {
+  const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(localeTag(), { timeZone: 'UTC', ...options }).format(arg.date);
+  if (arg.view.type.startsWith('dayGrid')) {
+    return <span className="appt-day-head__weekday">{format({ weekday: 'short' })}</span>;
+  }
+
+  return (
+    <span className="appt-day-head">
+      <span className="appt-day-head__weekday">{format({ weekday: arg.view.type === 'timeGridDay' ? 'long' : 'short' })}</span>
+      <span className="appt-day-head__number">{format({ month: 'short', day: 'numeric' })}</span>
+    </span>
+  );
+}
+
+function eventTooltipLabel(arg: EventDisplayInfo, onlineLabel: string | undefined): string {
+  const classes = typeof arg.event.className === 'string' ? arg.event.className : '';
+  const online = onlineLabel !== undefined && classes.includes('appt-fc-event--online') ? ` · ${onlineLabel}` : '';
+  return `${arg.timeText !== '' ? `${arg.timeText} · ` : ''}${arg.event.title}${online}`;
+}
+
+/** Event card with kit Tooltip (same copy as the old native `title`). `data-appt-tip` keeps Vitest selectors stable. */
+export function eventCard(arg: EventDisplayInfo, onlineLabel?: string) {
+  const detail = arg.event.extendedProps.detail as { typeLabel?: string; typeClass?: string } | undefined;
+  const type = detail?.typeLabel === undefined ? undefined : chainText(TYPE_KEYS, detail.typeClass ?? '', detail.typeLabel);
+  const month = arg.view.type.startsWith('dayGrid');
+  const time = arg.timeText !== '' ? <span className="appt-ev__time">{arg.timeText}</span> : null;
+  const title = <span className="fc-event-title appt-ev__title">{arg.event.title}</span>;
+  const tip = eventTooltipLabel(arg, onlineLabel);
+
+  // Month: no Tooltip wrapper — FC measures chip height for dayMaxEvents / "+N more".
+  const chip = (
+    <span className={`appt-ev appt-fc-motion${month ? ' appt-ev--month' : ''}`} data-appt-tip={tip} title={month ? tip : undefined}>
+      {month ? (
+        <>
+          {time}
+          {title}
+        </>
+      ) : (
+        <>
+          {title}
+          {time}
+          {type !== undefined && type !== '' ? <span className="appt-ev__meta">{type}</span> : null}
+        </>
+      )}
+    </span>
+  );
+
+  return month ? chip : <Tooltip label={tip}>{chip}</Tooltip>;
+}
+
+/**
+ * Shared FullCalendar 7 defaults for Physio Appointments.
+ * `timeZone: 'UTC'` coerces offset-less wall clocks from the feed.
+ * Pass a theme plugin (`classic` / `monarch`) — FC7 requires one.
+ */
+export function calendarDefaults(onlineLabel?: string, themePlugin?: PluginInput): CalendarOptions {
+  const arabic = pageLocale() === 'ar';
+  return {
+    plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin, ...(themePlugin === undefined ? [] : [themePlugin])],
+    initialView: 'timeGridWeek',
+    timeZone: 'UTC',
+    headerToolbar: false,
+    locale: arabic ? fullCalendarArabic() : 'en',
+    direction: arabic ? 'rtl' : 'ltr',
+    firstDay: 0,
+    showNonCurrentDates: !phone(),
+    fixedWeekCount: !phone(),
+    nowIndicator: true,
+    allDaySlot: false,
+    height: phone() ? 'auto' : '100%',
+    slotEventOverlap: false,
+    slotMinTime: '06:00:00',
+    slotMaxTime: '24:00:00',
+    slotDuration: '00:30:00',
+    scrollTime: scrollTime(),
+    eventMinHeight: 26,
+    eventDisplay: 'block',
+    eventTimeFormat: { hour: 'numeric', minute: '2-digit', omitZeroMinute: true, meridiem: 'short' },
+    // Month cells: show only what fits, then "+N more" (FC's own layout math).
+    dayMaxEvents: true,
+    moreLinkClick: 'popover',
+    dayHeaderContent: dayHeader,
+    eventContent: (arg) => eventCard(arg, onlineLabel),
+    editable: true,
+    eventStartEditable: true,
+    eventDurationEditable: true,
+  };
+}

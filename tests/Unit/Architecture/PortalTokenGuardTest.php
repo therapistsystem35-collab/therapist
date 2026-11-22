@@ -63,6 +63,9 @@ function portalTokenCanvasCssBasenames(): array
 {
     return [
         'fullcalendar.css',
+        'fullcalendar.classic.css',
+        'fullcalendar.shadcn.css',
+        'appointments-calendar.css',
         'surveyjs-physio.css',
         'painMap.css',
     ];

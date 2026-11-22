@@ -111,7 +111,7 @@ final class AppointmentCalendarFeed
                     'editable' => false,
                     'startEditable' => false,
                     'durationEditable' => false,
-                    'classNames' => ['appt-fc-event', 'appt-fc-event--pending'],
+                    'className' => 'appt-fc-event appt-fc-event--pending',
                     'extendedProps' => [
                         'status' => 'pending',
                         'pending_request' => true,
@@ -138,7 +138,8 @@ final class AppointmentCalendarFeed
             ? trim((string) $appt->guest_patient_name)
             : $this->name($appt->patient?->user);
         $online = $appt->source === AppointmentSource::OnlineBooking;
-        $classNames = array_values(array_filter([
+        // FullCalendar 7: `className` (space-separated), not v6 `classNames` array.
+        $className = implode(' ', array_values(array_filter([
             'appt-fc-event',
             'appt-fc-event--'.$appt->displayStatusValue(),
             'appt-fc-event-type--'.$appt->type->value,
@@ -146,7 +147,7 @@ final class AppointmentCalendarFeed
             $endAt->gt($dayEnd) ? 'appt-fc-event--continues-next-day' : null,
             $online ? 'appt-fc-event--online' : null,
             $online ? 'appt-fc-icon--globe' : null,
-        ]));
+        ])));
 
         return [
             'title' => $displayName !== '' ? $displayName : '—',
@@ -155,7 +156,7 @@ final class AppointmentCalendarFeed
             'editable' => true,
             'startEditable' => true,
             'durationEditable' => true,
-            'classNames' => $classNames,
+            'className' => $className,
             'extendedProps' => [
                 'status' => $appt->status->value,
                 'type' => $appt->type->value,
