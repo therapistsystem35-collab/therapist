@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { invalid, reply, bodyOf, type Handler } from '@/test/api';
-import { allByRole, byLabel, byRole, hasText, key, nameOf, press, textOf, typeInto, waitFor, waitForGone } from '@/test/dom';
+import { allByRole, byLabel, byRole, hasText, nameOf, press, textOf, typeInto, waitFor, waitForGone } from '@/test/dom';
 import { mockMedia } from '@/test/media';
 import { LAYOUT_CHANGED_EVENT } from '../caseLayoutPrefs';
 import { renderPage } from '@/test/renderPage';
@@ -48,11 +48,6 @@ async function open(over: Partial<CaseSessionPanelProps> = {}, routes: Record<st
 
 const dirty = (root: HTMLElement) => root.querySelector('output')?.textContent;
 
-async function openMore(root: HTMLElement, label = 'More session actions') {
-  await key(byRole(root, 'button', label), 'Enter');
-  return waitFor(() => byRole(root, 'menu', label), 'the More menu');
-}
-
 describe('CaseSessionPanel', () => {
   describe('heading', () => {
     it('titles the session by its case number and hands the h2 to the page once', async () => {
@@ -93,28 +88,25 @@ describe('CaseSessionPanel', () => {
       expect(hasText(line, 'Pain before')).toBe(false);
     });
 
-    it('offers Edit session, Add payment and a More menu that holds Delete session', async () => {
+    it('offers icon Edit session, Add payment and a trash Delete session', async () => {
       const { page } = await open();
 
       expect(byRole(page.root, 'button', 'Edit session')).not.toBeNull();
       expect(byRole(page.root, 'button', 'Add payment')).not.toBeNull();
-      expect(byRole(page.root, 'button', 'Delete session')).toBeNull();
-
-      const menu = await openMore(page.root);
-      expect(allByRole(menu, 'menuitem').map(nameOf)).toEqual(['Delete session']);
+      expect(byRole(page.root, 'button', 'Delete session')).not.toBeNull();
+      expect(byRole(page.root, 'button', 'More session actions')).toBeNull();
     });
 
-    it('below 768px keeps only Edit session on the row and moves Add payment into the More menu', async () => {
+    it('below 768px keeps Edit, Add payment and Delete as icon buttons on the row', async () => {
       const restore = mockMedia(['(max-width: 767px)'], 390);
       try {
         const { page } = await open({}, { [`POST ${BASE}/payment`]: reply(201, { data: { recorded: true } }) });
 
         expect(byRole(page.root, 'button', 'Edit session')).not.toBeNull();
-        expect(byRole(page.root, 'button', 'Add payment')).toBeNull();
-        const menu = await openMore(page.root);
-        expect(allByRole(menu, 'menuitem').map(nameOf)).toEqual(['Add payment', 'Delete session']);
+        expect(byRole(page.root, 'button', 'Add payment')).not.toBeNull();
+        expect(byRole(page.root, 'button', 'Delete session')).not.toBeNull();
 
-        await press(byRole(menu, 'menuitem', 'Add payment'));
+        await press(byRole(page.root, 'button', 'Add payment'));
         await waitFor(() => byRole(page.root, 'dialog', 'Add payment'), 'the payment modal');
       } finally {
         restore();
@@ -124,7 +116,7 @@ describe('CaseSessionPanel', () => {
     it('hides the heading actions and every edit action when the case is closed', async () => {
       const { page } = await open({ caseClosed: true });
 
-      for (const name of ['Edit session', 'Add payment', 'More session actions', 'Edit treatment', 'Edit notes and feedback', 'Add exercise', 'Create exercise', 'Assign template']) {
+      for (const name of ['Edit session', 'Add payment', 'Delete session', 'Edit treatment', 'Edit notes and feedback', 'Add exercise', 'Create exercise', 'Assign template']) {
         expect(byRole(page.root, 'button', name)).toBeNull();
       }
       expect(byRole(page.root, 'button', 'Download PDF')).not.toBeNull();
@@ -134,7 +126,7 @@ describe('CaseSessionPanel', () => {
       const { page } = await open({}, { [`GET ${BASE}`]: session({ closed: true }) });
 
       expect(byRole(page.root, 'button', 'Edit session')).toBeNull();
-      expect(byRole(page.root, 'button', 'More session actions')).toBeNull();
+      expect(byRole(page.root, 'button', 'Delete session')).toBeNull();
     });
   });
 
@@ -166,15 +158,17 @@ describe('CaseSessionPanel', () => {
       }
     });
 
-    it('shows the notes and the feedback side by side, with an Edit that opens Edit session', async () => {
-      const { page } = await open();
+    it('shows the notes and the feedback side by side, with an Edit that opens the inline editor', async () => {
+      const { page } = await open({}, { [`PUT ${BASE}/notes`]: { data: { updated: true } } });
       const card = byRole(page.root, 'region', 'Notes and feedback')!;
 
       expect(hasText(card, 'Warm up first')).toBe(true);
       expect(hasText(card, 'Felt better')).toBe(true);
 
       await press(byRole(card, 'button', 'Edit notes and feedback'));
-      await waitFor(() => byRole(page.root, 'dialog', 'Edit session'), 'the edit modal');
+      const notes = await waitFor(() => byLabel(page.root, 'Notes'), 'the notes editor');
+      expect((notes as HTMLTextAreaElement).value).toBe('Warm up first');
+      expect(byRole(page.root, 'dialog', 'Edit session')).toBeNull();
     });
 
     it('keeps two columns from lg when both texts are written, however long, and one column when only one is', async () => {
@@ -197,8 +191,8 @@ describe('CaseSessionPanel', () => {
       expect(hasText(card, 'No feedback recorded for this session.')).toBe(true);
     });
 
-    it('collapses to one line with an Add link that opens Edit session when both are empty', async () => {
-      const { page } = await open({}, { [`GET ${BASE}`]: session({ feedback: null, notes: '  ' }) });
+    it('collapses to one line with an Add link that opens the inline editor when both are empty', async () => {
+      const { page } = await open({}, { [`GET ${BASE}`]: session({ feedback: null, notes: '  ' }), [`PUT ${BASE}/notes`]: { data: { updated: true } } });
       const card = byRole(page.root, 'region', 'Notes and feedback')!;
 
       expect(hasText(card, 'No notes or feedback yet')).toBe(true);
@@ -208,7 +202,23 @@ describe('CaseSessionPanel', () => {
       expect(textOf(add)).toBe('Add');
 
       await press(add);
-      await waitFor(() => byRole(page.root, 'dialog', 'Edit session'), 'the edit modal');
+      await waitFor(() => byLabel(page.root, 'Notes'), 'the notes editor');
+      expect(byRole(page.root, 'dialog', 'Edit session')).toBeNull();
+    });
+
+    it('writes notes and feedback inline and registers the unsaved text with the page', async () => {
+      const { page } = await open({}, { [`PUT ${BASE}/notes`]: { data: { updated: true } } });
+      expect(dirty(page.root)).toBe('clean');
+
+      await press(byRole(page.root, 'button', 'Edit notes and feedback'));
+      const notes = await waitFor(() => byLabel(page.root, 'Notes'), 'the notes editor');
+      await typeInto(notes, 'New note');
+      expect(dirty(page.root)).toBe('dirty');
+
+      await press(byRole(page.root, 'button', 'Save notes'));
+      await waitFor(() => page.api.last(`PUT ${BASE}/notes`), 'the save');
+      expect(bodyOf(page.api.last(`PUT ${BASE}/notes`))).toEqual({ sessionNotesDraft: 'New note', sessionFeedbackDraft: 'Felt better' });
+      await waitForGone(() => byRole(page.root, 'button', 'Save notes'));
     });
 
     it('has no Add link on a closed case', async () => {
@@ -344,11 +354,10 @@ describe('CaseSessionPanel', () => {
     expect(byRole(page.root, 'dialog', 'Add payment')).not.toBeNull();
   });
 
-  it('deletes the session from the More menu only after DELETE is typed', async () => {
+  it('deletes the session from the trash icon only after DELETE is typed', async () => {
     const { page, given } = await open({}, { [`DELETE ${BASE}`]: { data: { deleted: true } } });
 
-    const menu = await openMore(page.root);
-    await press(byRole(menu, 'menuitem', 'Delete session'));
+    await press(byRole(page.root, 'button', 'Delete session'));
     const dialog = await waitFor(() => byRole(page.root, 'alertdialog', 'Delete session'), 'the confirm');
     expect(hasText(dialog, 'This action cannot be undone')).toBe(true);
     expect(hasText(dialog, 'This will permanently delete the session and all its exercises. Type DELETE to confirm.')).toBe(true);
@@ -383,8 +392,7 @@ describe('CaseSessionPanel', () => {
     }
     expect(byRole(page.root, 'button', 'تعديل الجلسة')).not.toBeNull();
     expect(byRole(page.root, 'button', 'إضافة دفعة')).not.toBeNull();
-    const menu = await openMore(page.root, 'المزيد من إجراءات الجلسة');
-    expect(byRole(menu, 'menuitem', 'حذف الجلسة')).not.toBeNull();
+    expect(byRole(page.root, 'button', 'حذف الجلسة')).not.toBeNull();
     expect(page.api.unmatched.filter((request) => !request.url.includes('/physio/exercises'))).toEqual([]);
   });
 

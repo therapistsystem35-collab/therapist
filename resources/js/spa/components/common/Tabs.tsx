@@ -41,8 +41,9 @@ const RECORD_TRIGGER =
 export const STICKY_HEADER_VAR = '--sticky-header-h';
 
 const UNDERLINE_ROOT = 'gap-0';
-const UNDERLINE_BAR = 'mb-4 flex items-center gap-2 border-b border-border';
-const UNDERLINE_STICKY = 'sticky top-[var(--sticky-header-h,0px)] z-[21] bg-background';
+/* Case page: the tab bar continues the header card (shared border/radius/shadow), then a gap before the panel. */
+const UNDERLINE_BAR = 'mb-4 flex items-center gap-2 rounded-b-lg border border-border border-t-0 bg-card px-2 shadow-card';
+const UNDERLINE_STICKY = 'sticky top-[var(--sticky-header-h,0px)] z-[21] bg-card';
 const UNDERLINE_LIST =
   'flex h-auto w-full min-w-0 flex-1 items-stretch justify-start gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain p-0 [scrollbar-width:none] group-data-[orientation=horizontal]/tabs:h-auto [&::-webkit-scrollbar]:hidden';
 const UNDERLINE_TRIGGER =

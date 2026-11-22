@@ -2,7 +2,7 @@ import { Field } from '@/components/common/Field';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { ModalFieldCell, ModalFieldGrid, PhysioModalForm } from '@/components/common/modal/PhysioModalForm';
 import { ModalSection } from '@/components/common/SectionLabel';
-import { blankDose, useAddSessionExercise } from '@/lib/api/physio/caseSession';
+import { standardDose, useAddSessionExercise } from '@/lib/api/physio/caseSession';
 import { ExerciseDoseFields } from './ExerciseDoseFields';
 import { ExercisePicker } from './ExercisePicker';
 import { panelText } from './sessionFormat';
@@ -30,7 +30,7 @@ export function AddExerciseModal({
   createDisabled?: boolean;
 }) {
   const add = useAddSessionExercise(patientId, caseId, sessionId);
-  const { fields, set } = useOpenFields(open, () => ({ exerciseId: '', exerciseName: '', dose: blankDose() }));
+  const { fields, set } = useOpenFields(open, () => ({ exerciseId: '', exerciseName: '', dose: standardDose() }));
   const errors = add.fieldErrors;
   const close = () => {
     add.reset();
@@ -64,7 +64,15 @@ export function AddExerciseModal({
                   invalid={Boolean(errors.exerciseForm_exercise_id)}
                   onCreate={onCreate}
                   createDisabled={createDisabled}
-                  onChange={(exercise) => set({ exerciseId: exercise.id, exerciseName: exercise.name })}
+                  onChange={(exercise) => set({
+                    exerciseId: exercise.id,
+                    exerciseName: exercise.name,
+                    // Keep any dose the therapist already typed; only fill equipment from the library when still blank.
+                    dose: {
+                      ...fields.dose,
+                      equipment: fields.dose.equipment.trim() === '' ? exercise.equipment : fields.dose.equipment,
+                    },
+                  })}
                 />
               </Field>
             </ModalFieldCell>

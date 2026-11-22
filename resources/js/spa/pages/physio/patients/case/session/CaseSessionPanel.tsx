@@ -39,14 +39,9 @@ export type CaseSessionPanelProps = {
  * The selected session of the physio case page: the heading row (title, quiet facts line, Edit session, Add payment and
  * the More menu with Delete session), then the Notes and feedback, Treatment, Exercises and Session assessments cards.
  * It loads its own data; its unsaved texts register with the case page's guard. The list and the session navigation
- * are the page's.
+ * are the page's. Switching sessions keeps this shell mounted so the sidebar stays put and only the panel soft-refreshes.
  */
-export function CaseSessionPanel(props: CaseSessionPanelProps) {
-  // A new session starts with closed dialogs and no half-written treatment.
-  return <SessionPanelBody key={props.sessionId} {...props} />;
-}
-
-function SessionPanelBody({ patientId, caseId, sessionId, caseClosed, currency, onDeleted, onChanged, onHeadingReady }: CaseSessionPanelProps) {
+export function CaseSessionPanel({ patientId, caseId, sessionId, caseClosed, currency, onDeleted, onChanged, onHeadingReady }: CaseSessionPanelProps) {
   const query = useSessionPanel(patientId, caseId, sessionId);
   const [editOpen, setEditOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
@@ -54,16 +49,25 @@ function SessionPanelBody({ patientId, caseId, sessionId, caseClosed, currency, 
   const session = query.data;
   const layout = useSessionLayout();
   const heading = useRef<HTMLHeadingElement>(null);
-  const reported = useRef(false);
-  const loaded = session !== undefined;
+  const reportedFor = useRef<string | null>(null);
+  // Encrypted ids differ per response, so "ready" is "not still showing the previous session as a placeholder".
+  const ready = session !== undefined && !query.isPlaceholderData;
+  const waiting = Boolean(query.isFetching && query.isPlaceholderData);
+
+  // A newly selected session starts with closed dialogs (inline editors remount via session.id keys below).
+  useEffect(() => {
+    setEditOpen(false);
+    setPaymentOpen(false);
+    setDeleteOpen(false);
+  }, [sessionId]);
 
   useEffect(() => {
-    if (!loaded || reported.current || heading.current === null) {
+    if (!ready || heading.current === null || reportedFor.current === sessionId) {
       return;
     }
-    reported.current = true;
+    reportedFor.current = sessionId;
     onHeadingReady?.(heading.current);
-  }, [loaded, onHeadingReady]);
+  }, [ready, sessionId, onHeadingReady]);
 
   if (session === undefined) {
     return (
@@ -77,26 +81,38 @@ function SessionPanelBody({ patientId, caseId, sessionId, caseClosed, currency, 
     );
   }
 
+  if (!ready && query.isError && !query.isFetching) {
+    return (
+      <SessionPanelFrame>
+        {isNotFound(query.error)
+          ? <EmptyState appearance="physio" size="compact" icon={CalendarDaysIcon} title={panelText('not_found_title')} description={panelText('not_found_body')} />
+          : <ErrorState size="compact" onRetry={() => void query.refetch()} retrying={query.isFetching} />}
+      </SessionPanelFrame>
+    );
+  }
+
   const closed = caseClosed || session.closed;
   const openEdit = () => setEditOpen(true);
+  // Keep the previous session painted (no overlay) while the next one loads — only the panel body swaps when ready.
 
   return (
     <SessionPanelFrame>
       <SessionHeading
         session={session}
-        closed={closed}
+        closed={closed || waiting}
         headingRef={heading}
         onEdit={openEdit}
         onAddPayment={() => setPaymentOpen(true)}
         onDelete={() => setDeleteOpen(true)}
       />
 
-      <SessionNotesSection session={session} closed={closed} onEdit={openEdit} />
-      {layout.showTreatment ? <SessionTreatmentSection patientId={patientId} caseId={caseId} session={session} closed={closed} /> : null}
-      {layout.showExercises ? <SessionExercisesSection patientId={patientId} caseId={caseId} session={session} closed={closed} /> : null}
-      {layout.showTemplates ? <SessionTemplatesSection patientId={patientId} caseId={caseId} session={session} closed={closed} /> : null}
+      {/* Keyed by the painted session so drafts reset when the loaded session changes (not mid-placeholder). */}
+      <SessionNotesSection key={`notes-${session.id}`} patientId={patientId} caseId={caseId} session={session} closed={closed || waiting} />
+      {layout.showTreatment ? <SessionTreatmentSection key={`treatment-${session.id}`} patientId={patientId} caseId={caseId} session={session} closed={closed || waiting} /> : null}
+      {layout.showExercises ? <SessionExercisesSection key={`exercises-${session.id}`} patientId={patientId} caseId={caseId} session={session} closed={closed || waiting} /> : null}
+      {layout.showTemplates ? <SessionTemplatesSection key={`templates-${session.id}`} patientId={patientId} caseId={caseId} session={session} closed={closed || waiting} /> : null}
 
-      {closed ? null : (
+      {closed || !ready ? null : (
         <>
           <EditSessionModal patientId={patientId} caseId={caseId} session={session} open={editOpen} onClose={() => setEditOpen(false)} onSaved={onChanged} />
           <AddPaymentModal patientId={patientId} caseId={caseId} session={session} currency={currency} open={paymentOpen} onClose={() => setPaymentOpen(false)} />

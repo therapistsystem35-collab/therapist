@@ -18,7 +18,6 @@ import { CountLine } from '@/components/common/CountLine';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Grid, Stack } from '@/components/common/layout/layout';
-import { PageHeader } from '@/components/common/layout/PageHeader';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { Separator } from '@/components/common/Separator';
@@ -276,31 +275,18 @@ export function PhysioPatientsPage() {
     />
   );
 
-  return (
-    <Page>
-      <PageHeader
-        title={t('physio.patients.patients')}
-        subtitle={(
-          <CountLine
-            items={[
-              { key: 'patients', tone: 'strong', text: tChoice('physio.patients.count_patients', caseload, { count: formatNumber(caseload) }) },
-              { key: 'open', tone: 'success', text: t('physio.patients.count_open', { count: formatNumber(openCases) }) },
-              { key: 'closed', tone: 'plain', text: t('physio.patients.count_closed', { count: formatNumber(closedCases) }) },
-            ]}
-          />
-        )}
-        subtitleLabel={t('physio.patients.caseload_summary')}
-        subtitleLoading={list.isPending}
-        actions={(
-          <Button
-            variant="primary"
-            type="button"
-            icon={<PlusIcon aria-hidden="true" />}
-            onClick={openAddPatient}
-          >{t('physio.patients.add_patient')}</Button>
-        )}
-      />
+  const caseloadSummary = (
+    <CountLine
+      items={[
+        { key: 'patients', tone: 'strong', text: tChoice('physio.patients.count_patients', caseload, { count: formatNumber(caseload) }) },
+        { key: 'open', tone: 'success', text: t('physio.patients.count_open', { count: formatNumber(openCases) }) },
+        { key: 'closed', tone: 'plain', text: t('physio.patients.count_closed', { count: formatNumber(closedCases) }) },
+      ]}
+    />
+  );
 
+  return (
+    <Page srTitle={t('physio.patients.patients')}>
       <FilterBar
         search={{ value: applied.q, onChange: (q) => update({ q }), placeholder: t('physio.patients.name_phone_or_email'), debounceMs: 300 }}
         filters={(
@@ -352,6 +338,14 @@ export function PhysioPatientsPage() {
         active={filtersActive}
         onClear={clear}
         busy={list.isFetching}
+        actions={(
+          <Button
+            variant="primary"
+            type="button"
+            icon={<PlusIcon aria-hidden="true" />}
+            onClick={openAddPatient}
+          >{t('physio.patients.add_patient')}</Button>
+        )}
       />
 
       {!filtersActive && (recent.data ?? []).length > 0 ? (
@@ -362,6 +356,13 @@ export function PhysioPatientsPage() {
               {patient.file_no ? `${patient.name} · ${patient.file_no}` : patient.name}
             </ButtonLink>
           ))}
+          <div className="ms-auto" role="group" aria-label={t('physio.patients.caseload_summary')} aria-busy={list.isPending || undefined}>
+            {list.isPending ? null : caseloadSummary}
+          </div>
+        </div>
+      ) : !filtersActive ? (
+        <div className="flex flex-wrap items-center justify-end" role="group" aria-label={t('physio.patients.caseload_summary')} aria-busy={list.isPending || undefined}>
+          {list.isPending ? null : caseloadSummary}
         </div>
       ) : null}
 

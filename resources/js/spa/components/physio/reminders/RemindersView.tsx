@@ -144,6 +144,14 @@ export function RemindersView() {
             <h1 className="rm-page__title">{t('physio.reminders_page.title')}</h1>
             <p className="rm-page__subtitle">{t('physio.reminders_page.subtitle')}</p>
           </div>
+          <nav className="rm-tabs" role="tablist" aria-label={t('physio.reminders_page.tabs_label')} ref={listTop}>
+            <button type="button" role="tab" className={cx('rm-tabs__tab', isPast && 'rm-tabs__tab--active')} aria-selected={isPast} onClick={() => update({ tab: '', status: '' })}>
+              {t('physio.reminders_page.tab_past')}
+            </button>
+            <button type="button" role="tab" className={cx('rm-tabs__tab', !isPast && 'rm-tabs__tab--active')} aria-selected={!isPast} onClick={() => update({ tab: 'upcoming', status: '' })}>
+              {t('physio.reminders_page.tab_upcoming')}
+            </button>
+          </nav>
         </header>
 
         {list?.paused ? (
@@ -155,15 +163,6 @@ export function RemindersView() {
             </div>
           </div>
         ) : null}
-
-        <nav className="rm-tabs" role="tablist" aria-label={t('physio.reminders_page.tabs_label')} ref={listTop}>
-          <button type="button" role="tab" className={cx('rm-tabs__tab', isPast && 'rm-tabs__tab--active')} aria-selected={isPast} onClick={() => update({ tab: '', status: '' })}>
-            {t('physio.reminders_page.tab_past')}
-          </button>
-          <button type="button" role="tab" className={cx('rm-tabs__tab', !isPast && 'rm-tabs__tab--active')} aria-selected={!isPast} onClick={() => update({ tab: 'upcoming', status: '' })}>
-            {t('physio.reminders_page.tab_upcoming')}
-          </button>
-        </nav>
 
         <section className="rm-panel" data-view={tab} aria-label={isPast ? t('physio.reminders_page.section_past') : t('physio.reminders_page.section_upcoming')}>
           <div className="rm-toolbar">

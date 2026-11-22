@@ -88,7 +88,7 @@ export function CaseHeaderBar({
       appearance="physio"
       label={text('more_case_actions')}
       trigger={(
-        <Button variant="outlined" size="record" type="button" aria-label={text('more_case_actions')} icon={<Icon icon={EllipsisIcon} />}>{text('more')}</Button>
+        <Button variant="outlined" size="record" type="button" iconOnly aria-label={text('more_case_actions')} icon={<Icon icon={EllipsisIcon} />}>{text('more')}</Button>
       )}
     >
       {!wide && data.brief_enabled ? <DropdownMenuItem icon={<Icon icon={SparklesIcon} />} onSelect={onBrief}>{text('case_brief')}</DropdownMenuItem> : null}
@@ -113,14 +113,15 @@ export function CaseHeaderBar({
     </DropdownMenu>
   );
 
+  // Brief first, then Add session beside it, then the horizontal ··· menu.
   const actions: ReactNode = (
     <>
-      {closed ? null : (
-        <Button variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
-      )}
       {wide && data.brief_enabled ? (
         <SoftButton tone="info" icon={<Icon icon={SparklesIcon} />} onClick={onBrief}>{text('case_brief')}</SoftButton>
       ) : null}
+      {closed ? null : (
+        <Button variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
+      )}
       {menu}
     </>
   );

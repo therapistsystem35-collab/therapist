@@ -8,7 +8,7 @@ import { CaseDetailPage } from './CaseDetailPage';
 
 /*
  * The Physio case page: a sticky header (title, status, meta line, Add session, Case brief from 1024px, the More menu)
- * over five tabs (Overview, Sessions, Assessments, Background, Files) whose active tab lives in `?tab=`. Every form
+ * over six tabs (Overview, Sessions, Exam, Assessments, Background, Files) whose active tab lives in `?tab=`. Every form
  * and the request it sends (same endpoint, same payload as before the tabs), the URL rules (deep links, legacy hashes,
  * one-shot `?action=`), the unsaved-changes guard on tab and session switches, and what each tab shows for open and
  * closed cases. The session panel is out of scope: it is mocked here (its props, its heading, its dirty report). Reads
@@ -32,7 +32,7 @@ vi.mock('@/pages/physio/patients/case/session/CaseSessionPanel', async () => {
       const ready = props.onHeadingReady as ((element: HTMLElement) => void) | undefined;
       useEffect(() => {
         if (heading.current !== null) ready?.(heading.current);
-      }, [ready]);
+      }, [ready, props.sessionId]);
       return (
         <div role="region" aria-label="Session panel">
           <h2 ref={heading} tabIndex={-1}>{`Session ${String(props.sessionId)}`}</h2>
@@ -71,6 +71,7 @@ function casePayload(extra: Record<string, unknown> = {}) {
     end_date: null,
     end_date_label: null,
     notes: 'Warm up first.',
+    physical_exam: { inspection: null, palpation: null, rom_strength_recorded: false, has_any_data: false },
     discharge_summary: null,
     assessment_completed: true,
     body_areas: ['Knee', 'Shoulder'],
@@ -234,7 +235,7 @@ describe('physio case: tabs and the URL', () => {
     const page = await open();
 
     expect(byRole(page.root, 'tablist', 'Case sections')).not.toBeNull();
-    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Assessments', 'Background', 'Files']);
+    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Exam', 'Assessments', 'Background', 'Files']);
     expect(selectedTab(page)).toBe('Overview');
     expect(allByRole(page.root, 'tabpanel')).toHaveLength(1);
     expect(nameOf(panelOf(page))).toBe('Overview');
@@ -247,12 +248,12 @@ describe('physio case: tabs and the URL', () => {
     const page = await open({ assessments: ASSESSMENTS }, URL, { [DOCS]: docsPayload([DOC]) });
 
     await waitFor(() => byRole(page.root, 'tab', 'Files 1'), 'the files count');
-    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Assessments 1/2', 'Background', 'Files 1']);
+    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Exam', 'Assessments 1/2', 'Background', 'Files 1']);
     page.unmount();
 
     const empty = await open({ sessions: [], pain_progression: { hasChart: false, points: [], totalSessions: 0, sessionsWithPainData: 0 } });
     await waitFor(() => empty.api.last(DOCS));
-    expect(tabNames(empty)).toEqual(['Overview', 'Sessions', 'Assessments', 'Background', 'Files']);
+    expect(tabNames(empty)).toEqual(['Overview', 'Sessions', 'Exam', 'Assessments', 'Background', 'Files']);
   });
 
   it('writes the tab to the URL on a switch, keeps it on a refresh, and does not refetch what is loaded', async () => {
@@ -361,7 +362,7 @@ describe('physio case: tabs and the URL', () => {
   it('shows no eye (view full) buttons and no "New Session" on any tab', async () => {
     const page = await open({ referral: REFERRAL, assessments: ASSESSMENTS, discharge_summary: 'Back to sport.' });
 
-    for (const name of [/^Overview/, /^Sessions/, /^Assessments/, /^Background/, /^Files/]) {
+    for (const name of [/^Overview/, /^Sessions/, /^Exam/, /^Assessments/, /^Background/, /^Files/]) {
       await openTab(page, name);
       expect(allByRole(page.root, 'button', /^View full/), String(name)).toEqual([]);
       expect(hasText(page.root, 'New Session'), String(name)).toBe(false);
@@ -381,7 +382,7 @@ describe('physio case: header and the More menu', () => {
     expect(byRole(page.root, 'button', 'Upload doc')).toBeNull();
     expect(byRole(page.root, 'button', 'Case brief')).toBeNull();
     expect(hasText(page.root, 'This case is closed.')).toBe(false);
-    expect(byRole(page.root, 'button', 'More case actions')?.textContent).toBe('More');
+    expect(byRole(page.root, 'button', 'More case actions')).not.toBeNull();
     const menu = await more(page);
     expect(menuItems(menu)).toEqual(['Upload document', 'Export case', 'Discharge summary', 'Edit case details', 'Close Case', 'Delete Case']);
   });
@@ -487,7 +488,7 @@ describe('physio case: Overview', () => {
 
     await openTab(page, /^Overview/);
     await press(byRole(page.root, 'button', 'Add diagnosis'));
-    await dialogTitled(page, 'Edit Case');
+    await dialogTitled(page, 'Edit clinical summary');
   });
 
   it('counts several unfilled assessments, and hides To do when nothing is left or the case is closed', async () => {
@@ -561,7 +562,7 @@ describe('physio case: Overview', () => {
     expect(byRole(closed.root, 'button', 'Add session')).toBeNull();
   });
 
-  it('shows the diagnosis first (the lead) and the cause in Clinical summary, and one Edit that opens the Edit Case form', async () => {
+  it('shows the diagnosis first (the lead) and the cause in Clinical summary, and one Edit that opens the clinical summary form', async () => {
     const page = await open();
     const card = byRole(panelOf(page), 'heading', 'Clinical summary')?.closest('[data-slot="card"]') as HTMLElement;
 
@@ -575,8 +576,8 @@ describe('physio case: Overview', () => {
     expect(hasText(card, 'Grade 2 sprain')).toBe(true);
     expect(hasText(card, 'Football')).toBe(true);
     expect(hasText(card, 'field empty')).toBe(false);
-    await press(byRole(page.root, 'button', 'Edit case details'));
-    await dialogTitled(page, 'Edit Case');
+    await press(byRole(card, 'button', 'Edit clinical summary'));
+    await dialogTitled(page, 'Edit clinical summary');
   });
 
   it('says "No diagnosis yet" with the hint until a physical examination is complete, and shows an empty cause as a dash with an Add link', async () => {
@@ -592,7 +593,7 @@ describe('physio case: Overview', () => {
     const add = byRole(page.root, 'button', 'Add cause') as HTMLElement;
     expect(add.textContent).toBe('Add');
     await press(add);
-    await dialogTitled(page, 'Edit Case');
+    await dialogTitled(page, 'Edit clinical summary');
     page.unmount();
 
     const complete = await open({ diagnose: null });
@@ -718,17 +719,19 @@ describe('physio case: Overview', () => {
 
   it('shows the edit buttons only while the case is open', async () => {
     const openCase = await open({ discharge_summary: 'Back to sport.', cause: null });
-    for (const name of ['Edit case details', 'Edit notes', 'Edit discharge summary', 'Edit pain map', 'Add cause']) {
+    for (const name of ['Edit notes', 'Edit discharge summary', 'Edit pain map', 'Add cause']) {
       expect(byRole(openCase.root, 'button', name), name).not.toBeNull();
     }
+    expect(menuItems(await more(openCase))).toContain('Edit case details');
     expect(allByRole(openCase.root, 'button', 'Edit pain map')).toHaveLength(1);
     expect(allByRole(openCase.root, 'button', 'View pain map')).toHaveLength(1);
     openCase.unmount();
 
     const closed = await open({ ...CLOSED, discharge_summary: 'Back to sport.', cause: null });
-    for (const name of ['Edit case details', 'Edit notes', 'Edit discharge summary', 'Edit pain map', 'Add cause']) {
+    for (const name of ['Edit notes', 'Edit discharge summary', 'Edit pain map', 'Add cause']) {
       expect(byRole(closed.root, 'button', name), name).toBeNull();
     }
+    expect(menuItems(await more(closed))).not.toContain('Edit case details');
     expect(byRole(closed.root, 'button', 'View pain map')).not.toBeNull();
   });
 

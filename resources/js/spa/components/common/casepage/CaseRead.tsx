@@ -18,12 +18,12 @@ function hasContent(node: ReactNode): boolean {
 
 /**
  * A card's one Edit action: a quiet button with a pencil, the visible text (`children`, "Edit") and an accessible
- * `label` naming what it edits ("Edit notes"), which starts with the visible text. 44px target below 1024px. `trailing` pulls its 18px inline padding out to the card edge so the
- * visible text sits on the card's content edge (logical, so it holds in RTL).
+ * `label` naming what it edits ("Edit notes"), which starts with the visible text. 44px target below 1024px.
+ * Keeps the card's padding (no `trailing`), so the control is not flush with the section wall on hover.
  */
 export function CaseEditButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
-    <Button variant="ghost" size="record" type="button" trailing aria-label={label} icon={<Icon icon={PencilIcon} />} onClick={onClick}>
+    <Button variant="ghost" size="record" type="button" aria-label={label} icon={<Icon icon={PencilIcon} />} onClick={onClick}>
       {children}
     </Button>
   );
@@ -235,12 +235,12 @@ export function CaseTodoItem({ onClick, children }: { onClick: () => void; child
   );
 }
 
-/** A file's name in a list cell, after its type mark; long names wrap anywhere. */
+/** A file's name in a list cell, after its type mark; one line, long names end in an ellipsis (full name on hover). */
 export function CaseFileName({ name }: { name: string }) {
   return (
-    <span className="flex min-w-0 items-center gap-2.5">
+    <span className="flex w-full min-w-0 max-w-full items-center gap-2.5 overflow-hidden">
       <FileTypeMark kind={fileKindFromName(name)} />
-      <span className="min-w-0 font-medium [overflow-wrap:anywhere] text-foreground">{name}</span>
+      <span className="min-w-0 flex-1 truncate font-medium text-foreground" title={name}>{name}</span>
     </span>
   );
 }

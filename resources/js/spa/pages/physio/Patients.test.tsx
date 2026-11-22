@@ -313,7 +313,7 @@ describe('physio patients list', () => {
     await waitFor(() => page.api.last(LIST)?.params?.q === 'ali', 'the search request');
     expect(page.api.last(LIST)?.params?.cursor).toBeUndefined();
   });
-  it('has a visible "Patients" page heading with one "Add patient" button that opens the dialog', async () => {
+  it('has an accessible "Patients" heading and one "Add patient" button on the filter row that opens the dialog', async () => {
     const page = await renderPage(<PhysioPatientsPage />, { path: URL, routes: { [LIST]: list([row('p1', 'Ali Haddad')]) } });
     await waitFor(() => hasText(page.root, 'Ali Haddad'));
 
@@ -327,7 +327,7 @@ describe('physio patients list', () => {
     expect(textOf(dialog)).toContain('Add patient');
   });
 
-  it('shows the counts as the header line "12 patients · 7 open · 5 closed", not in the column headers', async () => {
+  it('shows the counts as "12 patients · 7 open · 5 closed" beside recently opened, not in the column headers', async () => {
     const page = await renderPage(<PhysioPatientsPage />, {
       path: URL,
       routes: { [LIST]: list([row('p1', 'Ali Haddad')], {}, { stats: { caseload: 12, open_cases: 7, closed_cases: 5, pinned_count: 0, pin_limit: 10 } }) },
@@ -336,7 +336,7 @@ describe('physio patients list', () => {
 
     const summary = await waitFor(() => page.root.querySelector<HTMLElement>('[aria-label="Caseload summary"]'), 'the caseload summary');
     expect(textOf(summary)).toBe('12 patients · 7 open · 5 closed');
-    expect(summary.closest('header')).not.toBeNull();
+    expect(summary.closest('header')).toBeNull();
 
     const headers = Array.from(page.root.querySelectorAll('th')).map((cell) => textOf(cell));
     expect(headers).toContain('Name');

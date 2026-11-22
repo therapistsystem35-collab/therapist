@@ -7,11 +7,12 @@ import type { ReactNode } from 'react';
  * A second search box among the filters (e.g. "therapist") is capped like the main one, so it shares the row
  * instead of stretching onto a line of its own.
  */
-export function Toolbar({ search, filters, actions, compact = false }: { search?: ReactNode; filters?: ReactNode; actions?: ReactNode; compact?: boolean }) {
+export function Toolbar({ search, filters, actions, compact = false, align = 'end' }: { search?: ReactNode; filters?: ReactNode; actions?: ReactNode; compact?: boolean; /** `end` lines filters up with labelled controls; `center` for a single-height search row (notifications). */ align?: 'end' | 'center' }) {
+  const cross = align === 'center' ? 'items-center' : 'items-end';
   return (
-    <div className={`flex flex-wrap items-end ${compact ? 'gap-2' : 'gap-3'}`}>
+    <div className={`flex flex-wrap ${cross} ${compact ? 'gap-2' : 'gap-3'}`}>
       {search !== undefined && search !== null ? <div className="w-full min-w-0 sm:w-72">{search}</div> : null}
-      {filters !== undefined && filters !== null ? <div className="flex min-w-0 flex-wrap items-end gap-2 [&>[data-slot=input-group]]:w-full sm:[&>[data-slot=input-group]]:w-64">{filters}</div> : null}
+      {filters !== undefined && filters !== null ? <div className={`flex min-w-0 flex-wrap ${cross} gap-2 [&>[data-slot=input-group]]:w-full sm:[&>[data-slot=input-group]]:w-64`}>{filters}</div> : null}
       {actions !== undefined && actions !== null ? <div className="flex flex-wrap items-center gap-2 sm:ms-auto">{actions}</div> : null}
     </div>
   );

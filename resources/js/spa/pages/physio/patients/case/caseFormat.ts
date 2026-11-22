@@ -124,9 +124,25 @@ export const sessionsNewestFirst = (sessions: CaseSessionCard[]): CaseSessionCar
     return byDate !== 0 ? byDate : (b.case_ordinal ?? -1) - (a.case_ordinal ?? -1);
   });
 
-/** The list index of the open session: by id, or (ids are re-encrypted on every response) by its case ordinal; -1 for none. */
-export const openSessionIndex = (sessions: CaseSessionCard[], selectedId: string, selectedOrdinal: number | null): number =>
-  selectedId === '' ? -1 : sessions.findIndex((session) => session.id === selectedId || (selectedOrdinal !== null && session.case_ordinal === selectedOrdinal));
+/**
+ * The list index of the open session. Prefer the URL id; only fall back to case ordinal when the id is stale
+ * (re-encrypted). Never match ordinal while the id still resolves — a previous panel's ordinal (keepPreviousData)
+ * would otherwise light the wrong row and flash the sidebar.
+ */
+export const openSessionIndex = (sessions: CaseSessionCard[], selectedId: string, selectedOrdinal: number | null): number => {
+  if (selectedId === '') {
+    return -1;
+  }
+  const byId = sessions.findIndex((session) => session.id === selectedId);
+  if (byId >= 0) {
+    return byId;
+  }
+  if (selectedOrdinal === null) {
+    return -1;
+  }
+
+  return sessions.findIndex((session) => session.case_ordinal === selectedOrdinal);
+};
 
 /** A session's day in the reading language ("May 9, 2026"), or '' when it has none. */
 export const sessionDay = (session: CaseSessionCard, locale: Locale): string => (session.date_label ? formatServerDay(session.date_label, locale, session.date) : '');

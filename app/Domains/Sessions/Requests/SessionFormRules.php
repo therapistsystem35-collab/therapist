@@ -79,6 +79,19 @@ final class SessionFormRules
     }
 
     /**
+     * Inline notes/feedback on the session panel (same max as sessionEdit_* notes/feedback).
+     *
+     * @return array<string, list<string>>
+     */
+    public static function caseSessionNotesRules(): array
+    {
+        return [
+            'sessionNotesDraft' => self::treatmentRule(),
+            'sessionFeedbackDraft' => self::treatmentRule(),
+        ];
+    }
+
+    /**
      * Physio case page "add exercise": the exercise id may be an EncryptedId.
      *
      * @return array<string, list<mixed>>

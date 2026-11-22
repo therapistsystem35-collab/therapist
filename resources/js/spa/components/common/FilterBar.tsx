@@ -156,6 +156,7 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'm
 
   return (
     <Toolbar
+      align={moreLook === 'notif' ? 'center' : 'end'}
       search={search ? <FilterSearch key={cleared} search={search} onSubmit={onApply} touch={touch} /> : undefined}
       filters={
         <>

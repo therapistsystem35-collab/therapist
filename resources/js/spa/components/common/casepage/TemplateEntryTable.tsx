@@ -74,7 +74,7 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
         return (
           <RecordTableRow key={row.id}>
             <RecordTableCell label={text('template_name')}>
-              {row.name}
+              <span title={row.name} className="block min-w-0 truncate">{row.name}</span>
               {assigned !== '' || filled !== '' ? (
                 <RecordTableFoldedLine>
                   {assigned !== '' ? <RecordTableFolded below={FOLD_DATES} label={text('assigned')}>{assigned}</RecordTableFolded> : null}

@@ -10,10 +10,13 @@ import {
   useUpdateCaseNotes,
   useUpdateCaseReferral,
   type CaseDetail,
+  type CaseInfoFields,
   type PainPoint,
 } from '../../../../lib/api/physio/cases';
 import { useFormModal } from '../../../../lib/hooks/useFormModal';
+import type { Updated } from '../../../../lib/api/types';
 import { emptyActivities, emptyInfo, emptyReferral, emptySession, today } from './caseForms';
+import type { CaseInfoEditTarget } from './CaseEditModals';
 
 /**
  * Every form of the case page, each a `useFormModal` over its existing write (same endpoint, same payload), plus the
@@ -25,7 +28,10 @@ export function useCaseForms(
   caseId: string,
   { onAssigned, onSessionAdded }: { onAssigned: () => void; onSessionAdded: (id: string) => void },
 ) {
-  const info = useFormModal(useUpdateCaseInfo(patientId, caseId), { empty: emptyInfo, variables: (fields) => fields });
+  const info = useFormModal<CaseInfoFields, CaseInfoFields, Updated, CaseInfoEditTarget>(
+    useUpdateCaseInfo(patientId, caseId),
+    { empty: emptyInfo, variables: (fields) => fields },
+  );
   const notes = useFormModal(useUpdateCaseNotes(patientId, caseId), { empty: () => ({ caseFieldEdit_notes: '' }), variables: (fields) => fields });
   const referral = useFormModal(useUpdateCaseReferral(patientId, caseId), { empty: emptyReferral, variables: (fields) => fields });
   const activities = useFormModal(useUpdateCaseActivities(patientId, caseId), { empty: emptyActivities, variables: (fields) => fields });
@@ -44,18 +50,21 @@ export function useCaseForms(
   });
   const suggestions = useCaseSuggestions(info.open);
 
+  const infoFields = (data: CaseDetail): CaseInfoFields => ({
+    caseEdit_diagnose: data.diagnose ?? '',
+    caseEdit_injury_type: data.injury_type ?? '',
+    caseEdit_cause: data.cause ?? '',
+    caseEdit_status: data.status === 'on_hold' ? 'on_hold' : 'active',
+    caseEdit_severity: data.severity ?? '',
+    caseEdit_body_area: data.body_area ?? '',
+    caseEdit_notes: data.notes ?? '',
+    caseEdit_discharge_summary: data.discharge_summary ?? '',
+  });
+
   /** Each form opened on the case's current values. */
   const openers = (data: CaseDetail) => ({
-    editCase: () => info.openWith({
-      caseEdit_diagnose: data.diagnose ?? '',
-      caseEdit_injury_type: data.injury_type ?? '',
-      caseEdit_cause: data.cause ?? '',
-      caseEdit_status: data.status === 'on_hold' ? 'on_hold' : 'active',
-      caseEdit_severity: data.severity ?? '',
-      caseEdit_body_area: data.body_area ?? '',
-      caseEdit_notes: data.notes ?? '',
-      caseEdit_discharge_summary: data.discharge_summary ?? '',
-    }),
+    editCase: () => info.openWith(infoFields(data), 'full'),
+    editSummary: () => info.openWith(infoFields(data), 'summary'),
     editNotes: () => notes.openWith({ caseFieldEdit_notes: data.notes ?? '' }),
     editDischarge: () => discharge.openWith({ caseFieldEdit_discharge_summary: data.discharge_summary ?? '' }),
     editReferral: () => referral.openWith({

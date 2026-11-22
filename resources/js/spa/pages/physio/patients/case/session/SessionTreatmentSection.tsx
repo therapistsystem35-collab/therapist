@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { CaseEditButton, CaseEmptyLine } from '@/components/common/casepage/CaseRead';
 import { FormFieldError } from '@/components/common/FormFieldError';
@@ -20,6 +20,10 @@ export function SessionTreatmentSection({ patientId, caseId, session, closed }: 
   const [draft, setDraft] = useState('');
   const treatment = session.treatment !== null && session.treatment.trim() !== '' ? session.treatment : null;
   useCaseUnsaved('session-treatment', editing && draft !== (session.treatment ?? ''));
+
+  useEffect(() => {
+    if (closed) setEditing(false);
+  }, [closed]);
 
   const start = () => {
     save.reset();

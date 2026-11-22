@@ -78,7 +78,7 @@ export function CaseSessionsTab({
   const current = openSessionIndex(sessions, selectedId, selectedOrdinal);
 
   const list = (
-    <CaseSessionList label={text('sessions')} scroll={split}>
+    <CaseSessionList label={text('sessions')} scroll={split} currentId={selectedId}>
       {sessions.map((session, index) => {
         const number = session.case_ordinal === null ? '—' : `#${session.case_ordinal}`;
         const date = sessionDay(session, locale);

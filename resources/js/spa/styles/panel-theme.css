@@ -155,6 +155,8 @@
 /* Case briefs meter. Colored: a white card on the brand rail. White and dark: plain text on the rail. */
 [data-portal="physio"] [data-brief-usage] {
     padding: var(--shell-meter-pad);
+    /* Keep a little air above the account / sign-out block in the rail footer. */
+    margin-bottom: 0.5rem;
 }
 
 [data-portal="physio"] [data-brief-usage-label],

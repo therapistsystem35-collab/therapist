@@ -7,12 +7,16 @@ import { SearchInput } from '@/components/common/SearchInput';
 import { Field } from '@/components/common/Field';
 import { Button } from '@/components/common/Button';
 import { BulletList } from '@/components/common/BulletList';
-import { Fieldset } from '@/components/common/Fieldset';
 import { useEffect, useMemo, useState } from 'react';
 import { BellIcon, BellOffIcon, CalendarDaysIcon, DownloadIcon, EllipsisVerticalIcon, EyeIcon, FileTextIcon, FolderIcon, HeartIcon, Icon, PencilIcon, PlusIcon, SearchIcon, SendIcon, UnlinkIcon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
+import { FormFieldError } from '@/components/common/FormFieldError';
+import { Label } from '@/components/common/Label';
+import { ModalFieldCell, ModalFieldGrid, PhysioModalForm } from '@/components/common/modal/PhysioModalForm';
+import { ModalSection } from '@/components/common/SectionLabel';
+import { SegmentedChoice } from '@/components/common/SegmentedChoice';
 import { Badge } from '@/components/common/Badge';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
@@ -31,7 +35,7 @@ import { PatientBookingModal } from './PatientBookingModal';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
 import { PanelLink } from '@/lib/navigation/PanelLink';
 import { EmptyState } from '@/components/common/EmptyState';
-import { Grid, Stack } from '@/components/common/layout/layout';
+import { Stack } from '@/components/common/layout/layout';
 import { PageIdentityHeader } from '@/components/common/layout/PageIdentityHeader';
 import {
   unlinkBlockedReasons,
@@ -479,6 +483,9 @@ function PatientInfoCard({ data, patientId, active, onCases, onBook }: {
 
 type FormParts<TFields> = Pick<FormModalState<TFields, unknown>, 'open' | 'fields' | 'set' | 'errors' | 'modal'>;
 
+const PROFILE_SEVERITIES = ['mild', 'moderate', 'severe'] as const;
+
+/** Same physio edit-case chrome as the case details page (sections, severity chips, clinical notes). */
 function CaseFormModal({ title, form, areas }: {
   title: string;
   form: FormParts<CaseFields>;
@@ -487,56 +494,110 @@ function CaseFormModal({ title, form, areas }: {
   const { fields, set } = form;
   const field = (key: keyof CaseFields) => form.errors[`caseForm.${key}`];
   const suggestions = useCaseSuggestions(form.open);
+  const label = (key: string) => t(`physio.patients_patient_profile_page.${key}`);
+  const caseLabel = (key: string) => t(`physio.patients_case_detail_page.${key}`);
+
   return (
-    <FormModal title={title} dialogId="edit-case" submitLabel={t('physio.patients_patient_profile_page.save_changes')} busyLabel={t('physio.patients_patient_profile_page.saving')} {...form.modal}>
-      <Fieldset disabled={form.modal.busy}>
-        <Grid>
-          <Field id="case-title" label={t('physio.patients_patient_profile_page.title')} error={field('title')} full>
-            <Input id="case-title" placeholder={t('physio.patients_patient_profile_page.case_title_placeholder')} value={fields.title} suggestions={suggestions?.titles} onChange={(event) => set({ title: event.target.value })} />
-          </Field>
-          <Field id="case-area" label={t('physio.patients_patient_profile_page.body_area')} error={field('body_area')}>
-            <Select id="case-area" value={fields.body_area} onChange={(event) => set({ body_area: event.target.value })}>
-              <option value="">{t('physio.patients_patient_profile_page.select')}</option>
-              {areas.map((area) => <option key={area} value={area}>{area}</option>)}
-            </Select>
-          </Field>
-          <Field id="case-severity" label={t('physio.patients_patient_profile_page.severity')}>
-            <Select id="case-severity" value={fields.severity} onChange={(event) => set({ severity: event.target.value })}>
-              <option value="">{t('physio.patients_patient_profile_page.select')}</option>
-              <option value="mild">{t('physio.patients_patient_profile_page.mild')}</option>
-              <option value="moderate">{t('physio.patients_patient_profile_page.moderate')}</option>
-              <option value="severe">{t('physio.patients_patient_profile_page.severe')}</option>
-            </Select>
-          </Field>
-          <Field id="case-date" label={t('physio.patients_patient_profile_page.start_date')} error={field('injury_date')}>
-            <DatePicker id="case-date" value={fields.injury_date} onChange={(value) => set({ injury_date: value })} />
-          </Field>
-          <Field id="case-type" label={t('physio.patients_patient_profile_page.injury_type')}>
-            <Input id="case-type" placeholder={t('physio.patients_patient_profile_page.injury_type_placeholder')} value={fields.injury_type} suggestions={suggestions?.injury_types} onChange={(event) => set({ injury_type: event.target.value })} />
-          </Field>
-          <Field id="case-cause" label={t('physio.patients_patient_profile_page.cause')}>
-            <Input id="case-cause" placeholder={t('physio.patients_patient_profile_page.cause_placeholder')} value={fields.cause} suggestions={suggestions?.causes} onChange={(event) => set({ cause: event.target.value })} />
-          </Field>
-          <Field id="case-status" label={t('physio.patients_patient_profile_page.status')}>
-            <Select id="case-status" value={fields.status} onChange={(event) => set({ status: event.target.value })}>
-              <option value="active">{t('physio.patients_patient_profile_page.active')}</option>
-              <option value="on_hold">{t('physio.patients_patient_profile_page.on_hold_2')}</option>
-              <option value="closed">{t('physio.patients_patient_profile_page.closed')}</option>
-            </Select>
-          </Field>
-          {fields.status === 'closed' ? (
-            <Field id="case-end" label={t('physio.patients_patient_profile_page.end_date')}>
-              <DatePicker id="case-end" value={fields.end_date} onChange={(value) => set({ end_date: value })} />
-            </Field>
-          ) : null}
-          <Field id="case-diagnose" label={t('physio.patients_patient_profile_page.diagnosis')} full>
-            <Textarea id="case-diagnose" placeholder={t('physio.patients_patient_profile_page.diagnosis_placeholder')} value={fields.diagnose} onChange={(event) => set({ diagnose: event.target.value })} />
-          </Field>
-          <Field id="case-notes" label={t('physio.patients_patient_profile_page.notes')} full>
-            <Textarea id="case-notes" placeholder={t('physio.patients_patient_profile_page.case_notes_placeholder')} value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
-          </Field>
-        </Grid>
-      </Fieldset>
+    <FormModal
+      title={title}
+      subtitle={caseLabel('edit_case_subtitle')}
+      dialogId="edit-case"
+      size="form"
+      frame="physio"
+      mobileFullScreen
+      submitLabel={label('save_changes')}
+      busyLabel={label('saving')}
+      formId="profile-edit-case-form"
+      {...form.modal}
+    >
+      <PhysioModalForm id="profile-edit-case-form" pending={form.modal.busy} onSubmit={form.modal.onSubmit}>
+        <ModalSection label={caseLabel('section_classification')} labelId="profile-edit-case-classification">
+          <ModalFieldGrid>
+            <ModalFieldCell wide>
+              <Field id="case-title" label={label('title')} error={field('title')}>
+                <Input id="case-title" value={fields.title} suggestions={suggestions?.titles} onChange={(event) => set({ title: event.target.value })} />
+              </Field>
+            </ModalFieldCell>
+            <div className="min-w-0">
+              <Field id="case-status" label={label('status')} hint={caseLabel('edit_case_status_hint')}>
+                <Select id="case-status" value={fields.status} onChange={(event) => set({ status: event.target.value })}>
+                  <option value="active">{label('active')}</option>
+                  <option value="on_hold">{label('on_hold_2')}</option>
+                  <option value="closed">{label('closed')}</option>
+                </Select>
+              </Field>
+            </div>
+            <div className="min-w-0">
+              <Field id="case-area" label={label('body_area')} error={field('body_area')}>
+                <Select id="case-area" value={fields.body_area} onChange={(event) => set({ body_area: event.target.value })}>
+                  <option value="">{label('select')}</option>
+                  {areas.map((area) => <option key={area} value={area}>{area}</option>)}
+                </Select>
+              </Field>
+            </div>
+            <ModalFieldCell wide>
+              <Label id="case-severity-label">{label('severity')}</Label>
+              <SegmentedChoice
+                label={label('severity')}
+                layout="severity"
+                allowDeselect
+                invalid={Boolean(field('severity'))}
+                value={fields.severity === '' ? null : fields.severity}
+                onChange={(value) => set({ severity: value ?? '' })}
+                options={PROFILE_SEVERITIES.map((value) => ({ value, tone: value, label: label(value) }))}
+              />
+              <FormFieldError field="case-severity" error={field('severity')} />
+            </ModalFieldCell>
+            <div className="min-w-0">
+              <Field id="case-date" label={label('start_date')} error={field('injury_date')}>
+                <DatePicker id="case-date" value={fields.injury_date} onChange={(value) => set({ injury_date: value })} />
+              </Field>
+            </div>
+            {fields.status === 'closed' ? (
+              <div className="min-w-0">
+                <Field id="case-end" label={label('end_date')}>
+                  <DatePicker id="case-end" value={fields.end_date} onChange={(value) => set({ end_date: value })} />
+                </Field>
+              </div>
+            ) : null}
+          </ModalFieldGrid>
+        </ModalSection>
+
+        <ModalSection label={caseLabel('section_clinical')} labelId="profile-edit-case-clinical">
+          <ModalFieldGrid>
+            <div className="min-w-0">
+              <Field id="case-type" label={label('injury_type')}>
+                <Input id="case-type" value={fields.injury_type} suggestions={suggestions?.injury_types} onChange={(event) => set({ injury_type: event.target.value })} />
+              </Field>
+            </div>
+            <div className="min-w-0">
+              <Field id="case-cause" label={label('cause')}>
+                <Input id="case-cause" value={fields.cause} suggestions={suggestions?.causes} onChange={(event) => set({ cause: event.target.value })} />
+              </Field>
+            </div>
+          </ModalFieldGrid>
+        </ModalSection>
+
+        <ModalSection label={caseLabel('section_clinical_notes')} labelId="profile-edit-case-notes">
+          <ModalFieldGrid>
+            <ModalFieldCell wide>
+              <Field id="case-diagnose" label={label('diagnosis')} error={field('diagnose')}>
+                <Textarea id="case-diagnose" rows={3} maxLength={5000} value={fields.diagnose} onChange={(event) => set({ diagnose: event.target.value })} />
+              </Field>
+            </ModalFieldCell>
+            <ModalFieldCell wide>
+              <Field id="case-notes" label={label('notes')} error={field('notes')}>
+                <Textarea id="case-notes" rows={3} maxLength={5000} value={fields.notes} onChange={(event) => set({ notes: event.target.value })} />
+              </Field>
+            </ModalFieldCell>
+            <ModalFieldCell wide>
+              <Field id="case-discharge" label={caseLabel('discharge_summary')} error={field('discharge_summary')}>
+                <Textarea id="case-discharge" rows={3} maxLength={5000} value={fields.discharge_summary} onChange={(event) => set({ discharge_summary: event.target.value })} />
+              </Field>
+            </ModalFieldCell>
+          </ModalFieldGrid>
+        </ModalSection>
+      </PhysioModalForm>
     </FormModal>
   );
 }

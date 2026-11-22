@@ -127,7 +127,7 @@ export function CaseHeader({ title, status, meta, actions }: { title: ReactNode;
 
   return (
     <>
-      <header ref={ref} data-case-header="" className="sticky top-0 z-[21] bg-background py-2">
+      <header ref={ref} data-case-header="" className="sticky top-0 z-[21] rounded-t-lg border border-border border-b-0 bg-card px-4 py-3 shadow-card">
         {/* The title takes the row; actions that cannot fit beside an 8rem title wrap under it, still end-aligned. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-[1_1_8rem] flex-wrap items-center gap-x-2.5 gap-y-1">

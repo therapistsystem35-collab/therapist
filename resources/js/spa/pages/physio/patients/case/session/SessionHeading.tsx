@@ -1,8 +1,7 @@
 import type { Ref } from 'react';
 import { Button } from '@/components/common/Button';
 import { PainChange } from '@/components/common/casepage/PainLevel';
-import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
-import { EllipsisIcon, Icon, PencilIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
+import { Icon, PencilIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
 import { PaymentPill } from '@/components/common/Pill';
 import { SessionHeader, SessionMeta } from '@/components/common/session/SessionSection';
 import type { SessionPanelData } from '@/lib/api/physio/caseSession';
@@ -13,8 +12,8 @@ import { panelChoice, panelText } from './sessionFormat';
 
 /**
  * The session heading row: "Session 7", the quiet line (date, duration, pain before and after, payment) and, while the
- * case and session are open, "Edit session", "Add payment" and the More menu with "Delete session". Below 768px only
- * "Edit session" stays on the row; "Add payment" moves into the More menu.
+ * case and session are open, icon Edit session, Add payment (text on desktop; icon on phone), and a trash icon for
+ * Delete session.
  */
 export function SessionHeading({
   session,
@@ -44,19 +43,19 @@ export function SessionHeading({
 
   const actions = closed ? null : (
     <>
-      <Button variant="outlined" size="record" icon={<Icon icon={PencilIcon} />} onClick={onEdit}>{panelText('edit_session')}</Button>
-      {phone ? null : <Button variant="outlined" size="record" icon={<Icon icon={PlusIcon} />} onClick={onAddPayment}>{panelText('add_payment')}</Button>}
-      <DropdownMenu
-        align="end"
-        appearance="physio"
-        label={panelText('more_session_actions')}
-        trigger={(
-          <Button variant="outlined" size="record" aria-label={panelText('more_session_actions')} icon={<Icon icon={EllipsisIcon} />}>{panelText('more')}</Button>
-        )}
-      >
-        {phone ? <DropdownMenuItem icon={<Icon icon={PlusIcon} />} onSelect={onAddPayment}>{panelText('add_payment')}</DropdownMenuItem> : null}
-        <DropdownMenuItem tone="danger" icon={<Icon icon={Trash2Icon} />} onSelect={onDelete}>{panelText('delete_session')}</DropdownMenuItem>
-      </DropdownMenu>
+      <Button variant="outlined" size="record" iconOnly aria-label={panelText('edit_session')} icon={<Icon icon={PencilIcon} />} onClick={onEdit}>
+        {panelText('edit_session')}
+      </Button>
+      {phone ? (
+        <Button variant="outlined" size="record" iconOnly aria-label={panelText('add_payment')} icon={<Icon icon={PlusIcon} />} onClick={onAddPayment}>
+          {panelText('add_payment')}
+        </Button>
+      ) : (
+        <Button variant="outlined" size="record" icon={<Icon icon={PlusIcon} />} onClick={onAddPayment}>{panelText('add_payment')}</Button>
+      )}
+      <Button variant="outlined" size="record" iconOnly aria-label={panelText('delete_session')} icon={<Icon icon={Trash2Icon} />} onClick={onDelete}>
+        {panelText('delete_session')}
+      </Button>
     </>
   );
 

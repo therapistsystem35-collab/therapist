@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
+import { ExerciseCoverPlaceholder } from '@/components/common/ExerciseCoverPlaceholder';
 import { Icon, PlusIcon } from '@/components/common/icons';
 import { Select } from '@/components/common/Select';
 import { Text } from '@/components/common/Text';
@@ -12,6 +13,14 @@ const BASE: PhysioExerciseFilters = { q: '', library_source: 'all', body_area: '
 
 /** The body area and muscle under an exercise name (ExercisePickerFilterOptions::rowMeta). */
 const metaOf = (row: PhysioExerciseCard): string => [row.body_area, row.target_munscle].filter((part) => part !== '').join(' · ');
+
+function ExerciseOptionThumb({ row }: { row: PhysioExerciseCard }) {
+  if (row.cover_url) {
+    return <img src={row.cover_url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />;
+  }
+
+  return <ExerciseCoverPlaceholder />;
+}
 
 /**
  * The exercise field of the add and edit forms (the Filament exercise finder): the library's active exercises, searched by
@@ -30,7 +39,7 @@ export function ExercisePicker({
   id: string;
   value: string;
   valueLabel?: string;
-  onChange: (exercise: { id: string; name: string }) => void;
+  onChange: (exercise: { id: string; name: string; equipment: string }) => void;
   /** The body area and muscle selects above the search; the inline edit row leaves them out. */
   filters?: boolean;
   invalid?: boolean;
@@ -82,7 +91,7 @@ export function ExercisePicker({
         value={value}
         valueLabel={valueLabel}
         invalid={invalid}
-        onChange={(row) => onChange({ id: row.id, name: row.name })}
+        onChange={(row) => onChange({ id: row.id, name: row.name, equipment: row.equipment_needed ?? '' })}
         onQueryChange={setQuery}
         loading={list.isFetching}
         placeholder={panelText('select_exercise_placeholder')}
@@ -90,7 +99,7 @@ export function ExercisePicker({
         emptyText={emptyText}
         emptyAction={createButton}
         renderValue={(row) => <Text as="span" truncate>{row.name}</Text>}
-        renderOption={(row) => <ComboboxOption title={row.name} meta={metaOf(row)} />}
+        renderOption={(row) => <ComboboxOption title={row.name} meta={metaOf(row)} leading={<ExerciseOptionThumb row={row} />} />}
       />
       {createButton ? <div className="flex">{createButton}</div> : null}
       {rows.length > 0 ? (

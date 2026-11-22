@@ -18,7 +18,6 @@ import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { PlanBanner } from '@/components/common/PlanBanner';
 import { PricingCard } from '@/components/common/PricingCard';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { Tabs } from '@/components/common/Tabs';
 import { Text } from '@/components/common/Text';
 import { ChevronDownIcon, LayersIcon, SearchIcon } from '@/components/common/icons';
 import { Grid, Stack } from '@/components/common/layout/layout';
@@ -163,10 +162,27 @@ export function SubscriptionPage() {
     },
   ];
 
+  const tabToggle = (
+    <SegmentedControl
+      label={t('physio.subscription.subscription_sections')}
+      value={tab}
+      onChange={(id) => setTab(id as TabId)}
+      options={[
+        { value: 'plan', label: t('physio.subscription.plan') },
+        { value: 'history', label: t('physio.subscription.subscription_history') },
+      ]}
+    />
+  );
+  const planAction = data === undefined ? null : data.plans_purchase_enabled ? (
+    <Button touch variant="primary" type="button" onClick={() => setPlansOpen(true)}>{t('physio.subscription.change_plan')}</Button>
+  ) : (
+    <Text tone="muted">{t('physio.subscription.plan_changes_are_unavailable_right_now')}</Text>
+  );
+
   if (account.isError && data === undefined) {
     return (
       <Page>
-        <PageHeader title={t('physio.subscription.subscription')} subtitle={t('physio.subscription.manage_your_plan_usage_and_billing_history')} />
+        <PageHeader title={t('physio.subscription.subscription')} actions={tabToggle} />
         <ErrorState onRetry={() => void account.refetch()} retrying={account.isFetching} />
       </Page>
     );
@@ -176,27 +192,18 @@ export function SubscriptionPage() {
     <Page>
       <PageHeader
         title={t('physio.subscription.subscription')}
-        subtitle={t('physio.subscription.manage_your_plan_usage_and_billing_history')}
-        actions={
-          data?.plans_purchase_enabled ? (
-            <Button touch variant="primary" type="button" onClick={() => setPlansOpen(true)}>{t('physio.subscription.change_plan')}</Button>
-          ) : (
-            <Text tone="muted">{t('physio.subscription.plan_changes_are_unavailable_right_now')}</Text>
-          )
-        }
+        actions={(
+          <>
+            {tabToggle}
+            {planAction}
+          </>
+        )}
       />
       {data?.whish_flash ? (
         <Alert tone={data.whish_flash.type === 'error' ? 'danger' : 'success'}>{data.whish_flash.message}</Alert>
       ) : null}
 
-      <Tabs
-        label={t('physio.subscription.subscription_sections')}
-        value={tab}
-        onChange={(id) => setTab(id as TabId)}
-        tabs={[{ id: 'plan', label: t('physio.subscription.plan') }, { id: 'history', label: t('physio.subscription.subscription_history') }]}
-      >
-        {/* The default tab row is pinned LTR (its arrow keys); the panel content follows the page direction. */}
-        <div dir={dir}>
+      <div dir={dir}>
         {tab === 'plan' && data === undefined ? <PageSkeleton variant="detail" /> : null}
         {tab === 'plan' && data ? (
           <Stack gap="6">
@@ -327,8 +334,7 @@ export function SubscriptionPage() {
             )}
           </Stack>
         ) : null}
-        </div>
-      </Tabs>
+      </div>
 
       <FormModal title={t('physio.subscription.change_plan')} subtitle={t('physio.subscription.choose_a_billing_period_then_select_a_plan')} dialogId="change-plan" size="lg" open={plansOpen} onClose={() => setPlansOpen(false)}>
         {data?.subscribe_locked ? (

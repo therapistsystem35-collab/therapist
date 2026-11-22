@@ -159,6 +159,25 @@ final class PhysioCaseSessionController
         return MutationResultResource::updated();
     }
 
+    public function saveNotes(Request $request, string $patient, string $case, string $session): JsonResponse
+    {
+        $record = $this->records->openCase($patient, $case);
+        $row = $this->records->session($record, $session, 'update');
+        $validated = $request->validate(SessionFormRules::caseSessionNotesRules());
+        $this->sessions->updateSession($row, new UpdateSessionData(
+            sessionDate: $row->session_date->format('Y-m-d'),
+            durationMinutes: $row->duration_minutes,
+            painLevelBefore: $row->pain_level_before,
+            painLevelAfter: $row->pain_level_after,
+            progressionEvaluation: $row->progression_evaluation,
+            notes: BlankToNull::string($validated['sessionNotesDraft'] ?? null),
+            feedback: BlankToNull::string($validated['sessionFeedbackDraft'] ?? null),
+            treatment: $row->treatment,
+        ));
+
+        return MutationResultResource::updated();
+    }
+
     public function storeExercise(Request $request, string $patient, string $case, string $session): JsonResponse
     {
         $record = $this->records->openCase($patient, $case);

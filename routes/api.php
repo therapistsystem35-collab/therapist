@@ -415,6 +415,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::put('/patients/{patient}/cases/{case}/sessions/{session}', [PhysioCaseSessionController::class, 'update'])->name('patients.cases.sessions.update');
             Route::delete('/patients/{patient}/cases/{case}/sessions/{session}', [PhysioCaseSessionController::class, 'destroy'])->name('patients.cases.sessions.destroy');
             Route::put('/patients/{patient}/cases/{case}/sessions/{session}/treatment', [PhysioCaseSessionController::class, 'saveTreatment'])->name('patients.cases.sessions.treatment');
+            Route::put('/patients/{patient}/cases/{case}/sessions/{session}/notes', [PhysioCaseSessionController::class, 'saveNotes'])->name('patients.cases.sessions.notes');
             Route::post('/patients/{patient}/cases/{case}/sessions/{session}/exercises', [PhysioCaseSessionController::class, 'storeExercise'])->name('patients.cases.sessions.exercises');
             Route::put('/patients/{patient}/cases/{case}/sessions/{session}/exercises/{exercise}', [PhysioCaseSessionController::class, 'updateExercise'])->name('patients.cases.sessions.exercises.update');
             Route::delete('/patients/{patient}/cases/{case}/sessions/{session}/exercises/{exercise}', [PhysioCaseSessionController::class, 'destroyExercise'])->name('patients.cases.sessions.exercises.destroy');

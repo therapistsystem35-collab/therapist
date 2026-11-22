@@ -23,7 +23,7 @@ return [
         'inactivity' => 'عدم النشاط',
         'no_sessions_recorded' => 'لا جلسات مسجّلة',
         'days_ago' => '{0} قبل :count أيام|{1} قبل يوم واحد|{2} قبل يومين|[3,10] قبل :count أيام|[11,*] قبل :count يومًا',
-        'never' => ' أبدًا',
+        'never' => 'أبدًا',
         'quick_actions' => 'إجراءات سريعة',
         'add_patient' => 'إضافة مريض',
         'schedule_appointment' => 'جدولة موعد',

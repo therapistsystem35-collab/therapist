@@ -34,6 +34,7 @@ describe('caseFormat', () => {
   it('finds the open session by id, or by case ordinal for a stale id, and -1 for none', () => {
     const list = [session('c', '2026-05-03', 3), session('b', '2026-05-02', 2)];
     expect(openSessionIndex(list, 'b', null)).toBe(1);
+    expect(openSessionIndex(list, 'b', 3)).toBe(1);
     expect(openSessionIndex(list, 'stale', 3)).toBe(0);
     expect(openSessionIndex(list, 'stale', null)).toBe(-1);
     expect(openSessionIndex(list, '', 3)).toBe(-1);

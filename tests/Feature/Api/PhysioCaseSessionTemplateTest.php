@@ -55,7 +55,8 @@ it('shows the case, saves notes, and adds a session', function (): void {
             'referral_form' => ['reffered_by', 'referred_date', 'note', 'pmh', 'family_history', 'general_health_status', 'referral_medication', 'diagnosis'],
             'activities' => [['label', 'value']],
             'activities_form' => ['personal', 'work', 'leisure', 'devices'],
-            'pain_points', 'sessions', 'assessments', 'assignable_templates',
+            'pain_points', 'sessions', 'physical_exam' => ['inspection', 'palpation', 'rom_strength_recorded', 'has_any_data'],
+            'assessments', 'assignable_templates',
             'links' => ['profile', 'documents', 'patients'],
             'brief_enabled',
             'usage' => ['used', 'limit', 'remaining', 'percent', 'enabled'],
@@ -85,9 +86,17 @@ it('shows the case, saves notes, and adds a session', function (): void {
     ])->assertOk()
         ->assertJsonPath('data.updated', true);
 
+    $this->putJson($url.'/sessions/'.rawurlencode($sessionId).'/notes', [
+        'sessionNotesDraft' => 'Warm up first',
+        'sessionFeedbackDraft' => 'Felt better',
+    ])->assertOk()
+        ->assertJsonPath('data.updated', true);
+
     $this->getJson($url.'/sessions/'.rawurlencode($sessionId))
         ->assertOk()
         ->assertJsonPath('data.treatment', 'Soft tissue work')
+        ->assertJsonPath('data.notes', 'Warm up first')
+        ->assertJsonPath('data.feedback', 'Felt better')
         ->assertJsonPath('data.duration', 45);
 
     $this->putJson($url.'/pain-map', [
@@ -179,6 +188,7 @@ it('refuses every case and session write to another therapist', function (): voi
     $this->deleteJson($url, ['confirm' => 'DELETE'])->assertForbidden();
     $this->postJson($url.'/sessions', ['sessionForm_date' => now()->toDateString()])->assertForbidden();
     $this->putJson($sessionUrl.'/treatment', ['sessionTreatmentDraft' => 'x'])->assertForbidden();
+    $this->putJson($sessionUrl.'/notes', ['sessionNotesDraft' => 'x', 'sessionFeedbackDraft' => 'y'])->assertForbidden();
 
     expect($case->fresh())->not->toBeNull()
         ->and($session->fresh())->not->toBeNull();

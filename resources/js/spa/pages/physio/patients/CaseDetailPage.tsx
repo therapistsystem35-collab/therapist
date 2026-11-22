@@ -25,6 +25,7 @@ import { CaseBackgroundTab } from './case/CaseBackgroundTab';
 import { CaseBriefModal } from './case/CaseBriefModal';
 import { CaseConfirms } from './case/CaseConfirms';
 import { CaseEditModals } from './case/CaseEditModals';
+import { CaseExamTab } from './case/CaseExamTab';
 import { CaseFilesTab } from './case/CaseFilesTab';
 import { CaseHeaderBar } from './case/CaseHeaderBar';
 import { CaseOverviewTab } from './case/CaseOverviewTab';
@@ -114,9 +115,13 @@ function CaseDetailContent() {
   const reveal = useRef(sessionId !== '');
   const sessionHeading = useRef<HTMLElement | null>(null);
   const showHeading = useCallback((heading: HTMLElement) => {
+    // Split view already keeps list + panel in place — scrolling/focusing would jump the breadcrumb and sidebar.
+    if (split) {
+      return;
+    }
     scrollUnderCaseHeader(heading);
     heading.focus({ preventScroll: true });
-  }, []);
+  }, [split]);
   const onHeadingReady = useCallback(
     (heading: HTMLElement) => {
       sessionHeading.current = heading;
@@ -226,17 +231,21 @@ function CaseDetailContent() {
   const assigned = data.assessments.length;
 
   const sessions = sessionsNewestFirst(data.sessions);
-  const openIndex = openSessionIndex(sessions, sessionId, openSessionQuery.data?.case_ordinal ?? null);
+  // Ignore a previous session's ordinal while the panel is still showing keepPreviousData.
+  const openOrdinal = openSessionQuery.isPlaceholderData ? null : (openSessionQuery.data?.case_ordinal ?? null);
+  const openIndex = openSessionIndex(sessions, sessionId, openOrdinal);
   /** Opens a session the user picked; with `replace` (previous / next) Back still returns to the list. */
   const showSession = (id: string, options?: { replace?: boolean }) =>
     guard(() => {
-      reveal.current = true;
+      // Only the one-pane Sessions view needs to scroll/focus the new heading; sidebar picks stay put.
+      reveal.current = !split;
       openSession(id, options);
     });
 
   const tabs: TabItem[] = [
     { id: 'overview', label: text('overview') },
     { id: 'sessions', label: text('sessions'), hint: count(data.sessions.length) },
+    { id: 'exam', label: text('exam') },
     { id: 'assessments', label: text('assessments'), hint: assigned > 0 ? `${digits(filled)}/${digits(assigned)}` : undefined },
     { id: 'background', label: text('background') },
     { id: 'files', label: text('files'), hint: count(documents.data?.documents.length ?? 0) },
@@ -247,7 +256,7 @@ function CaseDetailContent() {
       <CaseOverviewTab
         data={data}
         wide={wide}
-        onEditCase={open.editCase}
+        onEditSummary={open.editSummary}
         onEditNotes={open.editNotes}
         onEditDischarge={open.editDischarge}
         onPainMap={open.painMap}
@@ -261,7 +270,7 @@ function CaseDetailContent() {
         data={data}
         split={split}
         selectedId={sessionId}
-        selectedOrdinal={openSessionQuery.data?.case_ordinal ?? null}
+        selectedOrdinal={openOrdinal}
         returnId={returnId}
         onSelect={(id) => {
           // The open row again: bring its heading back into view.
@@ -281,7 +290,6 @@ function CaseDetailContent() {
         onAddSession={() => addSession.openWith()}
         panel={sessionId === '' ? null : (
           <CaseSessionPanel
-            key={sessionId}
             patientId={patientId}
             caseId={caseId}
             sessionId={sessionId}
@@ -294,6 +302,15 @@ function CaseDetailContent() {
             }}
           />
         )}
+      />
+    ),
+    exam: () => (
+      <CaseExamTab
+        data={data}
+        onAssign={() => template.openWith()}
+        onFill={(entry) => setTemplateTarget({ entry, mode: 'fill' })}
+        onView={(entry) => setTemplateTarget({ entry, mode: 'view' })}
+        onGoAssessments={() => goTab('assessments')}
       />
     ),
     assessments: () => (

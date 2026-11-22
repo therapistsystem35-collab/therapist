@@ -33,6 +33,7 @@ import { useSaveTemplate, useTemplateOptions, useTemplates, type TemplateCard } 
 import { usePhysioTemplates, useTemplateLibraryAction, type PhysioTemplateCard } from '@/lib/api/physio/templates';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { t } from '@/lib/i18n/t';
+import { PanelLink } from '@/lib/navigation/PanelLink';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 import { AdminTemplateModal, blankAdminTemplate } from './AdminTemplateModal';
 
@@ -300,7 +301,7 @@ function PhysioTemplates() {
   return (
     <Page>
       <div className="@container flex min-w-0 flex-col gap-4" data-templates-skin="">
-        <PageHeader title={t('physio.templates.templates')} subtitle={t('physio.templates.build_reusable_patient_intake_and_assessment_forms')} />
+        <PageHeader title={t('physio.templates.templates')} />
         <div data-part="toolbar">
           {failed ? null : (
             <div data-part="search">
@@ -346,7 +347,7 @@ function PhysioTemplates() {
                     icon={actionIcon(template.action)}
                     onClick={() => setPending(template)}
                   >{label}</Button>
-                  <div data-part="body">
+                  <PanelLink to={`${EDITOR}?template_id=${encodeURIComponent(template.id)}`} data-part="body" aria-labelledby={`template-card-${template.id}-title`}>
                     <span className="contents" data-part="icon">
                       <IconTile>
                         <Icon icon={template.icon === 'chart-bar' ? ChartColumnIcon : FileTextIcon} size="md" />
@@ -366,10 +367,10 @@ function PhysioTemplates() {
                           </KindBadge>
                         )}
                       </div>
-                      <h2 data-part="title" title={template.name}>{template.name}</h2>
+                      <h2 id={`template-card-${template.id}-title`} data-part="title" title={template.name}>{template.name}</h2>
                       <p data-part="description" title={description}>{description}</p>
                     </div>
-                  </div>
+                  </PanelLink>
                   <div data-part="actions">
                     <ButtonLink to={`${EDITOR}?template_id=${encodeURIComponent(template.id)}`} variant="tinted" size="section" icon={<Icon icon={EyeIcon} />}>{t('physio.templates.view')}</ButtonLink>
                   </div>

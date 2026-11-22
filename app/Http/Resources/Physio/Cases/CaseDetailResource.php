@@ -117,6 +117,7 @@ final class CaseDetailResource extends JsonResource
                 'case_ordinal' => $session->getAttribute('case_ordinal') !== null ? (int) $session->getAttribute('case_ordinal') : null,
             ])->values()->all(),
             'pain_progression' => $this->painProgression,
+            'physical_exam' => $this->physicalExam(),
             'assessments' => CaseTemplateEntryRows::of($this->entries),
             'assignable_templates' => $this->assignableTemplates->map(static fn (Template $template): array => [
                 'id' => EncryptedId::encode((int) $template->id),
@@ -129,6 +130,23 @@ final class CaseDetailResource extends JsonResource
             ],
             'brief_enabled' => $this->briefEnabled,
             'usage' => $this->usage->resolve($request),
+        ];
+    }
+
+    /**
+     * Inspection / palpation text and whether a ROM grid was recorded (Exam tab).
+     *
+     * @return array{inspection: string|null, palpation: string|null, rom_strength_recorded: bool, has_any_data: bool}
+     */
+    private function physicalExam(): array
+    {
+        $summary = PhysicalExamSystemTemplates::summarize($this->entries);
+
+        return [
+            'inspection' => $summary['inspection'],
+            'palpation' => $summary['palpation'],
+            'rom_strength_recorded' => $summary['rom_strength_recorded'],
+            'has_any_data' => $summary['has_any_data'],
         ];
     }
 

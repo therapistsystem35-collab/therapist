@@ -40,26 +40,33 @@ export function MediaCard({
 }) {
   const compact = size === 'sm';
   const hasActions = actions !== undefined && actions !== null;
+  const hasOverlay = (overlay !== undefined && overlay !== null) || (overlayEnd !== undefined && overlayEnd !== null);
   const titleSize = compact ? 'text-sm' : 'text-base';
   const titleClass = clampTitle ? `min-h-10 min-w-0 line-clamp-2 break-words leading-5 ${titleSize} font-semibold` : `min-w-0 truncate ${titleSize} font-semibold`;
+  const aspect = compact ? 'aspect-[3/2]' : 'aspect-[4/3]';
   const shell = cn(
-    'overflow-hidden rounded-lg border border-border bg-card shadow-card',
+    'overflow-hidden rounded-lg border border-border bg-card shadow-card transition-[transform,box-shadow,border-color] duration-150',
     fill && 'flex h-full flex-col',
     muted && 'bg-muted',
     selected && 'border-primary ring-2 ring-primary/30',
+    onClick !== undefined && 'hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md',
   );
   const media = typeof image === 'string' && image !== '' ? <img src={image} alt="" className="h-full w-full object-cover" /> : image;
-  const frame = (
-    <div className={`relative overflow-hidden bg-primary/5 ${compact ? 'aspect-[3/2]' : 'aspect-[4/3]'}`}>
+  const mediaPane = (
+    <div className={cn('relative overflow-hidden bg-primary/5', aspect)}>
       {muted ? <div className="h-full w-full opacity-[0.72]">{media}</div> : media}
-      {overlay !== undefined && overlay !== null ? (
-        <div className="absolute start-2 top-2 z-10">{overlay}</div>
-      ) : null}
-      {overlayEnd !== undefined && overlayEnd !== null ? (
-        <div className="absolute end-2 top-2 z-10 text-primary drop-shadow-sm">{overlayEnd}</div>
-      ) : null}
     </div>
   );
+  const cornerOverlays = hasOverlay ? (
+    <div className={cn('pointer-events-none absolute inset-x-0 top-0 z-10', aspect)}>
+      {overlay !== undefined && overlay !== null ? (
+        <div className="pointer-events-auto absolute start-2 top-2">{overlay}</div>
+      ) : null}
+      {overlayEnd !== undefined && overlayEnd !== null ? (
+        <div className="pointer-events-auto absolute end-2 top-2 text-primary drop-shadow-sm">{overlayEnd}</div>
+      ) : null}
+    </div>
+  ) : null;
 
   const heading = typeof title === 'string' && title !== '' ? (
     <Tooltip label={title}>
@@ -83,24 +90,29 @@ export function MediaCard({
     </div>
   ) : null;
 
-  // Whole-card click and footer actions can't share one <button>; prefer the article + footer.
-  if (onClick !== undefined && !hasActions) {
+  // Whole-card click and footer/corner controls can't share one <button>; overlays sit above the hit target.
+  if (onClick !== undefined) {
     return (
-      <button
-        type="button"
-        onClick={onClick}
-        aria-pressed={selected ? 'true' : 'false'}
-        className={cn('w-full text-start focus-visible:shadow-focus', shell)}
-      >
-        {frame}
-        {copy}
-      </button>
+      <article className={cn(shell, 'relative')}>
+        <button
+          type="button"
+          onClick={onClick}
+          aria-pressed={selected ? 'true' : 'false'}
+          className="w-full cursor-pointer text-start focus-visible:shadow-focus"
+        >
+          {mediaPane}
+          {copy}
+        </button>
+        {cornerOverlays}
+        {footer}
+      </article>
     );
   }
 
   return (
-    <article className={shell}>
-      {frame}
+    <article className={cn(shell, hasOverlay && 'relative')}>
+      {mediaPane}
+      {cornerOverlays}
       {copy}
       {footer}
     </article>

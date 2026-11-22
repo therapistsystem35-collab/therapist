@@ -289,30 +289,27 @@ export function NotificationsPage() {
     setSelected(rows.map((row) => row.id));
   };
 
-  // Patient draws no header at all (production hides the Filament header, see the sr-only h1 below); physio hides only the title.
+  // Patient and physio: title lives in the shell breadcrumb (sr-only h1 only). Admin keeps a visible header + broadcast.
   const subtitle = admin ? c('subtitle') : undefined;
 
   return (
     <Page>
-      {panel === 'patient' ? (
-        <h1 className="sr-only">{c('notifications')}</h1>
-      ) : (
+      {panel === 'admin' ? (
         <PageHeader
-          layout={admin ? 'admin' : 'default'}
+          layout="admin"
           title={c('notifications')}
-          hideTitle={panel === 'physio'}
           subtitle={subtitle}
-          actions={
-            panel === 'admin' ? (
-              <Button variant="secondary" type="button" data-panel-broadcast onClick={() => broadcast.openWith()}>
-                <Icon icon={MegaphoneIcon} />{c('broadcast')}</Button>
-            ) : undefined
-          }
+          actions={(
+            <Button variant="secondary" type="button" data-panel-broadcast onClick={() => broadcast.openWith()}>
+              <Icon icon={MegaphoneIcon} />{c('broadcast')}</Button>
+          )}
         />
+      ) : (
+        <h1 className="sr-only">{c('notifications')}</h1>
       )}
       {panel === 'admin' ? <BroadcastModal form={broadcast} /> : null}
 
-      <div ref={controlsRef} data-pt="notif-controls" className={admin ? 'rounded-xl border border-border bg-card px-4 py-3 shadow-card' : `pt-notif-controls rounded-xl border border-[#e5e7eb] bg-card px-4 py-[0.85rem] shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-border dark:shadow-none ${SEARCH_GROUP}`}>
+      <div ref={controlsRef} data-pt="notif-controls" className={admin ? 'rounded-xl border border-border bg-card px-4 py-3 shadow-card' : `pt-notif-controls rounded-xl border border-[#e5e7eb] bg-card px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-border dark:shadow-none ${SEARCH_GROUP}`}>
       <FilterBar
         {...(admin ? { appearance: 'admin' as const, activeCount: filterCount + (filters.search !== '' ? 1 : 0) } : { moreIconOnly: true, moreIcon: SlidersHorizontalIcon, moreLook: 'notif' as const })}
         search={{ value: searchInput, onChange: setSearchInput, placeholder: c('search_notifications') }}

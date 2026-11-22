@@ -28,6 +28,13 @@ export type CaseAssessment = CaseEntry & { assigned_at_label: string | null; fil
 export type PainProgressionPoint = { label: string; ordinal: number; before: number | null; after: number | null; progression: string | null };
 export type PainProgression = { hasChart: boolean; points: PainProgressionPoint[]; totalSessions: number; sessionsWithPainData: number };
 export type CaseBriefUsage = { used: number; limit: number; remaining: number; percent: number; enabled: boolean };
+/** PhysicalExamSystemTemplates::summarize — Inspection / ROM read-out for the Exam tab. */
+export type CasePhysicalExam = {
+  inspection: string | null;
+  palpation: string | null;
+  rom_strength_recorded: boolean;
+  has_any_data: boolean;
+};
 
 /** CaseDetailResource. */
 export type CaseDetail = {
@@ -49,6 +56,7 @@ export type CaseDetail = {
   end_date: string | null;
   end_date_label: string | null;
   notes: string | null;
+  physical_exam: CasePhysicalExam;
   discharge_summary: string | null;
   assessment_completed: boolean;
   body_areas: string[];

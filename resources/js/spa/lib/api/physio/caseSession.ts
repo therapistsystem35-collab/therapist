@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
@@ -100,6 +100,16 @@ export type ExerciseDoseFields = {
 
 export const blankDose = (): ExerciseDoseFields => ({ sets: '', reps: '', weight: '', duration_seconds: '', times_per_day: '', days_per_week: '', side: '', equipment: '', notes: '' });
 
+/** Common home-program defaults when adding an exercise (3×10, once a day, 3 days a week). */
+export const standardDose = (equipment = ''): ExerciseDoseFields => ({
+  ...blankDose(),
+  sets: '3',
+  reps: '10',
+  times_per_day: '1',
+  days_per_week: '3',
+  equipment,
+});
+
 export const doseOf = (row: SessionExerciseRow): ExerciseDoseFields => ({
   sets: row.sets === null ? '' : String(row.sets),
   reps: row.reps === null ? '' : String(row.reps),
@@ -139,6 +149,8 @@ export function useSessionPanel(patientId: string, caseId: string, sessionId: st
     queryKey: queryKeys.physio.caseSession(patientId, caseId, sessionId),
     enabled: patientId !== '' && caseId !== '' && sessionId !== '',
     queryFn: async () => (await api.get<{ data: SessionPanelData }>(sessionUrl(patientId, caseId, sessionId))).data.data,
+    // Keep the open panel painted while the next session loads (sidebar stays put; only the panel soft-refreshes).
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -163,6 +175,20 @@ export function useSaveTreatment(patientId: string, caseId: string, sessionId: s
       (await api.put<Updated>(`${sessionUrl(patientId, caseId, sessionId)}/treatment`, { sessionTreatmentDraft })).data,
     invalidates: refreshArea,
     success: t('physio.case_session_panel.treatment_saved'),
+    failure: saveFailed(),
+    form: true,
+  });
+}
+
+export function useSaveNotes(patientId: string, caseId: string, sessionId: string) {
+  return useApiMutation({
+    mutationFn: async ({ notes, feedback }: { notes: string; feedback: string }) =>
+      (await api.put<Updated>(`${sessionUrl(patientId, caseId, sessionId)}/notes`, {
+        sessionNotesDraft: notes,
+        sessionFeedbackDraft: feedback,
+      })).data,
+    invalidates: refreshArea,
+    success: t('physio.case_session_panel.notes_saved'),
     failure: saveFailed(),
     form: true,
   });

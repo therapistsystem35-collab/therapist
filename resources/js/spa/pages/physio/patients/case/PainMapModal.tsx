@@ -23,7 +23,7 @@ export function PainMapModal({ data, painMap }: { data: CaseDetail; painMap: For
       title={text('pain_map_2')}
       subtitle={text('case_info_2')}
       dialogId="pain-map"
-      size="lg"
+      size="md"
       frame="physio"
       mobileFullScreen
       dirty={!data.closed && JSON.stringify(points) !== JSON.stringify(data.pain_points)}

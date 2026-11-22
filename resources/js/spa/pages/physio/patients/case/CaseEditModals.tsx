@@ -20,8 +20,11 @@ const text = (key: string, replace?: Record<string, string | number>): string =>
 
 type TextForm<TField extends string> = FormModalState<Record<TField, string>, never>;
 
+/** Which shell the shared case-info form opens: full editor, or clinical summary (diagnosis + cause). */
+export type CaseInfoEditTarget = 'full' | 'summary';
+
 export type CaseEditForms = {
-  info: FormModalState<CaseInfoFields, never>;
+  info: FormModalState<CaseInfoFields, CaseInfoEditTarget>;
   notes: TextForm<'caseFieldEdit_notes'>;
   referral: FormModalState<CaseReferralFields, never>;
   activities: FormModalState<CaseActivitiesFields, never>;
@@ -42,6 +45,7 @@ export function CaseEditModals({ data, forms, suggestions, onWriteDischarge }: {
   return (
     <>
       <EditCaseModal data={data} form={forms.info} suggestions={suggestions} />
+      <EditClinicalSummaryModal form={forms.info} suggestions={suggestions} />
       <TextModal
         form={forms.notes}
         field="caseFieldEdit_notes"
@@ -69,6 +73,49 @@ export function CaseEditModals({ data, forms, suggestions, onWriteDischarge }: {
   );
 }
 
+/**
+ * Clinical summary only: diagnosis and cause. Same `info` form / endpoint as Edit case; other fields stay as opened.
+ * Opened from the overview card so therapists are not dropped into the full case editor.
+ */
+function EditClinicalSummaryModal({ form, suggestions }: { form: CaseEditForms['info']; suggestions: CaseSuggestions | undefined }) {
+  const dirty = useFieldsDirty(form.open, form.fields);
+  const { fields, errors, set } = form;
+
+  return (
+    <FormModal
+      title={text('edit_clinical_summary_title')}
+      subtitle={text('edit_clinical_summary_subtitle')}
+      dialogId="edit-case-clinical-summary"
+      size="form"
+      frame="physio"
+      mobileFullScreen
+      submitLabel={text('save_changes')}
+      busyLabel={text('saving')}
+      formId="edit-case-clinical-summary-form"
+      dirty={dirty}
+      {...form.modal}
+      open={form.open && form.target === 'summary'}
+    >
+      <PhysioModalForm id="edit-case-clinical-summary-form" pending={form.pending} onSubmit={form.submit}>
+        <ModalSection>
+          <ModalFieldGrid>
+            <ModalFieldCell wide>
+              <Field id="edit-summary-diagnose" label={text('diagnosis')} error={errors.caseEdit_diagnose}>
+                <Textarea rows={3} maxLength={5000} placeholder={text('edit_diagnosis_placeholder')} value={fields.caseEdit_diagnose} onChange={(event) => set({ caseEdit_diagnose: event.target.value })} />
+              </Field>
+            </ModalFieldCell>
+            <div className="min-w-0">
+              <Field id="edit-summary-cause" label={text('cause')} error={errors.caseEdit_cause}>
+                <Input type="text" maxLength={255} autoComplete="off" placeholder={text('edit_cause_placeholder')} value={fields.caseEdit_cause} suggestions={suggestions?.causes} onChange={(event) => set({ caseEdit_cause: event.target.value })} />
+              </Field>
+            </div>
+          </ModalFieldGrid>
+        </ModalSection>
+      </PhysioModalForm>
+    </FormModal>
+  );
+}
+
 const SEVERITIES = ['mild', 'moderate', 'severe'] as const;
 
 function EditCaseModal({ data, form, suggestions }: { data: CaseDetail; form: CaseEditForms['info']; suggestions: CaseSuggestions | undefined }) {
@@ -88,6 +135,7 @@ function EditCaseModal({ data, form, suggestions }: { data: CaseDetail; form: Ca
       formId="edit-case-info-form"
       dirty={dirty}
       {...form.modal}
+      open={form.open && form.target !== 'summary'}
     >
       <PhysioModalForm id="edit-case-info-form" pending={form.pending} onSubmit={form.submit}>
         <ModalSection label={text('section_classification')} labelId="edit-case-section-classification">

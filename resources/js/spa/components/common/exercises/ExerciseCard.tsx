@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/common/Badge';
 import { Button, ButtonLink } from '@/components/common/Button';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -149,6 +150,7 @@ export function ExerciseCard({
   selected: boolean;
   onSelect: (id: string) => void;
 }) {
+  const navigate = useNavigate();
   const classification = [
     row.target_munscle ? labelOf(choices.target_muscles, row.target_munscle) : null,
     row.body_area ? labelOf(choices.body_areas, row.body_area) : null,
@@ -163,6 +165,7 @@ export function ExerciseCard({
       muted={!row.is_active}
       title={row.name}
       selected={pickable && selected}
+      onClick={pickable ? () => onSelect(row.id) : selecting ? undefined : () => navigate(detailsUrl(row.id))}
       image={row.cover_url ? <HoverPlayCover key={row.cover_url} src={row.cover_url} /> : <ExerciseCoverPlaceholder />}
       overlay={pickable ? <Checkbox checked={selected} aria-label={t('physio.exercises.select_name', { name: row.name })} onCheckedChange={() => onSelect(row.id)} /> : undefined}
       overlayEnd={row.can_pin ? <PinButton row={row} handlers={handlers} /> : undefined}

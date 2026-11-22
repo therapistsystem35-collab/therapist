@@ -8,12 +8,22 @@ import { useT } from '@/lib/i18n/I18nProvider';
 
 const WIDTH = { full: 'w-full', sm: 'w-56', md: 'w-64' } as const;
 
-/** A standard option row: the title, and an optional muted second line (phone, role, email). */
-export function ComboboxOption({ title, meta }: { title: ReactNode; meta?: ReactNode }) {
-  return (
+/** A standard option row: optional leading media, the title, and an optional muted second line (phone, role, email). */
+export function ComboboxOption({ title, meta, leading }: { title: ReactNode; meta?: ReactNode; leading?: ReactNode }) {
+  const text = (
     <span className="flex min-w-0 flex-col">
       <span dir="auto" className="truncate">{title}</span>
       {meta !== undefined && meta !== null && meta !== '' ? <span className="truncate text-label text-muted-foreground">{meta}</span> : null}
+    </span>
+  );
+  if (leading === undefined || leading === null || leading === false) {
+    return text;
+  }
+
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <span className="size-8 shrink-0 overflow-hidden rounded-md bg-muted">{leading}</span>
+      {text}
     </span>
   );
 }

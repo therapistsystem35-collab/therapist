@@ -37,8 +37,7 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
     <>
       <SettingsCard
         kind="sheet"
-        title={t('physio.settings_profile_tab.profile')}
-        description={t('physio.settings_profile_tab.name_and_contact_details_used_on_patient')}
+        layout="stacked"
         actions={<Button variant="primary" type="submit" form={FORM_ID} disabled={save.isPending}>{t('physio.settings_profile_tab.save_changes')}</Button>}
       >
         <ProfilePhotoField

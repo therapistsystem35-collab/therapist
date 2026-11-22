@@ -54,7 +54,7 @@ const text = (key: string, replace?: Record<string, string | number>): string =>
 export function CaseOverviewTab({
   data,
   wide,
-  onEditCase,
+  onEditSummary,
   onEditNotes,
   onEditDischarge,
   onPainMap,
@@ -64,7 +64,8 @@ export function CaseOverviewTab({
 }: {
   data: CaseDetail;
   wide: boolean;
-  onEditCase: () => void;
+  /** Opens diagnosis + cause only (clinical summary card). */
+  onEditSummary: () => void;
   onEditNotes: () => void;
   onEditDischarge: () => void;
   onPainMap: () => void;
@@ -123,7 +124,7 @@ export function CaseOverviewTab({
           </CaseTodoItem>
         ) : null}
         {data.diagnose ? null : (
-          <CaseTodoItem onClick={onEditCase}>{text('add_diagnosis')}</CaseTodoItem>
+          <CaseTodoItem onClick={onEditSummary}>{text('add_diagnosis')}</CaseTodoItem>
         )}
       </CaseTodoList>
     </Card>
@@ -182,7 +183,7 @@ export function CaseOverviewTab({
       key="summary"
       header={<CaseCardTitle icon={StethoscopeIcon}>{text('clinical_summary')}</CaseCardTitle>}
       divided={false}
-      headerActions={closed ? undefined : <CaseEditButton label={text('edit_case_details')} onClick={onEditCase}>{text('edit')}</CaseEditButton>}
+      headerActions={closed ? undefined : <CaseEditButton label={text('edit_clinical_summary')} onClick={onEditSummary}>{text('edit')}</CaseEditButton>}
     >
       <CaseFieldList>
         <CaseField label={text('diagnosis')}>
@@ -198,7 +199,7 @@ export function CaseOverviewTab({
           {isFilled(data.cause) ? (
             <CaseLongText text={data.cause} />
           ) : (
-            <CaseFieldEmpty action={closed ? undefined : text('add')} actionLabel={text('add_cause')} onAction={closed ? undefined : onEditCase}>
+            <CaseFieldEmpty action={closed ? undefined : text('add')} actionLabel={text('add_cause')} onAction={closed ? undefined : onEditSummary}>
               {text('not_set')}
             </CaseFieldEmpty>
           )}

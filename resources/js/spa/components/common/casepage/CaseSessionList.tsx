@@ -60,7 +60,7 @@ export function CaseSplitView({ list, children }: { list: ReactNode; children?: 
  * list keeps to the window under the sticky header, tab bar and a 16px margin, and scrolls on its own beyond that,
  * bringing the current row into view. Rows bleed 8px into the card padding so their text lines up with card text.
  */
-export function CaseSessionList({ label, scroll = false, children }: { label: string; scroll?: boolean; children?: ReactNode }) {
+export function CaseSessionList({ label, scroll = false, currentId, children }: { label: string; scroll?: boolean; /** Re-run the keep-in-view scroll only when the open row changes. */ currentId?: string; children?: ReactNode }) {
   const list = useRef<HTMLUListElement>(null);
 
   // Keep the current row visible inside the list's own scroll box (never the page's).
@@ -76,7 +76,7 @@ export function CaseSessionList({ label, scroll = false, children }: { label: st
     } else if (top + current.offsetHeight > box.scrollTop + box.clientHeight) {
       box.scrollTop = top + current.offsetHeight - box.clientHeight;
     }
-  });
+  }, [scroll, currentId]);
 
   return (
     <Card spacing="relaxed">

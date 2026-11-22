@@ -4,9 +4,9 @@ import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
-import { RecordTable, RecordTableActions, RecordTableButton, RecordTableCell, RecordTableFolded, RecordTableFoldedLine, RecordTableRow, RecordTag } from '@/components/common/RecordTable';
+import { RecordTable, RecordTableActions, RecordTableCell, RecordTableFolded, RecordTableFoldedLine, RecordTableRow, RecordTag } from '@/components/common/RecordTable';
 import { CaseEmptyLine, CaseFileName } from '@/components/common/casepage/CaseRead';
-import { FolderOpenIcon, Icon, UploadIcon } from '@/components/common/icons';
+import { DownloadIcon, FolderOpenIcon, Icon, Trash2Icon, UploadIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { formatServerDay } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
@@ -78,7 +78,7 @@ export function CaseFilesTab({
           { key: 'type', header: docText('type'), width: 'short', hideBelow: FOLD_TYPE },
           { key: 'size', header: docText('size'), width: 'short', hideBelow: FOLD_SIZE },
           { key: 'date', header: docText('date'), width: 'date' },
-          { key: 'actions', header: '', width: 'actions' },
+          { key: 'actions', header: '', width: 'icon-actions' },
         ]}
       >
         {list.map((doc) => (
@@ -100,18 +100,29 @@ export function CaseFilesTab({
             <RecordTableCell label={docText('date')} tone={doc.date ? 'default' : 'faint'}>{doc.date ? formatServerDay(doc.date, locale) : '—'}</RecordTableCell>
             <RecordTableCell label="">
               <RecordTableActions spacing="comfortable">
-                <RecordTableButton
-                  tone="secondary"
-                  label={docText('download_file_name', { file_name: doc.file_name })}
+                <Button
+                  variant="outlined"
+                  size="record"
+                  iconOnly
+                  aria-label={docText('download_file_name', { file_name: doc.file_name })}
+                  icon={<Icon icon={DownloadIcon} />}
                   busy={fileUrl.isPending && fileUrl.variables === doc.id}
+                  busyLabel={docText('download')}
                   onClick={() => download(doc)}
                 >
                   {docText('download')}
-                </RecordTableButton>
+                </Button>
                 {closed ? null : (
-                  <RecordTableButton tone="ghost-danger" label={docText('delete_file_name', { file_name: doc.file_name })} onClick={() => setDeleting(doc)}>
+                  <Button
+                    variant="outlined"
+                    size="record"
+                    iconOnly
+                    aria-label={docText('delete_file_name', { file_name: doc.file_name })}
+                    icon={<Icon icon={Trash2Icon} />}
+                    onClick={() => setDeleting(doc)}
+                  >
                     {docText('delete')}
-                  </RecordTableButton>
+                  </Button>
                 )}
               </RecordTableActions>
             </RecordTableCell>
