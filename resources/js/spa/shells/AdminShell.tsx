@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { Alert } from '@/components/common/Alert';
 import { OUTLINE_ICONS } from '@/components/common/icons/registry';
 import { Text } from '@/components/common/Text';
@@ -21,7 +22,31 @@ export function AdminShell() {
 function AdminChrome({ shell }: { shell: ShellData }) {
   const { theme } = useTheme('admin');
 
-  return <AppShell shell={shell} width="default" header="none" theme={theme} mobile="more" tabletRail notice={shell.maintenance_mode === true ? <MaintenanceBanner settingsUrl={shell.urls.settings} /> : null} />;
+  return (
+    <>
+      <SkipLink />
+      <AppShell shell={shell} width="default" header="none" theme={theme} mobile="more" tabletRail notice={shell.maintenance_mode === true ? <MaintenanceBanner settingsUrl={shell.urls.settings} /> : null} />
+    </>
+  );
+}
+
+/** First tab stop: moves focus past the sidebar to the page's `main`. Hidden until a keyboard focuses it (admin.css). */
+function SkipLink() {
+  const skip = (event: MouseEvent<HTMLAnchorElement>) => {
+    const main = document.querySelector<HTMLElement>('main');
+    if (main === null) {
+      return;
+    }
+    event.preventDefault();
+    main.setAttribute('tabindex', '-1');
+    main.focus();
+  };
+
+  return (
+    <a href="#main" data-slot="skip-link" onClick={skip}>
+      {t('admin.shell.skip_to_content')}
+    </a>
+  );
 }
 
 /** Shown while maintenance mode is on (main: maintenance-banner.blade.php). */

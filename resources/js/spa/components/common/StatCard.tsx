@@ -1,5 +1,6 @@
 import { Children, isValidElement, type ReactNode } from 'react';
 import { Card as UiCard } from '@/components/ui/card';
+import { PanelLink } from '@/lib/navigation/PanelLink';
 import { Skeleton as UiSkeleton } from '@/components/ui/skeleton';
 
 /**
@@ -108,9 +109,23 @@ export interface StatCardProps {
   valueTone?: StatValueTone;
   /** `compact` only: a muted 14px line in place of the value ("No data yet"). */
   emptyText?: ReactNode;
+  /**
+   * `compact` only: the whole card is one control with a visible focus ring. `to` opens a panel page, `onClick` runs code; both need
+   * `actionLabel`, the control's accessible name. The control is stretched over the card, never a button inside it. Default: not a control.
+   */
+  to?: string;
+  onClick?: () => void;
+  actionLabel?: string;
+  /**
+   * `compact` with `onClick` only: the card is a toggle (a filter). `true` draws the primary ring and sets `aria-pressed`; `false` is the
+   * same toggle, off. Default: not a toggle.
+   */
+  pressed?: boolean;
   /** Extra content inside the card under the numbers (a sparkline, a badge). */
   children?: ReactNode;
 }
+
+const CARD_CONTROL = 'absolute inset-0 rounded-lg outline-none transition-colors hover:bg-primary/5 focus-visible:shadow-focus';
 
 function FooterMark() {
   return <span className="size-1.5 shrink-0 rounded-full border border-dashed border-border" aria-hidden="true" />;
@@ -129,6 +144,10 @@ export function StatCard({
   iconTone = 'primary',
   valueTone = 'default',
   emptyText,
+  to,
+  onClick,
+  actionLabel,
+  pressed,
   children,
 }: StatCardProps) {
   const showDelta = delta !== undefined && delta !== null && delta !== '';
@@ -141,7 +160,7 @@ export function StatCard({
     const hasEmpty = emptyText !== undefined && emptyText !== null && emptyText !== '';
     const valueTitle = typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
 
-    return (
+    const card = (
       <UiCard className="h-full gap-0 p-3 shadow-card sm:p-4" aria-busy={loading ? true : undefined}>
         {loading ? (
           <>
@@ -159,7 +178,7 @@ export function StatCard({
           <>
             <div className="flex items-start justify-between gap-3">
               <div className="grid min-w-0 flex-1 gap-1">
-                <p className="text-xs text-muted-foreground">{label}</p>
+                <p data-slot="stat-card-label" className="text-xs text-muted-foreground">{label}</p>
                 {hasEmpty ? <p className="text-sm text-muted-foreground">{emptyText}</p> : <p className="truncate text-xl leading-7 font-semibold tracking-tight tabular-nums" title={valueTitle}>{value}</p>}
                 {showDelta ? <p className={`text-xs font-medium ${INSIGHT_DELTA[tone]}`}>{delta}</p> : null}
                 {showHint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
@@ -174,6 +193,23 @@ export function StatCard({
           </>
         )}
       </UiCard>
+    );
+
+    const control = !loading && (to !== undefined || onClick !== undefined);
+
+    if (!control && pressed === undefined) {
+      return card;
+    }
+
+    return (
+      <div className={pressed ? 'relative h-full rounded-lg ring-2 ring-primary' : pressed === false ? 'relative h-full rounded-lg' : 'relative h-full'} data-slot="stat-card-link">
+        {card}
+        {!control ? null : to !== undefined ? (
+          <PanelLink to={to} aria-label={actionLabel} className={CARD_CONTROL} />
+        ) : (
+          <button type="button" aria-label={actionLabel} aria-pressed={pressed} onClick={onClick} className={pressed === undefined ? CARD_CONTROL : `${CARD_CONTROL} cursor-pointer`} />
+        )}
+      </div>
     );
   }
 
@@ -309,7 +345,7 @@ export function StatCard({
                     {icon}
                   </span>
                 ) : null}
-                <p className="min-w-0 truncate text-label text-muted-foreground">{label}</p>
+                <p data-slot="stat-card-label" className="min-w-0 truncate text-label text-muted-foreground">{label}</p>
               </div>
               <p className="text-3xl font-semibold tracking-tight">{value}</p>
             </div>
@@ -348,7 +384,7 @@ export function StatCard({
       ) : (
         <div className="flex items-start justify-between gap-3">
           <div className="grid min-w-0 gap-1">
-            <p className="text-label text-muted-foreground">{label}</p>
+            <p data-slot="stat-card-label" className="text-label text-muted-foreground">{label}</p>
             <p className="text-2xl font-semibold tracking-tight">{value}</p>
             {showDelta ? <p className={`text-sm font-medium ${DELTA_TONE[tone]}`}>{delta}</p> : null}
             {showHint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}

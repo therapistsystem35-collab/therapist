@@ -30,6 +30,7 @@ export function MoreActionsMenu({ items, label }: { items: RowAction[]; label?: 
   return (
     <DropdownMenu
       align="end"
+      restoreFocus
       trigger={
         <Button variant="secondary" touch icon={<Icon icon={EllipsisIcon} />}>
           {label ?? t('admin.ui.more_actions')}

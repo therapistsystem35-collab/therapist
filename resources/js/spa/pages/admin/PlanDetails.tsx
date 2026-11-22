@@ -1,7 +1,8 @@
 import { isAxiosError } from 'axios';
 import { Text } from '@/components/common/Text';
+import { Cluster } from '@/components/common/layout/layout';
 import { useState } from 'react';
-import { ClipboardListIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
+import { ClipboardListIcon, Icon, PlusIcon, SquarePenIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
@@ -21,8 +22,8 @@ import { FilterBar } from '@/components/common/FilterBar';
 import { FormSection } from '@/components/common/FormSection';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
-import { RowActions } from '@/components/common/RowActions';
-import { Badge } from '@/components/common/Badge';
+import { StatusBadge } from '@/components/common/admin/StatusBadge';
+import { emptyValue, formatDateTime } from '@/lib/admin/format';
 import { BackLink, EntityHeader } from '@/components/common/layout/EntityHeader';
 import { Page } from '@/components/common/layout/Page';
 import {
@@ -46,6 +47,12 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 import { formatCount } from './analyticsFormat';
+
+/** A subscription's start in the admin date format; the server's own text when it is not a date. */
+const startedOn = (value: string): string => {
+  const text = formatDateTime(value);
+  return text === emptyValue() ? value : text;
+};
 
 const blankDiscount = (): DiscountForm => ({ discount_type: 'percentage', discount_value: '', is_active: true, expiry_date: '', has_1_month: false, has_12_month: false });
 
@@ -92,16 +99,19 @@ export function PlanDetailsPage() {
     {
       key: 'therapist',
       header: t('admin.plan_details.therapist'),
+      primary: true,
+      wrap: true,
       render: (row) => <IdentityCell name={row.therapist_name} subtitle={row.therapist_email} />,
     },
     { key: 'total_price', header: t('admin.plan_details.total_price'), numeric: true },
-    { key: 'created_at', header: t('admin.plan_details.created') },
+    { key: 'created_at', header: t('admin.plan_details.started'), render: (row) => startedOn(row.created_at) },
     {
       key: 'actions',
-      header: t('admin.plan_details.details'),
+      header: <span className="sr-only">{t('admin.plan_details.details')}</span>,
       align: 'end',
+      sticky: 'end',
       render: (row) => (
-        <RowActions label={row.therapist_name} primary={{ label: t('admin.plan_details.view_full_subscription_details'), icon: <Icon icon={EyeIcon} />, onSelect: () => setSubscription(row) }} />
+        <Button type="button" variant="secondary" size="md" aria-label={`${t('admin.plan_details.view_full_subscription_details')}: ${row.therapist_name}`} onClick={() => setSubscription(row)}>{t('admin.plan_details.view')}</Button>
       ),
     },
   ];
@@ -117,10 +127,11 @@ export function PlanDetailsPage() {
     { key: 'expiry_date', header: t('admin.plan_details.expiry') },
     {
       key: 'actions',
-      header: t('admin.plan_details.details'),
+      header: <span className="sr-only">{t('admin.plan_details.details')}</span>,
       align: 'end',
+      sticky: 'end',
       render: (row) => (
-        <RowActions label={`${row.type_label} ${row.value}`} primary={{ label: t('admin.plan_details.view_full_discount_details'), icon: <Icon icon={EyeIcon} />, onSelect: () => setDiscount(row) }} />
+        <Button type="button" variant="secondary" size="md" aria-label={`${t('admin.plan_details.view_full_discount_details')}: ${row.type_label} ${row.value}`} onClick={() => setDiscount(row)}>{t('admin.plan_details.view')}</Button>
       ),
     },
   ];
@@ -131,25 +142,29 @@ export function PlanDetailsPage() {
         {(plan) => (
           <div className="flex flex-col gap-6">
             <EntityHeader
+              layout="identity"
               back={{ to: '/admin-dashboard/subscription-plans', label: t('admin.plan_details.back_to_plans') }}
               title={plan.name}
               meta={t('admin.plan_details.review_limits_pricing_subscriptions_and_discounts_for_this')}
-              badges={<Badge tone={plan.is_active ? 'success' : 'neutral'}>{plan.is_active ? t('admin.plan_details.active') : t('admin.plan_details.inactive')}</Badge>}
+              badges={<StatusBadge status={plan.is_active ? 'active' : 'inactive'} label={plan.is_active ? t('admin.plan_details.active') : t('admin.plan_details.inactive')} />}
               actions={(
-                <span className="flex flex-wrap items-center gap-2" aria-label={t('admin.plan_details.plan_actions')}>
-                  <Button variant="secondary" type="button" icon={<Icon icon={SquarePenIcon} />} onClick={() => edit.openWith(plan.edit)}>{t('admin.plan_details.edit')}</Button>
-                  <Button variant="secondary" type="button" icon={<Icon icon={Trash2Icon} />} disabled={!plan.can_delete} title={plan.can_delete ? t('admin.plan_details.delete_this_subscription_plan') : t('admin.plan_details.remove_or_reassign_all_subscriptions_before_deleting_this')} onClick={() => plan.can_delete && setDeleting(true)}>{t('admin.plan_details.delete')}</Button>
-                </span>
+                <Cluster wide label={t('admin.plan_details.plan_actions')}>
+                  <Button variant="secondary" type="button" touch icon={<Icon icon={SquarePenIcon} />} onClick={() => edit.openWith(plan.edit)}>{t('admin.plan_details.edit')}</Button>
+                  <span className="flex flex-col items-start gap-1">
+                    <Button variant="danger-outline" type="button" touch icon={<Icon icon={Trash2Icon} />} disabled={!plan.can_delete} title={plan.can_delete ? t('admin.plan_details.delete_this_subscription_plan') : t('admin.plan_details.remove_or_reassign_all_subscriptions_before_deleting_this')} onClick={() => plan.can_delete && setDeleting(true)}>{t('admin.plan_details.delete')}</Button>
+                    {plan.can_delete ? null : <Text as="span" size="caption" tone="muted">{t('admin.plan_details.delete_blocked_reason')}</Text>}
+                  </span>
+                </Cluster>
               )}
             />
 
             <Card title={t('admin.plan_details.general_information')}>
               <DescriptionList
                 columns={2}
+                wrap
                 items={[
                   { label: t('admin.plan_details.plan_name'), value: plan.name },
                   { label: t('admin.plan_details.price'), value: plan.price_label },
-                  { label: t('admin.plan_details.status'), value: plan.is_active ? t('admin.plan_details.active') : t('admin.plan_details.inactive') },
                   { label: t('admin.plan_details.max_patients'), value: formatCount(plan.max_patients) },
                   { label: t('admin.plan_details.storage_limit'), value: plan.storage_label },
                   { label: t('admin.plan_details.billing_periods'), value: plan.billing_periods },
@@ -160,11 +175,12 @@ export function PlanDetailsPage() {
 
             <Card title={t('admin.plan_details.subscriptions')}>
               <DataTable
+                appearance="admin"
                 columns={subscriptionColumns}
                 rows={plan.subscriptions}
                 rowKey={(row, index) => `${row.therapist_email}-${index}`}
                 refetching={details.isFetching}
-                mobile={(row) => <ListRow title={row.therapist_name} meta={`${row.total_price} · ${row.created_at}`} />}
+                mobile={(row) => <ListRow title={row.therapist_name} meta={`${row.therapist_email} · ${t('admin.plan_details.total_started', { total: row.total_price, date: startedOn(row.created_at) })}`} actions={<Button type="button" variant="secondary" size="md" touch aria-label={`${t('admin.plan_details.view_full_subscription_details')}: ${row.therapist_name}`} onClick={() => setSubscription(row)}>{t('admin.plan_details.view')}</Button>} />}
                 pagination={plan.subscriptions.length > 0 ? { mode: 'cursor', currentPage: plan.meta.subscriptions.current_page, perPage: plan.meta.subscriptions.per_page, total: plan.meta.subscriptions.total, hasPrev: plan.meta.subscriptions.current_page > 1, hasMore: plan.meta.subscriptions.has_more, onPrev: () => setSubscriptionPage((current) => Math.max(1, current - 1)), onNext: () => setSubscriptionPage((current) => current + 1), label: t('admin.plan_details.subscriptions_2') } : undefined}
                 empty={<EmptyState icon={ClipboardListIcon} size="compact" title={t('admin.plan_details.no_subscriptions_yet')} description={t('admin.plan_details.no_subscriptions_use_this_plan_yet')} />}
               />
@@ -173,12 +189,14 @@ export function PlanDetailsPage() {
             <Card
               title={t('admin.plan_details.discounts')}
               headerActions={
-                <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} disabled={plan.meta.has_active_discount} title={plan.meta.has_active_discount ? t('admin.plan_details.this_plan_already_has_an_active_discount_deactivate') : undefined} onClick={() => adding.openWith()}>{t('admin.plan_details.add_discount')}</Button>
+                <Button variant="primary" type="button" touch icon={<Icon icon={PlusIcon} />} disabled={plan.meta.has_active_discount} title={plan.meta.has_active_discount ? t('admin.plan_details.this_plan_already_has_an_active_discount_deactivate') : undefined} onClick={() => adding.openWith()}>{t('admin.plan_details.add_discount')}</Button>
               }
             >
               <div className="flex flex-col gap-3">
                 {plan.meta.has_active_discount ? <Text>{t('admin.plan_details.this_plan_already_has_an_active_discount')}</Text> : null}
                 <FilterBar
+                  appearance="admin"
+                  activeCount={(type !== 'all' ? 1 : 0) + (status !== 'all' ? 1 : 0)}
                   filters={
                     <>
                       <FilterSelect
@@ -204,6 +222,7 @@ export function PlanDetailsPage() {
                   busy={details.isFetching}
                 />
                 <DataTable
+                  appearance="admin"
                   columns={discountColumns}
                   rows={plan.discounts}
                   rowKey={(row) => row.id}

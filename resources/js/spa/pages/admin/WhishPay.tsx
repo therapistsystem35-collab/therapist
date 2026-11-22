@@ -1,6 +1,10 @@
+import { useState } from 'react';
 import { Button } from '@/components/common/Button';
-import { BanknoteIcon, InboxIcon } from '@/components/common/icons';
+import { BanknoteIcon, CheckIcon, CopyIcon, Icon, InboxIcon } from '@/components/common/icons';
 import { useSearchParams } from 'react-router-dom';
+import { IconButton } from '@/components/common/IconButton';
+import { StatusBadge } from '@/components/common/admin/StatusBadge';
+import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Alert } from '@/components/common/Alert';
 import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
@@ -21,20 +25,47 @@ function Flag({ on }: { on: boolean }) {
   return <Badge tone={on ? 'success' : 'neutral'}>{on ? t('admin.whish_pay.yes') : t('admin.whish_pay.no')}</Badge>;
 }
 
+/** How long "Copied" shows after a copy button is pressed. */
+const COPIED_MS = 2000;
+
+/** A URL or id in code type, with a button that copies it. */
+function CopyValue({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), COPIED_MS);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <span className="flex min-w-0 items-center gap-1">
+      <Text as="code" tone="inherit" size="inherit" breakAll>{value}</Text>
+      <IconButton size="sm" label={copied ? t('admin.whish_pay.copied') : label} icon={<Icon icon={copied ? CheckIcon : CopyIcon} />} onClick={() => void copy()} />
+    </span>
+  );
+}
+
 function IntentDetail({ intent }: { intent: WhishIntentDetail }) {
   return (
     <div className="flex flex-col gap-4">
       <DescriptionList
         items={[
           { label: t('admin.whish_pay.external_id'), value: <code>{intent.external_id}</code> },
-          { label: t('admin.whish_pay.status'), value: intent.status },
+          { label: t('admin.whish_pay.status'), value: <StatusBadge status={intent.status} /> },
           { label: t('admin.whish_pay.purpose'), value: intent.purpose },
           { label: t('admin.whish_pay.amount'), value: intent.amount_label },
           {
             label: t('admin.whish_pay.collect_url'),
             value:
               intent.collect_url !== '' ? (
-                <a href={intent.collect_url} target="_blank" rel="noopener noreferrer">{t('admin.whish_pay.open_payment_link')}</a>
+                <span className="flex items-center gap-1">
+                  <a href={intent.collect_url} target="_blank" rel="noopener noreferrer">{t('admin.whish_pay.open_payment_link')}</a>
+                  <IconButton size="sm" label={t('admin.whish_pay.copy_payment_link')} icon={<Icon icon={CopyIcon} />} onClick={() => void navigator.clipboard?.writeText(intent.collect_url).catch(() => undefined)} />
+                </span>
               ) : (
                 '—'
               ),
@@ -92,12 +123,17 @@ export function WhishPayPage() {
     setParams(next);
   };
 
+  const [payOpen, setPayOpen] = useState(false);
   const pay = useStartWhishTestCheckout();
   const startCheckout = () => pay.mutate(undefined, {
     onSuccess: (result) => {
+      setPayOpen(false);
       if (result.collect_url !== '') window.location.assign(result.collect_url);
     },
-    onError: showNewest,
+    onError: () => {
+      setPayOpen(false);
+      showNewest();
+    },
   });
 
   const refresh = useRefreshWhishIntent();
@@ -107,6 +143,7 @@ export function WhishPayPage() {
   return (
     <Page>
       <PageHeader
+        layout="admin"
         title={t('admin.whish_pay.whish_pay')}
         subtitle={t('admin.whish_pay.live_1_test_checkout_and_failure_follow_up')}
       />
@@ -120,14 +157,15 @@ export function WhishPayPage() {
           <div className="flex flex-col gap-3">
             <DescriptionList
               wrap
+              columns={2}
               items={[
                 { label: t('admin.whish_pay.enabled'), value: <Flag on={page.data.config.enabled} /> },
                 { label: t('admin.whish_pay.credentials_ready'), value: <Flag on={page.data.config.configured} /> },
-                { label: t('admin.whish_pay.api_base'), value: <code>{page.data.config.base_url}</code> },
-                { label: t('admin.whish_pay.website_url'), value: <code>{page.data.config.website_url}</code> },
-                { label: t('admin.whish_pay.public_callback_base'), value: <code>{page.data.config.public_base_url}</code> },
                 { label: t('admin.whish_pay.currency'), value: page.data.config.currency },
-                { label: t('admin.whish_pay.example_success_callback'), value: <code>{page.data.config.success_callback_example}</code> },
+                { label: t('admin.whish_pay.api_base'), value: <CopyValue value={page.data.config.base_url} label={t('admin.whish_pay.copy_api_base')} /> },
+                { label: t('admin.whish_pay.website_url'), value: <CopyValue value={page.data.config.website_url} label={t('admin.whish_pay.copy_website_url')} /> },
+                { label: t('admin.whish_pay.public_callback_base'), value: <CopyValue value={page.data.config.public_base_url} label={t('admin.whish_pay.copy_public_callback_base')} /> },
+                { label: t('admin.whish_pay.example_success_callback'), value: <CopyValue value={page.data.config.success_callback_example} label={t('admin.whish_pay.copy_example_success_callback')} /> },
               ]}
             />
             <Text tone="muted" size="caption">{t('admin.whish_pay.secret_is_never_shown_here_for_local_tests')}<code>{t('admin.whish_pay.whish_public_base_url')}</code>{t('admin.whish_pay.to_a_public_https_tunnel_whish_rejects')}</Text>
@@ -135,9 +173,26 @@ export function WhishPayPage() {
         </Card>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" type="button" disabled={pay.isPending} onClick={startCheckout} busy={pay.isPending} busyLabel={t('admin.whish_pay.starting_whish')}>{t('admin.whish_pay.pay_1_test')}</Button>
+        <Button variant="secondary" type="button" disabled={pay.isPending} onClick={() => setPayOpen(true)}>{t('admin.whish_pay.pay_1_test')}</Button>
         <Button variant="secondary" type="button" disabled={selected === null || refresh.isPending} onClick={() => selected && refresh.mutate(selected.external_id)} busy={refresh.isPending} busyLabel={t('admin.whish_pay.checking')}>{t('admin.whish_pay.check_status')}</Button>
       </div>
+
+      <ConfirmModal
+        title={t('admin.whish_pay.live_charge_title')}
+        dialogId="whish-test-checkout-confirm"
+        variant="danger"
+        open={payOpen}
+        locked={pay.isPending}
+        onClose={() => { if (!pay.isPending) setPayOpen(false); }}
+        onConfirm={startCheckout}
+        confirmLabel={t('admin.whish_pay.charge_1_now')}
+        busy={pay.isPending}
+        busyLabel={t('admin.whish_pay.starting_whish')}
+        confirmDisabled={pay.isPending}
+        impact={<Text weight="medium">{t('admin.whish_pay.live_charge_impact')}</Text>}
+      >
+        <Text>{t('admin.whish_pay.live_charge_body')}</Text>
+      </ConfirmModal>
 
       <QueryBoundary query={page} variant="detail">
         {(data) => (

@@ -6,6 +6,7 @@ import { CircleHelpIcon, Icon, XIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { ModalCloseButton } from '@/components/common/modal/ModalCloseButton';
 import { cn } from '@/lib/cn';
+import { useRestoreFocus } from '@/components/common/modal/useRestoreFocus';
 import { useClickOutside } from '@/lib/overlay';
 import { useT } from '@/lib/i18n/I18nProvider';
 
@@ -83,6 +84,8 @@ export interface FormModalProps {
   beforeClose?: (close: () => void) => void;
   /** `files`: the Filament global docs modal, 1040px wide and min(720px, 100dvh - 2rem) tall. */
   size?: 'md' | 'lg' | 'wide' | 'xl' | 'narrow' | 'files' | 'detail' | 'form' | 'location';
+  /** Hand focus back to the element that opened the modal when it closes. Default: on in the admin panel, off elsewhere. */
+  restoreFocus?: boolean;
   /** `physio`: the Filament physio modal frame (see PHYSIO). Default `default` (unchanged). */
   frame?: 'default' | 'physio';
   /** With `frame="physio"`: full screen below lg (the patient flow modals). Default false. */
@@ -156,6 +159,7 @@ export function FormModal({
   beforeClose,
   size = 'md',
   frame = 'default',
+  restoreFocus,
   mobileFullScreen = false,
   headerTone = 'default',
   bodyFlush = false,
@@ -168,6 +172,7 @@ export function FormModal({
   children,
 }: FormModalProps) {
   const { t } = useT();
+  const returnFocus = useRestoreFocus(open, restoreFocus);
   cancelLabel ??= t('kit.cancel');
   busyLabel ??= t('kit.loading_ellipsis');
   const [helpOpen, setHelpOpen] = useState(false);
@@ -222,6 +227,7 @@ export function FormModal({
           data-unsaved={unsaved ? 'true' : undefined}
           onChange={trackEdit}
           showCloseButton={false}
+          onCloseAutoFocus={returnFocus}
           {...(hasSubtitle ? {} : { 'aria-describedby': undefined })}
           onEscapeKeyDown={(event) => {
             if (hasHelp && helpOpen) {
@@ -286,6 +292,7 @@ export function FormModal({
           <div data-modal-body className={physio ? PHYSIO.bodyClass : bodyFlush ? MODAL_BODY_FLUSH : MODAL_BODY}>{children}</div>
           {footer !== undefined || submitLabel !== undefined ? (
             <div
+              data-slot="modal-footer"
               className={
                 physio
                   ? cn(PHYSIO.footer, fullScreen && MOBILE_FULL.footer)

@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { Icon, PencilIcon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
+import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
@@ -19,7 +20,7 @@ import { useFormModal } from '@/lib/hooks/useFormModal';
 import { formatTelInputDisplay } from '../../lib/phone';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
-import { Ltr, ltrText } from '@/components/common/Ltr';
+import { Ltr } from '@/components/common/Ltr';
 
 type Fields = AdminFields;
 
@@ -82,15 +83,28 @@ export function AdminsPage() {
   }, row);
 
   const actionsFor = (row: AdminRow) => (
-    <RowActions
-      label={row.name}
-      primary={{ label: t('admin.admins.edit'), icon: <Icon icon={PencilIcon} />, onSelect: () => openEdit(row) }}
-      items={[{ label: t('admin.admins.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', disabled: true, title: t('admin.admins.delete_is_not_available_yet') }]}
-    />
+    <span className="flex items-center justify-end gap-1">
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        hitArea="sm"
+        icon={<Icon icon={PencilIcon} />}
+        aria-label={`${t('admin.admins.edit')}: ${row.name}`}
+        onClick={() => openEdit(row)}
+      >
+        {t('admin.admins.edit')}
+      </Button>
+      <RowActions
+        appearance="admin"
+        label={row.name}
+        items={[{ label: t('admin.admins.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', disabled: true, title: t('admin.admins.delete_is_not_available_yet') }]}
+      />
+    </span>
   );
 
   const columns: DataTableColumn<AdminRow>[] = [
-    { key: 'name', header: t('admin.admins.name'), render: (row) => <IdentityCell name={row.name} initials={row.initials} /> },
+    { key: 'name', primary: true, header: t('admin.admins.name'), render: (row) => <IdentityCell name={row.name} initials={row.initials} /> },
     { key: 'email', header: t('admin.admins.email'), render: (row) => <Ltr>{row.email}</Ltr> },
     { key: 'phone_display', header: t('admin.admins.phone'), render: (row) => <Ltr>{row.phone_display}</Ltr> },
     { key: 'created_at', header: t('admin.admins.created'), render: (row) => row.created_at ?? '—' },
@@ -98,6 +112,7 @@ export function AdminsPage() {
       key: 'actions',
       header: <span className="sr-only">{t('admin.admins.actions')}</span>,
       align: 'end',
+      sticky: 'end',
       render: actionsFor,
     },
   ];
@@ -113,6 +128,7 @@ export function AdminsPage() {
       />
 
       <DataTable
+        appearance="admin"
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
@@ -120,7 +136,14 @@ export function AdminsPage() {
         refetching={list.isFetching && !list.isPending}
         error={list.isError && list.data === undefined}
         onRetry={() => void list.refetch()}
-        mobile={(row) => <ListRow title={row.name} meta={[ltrText(row.email), ltrText(row.phone_display)].filter((part) => part !== '').join(' · ')} actions={actionsFor(row)} />}
+        mobile={(row) => (
+          <ListRow
+            leading={<Avatar fallback={row.initials} seed={row.initials} size="sm" />}
+            title={row.name}
+            meta={<span className="grid gap-0.5">{row.email !== '' ? <Ltr>{row.email}</Ltr> : null}{row.phone_display !== '' ? <Ltr>{row.phone_display}</Ltr> : null}<span>{t('admin.admins.created')}: {row.created_at ?? '—'}</span></span>}
+            actions={actionsFor(row)}
+          />
+        )}
         pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => goToPage(meta.current_page - 1), onNext: () => goToPage(meta.current_page + 1), label: t('admin.admins.admins_2') } : undefined}
         empty={<EmptyState title={t('admin.admins.no_admin_accounts_yet')} description={t('admin.admins.admin_accounts_will_appear_here_once_created')} icon={UsersIcon} size="compact" />}
       />
@@ -137,10 +160,10 @@ export function AdminsPage() {
           <NameFields idPrefix="ca" fields={create.fields} errors={create.errors} onChange={create.set} />
           <FormSection title={t('admin.admins.account_credentials')} columns={2}>
               <Field id="ca-email" label={t('admin.admins.email')} required error={create.errors.email}>
-                <Input id="ca-email" name="email" type="email" placeholder={t('admin.admins.admin_clinic_com')} required maxLength={255} autoComplete="off" value={create.fields.email} invalid={Boolean(create.errors.email)} onChange={(event) => create.set({ email: event.target.value })} />
+                <Input id="ca-email" name="email" type="email" placeholder={t('admin.admins.email_placeholder')} required maxLength={255} autoComplete="off" value={create.fields.email} invalid={Boolean(create.errors.email)} onChange={(event) => create.set({ email: event.target.value })} />
               </Field>
               <Field id="ca-phone" label={t('admin.admins.phone')} required hint={t('admin.admins.e_164_e_g_96170123456')} error={create.errors.phone}>
-                <PhoneCountryInput id="ca-phone" name="phone" options={countries} value={create.fields.phone} blurSync errorKey="phone" error={create.errors.phone} onChange={(phone) => create.set({ phone })} />
+                <PhoneCountryInput countryCodeLabel={t('admin.ui.country_code')} id="ca-phone" name="phone" options={countries} value={create.fields.phone} blurSync errorKey="phone" error={create.errors.phone} onChange={(phone) => create.set({ phone })} />
               </Field>
               <PasswordFields idPrefix="ca" fields={create.fields} errors={create.errors} required onChange={create.set} />
           </FormSection>
@@ -159,7 +182,7 @@ export function AdminsPage() {
           <NameFields idPrefix="ea" fields={edit.fields} errors={edit.errors} onChange={edit.set} />
           <FormSection title={t('admin.admins.account_credentials')} columns={2}>
               <Field id="ea-email" label={t('admin.admins.email')} required error={edit.errors.email}>
-                <Input id="ea-email" name="email" type="email" required maxLength={255} autoComplete="off" placeholder={t('admin.admins.admin_clinic_com')} value={edit.fields.email} invalid={Boolean(edit.errors.email)} onChange={(event) => edit.set({ email: event.target.value })} />
+                <Input id="ea-email" name="email" type="email" required maxLength={255} autoComplete="off" placeholder={t('admin.admins.email_placeholder')} value={edit.fields.email} invalid={Boolean(edit.errors.email)} onChange={(event) => edit.set({ email: event.target.value })} />
               </Field>
               <Field id="ea-phone" label={t('admin.admins.phone')} required hint={t('admin.admins.e_164_e_g_96170123456')} error={edit.errors.phone}>
                 <Input
@@ -212,7 +235,7 @@ function NameFields({
             id={`${idPrefix}-first-name`}
             name="first_name"
             type="text"
-            placeholder={t('admin.admins.jane')}
+            placeholder={t('admin.admins.first_name_placeholder')}
             required
             minLength={1}
             maxLength={100}
@@ -228,7 +251,7 @@ function NameFields({
             id={`${idPrefix}-last-name`}
             name="last_name"
             type="text"
-            placeholder={t('admin.admins.doe')}
+            placeholder={t('admin.admins.last_name_placeholder')}
             required
             minLength={1}
             maxLength={100}

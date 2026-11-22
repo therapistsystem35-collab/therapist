@@ -12,7 +12,8 @@ import { Text } from '@/components/common/Text';
 import { Cluster, Grid, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { SettingsSection } from '@/components/common/SettingsSection';
+import { Card } from '@/components/common/Card';
+import { Subsection } from '@/components/common/Subsection';
 import {
   useDeleteExerciseByName,
   useExerciseLibraryImport,
@@ -27,6 +28,9 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 import { formatCount } from './analyticsFormat';
 
+const WIPE_WORD = 'WIPE';
+const DELETE_WORD = 'DELETE';
+
 export function ExerciseLibraryImportPage() {
   usePageMeta({ title: t('admin.exercise_library_import.exercise_library_import'), breadcrumbs: [{ url: '/admin-dashboard/exercises', label: t('admin.exercise_library_import.exercises') }, { url: null, label: t('admin.exercise_library_import.library_import') }] });
 
@@ -36,6 +40,7 @@ export function ExerciseLibraryImportPage() {
   const [bodyArea, setBodyArea] = useState('');
   const [muscle, setMuscle] = useState('');
   const [wipe, setWipe] = useState<{ all: boolean; count: number } | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const meta = useExerciseLibraryImport(searched);
   const progress = meta.data?.progress;
@@ -74,8 +79,9 @@ export function ExerciseLibraryImportPage() {
     wipeJob.mutate(wipe.all ? { wipe_all: true } : { wipe_all: false, ...filters }, { onSuccess: () => setWipe(null) });
   };
 
+  const pickedName = exercises.find((exercise) => exercise.id === removeByName.fields.exercise_id)?.name ?? '';
   const metaFailed = meta.isError && meta.data === undefined;
-  const header = <PageHeader title={t('admin.exercise_library_import.exercise_library_import')} subtitle={t('admin.exercise_library_import.queue_excel_library_imports_attach_missing_covers_or')} />;
+  const header = <PageHeader title={t('admin.exercise_library_import.exercise_library_import')} subtitle={t('admin.exercise_library_import.library_import_subtitle')} />;
 
   if (metaFailed && !removeByName.open) {
     return (
@@ -90,71 +96,76 @@ export function ExerciseLibraryImportPage() {
     <Page>
       {header}
 
-      {progress?.active ? (
-        <div role="status" aria-live="polite" aria-label={`${progress.label} progress`} className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Text as="span" weight="medium">{progress.label}</Text>
-            <Text as="span" tone="muted">
-              <strong>{progress.percent}%</strong>
-              {progress.total > 0 ? t('admin.exercise_library_import.processed_total_jobs', { processed: progress.processed, total: progress.total }) : ''}
-            </Text>
-          </div>
-          <Meter value={progress.percent} label={progress.label} />
-        </div>
-      ) : null}
-
-      <SettingsSection
-        title={t('admin.exercise_library_import.import_actions')}
-        description={t('admin.exercise_library_import.import_admin_library_exercises_from_public')}
+      <Card
+        title={t('admin.exercise_library_import.import_card')}
+        subtitle={t('admin.exercise_library_import.import_admin_library_exercises_from_public')}
       >
-        <Cluster>
-          <Button variant="primary" type="button" disabled={busy} onClick={() => importAll.mutate(null)} busy={importAll.isPending} busyLabel={t('admin.exercise_library_import.queuing')}>{t('admin.exercise_library_import.import_all')}</Button>
-          <Button type="button" variant="secondary" disabled={busy} onClick={() => range.openWith()}>{t('admin.exercise_library_import.import_range')}</Button>
-          <Button variant="secondary" type="button" disabled={busy} onClick={() => backfill.mutate()} busy={backfill.isPending} busyLabel={t('admin.exercise_library_import.queuing')}>{t('admin.exercise_library_import.attach_missing_images')}</Button>
-        </Cluster>
-      </SettingsSection>
-
-      <SettingsSection title={t('admin.exercise_library_import.delete_by_name')}>
-        <Cluster>
-          <Button type="button" variant="secondary" disabled={busy} onClick={openRemoveByName}>{t('admin.exercise_library_import.delete_by_name')}</Button>
-        </Cluster>
-      </SettingsSection>
-
-      <SettingsSection
-        title={t('admin.exercise_library_import.delete_library')}
-        description={t('admin.exercise_library_import.remove_exercises_and_their_attachments_from')}
-      >
-        <Stack gap="3">
-          <div className="grid gap-3 md:grid-cols-3">
-            <FilterSelect
-              label={t('admin.exercise_library_import.status')}
-              value={status}
-              options={[
-                { value: '', label: t('admin.exercise_library_import.any') },
-                { value: 'active', label: t('admin.exercise_library_import.active') },
-                { value: 'inactive', label: t('admin.exercise_library_import.inactive') },
-              ]}
-              onChange={setStatus}
-            />
-            <FilterSelect
-              label={t('admin.exercise_library_import.body_area')}
-              value={bodyArea}
-              options={[{ value: '', label: t('admin.exercise_library_import.any') }, ...(meta.data?.body_areas ?? [])]}
-              onChange={setBodyArea}
-            />
-            <FilterSelect
-              label={t('admin.exercise_library_import.target_muscle')}
-              value={muscle}
-              options={[{ value: '', label: t('admin.exercise_library_import.any') }, ...(meta.data?.target_muscles ?? [])]}
-              onChange={setMuscle}
-            />
-          </div>
+        <Stack gap="4">
+          {progress?.active ? (
+            <div role="status" aria-live="polite" aria-label={`${progress.label} progress`} className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Text as="span" weight="medium">{progress.label}</Text>
+                <Text as="span" tone="muted">
+                  <strong>{progress.percent}%</strong>
+                  {progress.total > 0 ? t('admin.exercise_library_import.processed_total_jobs', { processed: progress.processed, total: progress.total }) : ''}
+                </Text>
+              </div>
+              <Meter value={progress.percent} label={progress.label} />
+            </div>
+          ) : null}
           <Cluster>
-            <Button type="button" variant="danger" disabled={busy || preview.isPending} onClick={() => openWipe(true)}>{t('admin.exercise_library_import.wipe_all')}</Button>
-            <Button type="button" variant="danger" disabled={busy || preview.isPending} onClick={() => openWipe(false)}>{t('admin.exercise_library_import.wipe_matching_filters')}</Button>
+            <Button variant="primary" type="button" disabled={busy} onClick={() => importAll.mutate(null)} busy={importAll.isPending} busyLabel={t('admin.exercise_library_import.queuing')}>{t('admin.exercise_library_import.import_all')}</Button>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => range.openWith()}>{t('admin.exercise_library_import.import_range')}</Button>
+            <Button variant="secondary" type="button" disabled={busy} onClick={() => backfill.mutate()} busy={backfill.isPending} busyLabel={t('admin.exercise_library_import.queuing')}>{t('admin.exercise_library_import.attach_missing_images')}</Button>
           </Cluster>
         </Stack>
-      </SettingsSection>
+      </Card>
+
+      <Card
+        title={t('admin.exercise_library_import.danger_zone')}
+        subtitle={t('admin.exercise_library_import.danger_zone_help')}
+      >
+        <Stack gap="6">
+          <Subsection title={t('admin.exercise_library_import.delete_one_exercise')}>
+            <Text tone="muted">{t('admin.exercise_library_import.delete_by_name_subtitle')}</Text>
+            <Cluster>
+              <Button type="button" variant="danger-outline" disabled={busy} onClick={openRemoveByName}>{t('admin.exercise_library_import.delete_by_name')}</Button>
+            </Cluster>
+          </Subsection>
+
+          <Subsection title={t('admin.exercise_library_import.delete_library')}>
+            <Text tone="muted">{t('admin.exercise_library_import.remove_exercises_and_their_attachments_from')}</Text>
+            <Grid columns="stepped" gap="3">
+              <FilterSelect
+                label={t('admin.exercise_library_import.status')}
+                value={status}
+                options={[
+                  { value: '', label: t('admin.exercise_library_import.any') },
+                  { value: 'active', label: t('admin.exercise_library_import.active') },
+                  { value: 'inactive', label: t('admin.exercise_library_import.inactive') },
+                ]}
+                onChange={setStatus}
+              />
+              <FilterSelect
+                label={t('admin.exercise_library_import.body_area')}
+                value={bodyArea}
+                options={[{ value: '', label: t('admin.exercise_library_import.any') }, ...(meta.data?.body_areas ?? [])]}
+                onChange={setBodyArea}
+              />
+              <FilterSelect
+                label={t('admin.exercise_library_import.target_muscle')}
+                value={muscle}
+                options={[{ value: '', label: t('admin.exercise_library_import.any') }, ...(meta.data?.target_muscles ?? [])]}
+                onChange={setMuscle}
+              />
+            </Grid>
+            <Cluster>
+              <Button type="button" variant="danger-outline" disabled={busy || preview.isPending} onClick={() => openWipe(true)}>{t('admin.exercise_library_import.wipe_all')}</Button>
+              <Button type="button" variant="danger-outline" disabled={busy || preview.isPending} onClick={() => openWipe(false)}>{t('admin.exercise_library_import.wipe_matching_filters')}</Button>
+            </Cluster>
+          </Subsection>
+        </Stack>
+      </Card>
 
       <FormModal
         title={t('admin.exercise_library_import.import_exercise_range')}
@@ -185,7 +196,9 @@ export function ExerciseLibraryImportPage() {
         busy={wipeJob.isPending}
         busyLabel={t('admin.exercise_library_import.queuing')}
         confirmDisabled={wipeJob.isPending}
-        variant="alert"
+        variant="danger"
+        impact={<Text weight="medium">{t('admin.exercise_library_import.wipe_impact', { count: formatCount(wipe?.count ?? 0) })}</Text>}
+        requireText={{ word: WIPE_WORD, prompt: t('admin.exercise_library_import.type_word_prompt', { word: WIPE_WORD }), label: t('admin.exercise_library_import.type_word_label', { word: WIPE_WORD }) }}
       >
         <Text>{t(wipe?.all ? 'admin.exercise_library_import.wipe_all_body' : 'admin.exercise_library_import.wipe_matching_body', { count: formatCount(wipe?.count ?? 0) })}</Text>
       </ConfirmModal>
@@ -194,8 +207,12 @@ export function ExerciseLibraryImportPage() {
         title={t('admin.exercise_library_import.delete_by_name_title')}
         subtitle={t('admin.exercise_library_import.delete_by_name_subtitle')}
         dialogId="delete-movement-by-name"
-        submitLabel={t('admin.exercise_library_import.delete_exercise')}
+        submitLabel={t('admin.exercise_library_import.review_deletion')}
         {...removeByName.modal}
+        locked={removeByName.pending || deleteOpen}
+        onSubmit={() => {
+          if (removeByName.fields.exercise_id !== '') setDeleteOpen(true);
+        }}
         onClose={() => {
           removeByName.modal.onClose();
           resetSearch();
@@ -217,6 +234,24 @@ export function ExerciseLibraryImportPage() {
           )}
         </Stack>
       </FormModal>
+
+      <ConfirmModal
+        title={t('admin.exercise_library_import.delete_exercise_title')}
+        dialogId="delete-movement-confirm"
+        open={deleteOpen}
+        locked={removeByName.pending}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={() => removeByName.submitWith({ onSuccess: () => setDeleteOpen(false), onError: () => setDeleteOpen(false) })}
+        confirmLabel={t('admin.exercise_library_import.delete_exercise')}
+        busy={removeByName.pending}
+        busyLabel={t('admin.exercise_library_import.deleting')}
+        confirmDisabled={removeByName.pending}
+        variant="danger"
+        impact={<Text weight="medium">{t('admin.exercise_library_import.delete_impact', { name: pickedName })}</Text>}
+        requireText={{ word: DELETE_WORD, prompt: t('admin.exercise_library_import.type_word_prompt', { word: DELETE_WORD }), label: t('admin.exercise_library_import.type_word_label', { word: DELETE_WORD }) }}
+      >
+        <Text>{t('admin.exercise_library_import.delete_exercise_body', { name: pickedName })}</Text>
+      </ConfirmModal>
     </Page>
   );
 }

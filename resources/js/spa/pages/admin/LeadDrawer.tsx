@@ -7,7 +7,7 @@ import { Text } from '@/components/common/Text';
 import { Icon, PencilIcon, Trash2Icon } from '@/components/common/icons';
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import type { Lead } from '@/lib/api/admin/leads';
-import { statusTone } from '@/lib/admin/statusTone';
+import { StatusBadge } from '@/components/common/admin/StatusBadge';
 import { t } from '@/lib/i18n/t';
 
 const DASH = '—';
@@ -33,7 +33,7 @@ export function LeadDrawer({ lead, onClose, onEdit, onDelete }: { lead: Lead | n
       footer={lead === null ? undefined : (
         <Cluster>
           <Button variant="secondary" type="button" icon={<Icon icon={PencilIcon} />} onClick={() => onEdit(lead)}>{t('admin.leads.edit')}</Button>
-          <Button variant="danger" type="button" icon={<Icon icon={Trash2Icon} />} onClick={() => onDelete(lead)}>{t('admin.leads.delete')}</Button>
+          <Button variant="danger-outline" type="button" icon={<Icon icon={Trash2Icon} />} onClick={() => onDelete(lead)}>{t('admin.leads.delete')}</Button>
         </Cluster>
       )}
     >
@@ -43,7 +43,7 @@ export function LeadDrawer({ lead, onClose, onEdit, onDelete }: { lead: Lead | n
             columns={2}
             wrap
             items={[
-              { label: t('admin.leads.status'), value: <Badge tone={statusTone(lead.badge)}>{lead.status_label}</Badge> },
+              { label: t('admin.leads.status'), value: <StatusBadge status={lead.status} label={lead.status_label} /> },
               { label: t('admin.leads.source'), value: lead.source_label ?? DASH },
               { label: t('admin.leads.type'), value: lead.type_label ?? DASH },
               { label: t('admin.leads.city'), value: lead.city || DASH },

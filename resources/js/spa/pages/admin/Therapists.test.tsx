@@ -93,7 +93,7 @@ describe('admin therapists: list', () => {
     expect(hasText(page.root, 'All therapists on the platform')).toBe(true);
     expect(hasText(page.root, 'Accounts currently active')).toBe(true);
     expect(hasText(page.root, 'Subscriptions expiring within 30 days')).toBe(true);
-    expect(hasText(page.root, 'Total Therapists')).toBe(true);
+    expect(hasText(page.root, 'Total therapists')).toBe(true);
     expect(Array.from(page.root.querySelectorAll('label, [role="group"] span')).some((node) => node.textContent === 'Suspended')).toBe(false);
     expect(byLabel(page.root, 'Status')).not.toBeNull();
     expect(byLabel(page.root, 'Subscription')).not.toBeNull();
@@ -137,15 +137,32 @@ describe('admin therapists: list', () => {
 });
 
 describe('admin therapists: row actions', () => {
-  it('switches an account on or off', async () => {
+  it('suspends an account only after confirming, and says so in the toast', async () => {
     const page = await open([therapist('t1', 'Dr. Rana Aoun')], { 'PATCH /admin/therapists/:id/active': { data: { is_active: false } } });
 
-    await press(byRole(page.root, 'switch'));
-    await waitFor(() => page.api.last('PATCH /admin/therapists/:id/active'), 'the switch request');
+    await key(byRole(page.root, 'button', 'More actions for Dr. Rana Aoun'), 'Enter');
+    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Suspend account'), 'the row menu'));
+    const confirm = await waitFor(() => byRole(page.root, 'alertdialog', 'Suspend account'), 'the suspend confirmation');
+    expect(hasText(confirm, 'They are signed out of every device')).toBe(true);
+    expect(page.api.calls('PATCH /admin/therapists/:id/active')).toHaveLength(0);
+    await press(byRole(confirm, 'button', 'Suspend account'));
+    await waitFor(() => page.api.last('PATCH /admin/therapists/:id/active'), 'the suspend request');
     expect(page.api.last('PATCH /admin/therapists/:id/active')?.url).toBe('/admin/therapists/t1/active');
     expect(page.api.last('PATCH /admin/therapists/:id/active')?.data).toEqual({ is_active: false });
     await waitFor(() => vi.mocked(toast).mock.calls.length > 0, 'the toast');
-    expect(vi.mocked(toast).mock.calls[0][0]).toMatchObject({ title: 'Therapist deactivated', status: 'warning' });
+    expect(vi.mocked(toast).mock.calls[0][0]).toMatchObject({ title: 'Therapist suspended', status: 'warning' });
+  });
+
+  it('activates a suspended account from the row menu after confirming', async () => {
+    const page = await open([therapist('t1', 'Dr. Rana Aoun', { is_active: false })], { 'PATCH /admin/therapists/:id/active': { data: { is_active: true } } });
+
+    expect(hasText(page.root, 'Suspended')).toBe(true);
+    await key(byRole(page.root, 'button', 'More actions for Dr. Rana Aoun'), 'Enter');
+    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Activate account'), 'the row menu'));
+    const confirm = await waitFor(() => byRole(page.root, 'alertdialog', 'Activate account'), 'the activate confirmation');
+    await press(byRole(confirm, 'button', 'Activate account'));
+    await waitFor(() => page.api.last('PATCH /admin/therapists/:id/active'), 'the activate request');
+    expect(page.api.last('PATCH /admin/therapists/:id/active')?.data).toEqual({ is_active: true });
   });
 
   it('copies the email to the clipboard', async () => {

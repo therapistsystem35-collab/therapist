@@ -41,7 +41,7 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
     <div className={cn('mt-auto border-t border-sidebar-border p-2', physio && 'pt-2.5')}>
       <div className={`flex items-center gap-2 ${collapsed ? 'flex-col' : ''}`}>
         {urls.settings ? (
-          <ShellLink href={urls.settings} className={`${identityClass} hover:bg-sidebar-accent hover:text-sidebar-accent-foreground`}>
+          <ShellLink href={urls.settings} aria-label={collapsed ? user.name : undefined} className={`${identityClass} hover:bg-sidebar-accent hover:text-sidebar-accent-foreground`}>
             {identity}
           </ShellLink>
         ) : (

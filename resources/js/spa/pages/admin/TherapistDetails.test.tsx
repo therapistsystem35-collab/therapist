@@ -140,7 +140,9 @@ describe('admin therapist details: loading and header', () => {
 
   it('suspends the account only after a confirmation, with the new state in the payload', async () => {
     const page = await open({}, { 'PATCH /admin/therapists/:id/active': { data: { is_active: false } } });
-    expect(byRole(page.root, 'switch')).toBeNull();
+    const header = page.root.querySelector('header') as HTMLElement;
+    expect(header).not.toBeNull();
+    expect(byRole(header, 'switch')).toBeNull();
 
     await openMore(page);
     await press(menuItem('Suspend account'));
@@ -170,6 +172,17 @@ describe('admin therapist details: loading and header', () => {
     await press(byRole(ask, 'button', 'Activate account'));
     await waitFor(() => page.api.last('PATCH /admin/therapists/:id/active'));
     expect(page.api.last('PATCH /admin/therapists/:id/active')?.data).toEqual({ is_active: true });
+  });
+
+  it('saves the patient identity permission from the Profile tab switch with the new value', async () => {
+    const page = await open({}, { 'PATCH /admin/therapists/:id/patient-identity-permission': { data: { can_edit_patient_identity: true } } });
+    const identity = card(page, 'Patient identity');
+    expect(hasText(identity, 'Can edit patient identity')).toBe(true);
+
+    await press(byRole(identity, 'switch'));
+    await waitFor(() => page.api.last('PATCH /admin/therapists/:id/patient-identity-permission'));
+    expect(page.api.last('PATCH /admin/therapists/:id/patient-identity-permission')?.url).toBe(`${BASE}/patient-identity-permission`);
+    expect(page.api.last('PATCH /admin/therapists/:id/patient-identity-permission')?.data).toEqual({ can_edit_patient_identity: true });
   });
 
   it('shows the identity facts in the header and copies the email', async () => {

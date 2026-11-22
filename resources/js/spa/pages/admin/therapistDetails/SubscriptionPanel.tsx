@@ -185,7 +185,7 @@ export function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetai
             mobile={(item) => (
               <ListRow
                 title={textOf(item.plan_name)}
-                trailing={<Badge tone={statusTone(item.status_variant)}>{String(item.status_label ?? '')}</Badge>}
+                status={<Badge tone={statusTone(item.status_variant)}>{String(item.status_label ?? '')}</Badge>}
                 meta={historyMeta(item)}
               />
             )}

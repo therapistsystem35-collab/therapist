@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Text } from '@/components/common/Text';
 import { useNavigate } from 'react-router-dom';
-import { CheckIcon, CircleCheckIcon, ClipboardIcon, ClockIcon, EyeIcon, Icon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
+import { BanIcon, CheckIcon, CircleCheckIcon, ClipboardIcon, ClockIcon, EyeIcon, Icon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { Switch } from '@/components/common/Switch';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
@@ -15,14 +14,32 @@ import { FilterBar } from '@/components/common/FilterBar';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
-import { StatCard, StatGrid } from '@/components/common/StatCard';
+import { StatGrid } from '@/components/common/StatCard';
+import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
+import { NoneText, StatusBadge } from '@/components/common/admin/StatusBadge';
+import { Tooltip } from '@/components/common/Tooltip';
 import { useDeleteTherapist, useSetTherapistActive, useTherapists, type TherapistFilters, type TherapistRow } from '../../lib/api/admin/therapists';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { TherapistCreateModal, useTherapistCreateForm } from './TherapistCreateModal';
 import { t } from '@/lib/i18n/t';
-import { formatCount } from './analyticsFormat';
+import { formatCount } from '@/lib/admin/format';
+import { isNoneValue, resolveStatus, statusTone } from '@/lib/admin/statusTone';
 import { Ltr } from '@/components/common/Ltr';
 
+
+/** The subscription cell: no subscription is muted text; a known status (Free trial, Expired) has the one map colour; a plan name keeps the server's tone. */
+function SubscriptionPill({ subscription }: { subscription: TherapistRow['subscription'] }) {
+  if (isNoneValue(subscription.label)) {
+    return <NoneText />;
+  }
+
+  return resolveStatus(subscription.label) !== null ? <StatusBadge status={subscription.label} /> : <Badge tone={statusTone(subscription.variant)}>{subscription.label}</Badge>;
+}
+
+const accountStatus = (row: TherapistRow) => (row.is_active ? 'active' : 'suspended');
+
+/** How long "Copied" shows after the copy button is pressed. */
+const COPIED_MS = 2000;
 
 const EMPTY: TherapistFilters = { search: '', status: 'all', planId: '', ending: 'all', page: 1 };
 
@@ -35,7 +52,9 @@ export function TherapistsPage() {
   const navigate = useNavigate();
   const [copied, setCopied] = useState('');
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
-  const filtered = applied.search.trim() !== '' || applied.status !== 'all' || applied.planId !== '' || applied.ending !== 'all';
+  const [pendingAccount, setPendingAccount] = useState<{ id: string; name: string; suspend: boolean } | null>(null);
+  const activeCount = [applied.search.trim() !== '', applied.status !== 'all', applied.planId !== '', applied.ending !== 'all'].filter(Boolean).length;
+  const filtered = activeCount > 0;
 
   const list = useTherapists({ ...applied, search: applied.search.trim() });
   const create = useTherapistCreateForm(() => setApplied((current) => ({ ...current, page: 1 })));
@@ -52,7 +71,7 @@ export function TherapistsPage() {
     try {
       await navigator.clipboard.writeText(email);
       setCopied(email);
-      window.setTimeout(() => setCopied((current) => (current === email ? '' : current)), 1600);
+      window.setTimeout(() => setCopied((current) => (current === email ? '' : current)), COPIED_MS);
     } catch {
       setCopied('');
     }
@@ -62,15 +81,22 @@ export function TherapistsPage() {
 
   const actionsFor = (row: TherapistRow) => (
     <RowActions
+      appearance="admin"
       label={row.name}
       primary={{ label: t('admin.therapists.view'), icon: <Icon icon={EyeIcon} />, to: viewUrl(row) }}
-      items={[{ label: t('admin.therapists.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setPendingDelete({ id: row.id, name: row.name }) }]}
+      items={[
+        row.is_active
+          ? { label: t('admin.therapists.suspend_account'), icon: <Icon icon={BanIcon} />, tone: 'danger', disabled: toggle.isPending, onSelect: () => setPendingAccount({ id: row.id, name: row.name, suspend: true }) }
+          : { label: t('admin.therapists.activate_account'), icon: <Icon icon={CircleCheckIcon} />, disabled: toggle.isPending, onSelect: () => setPendingAccount({ id: row.id, name: row.name, suspend: false }) },
+        { label: t('admin.therapists.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setPendingDelete({ id: row.id, name: row.name }) },
+      ]}
     />
   );
 
   const columns: DataTableColumn<TherapistRow>[] = [
     {
       key: 'name',
+      primary: true,
       header: t('admin.therapists.therapist_name'),
       render: (row) => <IdentityCell name={row.name} subtitle={row.type} initials={row.initials} to={viewUrl(row)} />,
     },
@@ -79,52 +105,63 @@ export function TherapistsPage() {
       key: 'email',
       header: t('admin.therapists.email'),
       render: (row) => (
-        <span className="flex items-center gap-2">
-          <span title={row.email}><Ltr>{row.email}</Ltr></span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            iconOnly
-            title={copied === row.email ? t('admin.therapists.copied') : t('admin.therapists.copy_email')}
-            aria-label={copied === row.email ? t('admin.therapists.copied_email', { email: row.email }) : t('admin.therapists.copy_email_2', { email: row.email })}
-            icon={copied === row.email ? <Icon icon={CheckIcon} /> : <Icon icon={ClipboardIcon} />}
-            onClick={() => void copyEmail(row.email)}
-          />
+        <span className="flex min-w-0 items-center gap-2">
+          <Text as="span" tone="inherit" size="inherit" truncate title={row.email}><Ltr>{row.email}</Ltr></Text>
+          <Tooltip label={copied === row.email ? t('admin.therapists.copied') : t('admin.therapists.copy_email')}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              iconOnly
+              hitArea="md"
+              icon={copied === row.email ? <Icon icon={CheckIcon} /> : <Icon icon={ClipboardIcon} />}
+              onClick={() => void copyEmail(row.email)}
+            >
+              {copied === row.email ? t('admin.therapists.copied_email', { email: row.email }) : t('admin.therapists.copy_email_2', { email: row.email })}
+            </Button>
+          </Tooltip>
         </span>
       ),
     },
     {
       key: 'subscription',
       header: t('admin.therapists.subscription'),
-      render: (row) => <Badge tone={row.subscription.variant}>{row.subscription.label}</Badge>,
+      render: (row) => <SubscriptionPill subscription={row.subscription} />,
     },
     {
       key: 'is_active',
-      header: t('admin.therapists.active'),
-      render: (row) => (
-        <Switch checked={row.is_active} disabled={toggle.isPending} label={row.is_active ? t('admin.therapists.on') : t('admin.therapists.off')} onChange={() => toggle.mutate({ id: row.id, active: !row.is_active })} />
-      ),
+      header: t('admin.therapists.account'),
+      render: (row) => <StatusBadge status={accountStatus(row)} />,
     },
     {
       key: 'actions',
       header: <span className="sr-only">{t('admin.therapists.actions')}</span>,
       align: 'end',
+      sticky: 'end',
       render: actionsFor,
     },
   ];
 
+  const activating = pendingAccount?.suspend === false;
+  const accountVariant = activating ? 'confirm' : 'danger';
+
   return (
     <Page>
-      <PageHeader title={t('admin.therapists.therapists')} subtitle={t('admin.therapists.manage_therapist_accounts_subscriptions_and_platform_access')} />
+      <PageHeader
+        title={t('admin.therapists.therapists')}
+        subtitle={t('admin.therapists.manage_therapist_accounts_subscriptions_and_platform_access')}
+        actions={<Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.therapists.add_therapist')}</Button>}
+      />
 
-      <StatGrid>
-        <StatCard accent tone="primary" loading={list.isPending} label={t('admin.therapists.total_therapists')} value={formatCount(stats?.total ?? 0)} hint={t('admin.therapists.all_therapists_on_the_platform')} icon={<Icon icon={UsersIcon} />} />
-        <StatCard accent tone="success" loading={list.isPending} label={t('admin.therapists.active_therapists')} value={formatCount(stats?.active ?? 0)} hint={t('admin.therapists.accounts_currently_active')} icon={<Icon icon={CircleCheckIcon} />} />
-        <StatCard accent tone="warning" loading={list.isPending} label={t('admin.therapists.expiring_soon')} value={formatCount(stats?.expiring_soon ?? 0)} hint={t('admin.therapists.subscriptions_expiring_within_30_days')} icon={<Icon icon={ClockIcon} />} />
+      <StatGrid columns="auto">
+        <AdminStatCard tone="primary" loading={list.isPending} label={t('admin.therapists.total_therapists')} value={formatCount(stats?.total ?? 0)} helper={t('admin.therapists.all_therapists_on_the_platform')} icon={<Icon icon={UsersIcon} />} />
+        <AdminStatCard tone="success" loading={list.isPending} label={t('admin.therapists.active_therapists')} value={formatCount(stats?.active ?? 0)} helper={t('admin.therapists.accounts_currently_active')} icon={<Icon icon={CircleCheckIcon} />} />
+        <AdminStatCard tone="warning" loading={list.isPending} label={t('admin.therapists.expiring_soon')} value={formatCount(stats?.expiring_soon ?? 0)} helper={t('admin.therapists.subscriptions_expiring_within_30_days')} icon={<Icon icon={ClockIcon} />} />
       </StatGrid>
 
       <FilterBar
+        appearance="admin"
+        activeCount={activeCount}
         search={{ value: applied.search, onChange: (value) => change({ search: value }), placeholder: t('admin.therapists.search_by_name_or_email'), debounceMs: 300 }}
         filters={
           <>
@@ -160,10 +197,10 @@ export function TherapistsPage() {
         active={filtered}
         onClear={() => setApplied(EMPTY)}
         busy={list.isFetching}
-        actions={<Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.therapists.add_therapist')}</Button>}
       />
 
       <DataTable
+        appearance="admin"
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
@@ -172,12 +209,50 @@ export function TherapistsPage() {
         refetching={(list.isFetching && !list.isPending) || toggle.isPending}
         error={list.isError && list.data === undefined}
         onRetry={() => void list.refetch()}
-        mobile={(row) => <ListRow title={row.name} meta={`${row.type} · ${row.subscription.label}`} actions={actionsFor(row)} onClick={() => navigate(viewUrl(row))} />}
-        pagination={meta && meta.last_page > 1 ? { page: meta.current_page, lastPage: meta.last_page, onPage: (page) => setApplied((current) => ({ ...current, page })) } : undefined}
+        mobileBelow="xl"
+        mobile={(row) => (
+          <ListRow
+            title={row.name}
+            meta={(
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">{row.type}<SubscriptionPill subscription={row.subscription} /></span>
+                <Text as="span" tone="inherit" truncate><Ltr>{row.email}</Ltr></Text>
+                <Text as="span" tone="inherit"><Ltr>{row.phone_display}</Ltr></Text>
+              </span>
+            )}
+            status={<StatusBadge status={accountStatus(row)} />}
+            actions={actionsFor(row)}
+            onClick={() => navigate(viewUrl(row))}
+          />
+        )}
+        pagination={meta && meta.last_page > 1 ? { page: meta.current_page, lastPage: meta.last_page, total: meta.total, perPage: meta.per_page, onPage: (page) => setApplied((current) => ({ ...current, page })) } : undefined}
         empty={<EmptyState size="compact" icon={UsersIcon} title={t('admin.therapists.no_therapists_found')} description={t('admin.therapists.try_adjusting_your_filters_or_add_a_new')} />}
       />
 
       <TherapistCreateModal form={create} countries={list.data?.phone_countries ?? []} />
+
+      <ConfirmModal
+        title={activating ? t('admin.therapists.activate_account') : t('admin.therapists.suspend_account')}
+        dialogId={activating ? 'activate-therapist' : 'suspend-therapist'}
+        variant={accountVariant}
+        open={pendingAccount !== null}
+        locked={toggle.isPending}
+        onClose={() => {
+          if (!toggle.isPending) setPendingAccount(null);
+        }}
+        onConfirm={() => {
+          if (pendingAccount) {
+            toggle.mutate({ id: pendingAccount.id, active: !pendingAccount.suspend }, { onSettled: () => setPendingAccount(null) });
+          }
+        }}
+        confirmLabel={pendingAccount?.suspend === false ? t('admin.therapists.activate_account') : t('admin.therapists.suspend_account')}
+        busy={toggle.isPending}
+        busyLabel={pendingAccount?.suspend === false ? t('admin.therapists.activating') : t('admin.therapists.suspending')}
+        confirmDisabled={toggle.isPending}
+        impact={pendingAccount?.suspend === false ? t('admin.therapists.activate_impact') : t('admin.therapists.suspend_impact')}
+      >
+        <Text>{pendingAccount?.suspend === false ? t('admin.therapists.activate_question', { name: pendingAccount.name }) : t('admin.therapists.suspend_question', { name: pendingAccount?.name ?? '' })}</Text>
+      </ConfirmModal>
 
       <ConfirmModal
         title={t('admin.therapists.delete_therapist')}

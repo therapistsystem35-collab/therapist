@@ -66,7 +66,7 @@ describe('admin blog posts', () => {
     const page = await open();
 
     expect(page.api.last(LIST)?.params).toMatchObject({ page: 1 });
-    expect(page.meta().title).toBe('Blog Posts');
+    expect(page.meta().title).toBe('Blog posts');
     expect(hasText(page.root, 'Knee rehab basics')).toBe(true);
     expect(hasText(page.root, 'Rehab')).toBe(true);
     expect(page.api.unmatched).toEqual([]);

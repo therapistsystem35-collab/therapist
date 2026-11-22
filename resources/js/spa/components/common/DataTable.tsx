@@ -39,6 +39,8 @@ export interface DataTableColumn<Row> {
   titleOf?: (row: Row) => string;
   /** `end`: the column (the actions) stays at the inline-end edge while the table scrolls sideways. Only with `appearance="admin"`. Default none. */
   sticky?: 'end';
+  /** The row's name column. Only with `appearance="admin"`: it keeps a minimum width (it never shrinks to a fragment at 768) and the other columns give way first. Default off. */
+  primary?: boolean;
 }
 
 /** Page numbers (the default mode). */
@@ -130,8 +132,18 @@ export interface DataTableProps<Row> {
    * puts the pager in a ruled footer; the phone list (`mobile`) loses its own border too. Default `framed` (unchanged).
    */
   frame?: 'framed' | 'flush';
-  /** The width below which `mobile` replaces the table: `md` (768px, default) or `lg` (1024px, the income statement's labelled cards). */
-  mobileBelow?: 'md' | 'lg';
+  /**
+   * The width below which `mobile` replaces the table: `md` (768px) or `lg` (1024px, the income statement's labelled cards).
+   * Default `md`, and `lg` with `appearance="admin"` (the admin columns do not fit at 768). `xl` (1280px) is for a table too wide
+   * for the 1024 content area beside the sidebar. Only applies when `mobile` is given;
+   * without it the table stays and scrolls sideways under the fade cue.
+   */
+  mobileBelow?: 'md' | 'lg' | 'xl';
+  /**
+   * `admin` only: names the table's scroll frame for a screen reader ("Plans comparison") while it can scroll. The frame is then a
+   * focusable region, so a keyboard can scroll it. Default: the generic "Table".
+   */
+  scrollLabel?: string;
   /**
    * `admin`: a missing cell value shows the one placeholder, a `truncate` column ends in an ellipsis with its value on hover, a
    * `sticky: 'end'` column holds the inline-end edge, a fade marks the side the table still scrolls towards, and the pager is the
@@ -240,6 +252,7 @@ function Pager({ pagination, busy, admin }: { pagination: DataTablePagination; b
         onPrev={cursor ? pagination.onPrev : () => pagination.onPage(pagination.page - 1)}
         perPageOptions={pagination.perPageOptions}
         onPerPage={pagination.onPerPage}
+        alwaysShow={pagination.perPageOptions !== undefined && pagination.onPerPage !== undefined}
         busy={busy}
       />
     );
@@ -285,7 +298,7 @@ function Pager({ pagination, busy, admin }: { pagination: DataTablePagination; b
 }
 
 /** Which sides of the table's scroll area have more to scroll to (admin scroll cue). Re-measures on scroll and resize. */
-function useScrollCue(enabled: boolean, version: number) {
+function useScrollCue(enabled: boolean, version: number, label: string) {
   const frame = useRef<HTMLDivElement>(null);
   const [cue, setCue] = useState({ start: false, end: false });
 
@@ -299,9 +312,25 @@ function useScrollCue(enabled: boolean, version: number) {
       const next = { start: offset > 1, end: offset < scroller.scrollWidth - scroller.clientWidth - 1 };
       setCue((previous) => (previous.start === next.start && previous.end === next.end ? previous : next));
     };
-    measure();
+    // The scroller is ui/table's own element; React does not manage these attributes. A scrollable region must be focusable and named.
+    const markRegion = () => {
+      if (scroller.scrollWidth > scroller.clientWidth + 1) {
+        scroller.setAttribute('tabindex', '0');
+        scroller.setAttribute('role', 'region');
+        scroller.setAttribute('aria-label', label);
+      } else {
+        scroller.removeAttribute('tabindex');
+        scroller.removeAttribute('role');
+        scroller.removeAttribute('aria-label');
+      }
+    };
+    const update = () => {
+      measure();
+      markRegion();
+    };
+    update();
     scroller.addEventListener('scroll', measure, { passive: true });
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     observer?.observe(scroller);
     if (scroller.firstElementChild !== null) {
       observer?.observe(scroller.firstElementChild);
@@ -310,8 +339,11 @@ function useScrollCue(enabled: boolean, version: number) {
     return () => {
       scroller.removeEventListener('scroll', measure);
       observer?.disconnect();
+      scroller.removeAttribute('tabindex');
+      scroller.removeAttribute('role');
+      scroller.removeAttribute('aria-label');
     };
-  }, [enabled, version]);
+  }, [enabled, version, label]);
 
   return { frame, cue };
 }
@@ -328,12 +360,16 @@ function ScrollCue({ start, end }: { start: boolean; end: boolean }) {
 }
 
 /** The sticky column's cell: it holds the inline-end edge on an opaque ground, with a rule once the table scrolls under it. */
+function primaryClass(column: { primary?: boolean }, admin: boolean): string | undefined {
+  return admin && column.primary === true ? 'min-w-40' : undefined;
+}
+
 function stickyClass(column: { sticky?: 'end' }, admin: boolean, scrolled: boolean, header: boolean): string | undefined {
   if (!admin || column.sticky !== 'end') {
     return undefined;
   }
 
-  return cn('sticky end-0 z-[5]', header ? 'bg-[color-mix(in_srgb,var(--muted)_40%,var(--background))]' : 'bg-background', scrolled && 'border-s');
+  return cn('sticky end-0 z-[5] whitespace-nowrap', header ? 'bg-[color-mix(in_srgb,var(--muted)_40%,var(--background))]' : 'bg-background', scrolled && 'border-s');
 }
 
 export function DataTable<Row>({
@@ -354,16 +390,20 @@ export function DataTable<Row>({
   headerTone = 'default',
   density = 'default',
   frame = 'framed',
-  mobileBelow = 'md',
+  mobileBelow,
   appearance = 'default',
+  scrollLabel,
 }: DataTableProps<Row>) {
   const { t } = useT();
   const admin = appearance === 'admin';
   const placeholder = admin ? t('admin.ui.empty_value') : undefined;
-  const { frame: scrollFrame, cue } = useScrollCue(admin, rows.length);
   const belowMd = useIsMobile();
   const belowLg = useMediaQuery('(max-width: 1023px)');
-  const isMobile = mobileBelow === 'lg' ? belowLg || belowMd : belowMd;
+  const belowXl = useMediaQuery('(max-width: 1279px)');
+  const below = mobileBelow ?? (admin ? 'lg' : 'md');
+  const isMobile = below === 'xl' ? belowXl : below === 'lg' ? belowLg || belowMd : belowMd;
+  // The table swaps with the phone list at the breakpoint, so the scroll frame is measured again then.
+  const { frame: scrollFrame, cue } = useScrollCue(admin, rows.length * 2 + (isMobile ? 1 : 0), scrollLabel ?? t('admin.ui.scrollable_table'));
   const showError = error && rows.length === 0;
   const showSkeleton = !showError && loading && rows.length === 0;
   const showTable = showSkeleton || rows.length > 0;
@@ -420,7 +460,7 @@ export function DataTable<Row>({
             </TableHead>
           ) : null}
           {columns.map((column) => (
-            <TableHead key={column.key} scope="col" className={cn(columnClass(column), HEADER_TONE[headerTone], stickyClass(column, admin, cue.end, true))}>
+            <TableHead key={column.key} scope="col" className={cn(columnClass(column), HEADER_TONE[headerTone], primaryClass(column, admin), stickyClass(column, admin, cue.end, true))}>
               {column.header}
             </TableHead>
           ))}
@@ -470,7 +510,7 @@ export function DataTable<Row>({
                     </TableCell>
                   ) : null}
                   {columns.map((column) => (
-                    <TableCell key={column.key} data-tone={column.tone === 'muted' ? 'muted' : undefined} className={cn(columnClass(column), CELL_TONE[column.tone ?? 'default'], CELL_DENSITY[density], column.wrap === true && 'min-w-48 whitespace-normal [overflow-wrap:anywhere]', stickyClass(column, admin, cue.end, false))}>
+                    <TableCell key={column.key} data-tone={column.tone === 'muted' ? 'muted' : undefined} className={cn(columnClass(column), CELL_TONE[column.tone ?? 'default'], CELL_DENSITY[density], column.wrap === true && 'min-w-48 whitespace-normal [overflow-wrap:anywhere]', primaryClass(column, admin), stickyClass(column, admin, cue.end, false))}>
                       {admin && column.truncate === true ? <TruncatedCell column={column} row={row} placeholder={placeholder} /> : cellValue(column, row, placeholder)}
                     </TableCell>
                   ))}

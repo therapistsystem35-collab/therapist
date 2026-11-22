@@ -109,3 +109,212 @@
     position: absolute;
     inset: -0.25rem;
 }
+
+/*
+ * Placeholders (dialogs, filters, forms): one step lighter than the value, so a hint never reads as an entered value.
+ */
+:root[data-portal="admin"] {
+    --placeholder: #98a2b3;
+}
+
+:root[data-portal="admin"][data-theme="dark"] {
+    --placeholder: rgba(255, 255, 255, 0.5);
+}
+
+:root[data-portal="admin"] :is(input, textarea)::placeholder {
+    color: var(--placeholder);
+    opacity: 1;
+}
+
+/* Helper text under a field: one plain 12px sentence in the muted colour, tight to its control. */
+:root[data-portal="admin"] [data-slot="field-description"] {
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    color: var(--muted-foreground);
+}
+
+/*
+ * Dialog footer (FormModal, ConfirmModal): Cancel first, the primary last, side by side. On a phone the two share the
+ * row evenly so each is a full-size touch target; extra actions wrap under them.
+ */
+@media (max-width: 639px) {
+    :root[data-portal="admin"] [data-slot="modal-footer"] > [data-slot="button"],
+    :root[data-portal="admin"] [data-slot="modal-footer"] > [data-slot="alert-dialog-cancel"] {
+        flex: 1 1 8rem;
+        min-height: 2.75rem;
+    }
+}
+
+/*
+ * Filter controls (FilterSelect, Combobox, DateRangeFilter pickers, rows per page): a 44px target. The select is a native
+ * element, so it grows on tablet and phone widths; the popover triggers keep their 36px look and grow the hit area with a
+ * pseudo-element, so neighbours do not move. Icon buttons already carry their own hit area.
+ */
+@media (max-width: 1023px) {
+    :root[data-portal="admin"] [data-slot="native-select"] {
+        min-height: 2.75rem;
+    }
+}
+
+:root[data-portal="admin"] [data-slot="button"][aria-haspopup]:not([data-size^="icon"]) {
+    position: relative;
+}
+
+:root[data-portal="admin"] [data-slot="button"][aria-haspopup]:not([data-size^="icon"])::after {
+    content: "";
+    position: absolute;
+    inset: -0.25rem 0;
+}
+
+/* Keyboard focus rings the kit leaves off: a clickable table row and a tab panel (both are tab stops). */
+:root[data-portal="admin"] tr[data-clickable]:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+}
+
+:root[data-portal="admin"] [data-slot="tabs-content"]:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+/* Skip link: off screen until a keyboard focuses it, then the first thing on the page. */
+:root[data-portal="admin"] [data-slot="skip-link"] {
+    position: fixed;
+    inset-block-start: 0.5rem;
+    inset-inline-start: 0.5rem;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-md);
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 600;
+    box-shadow: var(--shadow-card, 0 1px 4px rgb(0 0 0 / 0.2));
+    transform: translateY(-200%);
+}
+
+:root[data-portal="admin"] [data-slot="skip-link"]:focus-visible {
+    transform: none;
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+/*
+ * Mobile bottom nav, "More": a plain nav item like the links beside it (muted label, 12px, stacked icon), never a filled
+ * button. It turns primary only while its sheet is open or the current page lives inside it (the wrapper's data-active).
+ */
+:root[data-portal="admin"] [data-mobile-more] > button {
+    width: 100%;
+    height: auto;
+    min-height: 3.5rem;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0.25rem;
+    border-radius: 0;
+    background: transparent;
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    font-weight: 400;
+    color: var(--muted-foreground);
+}
+
+:root[data-portal="admin"] [data-mobile-more][data-active] > button {
+    color: var(--primary);
+}
+
+/*
+ * Control heights sit on the 32 / 36 / 44 scale. The sidebar toggle was 28 and the tab strip 29; settings nav items were
+ * 48 and a folding card's head 41.
+ */
+:root[data-portal="admin"] [data-sidebar="trigger"] {
+    position: relative;
+    width: 2.25rem;
+    height: 2.25rem;
+}
+
+:root[data-portal="admin"] [data-sidebar="trigger"]::after {
+    content: "";
+    position: absolute;
+    inset: -0.25rem;
+}
+
+:root[data-portal="admin"] [data-slot="tabs"]:not([data-appearance]) [data-slot="tabs-list"] {
+    height: auto;
+}
+
+:root[data-portal="admin"] [data-slot="tabs"]:not([data-appearance]) [data-slot="tabs-trigger"] {
+    height: auto;
+    min-height: 2.25rem;
+}
+
+:root[data-portal="admin"] [data-slot="toggle-group-item"] {
+    min-height: 2.25rem;
+}
+
+:root[data-portal="admin"] [data-slot="section-nav-item"] {
+    min-height: 2.25rem;
+    padding-block: 0.25rem;
+}
+
+@media (max-width: 1023px) {
+    :root[data-portal="admin"] [data-slot="section-nav-item"] {
+        min-height: 2.75rem;
+    }
+}
+
+:root[data-portal="admin"] [data-slot="collapsible-card"] > div > button {
+    min-height: 2.75rem;
+}
+
+@media (max-width: 1023px) {
+    :root[data-portal="admin"] [data-slot="tabs"]:not([data-appearance]) [data-slot="tabs-trigger"] {
+        min-height: 2.75rem;
+    }
+}
+
+/* Stat card labels wrap to two lines, then end in an ellipsis, instead of a one-line cut. */
+:root[data-portal="admin"] [data-slot="stat-card-label"] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    text-overflow: clip;
+}
+
+/*
+ * Phones and tablets (below 1024): form and button controls are 44px targets. Desktop keeps the 32 / 36 scale. Icon-only
+ * buttons are left out; they already carry a 44px pseudo-element hit area. Text links stay inline.
+ */
+@media (max-width: 1023px) {
+    :root[data-portal="admin"] [data-slot="button"]:not([data-size^="icon"]),
+    :root[data-portal="admin"] [data-slot="input"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    :root[data-portal="admin"] [data-slot="input-group"],
+    :root[data-portal="admin"] [data-slot="toggle-group-item"],
+    :root[data-portal="admin"] [data-slot="radio-pill"] {
+        min-height: 2.75rem;
+    }
+}
+
+/*
+ * A tab strip that scrolls sideways fades out on the edge that has more tabs. The fade follows the scroll position and only
+ * exists while the strip overflows (with no overflow the scroll timeline is inactive, so no mask applies).
+ */
+@supports (animation-timeline: scroll(self inline)) {
+    @keyframes admin-tabs-fade {
+        0%, 0.4% {
+            mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+        }
+        0.5%, 99.5% {
+            mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+        }
+        99.6%, 100% {
+            mask-image: linear-gradient(to right, transparent, #000 2.5rem);
+        }
+    }
+
+    :root[data-portal="admin"] [data-slot="tabs-scroll"] {
+        animation: admin-tabs-fade linear both;
+        animation-timeline: scroll(self inline);
+    }
+}

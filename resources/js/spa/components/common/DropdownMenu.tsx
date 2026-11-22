@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactElement, type ReactNode } from 'react';
+import { createContext, useContext, useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { cn } from '@/lib/cn';
 import { CheckIcon, Icon } from './icons';
 import {
@@ -20,6 +20,9 @@ export type DropdownAppearance = 'default' | 'physio' | 'theme';
 
 const AppearanceContext = createContext<DropdownAppearance>('default');
 
+/** Set by a menu with `restoreFocus`: the trigger an item hands focus back to before it runs. Null otherwise. */
+const TriggerContext = createContext<RefObject<HTMLButtonElement | null> | null>(null);
+
 // 44px rows below 1024px (touch); from 1024px the Filament rows as before.
 const PHYSIO_ITEM =
   'gap-2 rounded-[0.375rem] px-[0.7rem] py-[0.55rem] text-[13px] font-medium text-control-foreground focus:bg-secondary max-lg:min-h-11 [&_svg]:size-3.5';
@@ -35,29 +38,37 @@ const PHYSIO_DANGER_ITEM =
  * Menu opened from a trigger (Radix: arrow keys, typeahead, Esc, focus return).
  * Children are the item parts below. Selecting an item closes the menu.
  * `modal={false}`: a dialog opened from an item must not inherit the menu's body pointer lock.
+ * `restoreFocus`: selecting an item first moves focus to the trigger, so a dialog the item opens remembers the trigger and
+ * gives focus back to it on close (otherwise the item is gone by then and focus falls to the page). Default off (unchanged).
  */
 export function DropdownMenu({
   trigger,
   align = 'start',
   label,
   appearance = 'default',
+  restoreFocus = false,
   children,
 }: {
   trigger: ReactElement;
   align?: DropdownAlign;
   label?: string;
   appearance?: DropdownAppearance;
+  restoreFocus?: boolean;
   children: ReactNode;
 }) {
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
   return (
     <MenuRoot modal={false}>
-      <MenuTrigger asChild>{trigger}</MenuTrigger>
+      <MenuTrigger asChild ref={triggerRef}>{trigger}</MenuTrigger>
       <MenuContent
         align={align}
         aria-label={label}
         className={appearance === 'theme' ? THEME_MENU : appearance === 'physio' ? 'min-w-[11.5rem] rounded-md text-sm shadow-card' : 'min-w-56 rounded-md text-sm shadow-card'}
       >
-        <AppearanceContext.Provider value={appearance}>{children}</AppearanceContext.Provider>
+        <AppearanceContext.Provider value={appearance}>
+          <TriggerContext.Provider value={restoreFocus ? triggerRef : null}>{children}</TriggerContext.Provider>
+        </AppearanceContext.Provider>
       </MenuContent>
     </MenuRoot>
   );
@@ -80,13 +91,17 @@ export function DropdownMenuItem({
   children: ReactNode;
 }) {
   const physio = useContext(AppearanceContext) === 'physio';
+  const trigger = useContext(TriggerContext);
 
   return (
     <MenuItem
       variant={tone === 'danger' ? 'destructive' : 'default'}
       disabled={disabled}
       title={title}
-      onSelect={onSelect}
+      onSelect={() => {
+        trigger?.current?.focus();
+        onSelect?.();
+      }}
       className={cn(physio && PHYSIO_ITEM, physio && tone === 'danger' && PHYSIO_DANGER_ITEM)}
     >
       {icon}

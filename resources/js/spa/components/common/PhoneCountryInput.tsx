@@ -47,6 +47,8 @@ export interface PhoneCountryInputProps {
   'aria-required'?: boolean;
   /** Keeps the dial code and number left to right in an RTL page (`dir="ltr"` on the pair). Default off. */
   ltr?: boolean;
+  /** Accessible name for the dial-code picker, which has no visible label. Opt-in; absent keeps the unnamed picker. */
+  countryCodeLabel?: string;
 }
 
 export function PhoneCountryInput({
@@ -65,6 +67,7 @@ export function PhoneCountryInput({
   lebaneseDigitsError,
   'aria-required': ariaRequired,
   ltr = false,
+  countryCodeLabel,
 }: PhoneCountryInputProps) {
   const { t } = useT();
   lebaneseDigitsError ??= t('kit.phone_lebanese_digits');
@@ -117,6 +120,7 @@ export function PhoneCountryInput({
           options={options}
           selectedIso={iso}
           renderDial
+          label={countryCodeLabel}
           onSelect={(option) => {
             const digits = clampLocalDigits(local.replace(/\D/g, ''), option.iso, option);
             const formatted = formatLocalGrouped(option.iso, digits);

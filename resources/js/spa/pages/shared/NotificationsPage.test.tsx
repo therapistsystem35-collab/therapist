@@ -265,4 +265,13 @@ describe('NotificationsPage', () => {
     const admin = await loaded({}, 'admin');
     expect(byRole(admin.root, 'button', 'Broadcast')).not.toBeNull();
   });
+
+  it('draws admin rows with the checkbox beside the open button, never inside it', async () => {
+    const admin = await loaded({}, 'admin');
+
+    const open = rowButton(admin.root, 'Session booked') as HTMLElement;
+    expect(open.querySelector('button, [role="checkbox"], a')).toBeNull();
+    expect(open.closest('[role="button"]')).toBeNull();
+    expect(byRole(admin.root, 'button', 'Filters (0)') ?? byRole(admin.root, 'button', 'Filters')).not.toBeNull();
+  });
 });

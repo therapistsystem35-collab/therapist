@@ -50,13 +50,13 @@ describe('ExercisesPage (admin)', () => {
     expect(hasText(page.root, 'Showing 1 displayed · 1 match filters · 120 total in library')).toBe(true);
     expect(hasText(page.root, 'Equipment: Band')).toBe(true);
     expect(byLabel(page.root, 'Body area')?.querySelector('option[value="knee"]')?.textContent).toBe('Knee');
-    expect(page.root.querySelector('[title="All records in the library"]')).not.toBeNull();
+    expect(hasText(page.root, 'All records in the library')).toBe(true);
     // Area, difficulty and muscle are separate chips, in that order.
     expect(hasText(page.root, 'KneeEasyQuadriceps')).toBe(true);
 
     await choose(byLabel(page.root, 'Library type'), 'custom');
     await waitFor(() => page.api.last(`GET ${ADMIN}`)?.params?.default_filter === 'custom');
-    expect(byRole(page.root, 'button', /^Clear( filters)?$/)).not.toBeNull();
+    expect(byRole(page.root, 'button', 'Clear all')).not.toBeNull();
   });
 
   it('adds an exercise owned by a therapist', async () => {

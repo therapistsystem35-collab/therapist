@@ -38,4 +38,15 @@ describe('FileField', () => {
     expect(byRole(uploading.root, 'progressbar', 'Upload progress')).not.toBeNull();
     expect(hasText(uploading.root, '42%')).toBe(true);
   });
+
+  it('draws a styled control for trigger="control", with the picked file name beside the button', async () => {
+    const onChange = vi.fn();
+    const page = await renderPage(<FileField id="cover" trigger="control" emptyLabel="No file chosen" onChange={onChange} />);
+    expect(hasText(page.root, 'No file chosen')).toBe(true);
+
+    await pick(fileInput(page.root), [new File(['x'], 'cover.png', { type: 'image/png' })]);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(hasText(page.root, 'cover.png')).toBe(true);
+  });
 });

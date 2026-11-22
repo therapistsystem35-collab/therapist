@@ -64,7 +64,7 @@ describe('AdminDashboard', () => {
     expect(hasText(page.root, 'Quick actions')).toBe(true);
     expect(hasText(page.root, 'Review therapists')).toBe(true);
     expect(hasText(page.root, 'Open settings')).toBe(true);
-    expect(hasText(page.root, 'Expires in 2–7 daysAction')).toBe(true);
+    expect(hasText(page.root, 'Expires in 2–7 daysExpiring')).toBe(true);
   });
 
   it('counts who is online live, and names the admins and therapists on request', async () => {
@@ -104,8 +104,8 @@ describe('AdminDashboard', () => {
   it('labels each attention card with its urgency and what it counts', async () => {
     const page = await loaded();
 
-    expect(hasText(page.root, 'Expired subscriptionsUrgent2')).toBe(true);
-    expect(hasText(page.root, 'Payment alertsReview1')).toBe(true);
+    expect(hasText(page.root, 'Expired subscriptionsExpired2')).toBe(true);
+    expect(hasText(page.root, 'Payment alertsOverdue1')).toBe(true);
     expect(hasText(page.root, 'Therapists who have not completed their first login yet.')).toBe(true);
   });
 

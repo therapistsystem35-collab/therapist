@@ -78,7 +78,7 @@ export function LeadForm({
           {phoneAsInput ? (
             <Input id={`${idPrefix}-phone`} name="phone" type="tel" invalid={errors.phone !== undefined} pattern="\+[1-9]\d{6,14}" placeholder={t('admin.leads.phone_placeholder')} value={fields.phone} onChange={(event) => set({ phone: event.target.value })} />
           ) : (
-            <PhoneCountryInput id={`${idPrefix}-phone`} name="phone" options={countries} value={fields.phone} blurSync errorKey="phone" error={errors.phone ?? ''} onChange={(phone) => set({ phone })} />
+            <PhoneCountryInput countryCodeLabel={t('admin.ui.country_code')} id={`${idPrefix}-phone`} name="phone" options={countries} value={fields.phone} blurSync errorKey="phone" error={errors.phone ?? ''} onChange={(phone) => set({ phone })} />
           )}
         </Field>
         <Field id={`${idPrefix}-instagram`} label={t('admin.leads.instagram')} error={errors.instagram_handle}>

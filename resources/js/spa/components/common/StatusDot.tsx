@@ -21,3 +21,8 @@ export function StatusDot({ tone = 'neutral', size = 'sm', children }: { tone?: 
     </span>
   );
 }
+
+/** A small pulsing dot for "waiting" (connecting). The pulse stops under reduced motion. */
+export function PulseDot() {
+  return <span className="size-2 animate-pulse rounded-full bg-muted-foreground/50 motion-reduce:animate-none" aria-hidden="true" />;
+}

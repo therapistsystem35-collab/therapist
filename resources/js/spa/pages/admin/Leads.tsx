@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Checkbox } from '@/components/common/Checkbox';
 import { DataTable, type DataTableColumn, type DataTableKey } from '@/components/common/DataTable';
@@ -11,9 +10,12 @@ import { FilterSelect } from '@/components/common/FilterSelect';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { RowActions } from '@/components/common/RowActions';
 import { Select } from '@/components/common/Select';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
+import { FilterPill } from '@/components/common/FilterPill';
+import { StatGrid } from '@/components/common/StatCard';
+import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
+import { NoneText, StatusBadge } from '@/components/common/admin/StatusBadge';
 import { Text } from '@/components/common/Text';
-import { DownloadIcon, Icon, PencilIcon, PhoneOutgoingIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
+import { AlarmClockOffIcon, CircleCheckIcon, DownloadIcon, Icon, PencilIcon, PhoneOutgoingIcon, PlusIcon, SparklesIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -35,8 +37,10 @@ import {
 import { useFormModal } from '../../lib/hooks/useFormModal';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
-import { statusTone } from '../../lib/admin/statusTone';
+import { emptyValue } from '@/lib/admin/format';
 import { Ltr } from '@/components/common/Ltr';
+import { ListRow } from '@/components/common/List';
+import { AdminCheckbox } from '@/components/common/admin/AdminControls';
 import { LeadDrawer } from './LeadDrawer';
 import { emptyLead, fieldsOf, LeadForm } from './LeadForm';
 import { LeadImport } from './LeadImport';
@@ -65,7 +69,8 @@ function initialsOf(name: string): string {
 }
 
 function summaryOf(total: number, search: string, filtered: boolean): string {
-  return `${total.toLocaleString('en-US')} ${total === 1 ? 'lead' : 'leads'}${search.trim() !== '' ? ` matching “${search.trim()}”` : ''}${filtered ? ' with active filters' : ''}`;
+  const count = total.toLocaleString('en-US');
+  return `${t(total === 1 ? 'admin.leads.summary_lead' : 'admin.leads.summary_leads', { count })}${search.trim() !== '' ? t('admin.leads.summary_matching', { search: search.trim() }) : ''}${filtered ? t('admin.leads.summary_with_active_filters') : ''}`;
 }
 
 /** The one contact a row shows: the phone, else the Instagram handle, else the email. */
@@ -125,6 +130,7 @@ export function LeadsPage() {
     + (filters.newThisWeek ? 1 : 0)
     + (filters.sort !== '' ? 1 : 0);
   const number = (value: number | undefined) => (value ?? 0).toLocaleString('en-US');
+  const activeCount = [filters.search.trim() !== '', filters.status !== 'all', filters.source !== 'all', filters.overdue, filters.type !== 'all', filters.region !== 'all', filters.batch !== 'all', filters.contact !== 'all', filters.newThisWeek].filter(Boolean).length;
 
   // Every filter applies at once, starts again at page one and drops the selection (it was made on other rows).
   const refilter = (change: Partial<LeadFilters>) => {
@@ -134,6 +140,15 @@ export function LeadsPage() {
   const clear = () => refilter({ ...FIRST_PAGE, sort: filters.sort, direction: filters.direction, perPage: filters.perPage });
 
   const openCreate = () => create.openWith();
+
+  // The pipeline: the "Leads" total (all leads, whatever the filters), then one card per stage; each stage card is a filter.
+  const pipeline = [
+    { key: 'new', label: t('admin.leads.new_this_week'), value: stats?.new_this_week, icon: SparklesIcon, tone: 'primary' as const, selected: filters.newThisWeek, onSelect: () => refilter({ newThisWeek: !filters.newThisWeek, overdue: false, status: 'all' }) },
+    { key: 'contacted', label: t('admin.leads.contacted'), value: stats?.contacted, icon: PhoneOutgoingIcon, tone: 'primary' as const, selected: filters.status === 'contacted', onSelect: () => refilter({ status: filters.status === 'contacted' ? 'all' : 'contacted', overdue: false, newThisWeek: false }) },
+    { key: 'interested', label: t('admin.leads.interested'), value: stats?.interested, icon: UsersIcon, tone: 'success' as const, selected: filters.status === 'interested', onSelect: () => refilter({ status: filters.status === 'interested' ? 'all' : 'interested', overdue: false, newThisWeek: false }) },
+    { key: 'subscribed', label: t('admin.leads.subscribed'), value: stats?.subscribed, icon: CircleCheckIcon, tone: 'success' as const, selected: filters.status === 'subscribed', onSelect: () => refilter({ status: filters.status === 'subscribed' ? 'all' : 'subscribed', overdue: false, newThisWeek: false }) },
+    { key: 'overdue', label: t('admin.leads.overdue'), value: stats?.overdue, icon: AlarmClockOffIcon, tone: 'danger' as const, selected: filters.overdue, onSelect: () => refilter({ overdue: !filters.overdue, newThisWeek: false, status: 'all' }) },
+  ];
 
   const confirmDelete = (id: string) => remove.mutate(id, {
     onSuccess: () => {
@@ -153,6 +168,7 @@ export function LeadsPage() {
 
   const actionsFor = (row: Row) => (
     <RowActions
+      appearance="admin"
       label={row.name}
       primary={{ label: t('admin.leads.edit'), icon: <Icon icon={PencilIcon} />, onSelect: () => edit.openWith(fieldsOf(row), row) }}
       items={[{ label: t('admin.leads.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setDeleting(row) }]}
@@ -162,6 +178,7 @@ export function LeadsPage() {
   const columns: DataTableColumn<Row>[] = [
     {
       key: 'name',
+      primary: true,
       header: t('admin.leads.name'),
       render: (row) => (
         <IdentityCell
@@ -180,7 +197,7 @@ export function LeadsPage() {
           <Select aria-label={`${t('admin.leads.status')}: ${row.name}`} value={row.status} onChange={(event) => setStatus.mutate({ id: row.id, status: event.target.value })}>
             {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </Select>
-          <Badge tone={statusTone(row.badge)}>{row.status_label}</Badge>
+          <StatusBadge status={row.status} label={row.status_label} />
         </Cluster>
       ),
     },
@@ -189,8 +206,8 @@ export function LeadsPage() {
       header: t('admin.leads.follow_up'),
       render: (row) => (
         <Cluster>
-          <DatePicker aria-label={`${t('admin.leads.follow_up_date')}: ${row.name}`} value={row.follow_up_date} onChange={(date) => setFollowUp.mutate({ id: row.id, date })} />
-          {row.overdue ? <Badge tone="danger">{t('admin.leads.overdue')}</Badge> : null}
+          <DatePicker aria-label={`${t('admin.leads.follow_up_date')}: ${row.name}`} placeholder={emptyValue()} value={row.follow_up_date} onChange={(date) => setFollowUp.mutate({ id: row.id, date })} />
+          {row.overdue ? <StatusBadge status="overdue" /> : null}
         </Cluster>
       ),
     },
@@ -199,18 +216,19 @@ export function LeadsPage() {
       header: t('admin.leads.followers'),
       numeric: true,
       hideBelow: 'xl',
-      render: (row) => (row.followers === null ? '—' : row.followers.toLocaleString('en-US')),
+      render: (row) => (row.followers === null ? emptyValue() : row.followers.toLocaleString('en-US')),
     },
     {
       key: 'notes',
       header: t('admin.leads.notes'),
       hideBelow: 'lg',
-      render: (row) => (row.notes_preview ? <Text as="span" title={row.notes}>{row.notes_preview}</Text> : '—'),
+      render: (row) => (row.notes_preview ? <Text as="span" title={row.notes}>{row.notes_preview}</Text> : <NoneText>{emptyValue()}</NoneText>),
     },
     {
       key: 'actions',
       header: <Text as="span" size="caption">{t('admin.leads.actions')}</Text>,
       align: 'end',
+      sticky: 'end',
       render: actionsFor,
     },
   ];
@@ -228,57 +246,34 @@ export function LeadsPage() {
         }
       />
 
-      <SummaryStrip
-        label={t('admin.leads.pipeline_summary')}
-        loading={query.isPending}
-        items={[
-          {
-            label: t('admin.leads.leads'),
-            value: number(stats?.total),
-            selected: !filters.overdue && !filters.newThisWeek && filters.status === 'all',
-            onSelect: () => refilter({ status: 'all', overdue: false, newThisWeek: false }),
-          },
-          {
-            label: t('admin.leads.new_this_week'),
-            value: number(stats?.new_this_week),
-            selected: filters.newThisWeek,
-            onSelect: () => refilter({ newThisWeek: !filters.newThisWeek, overdue: false, status: 'all' }),
-          },
-          {
-            label: t('admin.leads.contacted'),
-            value: number(stats?.contacted),
-            selected: filters.status === 'contacted',
-            onSelect: () => refilter({ status: filters.status === 'contacted' ? 'all' : 'contacted', overdue: false, newThisWeek: false }),
-          },
-          {
-            label: t('admin.leads.interested'),
-            value: number(stats?.interested),
-            selected: filters.status === 'interested',
-            onSelect: () => refilter({ status: filters.status === 'interested' ? 'all' : 'interested', overdue: false, newThisWeek: false }),
-          },
-          {
-            label: t('admin.leads.subscribed'),
-            value: number(stats?.subscribed),
-            selected: filters.status === 'subscribed',
-            onSelect: () => refilter({ status: filters.status === 'subscribed' ? 'all' : 'subscribed', overdue: false, newThisWeek: false }),
-          },
-          {
-            label: t('admin.leads.overdue'),
-            value: number(stats?.overdue),
-            selected: filters.overdue,
-            onSelect: () => refilter({ overdue: !filters.overdue, newThisWeek: false, status: 'all' }),
-          },
-        ]}
-      />
+      <StatGrid columns="auto">
+        <AdminStatCard loading={query.isPending} tone="neutral" icon={<Icon icon={UsersIcon} />} label={t('admin.leads.leads')} value={number(stats?.total)} />
+        {pipeline.map((card) => (
+          // StatCard has no pressed state of its own; `pressed` makes the card a filter toggle with aria-pressed and the ring.
+          <AdminStatCard
+            key={card.key}
+            loading={query.isPending}
+            tone={card.tone}
+            icon={<Icon icon={card.icon} />}
+            label={card.label}
+            value={number(card.value)}
+            onClick={card.onSelect}
+            actionLabel={card.label}
+            pressed={card.selected}
+          />
+        ))}
+      </StatGrid>
       <p className="sr-only" aria-live="polite">{summaryOf(total, filters.search, filtered)}</p>
 
       <FilterBar
+        appearance="admin"
+        activeCount={activeCount}
         search={{ value: filters.search, onChange: (value) => refilter({ search: value }), placeholder: t('admin.leads.search_placeholder'), debounceMs: 300 }}
         filters={
           <>
             <FilterSelect label={t('admin.leads.status')} value={filters.status} options={withAll(t('admin.leads.all_statuses'), statusOptions)} onChange={(value) => refilter({ status: value })} />
             <FilterSelect label={t('admin.leads.source')} value={filters.source} options={withAll(t('admin.leads.all_sources'), sourceOptions)} onChange={(value) => refilter({ source: value })} />
-            <Checkbox id="leads-overdue" checked={filters.overdue} onCheckedChange={(checked) => refilter({ overdue: checked })} label={t('admin.leads.overdue_only')} />
+            <FilterPill icon={AlarmClockOffIcon} active={filters.overdue} aria-pressed={filters.overdue} onClick={() => refilter({ overdue: !filters.overdue })}>{t('admin.leads.overdue_only')}</FilterPill>
           </>
         }
         more={
@@ -344,12 +339,13 @@ export function LeadsPage() {
           >
             {t('admin.leads.export_xlsx')}
           </Button>
-          <Button variant="danger" type="button" icon={<Icon icon={Trash2Icon} />} onClick={() => setDeletingSelected(true)}>{t('admin.leads.delete_selected')}</Button>
+          <Button variant="danger-outline" type="button" icon={<Icon icon={Trash2Icon} />} onClick={() => setDeletingSelected(true)}>{t('admin.leads.delete_selected')}</Button>
           <Button variant="ghost" type="button" onClick={() => setSelected([])}>{t('admin.leads.deselect_all')}</Button>
         </Cluster>
       ) : null}
 
       <DataTable
+        appearance="admin"
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
@@ -358,6 +354,32 @@ export function LeadsPage() {
         error={query.isError}
         onRetry={() => void query.refetch()}
         onRowClick={(row) => setViewingId(row.id)}
+        mobileBelow="xl"
+        mobile={(row) => (
+          <ListRow
+            title={row.name}
+            meta={(
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span>{row.source_label ?? emptyValue()}</span>
+                <Text as="span" tone="inherit"><Ltr>{contactOf(row)}</Ltr></Text>
+              </span>
+            )}
+            status={(
+              <>
+                <StatusBadge status={row.status} label={row.status_label} />
+                {row.overdue ? <StatusBadge status="overdue" /> : null}
+              </>
+            )}
+            actions={(
+              <AdminCheckbox
+                ariaLabel={t('admin.leads.select_lead', { name: row.name })}
+                checked={selected.includes(row.id)}
+                onCheckedChange={(checked) => setSelected((current) => (checked ? [...current.filter((key) => key !== row.id), row.id] : current.filter((key) => key !== row.id)))}
+              />
+            )}
+            onClick={() => setViewingId(row.id)}
+          />
+        )}
         selection={{ selected, onChange: setSelected, rowLabel: (row) => row.name }}
         pagination={meta ? {
           page: meta.current_page,

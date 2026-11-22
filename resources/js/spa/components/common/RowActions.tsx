@@ -140,6 +140,7 @@ export function RowActions({ label, primary, secondary, variant = 'ghost', items
     items.length > 0 ? (
       <DropdownMenu
         align="end"
+        restoreFocus={admin}
         trigger={
           admin ? (
             <IconButton label={t('kit.row_actions.more_for', { name: label })} icon={<Icon icon={EllipsisVerticalIcon} />} />

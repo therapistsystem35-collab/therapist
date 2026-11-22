@@ -59,7 +59,7 @@ describe('admin blog categories: list', () => {
     const page = await open();
 
     expect(page.api.last(LIST)?.params ?? {}).toEqual({});
-    expect(page.meta().title).toBe('Blog Categories');
+    expect(page.meta().title).toBe('Blog categories');
     expect(hasText(page.root, 'Rehab')).toBe(true);
     expect(hasText(page.root, 'Rehab AR')).toBe(true);
     expect(page.api.unmatched).toEqual([]);
@@ -86,7 +86,9 @@ describe('admin blog categories: list', () => {
   it('switches a category on or off', async () => {
     const page = await open(TWO, { 'PATCH /admin/blog-categories/:id/active': { data: { is_active: false } } });
 
-    await press(byRole(page.root, 'checkbox', /active.*Rehab/i));
+    expect(hasText(page.root, 'Active')).toBe(true);
+    await key(byRole(page.root, 'button', 'More actions for Rehab'), 'Enter');
+    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Deactivate'), 'the row menu'));
     await waitFor(() => page.api.last('PATCH /admin/blog-categories/:id/active'), 'the switch request');
     expect(page.api.last('PATCH /admin/blog-categories/:id/active')?.url).toBe('/admin/blog-categories/c1/active');
     expect(bodyOf(page.api.last('PATCH /admin/blog-categories/:id/active'))).toEqual({ is_active: false });
@@ -95,17 +97,16 @@ describe('admin blog categories: list', () => {
   it('saves a new order from the up and down buttons, and hides them while searching', async () => {
     const page = await open(TWO, { 'POST /admin/blog-categories/reorder': {} });
 
-    expect(byRole(page.root, 'button', 'Up')?.hasAttribute('disabled')).toBe(true);
-    const downs = page.root.querySelectorAll('button');
-    expect(downs.length).toBeGreaterThan(0);
-    await press(Array.from(page.root.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Down' && !b.hasAttribute('disabled')));
+    expect(byRole(page.root, 'button', 'Move Rehab up')?.hasAttribute('disabled')).toBe(true);
+    expect(byRole(page.root, 'button', 'Move Sport down')?.hasAttribute('disabled')).toBe(true);
+    await press(byRole(page.root, 'button', 'Move Rehab down'));
     await waitFor(() => page.api.last('POST /admin/blog-categories/reorder'), 'the reorder request');
     expect(bodyOf(page.api.last('POST /admin/blog-categories/reorder'))).toEqual({ ids: ['c2', 'c1'] });
 
     await typeInto(page.root.querySelector('input'), 'reh');
     await waitFor(() => page.api.last(LIST)?.params?.search === 'reh', 'the search request');
     await flush();
-    expect(Array.from(page.root.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Down')).toBe(false);
+    expect(Array.from(page.root.querySelectorAll('button')).some((b) => /^Move .* (up|down)$/.test(b.textContent?.trim() ?? ''))).toBe(false);
   });
 
   it('deletes only after confirming, and warns when posts use the category', async () => {

@@ -16,7 +16,7 @@ import { HeartIcon, Icon, SearchIcon, SquarePenIcon, Trash2Icon } from '@/compon
 import { EntityHeader } from '@/components/common/layout/EntityHeader';
 import { FilterBar } from '@/components/common/FilterBar';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
+import { StatusBadge } from '@/components/common/admin/StatusBadge';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -35,7 +35,7 @@ import {
 } from '@/lib/api/shared/exercises';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useFormModal } from '@/lib/hooks/useFormModal';
-import { t } from '@/lib/i18n/t';
+import { t, tChoice } from '@/lib/i18n/t';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 import { levelLabel } from '@/components/common/exercises/levelText';
 import { ExerciseAttachments } from './ExerciseAttachments';
@@ -139,7 +139,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
 
   const adminColumns: DataTableColumn<AdminExerciseUsageRow>[] = [
     { key: 'patient', header: t('admin.exercise_details.patient_id'), render: (row) => (row.patient_user_id ? `#${row.patient_user_id}` : dash) },
-    { key: 'therapist', header: t('admin.exercise_details.therapist'), render: (row) => row.therapist_name },
+    { key: 'therapist', header: t('admin.exercise_details.therapist'), primary: true, render: (row) => row.therapist_name },
     { key: 'date', header: t('admin.exercise_details.date'), render: (row) => row.date || dash },
   ];
   const physioColumns: DataTableColumn<PhysioExerciseUsageRow>[] = [
@@ -165,15 +165,18 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
   const pagination = usage.data?.pagination;
   const uniquePatients = usage.data?.stats.unique_patients ?? 0;
 
+  const deleteVariant = admin ? 'danger-outline' : 'danger';
+
   return (
     <Page>
       <div className="flex flex-col gap-6">
         <EntityHeader
+          layout={admin ? 'identity' : 'default'}
           title={data.name || dash}
           meta={admin ? t('admin.exercise_details.review_classification_library_status_and_session_usage_for') : t('physio.exercise_details.exercise_library')}
           badges={admin ? (
             <>
-              <Badge tone={data.is_active ? 'success' : 'neutral'}>{data.is_active ? t('admin.exercise_details.active') : t('admin.exercise_details.inactive')}</Badge>
+              <StatusBadge status={data.is_active ? 'active' : 'inactive'} />
               <Badge tone="neutral">{data.is_default ? t('admin.exercise_details.default_library') : t('admin.exercise_details.custom')}</Badge>
             </>
           ) : (
@@ -191,7 +194,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
               ) : null}
               {admin || data.can_delete ? (
                 <Button
-                  variant="danger"
+                  variant={deleteVariant}
                   type="button"
                   icon={<Icon icon={Trash2Icon} />}
                   disabled={!data.can_delete}
@@ -298,14 +301,15 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
           <div className="flex flex-col gap-4">
             {admin ? (
               <>
-                <SummaryStrip
-                  label={t('admin.exercise_details.session_usage')}
-                  loading={usage.isPending}
-                  items={[
-                    { label: t('admin.exercise_details.matching_records'), value: usage.data?.stats.total ?? 0 },
-                    { label: `${t('admin.exercise_details.unique_sessions')} (${t(uniquePatients === 1 ? 'admin.exercise_details.across_value_patient_account' : 'admin.exercise_details.across_value_patient_accounts', { value: uniquePatients })})`, value: usage.data?.stats.unique_sessions ?? 0 },
-                  ]}
-                />
+                {usage.data ? (
+                  <Text>
+                    {t('admin.exercise_details.usage_sentence', {
+                      records: tChoice('admin.exercise_details.usage_records', usage.data.stats.total),
+                      sessions: tChoice('admin.exercise_details.usage_sessions', usage.data.stats.unique_sessions),
+                      patients: tChoice('admin.exercise_details.usage_patients', uniquePatients),
+                    })}
+                  </Text>
+                ) : null}
                 {pagination?.capped ? <Text>{t('admin.exercise_details.capped_rows')}</Text> : null}
               </>
             ) : null}
@@ -372,7 +376,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
               {usage.isError && usage.data === undefined ? (
                 <ErrorState size="compact" onRetry={() => void usage.refetch()} retrying={usage.isFetching} />
               ) : admin ? (
-                <DataTable columns={adminColumns} rows={adminUsage?.rows ?? []} rowKey={(row, index) => `${row.therapist_name}-${row.date}-${index}`} loading={usage.isLoading} refetching={usage.isFetching && !usage.isLoading} empty={usageEmpty} />
+                <DataTable appearance="admin" columns={adminColumns} rows={adminUsage?.rows ?? []} rowKey={(row, index) => `${row.therapist_name}-${row.date}-${index}`} loading={usage.isLoading} refetching={usage.isFetching && !usage.isLoading} empty={usageEmpty} />
               ) : (
                 <DataTable columns={physioColumns} rows={physioUsage?.rows ?? []} rowKey={(row) => row.id} loading={usage.isLoading} refetching={usage.isFetching && !usage.isLoading} empty={usageEmpty} />
               )}
@@ -419,14 +423,10 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
         busyLabel={t(admin ? 'admin.exercise_details.deleting_label' : 'physio.exercise_details.deleting')}
         confirmDisabled={removing}
         variant="danger"
+        impact={admin ? t('admin.exercise_details.delete_body', { name: data.name }) : undefined}
       >
         {admin
-          ? (
-            <>
-              <Text>{t('admin.exercise_details.delete_body', { name: data.name })}</Text>
-              <Text>{t('admin.exercise_details.delete_hint')}</Text>
-            </>
-          )
+          ? <Text>{t('admin.exercise_details.delete_hint')}</Text>
           : <Text>{t('physio.exercise_details.this_cannot_be_undone_exercises_already_used')}</Text>}
       </ConfirmModal>
     </Page>

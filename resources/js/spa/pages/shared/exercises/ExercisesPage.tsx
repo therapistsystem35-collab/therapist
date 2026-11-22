@@ -1,20 +1,24 @@
 import { useMemo, useState } from 'react';
 import { Text } from '@/components/common/Text';
 import { Badge } from '@/components/common/Badge';
-import { Button, ButtonLink } from '@/components/common/Button';
+import { Button } from '@/components/common/Button';
+import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
+import { StatusBadge } from '@/components/common/admin/StatusBadge';
+import { IconButton, IconButtonLink } from '@/components/common/IconButton';
+import { StatGrid } from '@/components/common/StatCard';
 import { DropdownMenu, DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { EllipsisVerticalIcon, EyeIcon, Icon, ListIcon, PlusIcon, SquarePenIcon } from '@/components/common/icons';
+import { Cluster } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { FilterBar } from '@/components/common/FilterBar';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
 import { MediaCard } from '@/components/common/MediaCard';
+import { NoImageTile } from '@/components/common/ExerciseCoverPlaceholder';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Tooltip } from '@/components/common/Tooltip';
 import { useAdminExerciseOptions, useAdminExercises, type AdminExerciseCard } from '@/lib/api/admin/exercises';
 import { useFetchExercise, type ExercisePanel } from '@/lib/api/shared/exercises';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
@@ -34,15 +38,11 @@ import {
   type ExerciseFormTarget,
   type ExerciseFormValues,
 } from './ExerciseFormFields';
-import { ExerciseCoverPlaceholder } from '@/components/common/ExerciseCoverPlaceholder';
 import { HoverPlayCover } from '@/components/common/HoverPlayCover';
-import { formatCount } from '../../admin/analyticsFormat';
+import { formatCount } from '@/lib/admin/format';
 
 const NO_CHOICES = { body_areas: [], target_muscles: [], difficulties: [], legacy: {}, not_specified: 'Not specified' };
 const NO_OPTIONS = { therapists: [], body_areas: [], difficulties: [], target_muscles: [], not_specified: 'Not specified' };
-
-/** A stat label with its one-line caption (Filament's stat meta) as the hover title. */
-const captioned = (label: string, caption: string) => <span title={caption}>{label}</span>;
 
 /**
  * The exercise library of the admin: every exercise, stats, library type and owner, with filters and load more.
@@ -76,6 +76,7 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
   const stats = list.data?.pages[0]?.stats;
   const choices = list.data?.pages[0]?.filterOptions ?? NO_CHOICES;
   const libraryTotal = stats?.total ?? 0;
+  const activeCount = [debounced !== '', bodyArea !== '', difficulty !== '', status !== 'all', library !== 'all'].filter(Boolean).length;
   const filtered = debounced !== '' || bodyArea !== '' || difficulty !== '' || status !== 'all' || library !== 'all';
 
   const clearFilters = () => {
@@ -117,34 +118,17 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
 
     return (
       <>
-        <Tooltip label={viewLabel}>
-          <ButtonLink to={detailsUrl(row.id)} variant="ghost" size="sm" iconOnly icon={<Icon icon={EyeIcon} />}>
-            {`${viewLabel} ${row.name}`}
-          </ButtonLink>
-        </Tooltip>
-        <Tooltip label={editLabel}>
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            type="button"
-            busy={loadingEdit === row.id}
-            aria-label={editName}
-            icon={<Icon icon={SquarePenIcon} />}
-            onClick={() => openEdit(row.id)}
-          >
-            {editName}
-          </Button>
-        </Tooltip>
+        <IconButtonLink to={detailsUrl(row.id)} label={`${viewLabel} ${row.name}`} icon={<Icon icon={EyeIcon} />} />
+        <IconButton type="button" label={editName} icon={<Icon icon={SquarePenIcon} />} busy={loadingEdit === row.id} onClick={() => openEdit(row.id)} />
       </>
     );
   }
 
-  /** The three classification chips in Filament's order: body area, difficulty, target muscle. */
+  /** The three classification chips in Filament's order: body area, difficulty, target muscle. One chip style for all of them; state is the StatusBadge. */
   const tags = (row: AdminExerciseCard) => [
-    { key: 'area', label: row.body_area_label, tone: 'neutral' as const },
-    { key: 'difficulty', label: row.difficulty_label, tone: 'primary' as const },
-    { key: 'muscle', label: row.target_muscle_label, tone: 'outline' as const },
+    { key: 'area', label: row.body_area_label },
+    { key: 'difficulty', label: row.difficulty_label },
+    { key: 'muscle', label: row.target_muscle_label },
   ].filter((tag) => tag.label);
 
   const statusOptions = [
@@ -156,41 +140,42 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
   return (
     <Page>
       <PageHeader
+        layout="admin"
         title={t('admin.exercises.exercises')}
-        subtitle={t('admin.exercises.platform_wide_exercise_library_filters_and_load_more')}
+        subtitle={t('admin.exercises.exercise_library_subtitle')}
         actions={(
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>
-              {t('admin.exercises.add_exercise')}
-            </Button>
+          <Cluster>
             <DropdownMenu
               align="end"
               trigger={(
-                <Button variant="ghost" size="sm" iconOnly type="button" aria-label={t('admin.exercises.exercise_actions')} icon={<EllipsisVerticalIcon aria-hidden="true" />}>{t('admin.exercises.exercise_actions')}</Button>
+                <Button variant="ghost" iconOnly type="button" hitArea="sm" aria-label={t('admin.exercises.exercise_actions')} icon={<EllipsisVerticalIcon aria-hidden="true" />}>{t('admin.exercises.exercise_actions')}</Button>
               )}
             >
               <DropdownMenuLinkItem>
                 <PanelLink to="/admin-dashboard/exercise-library-import">{t('admin.exercise_library_import.library_import')}</PanelLink>
               </DropdownMenuLinkItem>
             </DropdownMenu>
-          </div>
+            <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>
+              {t('admin.exercises.add_exercise')}
+            </Button>
+          </Cluster>
         )}
       />
 
-      <SummaryStrip
-        label={t('admin.exercises.exercises')}
-        loading={list.isPending}
-        items={[
-          { label: captioned(t('admin.exercises.total_exercises'), t('admin.exercises.caption_total')), value: formatCount(stats?.total ?? 0) },
-          { label: captioned(t('admin.exercises.active'), t('admin.exercises.caption_active')), value: formatCount(stats?.active ?? 0) },
-          { label: captioned(t('admin.exercises.inactive'), t('admin.exercises.caption_inactive')), value: formatCount(stats?.inactive ?? 0) },
-          { label: captioned(t('admin.exercises.default_library'), t('admin.exercises.caption_default')), value: formatCount(stats?.default_library ?? 0) },
-          { label: captioned(t('admin.exercises.with_images'), t('admin.exercises.caption_with_images')), value: formatCount(stats?.with_images ?? 0) },
-          { label: captioned(t('admin.exercises.without_images'), t('admin.exercises.caption_without_images')), value: formatCount(stats?.without_images ?? 0) },
-        ]}
-      />
+      <section aria-label={t('admin.exercises.exercises')}>
+        <StatGrid columns="auto">
+          <AdminStatCard label={t('admin.exercises.total_exercises')} helper={t('admin.exercises.caption_total')} value={formatCount(stats?.total ?? 0)} loading={list.isPending} />
+          <AdminStatCard label={t('admin.exercises.active')} helper={t('admin.exercises.caption_active')} value={formatCount(stats?.active ?? 0)} loading={list.isPending} />
+          <AdminStatCard label={t('admin.exercises.inactive')} helper={t('admin.exercises.caption_inactive')} value={formatCount(stats?.inactive ?? 0)} loading={list.isPending} />
+          <AdminStatCard label={t('admin.exercises.default_library')} helper={t('admin.exercises.caption_default')} value={formatCount(stats?.default_library ?? 0)} loading={list.isPending} />
+          <AdminStatCard label={t('admin.exercises.with_images')} helper={t('admin.exercises.caption_with_images')} value={formatCount(stats?.with_images ?? 0)} loading={list.isPending} />
+          <AdminStatCard label={t('admin.exercises.without_images')} helper={t('admin.exercises.caption_without_images')} value={formatCount(stats?.without_images ?? 0)} loading={list.isPending} />
+        </StatGrid>
+      </section>
 
       <FilterBar
+        appearance="admin"
+        activeCount={activeCount}
         search={{ value: search, onChange: setSearch, placeholder: t('admin.exercises.search_name_area_muscle_equipment') }}
         active={filtered}
         onClear={clearFilters}
@@ -235,11 +220,13 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
               <MediaCard
                 key={row.id}
                 size="sm"
+                clampTitle
+                fill
                 title={row.name}
-                image={row.cover_url ? <HoverPlayCover key={row.cover_url} src={row.cover_url} /> : <ExerciseCoverPlaceholder />}
+                image={row.cover_url ? <HoverPlayCover key={row.cover_url} src={row.cover_url} /> : <NoImageTile label={t('admin.exercises.no_image')} />}
                 badges={(
                   <>
-                    <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? t('admin.exercises.active') : t('admin.exercises.inactive')}</Badge>
+                    <StatusBadge status={row.is_active ? 'active' : 'inactive'} />
                     <Badge tone="neutral">{row.is_default ? t('admin.exercises.default') : t('admin.exercises.custom')}</Badge>
                   </>
                 )}
@@ -247,7 +234,7 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
                   <span className="flex flex-col gap-1">
                     {tags(row).length > 0 ? (
                       <span className="flex flex-wrap gap-1">
-                        {tags(row).map((tag) => <Badge key={tag.key} tone={tag.tone}>{tag.label}</Badge>)}
+                        {tags(row).map((tag) => <Badge key={tag.key} tone="neutral">{tag.label}</Badge>)}
                       </span>
                     ) : null}
                     {row.equipment_needed ? <Text as="span" tone="inherit">{t('admin.exercises.equipment')}{row.equipment_needed}</Text> : null}

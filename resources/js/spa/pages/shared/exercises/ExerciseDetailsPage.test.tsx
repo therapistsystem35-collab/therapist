@@ -188,7 +188,7 @@ describe('ExerciseDetailsPage (admin)', () => {
     expect(hasText(page.root, 'Attachments3Exercise ID#42')).toBe(true);
     expect(hasText(page.root, 'CreatedNov 3, 2026 · 09:05Last updated—')).toBe(true);
     expect(byRole(page.root, 'heading', 'Description')).not.toBeNull();
-    await waitFor(() => hasText(page.root, 'Across 4 patient accounts'));
+    await waitFor(() => hasText(page.root, '1 matching record in 1 unique session, across 4 patient accounts.'));
     expect(hasText(page.root, '#7')).toBe(true);
     const remove = byRole(page.root, 'button', 'Delete');
     expect(remove?.hasAttribute('disabled')).toBe(true);
@@ -206,7 +206,7 @@ describe('ExerciseDetailsPage (admin)', () => {
       routes: { 'GET /admin/exercises/a1': { data: adminDetail }, 'GET /admin/exercises/a1/usage': usageOf(1, true, 2) },
     });
 
-    await waitFor(() => hasText(page.root, 'Across 1 patient account)'));
+    await waitFor(() => hasText(page.root, 'across 1 patient account.'));
     expect(hasText(page.root, 'Capped at 5,000 rows (100 pages)')).toBe(true);
     expect(hasText(page.root, '(max 5,000 displayed)')).toBe(true);
   });

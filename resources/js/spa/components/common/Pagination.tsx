@@ -67,6 +67,11 @@ type FooterProps = {
   /** `look="admin"`: the rows-per-page choices, with `onPerPage`. Leave out for no control. */
   perPageOptions?: number[];
   onPerPage?: (perPage: number) => void;
+  /**
+   * `look="admin"`: keep the pager (summary and rows per page) on a single page of results, so the rows-per-page control stays
+   * reachable. It is still hidden when there are no rows. Default false (unchanged: hidden on one page).
+   */
+  alwaysShow?: boolean;
 };
 
 export type PaginationProps = NumberedProps | FooterProps;
@@ -212,7 +217,7 @@ function NumberedPager({
   );
 }
 
-function FooterPager({ total: knownTotal, perPage, currentPage, hasMore, hasPrev, onNext, onPrev, label = 'records', busy = false, look = 'default', prevLabel, nextLabel, perPageOptions, onPerPage }: FooterProps) {
+function FooterPager({ total: knownTotal, perPage, currentPage, hasMore, hasPrev, onNext, onPrev, label = 'records', busy = false, look = 'default', prevLabel, nextLabel, perPageOptions, onPerPage, alwaysShow = false }: FooterProps) {
   const filament = look === 'filament';
   const total = knownTotal ?? 0;
   const from = total === 0 ? 0 : (currentPage - 1) * perPage + 1;
@@ -221,7 +226,9 @@ function FooterPager({ total: knownTotal, perPage, currentPage, hasMore, hasPrev
   const needsPagination = pages > 1 || hasMore || hasPrev;
   const known = knownTotal !== undefined;
 
-  if (!needsPagination) {
+  const keepVisible = alwaysShow && look === 'admin' && (!known || total > 0);
+
+  if (!needsPagination && !keepVisible) {
     return null;
   }
 

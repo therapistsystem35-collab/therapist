@@ -15,13 +15,13 @@ import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Badge } from '@/components/common/Badge';
+import { StatusBadge } from '@/components/common/admin/StatusBadge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { CollapsibleCard } from '@/components/common/CollapsibleCard';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { BackLink } from '@/components/common/layout/EntityHeader';
-import { Cluster, Stack } from '@/components/common/layout/layout';
+import { Cluster, PhoneLast, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import {
@@ -76,14 +76,21 @@ const IMAGE_TYPES = 'image/jpeg,image/png,image/webp';
 
 const wordCount = (text: string) => (text.trim() === '' ? 0 : text.trim().split(/\s+/).length);
 
-/** The live count under a field, with the range the server suggests; it turns to a warning outside the range and never blocks saving. */
-function Counter({ value, unit, min, max }: { value: string; unit: 'characters' | 'words'; min?: number; max: number }) {
+/**
+ * The live count under a field, with the range the server suggests; it turns to a warning outside the range and never blocks saving.
+ * `inheritedFrom` is for a field left empty on purpose (meta title, meta description): the server fills it with the post title or
+ * excerpt when the post is saved, so the counter measures that text and says where it comes from. Counting the empty field read "0
+ * characters" under a placeholder that looks like a filled value.
+ */
+function Counter({ value, unit, min, max, inheritedFrom }: { value: string; unit: 'characters' | 'words'; min?: number; max: number; inheritedFrom?: 'title' | 'excerpt' }) {
   const count = unit === 'words' ? wordCount(value) : value.length;
   const outside = count > 0 && ((min !== undefined && count < min) || count > max);
   const range = min !== undefined ? t('admin.blog_post_form.range_between', { min, max }) : t('admin.blog_post_form.range_up_to', { max });
   const text = t(unit === 'words' ? 'admin.blog_post_form.counter_words' : 'admin.blog_post_form.counter_characters', { count, range });
 
-  return <Text tone={outside ? 'warning' : 'muted'} size="caption">{text}{outside ? t('admin.blog_post_form.counter_outside') : ''}</Text>;
+  const source = inheritedFrom === undefined || count === 0 ? '' : t(inheritedFrom === 'title' ? 'admin.blog_post_form.counter_from_title' : 'admin.blog_post_form.counter_from_excerpt');
+
+  return <Text tone={outside ? 'warning' : 'muted'} size="caption">{text}{source}{outside ? t('admin.blog_post_form.counter_outside') : ''}</Text>;
 }
 
 /** Fields of "More options" whose 422 errors must open the folded card. */
@@ -196,6 +203,7 @@ export function BlogPostFormPage() {
     <>
       <BackLink to="/admin-dashboard/blog-posts" label={t('admin.blog_post_form.back_to_posts')} />
       <PageHeader
+        layout="admin"
         title={editing ? t('admin.blog_post_form.edit_post') : t('admin.blog_post_form.write_a_post')}
         subtitle={t('admin.blog_post_form.write_in_markdown_add_pictures_from_the_inline')}
         actions={<Button type="button" variant="secondary" onClick={() => importer.openWith()}>{t('admin.blog_post_form.import_article')}</Button>}
@@ -230,6 +238,12 @@ export function BlogPostFormPage() {
     publish: t('admin.blog_post_form.publish_this_post_now'),
   };
 
+  const confirmLabels = {
+    delete: t('admin.blog_post_form.delete_post'),
+    unpublish: t('admin.blog_post_form.return_to_draft'),
+    publish: t('admin.blog_post_form.publish_post'),
+  };
+
   return (
     <Page>
       {header}
@@ -256,7 +270,7 @@ export function BlogPostFormPage() {
             ) : null}
             {(!form.featured_existing || replacing) ? (
               <Field id="post-cover" label={t('admin.blog_post_form.image')} hint={t('admin.blog_post_form.jpeg_png_or_webp_up_to_8_mb_and_6000_pixels')}>
-                <FileField id="post-cover" accept={IMAGE_TYPES} onChange={(files) => setFeaturedFile(files[0] ?? null)} />
+                <FileField id="post-cover" trigger="control" emptyLabel={t('admin.blog_post_form.no_file_chosen')} accept={IMAGE_TYPES} onChange={(files) => setFeaturedFile(files[0] ?? null)} />
               </Field>
             ) : null}
             <Field id="post-alt" label={t('admin.blog_post_form.alt_text')} hint={t('admin.blog_post_form.describe_the_picture_for_readers_who_cannot_see')} error={errors['data.featured_alt'] || errors['data.featured_image']}>
@@ -267,6 +281,7 @@ export function BlogPostFormPage() {
 
           <CollapsibleCard
             title={`${t('admin.blog_post_form.more_options')} · ${filledOptions}${t('admin.blog_post_form.filled')}`}
+            titleCase="sentence"
             subtitle={t('admin.blog_post_form.more_options_description')}
             forceOpen={moreOptionErrors}
           >
@@ -320,7 +335,7 @@ export function BlogPostFormPage() {
                     {image.preview ? <img src={image.preview} alt={image.alt} /> : null}
                     {!image.id ? (
                       <Field id={`post-inline-${image.uuid}`} label={t('admin.blog_post_form.image')} hint={t('admin.blog_post_form.inline_image_types_hint')} error={errors[`data.inline_images.${index}.file`]}>
-                        <FileField id={`post-inline-${image.uuid}`} accept={IMAGE_TYPES} onChange={(files) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, file: files[0] ?? null } : item) })} />
+                        <FileField id={`post-inline-${image.uuid}`} trigger="control" emptyLabel={t('admin.blog_post_form.no_file_chosen')} accept={IMAGE_TYPES} onChange={(files) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, file: files[0] ?? null } : item) })} />
                       </Field>
                     ) : null}
                     <Field id={`post-inline-alt-${image.uuid}`} label={t('admin.blog_post_form.alt_text')} required error={errors[`data.inline_images.${index}.alt`]}>
@@ -352,20 +367,14 @@ export function BlogPostFormPage() {
             </Stack>
           </CollapsibleCard>
 
-          {editing ? (
-            <Card title={t('admin.blog_post_form.danger_zone')}>
-              <Cluster>
-                <Button type="button" variant="danger" onClick={() => setConfirm('delete')}>{t('admin.blog_post_form.delete_this_post')}</Button>
-              </Cluster>
-            </Card>
-          ) : null}
         </div>
 
         <div className="flex flex-col gap-4 min-w-0">
+          <PhoneLast>
           <Card title={t('admin.blog_post_form.publish')}>
             <Stack gap="3">
               <Cluster>
-                <Badge tone={published ? 'success' : 'neutral'}>{published ? t('admin.blog_post_form.published') : t('admin.blog_post_form.draft')}</Badge>
+                <StatusBadge status={published ? 'published' : 'draft'} />
                 <Text as="span" tone="muted">{readingTime}{t('admin.blog_post_form.min_read')}</Text>
               </Cluster>
               <DescriptionList
@@ -406,6 +415,7 @@ export function BlogPostFormPage() {
               {!editing ? <Text tone="muted" size="caption">{t('admin.blog_post_form.save_the_draft_once_to_unlock_preview')}</Text> : null}
             </Stack>
           </Card>
+          </PhoneLast>
 
           <Card title={t('admin.blog_post_form.category')} headerActions={<Button type="button" variant="secondary" size="sm" onClick={() => categoryModal.openWith()}>{t('admin.blog_post_form.new_category')}</Button>}>
             <Stack gap="2">
@@ -424,11 +434,11 @@ export function BlogPostFormPage() {
               <Field id="post-meta-title" label={t('admin.blog_post_form.meta_title')} error={errors['data.meta_title']}>
                 <Input id="post-meta-title" maxLength={limits?.meta_title.max} placeholder={form.title || t('admin.blog_post_form.uses_the_post_title')} value={form.meta_title} onChange={(event) => patch({ meta_title: event.target.value })} />
               </Field>
-              {limits ? <Counter value={form.meta_title} unit="characters" max={limits.meta_title.max} /> : null}
+              {limits ? <Counter value={form.meta_title || form.title} unit="characters" max={limits.meta_title.max} inheritedFrom={form.meta_title === '' ? 'title' : undefined} /> : null}
               <Field id="post-meta-description" label={t('admin.blog_post_form.meta_description')} error={errors['data.meta_description']}>
                 <Textarea id="post-meta-description" maxLength={limits?.meta_description.max_length} rows={3} placeholder={form.excerpt || t('admin.blog_post_form.uses_the_post_excerpt')} value={form.meta_description} onChange={(event) => patch({ meta_description: event.target.value })} />
               </Field>
-              {limits ? <Counter value={form.meta_description} unit="characters" max={limits.meta_description.max} /> : null}
+              {limits ? <Counter value={form.meta_description || form.excerpt} unit="characters" max={limits.meta_description.max} inheritedFrom={form.meta_description === '' ? 'excerpt' : undefined} /> : null}
               <Stack gap="2">
                 <Text weight="medium">{t('admin.blog_post_form.search_preview')}</Text>
                 <Text tone="muted" size="caption" dir="ltr">{slugPreview}</Text>
@@ -442,7 +452,15 @@ export function BlogPostFormPage() {
           </Card>
         </div>
       </form>
+      {editing ? (
+        <Card title={t('admin.blog_post_form.danger_zone')}>
+          <Cluster>
+            <Button type="button" variant="danger-outline" onClick={() => setConfirm('delete')}>{t('admin.blog_post_form.delete_this_post')}</Button>
+          </Cluster>
+        </Card>
+      ) : null}
       <StickySaveBar
+        aboveMobileNav
         formId={FORM_ID}
         busy={save.isPending}
         busyLabel={t('admin.blog_post_form.saving')}
@@ -452,7 +470,7 @@ export function BlogPostFormPage() {
             if (confirm === 'publish') submitPost('publish');
             if (confirm === 'unpublish') unpublishPost();
             if (confirm === 'delete') removePost();
-          }} confirmLabel={t('admin.blog_post_form.confirm')} busy={save.isPending || unpublish.isPending || remove.isPending} busyLabel={t('admin.blog_post_form.working')} variant={confirm === 'delete' ? 'danger' : 'confirm'}>
+          }} confirmLabel={confirm === null ? '' : confirmLabels[confirm]} impact={confirm === 'delete' ? t('admin.blog_post_form.delete_impact', { title: form.title || t('admin.blog_post_form.untitled_post') }) : undefined} busy={save.isPending || unpublish.isPending || remove.isPending} busyLabel={t('admin.blog_post_form.working')} variant={confirm === 'delete' ? 'danger' : 'confirm'}>
         <Text>
           {confirm === 'delete' && t('admin.blog_post_form.this_deletes_the_post_and_every_image_it')}
           {confirm === 'unpublish' && t('admin.blog_post_form.its_original_publication_date_will_be_kept')}

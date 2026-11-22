@@ -153,7 +153,7 @@ describe('admin AI brief limits', () => {
     const confirm = await actToggle(page, 'Dr. Rana Aoun', 'Deactivate');
     expect(hasText(confirm, 'Dr. Rana Aoun')).toBe(true);
     expect(page.api.calls('POST /admin/ai-brief-limits/:id/toggle')).toHaveLength(0);
-    await press(byRole(confirm, 'button', 'Confirm'));
+    await press(byRole(confirm, 'button', 'Deactivate'));
     await waitFor(() => page.api.last('POST /admin/ai-brief-limits/:id/toggle'), 'the toggle request');
     expect(page.api.last('POST /admin/ai-brief-limits/:id/toggle')?.url).toBe('/admin/ai-brief-limits/b1/toggle');
   });

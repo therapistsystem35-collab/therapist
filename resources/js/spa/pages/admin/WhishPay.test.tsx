@@ -49,7 +49,7 @@ describe('WhishPayPage', () => {
   it('shows the configuration and the newest intent with its event log', async () => {
     const view = await loaded();
 
-    expect(hasText(view.root, 'Credentials readyyes')).toBe(true);
+    expect(hasText(view.root, 'Credentials readyYes')).toBe(true);
     expect(hasText(view.root, 'https://tunnel.test/whish/success')).toBe(true);
     expect(hasText(view.root, 'callback.failure')).toBe(true);
     expect(hasText(view.root, '{"status":false}')).toBe(true);
@@ -70,6 +70,10 @@ describe('WhishPayPage', () => {
     const view = await loaded({ 'POST /admin/whish-pay/test-checkout': { data: { external_id: 'wx3', collect_url: 'https://pay.whish.test/abc' } } });
 
     await press(byRole(view.root, 'button', 'Pay $1 (test)'));
+    const confirm = await waitFor(() => byRole(view.root, 'alertdialog', 'Start a live $1 charge?'), 'the live charge confirmation');
+    expect(hasText(confirm, 'A real $1.00 USD charge through Whish.')).toBe(true);
+    expect(view.api.calls('POST /admin/whish-pay/test-checkout')).toHaveLength(0);
+    await press(byRole(confirm, 'button', 'Charge $1 now'));
 
     await waitFor(() => assign.mock.calls.length === 1);
     expect(assign).toHaveBeenCalledWith('https://pay.whish.test/abc');
@@ -82,6 +86,7 @@ describe('WhishPayPage', () => {
     });
 
     await press(byRole(view.root, 'button', 'Pay $1 (test)'));
+    await press(byRole(await waitFor(() => byRole(view.root, 'alertdialog', 'Start a live $1 charge?')), 'button', 'Charge $1 now'));
     await waitFor(() => hasText(view.root, 'Whish rejected the request.'));
 
     await press(byRole(view.root, 'button', 'Check status'));

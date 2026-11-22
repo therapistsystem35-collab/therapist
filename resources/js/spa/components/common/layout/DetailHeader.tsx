@@ -31,7 +31,7 @@ export function DetailHeader({
     const span = hasAvatar ? 'col-span-2' : 'col-span-1';
 
     return (
-      <header className={`grid items-center gap-x-4 gap-y-3 ${columns}`}>
+      <header className={`grid items-start lg:items-center gap-x-4 gap-y-3 ${columns}`}>
         {hasAvatar ? <div className="shrink-0">{avatar}</div> : null}
         <div className="grid min-w-0 gap-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

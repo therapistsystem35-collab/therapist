@@ -18,7 +18,7 @@ describe('SeedsPage', () => {
     const page = await open();
     await waitFor(() => hasText(page.root, 'Exercise library'));
 
-    expect(hasText(page.root, 'Default exercises for every therapist.')).toBe(true);
+    expect(hasText(page.root, 'Default exercises for every therapist.')).toBe(false);
     expect(byRole(page.root, 'button', 'Seed templates')).not.toBeNull();
   });
 
@@ -30,6 +30,7 @@ describe('SeedsPage', () => {
     const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
     expect(hasText(dialog, 'Seed the exercise library?')).toBe(true);
     expect(hasText(dialog, 'Existing exercises are kept.')).toBe(true);
+    expect(hasText(dialog, 'What it creates: Default exercises for every therapist.')).toBe(true);
     await press(byRole(dialog, 'button', 'Run seeder'));
 
     await waitFor(() => page.api.calls('POST /admin/seeds').length === 1);

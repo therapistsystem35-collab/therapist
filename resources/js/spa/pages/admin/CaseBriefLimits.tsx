@@ -7,7 +7,7 @@ import { Input } from '@/components/common/Input';
 import { Select } from '@/components/common/Select';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Badge } from '@/components/common/Badge';
+import { StatusBadge } from '@/components/common/admin/StatusBadge';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -17,7 +17,6 @@ import { FilterBar } from '@/components/common/FilterBar';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
 import {
   useCaseBriefLimits,
   useCreateCaseBriefLimit,
@@ -66,6 +65,7 @@ export function CaseBriefLimitsPage() {
 
   const actionsFor = (row: Row) => (
     <RowActions
+      appearance="admin"
       label={row.therapist_name}
       primary={{ label: t('admin.case_brief_limits.edit'), icon: <Icon icon={PencilIcon} />, onSelect: () => edit.openWith({ request_limit: String(row.request_limit) }, row) }}
       items={[{ label: row.status === 'active' ? t('admin.case_brief_limits.deactivate') : t('admin.case_brief_limits.activate'), onSelect: () => setToggling(row) }]}
@@ -75,19 +75,21 @@ export function CaseBriefLimitsPage() {
   const columns: DataTableColumn<Row>[] = [
     {
       key: 'therapist',
+      primary: true,
       header: t('admin.case_brief_limits.therapist'),
       render: (row) => <IdentityCell name={row.therapist_name} subtitle={row.therapist_email} />,
     },
-    { key: 'usage', header: t('admin.case_brief_limits.usage'), render: (row) => `${row.used} / ${row.request_limit}` },
+    { key: 'usage', header: t('admin.case_brief_limits.usage'), numeric: true, render: (row) => `${row.used} / ${row.request_limit}` },
     {
       key: 'status',
       header: t('admin.case_brief_limits.status'),
-      render: (row) => <Badge tone={row.status === 'active' ? 'success' : 'neutral'}>{row.status_label}</Badge>,
+      render: (row) => <StatusBadge status={row.status} label={row.status_label} />,
     },
     {
       key: 'actions',
       header: <span className="sr-only">{t('admin.case_brief_limits.actions')}</span>,
       align: 'end',
+      sticky: 'end',
       render: actionsFor,
     },
   ];
@@ -102,12 +104,15 @@ export function CaseBriefLimitsPage() {
         }
       />
 
-      <SummaryStrip label={t('admin.case_brief_limits.therapists')} loading={query.isPending} items={[{ label: t('admin.case_brief_limits.therapists'), value: total.toLocaleString('en-US') }]} />
-      <p className="sr-only" aria-live="polite">
-        {t(total === 1 ? 'admin.case_brief_limits.count_therapist' : 'admin.case_brief_limits.count_therapists', { count: total.toLocaleString('en-US') })}{filtered ? t('admin.case_brief_limits.with_active_filters') : ''}
-      </p>
+      <div aria-live="polite">
+        <Text tone="muted">
+          {query.isPending ? '' : `${t(total === 1 ? 'admin.case_brief_limits.count_therapist' : 'admin.case_brief_limits.count_therapists', { count: total.toLocaleString('en-US') })}${filtered ? t('admin.case_brief_limits.with_active_filters') : ''}`}
+        </Text>
+      </div>
 
       <FilterBar
+        appearance="admin"
+        activeCount={(search.trim() !== '' ? 1 : 0) + (status !== 'all' ? 1 : 0)}
         search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: t('admin.case_brief_limits.therapist_name_or_email'), debounceMs: 300 }}
         filters={
           <FilterSelect
@@ -127,6 +132,7 @@ export function CaseBriefLimitsPage() {
       />
 
       <DataTable
+        appearance="admin"
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
@@ -134,15 +140,17 @@ export function CaseBriefLimitsPage() {
         refetching={query.isFetching && !query.isPending}
         error={query.isError && query.data === undefined}
         onRetry={() => void query.refetch()}
-        mobile={(row) => <ListRow title={row.therapist_name} meta={`${row.used} / ${row.request_limit} · ${row.status_label}`} actions={actionsFor(row)} />}
+        mobile={(row) => <ListRow title={row.therapist_name} meta={`${row.used} / ${row.request_limit}`} status={<StatusBadge status={row.status} label={row.status_label} />} actions={actionsFor(row)} />}
         pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setPage((current) => Math.max(1, current - 1)), onNext: () => setPage((current) => current + 1), label: t('admin.case_brief_limits.therapists') } : undefined}
         empty={
           <EmptyState
+            appearance="admin"
+            size="compact"
             title={filtered ? t('admin.case_brief_limits.no_therapists_match_your_filters') : t('admin.case_brief_limits.no_case_brief_access_yet')}
             description={filtered ? t('admin.case_brief_limits.try_a_different_name_or_clear_the_status') : t('admin.case_brief_limits.add_a_therapist_to_give_them_the_sidebar')}
             icon={SparklesIcon}
             action={filtered ? undefined : (
-              <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.case_brief_limits.add_access')}</Button>
+              <Button type="button" variant="secondary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('admin.case_brief_limits.add_access')}</Button>
             )}
           />
         }
@@ -192,7 +200,7 @@ export function CaseBriefLimitsPage() {
         locked={toggle.isPending}
         onClose={() => { if (!toggle.isPending) setToggling(null); }}
         onConfirm={() => toggling && toggle.mutate(toggling, { onSuccess: () => setToggling(null) })}
-        confirmLabel={t('admin.case_brief_limits.confirm')}
+        confirmLabel={toggling?.status === 'active' ? t('admin.case_brief_limits.deactivate') : t('admin.case_brief_limits.activate')}
         busy={toggle.isPending}
         busyLabel={t('admin.case_brief_limits.saving')}
         confirmDisabled={toggle.isPending}

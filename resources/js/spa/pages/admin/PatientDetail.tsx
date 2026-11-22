@@ -6,19 +6,19 @@ import { NationalitySelect } from '@/components/common/NationalitySelect';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
 import { Select } from '@/components/common/Select';
 import { Textarea } from '@/components/common/Textarea';
-import { Switch } from '@/components/common/Switch';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Avatar } from '@/components/common/Avatar';
 import { EmptyState } from '@/components/common/EmptyState';
 import { FormSection } from '@/components/common/FormSection';
-import { Icon, PencilIcon, Trash2Icon, UserIcon } from '@/components/common/icons';
+import { Icon, PencilIcon, SquarePenIcon, Trash2Icon, UserIcon } from '@/components/common/icons';
 import { List, ListRow } from '@/components/common/List';
 import { PasswordInput } from '@/components/common/PasswordInput';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
 import { RowActions } from '@/components/common/RowActions';
 import { Text } from '@/components/common/Text';
-import { Badge } from '@/components/common/Badge';
+import { StatusBadge } from '@/components/common/admin/StatusBadge';
+import { AdminSwitch } from '@/components/common/admin/AdminControls';
 import { Button, ButtonAnchor } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
@@ -39,18 +39,23 @@ import {
   type AdminPatientPortal,
 } from '../../lib/api/admin/patients';
 import { useFormModal } from '../../lib/hooks/useFormModal';
-import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 import { Ltr } from '@/components/common/Ltr';
+import { formatDate } from '@/lib/admin/format';
 
-const PORTAL_BADGE: Record<AdminPatientPortal['badge'], { label: () => string; tone: 'success' | 'warning' | 'neutral' }> = {
-  active: { label: () => t('admin.patient_detail.portal_active'), tone: 'success' },
-  awaiting_first_login: { label: () => t('admin.patient_detail.portal_awaiting_first_login'), tone: 'warning' },
-  activation_pending: { label: () => t('admin.patient_detail.portal_activation_pending'), tone: 'warning' },
-  not_activated: { label: () => t('admin.patient_detail.portal_not_activated'), tone: 'neutral' },
+/** The portal states as admin statuses: one colour, icon and label each (lib/admin/statusTone.ts). */
+const PORTAL_STATUS: Record<AdminPatientPortal['badge'], 'active' | 'awaiting_first_login' | 'pending_activation' | 'not_activated'> = {
+  active: 'active',
+  awaiting_first_login: 'awaiting_first_login',
+  activation_pending: 'pending_activation',
+  not_activated: 'not_activated',
 };
+
+/** A server date label ("Jan 02, 2026") in the admin date format; "Today" and other words stay as sent. */
+const SERVER_DAY = /^[A-Z][a-z]{2} \d{2}, \d{4}$/;
+const dayLabel = (label: string | null): string => (label === null ? '—' : SERVER_DAY.test(label) ? formatDate(label) : label);
 
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -60,6 +65,8 @@ export function PatientDetailPage() {
   const startEditing = params.get('edit') === 'identity';
   const [editing, setEditing] = useState(startEditing);
   const [removeId, setRemoveId] = useState<string | null>(null);
+  // The dialog keeps the state it was opened for, so it does not flip when the refetch changes `is_active`.
+  const [account, setAccount] = useState<{ open: boolean; enable: boolean }>({ open: false, enable: false });
 
   const detail = useAdminPatient(id);
   const row = detail.data;
@@ -77,24 +84,26 @@ export function PatientDetailPage() {
 
   if (id === '') return <Page><Text>{t('admin.patient_detail.patient_not_found')}</Text></Page>;
 
+  const accountVariant = account.enable ? 'confirm' : 'danger';
+
   return (
     <Page>
       <QueryBoundary query={detail} variant="detail">
         {(row) => (
           <>
             <EntityHeader
-              back={{ to: '/admin-dashboard/patients', label: t('admin.patient_detail.patients') }}
-              avatar={<Avatar alt={row.name} fallback={row.initials} tone="auto" />}
+              layout="identity"
+              avatar={<Avatar size="md" alt={row.name} fallback={row.initials} tone="auto" />}
               title={row.name || '—'}
               meta={row.discipline ? `${row.file_no} · ${row.discipline}` : row.file_no}
-              badges={<Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? t('admin.patient_detail.active') : t('admin.patient_detail.disabled')}</Badge>}
+              badges={<StatusBadge status={row.is_active ? 'active' : 'disabled'} />}
               actions={
-                <span className="flex flex-wrap items-center gap-3">
-                  <Switch checked={row.is_active} disabled={toggle.isPending} onChange={(checked) => toggle.mutate(checked)} label={t('admin.patient_detail.account_active')} />
+                <>
+                  <AdminSwitch checked={row.is_active} disabled={toggle.isPending} onChange={(checked) => setAccount({ open: true, enable: checked })} label={t('admin.patient_detail.account_active')} />
                   {row.therapist?.id ? (
                     <ButtonAnchor variant="secondary" href={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist.id)}`} target="_blank" rel="noopener noreferrer">{t('admin.patient_detail.view_in_therapist_panel')}</ButtonAnchor>
                   ) : null}
-                </span>
+                </>
               }
             />
 
@@ -103,7 +112,8 @@ export function PatientDetailPage() {
                 <Card
                   title={t('admin.patient_detail.identity_contact')}
                   subtitle={t('admin.patient_detail.admins_can_update_all_portal_identity_fields_clinical')}
-                  actions={!editing ? <Button variant="secondary" type="button" onClick={() => setEditing(true)}>{t('admin.patient_detail.edit')}</Button> : undefined}
+                  stackHeaderActions
+                  actions={!editing ? <Button variant="secondary" type="button" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditing(true)}>{t('admin.patient_detail.edit')}</Button> : undefined}
                 >
                   {editing ? (
                     <IdentityForm row={row} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />
@@ -113,7 +123,7 @@ export function PatientDetailPage() {
                       items={[
                         { label: t('admin.patient_detail.full_name'), value: row.full_name },
                         { label: t('admin.patient_detail.middle_name'), value: row.edit.middle_name || '—' },
-                        { label: t('admin.patient_detail.date_of_birth'), value: row.date_of_birth ?? '—' },
+                        { label: t('admin.patient_detail.date_of_birth'), value: row.edit.date_of_birth !== '' ? formatDate(row.edit.date_of_birth) : (row.date_of_birth ?? '—') },
                         { label: t('admin.patient_detail.age'), value: row.age ?? '—' },
                         { label: t('admin.patient_detail.gender'), value: row.gender ?? '—' },
                         { label: t('admin.patient_detail.phone'), value: <Ltr>{row.phone_display}</Ltr> },
@@ -161,10 +171,10 @@ export function PatientDetailPage() {
                         {row.therapists.map((therapist, index) => (
                           <Stack key={`${therapist.id ?? 'none'}-${index}`} gap="2">
                             {therapist.name !== '' ? <Text weight="medium">{t('admin.patient_detail.dr_name', { name: therapist.name })}</Text> : <Text tone="muted">—</Text>}
-                            {therapist.id ? <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(therapist.id)}`} target="_blank" rel="noopener noreferrer">{t('admin.patient_detail.view_therapist')}</PanelLink> : null}
+                            {therapist.id ? <span><ButtonAnchor variant="secondary" size="sm" href={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(therapist.id)}`} target="_blank" rel="noopener noreferrer">{t('admin.patient_detail.view_therapist')}</ButtonAnchor></span> : null}
                             <Text tone="muted">{[therapist.type ?? '—', therapist.plan].filter((part) => part !== null && part !== '').join(' · ')}</Text>
                             <Text tone="muted">{t('admin.patient_detail.file_no')}{therapist.file_no}</Text>
-                            <Text tone="muted">{t('admin.patient_detail.first_visit')}{therapist.first_visit ?? '—'}</Text>
+                            <Text tone="muted">{t('admin.patient_detail.first_visit')}{dayLabel(therapist.first_visit)}</Text>
                           </Stack>
                         ))}
                       </Stack>
@@ -178,11 +188,11 @@ export function PatientDetailPage() {
                   <DescriptionList
                     columns={2}
                     items={[
-                      { label: t('admin.patient_detail.status'), value: <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? t('admin.patient_detail.active') : t('admin.patient_detail.disabled')}</Badge> },
+                      { label: t('admin.patient_detail.status'), value: <StatusBadge status={row.is_active ? 'active' : 'disabled'} /> },
                       { label: t('admin.patient_detail.account_type'), value: row.account.account_type },
-                      { label: t('admin.patient_detail.portal_access'), value: <Badge tone={PORTAL_BADGE[row.portal.badge].tone}>{PORTAL_BADGE[row.portal.badge].label()}</Badge> },
+                      { label: t('admin.patient_detail.portal_access'), value: <StatusBadge status={PORTAL_STATUS[row.portal.badge]} /> },
                       { label: t('admin.patient_detail.created_by'), value: row.account.created_by ?? '—' },
-                      { label: t('admin.patient_detail.created_on'), value: row.created_on ?? '—' },
+                      { label: t('admin.patient_detail.created_on'), value: dayLabel(row.created_on) },
                       { label: t('admin.patient_detail.last_login'), value: row.last_login_at },
                     ]}
                   />
@@ -205,7 +215,7 @@ export function PatientDetailPage() {
         <div className="flex flex-col gap-3">
           <Field id="g-first" label={t('admin.patient_detail.first_name')} error={guardian.errors.first_name}><Input id="g-first" placeholder={t('admin.patient_detail.first_name_placeholder')} value={guardian.fields.first_name} onChange={(event) => guardian.set({ first_name: event.target.value })} /></Field>
           <Field id="g-last" label={t('admin.patient_detail.last_name')} error={guardian.errors.last_name}><Input id="g-last" placeholder={t('admin.patient_detail.last_name_placeholder')} value={guardian.fields.last_name} onChange={(event) => guardian.set({ last_name: event.target.value })} /></Field>
-          <Field id="g-phone" label={t('admin.patient_detail.phone')} error={guardian.errors.phone}><PhoneCountryInput id="g-phone" options={detail.data?.phone_countries ?? []} value={guardian.fields.phone} onChange={(phone) => guardian.set({ phone })} error={guardian.errors.phone} /></Field>
+          <Field id="g-phone" label={t('admin.patient_detail.phone')} error={guardian.errors.phone}><PhoneCountryInput countryCodeLabel={t('admin.ui.country_code')} id="g-phone" options={detail.data?.phone_countries ?? []} value={guardian.fields.phone} onChange={(phone) => guardian.set({ phone })} error={guardian.errors.phone} /></Field>
           <Field id="g-rel" label={t('admin.patient_detail.relationship')} error={guardian.errors.relationship}>
             <Select id="g-rel" value={guardian.fields.relationship} onChange={(event) => guardian.set({ relationship: event.target.value })}>
               <option value="">—</option>
@@ -216,6 +226,23 @@ export function PatientDetailPage() {
           {guardian.target?.has_claimed_account ? <Text>{t('admin.patient_detail.guardian_has_activated_their_account')}</Text> : null}
         </div>
       </FormModal>
+      <ConfirmModal
+        title={account.enable ? t('admin.patient_detail.enable_account') : t('admin.patient_detail.disable_account')}
+        dialogId={account.enable ? 'enable-patient-account' : 'disable-patient-account'}
+        variant={accountVariant}
+        open={account.open}
+        locked={toggle.isPending}
+        onClose={() => { if (!toggle.isPending) setAccount((current) => ({ ...current, open: false })); }}
+        onConfirm={() => toggle.mutate(account.enable, { onSettled: () => setAccount((current) => ({ ...current, open: false })) })}
+        confirmLabel={account.enable ? t('admin.patient_detail.enable_account') : t('admin.patient_detail.disable_account')}
+        busy={toggle.isPending}
+        busyLabel={account.enable ? t('admin.patient_detail.enabling') : t('admin.patient_detail.disabling')}
+        confirmDisabled={toggle.isPending}
+        impact={account.enable ? undefined : t('admin.patient_detail.disable_account_impact', { name: row?.name ?? '' })}
+      >
+        <Text>{account.enable ? t('admin.patient_detail.enable_account_question', { name: row?.name ?? '' }) : t('admin.patient_detail.disable_account_question', { name: row?.name ?? '' })}</Text>
+        {account.enable ? <Text tone="muted">{t('admin.patient_detail.enable_account_effect')}</Text> : null}
+      </ConfirmModal>
       <ConfirmModal
         title={t('admin.patient_detail.remove_guardian')}
         subtitle={t('admin.patient_detail.remove_guardian_subtitle')}
@@ -260,7 +287,7 @@ function ActivationSection({ patientId, portal, phoneCountries }: { patientId: s
         </Stack>
       ) : null}
       <Field id="activation-send-phone" label={t('admin.patient_detail.recipient_phone', { recipient: portal.recipient_label })} error={send.fieldErrors.phone}>
-        <PhoneCountryInput id="activation-send-phone" options={phoneCountries} value={phone} errorKey="phone" error={send.fieldErrors.phone} onChange={setPhone} />
+        <PhoneCountryInput countryCodeLabel={t('admin.ui.country_code')} id="activation-send-phone" options={phoneCountries} value={phone} errorKey="phone" error={send.fieldErrors.phone} onChange={setPhone} />
       </Field>
       <Stack gap="2">
         <Button variant="secondary" type="button" disabled={send.isPending} onClick={() => send.mutate(phone)} busy={send.isPending} busyLabel={t('admin.patient_detail.sending')}>{t('admin.patient_detail.send_activation_link')}</Button>
@@ -314,7 +341,7 @@ function IdentityForm({ row, onDone, onCancel }: { row: AdminPatientDetail; onDo
           </Select>
         </Field>
         <Field id="edit-email" full label={t('admin.patient_detail.email')} error={errors.email}><Input id="edit-email" type="email" value={fields.email} onChange={(event) => set('email', event.target.value)} /></Field>
-        <Field id="edit-phone" full label={t('admin.patient_detail.phone')} error={errors.phone}><PhoneCountryInput id="edit-phone" options={row.phone_countries} value={fields.phone} onChange={(phone) => set('phone', phone)} error={errors.phone} /></Field>
+        <Field id="edit-phone" full label={t('admin.patient_detail.phone')} error={errors.phone}><PhoneCountryInput countryCodeLabel={t('admin.ui.country_code')} id="edit-phone" options={row.phone_countries} value={fields.phone} onChange={(phone) => set('phone', phone)} error={errors.phone} /></Field>
         <Field id="edit-nationality" full label={t('admin.patient_detail.nationality')} error={errors.nationality}><NationalitySelect id="edit-nationality" options={row.nationalities} value={fields.nationality} onChange={(nationality) => set('nationality', nationality)} /></Field>
         <Field id="edit-blood-type" label={t('admin.patient_detail.blood_type')} error={errors.blood_type}>
           <Select id="edit-blood-type" value={fields.blood_type} onChange={(event) => set('blood_type', event.target.value)}>

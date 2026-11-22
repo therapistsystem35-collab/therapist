@@ -64,6 +64,9 @@ describe('ExerciseLibraryImportPage', () => {
     const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
     expect(hasText(dialog, 'Queue deletion of 37 exercise(s) matching your status / body area / target muscle filters')).toBe(true);
     expect(hasText(dialog, 'Attachments are removed from storage.')).toBe(true);
+    expect(hasText(dialog, '37 exercise(s) and their attachments will be deleted.')).toBe(true);
+    expect(byRole(dialog, 'button', 'Wipe matching')?.hasAttribute('disabled')).toBe(true);
+    await typeInto(byLabel(dialog, 'Type WIPE to confirm'), 'WIPE');
     expect(page.api.last(`GET ${IMPORT}/wipe-preview`)?.params).toEqual({ wipe_all: 0, active_status: '', body_area: 'knee', target_muscle: '' });
     await press(byRole(dialog, 'button', 'Wipe matching'));
 
@@ -77,7 +80,12 @@ describe('ExerciseLibraryImportPage', () => {
     await press(byRole(page.root, 'button', 'Delete by name'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog'));
     await choose(byLabel(dialog, /^Exercise/), 'x1');
-    await press(byRole(dialog, 'button', 'Delete exercise'));
+    await press(byRole(dialog, 'button', 'Review deletion'));
+    const confirm = await waitFor(() => byRole(page.root, 'alertdialog', 'Delete this exercise?'), 'the confirmation');
+    expect(hasText(confirm, 'Delete Wall squat and its attachments?')).toBe(true);
+    expect(page.api.calls(`DELETE ${IMPORT}/exercises`)).toHaveLength(0);
+    await typeInto(byLabel(confirm, 'Type DELETE to confirm'), 'DELETE');
+    await press(byRole(confirm, 'button', 'Delete exercise'));
 
     await waitFor(() => page.api.calls(`DELETE ${IMPORT}/exercises`).length === 1);
     expect(bodyOf(page.api.last(`DELETE ${IMPORT}/exercises`))).toEqual({ exercise_id: 'x1' });
@@ -114,15 +122,17 @@ describe('ExerciseLibraryImportPage', () => {
     expect(byRole(page.root, 'progressbar', 'Importing exercises')?.getAttribute('aria-valuenow')).toBe('40');
   });
 
-  it('keeps the wipe actions in their own section, apart from deleting one exercise', async () => {
+  it('keeps every delete action in the Danger zone card, apart from the import card', async () => {
     const page = await loaded();
 
-    const danger = byRole(page.root, 'heading', 'Delete library')?.closest('section');
+    const danger = byRole(page.root, 'heading', 'Danger zone')?.closest('[data-slot="card"]') as HTMLElement | null;
     expect(danger).not.toBeNull();
     expect(byRole(danger!, 'button', 'Wipe all')).not.toBeNull();
     expect(byRole(danger!, 'button', 'Wipe matching filters')).not.toBeNull();
-    expect(byRole(danger!, 'button', 'Delete by name')).toBeNull();
-    expect(byRole(page.root, 'button', 'Delete by name')).not.toBeNull();
+    expect(byRole(danger!, 'button', 'Delete by name')).not.toBeNull();
+    const importCard = byRole(page.root, 'heading', 'Import')?.closest('[data-slot="card"]') as HTMLElement | null;
+    expect(byRole(importCard!, 'button', 'Import all')).not.toBeNull();
+    expect(byRole(importCard!, 'button', 'Wipe all')).toBeNull();
   });
 
   it('retries a failed load', async () => {

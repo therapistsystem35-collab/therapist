@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { UploadProgress } from '@/components/common/loading/UploadProgress';
@@ -21,10 +21,13 @@ export interface FileFieldProps {
   progress?: number;
   /**
    * `button` hides the native file control and shows a primary button that opens the picker
-   * (documents modal footer). `input` is the default visible file control.
+   * (documents modal footer). `input` is the default visible file control. `control` hides the native control too and
+   * draws a styled one: a secondary button and the picked file's name (`emptyLabel` while none is picked).
    */
-  trigger?: 'input' | 'button';
+  trigger?: 'input' | 'button' | 'control';
   buttonLabel?: string;
+  /** `control` only: the text beside the button before a file is picked. */
+  emptyLabel?: string;
   busyLabel?: string;
   'aria-describedby'?: string;
   'aria-invalid'?: boolean | 'true' | 'false';
@@ -41,11 +44,13 @@ export function FileField({
   progress = 0,
   trigger = 'input',
   buttonLabel,
+  emptyLabel,
   busyLabel,
   disabled,
   ...rest
 }: FileFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [names, setNames] = useState<string[]>([]);
   buttonLabel ??= t('kit.choose_file');
   busyLabel ??= t('kit.uploading');
 
@@ -54,18 +59,34 @@ export function FileField({
       {...rest}
       ref={inputRef}
       type="file"
+      tabIndex={trigger === 'control' ? -1 : undefined}
       disabled={disabled}
       onChange={(event) => {
         const files = Array.from(event.target.files ?? []);
         if (resetAfterSelect) {
           event.target.value = '';
         }
+        setNames(files.map((file) => file.name));
         onChange(files);
       }}
     />
   );
 
-  const control = trigger === 'button' ? (
+  const control = trigger === 'control' ? (
+    <div className="flex min-w-0 flex-wrap items-center gap-3">
+      <div className="sr-only">{input}</div>
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={disabled || uploading === true}
+        onClick={() => inputRef.current?.click()}
+        icon={<Icon icon={UploadIcon} />}
+      >
+        {buttonLabel}
+      </Button>
+      <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{names.length > 0 ? names.join(', ') : emptyLabel}</span>
+    </div>
+  ) : trigger === 'button' ? (
     <div className="flex flex-col gap-2">
       <div className="sr-only">{input}</div>
       <Button

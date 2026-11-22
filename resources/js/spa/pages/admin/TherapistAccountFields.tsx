@@ -68,7 +68,7 @@ export function TherapistAccountFields({ mode, idPrefix, fields, errors, set, ph
   );
   const phone = (
     <Field id={id('phone')} label={t('admin.therapist_create_modal.phone_number')} required error={errors.phone}>
-      <PhoneCountryInput id={id('phone')} options={phoneCountries} value={fields.phone} onChange={(phone) => set({ phone })} blurSync={mode === 'edit'} error={errors.phone} />
+      <PhoneCountryInput countryCodeLabel={t('admin.ui.country_code')} id={id('phone')} options={phoneCountries} value={fields.phone} onChange={(phone) => set({ phone })} blurSync={mode === 'edit'} error={errors.phone} />
     </Field>
   );
   const dateOfBirth = (

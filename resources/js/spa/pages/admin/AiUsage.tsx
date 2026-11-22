@@ -13,7 +13,9 @@ import { FilterBar } from '@/components/common/FilterBar';
 import { Text } from '@/components/common/Text';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { StatCard, StatGrid } from '@/components/common/StatCard';
+import { StatGrid } from '@/components/common/StatCard';
+import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
+import { formatDate, formatDateTime } from '@/lib/admin/format';
 import { useAiUsage, type AiUsageRequestRow } from '../../lib/api/admin/aiUsage';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { cssVar, withHexAlpha } from '../../lib/theme/cssVar';
@@ -44,6 +46,19 @@ function ChartPlaceholder() {
   );
 }
 
+/** "Refreshes every 5 minutes", from the server's cache window in seconds. */
+function refreshText(seconds: number): string {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return minutes === 1 ? t('admin.ai_usage.refreshes_every_minute') : t('admin.ai_usage.refreshes_every_minutes', { minutes });
+}
+
+/** A summary card with a delta: the delta always names the period it is measured against. */
+function trendCard(label: string, value: string, trend: string, up: boolean, loading: boolean) {
+  return trend === ''
+    ? <AdminStatCard label={label} value={value} tone={trendTone(up, trend)} loading={loading} />
+    : <AdminStatCard label={label} value={value} tone={trendTone(up, trend)} loading={loading} delta={trend} deltaPeriod={t('admin.ai_usage.vs_previous_period')} />;
+}
+
 export function AiUsagePage() {
   usePageMeta({ title: t('admin.ai_usage.ai_usage'), breadcrumbs: [{ url: null, label: t('admin.ai_usage.ai_usage') }] });
   const [period, setPeriod] = useState('monthly');
@@ -59,8 +74,9 @@ export function AiUsagePage() {
   const charts = query.data?.data.charts;
   const requests = query.data?.data.requests ?? [];
   const meta = query.data?.meta;
-  const filtered = query.data?.data.filters.has_active_filters ?? (dateFrom !== '' || dateTo !== '' || label !== 'all' || status !== 'all' || period !== 'monthly');
   const periodValue = dateFrom !== '' && dateTo !== '' ? 'custom' : period;
+  const rangeText = dateFrom !== '' && dateTo !== '' ? t('admin.ai_usage.range_from_to', { from: formatDate(dateFrom), to: formatDate(dateTo) }) : query.data?.data.period_label ?? '';
+  const noData = query.data !== undefined && !query.data.data.has_any_requests;
   const reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const tokenChart = useMemo((): ChartConfiguration | null => {
@@ -121,6 +137,8 @@ export function AiUsagePage() {
     };
   }, [charts, reducedMotion]);
 
+  const noCharts = !query.isPending && tokenChart === null && donutChart === null && requestChart === null;
+
   const choosePeriod = (next: string) => {
     if (next === 'custom') {
       setPeriod('custom');
@@ -150,9 +168,9 @@ export function AiUsagePage() {
     {
       key: 'when',
       header: t('admin.ai_usage.when'),
-      render: (row) => <time dateTime={row.created_at_full} title={row.created_at_full}>{row.created_at}</time>,
+      render: (row) => <time dateTime={row.created_at_full} title={row.created_at_full}>{formatDateTime(row.created_at_full)}</time>,
     },
-    { key: 'therapist', header: t('admin.ai_usage.therapist'), render: (row) => row.therapist_name },
+    { key: 'therapist', header: t('admin.ai_usage.therapist'), primary: true, render: (row) => row.therapist_name },
     { key: 'request', header: t('admin.ai_usage.request'), render: (row) => row.label_display },
     {
       key: 'status',
@@ -160,21 +178,23 @@ export function AiUsagePage() {
       render: (row) => <Badge tone={row.status === 'success' ? 'success' : 'danger'}>{row.status_display}</Badge>,
     },
     { key: 'model', header: t('admin.ai_usage.model') },
-    { key: 'input', header: t('admin.ai_usage.input'), render: (row) => count(row.prompt_tokens) },
-    { key: 'output', header: t('admin.ai_usage.output'), render: (row) => count(row.completion_tokens) },
-    { key: 'total', header: t('admin.ai_usage.total'), render: (row) => count(row.total_tokens) },
-    { key: 'duration', header: t('admin.ai_usage.duration'), render: (row) => row.duration_label },
+    { key: 'input', header: t('admin.ai_usage.input'), numeric: true, render: (row) => count(row.prompt_tokens) },
+    { key: 'output', header: t('admin.ai_usage.output'), numeric: true, render: (row) => count(row.completion_tokens) },
+    { key: 'total', header: t('admin.ai_usage.total'), numeric: true, render: (row) => count(row.total_tokens) },
+    { key: 'duration', header: t('admin.ai_usage.duration'), numeric: true, render: (row) => row.duration_label },
   ];
 
   return (
     <Page>
       <PageHeader title={t('admin.ai_usage.ai_usage')} subtitle={t('admin.ai_usage.open_ai_case_brief_requests_across_all_therapists')} />
 
-      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+      <output className="sr-only" aria-atomic="true">
         {summary ? t('admin.ai_usage.ai_usage_updated_for_period_label_period', { period_label: query.data?.data.period_label ?? '' }) : ''}
-      </p>
+      </output>
 
       <FilterBar
+        appearance="admin"
+        activeCount={(label !== 'all' ? 1 : 0) + (status !== 'all' ? 1 : 0) + (period !== 'monthly' || dateFrom !== '' ? 1 : 0)}
         filters={
           <>
             <DateRangeFilter value={periodValue} onChange={choosePeriod} range={{ from: dateFrom, to: dateTo }} onRange={applyRange} onClear={() => choosePeriod('monthly')} />
@@ -205,6 +225,8 @@ export function AiUsagePage() {
         busy={query.isFetching}
       />
 
+      {query.data ? <Text tone="muted" size="caption">{t('admin.ai_usage.showing_range', { range: rangeText })}</Text> : null}
+
       {query.isError && query.data === undefined ? (
         <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
       ) : (
@@ -212,70 +234,96 @@ export function AiUsagePage() {
           <section className="flex flex-col gap-3" aria-labelledby="aiu-summary-title">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Text as="h2" id="aiu-summary-title" size="base" weight="semibold">{t('admin.ai_usage.usage_summary')}</Text>
-              {query.data ? <Text as="span" tone="muted" size="caption">{query.data.data.cache.label}</Text> : null}
+              {query.data ? <Text as="span" tone="muted" size="caption">{refreshText(query.data.data.cache.seconds)}</Text> : null}
             </div>
-            <StatGrid>
-              <StatCard label={t('admin.ai_usage.requests')} value={count(summary?.request_count ?? 0)} delta={summary?.request_trend ?? ''} tone={trendTone(Boolean(summary?.request_trend_up), summary?.request_trend ?? '')} loading={query.isPending} />
-              <StatCard label={t('admin.ai_usage.total_tokens')} value={count(summary?.total_tokens ?? 0)} delta={summary?.token_trend ?? ''} tone={trendTone(Boolean(summary?.token_trend_up), summary?.token_trend ?? '')} loading={query.isPending} />
-              <StatCard label={t('admin.ai_usage.input_tokens')} value={count(summary?.prompt_tokens ?? 0)} hint={t('admin.ai_usage.prompt_input')} loading={query.isPending} />
-              <StatCard label={t('admin.ai_usage.output_tokens')} value={count(summary?.completion_tokens ?? 0)} hint={t('admin.ai_usage.completion_output')} loading={query.isPending} />
-              <StatCard label={t('admin.ai_usage.successful')} value={count(summary?.success_count ?? 0)} hint={t('admin.ai_usage.count_failed', { count: count(summary?.failed_count ?? 0) })} loading={query.isPending} />
-              <StatCard label={t('admin.ai_usage.therapists')} value={count(summary?.therapist_count ?? 0)} hint={t('admin.ai_usage.with_at_least_one_request')} loading={query.isPending} />
+            <StatGrid columns="auto">
+              {noData ? (
+                <>
+                  <AdminStatCard label={t('admin.ai_usage.requests')} value={count(summary?.request_count ?? 0)} loading={query.isPending} />
+                  <AdminStatCard label={t('admin.ai_usage.total_tokens')} value={count(summary?.total_tokens ?? 0)} loading={query.isPending} />
+                </>
+              ) : (
+                <>
+                  {trendCard(t('admin.ai_usage.requests'), count(summary?.request_count ?? 0), summary?.request_trend ?? '', Boolean(summary?.request_trend_up), query.isPending)}
+                  {trendCard(t('admin.ai_usage.total_tokens'), count(summary?.total_tokens ?? 0), summary?.token_trend ?? '', Boolean(summary?.token_trend_up), query.isPending)}
+                </>
+              )}
+              <AdminStatCard label={t('admin.ai_usage.input_tokens')} value={count(summary?.prompt_tokens ?? 0)} helper={t('admin.ai_usage.prompt_input')} loading={query.isPending} />
+              <AdminStatCard label={t('admin.ai_usage.output_tokens')} value={count(summary?.completion_tokens ?? 0)} helper={t('admin.ai_usage.completion_output')} loading={query.isPending} />
+              <AdminStatCard label={t('admin.ai_usage.successful')} value={count(summary?.success_count ?? 0)} helper={t('admin.ai_usage.count_failed', { count: count(summary?.failed_count ?? 0) })} loading={query.isPending} />
+              <AdminStatCard label={t('admin.ai_usage.therapists')} value={count(summary?.therapist_count ?? 0)} helper={t('admin.ai_usage.with_at_least_one_request')} loading={query.isPending} />
             </StatGrid>
           </section>
 
-          <section className="flex flex-col gap-3" aria-labelledby="aiu-trends-title">
-            <Text as="h2" id="aiu-trends-title" size="base" weight="semibold">{t('admin.ai_usage.token_trends')}</Text>
-            <div className="grid gap-4 lg:grid-cols-3">
-              <ChartCard title={t('admin.ai_usage.tokens_over_time')}>
-                {query.isPending ? <ChartPlaceholder /> : tokenChart ? <ChartJs id="aiu-daily-tokens" config={tokenChart} role="img" aria-label={t('admin.ai_usage.line_chart_of_input_and_output_tokens')} /> : (
-                  <EmptyState title={filtered ? t('admin.ai_usage.no_tokens_in_this_period') : t('admin.ai_usage.no_token_history_yet')} description={filtered ? t('admin.ai_usage.try_a_wider_date_range_or_clear_the') : t('admin.ai_usage.charts_appear_after_the_first_case_brief_generate')} icon={ChartColumnIcon} />
-                )}
-              </ChartCard>
-              <ChartCard title={t('admin.ai_usage.by_request')}>
-                {query.isPending ? <ChartPlaceholder /> : donutChart ? <ChartJs id="aiu-label-split" config={donutChart} role="img" aria-label={t('admin.ai_usage.donut_chart_of_tokens_by_request_type')} /> : (
-                  <EmptyState title={filtered ? t('admin.ai_usage.no_requests_in_this_period') : t('admin.ai_usage.no_request_split_yet')} description={filtered ? t('admin.ai_usage.clear_filters_to_see_the_clinical_tools_vs') : t('admin.ai_usage.each_generate_stores_two_open_ai_requests')} icon={ChartPieIcon} />
-                )}
-              </ChartCard>
-              <ChartCard title={t('admin.ai_usage.requests_over_time')}>
-                {query.isPending ? <ChartPlaceholder /> : requestChart ? <ChartJs id="aiu-daily-requests" config={requestChart} role="img" aria-label={t('admin.ai_usage.bar_chart_of_request_counts')} /> : (
-                  <EmptyState title={filtered ? t('admin.ai_usage.no_requests_in_this_period') : t('admin.ai_usage.no_request_history_yet')} description={filtered ? t('admin.ai_usage.try_a_wider_date_range_or_clear_the') : t('admin.ai_usage.bars_appear_after_the_first_case_brief_generate')} icon={ChartColumnIcon} />
-                )}
-              </ChartCard>
-            </div>
-          </section>
-
-          <section className="flex flex-col gap-3" aria-labelledby="aiu-requests-title">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Text as="h2" id="aiu-requests-title" size="base" weight="semibold">{t('admin.ai_usage.requests')}</Text>
-              {meta ? <Text as="span" tone="muted">{t(meta.total === 1 ? 'admin.ai_usage.count_request' : 'admin.ai_usage.count_requests', { count: count(meta.total) })}</Text> : null}
-            </div>
-            <DataTable
-              columns={columns}
-              rows={requests}
-              rowKey={(row) => row.id}
-              loading={query.isPending}
-              refetching={query.isFetching && !query.isPending}
-              pagination={meta ? {
-                mode: 'cursor',
-                total: meta.total,
-                perPage: meta.per_page,
-                currentPage: meta.current_page,
-                hasPrev: meta.current_page > 1,
-                hasMore: meta.current_page < meta.last_page,
-                onPrev: () => setPage((current) => Math.max(1, current - 1)),
-                onNext: () => setPage((current) => current + 1),
-                label: t('admin.ai_usage.requests_2'),
-              } : undefined}
-              empty={
-                <EmptyState
-                  title={query.data?.data.has_any_requests ? t('admin.ai_usage.no_requests_in_this_period') : t('admin.ai_usage.no_ai_requests_yet')}
-                  description={query.data?.data.has_any_requests ? t('admin.ai_usage.try_a_wider_date_range_or_clear_the') : t('admin.ai_usage.case_brief_open_ai_calls_will_appear_here')}
-                  icon={CpuIcon}
-                />
-              }
+          {noData ? (
+            <EmptyState
+              size="compact"
+              title={t('admin.ai_usage.no_ai_requests_yet')}
+              description={t('admin.ai_usage.case_brief_open_ai_calls_will_appear_here')}
+              icon={CpuIcon}
             />
-          </section>
+          ) : (
+            <>
+              <section className="flex flex-col gap-3" aria-labelledby="aiu-trends-title">
+                <Text as="h2" id="aiu-trends-title" size="base" weight="semibold">{t('admin.ai_usage.token_trends')}</Text>
+                {noCharts ? (
+                  <EmptyState size="compact" title={t('admin.ai_usage.no_tokens_in_this_period')} description={t('admin.ai_usage.try_a_wider_date_range_or_clear_the')} icon={ChartColumnIcon} />
+                ) : (
+                  <div className="grid gap-4 lg:grid-cols-3">
+                    <ChartCard title={t('admin.ai_usage.tokens_over_time')}>
+                      {query.isPending ? <ChartPlaceholder /> : tokenChart ? <ChartJs id="aiu-daily-tokens" config={tokenChart} role="img" aria-label={t('admin.ai_usage.line_chart_of_input_and_output_tokens')} /> : (
+                        <EmptyState size="compact" title={t('admin.ai_usage.no_tokens_in_this_period')} description={t('admin.ai_usage.try_a_wider_date_range_or_clear_the')} icon={ChartColumnIcon} />
+                      )}
+                    </ChartCard>
+                    <ChartCard title={t('admin.ai_usage.by_request')}>
+                      {query.isPending ? <ChartPlaceholder /> : donutChart ? <ChartJs id="aiu-label-split" config={donutChart} role="img" aria-label={t('admin.ai_usage.donut_chart_of_tokens_by_request_type')} /> : (
+                        <EmptyState size="compact" title={t('admin.ai_usage.no_requests_in_this_period')} description={t('admin.ai_usage.clear_filters_to_see_the_clinical_tools_vs')} icon={ChartPieIcon} />
+                      )}
+                    </ChartCard>
+                    <ChartCard title={t('admin.ai_usage.requests_over_time')}>
+                      {query.isPending ? <ChartPlaceholder /> : requestChart ? <ChartJs id="aiu-daily-requests" config={requestChart} role="img" aria-label={t('admin.ai_usage.bar_chart_of_request_counts')} /> : (
+                        <EmptyState size="compact" title={t('admin.ai_usage.no_requests_in_this_period')} description={t('admin.ai_usage.try_a_wider_date_range_or_clear_the')} icon={ChartColumnIcon} />
+                      )}
+                    </ChartCard>
+                  </div>
+                )}
+              </section>
+
+              <section className="flex flex-col gap-3" aria-labelledby="aiu-requests-title">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Text as="h2" id="aiu-requests-title" size="base" weight="semibold">{t('admin.ai_usage.request_log')}</Text>
+                  {meta ? <Text as="span" tone="muted" size="caption">{t(meta.total === 1 ? 'admin.ai_usage.count_request' : 'admin.ai_usage.count_requests', { count: count(meta.total) })}</Text> : null}
+                </div>
+                <DataTable
+                  appearance="admin"
+                  columns={columns}
+                  rows={requests}
+                  rowKey={(row) => row.id}
+                  loading={query.isPending}
+                  refetching={query.isFetching && !query.isPending}
+                  pagination={meta ? {
+                    mode: 'cursor',
+                    total: meta.total,
+                    perPage: meta.per_page,
+                    currentPage: meta.current_page,
+                    hasPrev: meta.current_page > 1,
+                    hasMore: meta.current_page < meta.last_page,
+                    onPrev: () => setPage((current) => Math.max(1, current - 1)),
+                    onNext: () => setPage((current) => current + 1),
+                    label: t('admin.ai_usage.requests_2'),
+                  } : undefined}
+                  empty={
+                    <EmptyState
+                      size="compact"
+                      title={t('admin.ai_usage.no_requests_in_this_period')}
+                      description={t('admin.ai_usage.try_a_wider_date_range_or_clear_the')}
+                      icon={CpuIcon}
+                    />
+                  }
+                />
+              </section>
+            </>
+          )}
         </>
       )}
     </Page>

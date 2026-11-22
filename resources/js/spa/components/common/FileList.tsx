@@ -1,4 +1,5 @@
 import { Button } from './Button';
+import { IconButton } from './IconButton';
 import { FileIcon, XIcon } from './icons';
 import type { ReactNode } from 'react';
 import { useT } from '@/lib/i18n/I18nProvider';
@@ -13,8 +14,11 @@ export interface FileListItem {
   onRemove?: () => void;
 }
 
-/** Files already stored. Props: files. Remove lives on each item. */
-export function FileList({ files }: { files: FileListItem[] }) {
+/**
+ * Files already stored. Props: files. Remove lives on each item. `removeLabel` names each remove button ("Remove attachment <name>")
+ * and gives it the 44px hit area and a tooltip (an IconButton); default: the plain "Remove <name>" button.
+ */
+export function FileList({ files, removeLabel }: { files: FileListItem[]; removeLabel?: (name: string) => string }) {
   const { t } = useT();
   if (files.length === 0) {
     return <p className="text-sm text-muted-foreground">{t('kit.no_files')}</p>;
@@ -37,7 +41,9 @@ export function FileList({ files }: { files: FileListItem[] }) {
             )}
             {file.meta !== undefined && file.meta !== null && file.meta !== '' ? <p className="truncate text-sm text-muted-foreground">{file.meta}</p> : null}
           </div>
-          {file.onRemove !== undefined ? (
+          {file.onRemove !== undefined && removeLabel !== undefined ? (
+            <IconButton label={removeLabel(file.name)} icon={<XIcon aria-hidden="true" />} onClick={file.onRemove} />
+          ) : file.onRemove !== undefined ? (
             <Button variant="ghost" iconOnly onClick={file.onRemove} icon={<XIcon aria-hidden="true" />}>
               {t('kit.file_list.remove_name', { name: file.name })}
             </Button>

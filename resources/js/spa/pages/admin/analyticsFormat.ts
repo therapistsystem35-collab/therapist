@@ -34,3 +34,11 @@ export function formatPrevious(card: { format?: string; previous: number | null;
 export function people(count: number, singular: string, plural: string): string {
   return `${formatCount(count)} ${count === 1 ? singular : plural}`;
 }
+
+/** A change label as the card shows it: no trailing ".0" on a percent, and an arrow only when the label has no sign of its own ("-100%", not "↓ -100.0%"). */
+export function tidyChange(label: string, direction?: string): string {
+  const text = label.replace(/\.0+(?=%)/, '');
+  if (/^[+\-−]/.test(text)) return text;
+  const arrow = direction === 'up' ? '↑ ' : direction === 'down' ? '↓ ' : '';
+  return `${arrow}${text}`;
+}

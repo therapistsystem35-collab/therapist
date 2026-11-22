@@ -256,6 +256,7 @@ export function BroadcastModal({ form }: { form: BroadcastForm }) {
         busy={form.pending}
         busyLabel={t('admin.broadcast_modal.sending')}
         confirmDisabled={form.pending}
+        impact={<Text weight="medium">{t('admin.broadcast_modal.impact', { count: tChoice('admin.broadcast_modal.recipient_count', count) })}</Text>}
       >
         <Text>{t('admin.broadcast_modal.send')}<strong>{title.trim() !== '' ? title.trim() : t('admin.broadcast_modal.this_notification')}</strong>{t('admin.broadcast_modal.to')}{' '}
           {audience === 'therapists_by_plan' && planName !== null ? (

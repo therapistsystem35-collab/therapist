@@ -14,7 +14,9 @@ import { FilterBar } from '@/components/common/FilterBar';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
+import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
+import { StatGrid } from '@/components/common/StatCard';
+import { Ltr } from '@/components/common/Ltr';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { SettingsSection } from '@/components/common/SettingsSection';
@@ -30,6 +32,7 @@ import type { Option } from '../../lib/api/types';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 import { statusTone } from '../../lib/admin/statusTone';
+import { formatCount } from '@/lib/admin/format';
 
 type EnquiryOption = Option;
 type Row = ContactSubmissionRow;
@@ -127,17 +130,18 @@ export function ContactSubmissionsPage() {
   );
 
   const columns: DataTableColumn<Row>[] = [
-    { key: 'name', header: t('admin.contact_submissions.contact'), render: (row) => <IdentityCell name={row.name} /> },
+    { key: 'name', primary: true, header: t('admin.contact_submissions.contact'), render: (row) => <IdentityCell name={row.name} /> },
     {
       key: 'enquiry',
       header: t('admin.contact_submissions.enquiry'),
       render: (row) => <Badge tone={statusTone(row.enquiry_type_badge_variant)}>{row.enquiry_type}</Badge>,
     },
-    { key: 'subject', header: t('admin.contact_submissions.subject') },
+    { key: 'subject', header: t('admin.contact_submissions.subject'), truncate: true },
     {
       key: 'actions',
       header: <span className="sr-only">{t('admin.contact_submissions.actions')}</span>,
       align: 'end',
+      sticky: 'end',
       render: actionsFor,
     },
   ];
@@ -145,6 +149,7 @@ export function ContactSubmissionsPage() {
   return (
     <Page>
       <PageHeader
+        layout="admin"
         title={t('admin.contact_submissions.contact_submissions')}
         subtitle={t('admin.contact_submissions.review_enquiries_received_through_the_public_contact_form')}
         actions={
@@ -152,7 +157,9 @@ export function ContactSubmissionsPage() {
         }
       />
 
-      <SummaryStrip label={t('admin.contact_submissions.submissions')} loading={list.isPending} items={[{ label: t('admin.contact_submissions.submissions'), value: total.toLocaleString('en-US') }]} />
+      <StatGrid columns="auto">
+        <AdminStatCard label={t('admin.contact_submissions.submissions_stat')} value={formatCount(total)} loading={list.isPending} />
+      </StatGrid>
 
       <FilterBar
         search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: t('admin.contact_submissions.name_or_email'), debounceMs: 300 }}
@@ -180,6 +187,8 @@ export function ContactSubmissionsPage() {
             />
           </>
         }
+        appearance="admin"
+        activeCount={(search.trim() !== '' ? 1 : 0) + (enquiry !== 'all' ? 1 : 0) + (dateActive ? 1 : 0)}
         active={filtered}
         onClear={clearFilters}
         busy={list.isFetching}
@@ -189,6 +198,8 @@ export function ContactSubmissionsPage() {
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
+        appearance="admin"
+        onRowClick={(row) => view(row.id)}
         loading={list.isPending}
         refetching={list.isFetching && !list.isPending}
         error={list.isError && !list.data}
@@ -227,8 +238,8 @@ export function ContactSubmissionsPage() {
               <DescriptionList
                 columns={2}
                 items={[
-                  { label: t('admin.contact_submissions.email'), value: <a href={`mailto:${viewing.email}`}>{viewing.email}</a> },
-                  { label: t('admin.contact_submissions.phone'), value: viewing.phone },
+                  { label: t('admin.contact_submissions.email'), value: <a href={`mailto:${viewing.email}`}><Ltr>{viewing.email}</Ltr></a> },
+                  { label: t('admin.contact_submissions.phone'), value: <Ltr>{viewing.phone}</Ltr> },
                 ]}
               />
             </SettingsSection>
@@ -250,7 +261,7 @@ export function ContactSubmissionsPage() {
               />
             </SettingsSection>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Button variant="danger" type="button" disabled={remove.isPending} onClick={() => setConfirmingDelete(true)}>{t('admin.contact_submissions.delete_submission')}</Button>
+              <Button variant="danger-outline" type="button" disabled={remove.isPending} onClick={() => setConfirmingDelete(true)}>{t('admin.contact_submissions.delete_submission')}</Button>
             </div>
           </div>
         ) : null}

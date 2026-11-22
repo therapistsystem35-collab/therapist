@@ -191,11 +191,30 @@ describe('TemplatesPage (admin)', () => {
     expect(sent.fields[0].type).toBe('text');
   });
 
+  it('makes the whole card one link, with the Edit button beside it and not inside it', async () => {
+    const page = await open();
+    await waitFor(() => hasText(page.root, 'Standard intake'));
+
+    const links = [...page.root.querySelectorAll('a[href*="template=a1"]')];
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent).toContain('Standard intake');
+    expect(links[0].querySelector('button, a, input')).toBeNull();
+    expect(links[0].contains(byRole(page.root, 'button', 'Edit Standard intake'))).toBe(false);
+  });
+
+  it('opens the edit dialog from a card link, then clears the parameter', async () => {
+    const page = await renderPage(<TemplatesPage panel="admin" />, { path: '/admin-dashboard/templates?template=a1', panel: 'admin', routes: { 'GET /admin/templates': { data: [adminCard] }, 'GET /admin/templates/options': options } });
+
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', /Edit template/), 'the edit dialog');
+    expect((byLabel(dialog, /^Name/) as HTMLInputElement).value).toBe('Standard intake');
+    await waitFor(() => page.location().search === '', 'the parameter to clear');
+  });
+
   it('edits a template from its saved values, and keeps the form open on a 422', async () => {
     const page = await open({ 'PUT /admin/templates/a1': invalid({ applies_to_case: ['Pick a case, a session, or both.'] }) });
     await waitFor(() => hasText(page.root, 'Standard intake'));
 
-    await press(byRole(page.root, 'button', 'Edit template'));
+    await press(byRole(page.root, 'button', 'Edit Standard intake'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', /Edit template/));
     expect((byLabel(dialog, /^Name/) as HTMLInputElement).value).toBe('Standard intake');
     await press(byRole(dialog, 'checkbox', 'Case'));

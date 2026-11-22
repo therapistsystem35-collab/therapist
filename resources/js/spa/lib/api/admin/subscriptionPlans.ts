@@ -76,6 +76,8 @@ export type Addon = { id: string; name: string; addon_key: string; is_active: bo
 export type PlanList = { data: PlanCard[]; meta: { has_any: boolean; feature_catalog: PlanFeatureCatalog }; addons: Addon[] };
 
 export type PreviewPeriod = {
+  /** The billing period in months this pricing is for; its totals and label always travel together. */
+  months?: number;
   available: boolean;
   has_discount: boolean;
   base_total_label: string;

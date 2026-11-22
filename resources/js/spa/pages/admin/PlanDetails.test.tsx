@@ -190,11 +190,11 @@ describe('PlanDetailsPage', () => {
   it('clears the discount filters with one button, shown only while one is set', async () => {
     const page = await loaded();
 
-    expect(byRole(page.root, 'button', 'Clear')).toBeNull();
+    expect(byRole(page.root, 'button', 'Clear all')).toBeNull();
     await choose(byLabel(page.root, 'Status'), 'active');
     await waitFor(() => page.api.last(`GET ${PLAN}/details`)?.params?.status === 'active', 'the filtered request');
-    await press(await waitFor(() => { const clear = byRole(page.root, 'button', 'Clear'); return clear && !clear.hasAttribute('disabled') ? clear : null; }, 'the Clear button'));
-    await waitFor(() => byRole(page.root, 'button', 'Clear') === null, 'Clear to go away');
+    await press(await waitFor(() => { const clear = byRole(page.root, 'button', 'Clear all'); return clear && !clear.hasAttribute('disabled') ? clear : null; }, 'the Clear button'));
+    await waitFor(() => byRole(page.root, 'button', 'Clear all') === null, 'Clear to go away');
     expect((byLabel(page.root, 'Status') as HTMLSelectElement).value).toBe('all');
   });
 });

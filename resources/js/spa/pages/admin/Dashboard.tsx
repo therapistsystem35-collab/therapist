@@ -19,17 +19,21 @@ import {
   UsersRoundIcon,
 } from '@/components/common/icons';
 import { Page } from '@/components/common/layout/Page';
-import { Button } from '@/components/common/Button';
-import { Badge, type BadgeTone } from '@/components/common/Badge';
-import { BoxList, BoxRow } from '@/components/common/BoxList';
-import { Grid } from '@/components/common/layout/layout';
+import { ButtonLink } from '@/components/common/Button';
+import { Badge } from '@/components/common/Badge';
+import { Card } from '@/components/common/Card';
 import { DataTable } from '@/components/common/DataTable';
 import { Drawer } from '@/components/common/Drawer';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { StatCard, StatGrid, type StatTone } from '@/components/common/StatCard';
+import { StatGrid, type StatTone } from '@/components/common/StatCard';
+import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
+import { StatusBadge } from '@/components/common/admin/StatusBadge';
 import { Text } from '@/components/common/Text';
+import { ActivityFeed } from '@/components/common/ActivityFeed';
+import { Grid, Inline, OrderedSection } from '@/components/common/layout/layout';
+import { PulseDot } from '@/components/common/StatusDot';
 import {
   useAdminDashboard,
   useOnlineAccounts,
@@ -40,7 +44,8 @@ import {
 } from '../../lib/api/admin/dashboard';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
-import { statusTone } from '../../lib/admin/statusTone';
+import { statusTone, type AdminStatusKey } from '../../lib/admin/statusTone';
+import { formatCount } from '../../lib/admin/format';
 
 type AccountRow = OnlineAccount & { nb: number };
 type Presence = {
@@ -51,10 +56,6 @@ type Presence = {
   therapistIds: number[];
   adminIds: number[];
 };
-
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat('en-US').format(value);
-}
 
 function subscribePresence(onChange: () => void): () => void {
   window.addEventListener('theralink:presence-online', onChange);
@@ -100,6 +101,7 @@ export function AdminDashboard() {
 
   const header = (
     <PageHeader
+      layout="admin"
       title={t('admin.dashboard.admin_dashboard')}
       subtitle={t('admin.dashboard.central_control_center_for_therapists_patients_billing_storage')}
     />
@@ -120,17 +122,17 @@ export function AdminDashboard() {
 
       <Metrics data={data} loading={loading} online={online} connected={connected} onViewOnline={() => setSheetOpen(true)} />
       <AttentionBlock stats={data?.attention_stats} loading={loading} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <RecentActivity items={data?.recent_activity} loading={loading} />
-        <QuickActions />
-      </div>
+      <QuickActions />
+      <RecentActivity items={data?.recent_activity} loading={loading} />
 
       <Drawer open={sheetOpen} title={t('admin.dashboard.online_accounts')} subtitle={t('admin.dashboard.admins_and_therapists_connected_now')} onClose={() => setSheetOpen(false)}>
         <DataTable
+          appearance="admin"
           columns={[
             { key: 'nb', header: t('admin.dashboard.nb') },
             {
               key: 'name',
+              primary: true,
               header: t('admin.dashboard.name'),
               render: (row) => (
                 <span className="flex flex-wrap items-center gap-2">
@@ -158,6 +160,8 @@ export function AdminDashboard() {
   );
 }
 
+/** Phones read what needs attention first; from 768px up the order is metrics, attention, quick actions, activity. Order only. */
+
 function Metrics({
   data,
   loading,
@@ -173,156 +177,184 @@ function Metrics({
 }) {
   const revenue = data?.monthly_revenue;
   const expiring = data?.subscription_stats.expiring_seven_days ?? 0;
+  const hasPrior = revenue?.has_prior_data === true;
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="ops-dash-stats-heading">
+    <OrderedSection phoneOrder={2} stack labelledBy="ops-dash-stats-heading">
       <SectionTitle id="ops-dash-stats-heading">{t('admin.dashboard.key_metrics')}</SectionTitle>
-      <StatGrid>
-        <StatCard
+      <StatGrid columns="auto">
+        <AdminStatCard
           loading={loading}
           label={t('admin.dashboard.total_therapists')}
-          value={formatNumber(data?.therapist_stats.total ?? 0)}
-          hint={t('admin.dashboard.across_all_clinics')}
+          value={formatCount(data?.therapist_stats.total ?? 0)}
+          helper={t('admin.dashboard.across_all_clinics')}
           icon={<Icon icon={UsersIcon} size="md" />}
         />
-        <StatCard
+        <AdminStatCard
           loading={loading}
           label={t('admin.dashboard.total_patients')}
-          value={formatNumber(data?.patient_stats.total ?? 0)}
-          hint={t('admin.dashboard.value_active_value_2_disabled', { value: formatNumber(data?.patient_stats.active ?? 0), value_2: formatNumber(data?.patient_stats.disabled ?? 0) })}
+          value={formatCount(data?.patient_stats.total ?? 0)}
+          helper={t('admin.dashboard.value_active_value_2_disabled', { value: formatCount(data?.patient_stats.active ?? 0), value_2: formatCount(data?.patient_stats.disabled ?? 0) })}
           icon={<Icon icon={HeartIcon} size="md" />}
         />
-        <StatCard
+        <AdminStatCard
           label={t('admin.dashboard.users_online')}
-          value={formatNumber(online.total)}
-          hint={
-            <span className="flex flex-col items-start gap-2">
-              <Text as="span" tone="inherit">
-                {connected ? t('admin.dashboard.live') : t('admin.dashboard.connecting')} · {formatNumber(online.therapists)}{t('admin.dashboard.therapists')}{' '}
-                {formatNumber(online.patients)}{t('admin.dashboard.patients')}{formatNumber(online.admins)}{t('admin.dashboard.admins')}</Text>
-              <Button type="button" variant="secondary" size="sm" onClick={onViewOnline} aria-label={t('admin.dashboard.view_online_accounts')}>{t('admin.dashboard.view')}</Button>
-            </span>
+          onClick={onViewOnline}
+          actionLabel={t('admin.dashboard.view_online_accounts')}
+          value={connected ? formatCount(online.total) : ''}
+          emptyText={
+            connected ? undefined : (
+              <Inline gap="2">
+                <PulseDot />
+                {t('admin.dashboard.connecting')}
+              </Inline>
+            )
+          }
+          helper={
+            connected ? (
+              <span className="flex flex-wrap items-center justify-between gap-x-2">
+                <Text as="span" tone="inherit" size="inherit">
+                  {t('admin.dashboard.live')} · {formatCount(online.therapists)}{t('admin.dashboard.therapists')}{' '}
+                  {formatCount(online.patients)}{t('admin.dashboard.patients')}{formatCount(online.admins)}{t('admin.dashboard.admins')}
+                </Text>
+                <Text as="span" tone="inherit" size="inherit" weight="medium" aria-hidden="true">{t('admin.dashboard.view')}</Text>
+              </span>
+            ) : (
+              t('admin.dashboard.waiting_for_live_updates')
+            )
           }
           icon={<Icon icon={SignalIcon} size="md" />}
         />
-        <StatCard
+        <AdminStatCard
           loading={loading}
           label={t('admin.dashboard.active_subscriptions')}
-          value={formatNumber(data?.subscription_stats.active_count ?? 0)}
+          value={formatCount(data?.subscription_stats.active_count ?? 0)}
           icon={<Icon icon={CircleCheckIcon} size="md" />}
         />
-        <StatCard
-          loading={loading}
-          label={t('admin.dashboard.monthly_revenue')}
-          value={revenue?.current_label ?? ''}
-          delta={revenue?.has_prior_data ? revenue.change_label : null}
-          tone={revenue?.has_prior_data ? (revenue.change_positive ? 'success' : 'danger') : 'neutral'}
-          hint={revenue?.has_prior_data ? `${t('admin.dashboard.vs')}${revenue.prior_label}${t('admin.dashboard.prior_month')}` : t('admin.dashboard.no_prior_month_data_yet')}
-          icon={<Icon icon={BanknoteIcon} size="md" />}
-        />
-        <StatCard
+        {hasPrior && revenue.change_label !== null ? (
+          <AdminStatCard
+            loading={loading}
+            label={t('admin.dashboard.monthly_revenue')}
+            value={revenue.current_label}
+            helper={t('admin.dashboard.revenue_period')}
+            delta={revenue.change_label}
+            deltaPeriod={`${t('admin.dashboard.vs')}${revenue.prior_label}${t('admin.dashboard.prior_month')}`}
+            tone={revenue.change_positive ? 'success' : 'danger'}
+            icon={<Icon icon={BanknoteIcon} size="md" />}
+          />
+        ) : (
+          <AdminStatCard
+            loading={loading}
+            label={t('admin.dashboard.monthly_revenue')}
+            value={revenue?.current_label ?? ''}
+            helper={t('admin.dashboard.revenue_period_no_prior')}
+            icon={<Icon icon={BanknoteIcon} size="md" />}
+          />
+        )}
+        <AdminStatCard
           loading={loading}
           label={t('admin.dashboard.total_storage_used')}
           value={data?.storage_labels.total ?? ''}
-          hint={t('admin.dashboard.average_avg_across_value_therapists', { average: data?.storage_labels.average ?? '', value: formatNumber(data?.storage_therapist_count ?? 0) })}
+          helper={t('admin.dashboard.average_avg_across_value_therapists', { average: data?.storage_labels.average ?? '', value: formatCount(data?.storage_therapist_count ?? 0) })}
           icon={<Icon icon={ServerIcon} size="md" />}
         />
-        <StatCard
+        <AdminStatCard
           loading={loading}
           label={t('admin.dashboard.subscriptions_expiring_in_7_days')}
-          value={formatNumber(expiring)}
-          hint={
+          value={formatCount(expiring)}
+          helper={
             <span className="flex flex-wrap items-center gap-2">
-              <Text as="span" tone="inherit">{t('admin.dashboard.expires_in_2_7_days')}</Text>
-              <Badge tone="warning">{t('admin.dashboard.action')}</Badge>
+              <Text as="span" tone="inherit" size="inherit">{t('admin.dashboard.expires_in_2_7_days')}</Text>
+              <StatusBadge status="expiring" />
             </span>
           }
           tone="warning"
           icon={<Icon icon={ClockIcon} size="md" />}
         />
-        <StatCard
+        <AdminStatCard
           loading={loading}
           label={t('admin.dashboard.whatsapp_messages_24h')}
-          value={formatNumber(data?.whatsapp_stats.total ?? 0)}
-          hint={t('admin.dashboard.value_activation_value_2_reminders', { value: formatNumber(data?.whatsapp_stats.activation ?? 0), value_2: formatNumber(data?.whatsapp_stats.reminders ?? 0) })}
+          value={formatCount(data?.whatsapp_stats.total ?? 0)}
+          helper={t('admin.dashboard.value_activation_value_2_reminders', { value: formatCount(data?.whatsapp_stats.activation ?? 0), value_2: formatCount(data?.whatsapp_stats.reminders ?? 0) })}
           icon={<Icon icon={MessagesSquareIcon} size="md" />}
         />
       </StatGrid>
       {data?.therapist_stats.total === 0 ? (
-        <EmptyState title={t('admin.dashboard.no_therapists_yet')} description={t('admin.dashboard.add_your_first_from_therapist_management')} icon={UsersIcon} size="compact" />
+        <EmptyState appearance="admin" title={t('admin.dashboard.no_therapists_yet')} description={t('admin.dashboard.add_your_first_from_therapist_management')} icon={UsersIcon} size="compact" />
       ) : null}
       {data?.patient_stats.total === 0 ? (
-        <EmptyState title={t('admin.dashboard.no_patients_yet')} description={t('admin.dashboard.they_will_appear_here_once_therapists_add')} icon={HeartIcon} size="compact" />
+        <EmptyState appearance="admin" title={t('admin.dashboard.no_patients_yet')} description={t('admin.dashboard.they_will_appear_here_once_therapists_add')} icon={HeartIcon} size="compact" />
       ) : null}
-      {connected && online.total === 0 ? <EmptyState title={t('admin.dashboard.no_one_connected')} icon={SignalIcon} size="compact" /> : null}
-    </section>
+      {connected && online.total === 0 ? <EmptyState appearance="admin" title={t('admin.dashboard.no_one_connected')} icon={SignalIcon} size="compact" /> : null}
+    </OrderedSection>
   );
 }
 
+type AttentionCard = { key: keyof Attention; title: string; hint: string; status: AdminStatusKey; tone: StatTone; icon: IconComponent };
+
 function AttentionBlock({ stats, loading }: { stats: Attention | undefined; loading: boolean }) {
-  const cards: Array<{ key: keyof Attention; title: string; hint: string; badge: string; tone: StatTone & BadgeTone; icon: IconComponent }> = [
-    { key: 'expired_subscriptions', title: t('admin.dashboard.expired_subscriptions'), hint: t('admin.dashboard.expired_subscriptions_hint'), badge: t('admin.dashboard.urgent'), tone: 'danger', icon: TriangleAlertIcon },
-    { key: 'payment_alerts', title: t('admin.dashboard.payment_alerts'), hint: t('admin.dashboard.payment_alerts_hint'), badge: t('admin.dashboard.review'), tone: 'warning', icon: ReceiptTextIcon },
-    { key: 'high_storage_users', title: t('admin.dashboard.high_storage_users'), hint: t('admin.dashboard.high_storage_users_hint'), badge: t('admin.dashboard.monitor'), tone: 'neutral', icon: ServerIcon },
-    { key: 'pending_activations', title: t('admin.dashboard.pending_activations'), hint: t('admin.dashboard.pending_activations_hint'), badge: t('admin.dashboard.new'), tone: 'success', icon: UserPlusIcon },
+  const cards: AttentionCard[] = [
+    { key: 'expired_subscriptions', title: t('admin.dashboard.expired_subscriptions'), hint: t('admin.dashboard.expired_subscriptions_hint'), status: 'expired', tone: 'danger', icon: TriangleAlertIcon },
+    { key: 'payment_alerts', title: t('admin.dashboard.payment_alerts'), hint: t('admin.dashboard.payment_alerts_hint'), status: 'overdue', tone: 'warning', icon: ReceiptTextIcon },
+    { key: 'high_storage_users', title: t('admin.dashboard.high_storage_users'), hint: t('admin.dashboard.high_storage_users_hint'), status: 'storage_near_limit', tone: 'warning', icon: ServerIcon },
+    { key: 'pending_activations', title: t('admin.dashboard.pending_activations'), hint: t('admin.dashboard.pending_activations_hint'), status: 'pending_activation', tone: 'warning', icon: UserPlusIcon },
   ];
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="ops-dash-insights-heading">
+    <OrderedSection phoneOrder={1} stack labelledBy="ops-dash-insights-heading">
       <SectionTitle id="ops-dash-insights-heading">{t('admin.dashboard.needs_attention')}</SectionTitle>
-      <StatGrid>
-        {cards.map((card) => (
-          <StatCard
-            key={card.key}
-            loading={loading}
-            label={
-              <span className="flex items-start justify-between gap-2">
-                <Text as="span" tone="inherit">{card.title}</Text>
-                <Badge tone={card.tone}>{card.badge}</Badge>
-              </span>
-            }
-            value={formatNumber(stats?.[card.key] ?? 0)}
-            hint={card.hint}
-            tone={card.tone}
-            icon={<Icon icon={card.icon} size="md" />}
-          />
-        ))}
-      </StatGrid>
-    </section>
+      {/* One column on phones (a badge beside the title and a helper line need the full width), two from 640px. */}
+      <Grid columns={2} gap="3">
+        {cards.map((card) => {
+          const count = stats?.[card.key] ?? 0;
+          const raised = count > 0;
+
+          return (
+            <AdminStatCard
+              key={card.key}
+              loading={loading}
+              label={
+                <span className="flex items-start justify-between gap-2">
+                  <Text as="span" tone="inherit">{card.title}</Text>
+                  {raised ? <StatusBadge status={card.status} /> : null}
+                </span>
+              }
+              value={formatCount(count)}
+              helper={card.hint}
+              tone={raised ? card.tone : 'neutral'}
+              icon={<Icon icon={card.icon} size="md" />}
+            />
+          );
+        })}
+      </Grid>
+    </OrderedSection>
   );
 }
 
 function RecentActivity({ items, loading }: { items: Activity[] | undefined; loading: boolean }) {
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="ops-dash-activity-heading">
-      <SectionTitle id="ops-dash-activity-heading">{t('admin.dashboard.recent_activity')}</SectionTitle>
-      {loading ? null : items === undefined || items.length === 0 ? (
-        <EmptyState
-          title={t('admin.dashboard.no_activity_yet')}
-          description={t('admin.dashboard.audit_events_will_appear_here_as_admins_and')}
-          icon={ClipboardListIcon}
-          size="compact"
-        />
-      ) : (
-        <BoxList>
-          {items.map((item, index) => (
-            <BoxRow
-              key={`${item.text}-${index}`}
-              variant="muted"
-              trailing={(
-                <div className="flex flex-col items-end gap-2">
-                  <Text as="p" size="caption" tone="muted">{item.time}</Text>
-                  <Badge tone={statusTone(item.badge_variant)}>{item.badge_label}</Badge>
-                </div>
-              )}
-            >
-              <Text as="p" size="sm" weight="medium">{item.text}</Text>
-              <Text as="p" size="caption" tone="muted">{item.meta}</Text>
-            </BoxRow>
-          ))}
-        </BoxList>
-      )}
-    </section>
+    <OrderedSection phoneOrder={3} labelledBy="ops-dash-activity-heading">
+      <Card title={<span id="ops-dash-activity-heading">{t('admin.dashboard.recent_activity')}</span>}>
+        {loading ? null : items === undefined || items.length === 0 ? (
+          <EmptyState
+            appearance="admin"
+            title={t('admin.dashboard.no_activity_yet')}
+            description={t('admin.dashboard.audit_events_will_appear_here_as_admins_and')}
+            icon={ClipboardListIcon}
+            size="compact"
+          />
+        ) : (
+          <ActivityFeed
+            items={items.map((item) => ({
+              badge: <Badge tone={statusTone(item.badge_variant)}>{item.badge_label}</Badge>,
+              text: item.text,
+              meta: item.meta,
+              time: item.time,
+            }))}
+          />
+        )}
+      </Card>
+    </OrderedSection>
   );
 }
 
@@ -336,17 +368,15 @@ function QuickActions() {
   ];
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="ops-dash-quick-heading">
+    <OrderedSection phoneOrder={1} stack labelledBy="ops-dash-quick-heading">
       <SectionTitle id="ops-dash-quick-heading">{t('admin.dashboard.quick_actions')}</SectionTitle>
-      <Grid>
+      <div className="flex flex-wrap gap-2">
         {links.map((link) => (
-          <BoxList key={link.to}>
-            <BoxRow to={link.to} chevron leading={<Icon icon={link.icon} size="md" />}>
-              <Text as="span" tone="inherit" weight="medium">{link.label}</Text>
-            </BoxRow>
-          </BoxList>
+          <ButtonLink key={link.to} to={link.to} variant="secondary" size="md" icon={<Icon icon={link.icon} />}>
+            {link.label}
+          </ButtonLink>
         ))}
-      </Grid>
-    </section>
+      </div>
+    </OrderedSection>
   );
 }

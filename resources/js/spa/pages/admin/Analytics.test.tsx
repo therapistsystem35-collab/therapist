@@ -77,10 +77,11 @@ describe('admin analytics: loading', () => {
     expect(page.location().search).toBe('?tab=revenue');
   });
 
-  it('shows the summary and cache age from the metadata, and a tab for every group', async () => {
+  it('shows the summary, with the cache age behind an info button, and a tab for every group', async () => {
     const page = await open();
 
-    await waitFor(() => hasText(page.root, 'Last 30 days · Updated 2 min ago'));
+    await waitFor(() => hasText(page.root, 'Last 30 days'));
+    expect(byRole(page.root, 'button', 'About the refresh time')).not.toBeNull();
     const tabs = allByRole(page.root, 'tab').map((tab) => tab.textContent);
     expect(tabs).toEqual(['Overview', 'Revenue', 'Growth & engagement', 'Usage', 'Therapists']);
     expect(byRole(page.root, 'tab', 'Overview')?.getAttribute('aria-selected')).toBe('true');
@@ -145,14 +146,14 @@ describe('admin analytics: filters', () => {
 
   it('clears every filter at once, back to the last 30 days', async () => {
     const page = await open();
-    expect(byRole(page.root, 'button', 'Clear')).toBeNull();
+    expect(byRole(page.root, 'button', 'Clear all')).toBeNull();
 
     await press(byRole(page.root, 'radio', '7 days'));
     await waitFor(() => page.api.last(META)?.params?.period === '7_days');
     await press(byRole(page.root, 'checkbox', 'Compare with previous'));
     await waitFor(() => page.api.last(META)?.params?.compare === 0);
 
-    await press(byRole(page.root, 'button', 'Clear'));
+    await press(byRole(page.root, 'button', 'Clear all'));
     await waitFor(() => page.api.last(META)?.params?.period === '30_days');
     expect(page.api.last(META)?.params).toEqual(base);
   });

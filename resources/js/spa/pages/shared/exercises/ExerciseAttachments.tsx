@@ -54,6 +54,7 @@ export function ExerciseAttachments({
           <EmptyState title={t('portal.pages_shared_exercises_exercise_attachments.empty')} size="compact" />
         ) : (
           <FileList
+            removeLabel={panel === 'admin' ? (name) => t('admin.exercise_details.remove_attachment', { name }) : undefined}
             files={documents.map((document) => ({
               id: document.id,
               name: document.file_name,

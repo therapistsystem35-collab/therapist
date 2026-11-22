@@ -18,6 +18,7 @@ export function CollapsibleCard({
   persistKey,
   forceOpen = false,
   id,
+  titleCase = 'upper',
   children,
 }: {
   title: ReactNode;
@@ -28,6 +29,8 @@ export function CollapsibleCard({
   persistKey?: string | null;
   forceOpen?: boolean;
   id?: string;
+  /** `sentence` draws the title as written, in a normal tracking (the admin cards). Default `upper`: uppercase with wide tracking (unchanged). */
+  titleCase?: 'upper' | 'sentence';
   children?: ReactNode;
 }) {
   const [open, setOpen] = useCollapsiblePersist({ defaultOpen, persistKey, forceOpen });
@@ -47,7 +50,7 @@ export function CollapsibleCard({
           className="group flex min-h-10 flex-1 items-center gap-3 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-[15px] font-semibold tracking-[0.04em] text-foreground uppercase">{title}</span>
+            <span className={cn('text-[15px] font-semibold text-foreground', titleCase === 'upper' ? 'tracking-[0.04em] uppercase' : 'tracking-normal normal-case')}>{title}</span>
             {hasSubtitle ? <span className="text-xs leading-[1.35] font-medium text-muted-foreground">{shownSubtitle}</span> : null}
           </span>
           <span

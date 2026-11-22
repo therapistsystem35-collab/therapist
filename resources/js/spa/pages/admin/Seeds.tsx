@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { List, ListRow } from '@/components/common/List';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
+import { Text } from '@/components/common/Text';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -10,7 +11,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
 /**
- * Catalog seeds. Kit components own the look.
+ * Catalog seeds. A row is the seeder's name and its run button; what it creates is told only in the confirmation.
  */
 export function SeedsPage() {
   usePageMeta({ title: t('admin.seeds.seeds'), breadcrumbs: [{ url: null, label: t('admin.seeds.seeds') }] });
@@ -21,7 +22,7 @@ export function SeedsPage() {
 
   return (
     <Page>
-      <PageHeader title={t('admin.seeds.seeds')} subtitle={t('admin.seeds.run_catalog_seeders_for_staging_and_production_each')} />
+      <PageHeader layout="admin" title={t('admin.seeds.seeds')} subtitle={t('admin.seeds.run_catalog_seeders_for_staging_and_production_each')} />
       <QueryBoundary query={catalog} variant="list">
         {(seeders) => (
           <List label={t('admin.seeds.catalog_seeders')}>
@@ -29,8 +30,7 @@ export function SeedsPage() {
               <ListRow
                 key={item.key}
                 title={item.label}
-                meta={item.description}
-                actions={<Button size="sm" onClick={() => setPending(item)}>{item.button_label}</Button>}
+                actions={<Button size="sm" variant="secondary" onClick={() => setPending(item)}>{item.button_label}</Button>}
               />
             ))}
           </List>
@@ -50,12 +50,13 @@ export function SeedsPage() {
         busyLabel={t('admin.seeds.seeding')}
         confirmDisabled={run.isPending || pending === null}
         body={
-          <>
+          <div className="flex flex-col gap-2">
             <p>
               <strong>{pending?.confirm_title}</strong>
             </p>
             <p>{pending?.confirm_body}</p>
-          </>
+            <Text tone="muted">{t('admin.seeds.what_it_creates', { description: pending?.description ?? '' })}</Text>
+          </div>
         }
       />
     </Page>

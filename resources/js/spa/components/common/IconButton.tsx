@@ -16,17 +16,22 @@ interface IconButtonBase {
   tone?: 'default' | 'danger';
 }
 
+interface IconButtonBusy {
+  /** The glyph becomes a spinner and the button is disabled while its action loads. Default false. */
+  busy?: boolean;
+}
+
 const HIT_AREA: Record<'sm' | 'md', string> = {
   md: 'relative after:absolute after:-inset-1 after:content-[""]',
   sm: 'relative after:absolute after:-inset-1.5 after:content-[""]',
 };
 
-export type IconButtonProps = IconButtonBase & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style' | 'children' | 'aria-label' | 'title'>;
+export type IconButtonProps = IconButtonBase & IconButtonBusy & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style' | 'children' | 'aria-label' | 'title'>;
 
-export function IconButton({ label, icon, size = 'md', tone = 'default', ...rest }: IconButtonProps) {
+export function IconButton({ label, icon, size = 'md', tone = 'default', busy = false, ...rest }: IconButtonProps) {
   return (
     <Tooltip label={label}>
-      <Button variant={tone === 'danger' ? 'danger-outline' : 'ghost'} size={size} iconOnly className={HIT_AREA[size]} icon={icon} {...rest}>
+      <Button variant={tone === 'danger' ? 'danger-outline' : 'ghost'} size={size} iconOnly className={HIT_AREA[size]} icon={icon} busy={busy} {...rest}>
         {label}
       </Button>
     </Tooltip>

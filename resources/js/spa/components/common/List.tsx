@@ -23,7 +23,8 @@ export function List({ children, label, frame = 'card' }: { children?: ReactNode
 }
 
 /**
- * One row. Props: leading, title, meta, trailing, actions, unread, onClick.
+ * One row. Props: leading, title, meta, status, trailing, actions, unread, onClick.
+ * `status` is the row's status badge, on its own line under the meta (the admin phone lists: every row shows its status).
  * `trailing` is read-only content inside the row (a date, a badge). `actions` are controls (Pin, a menu):
  * they sit beside the row, never inside its button, so a clickable row keeps one tab stop and valid HTML.
  */
@@ -31,6 +32,7 @@ export function ListRow({
   leading,
   title,
   meta,
+  status,
   trailing,
   actions,
   unread = false,
@@ -39,6 +41,7 @@ export function ListRow({
   leading?: ReactNode;
   title: ReactNode;
   meta?: ReactNode;
+  status?: ReactNode;
   trailing?: ReactNode;
   actions?: ReactNode;
   unread?: boolean;
@@ -55,6 +58,7 @@ export function ListRow({
           {title}
         </ItemTitle>
         {meta !== undefined && meta !== null && meta !== '' ? <ItemDescription>{meta}</ItemDescription> : null}
+        {status !== undefined && status !== null && status !== false ? <div data-slot="list-row-status" className="mt-1 flex flex-wrap items-center gap-1.5">{status}</div> : null}
       </ItemContent>
       {trailing !== undefined && trailing !== null ? <ItemActions className="text-muted-foreground">{trailing}</ItemActions> : null}
     </>

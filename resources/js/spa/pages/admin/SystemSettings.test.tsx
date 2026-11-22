@@ -26,7 +26,7 @@ const settings = () => ({
 
 /** The sidebar entries in order: their `?section=` id and their title. Only the chosen section is on the page. */
 const SECTIONS = [
-  ['general', 'General Settings'],
+  ['general', 'General settings'],
   ['appearance', 'Appearance'],
   ['notifications', 'Notifications'],
   ['activation', 'Activation limits'],
@@ -66,7 +66,8 @@ describe('admin system settings: loading', () => {
     const page = await open();
 
     expect(page.meta().title).toBe('Settings');
-    expect(byRole(section(page, 'General Settings'), 'switch', 'Off')).not.toBeNull();
+    expect(byRole(section(page, 'General settings'), 'switch', 'Plans purchasing')?.getAttribute('aria-checked')).toBe('true');
+    expect(byRole(section(page, 'Maintenance mode'), 'switch', 'Maintenance mode')?.getAttribute('aria-checked')).toBe('false');
     await goTo(page, 'Profile');
     expect((byLabel(section(page, 'Profile'), /^Email/) as HTMLInputElement).value).toBe('admin@example.test');
     await goTo(page, 'Activation limits');
@@ -79,7 +80,7 @@ describe('admin system settings: loading', () => {
     await waitFor(() => byRole(page.root, 'alert'));
     page.api.on(SETTINGS, settings());
     await press(byRole(page.root, 'button', 'Try again'));
-    await waitFor(() => byRole(page.root, 'heading', 'General Settings'));
+    await waitFor(() => byRole(page.root, 'heading', 'General settings'));
   });
 });
 
@@ -87,9 +88,9 @@ describe('admin system settings: general and notifications', () => {
   it('asks before saving, names the section, and sends nothing until it is confirmed', async () => {
     const page = await open({ 'PUT /admin/settings/general': { data: { maintenance_mode: true, plans_purchase_enabled: true, waiting_list_enabled: true, whatsapp_reminders_enabled: false } } });
 
-    await press(byRole(section(page, 'General Settings'), 'switch', /Maintenance|Off/));
-    const ask = await save(page, 'General Settings');
-    expect(hasText(ask as HTMLElement, 'General Settings')).toBe(true);
+    await press(byRole(section(page, 'Maintenance mode'), 'switch', 'Maintenance mode'));
+    const ask = await save(page, 'Maintenance mode');
+    expect(hasText(ask as HTMLElement, 'Maintenance mode')).toBe(true);
     expect(page.api.calls('PUT /admin/settings/general')).toHaveLength(0);
 
     await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
@@ -100,7 +101,8 @@ describe('admin system settings: general and notifications', () => {
   it('sends nothing when the confirmation is cancelled', async () => {
     const page = await open({ 'PUT /admin/settings/general': {} });
 
-    const ask = await save(page, 'General Settings');
+    await press(byRole(section(page, 'General settings'), 'switch', 'Plans purchasing'));
+    const ask = await save(page, 'General settings');
     await key(ask, 'Escape');
     await waitFor(() => byRole(page.root, 'alertdialog') === null, 'the confirmation to close');
 
@@ -120,6 +122,32 @@ describe('admin system settings: general and notifications', () => {
     await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
     await waitFor(() => page.api.last('PUT /admin/settings/notifications'));
     expect(page.api.last('PUT /admin/settings/notifications')?.data).toEqual({ formNotifications: { payment_reminder: false, expiry_reminders: false } });
+  });
+});
+
+describe('admin system settings: cards', () => {
+  it('keeps each Save off until its own section changes', async () => {
+    const page = await open();
+    const saveOf = (title: string) => byRole(section(page, title), 'button', 'Save');
+
+    expect(saveOf('General settings')?.hasAttribute('disabled')).toBe(true);
+    expect(saveOf('Maintenance mode')?.hasAttribute('disabled')).toBe(true);
+    await press(byRole(section(page, 'General settings'), 'switch', 'Plans purchasing'));
+    expect(saveOf('General settings')?.hasAttribute('disabled')).toBe(false);
+    expect(saveOf('Maintenance mode')?.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('names every toggle and says what it does in one line', async () => {
+    const page = await open();
+
+    expect(hasText(section(page, 'Maintenance mode'), 'While on, only admins can use TheraLink.')).toBe(true);
+    expect(hasText(section(page, 'General settings'), 'Shows the waiting list sign-up on the public homepage.')).toBe(true);
+  });
+
+  it('labels the phone number box in the profile', async () => {
+    const page = await open({}, 'profile');
+
+    expect(byLabel(section(page, 'Profile'), /^Phone number/)?.getAttribute('type')).toBe('tel');
   });
 });
 
@@ -214,9 +242,9 @@ describe('admin system settings: frame', () => {
     const page = await open();
 
     const entries = Array.from(page.root.querySelectorAll('nav[aria-label="Settings sections"] button')).map((button) => button.textContent);
-    expect(entries).toEqual(['General Settings', 'Appearance', 'Notifications', 'Activation limits', 'Profile', 'Password', 'Data export']);
-    expect(byRole(page.root, 'button', 'General Settings')?.getAttribute('aria-current')).toBe('page');
-    expect(Array.from(page.root.querySelectorAll('section h2')).map((heading) => heading.textContent)).toEqual(['General Settings']);
+    expect(entries).toEqual(['General settings', 'Appearance', 'Notifications', 'Activation limits', 'Profile', 'Password', 'Data export']);
+    expect(byRole(page.root, 'button', 'General settings')?.getAttribute('aria-current')).toBe('page');
+    expect(Array.from(page.root.querySelectorAll('section h2')).map((heading) => heading.textContent)).toEqual(['General settings', 'Maintenance mode']);
 
     await goTo(page, 'Notifications');
     expect(Array.from(page.root.querySelectorAll('section h2')).map((heading) => heading.textContent)).toEqual(['Notifications']);
@@ -247,9 +275,9 @@ describe('admin system settings: frame', () => {
     const page = await renderPage(<SystemSettingsPage />, { path: URL, panel: 'admin', routes: { [SETTINGS]: () => new Promise((resolve) => { release = resolve; }) } });
 
     expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
-    expect(byRole(page.root, 'heading', 'General Settings')).toBeNull();
+    expect(byRole(page.root, 'heading', 'General settings')).toBeNull();
     release(settings());
-    await waitFor(() => byRole(page.root, 'heading', 'General Settings'));
+    await waitFor(() => byRole(page.root, 'heading', 'General settings'));
   });
 });
 

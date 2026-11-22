@@ -4,6 +4,7 @@ import { EllipsisIcon, Icon, LockIcon, LogOutIcon } from '@/components/common/ic
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Drawer } from '@/components/common/Drawer';
+import { adminNavLabel } from '@/lib/admin/nav';
 import { shellPath, isActivePath, pathMatches } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { LogoutForm } from './LogoutForm';
@@ -32,6 +33,7 @@ export function MobileNav({
 }) {
   const currentPath = shellPath(useLocation().pathname);
   const physio = shell.panel === 'physio';
+  const labelOf = (item: Item) => (shell.panel === 'admin' ? adminNavLabel(item, t) : item.label);
   const planLock = usePlanLock();
   const [moreOpen, setMoreOpen] = useState(false);
   const [openedAt, setOpenedAt] = useState(currentPath);
@@ -74,12 +76,12 @@ export function MobileNav({
                 </span>
               ) : null}
             </span>
-            <span className="truncate">{item.url === shell.urls.dashboard && homeLabel ? homeLabel : item.label}</span>
+            <span className="truncate">{item.url === shell.urls.dashboard && homeLabel ? homeLabel : labelOf(item)}</span>
           </ShellLink>
         ))}
         {mode === 'more' && (
-          <span className={physio ? PHYSIO_MORE : 'flex min-w-0 flex-1 items-center justify-center'} data-active={moreActive || moreOpen ? '' : undefined}>
-            <Button variant={physio ? 'ghost' : moreActive ? 'primary' : 'ghost'} size="sm" aria-expanded={moreOpen} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
+          <span className={physio ? PHYSIO_MORE : 'flex min-w-0 flex-1 items-center justify-center'} data-mobile-more={physio ? undefined : ''} data-active={moreActive || moreOpen ? '' : undefined}>
+            <Button variant="ghost" size="sm" aria-expanded={moreOpen} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
               <Icon icon={EllipsisIcon} size="md" />
               <span>{t('portal.shells_shared_mobile_nav.more')}</span>
             </Button>
@@ -102,7 +104,7 @@ export function MobileNav({
                 onClick={interceptPlanLockClick(item.plan_lock, planLock.open)}
               >
                 {item.plan_lock ? <Icon icon={LockIcon} size="md" /> : <NavIcon name={item.icon} />}
-                <span>{item.label}</span>
+                <span>{labelOf(item)}</span>
                 {item.plan_lock ? <Badge tone="outline">{item.plan_lock.chip}</Badge> : null}
               </ShellLink>
             ))}
@@ -130,7 +132,7 @@ export function MobileNav({
                 rel={item.new_tab ? 'noopener noreferrer' : undefined}
               >
                 <NavIcon name={item.icon} />
-                <span>{item.label}</span>
+                <span>{labelOf(item)}</span>
               </ShellLink>
             ))}
           </div>

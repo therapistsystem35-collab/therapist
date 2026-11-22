@@ -15,6 +15,8 @@ const SIZE = {
   label: 'text-label',
   sm: 'text-sm',
   base: 'text-base',
+  /** No size class: the text takes the size of its parent. */
+  inherit: '',
 } as const;
 
 const WEIGHT = {
@@ -34,13 +36,17 @@ export function Text({
   preWrap = false,
   clamp = false,
   strike = false,
+  tabular = false,
+  block = false,
+  spaced = false,
+  breakAll = false,
   title,
   id,
   role,
   dir,
   children,
 }: {
-  as?: 'p' | 'span' | 'div' | 'strong' | 'h2' | 'h3';
+  as?: 'p' | 'span' | 'div' | 'strong' | 'h2' | 'h3' | 'code';
   tone?: keyof typeof TONE;
   size?: keyof typeof SIZE;
   weight?: keyof typeof WEIGHT;
@@ -50,6 +56,14 @@ export function Text({
   clamp?: boolean;
   /** Strike through (a price that no longer applies). */
   strike?: boolean;
+  /** Equal-width digits, so a column of numbers lines up. */
+  tabular?: boolean;
+  /** A `span` that fills its line. */
+  block?: boolean;
+  /** A 4px gap above (a second line under a value). */
+  spaced?: boolean;
+  /** Break anywhere, for an unbroken token (an id, a key). */
+  breakAll?: boolean;
   title?: string;
   id?: string;
   role?: 'alert' | 'status';
@@ -57,7 +71,7 @@ export function Text({
   dir?: 'ltr' | 'rtl' | 'auto';
   children?: ReactNode;
 }) {
-  const className = [SIZE[size], TONE[tone], WEIGHT[weight], truncate ? 'truncate' : '', preWrap ? 'whitespace-pre-wrap' : '', clamp ? 'line-clamp-3' : '', strike ? 'line-through' : '']
+  const className = [SIZE[size], TONE[tone], WEIGHT[weight], truncate ? 'truncate' : '', preWrap ? 'whitespace-pre-wrap' : '', clamp ? 'line-clamp-3' : '', strike ? 'line-through' : '', tabular ? 'tabular-nums' : '', block ? 'block' : '', spaced ? 'mt-1' : '', breakAll ? 'min-w-0 break-all' : '']
     .filter(Boolean)
     .join(' ');
 

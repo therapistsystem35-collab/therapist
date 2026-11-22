@@ -1,5 +1,5 @@
 import { axiosMessageOr } from '@/lib/api/errors';
-import { Fragment, memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { ChartFrame, ChartSwatch, HeatCell, HeatDayLabel, HeatHourLabel, cohortFill, type ChartHeight } from '@/components/common/canvas/charts/parts';
@@ -21,7 +21,10 @@ import {
 } from '@/components/common/icons';
 import { isAxiosError } from 'axios';
 import { Alert } from '@/components/common/Alert';
-import { Checkbox } from '@/components/common/Checkbox';
+import { AdminCheckbox } from '@/components/common/admin/AdminControls';
+import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
+import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
+import { cn } from '@/lib/cn';
 import { DateRangeFilter, type DateRange } from '@/components/common/DateRangeFilter';
 import { FilterBar } from '@/components/common/FilterBar';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -30,12 +33,11 @@ import { RowButton } from '@/components/common/RowButton';
 import { Select } from '@/components/common/Select';
 import { Separator } from '@/components/common/Separator';
 import { Text } from '@/components/common/Text';
-import { Stack } from '@/components/common/layout/layout';
+import { Inline, Stack } from '@/components/common/layout/layout';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
-import { TableFrame } from '@/components/common/TableFrame';
 import { Tabs } from '@/components/common/Tabs';
 import { Button } from '@/components/common/Button';
-import { Meter } from '@/components/common/Meter';
+import { MeterValue } from '@/components/common/Meter';
 import { Card } from '@/components/common/Card';
 import { ChartCard } from '@/components/common/ChartCard';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -43,12 +45,12 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Skeleton } from '@/components/common/Skeleton';
-import { StatCard, StatGrid } from '@/components/common/StatCard';
+import { StatGrid } from '@/components/common/StatCard';
 import { useAnalyticsExport, useAnalyticsMeta, useAnalyticsSections, useAnalyticsTherapists, type AnalyticsFilters } from '../../lib/api/admin/analytics';
 import type * as Payload from '../../lib/api/admin/analytics';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
-import { formatCount, formatMoney, formatPrevious, formatRevenueCard, people } from './analyticsFormat';
+import { formatCount, formatMoney, formatPrevious, formatRevenueCard, people, tidyChange } from './analyticsFormat';
 import { aiChart, funnelChart, growthChart, histogramChart, mrrChart, segmentsChart, sessionsChart, sliceToken, sparkChart, statusChart, usageDaysChart, usageHoursChart, weeklyChart, whatsappChart, type AnalyticsChartConfig } from './analyticsCharts';
 import { Combobox } from '@/components/common/Combobox';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
@@ -256,6 +258,8 @@ export function AnalyticsPage() {
             onClear={() => choosePeriod('30_days')}
           />
           <FilterBar
+            appearance="admin"
+            activeCount={(applied.plan !== '' ? 1 : 0) + (applied.therapist !== '' ? 1 : 0) + (applied.compare !== initialFilters.compare ? 1 : 0) + (applied.period !== initialFilters.period ? 1 : 0)}
             filters={
               <>
                 <FilterSelect
@@ -285,13 +289,18 @@ export function AnalyticsPage() {
                     <Button type="button" variant="ghost" size="sm" onClick={clearTherapist}>{t('admin.analytics.clear_therapist')}</Button>
                   )}
                 </span>
-                <Checkbox checked={applied.compare} label={t('admin.analytics.compare_with_previous')} onCheckedChange={(checked) => update({ compare: checked })} />
+                <AdminCheckbox checked={applied.compare} label={t('admin.analytics.compare_with_previous')} onCheckedChange={(checked) => update({ compare: checked })} />
               </>
             }
             active={filtered}
             onClear={clearFilters}
           />
-          {meta ? <Text tone="muted" size="caption">{`${meta.summary} · ${meta.cache.label}`}</Text> : null}
+          {meta ? (
+            <Inline>
+              <Text as="span" tone="muted" size="caption">{meta.summary}</Text>
+              <InfoTip label={t('admin.analytics.about_the_refresh_time')} align="start">{meta.cache.label}</InfoTip>
+            </Inline>
+          ) : null}
           {loadError ? <Alert tone="danger">{loadError}</Alert> : null}
         </Stack>
 
@@ -341,33 +350,29 @@ export function AnalyticsPage() {
 const KpiRow = memo(function KpiRow({ label, data, compact = false }: { label: string; data: Payload.KpiSection | undefined; compact?: boolean }) {
   return (
     <section aria-label={label}>
-      <StatGrid>
+      <StatGrid columns="auto">
         {data
           ? data.cards.map((card) => {
-              const change = card.change
-                ? `${card.change.direction === 'up' ? '↑ ' : card.change.direction === 'down' ? '↓ ' : ''}${card.change.label}${card.previous != null ? ` ${t('admin.analytics.vs_value', { value: formatCount(Number(card.previous)) })}` : ''}`
-                : card.trend_from
-                  ? t('admin.analytics.no_history_yet')
-                  : undefined;
+              const delta = card.change ? tidyChange(card.change.label, card.change.direction) : undefined;
+              const deltaPeriod = card.previous != null ? t('admin.analytics.vs_previous_count', { value: formatCount(Number(card.previous)) }) : t('admin.analytics.vs_previous_period');
               const tone = card.change?.direction === 'up' ? 'success' : card.change?.direction === 'down' ? 'danger' : 'neutral';
               const showSpark = !compact && Boolean(card.spark);
-              return (
-                <Fragment key={card.key}>
-                  <StatCard
-                    accent
-                    label={card.label}
-                    value={`${formatCount(Number(card.value), Number.isInteger(Number(card.value)) ? 0 : 1)}${card.suffix ?? ''}`}
-                    delta={change}
-                    hint={card.note ?? undefined}
-                    tone={tone}
-                  >
-                    {showSpark ? <Sparkline card={card} label={card.label} /> : null}
-                    {card.secondary ? <Text as="span" size="caption" tone={card.secondary.tone === 'negative' ? 'danger' : 'muted'}>{card.secondary.text}</Text> : null}
-                  </StatCard>
-                </Fragment>
+              const note = card.note ?? (card.change || !card.trend_from ? null : t('admin.analytics.no_history_yet'));
+              const helper = note || card.secondary ? (
+                <>
+                  {note}
+                  {card.secondary ? <Text as="span" tone="inherit" size="inherit" block spaced>{card.secondary.tone === 'negative' ? <Badge tone="danger">{card.secondary.text}</Badge> : card.secondary.text}</Text> : null}
+                </>
+              ) : undefined;
+              const value = `${formatCount(Number(card.value), Number.isInteger(Number(card.value)) ? 0 : 1)}${card.suffix ?? ''}`;
+              const sparkline = showSpark ? <Sparkline card={card} label={card.label} /> : undefined;
+              return delta !== undefined ? (
+                <AdminStatCard key={card.key} label={card.label} value={value} tone={tone} helper={helper} delta={delta} deltaPeriod={deltaPeriod} sparkline={sparkline} />
+              ) : (
+                <AdminStatCard key={card.key} label={card.label} value={value} tone={tone} helper={helper} sparkline={sparkline} />
               );
             })
-          : Array.from({ length: compact ? 4 : 6 }, (_, index) => <StatCard key={index} label={t('admin.analytics.loading')} value="—" loading />)}
+          : Array.from({ length: compact ? 4 : 6 }, (_, index) => <AdminStatCard key={index} label={t('admin.analytics.loading')} value="—" loading />)}
       </StatGrid>
     </section>
   );
@@ -394,33 +399,30 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
         aside={data?.other_currencies && data.other_currencies.length > 0 ? <Badge tone="neutral">{t('admin.analytics.shown_in')}{currency}{t('admin.analytics.also_billed_in')}{data.other_currencies.join(', ')}</Badge> : null}
       />
       {!data ? (
-        <StatGrid>{Array.from({ length: 8 }, (_, index) => <StatCard key={index} label={t('admin.analytics.loading')} value="—" loading />)}</StatGrid>
+        <StatGrid columns="auto">{Array.from({ length: 8 }, (_, index) => <AdminStatCard key={index} label={t('admin.analytics.loading')} value="—" loading />)}</StatGrid>
       ) : data.empty ? (
         <EmptyState title={t('admin.analytics.no_recurring_revenue_yet')} description={t('admin.analytics.no_therapist_has_a_real_paid_subscription')} icon={BanknoteIcon} size="compact" />
       ) : (
         <>
-          <StatGrid>
+          <StatGrid columns="auto">
             {data.cards.map((card, index) => {
-              const change = card.change
-                ? `${card.change.direction === 'up' ? '↑ ' : card.change.direction === 'down' ? '↓ ' : ''}${card.format === 'money' && card.signed ? formatMoney(card.change.absolute, currency, true) : card.change.label}`
-                : formatPrevious(card, currency) || (card.value === null ? t('admin.analytics.not_enough_data') : undefined);
-              return (
-                <Fragment key={card.key}>
-                  <StatCard
-                    accent
-                    label={
-                      <>
-                        {card.label}
-                        {card.hint ? <InfoTip label={t('admin.analytics.about_metric', { label: card.label })}>{card.hint}</InfoTip> : null}
-                      </>
-                    }
-                    value={formatRevenueCard(card, currency)}
-                    delta={change}
-                    tone={card.change?.tone === 'bad' || card.change?.direction === 'down' ? 'danger' : card.change?.direction === 'up' ? 'success' : 'neutral'}
-                  >
-                    {index < 4 && card.spark ? <Sparkline card={card} label={card.label} /> : null}
-                  </StatCard>
-                </Fragment>
+              const delta = card.change ? (card.format === 'money' && card.signed ? formatMoney(card.change.absolute, currency, true) : tidyChange(card.change.label, card.change.direction)) : undefined;
+              const previous = formatPrevious(card, currency);
+              const props = {
+                label: (
+                  <>
+                    {card.label}
+                    {card.hint ? <InfoTip label={t('admin.analytics.about_metric', { label: card.label })}>{card.hint}</InfoTip> : null}
+                  </>
+                ),
+                value: formatRevenueCard(card, currency),
+                tone: card.change?.tone === 'bad' || card.change?.direction === 'down' ? 'danger' : card.change?.direction === 'up' ? 'success' : 'neutral',
+                sparkline: index < 4 && card.spark ? <Sparkline card={card} label={card.label} /> : undefined,
+              } as const;
+              return delta !== undefined ? (
+                <AdminStatCard key={card.key} {...props} delta={delta} deltaPeriod={previous ?? t('admin.analytics.vs_previous_period')} />
+              ) : (
+                <AdminStatCard key={card.key} {...props} helper={previous ?? (card.value === null ? t('admin.analytics.not_enough_data') : undefined)} />
               );
             })}
           </StatGrid>
@@ -460,71 +462,29 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <PanelChart title={t('admin.analytics.plan_mix')} description={t('admin.analytics.paying_therapists_and_mrr_by_plan_and')} ready empty={data.plan_mix.rows.length === 0} emptyTitle={t('admin.analytics.no_paying_therapists')} emptyText={t('admin.analytics.nobody_is_on_a_paid_plan_right_now')} icon={LayersIcon}>
-              <TableFrame label={t('admin.analytics.plan_mix')}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('admin.analytics.plan')}</th>
-                      <th scope="col">{t('admin.analytics.billing')}</th>
-                      <th scope="col">{t('admin.analytics.therapists')}</th>
-                      <th scope="col">{t('admin.analytics.mrr')}</th>
-                      <th scope="col">{t('admin.analytics.share_of_mrr')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.plan_mix.rows.map((row) => (
-                      <tr key={`${row.plan}-${row.billing}`}>
-                        <td>{row.plan}</td>
-                        <td>{row.billing}</td>
-                        <td>{formatCount(row.therapists)}</td>
-                        <td>{formatMoney(row.mrr, currency)}</td>
-                        <td>
-                          <div className="flex items-center gap-2">
-                            <Meter value={Math.max(2, row.share)} label={`${row.plan} · ${row.billing}`} />
-                            <Text as="span" tone="inherit">{formatCount(row.share, 1)}%</Text>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableFrame>
+              <DataTable
+                appearance="admin"
+                columns={planMixColumns(currency)}
+                rows={data.plan_mix.rows}
+                rowKey={(row) => `${row.plan}-${row.billing}`}
+              />
             </PanelChart>
             <PanelChart title={t('admin.analytics.retention_and_conversion')} description={t('admin.analytics.how_the_therapists_paying_at_the_start_of')} ready empty={false} emptyTitle="" emptyText="" icon={ChartColumnIcon}>
-              <StatGrid>
-                <StatCard label={t('admin.analytics.net_revenue_retention')} value={data.retention.nrr === null ? '—' : `${formatCount(data.retention.nrr, 1)}%`} hint={t('admin.analytics.includes_upgrades_and_downgrades')} />
-                <StatCard label={t('admin.analytics.gross_revenue_retention')} value={data.retention.grr === null ? '—' : `${formatCount(data.retention.grr, 1)}%`} hint={t('admin.analytics.upgrades_left_out_100_means_nothing_lost')} />
-                <StatCard label={t('admin.analytics.therapist_churn')} value={data.retention.logo_churn === null ? '—' : `${formatCount(data.retention.logo_churn, 1)}%`} hint={data.retention.paying_open > 0 ? `${data.retention.churned} of ${data.retention.paying_open} who were paying at the start` : t('admin.analytics.nobody_was_paying_at_the_start')} />
-                <StatCard label={t('admin.analytics.trial_to_paid')} value={data.trial.rate === null ? '—' : `${formatCount(data.trial.rate, 1)}%`} hint={data.trial.started > 0 ? `${data.trial.converted} of ${data.trial.started} trials started in this period${data.trial.median_days !== null ? ` · median ${people(data.trial.median_days, 'day', 'days')} to pay` : ''}` : t('admin.analytics.no_trial_started_in_this_period')} />
+              <StatGrid columns="auto">
+                <AdminStatCard label={t('admin.analytics.net_revenue_retention')} value={data.retention.nrr === null ? '—' : `${formatCount(data.retention.nrr, 1)}%`} helper={t('admin.analytics.includes_upgrades_and_downgrades')} />
+                <AdminStatCard label={t('admin.analytics.gross_revenue_retention')} value={data.retention.grr === null ? '—' : `${formatCount(data.retention.grr, 1)}%`} helper={t('admin.analytics.upgrades_left_out_100_means_nothing_lost')} />
+                <AdminStatCard label={t('admin.analytics.therapist_churn')} value={data.retention.logo_churn === null ? '—' : `${formatCount(data.retention.logo_churn, 1)}%`} helper={data.retention.paying_open > 0 ? `${data.retention.churned} of ${data.retention.paying_open} who were paying at the start` : t('admin.analytics.nobody_was_paying_at_the_start')} />
+                <AdminStatCard label={t('admin.analytics.trial_to_paid')} value={data.trial.rate === null ? '—' : `${formatCount(data.trial.rate, 1)}%`} helper={data.trial.started > 0 ? `${data.trial.converted} of ${data.trial.started} trials started in this period${data.trial.median_days !== null ? ` · median ${people(data.trial.median_days, 'day', 'days')} to pay` : ''}` : t('admin.analytics.no_trial_started_in_this_period')} />
               </StatGrid>
             </PanelChart>
           </div>
           <PanelChart title={t('admin.analytics.paid_cohorts')} description={t('admin.analytics.therapists_grouped_by_the_month_of_their')} ready empty={data.cohorts.rows.length === 0} emptyTitle={t('admin.analytics.no_paid_cohorts')} emptyText={t('admin.analytics.no_therapist_made_a_first_payment_in_the')} icon={TableIcon}>
-            <TableFrame label={t('admin.analytics.paid_cohort_retention')}>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('admin.analytics.first_paid')}</th>
-                    <th scope="col">{t('admin.analytics.therapists')}</th>
-                    {Array.from({ length: data.cohorts.columns }, (_, index) => <th key={index} scope="col">{t('admin.analytics.month')}{index}</th>)}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.cohorts.rows.map((row) => (
-                    <tr key={row.label}>
-                      <th scope="row">{row.label}</th>
-                      <td>{formatCount(row.size)}</td>
-                      {Array.from({ length: data.cohorts.columns }, (_, index) => {
-                        const cell = row.cells[index] ?? null;
-                        if (cell === null) return <td key={index} aria-label={t('admin.analytics.not_reached_yet')} />;
-                        const level = Math.min(5, Math.ceil(cell.percent / 20));
-                        return <td key={index} title={`${cell.count} of ${row.size} still paying`} className={cohortFill(level)}>{formatCount(cell.percent, 0)}%</td>;
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableFrame>
+            <DataTable
+              appearance="admin"
+              columns={cohortColumns(data.cohorts.columns)}
+              rows={data.cohorts.rows}
+              rowKey={(row) => row.label}
+            />
           </PanelChart>
         </>
       )}
@@ -686,7 +646,7 @@ const ChannelsSection = memo(function ChannelsSection({ data }: { data: Payload.
             <>
               <AnalyticsChart build={whatsappBuilder} data={data.whatsapp} label={t('admin.analytics.whatsapp_messages_sent_delivered_and_failed')} />
               {data.whatsapp.delivery_started_on ? <Text tone="muted" size="caption">{t('admin.analytics.delivery_tracking_started_on')}{data.whatsapp.delivery_started_on}.</Text> : !data.whatsapp.delivery_tracked ? <Text tone="muted" size="caption">{t('admin.analytics.delivery_receipts_are_not_tracked_yet_only')}</Text> : null}
-              <StatGrid>
+              <StatGrid columns="auto">
                 <WhatsAppStats stats={data.whatsapp.stats} />
               </StatGrid>
             </>
@@ -703,11 +663,79 @@ const ChannelsSection = memo(function ChannelsSection({ data }: { data: Payload.
 function WhatsAppStats({ stats }: { stats: Payload.ChannelsSection['whatsapp']['stats'] }) {
   return (
     <>
-      <StatCard label={t('admin.analytics.success_rate')} value={stats.success_rate === null ? '—' : `${formatCount(stats.success_rate, 1)}%`} hint={`${formatCount(stats.total - stats.failed)} of ${formatCount(stats.total)}`} />
-      <StatCard label={t('admin.analytics.failed')} value={formatCount(stats.failed)} tone={stats.failed > 0 ? 'danger' : 'neutral'} />
+      <AdminStatCard label={t('admin.analytics.success_rate')} value={stats.success_rate === null ? '—' : `${formatCount(stats.success_rate, 1)}%`} helper={`${formatCount(stats.total - stats.failed)} of ${formatCount(stats.total)}`} />
+      <AdminStatCard label={t('admin.analytics.failed')} value={formatCount(stats.failed)} tone={stats.failed > 0 ? 'danger' : 'neutral'} helper={t('admin.analytics.failed_of_total', { total: formatCount(stats.total) })} />
     </>
   );
 }
+
+type PlanMixRow = Payload.RevenueSection['plan_mix']['rows'][number];
+type CohortRow = Payload.RevenueSection['cohorts']['rows'][number];
+type RankedRow = Payload.TopRow & { rank: number };
+type AttentionRow = Payload.AttentionSection['rows'][number];
+
+const planMixColumns = (currency: string): DataTableColumn<PlanMixRow>[] => [
+  { key: 'plan', header: t('admin.analytics.plan'), primary: true, render: (row) => row.plan },
+  { key: 'billing', header: t('admin.analytics.billing'), render: (row) => row.billing },
+  { key: 'therapists', header: t('admin.analytics.therapists'), numeric: true, render: (row) => formatCount(row.therapists) },
+  { key: 'mrr', header: t('admin.analytics.mrr'), numeric: true, render: (row) => formatMoney(row.mrr, currency) },
+  {
+    key: 'share',
+    header: t('admin.analytics.share_of_mrr'),
+    render: (row) => (
+      <MeterValue value={Math.max(2, row.share)} label={`${row.plan} · ${row.billing}`}>{formatCount(row.share, 1)}%</MeterValue>
+    ),
+  },
+];
+
+const cohortColumns = (months: number): DataTableColumn<CohortRow>[] => [
+  { key: 'label', header: t('admin.analytics.first_paid'), primary: true, render: (row) => row.label },
+  { key: 'size', header: t('admin.analytics.therapists'), numeric: true, render: (row) => formatCount(row.size) },
+  ...Array.from({ length: months }, (_, index): DataTableColumn<CohortRow> => ({
+    key: `month-${index}`,
+    header: `${t('admin.analytics.month')}${index}`,
+    numeric: true,
+    render: (row) => {
+      const cell = row.cells[index] ?? null;
+      if (cell === null) return <span className="sr-only">{t('admin.analytics.not_reached_yet')}</span>;
+      const level = Math.min(5, Math.ceil(cell.percent / 20));
+      return <span title={`${cell.count} of ${row.size} still paying`} className={cn('block rounded-sm px-2 py-1 text-center tabular-nums', cohortFill(level))}>{formatCount(cell.percent, 0)}%</span>;
+    },
+  })),
+];
+
+const therapistCell = (row: { therapist_id?: string | null; name: string }): ReactNode =>
+  row.therapist_id ? <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${row.therapist_id}`}>{row.name}</PanelLink> : row.name;
+
+const topColumns = (measureLabel: string, max: number): DataTableColumn<RankedRow>[] => [
+  { key: 'rank', header: t('admin.analytics.rank'), numeric: true, render: (row) => row.rank },
+  { key: 'name', header: t('admin.analytics.therapist'), primary: true, truncate: true, titleOf: (row) => row.name, render: (row) => therapistCell(row) },
+  { key: 'plan', header: t('admin.analytics.plan'), render: (row) => row.plan },
+  {
+    key: 'value',
+    header: measureLabel,
+    render: (row) => (
+      <MeterValue value={Math.max(2, Math.round((Number(row.value) / max) * 1000) / 10)} label={row.name}>{formatCount(Number(row.value), Number.isInteger(Number(row.value)) ? 0 : 1)}</MeterValue>
+    ),
+  },
+];
+
+const attentionColumns = (): DataTableColumn<AttentionRow>[] => [
+  { key: 'name', header: t('admin.analytics.therapist'), primary: true, truncate: true, titleOf: (row) => row.name, render: (row) => therapistCell(row) },
+  { key: 'plan', header: t('admin.analytics.plan'), render: (row) => row.plan },
+  {
+    key: 'reason',
+    header: t('admin.analytics.reason'),
+    render: (row) => (
+      <>
+        <Badge tone={ATTENTION_TONES[row.reason] ?? 'neutral'}>{row.reason_label}</Badge>
+        {row.extra && row.extra.length > 0 ? <span title={row.extra.join(', ')}> +{row.extra.length}</span> : null}
+      </>
+    ),
+  },
+  { key: 'last_seen', header: t('admin.analytics.last_seen'), render: (row) => row.last_seen ?? t('admin.analytics.never') },
+  { key: 'ends_at', header: t('admin.analytics.subscription_ends'), render: (row) => row.ends_at ?? '—' },
+];
 
 const TherapistsSection = memo(function TherapistsSection({ top, attention, therapistFiltered, slice, onClearSlice }: { top: Payload.TopSection | undefined; attention: Payload.AttentionSection | undefined; therapistFiltered: boolean; slice: Payload.Slice | null; onClearSlice: () => void }) {
   const [measure, setMeasure] = useState('sessions');
@@ -728,33 +756,12 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
         <PanelChart title={t('admin.analytics.top_therapists')} description={t('admin.analytics.the_ten_therapists_with_the_highest_value')} ready={top != null} empty={emptyTop} emptyTitle={t('admin.analytics.no_activity')} emptyText={t('admin.analytics.no_therapist_has_activity_in_this_period')} icon={TrophyIcon} actions={<Switcher label={t('admin.analytics.measure')} value={measure} options={topOptions()} onChange={setMeasure} />}>
           {metric ? (
             metric.rows.length === 0 ? <Text tone="muted">{t('admin.analytics.no_therapist_has')}{String(metric.label).toLowerCase()}{t('admin.analytics.in_this_period')}</Text> : (
-              <TableFrame label={t('admin.analytics.top_therapists')}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('admin.analytics.rank')}</th>
-                      <th scope="col">{t('admin.analytics.therapist')}</th>
-                      <th scope="col">{t('admin.analytics.plan')}</th>
-                      <th scope="col">{metric.label}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {metric.rows.map((row, index) => (
-                      <tr key={row.therapist_id ?? index}>
-                        <td>{index + 1}</td>
-                        <td>{row.therapist_id ? <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${row.therapist_id}`}>{row.name}</PanelLink> : row.name}</td>
-                        <td>{row.plan}</td>
-                        <td>
-                          <div className="flex items-center gap-2">
-                            <Meter value={Math.max(2, Math.round((Number(row.value) / topMax) * 1000) / 10)} label={row.name} />
-                            <Text as="span" tone="inherit">{formatCount(Number(row.value), Number.isInteger(Number(row.value)) ? 0 : 1)}</Text>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableFrame>
+              <DataTable
+                appearance="admin"
+                columns={topColumns(metric.label, topMax)}
+                rows={metric.rows.map((row, index) => ({ ...row, rank: index + 1 }))}
+                rowKey={(row) => row.therapist_id ?? row.rank}
+              />
             )
           ) : null}
         </PanelChart>
@@ -763,33 +770,12 @@ const TherapistsSection = memo(function TherapistsSection({ top, attention, ther
         {attention && (
           <div className="flex flex-col gap-3">
             <div className="w-full min-w-0">
-              <TableFrame label={t('admin.analytics.therapists_needing_attention')}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('admin.analytics.therapist')}</th>
-                      <th scope="col">{t('admin.analytics.plan')}</th>
-                      <th scope="col">{t('admin.analytics.reason')}</th>
-                      <th scope="col">{t('admin.analytics.last_seen')}</th>
-                      <th scope="col">{t('admin.analytics.subscription_ends')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleRows.map((row, index) => (
-                      <tr key={row.therapist_id ?? index}>
-                        <td>{row.therapist_id ? <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${row.therapist_id}`}>{row.name}</PanelLink> : row.name}</td>
-                        <td>{row.plan}</td>
-                        <td>
-                          <Badge tone={ATTENTION_TONES[row.reason] ?? 'neutral'}>{row.reason_label}</Badge>
-                          {row.extra && row.extra.length > 0 ? <span title={row.extra.join(', ')}> +{row.extra.length}</span> : null}
-                        </td>
-                        <td>{row.last_seen ?? t('admin.analytics.never')}</td>
-                        <td>{row.ends_at ?? '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableFrame>
+              <DataTable
+                appearance="admin"
+                columns={attentionColumns()}
+                rows={visibleRows}
+                rowKey={(row, index) => row.therapist_id ?? index}
+              />
             </div>
             <footer className="flex flex-wrap items-center gap-2">
               <Text as="span" tone="muted">{t('admin.analytics.showing_count', { shown: visibleRows.length, total: formatCount(attention.total) })}</Text>

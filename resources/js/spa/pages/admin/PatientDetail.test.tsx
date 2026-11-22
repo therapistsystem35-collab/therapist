@@ -88,7 +88,7 @@ describe('admin patient detail: loading', () => {
   it('prints the identity and the account the way the Filament page does', async () => {
     const page = await open();
 
-    for (const text of ['Date of birthApr 02, 1990', 'Age36 years', 'PasswordSet · hidden', 'Account typePatient', 'Portal accessActive', 'Created byMaya Saab', 'Created onJan 02, 2026', 'Last loginToday']) {
+    for (const text of ['Date of birthApr 2, 1990', 'Age36 years', 'PasswordSet · hidden', 'Account typePatient', 'Portal accessActive', 'Created byMaya Saab', 'Created onJan 2, 2026', 'Last loginToday']) {
       expect(hasText(page.root, text), text).toBe(true);
     }
     expect(byRole(page.root, 'switch')?.parentElement?.textContent).toContain('Account active');
@@ -119,7 +119,7 @@ describe('admin patient detail: loading', () => {
     expect(hasText(linked.root, 'Dr. Omar Khalil')).toBe(true);
     expect(hasText(linked.root, 'Physiotherapy · Pro')).toBe(true);
     expect(hasText(linked.root, 'File no: F-1001')).toBe(true);
-    expect(hasText(linked.root, 'First visit: Jan 05, 2026')).toBe(true);
+    expect(hasText(linked.root, 'First visit: Jan 5, 2026')).toBe(true);
     expect(hasText(linked.root, 'First visit: —')).toBe(true);
     const view = allByRole(linked.root, 'link', 'View therapist →');
     expect(view).toHaveLength(1);
@@ -139,6 +139,9 @@ describe('admin patient detail: account', () => {
     const page = await open({}, { 'PATCH /admin/patients/:id/active': { data: { is_active: false } } });
 
     await press(byRole(page.root, 'switch'));
+    const ask = await waitFor(() => byRole(page.root, 'alertdialog', 'Disable account'), 'the disable confirmation');
+    expect(page.api.calls('PATCH /admin/patients/:id/active')).toHaveLength(0);
+    await press(byRole(ask, 'button', 'Disable account'));
 
     await waitFor(() => page.api.last('PATCH /admin/patients/:id/active'));
     expect(page.api.last('PATCH /admin/patients/:id/active')?.url).toBe(`${BASE}/active`);
@@ -266,10 +269,11 @@ describe('admin patient detail: guardians', () => {
 });
 
 describe('admin patient detail: frame', () => {
-  it('has a link back to the patients list', async () => {
+  it('has one way back to the patients list: the breadcrumb, not a second link in the header', async () => {
     const page = await open();
 
-    expect(byRole(page.root, 'link', 'Patients')?.getAttribute('href')).toBe('/admin-dashboard/patients');
+    expect(page.meta().breadcrumbs?.[0]).toEqual({ url: '/admin-dashboard/patients', label: 'Patients' });
+    expect(byRole(page.root, 'link', 'Patients')).toBeNull();
   });
 
   it('shows a busy skeleton, not an empty page, while the patient loads', async () => {

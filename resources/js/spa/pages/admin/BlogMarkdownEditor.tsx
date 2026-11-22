@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Button } from '@/components/common/Button';
+import { IconButton } from '@/components/common/IconButton';
+import { BoldIcon, CodeIcon, HeadingIcon, Icon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, QuoteIcon, TableIcon, type IconComponent } from '@/components/common/icons';
 import { Textarea } from '@/components/common/Textarea';
 import { t } from '@/lib/i18n/t';
 
@@ -75,23 +76,23 @@ export function BlogMarkdownEditor({
     onChange(result.value);
   };
 
-  const tools: { key: string; label: string; apply: (current: string, start: number, end: number) => Edit }[] = [
-    { key: 'bold', label: t('admin.blog_post_form.md_bold'), apply: (v, s, e) => wrap(v, s, e, '**', '**') },
-    { key: 'italic', label: t('admin.blog_post_form.md_italic'), apply: (v, s, e) => wrap(v, s, e, '*', '*') },
-    { key: 'link', label: t('admin.blog_post_form.md_link'), apply: (v, s, e) => wrap(v, s, e, '[', '](https://)') },
-    { key: 'heading', label: t('admin.blog_post_form.md_heading'), apply: (v, s, e) => prefixLines(v, s, e, () => '## ') },
-    { key: 'quote', label: t('admin.blog_post_form.md_quote'), apply: (v, s, e) => prefixLines(v, s, e, () => '> ') },
-    { key: 'code', label: t('admin.blog_post_form.md_code'), apply: (v, s, e) => wrap(v, s, e, '```\n', '\n```') },
-    { key: 'bullets', label: t('admin.blog_post_form.md_bullets'), apply: (v, s, e) => prefixLines(v, s, e, () => '- ') },
-    { key: 'numbers', label: t('admin.blog_post_form.md_numbers'), apply: (v, s, e) => prefixLines(v, s, e, (index) => `${index + 1}. `) },
-    { key: 'table', label: t('admin.blog_post_form.md_table'), apply: (v, s, e) => insertBlock(v, s, e, TABLE) },
+  const tools: { key: string; label: string; icon: IconComponent; apply: (current: string, start: number, end: number) => Edit }[] = [
+    { key: 'bold', label: t('admin.blog_post_form.md_bold'), icon: BoldIcon, apply: (v, s, e) => wrap(v, s, e, '**', '**') },
+    { key: 'italic', label: t('admin.blog_post_form.md_italic'), icon: ItalicIcon, apply: (v, s, e) => wrap(v, s, e, '*', '*') },
+    { key: 'link', label: t('admin.blog_post_form.md_link'), icon: LinkIcon, apply: (v, s, e) => wrap(v, s, e, '[', '](https://)') },
+    { key: 'heading', label: t('admin.blog_post_form.md_heading'), icon: HeadingIcon, apply: (v, s, e) => prefixLines(v, s, e, () => '## ') },
+    { key: 'quote', label: t('admin.blog_post_form.md_quote'), icon: QuoteIcon, apply: (v, s, e) => prefixLines(v, s, e, () => '> ') },
+    { key: 'code', label: t('admin.blog_post_form.md_code'), icon: CodeIcon, apply: (v, s, e) => wrap(v, s, e, '```\n', '\n```') },
+    { key: 'bullets', label: t('admin.blog_post_form.md_bullets'), icon: ListIcon, apply: (v, s, e) => prefixLines(v, s, e, () => '- ') },
+    { key: 'numbers', label: t('admin.blog_post_form.md_numbers'), icon: ListOrderedIcon, apply: (v, s, e) => prefixLines(v, s, e, (index) => `${index + 1}. `) },
+    { key: 'table', label: t('admin.blog_post_form.md_table'), icon: TableIcon, apply: (v, s, e) => insertBlock(v, s, e, TABLE) },
   ];
 
   return (
     <div className="flex flex-col gap-2">
       <div role="toolbar" aria-label={t('admin.blog_post_form.md_toolbar')} className="flex flex-wrap items-center gap-1">
         {tools.map((tool) => (
-          <Button key={tool.key} type="button" variant="ghost" size="sm" onClick={() => run(tool.apply)}>{tool.label}</Button>
+          <IconButton key={tool.key} type="button" size="sm" label={tool.label} icon={<Icon icon={tool.icon} />} onClick={() => run(tool.apply)} />
         ))}
       </div>
       <Textarea ref={ref} id={id} rows={20} dir={dir} invalid={invalid} required={required} value={value} onChange={(event) => onChange(event.target.value)} {...rest} />

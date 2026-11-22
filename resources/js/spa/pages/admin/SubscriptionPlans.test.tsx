@@ -15,7 +15,7 @@ describe('admin subscription plans: a failed load', () => {
 
     await waitFor(() => byRole(page.root, 'alert'));
     expect(hasText(page.root, 'No subscription plans yet')).toBe(false);
-    expect(hasText(page.root, 'No add-ons configured')).toBe(false);
+    expect(hasText(page.root, 'No add-ons yet')).toBe(false);
 
     page.api.on(LIST, { data: [], meta: { has_any: false }, addons: [] });
     await press(byRole(page.root, 'button', 'Try again'));
@@ -32,12 +32,12 @@ describe('admin subscription plans: a failed load', () => {
 
   it('links to view mode with one link, not a link around a button', async () => {
     const page = await renderPage(<SubscriptionPlansPage />, { path: '/admin-dashboard/subscription-plans', panel: 'admin', routes: { [LIST]: { data: [], meta: { has_any: false }, addons: [] } } });
-    await waitFor(() => byRole(page.root, 'link', 'View mode'));
+    await waitFor(() => byRole(page.root, 'link', 'Plan preview'));
 
-    const link = byRole(page.root, 'link', 'View mode') as HTMLElement;
+    const link = byRole(page.root, 'link', 'Plan preview') as HTMLElement;
     expect(link.getAttribute('href')).toBe('/admin-dashboard/subscription-plans/view-mode');
     expect(link.querySelector('button')).toBeNull();
-    expect(allByRole(page.root, 'button', 'View mode')).toHaveLength(0);
+    expect(allByRole(page.root, 'button', 'Plan preview')).toHaveLength(0);
   });
 });
 
@@ -94,7 +94,7 @@ describe('admin subscription plans: cards', () => {
   it('shows each plan and add-on, with a link to the plan details', async () => {
     const page = await openFull();
 
-    expect(page.meta().title).toBe('Subscription Plans');
+    expect(page.meta().title).toBe('Subscription plans');
     expect(hasText(page.root, '$30 / month')).toBe(true);
     expect(hasText(page.root, 'Up to 1,500 patients')).toBe(true);
     expect(hasText(page.root, 'AI chat')).toBe(true);
@@ -178,10 +178,10 @@ describe('admin subscription plans: cards', () => {
   it('clears the filters with one button, shown only while one is set', async () => {
     const page = await openFull();
 
-    expect(byRole(page.root, 'button', 'Clear')).toBeNull();
+    expect(byRole(page.root, 'button', 'Clear all')).toBeNull();
     await choose(byLabel(page.root, 'Status'), 'inactive');
-    await press(await waitFor(() => { const clear = byRole(page.root, 'button', 'Clear'); return clear && !clear.hasAttribute('disabled') ? clear : null; }, 'the Clear button'));
-    await waitFor(() => byRole(page.root, 'button', 'Clear') === null, 'Clear to go away');
+    await press(await waitFor(() => { const clear = byRole(page.root, 'button', 'Clear all'); return clear && !clear.hasAttribute('disabled') ? clear : null; }, 'the Clear button'));
+    await waitFor(() => byRole(page.root, 'button', 'Clear all') === null, 'Clear to go away');
     expect((byLabel(page.root, 'Status') as HTMLSelectElement).value).toBe('all');
   });
 });

@@ -94,7 +94,7 @@ describe('BroadcastModal', () => {
 
   it('sends to picked users at once, without the confirmation', async () => {
     const { page, dialog } = await open();
-    await press(byRole(dialog, 'radio', 'Specific User'));
+    await press(byRole(dialog, 'radio', 'Specific user'));
     await write(dialog);
 
     await press(byRole(dialog, 'combobox', 'Add a recipient…'));

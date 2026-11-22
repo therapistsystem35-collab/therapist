@@ -141,7 +141,7 @@ describe('BlogPostFormPage', () => {
     await pickCover(page.root);
     expect(hasText(page.root, 'Still needed')).toBe(false);
     await press(byRole(page.root, 'button', 'Publish'));
-    await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog', /Publish this post now/)), 'button', 'Confirm'));
+    await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog', /Publish this post now/)), 'button', 'Publish post'));
 
     await waitFor(() => page.api.calls(`POST ${POSTS}`).length === 1);
     const body = sent(page, `POST ${POSTS}`);
@@ -179,15 +179,26 @@ describe('BlogPostFormPage', () => {
     expect(sent(page, `POST ${POST}`).get('intent')).toBe('save');
 
     await press(byRole(page.root, 'button', 'Unpublish'));
-    await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog', /Return this post to draft/)), 'button', 'Confirm'));
+    await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog', /Return this post to draft/)), 'button', 'Return to draft'));
     await waitFor(() => page.api.calls(`POST ${POST}/unpublish`).length === 1);
+  });
+
+  it('counts the title and excerpt a blank meta title and description will use, and says so', async () => {
+    const page = await edit({ [`GET ${POST}`]: post({ excerpt: 'Rest, then load slowly.' }) });
+
+    expect(hasText(page.root, '23 characters · aim for up to 60 · taken from the post title')).toBe(true);
+    expect(hasText(page.root, '23 characters · aim for up to 155 · taken from the excerpt')).toBe(true);
+
+    await typeInto(byLabel(page.root, /^Meta title/), 'Knee pain');
+    expect(hasText(page.root, '9 characters · aim for up to 60')).toBe(true);
+    expect(hasText(page.root, '23 characters · aim for up to 60 · taken from the post title')).toBe(false);
   });
 
   it('deletes the post and goes back to the list', async () => {
     const page = await edit({ [`DELETE ${POST}`]: { data: { deleted: true } } });
 
     await press(byRole(page.root, 'button', 'Delete this post'));
-    await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog', /Permanently delete post/)), 'button', 'Confirm'));
+    await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog', /Permanently delete post/)), 'button', 'Delete post'));
 
     await waitFor(() => page.location().pathname === '/admin-dashboard/blog-posts', 'the posts');
   });

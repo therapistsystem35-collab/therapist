@@ -22,7 +22,7 @@ import { FilterBar } from '@/components/common/FilterBar';
 import { FormSection } from '@/components/common/FormSection';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { RowActions } from '@/components/common/RowActions';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
+import { formatDate, formatMoney } from '@/lib/admin/format';
 import {
   useCompanyExpenses,
   useCreateExpense,
@@ -40,6 +40,9 @@ import { useFormModal } from '@/lib/hooks/useFormModal';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
+
+/** The amount from the raw value, in the admin money format; the server's label stands in when the value is not a number. */
+const amountOf = (row: Expense): string => (Number.isNaN(Number(row.amount)) ? row.amount_label : formatMoney(Number(row.amount)));
 
 const blankExpense = (): ExpenseForm => ({ expense_category_id: '', payee: '', description: '', amount: '', paid_at: '' });
 
@@ -115,6 +118,7 @@ export function CompanyExpensesPage() {
 
   const actionsFor = (row: Expense) => (
     <RowActions
+      appearance="admin"
       label={row.payee}
       primary={{ label: t('admin.company_expenses.edit'), icon: <Icon icon={SquarePenIcon} />, onSelect: () => openEdit(row) }}
       items={[{ label: t('admin.company_expenses.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setDeleting(row) }]}
@@ -129,15 +133,17 @@ export function CompanyExpensesPage() {
     },
     {
       key: 'payee',
+      primary: true,
       header: t('admin.company_expenses.payee'),
       render: (row) => <IdentityCell name={row.payee} subtitle={row.description_short} />,
     },
-    { key: 'amount', header: t('admin.company_expenses.amount'), numeric: true, render: (row) => row.amount_label },
-    { key: 'paid', header: t('admin.company_expenses.paid'), render: (row) => row.paid_at_label },
+    { key: 'amount', header: t('admin.company_expenses.amount'), numeric: true, render: (row) => amountOf(row) },
+    { key: 'paid', header: t('admin.company_expenses.paid'), render: (row) => formatDate(row.paid_at) },
     {
       key: 'actions',
       header: <span className="sr-only">{t('admin.company_expenses.actions')}</span>,
       align: 'end',
+      sticky: 'end',
       render: actionsFor,
     },
   ];
@@ -155,9 +161,13 @@ export function CompanyExpensesPage() {
         )}
       />
 
-      <SummaryStrip label={t('admin.company_expenses.expenses')} loading={query.isPending} items={[{ label: t('admin.company_expenses.expenses'), value: (meta?.total ?? 0).toLocaleString('en-US') }]} />
+      <div aria-live="polite">
+        <Text tone="muted">{query.isPending ? '' : t((meta?.total ?? 0) === 1 ? 'admin.company_expenses.count_expense' : 'admin.company_expenses.count_expenses', { count: (meta?.total ?? 0).toLocaleString('en-US') })}</Text>
+      </div>
 
       <FilterBar
+        appearance="admin"
+        activeCount={(category !== 'all' ? 1 : 0) + (preset !== 'all' ? 1 : 0)}
         filters={
           <>
             <FilterSelect
@@ -167,6 +177,7 @@ export function CompanyExpensesPage() {
               onChange={(value) => { setCategory(value); setPage(1); }}
             />
             <DateRangeFilter
+              label={t('admin.company_expenses.date_range')}
               value={preset}
               options={[
                 { value: 'all', label: t('admin.company_expenses.all_time') },
@@ -193,6 +204,7 @@ export function CompanyExpensesPage() {
       {rangeInverted ? <Alert tone="warning" title={t('admin.company_expenses.invalid_date_range')}>{t('admin.company_expenses.from_date_must_be_on_or_before_to_date')}</Alert> : null}
 
       <DataTable
+        appearance="admin"
         columns={columns}
         rows={expenses}
         rowKey={(row) => row.id}
@@ -200,15 +212,17 @@ export function CompanyExpensesPage() {
         refetching={query.isFetching && !query.isPending}
         error={query.isError && query.data === undefined}
         onRetry={() => void query.refetch()}
-        mobile={(row) => <ListRow title={row.payee} meta={`${row.category_name} · ${row.amount_label} · ${row.paid_at_label}`} actions={actionsFor(row)} />}
+        mobile={(row) => <ListRow title={row.payee} meta={`${row.category_name} · ${amountOf(row)} · ${formatDate(row.paid_at)}`} actions={actionsFor(row)} />}
         pagination={meta && expenses.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setPage((current) => Math.max(1, current - 1)), onNext: () => setPage((current) => current + 1), label: t('admin.company_expenses.expenses') } : undefined}
         empty={
           <EmptyState
+            appearance="admin"
+            size="compact"
             title={filtered ? t('admin.company_expenses.no_expenses_match_these_filters') : t('admin.company_expenses.no_expenses_yet')}
             description={filtered ? t('admin.company_expenses.try_a_different_category_or_date_range') : t('admin.company_expenses.record_your_first_operating_expense_to_start_tracking')}
             icon={ReceiptTextIcon}
             action={filtered ? undefined : (
-              <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.company_expenses.record_expense')}</Button>
+              <Button type="button" variant="secondary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.company_expenses.record_expense')}</Button>
             )}
           />
         }

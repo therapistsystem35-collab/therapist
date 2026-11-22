@@ -56,6 +56,22 @@ describe('the admin status map', () => {
     expect(errorTypeStatus('something.else')).toBe('other_error');
   });
 
+  it('keeps plan current and highlighted apart from active', () => {
+    expect(ADMIN_STATUS.current.tone).toBe('primary');
+    expect(ADMIN_STATUS.highlighted.tone).toBe('primary');
+    expect(ADMIN_STATUS.active.tone).toBe('success');
+    expect(resolveStatus('Highlighted')).toBe('highlighted');
+  });
+
+  it('maps the WhatsApp delivery statuses', () => {
+    expect(ADMIN_STATUS.queued.tone).toBe('neutral');
+    expect(ADMIN_STATUS.sent.tone).toBe('info');
+    expect(ADMIN_STATUS.delivered.tone).toBe('success');
+    expect(ADMIN_STATUS.read.tone).toBe('success');
+    expect(ADMIN_STATUS.not_sent.tone).toBe('danger');
+    expect(resolveStatus('Not sent')).toBe('not_sent');
+  });
+
   it('treats "None" and "No subscription" as an absence', () => {
     expect(isNoneValue('None')).toBe(true);
     expect(isNoneValue('No subscription')).toBe(true);

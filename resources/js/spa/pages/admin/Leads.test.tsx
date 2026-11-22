@@ -30,6 +30,7 @@ const lead = (id: string, name: string, extra: Record<string, unknown> = {}) => 
   overdue: false,
   notes: '',
   notes_preview: null,
+  followers: null,
   ...extra,
 });
 
@@ -40,13 +41,14 @@ function list(rows: unknown[], extra: { filtered?: boolean; total?: number; last
       status_options: [{ value: 'not_contacted', label: 'Not contacted' }, { value: 'contacted', label: 'Contacted' }],
       source_options: [{ value: 'referral', label: 'Referral' }, { value: 'event', label: 'Event' }],
       phone_countries: [{ iso: 'LB', name: 'Lebanon', dial: '961', flag: '', example: '70 123 456', pinned: true }],
+      stats: { total: 57, new_this_week: 3, contacted: 10, interested: 4, subscribed: 2, overdue: 1 },
       filters: { search: '', status: 'all', source: 'all', overdue_only: false, has_active_filters: extra.filtered ?? false },
     },
     meta: { total: extra.total ?? rows.length, per_page: 20, current_page: extra.page ?? 1, last_page: extra.lastPage ?? 1 },
   };
 }
 
-const params = { search: '', status: 'all', source: 'all', overdue: 0, page: 1 };
+const params = { search: '', status: 'all', source: 'all', type: 'all', region: 'all', batch: 'all', contact: 'all', overdue: 0, new_this_week: 0, sort: undefined, direction: 'asc', per_page: 25, page: 1 };
 
 async function open(rows: unknown[] = [lead('l1', 'Dr. Rana Aoun', { source: 'referral', source_label: 'Referral' })], routes: Record<string, unknown> = {}, extra = {}) {
   const page = await renderPage(<LeadsPage />, { path: URL, panel: 'admin', routes: { [LIST]: list(rows, extra), ...routes } as never });
@@ -82,6 +84,19 @@ describe('admin leads: list', () => {
     expect(hasText(page.root, 'Dr. Rana Aoun')).toBe(true);
     expect(hasText(page.root, 'Referral')).toBe(true);
     expect(page.api.unmatched).toEqual([]);
+  });
+
+  it('shows the all-leads total from the stats, not the filtered pager count, and the stage cards toggle a filter', async () => {
+    const page = await open([lead('l1', 'Dr. Rana Aoun')], {}, { filtered: true, total: 1 });
+
+    expect(hasText(page.root, '57')).toBe(true);
+    expect(byRole(page.root, 'button', 'Leads')).toBeNull();
+    const contacted = byRole(page.root, 'button', 'Contacted');
+    expect(contacted?.getAttribute('aria-pressed')).toBe('false');
+    expect(contacted?.closest('button')?.querySelector('div')).toBeNull();
+    await press(contacted);
+    await waitFor(() => page.api.last(LIST)?.params?.status === 'contacted');
+    expect(byRole(page.root, 'button', 'Contacted')?.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('shows different empty copy for no leads and for no matches, and no add button while filtered', async () => {
@@ -126,9 +141,9 @@ describe('admin leads: list', () => {
 
   it('sends the search after a pause in typing, trimmed, and shows Clear only while something is set', async () => {
     const page = await open();
-    expect(byRole(page.root, 'button', 'Clear')).toBeNull();
+    expect(byRole(page.root, 'button', 'Clear all')).toBeNull();
 
-    await typeInto(byRole(page.root, 'textbox', 'Name or phone…'), '  rana ');
+    await typeInto(byRole(page.root, 'textbox', 'Name, phone, Instagram, email…'), '  rana ');
     await waitFor(() => page.api.last(LIST)?.params?.search === 'rana', 'the debounced search');
     expect(page.api.last(LIST)?.params).toEqual({ ...params, search: 'rana' });
   });
@@ -138,7 +153,7 @@ describe('admin leads: list', () => {
 
     await actFilterStatus(page, 'contacted');
     await waitFor(() => page.api.last(LIST)?.params?.status === 'contacted');
-    await press(await waitFor(() => { const clear = byRole(page.root, 'button', 'Clear'); return clear && !clear.hasAttribute('disabled') ? clear : null; }));
+    await press(await waitFor(() => { const clear = byRole(page.root, 'button', 'Clear all'); return clear && !clear.hasAttribute('disabled') ? clear : null; }));
 
     await waitFor(() => page.api.last(LIST)?.params?.status === 'all');
     expect(page.api.last(LIST)?.params).toEqual(params);
@@ -177,8 +192,16 @@ describe('admin leads: create', () => {
     expect(page.api.last('POST /admin/leads')?.data).toEqual({
       name: 'Dr. Noor Saab',
       phone: '+96170999888',
+      instagram_handle: null,
+      email: null,
       status: 'not_contacted',
       source: null,
+      type: null,
+      city: null,
+      region: null,
+      website: null,
+      followers: null,
+      found_at: null,
       follow_up_date: null,
       notes: null,
     });
@@ -205,7 +228,7 @@ describe('admin leads: edit', () => {
     const dialog = await actEdit(page, 'Dr. Rana Aoun');
     expect((byLabel(dialog, /^Name/) as HTMLInputElement).value).toBe('Dr. Rana Aoun');
     expect((byLabel(dialog, /^Status/) as HTMLSelectElement).value).toBe('contacted');
-    await typeInto(byLabel(dialog, 'Notes'), 'Call on Monday');
+    await typeInto(byLabel(dialog, /^Notes/), 'Call on Monday');
     await press(byRole(dialog, 'button', 'Save changes'));
 
     await waitFor(() => page.api.last('PUT /admin/leads/:id'));

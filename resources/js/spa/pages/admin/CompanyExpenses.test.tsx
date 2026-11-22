@@ -97,7 +97,7 @@ describe('admin company expenses: list', () => {
     const page = await open();
 
     expect(page.api.last(LIST)?.params).toEqual({ category: 'all', preset: 'all', date_from: '', date_to: '', page: 1 });
-    expect(page.meta().title).toBe('Company Expenses');
+    expect(page.meta().title).toBe('Company expenses');
     expect(hasText(page.root, 'Cloudflare')).toBe(true);
     expect(hasText(page.root, '$120.00')).toBe(true);
     expect(page.api.unmatched).toEqual([]);

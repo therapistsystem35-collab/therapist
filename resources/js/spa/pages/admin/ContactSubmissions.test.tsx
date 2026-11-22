@@ -53,7 +53,7 @@ describe('admin contact submissions', () => {
     const page = await open();
 
     expect(page.api.last(LIST)?.params).toEqual({ page: 1, enquiry_type: 'all', date_preset: 'all' });
-    expect(page.meta().title).toBe('Contact Submissions');
+    expect(page.meta().title).toBe('Contact submissions');
     expect(hasText(page.root, 'Dr. Rana Aoun')).toBe(true);
     expect(hasText(page.root, 'Subject of s1')).toBe(true);
     expect(page.api.unmatched).toEqual([]);

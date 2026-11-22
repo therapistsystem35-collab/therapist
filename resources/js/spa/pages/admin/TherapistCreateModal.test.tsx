@@ -81,13 +81,13 @@ describe('TherapistCreateModal', () => {
     const { dialog } = await open();
 
     expect(hasText(dialog, 'Add new therapist')).toBe(true);
-    expect(hasText(dialog, 'Required: first name, last name, phone, plan, and duration. Everything else is optional.')).toBe(true);
+    expect(hasText(dialog, 'First name, last name, phone, plan and duration are required; everything else is optional.')).toBe(true);
     for (const heading of ['Personal information', 'Professional details', 'Account access', 'Subscription']) {
       expect(byRole(dialog, 'heading', heading)).not.toBeNull();
     }
     expect(Array.from((byLabel(dialog, /^Plan/) as HTMLSelectElement).options, (option) => option.textContent)).toEqual(['Select plan…', 'Pro — $30 / mo']);
     expect((byLabel(dialog, /^Therapist type/) as HTMLSelectElement).value).toBe('');
-    expect(byLabel(dialog, /^Email address/)?.getAttribute('placeholder')).toBe('doctor@clinic.com');
+    expect(byLabel(dialog, /^Email address/)?.getAttribute('placeholder')).toBe('name@clinic.com');
     expect(byRole(dialog, 'button', 'Create therapist')).not.toBeNull();
   });
 

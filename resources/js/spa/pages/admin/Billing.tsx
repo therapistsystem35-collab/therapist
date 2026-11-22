@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Text } from '@/components/common/Text';
+import { Clipped, Inline } from '@/components/common/layout/layout';
 import { BanknoteIcon, Icon, PencilIcon, CircleUserIcon } from '@/components/common/icons';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -8,7 +9,6 @@ import { Input } from '@/components/common/Input';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { Badge } from '@/components/common/Badge';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
-import { Button } from '@/components/common/Button';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Page } from '@/components/common/layout/Page';
@@ -17,13 +17,31 @@ import { FilterBar } from '@/components/common/FilterBar';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
-import { SummaryStrip } from '@/components/common/SummaryStrip';
+import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
+import { StatusBadge } from '@/components/common/admin/StatusBadge';
+import { StatGrid } from '@/components/common/StatCard';
+import { IconButton } from '@/components/common/IconButton';
+import { Ltr } from '@/components/common/Ltr';
 import { usePayments, useUpdatePaymentAmount, type Payment } from '../../lib/api/admin/billing';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
-import { statusTone } from '../../lib/admin/statusTone';
-import { formatCount } from './analyticsFormat';
+import { resolveStatus, statusTone } from '../../lib/admin/statusTone';
+import { formatCount, formatDate, formatMoney } from '@/lib/admin/format';
+
+/** The payment's status pill: the shared status map when it knows the word, else the server's own variant. */
+function PaymentStatus({ row }: { row: Payment }) {
+  return resolveStatus(row.status_label) === null
+    ? <Badge tone={statusTone(row.status_variant, 'danger')}>{row.status_label}</Badge>
+    : <StatusBadge status={row.status_label} />;
+}
+
+/** The recorded amount, through the one money format; the server's label only if the raw value is unreadable. */
+function amountText(row: Payment): string {
+  const value = Number(row.amount_raw);
+
+  return row.amount_raw.trim() === '' || Number.isNaN(value) ? row.amount : formatMoney(value, row.currency || 'USD');
+}
 
 export function BillingPage() {
   usePageMeta({ title: t('admin.billing.billing'), breadcrumbs: [{ url: null, label: t('admin.billing.billing') }] });
@@ -53,9 +71,9 @@ export function BillingPage() {
   const actionsFor = (row: Payment) => (
     <RowActions
       label={row.therapist_name_full}
+      appearance="admin"
       items={[
         { label: `${t('admin.billing.invoice')}${row.invoice_number}`, title: row.invoice_number_title || undefined, disabled: true },
-        { label: t('admin.billing.edit_amount'), icon: <Icon icon={PencilIcon} />, onSelect: () => openEdit(row) },
         row.therapist_id
           ? { label: t('admin.billing.view_therapist'), icon: <Icon icon={CircleUserIcon} />, to: `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist_id)}` }
           : { label: t('admin.billing.view_therapist'), icon: <Icon icon={CircleUserIcon} />, disabled: true },
@@ -74,11 +92,12 @@ export function BillingPage() {
   const columns: DataTableColumn<Payment>[] = [
     {
       key: 'therapist',
+      primary: true,
       header: t('admin.billing.therapist'),
       render: (row) => (
         <IdentityCell
           name={<span title={row.therapist_name_title || undefined}>{row.therapist_name}</span>}
-          subtitle={<span title={row.therapist_email_title || undefined}>{row.therapist_email}</span>}
+          subtitle={<Clipped title={row.therapist_email_title || row.therapist_email}><Ltr>{row.therapist_email}</Ltr></Clipped>}
           initials={row.therapist_initials}
         />
       ),
@@ -92,22 +111,25 @@ export function BillingPage() {
       key: 'amount',
       header: t('admin.billing.amount'),
       numeric: true,
+      align: 'end',
       render: (row) => (
-        <Button type="button" variant="ghost" size="sm" icon={<Icon icon={PencilIcon} />} aria-label={t('admin.billing.edit_amount_for', { name: row.therapist_name_full })} onClick={() => openEdit(row)}>
-          {row.amount}
-        </Button>
+        <Inline justify="end">
+          <span>{amountText(row)}</span>
+          <IconButton size="sm" label={t('admin.billing.edit_amount_for', { name: row.therapist_name_full })} icon={<Icon icon={PencilIcon} />} onClick={() => openEdit(row)} />
+        </Inline>
       ),
     },
     {
       key: 'status',
       header: t('admin.billing.payment_status_2'),
-      render: (row) => <Badge tone={statusTone(row.status_variant, 'danger')}>{row.status_label}</Badge>,
+      render: (row) => <PaymentStatus row={row} />,
     },
-    { key: 'billing_date', header: t('admin.billing.billing_date') },
+    { key: 'billing_date', header: t('admin.billing.billing_date'), render: (row) => formatDate(row.billing_date) },
     {
       key: 'actions',
       header: <span className="sr-only">{t('admin.billing.actions')}</span>,
       align: 'end',
+      sticky: 'end',
       render: actionsFor,
     },
   ];
@@ -116,17 +138,13 @@ export function BillingPage() {
 
   return (
     <Page>
-      <PageHeader title={t('admin.billing.billing')} subtitle={t('admin.billing.track_therapist_payments_and_subscription_charges_across_the')} />
-      <SummaryStrip
-        label={t('admin.billing.billing')}
-        loading={list.isPending}
-        items={[
-          { label: t('admin.billing.total_paid'), value: stats?.total_paid_formatted ?? '—' },
-          { label: t('admin.billing.paid_payments'), value: stats ? formatCount(stats.paid_count) : '—' },
-          { label: t('admin.billing.failed_payments'), value: stats ? formatCount(stats.failed_count) : '—' },
-          { label: t('admin.billing.outstanding'), value: stats ? formatCount(stats.outstanding_count) : '—' },
-        ]}
-      />
+      <PageHeader layout="admin" title={t('admin.billing.billing')} subtitle={t('admin.billing.track_therapist_payments_and_subscription_charges_across_the')} />
+      <StatGrid columns="auto">
+        <AdminStatCard label={t('admin.billing.total_paid')} value={stats?.total_paid_formatted ?? '—'} loading={list.isPending} />
+        <AdminStatCard label={t('admin.billing.paid_payments')} value={stats ? formatCount(stats.paid_count) : '—'} loading={list.isPending} />
+        <AdminStatCard label={t('admin.billing.failed_payments')} value={stats ? formatCount(stats.failed_count) : '—'} tone={stats && stats.failed_count > 0 ? 'danger' : undefined} loading={list.isPending} />
+        <AdminStatCard label={t('admin.billing.outstanding')} value={stats ? formatCount(stats.outstanding_count) : '—'} tone={stats && stats.outstanding_count > 0 ? 'warning' : undefined} loading={list.isPending} />
+      </StatGrid>
       {(meta?.unfiltered ?? 0) > 0 ? (
         <Text tone="muted" role="status">
           {meta?.total === meta?.unfiltered
@@ -169,6 +187,8 @@ export function BillingPage() {
             />
           </>
         }
+        appearance="admin"
+        activeCount={[search.trim() !== '', status !== 'all', plan !== 'all', order !== 'newest'].filter(Boolean).length}
         active={filtered}
         onClear={clear}
         busy={list.isFetching}
@@ -178,11 +198,12 @@ export function BillingPage() {
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
+        appearance="admin"
         loading={list.isPending}
         refetching={list.isFetching && !list.isPending}
         error={list.isError && list.data === undefined}
         onRetry={() => void list.refetch()}
-        mobile={(row) => <ListRow title={row.therapist_name_full} meta={`${row.amount} · ${row.status_label}`} actions={actionsFor(row)} />}
+        mobile={(row) => <ListRow title={row.therapist_name_full} meta={`${amountText(row)} · ${formatDate(row.billing_date)}`} status={<PaymentStatus row={row} />} actions={actionsFor(row)} />}
         pagination={meta && rows.length > 0 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.has_more, onPrev: () => setPage((current) => Math.max(1, current - 1)), onNext: () => setPage((current) => current + 1), label: t('admin.billing.payments') } : undefined}
         empty={
           <EmptyState

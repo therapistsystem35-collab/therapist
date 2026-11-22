@@ -39,6 +39,11 @@ const ICON_ONLY_DANGER_CLASS = 'text-destructive/80 hover:text-destructive';
 
 const TOUCH_CLASS = 'max-lg:min-h-11 max-lg:min-w-11';
 const TRAILING_CLASS = 'pe-4 -me-4';
+/** The 44px target for a 32px (`sm`) or 36px (`md`) button: a pseudo-element grows the hit area, not the layout. */
+const HIT_AREA_CLASS = {
+  sm: 'relative after:absolute after:-inset-1.5 after:content-[""]',
+  md: 'relative after:absolute after:-inset-1 after:content-[""]',
+} as const;
 
 function iconOnlyClass(variant: ButtonVariant) {
   return cn(ICON_ONLY_CLASS, (variant === 'danger' || variant === 'danger-outline') && ICON_ONLY_DANGER_CLASS);
@@ -86,6 +91,8 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | '
    * the card's 16px padding) so the visible text lines up with the content edge. The 44px target is kept.
    */
   trailing?: boolean;
+  /** Grows the hit area to 44px with a pseudo-element, without moving anything (`sm` for a 32px button, `md` for 36px). Default: none. */
+  hitArea?: keyof typeof HIT_AREA_CLASS;
   /** Extra classes, merged last (they win over the variant). */
   className?: string;
 };
@@ -101,6 +108,7 @@ export function Button({
   icon,
   touch = false,
   trailing = false,
+  hitArea,
   className,
   children,
   ...rest
@@ -115,7 +123,7 @@ export function Button({
       size={uiSize(size, iconOnly)}
       disabled={disabled || busy}
       aria-busy={busy ? 'true' : undefined}
-      className={cn(iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), touch && TOUCH_CLASS, trailing && variant === 'ghost' && size === 'record' && TRAILING_CLASS, className) || undefined}
+      className={cn(iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), touch && TOUCH_CLASS, trailing && variant === 'ghost' && size === 'record' && TRAILING_CLASS, hitArea && HIT_AREA_CLASS[hitArea], className) || undefined}
       {...rest}
     >
       {busy ? <Spinner role="presentation" aria-label={undefined} aria-hidden="true" /> : icon}

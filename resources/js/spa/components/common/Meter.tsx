@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { Text } from '@/components/common/Text';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/cn';
 
@@ -38,4 +40,14 @@ export function Meter({
   const percent = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
 
   return <Progress value={percent} aria-label={label} aria-valuetext={valueText} className={cn(SIZE[size], TONE[tone])} />;
+}
+
+/** A meter with its figure beside it (a table cell: "42%"). The cell keeps 8rem so the bars of a column are as long as each other. */
+export function MeterValue({ value, label, valueText, tone, size, children }: { value: number; label: string; valueText?: string; tone?: MeterTone; size?: keyof typeof SIZE; children?: ReactNode }) {
+  return (
+    <div className="flex min-w-32 items-center gap-2">
+      <Meter value={value} label={label} valueText={valueText} tone={tone} size={size} />
+      <Text as="span" tone="inherit">{children}</Text>
+    </div>
+  );
 }

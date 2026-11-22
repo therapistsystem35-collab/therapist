@@ -35,6 +35,8 @@ import { openExportDownloadUrl } from '../../lib/realtime/useRealtime';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { spaConfig } from '../../lib/spaConfig';
 import { BroadcastModal, useBroadcastForm } from '../admin/BroadcastModal';
+import { AdminNotificationRow } from '@/components/common/AdminNotificationRow';
+import { formatCount } from '@/lib/admin/format';
 import { DatePicker } from '@/components/common/DatePicker';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { formatNumber } from '@/lib/format';
@@ -47,25 +49,100 @@ const TINTED = `${COMPACT} border-primary/45 text-primary hover:border-primary h
 // Filament .notif-controls__search-field: 40.4px tall, 12px radius, grey border, 1px shadow, 24rem wide, 3px primary ring on focus.
 const SEARCH_GROUP = '[&_[data-slot=input-group]]:h-[2.525rem] [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-[#e5e7eb] [&_[data-slot=input-group]]:shadow-[0_1px_2px_rgba(15,23,42,0.04)] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/22 [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-[3px] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/8 [&_div:has(>[data-slot=input-group])]:sm:w-96 dark:[&_[data-slot=input-group]]:border-border dark:[&_[data-slot=input-group]]:shadow-none dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/28 dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/18';
 // Filament .notif-section-label: 0.72rem / 700, 0.08em tracking, uppercase, 0.75rem above and 0.5rem below.
+// Admin: the same label from the admin tokens.
+const ADMIN_SECTION_LABEL = 'mb-2 mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground';
 const SECTION_LABEL = 'mb-2 mt-3 text-[0.72rem] font-bold uppercase tracking-[0.08em] text-[#6b7280] dark:text-muted-foreground';
+
+const PORTAL = {
+  activity: 'portal.notifications_page.activity',
+  all: 'portal.notifications_page.all',
+  all_2: 'portal.notifications_page.all_2',
+  all_time: 'portal.notifications_page.all_time',
+  all_value_selected: 'portal.notifications_page.all_value_selected',
+  all_value_unread_notifications_will_be_marked_as: 'portal.notifications_page.all_value_unread_notifications_will_be_marked_as',
+  are_you_sure_you_want_to_permanently_delete: 'portal.pages_shared_notifications_page.are_you_sure_you_want_to_permanently_delete',
+  broadcast: 'portal.pages_shared_notifications_page.broadcast',
+  cancel: 'portal.pages_shared_notifications_page.cancel',
+  clear_range: 'portal.pages_shared_notifications_page.clear_range',
+  close: 'portal.pages_shared_notifications_page.close',
+  confirm_delete: 'portal.notifications_page.delete',
+  confirm_mark_all: 'portal.notifications_page.mark_all_as_read',
+  currently_viewing: 'portal.pages_shared_notifications_page.currently_viewing',
+  custom: 'portal.notifications_page.custom',
+  delete: 'portal.pages_shared_notifications_page.delete',
+  delete_notifications: 'portal.pages_shared_notifications_page.delete_notifications',
+  deleting: 'portal.notifications_page.deleting',
+  download: 'portal.pages_shared_notifications_page.download',
+  from: 'portal.pages_shared_notifications_page.from',
+  from_date: 'portal.pages_shared_notifications_page.from_date',
+  group_earlier: 'portal.notifications_page.group_earlier',
+  group_this_week: 'portal.notifications_page.group_this_week',
+  group_today: 'portal.notifications_page.group_today',
+  mark_all_as_read: 'portal.pages_shared_notifications_page.mark_all_as_read',
+  mark_all_as_read_2: 'portal.pages_shared_notifications_page.mark_all_as_read_2',
+  mark_read: 'portal.pages_shared_notifications_page.mark_read',
+  marking: 'portal.notifications_page.marking',
+  message: 'portal.pages_shared_notifications_page.message',
+  no_additional_message_provided: 'portal.notifications_page.no_additional_message_provided',
+  no_notifications_in_this_period: 'portal.pages_shared_notifications_page.no_notifications_in_this_period',
+  no_notifications_yet: 'portal.pages_shared_notifications_page.no_notifications_yet',
+  notification: 'portal.notifications_page.notification',
+  notification_s: 'portal.pages_shared_notifications_page.notification_s',
+  notifications: 'portal.pages_shared_notifications_page.notifications',
+  notifications_2: 'portal.pages_shared_notifications_page.notifications_2',
+  notifications_will_appear_here_when_there_is: 'portal.pages_shared_notifications_page.notifications_will_appear_here_when_there_is',
+  page_title: 'portal.notifications_page.notifications',
+  period: 'portal.pages_shared_notifications_page.period',
+  read_notification: 'portal.notifications_page.read_notification',
+  search_notifications: 'portal.pages_shared_notifications_page.search_notifications',
+  security_alerts: 'portal.pages_shared_notifications_page.security_alerts',
+  select_all_notifications: 'portal.pages_shared_notifications_page.select_all_notifications',
+  select_all_value_notifications: 'portal.notifications_page.select_all_value_notifications',
+  select_notification: 'portal.pages_shared_notifications_page.select_notification',
+  subtitle: 'portal.notifications_page.subtitle_admin',
+  system: 'portal.notifications_page.system',
+  this_action_cannot_be_undone: 'portal.notifications_page.this_action_cannot_be_undone',
+  this_download_link_has_expired_please: 'portal.pages_shared_notifications_page.this_download_link_has_expired_please',
+  this_month: 'portal.notifications_page.this_month',
+  this_week: 'portal.notifications_page.this_week',
+  this_will_mark_all: 'portal.pages_shared_notifications_page.this_will_mark_all',
+  to: 'portal.pages_shared_notifications_page.to',
+  to_date: 'portal.pages_shared_notifications_page.to_date',
+  today: 'portal.notifications_page.today',
+  type: 'portal.pages_shared_notifications_page.type',
+  type_at_least_2_characters_to_search: 'portal.pages_shared_notifications_page.type_at_least_2_characters_to_search',
+  unread: 'portal.notifications_page.unread',
+  unread_notification: 'portal.notifications_page.unread_notification',
+  unread_notification_s_as_read_this_cannot_be: 'portal.pages_shared_notifications_page.unread_notification_s_as_read_this_cannot_be',
+  value_selected: 'portal.notifications_page.value_selected',
+} as const;
+
+type Copy = keyof typeof PORTAL;
+
+/** The page's words: from `admin.notifications_page.*` on the admin panel (English), from `portal.*` on Patient and Physio (unchanged). */
+function useCopy() {
+  const admin = spaConfig().panel === 'admin';
+
+  return (key: Copy, replace?: Parameters<typeof t>[1]) => t(admin ? `admin.notifications_page.${key}` : PORTAL[key], replace);
+}
 
 /**
  * Shared notifications inbox. One page for Patient, Physio and Admin. Admin broadcast stays BroadcastModal.
  */
 
 const TABS = [
-  { key: 'all', get label() { return t('portal.notifications_page.all'); }, count: 'total' },
-  { key: 'unread', get label() { return t('portal.notifications_page.unread'); }, count: 'unread' },
-  { key: 'system', get label() { return t('portal.notifications_page.system'); }, count: 'system' },
-  { key: 'activity', get label() { return t('portal.notifications_page.activity'); }, count: 'activity' },
+  { key: 'all', labelKey: 'all', count: 'total' },
+  { key: 'unread', labelKey: 'unread', count: 'unread' },
+  { key: 'system', labelKey: 'system', count: 'system' },
+  { key: 'activity', labelKey: 'activity', count: 'activity' },
 ] as const;
 
 const RANGES = [
-  { key: 'today', get label() { return t('portal.notifications_page.today'); } },
-  { key: 'this_week', get label() { return t('portal.notifications_page.this_week'); } },
-  { key: 'this_month', get label() { return t('portal.notifications_page.this_month'); } },
-  { key: 'all_time', get label() { return t('portal.notifications_page.all_time'); } },
-  { key: 'custom', get label() { return t('portal.notifications_page.custom'); } },
+  { key: 'today', labelKey: 'today' },
+  { key: 'this_week', labelKey: 'this_week' },
+  { key: 'this_month', labelKey: 'this_month' },
+  { key: 'all_time', labelKey: 'all_time' },
+  { key: 'custom', labelKey: 'custom' },
 ] as const;
 
 type Tab = NotificationTab;
@@ -84,7 +161,9 @@ type Detail = {
 
 export function NotificationsPage() {
   const panel = spaConfig().panel ?? 'patient';
-  usePageMeta({ title: t('portal.notifications_page.notifications') });
+  const admin = panel === 'admin';
+  const c = useCopy();
+  usePageMeta({ title: c('page_title') });
 
   const [filters, setFilters] = useState<Filters>({ tab: 'all', range: 'all_time', from: '', to: '', search: '', page: 1 });
   const [searchInput, setSearchInput] = useState('');
@@ -170,13 +249,14 @@ export function NotificationsPage() {
       },
     });
 
+  const filterCount = (filters.tab !== 'all' ? 1 : 0) + (filters.range !== 'all_time' ? 1 : 0);
   const rows = inbox?.rows ?? [];
   const pinned = rows.filter((row) => row.type === 'security' && row.unread);
   const pinnedIds = new Set(pinned.map((row) => row.id));
   const grouped = (['TODAY', 'THIS WEEK', 'EARLIER'] as const)
     .map((label) => ({ label, rows: rows.filter((row) => !pinnedIds.has(row.id) && row.group === label) }))
     .filter((group) => group.rows.length > 0);
-  const groupLabel = { TODAY: t('portal.notifications_page.group_today'), 'THIS WEEK': t('portal.notifications_page.group_this_week'), EARLIER: t('portal.notifications_page.group_earlier') };
+  const groupLabel = { TODAY: c('group_today'), 'THIS WEEK': c('group_this_week'), EARLIER: c('group_earlier') };
   // EncryptedId rotates on every inbox encode, so after a refetch `selected` can hold stale
   // ciphertexts while `selectAll` is still true — derive row checks from selectAll first.
   const isPicked = (id: string) => selectAll || selected.includes(id);
@@ -210,52 +290,51 @@ export function NotificationsPage() {
   };
 
   // Patient draws no header at all (production hides the Filament header, see the sr-only h1 below); physio hides only the title.
-  const subtitle = panel === 'admin' ? t('portal.notifications_page.subtitle_admin') : undefined;
+  const subtitle = admin ? c('subtitle') : undefined;
 
   return (
     <Page>
       {panel === 'patient' ? (
-        <h1 className="sr-only">{t('portal.pages_shared_notifications_page.notifications')}</h1>
+        <h1 className="sr-only">{c('notifications')}</h1>
       ) : (
         <PageHeader
-          title={t('portal.pages_shared_notifications_page.notifications')}
+          layout={admin ? 'admin' : 'default'}
+          title={c('notifications')}
           hideTitle={panel === 'physio'}
           subtitle={subtitle}
           actions={
             panel === 'admin' ? (
               <Button variant="secondary" type="button" data-panel-broadcast onClick={() => broadcast.openWith()}>
-                <Icon icon={MegaphoneIcon} />{t('portal.pages_shared_notifications_page.broadcast')}</Button>
+                <Icon icon={MegaphoneIcon} />{c('broadcast')}</Button>
             ) : undefined
           }
         />
       )}
       {panel === 'admin' ? <BroadcastModal form={broadcast} /> : null}
 
-      <div ref={controlsRef} data-pt="notif-controls" className={`pt-notif-controls rounded-xl border border-[#e5e7eb] bg-card px-4 py-[0.85rem] shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-border dark:shadow-none ${SEARCH_GROUP}`}>
+      <div ref={controlsRef} data-pt="notif-controls" className={admin ? 'rounded-xl border border-border bg-card px-4 py-3 shadow-card' : `pt-notif-controls rounded-xl border border-[#e5e7eb] bg-card px-4 py-[0.85rem] shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-border dark:shadow-none ${SEARCH_GROUP}`}>
       <FilterBar
-        moreIconOnly
-        moreIcon={SlidersHorizontalIcon}
-        moreLook="notif"
-        search={{ value: searchInput, onChange: setSearchInput, placeholder: t('portal.pages_shared_notifications_page.search_notifications') }}
+        {...(admin ? { appearance: 'admin' as const, activeCount: filterCount + (filters.search !== '' ? 1 : 0) } : { moreIconOnly: true, moreIcon: SlidersHorizontalIcon, moreLook: 'notif' as const })}
+        search={{ value: searchInput, onChange: setSearchInput, placeholder: c('search_notifications') }}
         moreWidth="lg"
         more={(
           <div data-pt="notif-filters" className="flex flex-col gap-4">
             <Stack gap="2">
-              <Text size="label" tone="muted" weight="medium">{t('portal.pages_shared_notifications_page.type')}</Text>
+              <Text size="label" tone="muted" weight="medium">{c('type')}</Text>
               <FilterChips
-                label={t('portal.pages_shared_notifications_page.type')}
+                label={c('type')}
                 value={filters.tab}
                 onChange={(value) => changeFilters({ tab: value as Tab })}
                 options={TABS.map((tab) => {
                   const count = inbox?.counts[tab.count] ?? 0;
-                  return { value: tab.key, label: count > 0 ? `${tab.label} ${panel === 'patient' ? formatNumber(count) : count}` : tab.label };
+                  return { value: tab.key, label: count > 0 ? `${c(tab.labelKey)} ${panel === 'patient' ? formatNumber(count) : count}` : c(tab.labelKey) };
                 })}
               />
             </Stack>
             <Stack gap="2">
-              <Text size="label" tone="muted" weight="medium">{t('portal.pages_shared_notifications_page.period')}</Text>
+              <Text size="label" tone="muted" weight="medium">{c('period')}</Text>
               <FilterChips
-                label={t('portal.pages_shared_notifications_page.period')}
+                label={c('period')}
                 value={filters.range}
                 onChange={(value) =>
                   changeFilters({
@@ -264,24 +343,24 @@ export function NotificationsPage() {
                     to: value === 'custom' ? filters.to : '',
                   })
                 }
-                options={RANGES.map((range) => ({ value: range.key, label: range.label }))}
+                options={RANGES.map((range) => ({ value: range.key, label: c(range.labelKey) }))}
               />
             </Stack>
             {filters.range === 'custom' ? (
               <Stack gap="3">
-                <Field id="notifications-custom-from" label={t('portal.pages_shared_notifications_page.from')}>
-                  <DatePicker id="notifications-custom-from" aria-label={t('portal.pages_shared_notifications_page.from_date')} value={filters.from} onChange={(value) => changeFilters({ range: 'custom', from: value })} />
+                <Field id="notifications-custom-from" label={c('from')}>
+                  <DatePicker id="notifications-custom-from" aria-label={c('from_date')} value={filters.from} onChange={(value) => changeFilters({ range: 'custom', from: value })} />
                 </Field>
-                <Field id="notifications-custom-to" label={t('portal.pages_shared_notifications_page.to')}>
-                  <DatePicker id="notifications-custom-to" aria-label={t('portal.pages_shared_notifications_page.to_date')} value={filters.to} onChange={(value) => changeFilters({ range: 'custom', to: value })} />
+                <Field id="notifications-custom-to" label={c('to')}>
+                  <DatePicker id="notifications-custom-to" aria-label={c('to_date')} value={filters.to} onChange={(value) => changeFilters({ range: 'custom', to: value })} />
                 </Field>
-                <Button variant="secondary" type="button" onClick={() => changeFilters({ range: 'all_time', from: '', to: '' })}>{t('portal.pages_shared_notifications_page.clear_range')}</Button>
+                <Button variant="secondary" type="button" onClick={() => changeFilters({ range: 'all_time', from: '', to: '' })}>{c('clear_range')}</Button>
               </Stack>
             ) : null}
-            {filters.range !== 'all_time' && (inbox?.counts.total ?? 0) === 0 ? <Alert tone="neutral">{t('portal.pages_shared_notifications_page.no_notifications_in_this_period')}</Alert> : null}
+            {filters.range !== 'all_time' && (inbox?.counts.total ?? 0) === 0 ? <Alert tone="neutral">{c('no_notifications_in_this_period')}</Alert> : null}
           </div>
         )}
-        moreCount={(filters.tab !== 'all' ? 1 : 0) + (filters.range !== 'all_time' ? 1 : 0)}
+        moreCount={filterCount}
         active={filters.tab !== 'all' || filters.range !== 'all_time' || filters.search !== ''}
         onClear={() => {
           setSearchInput('');
@@ -289,31 +368,47 @@ export function NotificationsPage() {
         }}
         busy={inboxQuery.isFetching}
         actions={
+          admin ? (
+            <>
+              <Button variant="secondary" type="button" icon={<Icon icon={CheckIcon} />} disabled={!hasSelection || markRead.isPending} onClick={markSelectedRead}>{c('mark_read')}</Button>
+              {hasSelection ? (
+                <>
+                  <Badge tone="neutral">{selectAll ? c('all_value_selected', { value: inbox?.meta.total ?? 0 }) : c('value_selected', { value: selected.length })}</Badge>
+                  <Button variant="danger-outline" type="button" onClick={() => setDeleteOpen(true)}>{c('delete')}</Button>
+                  <Button variant="ghost" type="button" onClick={clearSelection}>{c('cancel')}</Button>
+                </>
+              ) : null}
+              {(inbox?.globalUnread ?? 0) > 0 ? (
+                <Button variant="secondary" type="button" icon={<Icon icon={CheckIcon} />} data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>{c('mark_all_as_read')}</Button>
+              ) : null}
+            </>
+          ) : (
           <>
-            <Button variant="soft" size="record" className={TINTED} type="button" icon={<Icon icon={CheckIcon} />} disabled={!hasSelection || markRead.isPending} onClick={markSelectedRead}>{t('portal.pages_shared_notifications_page.mark_read')}</Button>
+            <Button variant="soft" size="record" className={TINTED} type="button" icon={<Icon icon={CheckIcon} />} disabled={!hasSelection || markRead.isPending} onClick={markSelectedRead}>{c('mark_read')}</Button>
             {hasSelection ? (
               <>
-                <Badge tone="neutral">{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : t('portal.notifications_page.value_selected', { value: selected.length })}</Badge>
-                <Button variant="danger" size="record" className={COMPACT} type="button" onClick={() => setDeleteOpen(true)}>{t('portal.pages_shared_notifications_page.delete')}</Button>
-                <Button variant="ghost" size="record" className={COMPACT} type="button" onClick={clearSelection}>{t('portal.pages_shared_notifications_page.cancel')}</Button>
+                <Badge tone="neutral">{selectAll ? c('all_value_selected', { value: inbox?.meta.total ?? 0 }) : c('value_selected', { value: selected.length })}</Badge>
+                <Button variant="danger" size="record" className={COMPACT} type="button" onClick={() => setDeleteOpen(true)}>{c('delete')}</Button>
+                <Button variant="ghost" size="record" className={COMPACT} type="button" onClick={clearSelection}>{c('cancel')}</Button>
               </>
             ) : null}
             {(inbox?.globalUnread ?? 0) > 0 ? (
-              <Button variant="soft" size="record" className={TINTED} type="button" icon={<Icon icon={CheckIcon} />} data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>{t('portal.pages_shared_notifications_page.mark_all_as_read')}</Button>
+              <Button variant="soft" size="record" className={TINTED} type="button" icon={<Icon icon={CheckIcon} />} data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>{c('mark_all_as_read')}</Button>
             ) : null}
           </>
+          )
         }
       />
       </div>
-      {searchInput.trim().length === 1 ? <Text tone="muted">{t('portal.pages_shared_notifications_page.type_at_least_2_characters_to_search')}</Text> : null}
+      {searchInput.trim().length === 1 ? <Text tone="muted">{c('type_at_least_2_characters_to_search')}</Text> : null}
 
       <div className="flex flex-col gap-2">
         {inboxQuery.isPending ? <NotificationRowSkeleton /> : null}
 
         {pinned.length > 0 ? (
           <div className="flex flex-col [&_[data-slot=item-separator]]:hidden">
-            <h2 className={SECTION_LABEL}>{t('portal.pages_shared_notifications_page.security_alerts')}</h2>
-            <List label={t('portal.pages_shared_notifications_page.security_alerts')}>
+            <h2 className={admin ? ADMIN_SECTION_LABEL : SECTION_LABEL}>{c('security_alerts')}</h2>
+            <List label={c('security_alerts')}>
               {pinned.map((row) => (
                 <NotificationRow key={row.id} row={row} picked={isPicked(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => openRow(row)} />
               ))}
@@ -323,12 +418,12 @@ export function NotificationsPage() {
 
         {grouped.map((group, index) => (
           <div key={group.label} className="flex flex-col">
-            <h2 data-pt="group-label" className={SECTION_LABEL}>{groupLabel[group.label]}</h2>
-            <div className="pt-notif-list overflow-hidden rounded-lg border bg-card [&_[data-slot=item-separator]]:hidden">
+            <h2 data-pt="group-label" className={admin ? ADMIN_SECTION_LABEL : SECTION_LABEL}>{groupLabel[group.label]}</h2>
+            <div className={admin ? 'overflow-hidden rounded-lg border bg-card [&_[data-slot=item-separator]]:hidden' : 'pt-notif-list overflow-hidden rounded-lg border bg-card [&_[data-slot=item-separator]]:hidden'}>
               {index === 0 && rows.length > 0 ? (
-                <div data-pt="select-all" className="pt-notif-selectall flex min-h-11 cursor-pointer items-center gap-2 border-b border-[#e5e7eb] bg-[#f9fafb] py-2 ps-4 pe-3 text-[13px] font-normal text-muted-foreground dark:border-border dark:bg-muted" onClick={toggleSelectAll}>
-                  <Checkbox id="notifications-select-all" size="md" aria-label={t('portal.pages_shared_notifications_page.select_all_notifications')} checked={selectAll} onClick={(event) => event.stopPropagation()} onCheckedChange={toggleSelectAll} />
-                  <span>{selectAll ? t('portal.notifications_page.all_value_selected', { value: inbox?.meta.total ?? 0 }) : t('portal.notifications_page.select_all_value_notifications', { value: inbox?.meta.total ?? 0 })}</span>
+                <div data-pt="select-all" className={admin ? 'flex min-h-11 cursor-pointer items-center gap-2 border-b border-border bg-muted/40 py-2 ps-4 pe-3 text-sm text-muted-foreground' : 'pt-notif-selectall flex min-h-11 cursor-pointer items-center gap-2 border-b border-[#e5e7eb] bg-[#f9fafb] py-2 ps-4 pe-3 text-[13px] font-normal text-muted-foreground dark:border-border dark:bg-muted'} onClick={toggleSelectAll}>
+                  <Checkbox id="notifications-select-all" size="md" aria-label={c('select_all_notifications')} checked={selectAll} onClick={(event) => event.stopPropagation()} onCheckedChange={toggleSelectAll} />
+                  <span>{selectAll ? c('all_value_selected', { value: inbox?.meta.total ?? 0 }) : c('select_all_value_notifications', { value: inbox?.meta.total ?? 0 })}</span>
                 </div>
               ) : null}
               <List frame="flush" label={groupLabel[group.label]}>
@@ -344,10 +439,12 @@ export function NotificationsPage() {
 
         {showEmpty ? (
           <div data-pt="empty-state">
-            {panel === 'patient' ? (
-              <EmptyState appearance="physio" title={t('portal.pages_shared_notifications_page.no_notifications_yet')} description={t('portal.pages_shared_notifications_page.notifications_will_appear_here_when_there_is')} icon={BellIcon} />
+            {admin ? (
+              <EmptyState appearance="admin" title={c('no_notifications_yet')} description={c('notifications_will_appear_here_when_there_is')} icon={BellIcon} />
+            ) : panel === 'patient' ? (
+              <EmptyState appearance="physio" title={c('no_notifications_yet')} description={c('notifications_will_appear_here_when_there_is')} icon={BellIcon} />
             ) : (
-              <EmptyState title={t('portal.pages_shared_notifications_page.no_notifications_yet')} description={t('portal.pages_shared_notifications_page.notifications_will_appear_here_when_there_is')} iconSlot={<Icon icon={BellIcon} size="md" />} />
+              <EmptyState title={c('no_notifications_yet')} description={c('notifications_will_appear_here_when_there_is')} iconSlot={<Icon icon={BellIcon} size="md" />} />
             )}
           </div>
         ) : null}
@@ -356,53 +453,55 @@ export function NotificationsPage() {
       {inbox && inbox.meta.total > 0 ? (
         <div data-pt="pagination"><Pagination
           variant="footer"
+          look={admin ? 'admin' : undefined}
           total={inbox.meta.total}
           perPage={inbox.meta.per_page}
           currentPage={inbox.meta.current_page}
           hasMore={inbox.meta.current_page < inbox.meta.last_page}
           hasPrev={inbox.meta.current_page > 1}
-          label={t('portal.pages_shared_notifications_page.notifications_2')}
+          label={c('notifications_2')}
           onPrev={() => changeFilters({ page: Math.max(1, filters.page - 1) })}
           onNext={() => changeFilters({ page: filters.page + 1 })}
         /></div>
       ) : null}
 
       <ConfirmModal
-        title={t('portal.pages_shared_notifications_page.mark_all_as_read_2')}
-        subtitle={t('portal.notifications_page.all_value_unread_notifications_will_be_marked_as', { value: inbox?.globalUnread ?? 0 })}
+        title={c('mark_all_as_read_2')}
+        subtitle={c('all_value_unread_notifications_will_be_marked_as', { value: inbox?.globalUnread ?? 0 })}
         dialogId="notifications-mark-all-read"
         open={markAllOpen}
         locked={markAll.isPending}
         onClose={() => setMarkAllOpen(false)}
         onConfirm={confirmMarkAll}
-        confirmLabel={t('portal.notifications_page.mark_all_as_read')}
+        confirmLabel={c('confirm_mark_all')}
         busy={markAll.isPending}
-        busyLabel={t('portal.notifications_page.marking')}
+        busyLabel={c('marking')}
         confirmDisabled={markAll.isPending}
       >
-        <p>{t('portal.pages_shared_notifications_page.this_will_mark_all')}<strong>{inbox?.globalUnread ?? 0}</strong>{t('portal.pages_shared_notifications_page.unread_notification_s_as_read_this_cannot_be')}</p>
+        <p>{c('this_will_mark_all')}<strong>{inbox?.globalUnread ?? 0}</strong>{c('unread_notification_s_as_read_this_cannot_be')}</p>
       </ConfirmModal>
 
       <ConfirmModal
-        title={t('portal.pages_shared_notifications_page.delete_notifications')}
-        subtitle={t('portal.notifications_page.this_action_cannot_be_undone')}
+        title={c('delete_notifications')}
+        subtitle={c('this_action_cannot_be_undone')}
         dialogId="notifications-bulk-delete"
         open={deleteOpen}
         locked={remove.isPending}
         onClose={() => setDeleteOpen(false)}
         onConfirm={confirmDelete}
-        confirmLabel={t('portal.notifications_page.delete')}
+        confirmLabel={c('confirm_delete')}
         busy={remove.isPending}
-        busyLabel={t('portal.notifications_page.deleting')}
+        busyLabel={c('deleting')}
         confirmDisabled={remove.isPending}
         variant="danger"
+        impact={admin ? <Text weight="medium">{t('admin.notifications_page.delete_impact', { count: formatCount(selectedCount) })}</Text> : undefined}
       >
-        <p>{t('portal.pages_shared_notifications_page.are_you_sure_you_want_to_permanently_delete')}{selectAll ? t('portal.notifications_page.all_2') : ''}
-          <strong>{panel === 'patient' ? formatNumber(selectedCount) : selectedCount}</strong>{t('portal.pages_shared_notifications_page.notification_s')}</p>
+        <p>{c('are_you_sure_you_want_to_permanently_delete')}{selectAll ? c('all_2') : ''}
+          <strong>{panel === 'patient' ? formatNumber(selectedCount) : selectedCount}</strong>{c('notification_s')}</p>
       </ConfirmModal>
 
       <FormModal
-        title={detail?.title ?? t('portal.notifications_page.notification')}
+        title={detail?.title ?? c('notification')}
         subtitle={detail?.subtitle}
         dialogId="notifications-detail"
         size="narrow"
@@ -420,18 +519,18 @@ export function NotificationsPage() {
                 setDetail(null);
                 setViewingId(null);
               }}
-            >{t('portal.pages_shared_notifications_page.close')}</Button>
+            >{c('close')}</Button>
             {detail?.actionUrl && !detail.actionExpired ? (
-              <ButtonAnchor href={detail.actionUrl} target="_blank" rel="noopener" icon={<Icon icon={DownloadIcon} />}>{t('portal.pages_shared_notifications_page.download')}</ButtonAnchor>
+              <ButtonAnchor href={detail.actionUrl} target="_blank" rel="noopener" icon={<Icon icon={DownloadIcon} />}>{c('download')}</ButtonAnchor>
             ) : null}
           </div>
         )}
       >
         {detail ? (
           <Stack gap="3">
-            <Text weight="medium">{t('portal.pages_shared_notifications_page.message')}</Text>
-            <Text preWrap dir="auto">{detail.body !== '' ? detail.body : t('portal.notifications_page.no_additional_message_provided')}</Text>
-            {detail.exportReady && detail.actionExpired ? <Alert tone="warning">{t('portal.pages_shared_notifications_page.this_download_link_has_expired_please')}</Alert> : null}
+            <Text weight="medium">{c('message')}</Text>
+            <Text preWrap dir="auto">{detail.body !== '' ? detail.body : c('no_additional_message_provided')}</Text>
+            {detail.exportReady && detail.actionExpired ? <Alert tone="warning">{c('this_download_link_has_expired_please')}</Alert> : null}
           </Stack>
         ) : null}
       </FormModal>
@@ -452,23 +551,51 @@ function NotificationRow({
   onToggle: () => void;
   onOpen: () => void;
 }) {
+  const c = useCopy();
+  const admin = spaConfig().panel === 'admin';
   const exportRow = row.exportReady || row.exportFailed;
+  const subjectIcon = exportRow ? <Icon icon={row.exportReady ? DownloadIcon : TriangleAlertIcon} size="sm" /> : undefined;
+  const label = c(row.unread ? 'unread_notification' : 'read_notification', { title: row.title });
+  const note = viewing ? c('currently_viewing') : undefined;
+  const checkbox = <Checkbox size="md" aria-label={c('select_notification')} checked={picked} onClick={(event) => event.stopPropagation()} onCheckedChange={onToggle} />;
+
+  if (admin) {
+    return (
+      <AdminNotificationRow
+        from={row.from}
+        subject={row.title}
+        preview={row.preview}
+        subjectIcon={subjectIcon}
+        dateLabel={row.dateLabel}
+        dateTime={row.createdAt}
+        dateTitle={row.fullDate}
+        unread={row.unread}
+        selected={picked || viewing}
+        failed={row.exportFailed}
+        ready={row.exportReady}
+        label={label}
+        note={note}
+        checkbox={checkbox}
+        onOpen={onOpen}
+      />
+    );
+  }
 
   return (
     <InboxRow
       from={row.from}
       subject={row.title}
       preview={row.preview}
-      subjectIcon={exportRow ? <Icon icon={row.exportReady ? DownloadIcon : TriangleAlertIcon} size="sm" /> : undefined}
+      subjectIcon={subjectIcon}
       dateLabel={row.dateLabel}
       dateTime={row.createdAt}
       dateTitle={row.fullDate}
       unread={row.unread}
       selected={picked || viewing}
       tone={row.exportReady ? 'export-ready' : row.exportFailed ? 'export-failed' : undefined}
-      label={t(row.unread ? 'portal.notifications_page.unread_notification' : 'portal.notifications_page.read_notification', { title: row.title })}
-      note={viewing ? t('portal.pages_shared_notifications_page.currently_viewing') : undefined}
-      checkbox={<Checkbox size="md" aria-label={t('portal.pages_shared_notifications_page.select_notification')} checked={picked} onClick={(event) => event.stopPropagation()} onCheckedChange={onToggle} />}
+      label={label}
+      note={note}
+      checkbox={checkbox}
       onOpen={onOpen}
     />
   );

@@ -10,6 +10,7 @@ import {
   SidebarMenuItem,
   useSidebarCollapsed,
 } from '@/components/common/layout/Sidebar';
+import { adminNavLabel, splitDeveloperItems } from '@/lib/admin/nav';
 import { shellPath, isActivePath } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { ContactSubmissionBadge, NotificationBadge } from './NavBadges';
@@ -25,17 +26,32 @@ import { t } from '@/lib/i18n/t';
 export function SidebarNavGroups({ shell }: { shell: ShellData }) {
   const currentPath = shellPath(useLocation().pathname);
   const collapsed = useSidebarCollapsed();
+  // Admin only: Whish Pay and Seeds sit at the end of System under a "Developer" label.
+  const { groups, developer, hostIndex } = shell.panel === 'admin' ? splitDeveloperItems(shell.navigation) : { groups: shell.navigation, developer: [], hostIndex: -1 };
 
   return (
     <>
-      {shell.navigation.map((group, index) => {
-        const groupIsActive = group.items.some((item) => isActivePath(item.active_paths, currentPath));
+      {groups.map((group, index) => {
+        const extra = index === hostIndex ? developer : [];
+        const groupIsActive = [...group.items, ...extra].some((item) => isActivePath(item.active_paths, currentPath));
         const menu = (
-          <SidebarMenu>
-            {group.items.map((item) => (
-              <NavItem key={`${item.url ?? 'ghost'}${item.label}`} item={item} shell={shell} active={isActivePath(item.active_paths, currentPath)} collapsed={collapsed} />
-            ))}
-          </SidebarMenu>
+          <>
+            <SidebarMenu>
+              {group.items.map((item) => (
+                <NavItem key={`${item.url ?? 'ghost'}${item.label}`} item={item} shell={shell} active={isActivePath(item.active_paths, currentPath)} collapsed={collapsed} />
+              ))}
+            </SidebarMenu>
+            {extra.length > 0 ? (
+              <div data-slot="nav-developer" role="group" aria-label={t('admin.shell.developer')}>
+                {collapsed ? <hr className="mx-2 my-1 border-sidebar-border" /> : <p className="px-2 pt-3 pb-1 text-xs font-medium text-sidebar-foreground/70">{t('admin.shell.developer')}</p>}
+                <SidebarMenu>
+                  {extra.map((item) => (
+                    <NavItem key={`${item.url ?? 'ghost'}${item.label}`} item={item} shell={shell} active={isActivePath(item.active_paths, currentPath)} collapsed={collapsed} />
+                  ))}
+                </SidebarMenu>
+              </div>
+            ) : null}
+          </>
         );
 
         if (collapsed || !group.collapsible || !group.label) {
@@ -64,7 +80,8 @@ export function SidebarNavGroups({ shell }: { shell: ShellData }) {
 }
 
 function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell: ShellData; active: boolean; collapsed: boolean }) {
-  const label = item.ghost ? t('portal.shells_shared_sidebar_nav_groups.upgrading') : item.label;
+  const shown = shell.panel === 'admin' ? adminNavLabel(item, t) : item.label;
+  const label = item.ghost ? t('portal.shells_shared_sidebar_nav_groups.upgrading') : shown;
   const planLock = usePlanLock();
   // Physio draws the notification count as a red pill at the end of the row, a sibling of the link.
   const physioBadge = shell.panel === 'physio' && item.badge === 'notifications';
@@ -97,7 +114,7 @@ function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell
           onClick={interceptPlanLockClick(locked, planLock.open)}
         >
           {locked ? <Icon icon={LockIcon} size="sm" /> : <NavIcon name={item.icon} size="sm" />}
-          <span className="truncate">{item.label}</span>
+          <span className="truncate">{shown}</span>
           {collapsed || !locked ? null : <Badge tone="outline">{locked.chip}</Badge>}
           {collapsed || physioBadge || locked ? null : item.badge === 'notifications' ? <NotificationBadge panel={shell.panel} initial={shell.badges.notifications} /> : null}
           {collapsed || locked ? null : item.badge === 'contact-submissions' ? <ContactSubmissionBadge initial={shell.badges.contact_submissions} /> : null}

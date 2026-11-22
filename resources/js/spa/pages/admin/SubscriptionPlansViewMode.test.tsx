@@ -28,10 +28,8 @@ describe('SubscriptionPlansViewModePage', () => {
     const page = await open();
     await waitFor(() => hasText(page.root, 'Starter'));
 
-    expect(page.meta().breadcrumbs?.[0]).toEqual({ url: '/admin-dashboard/subscription-plans', label: 'Subscription Plans' });
+    expect(page.meta().breadcrumbs).toEqual([{ url: null, label: 'Plan preview' }]);
     expect(hasText(page.root, 'for 1 month')).toBe(true);
-    expect(hasText(page.root, 'Up to 1,500 patients')).toBe(true);
-    expect(hasText(page.root, '10 GB total storage')).toBe(true);
     expect(hasText(page.root, 'Subscription tier')).toBe(true);
     expect(hasText(page.root, 'Max patients: Up to 1,500')).toBe(true);
     expect(hasText(page.root, 'Storage: 10 GB')).toBe(true);
@@ -41,7 +39,7 @@ describe('SubscriptionPlansViewModePage', () => {
     const page = await open();
     await waitFor(() => hasText(page.root, 'Starter'));
 
-    await press(byRole(page.root, 'radio', '12 mo'));
+    await press(byRole(page.root, 'radio', '12 months'));
 
     expect(hasText(page.root, '$360$300for 12 months')).toBe(true);
     expect(hasText(page.root, 'Launch 17% · until Dec 31')).toBe(true);

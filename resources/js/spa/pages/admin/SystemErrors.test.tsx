@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { reply } from '@/test/api';
-import { byRole, flush, hasText, key, press, typeInto, waitFor, waitForGone } from '@/test/dom';
+import { byLabel, byRole, flush, hasText, key, press, typeInto, waitFor, waitForGone } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { toast } from '../../lib/toast/toast';
 import { SystemErrorsPage } from './SystemErrors';
@@ -16,6 +16,7 @@ vi.mock('../../lib/toast/toast', () => ({ toast: vi.fn() }));
 const URL = '/admin-dashboard/system-errors';
 const LIST = 'GET /admin/system-errors';
 const WHEN = 'Jan 5, 2026 10:00';
+const SHOWN = 'Jan 5, 2026, 10:00 AM';
 
 const err = (id: string, when = WHEN) => ({
   id,
@@ -40,13 +41,13 @@ async function open(rows: unknown[] = [err('e1')], routes: Record<string, unknow
 }
 
 /** How a person opens one error's details. */
-async function actView(page: { root: HTMLElement }, when = WHEN) {
+async function actView(page: { root: HTMLElement }, when = SHOWN) {
   await press(byRole(page.root, 'button', new RegExp(`^View(: ${when})?$|view error ${when}`, 'i')));
   return waitFor(() => byRole(page.root, 'dialog', 'Error details'), 'the details dialog');
 }
 
 /** How a person deletes one error from its row: the confirmation comes next. */
-async function actDelete(page: { root: HTMLElement }, when = WHEN) {
+async function actDelete(page: { root: HTMLElement }, when = SHOWN) {
   const direct = byRole(page.root, 'button', new RegExp(`delete error ${when}`, 'i'));
   if (direct) {
     await press(direct);
@@ -57,12 +58,27 @@ async function actDelete(page: { root: HTMLElement }, when = WHEN) {
   return waitFor(() => byRole(page.root, 'alertdialog', 'Delete this error?'), 'the delete confirmation');
 }
 
+/** How a person reaches "Clear all errors": the header's More actions menu. */
+async function actOpenClear(page: { root: HTMLElement }) {
+  await key(byRole(page.root, 'button', 'More actions'), 'Enter');
+  return waitFor(() => byRole(page.root, 'menuitem', 'Clear all errors'), 'the header menu');
+}
+
+/** Opens the clear-all confirmation and types the word it asks for. */
+async function actConfirmClear(page: { root: HTMLElement }) {
+  await press(await actOpenClear(page));
+  const confirm = await waitFor(() => byRole(page.root, 'alertdialog', 'Clear all errors?'), 'the confirmation');
+  expect(page.root.ownerDocument.body.textContent).toContain('1 error(s) will be permanently deleted.');
+  await typeInto(byLabel(confirm, 'Type CLEAR to confirm'), 'CLEAR');
+  return confirm;
+}
+
 describe('admin system errors', () => {
   it('asks for page one and shows the rows', async () => {
     const page = await open();
 
     expect(page.api.last(LIST)?.params).toMatchObject({ page: 1 });
-    expect(page.meta().title).toBe('System Errors');
+    expect(page.meta().title).toBe('System errors');
     expect(hasText(page.root, '/e1')).toBe(true);
     expect(hasText(page.root, 'Dr. Rana Aoun')).toBe(true);
     expect(page.api.unmatched).toEqual([]);
@@ -78,7 +94,9 @@ describe('admin system errors', () => {
   it('shows different empty copy for none recorded and for no match', async () => {
     const none = await open([]);
     expect(hasText(none.root, 'No system errors recorded yet')).toBe(true);
-    expect(byRole(none.root, 'button', 'Clear all')?.hasAttribute('disabled')).toBe(true);
+    const item = await actOpenClear(none);
+    expect(item.hasAttribute('data-disabled') || item.getAttribute('aria-disabled') === 'true').toBe(true);
+    await key(item, 'Escape');
 
     await typeInto(none.root.querySelector('input'), 'zzz');
     await waitFor(() => hasText(none.root, 'No matching system errors'), 'the no-match copy');
@@ -114,6 +132,24 @@ describe('admin system errors', () => {
     expect(page.api.last('DELETE /admin/system-errors/:id')?.url).toBe('/admin/system-errors/e1');
   });
 
+  it('keeps Clear all errors off until the word is typed', async () => {
+    const page = await open([err('e1')], { 'POST /admin/system-errors/clear': { data: { deleted: 1 } } });
+
+    await press(await actOpenClear(page));
+    const confirm = await waitFor(() => byRole(page.root, 'alertdialog', 'Clear all errors?'), 'the confirmation');
+    expect(byRole(confirm, 'button', 'Clear all errors')?.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('shows the type badge and only the message in the list, with the JSON in the details', async () => {
+    const trace = '[csp.violation]\n{\n  "blocked_uri": "https://evil.test"\n}';
+    const page = await open([{ ...err('e2'), message_stack_trace: trace, preview: '[csp.violation] { "blocked_uri": "https://evil.test" }' }]);
+
+    expect(hasText(page.root, 'CSP violation')).toBe(true);
+    expect(hasText(page.root, 'blocked_uri')).toBe(false);
+    const dialog = await actView(page);
+    expect(hasText(dialog, 'blocked_uri')).toBe(true);
+  });
+
   it('can delete from inside the details dialog', async () => {
     const page = await open([err('e1')], { 'DELETE /admin/system-errors/:id': {} });
 
@@ -125,10 +161,9 @@ describe('admin system errors', () => {
   it('clears everything only after confirming', async () => {
     const page = await open([err('e1')], { 'POST /admin/system-errors/clear': { data: { deleted: 1 } } });
 
-    await press(byRole(page.root, 'button', 'Clear all'));
-    const confirm = await waitFor(() => byRole(page.root, 'alertdialog', 'Clear all errors?'), 'the confirmation');
+    const confirm = await actConfirmClear(page);
     expect(page.api.calls('POST /admin/system-errors/clear')).toHaveLength(0);
-    await press(byRole(confirm, 'button', 'Clear all'));
+    await press(byRole(confirm, 'button', 'Clear all errors'));
     await waitFor(() => page.api.last('POST /admin/system-errors/clear'), 'the clear request');
   });
 
@@ -138,9 +173,8 @@ describe('admin system errors', () => {
   ])('reports how many errors were cleared (%i)', async (deleted, title) => {
     const page = await open([err('e1')], { 'POST /admin/system-errors/clear': { data: { deleted } } });
 
-    await press(byRole(page.root, 'button', 'Clear all'));
-    const confirm = await waitFor(() => byRole(page.root, 'alertdialog', 'Clear all errors?'), 'the confirmation');
-    await press(byRole(confirm, 'button', 'Clear all'));
+    const confirm = await actConfirmClear(page);
+    await press(byRole(confirm, 'button', 'Clear all errors'));
 
     await waitFor(() => vi.mocked(toast).mock.calls.some(([shown]) => shown.title === title), 'the count toast');
   });

@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/common/Button';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Field } from '@/components/common/Field';
+import { Text } from '@/components/common/Text';
 import { PeriodPicker, type PeriodOption } from '@/components/common/PeriodPicker';
 import { useT } from '@/lib/i18n/I18nProvider';
 
@@ -23,6 +24,8 @@ export interface DateRangeFilterProps {
   onRange: (range: DateRange) => void;
   /** Clear dates: the page returns to its default preset. */
   onClear: () => void;
+  /** A caption above the control (inside a filter bar, next to the other filters' labels). Default: none. */
+  label?: ReactNode;
 }
 
 /**
@@ -30,7 +33,7 @@ export interface DateRangeFilterProps {
  * off until both dates are set and `from` is not after `to`. Replaces the From / To / Apply / Clear row that eight
  * pages built by hand.
  */
-export function DateRangeFilter({ value, onChange, options, range, onRange, onClear }: DateRangeFilterProps) {
+export function DateRangeFilter({ value, onChange, options, range, onRange, onClear, label }: DateRangeFilterProps) {
   const { t } = useT();
   const base = useId();
   const [draft, setDraft] = useState(range);
@@ -45,7 +48,7 @@ export function DateRangeFilter({ value, onChange, options, range, onRange, onCl
   const complete = draft.from !== '' && draft.to !== '';
   const ordered = complete && draft.from <= draft.to;
 
-  return (
+  const picker = (
     <PeriodPicker
       value={value}
       onChange={onChange}
@@ -71,5 +74,16 @@ export function DateRangeFilter({ value, onChange, options, range, onRange, onCl
         </>
       }
     />
+  );
+
+  if (label === undefined) {
+    return picker;
+  }
+
+  return (
+    <div className="flex min-w-0 max-w-full flex-col gap-1 md:[&_[data-slot=toggle-group]]:flex-nowrap">
+      <Text as="span" size="caption" weight="medium" tone="muted">{label}</Text>
+      {picker}
+    </div>
   );
 }

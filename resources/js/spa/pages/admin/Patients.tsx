@@ -15,7 +15,8 @@ import { Select } from '@/components/common/Select';
 import { Switch } from '@/components/common/Switch';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Badge } from '@/components/common/Badge';
+import { StatusBadge } from '@/components/common/admin/StatusBadge';
+import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -27,7 +28,7 @@ import { FormSection } from '@/components/common/FormSection';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
-import { StatCard, StatGrid } from '@/components/common/StatCard';
+import { StatGrid } from '@/components/common/StatCard';
 import {
   GUARDIAN_RELATIONSHIPS,
   useAdminPatientDeletion,
@@ -51,7 +52,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import type { PhoneCountryOption } from '../../lib/phone';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t, tChoice } from '@/lib/i18n/t';
-import { formatCount } from './analyticsFormat';
+import { formatCount } from '@/lib/admin/format';
 import { Ltr } from '@/components/common/Ltr';
 
 type Row = AdminPatientRow;
@@ -141,6 +142,9 @@ const relationshipLabel = (value: string): string => ({
   other: t('admin.patients.relationship_other'),
 })[value] ?? value;
 
+/** Case status comes from the server as a label ("Open", "Closed"); the account is on or off. */
+const accountStatus = (row: Row) => (row.is_active ? 'active' : 'disabled');
+
 const detailUrl = (row: Row) => `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id ?? '')}`;
 
 /** A filter control under its visible label. */
@@ -190,12 +194,14 @@ export function PatientsPage() {
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const stats = list.data?.stats;
+  const activeCount = [search !== '', therapist !== '', applied.caseStatus !== 'all', applied.accountStatus !== 'all'].filter(Boolean).length;
   const filtered = search !== '' || therapist !== '' || applied.caseStatus !== 'all' || applied.accountStatus !== 'all';
 
   const actionsFor = (row: Row) => {
     if (!row.id) return null;
     return (
       <RowActions
+        appearance="admin"
         label={row.name}
         primary={{ label: t('admin.patients.view_details'), icon: <Icon icon={EyeIcon} />, to: detailUrl(row) }}
         items={[
@@ -210,6 +216,7 @@ export function PatientsPage() {
   const columns: DataTableColumn<Row>[] = [
     {
       key: 'patient',
+      primary: true,
       header: t('admin.patients.patient'),
       render: (row) => <IdentityCell name={row.name} subtitle={row.file_no} initials={row.initials} to={row.id ? detailUrl(row) : undefined} />,
     },
@@ -243,20 +250,13 @@ export function PatientsPage() {
         </span>
       ),
     },
-    {
-      key: 'status',
-      header: t('admin.patients.status'),
-      render: (row) => (
-        <span className="flex flex-wrap items-center gap-2">
-          <Badge tone={row.case_variant === 'warning' ? 'warning' : 'neutral'}>{row.case_status}</Badge>
-          <Badge tone={row.is_active ? 'success' : 'neutral'}>{row.is_active ? t('admin.patients.active') : t('admin.patients.disabled')}</Badge>
-        </span>
-      ),
-    },
+    { key: 'case_status', header: t('admin.patients.case'), render: (row) => <StatusBadge status={row.case_status} /> },
+    { key: 'account_status', header: t('admin.patients.account'), render: (row) => <StatusBadge status={accountStatus(row)} /> },
     {
       key: 'actions',
       header: <span className="sr-only">{t('admin.patients.actions')}</span>,
       align: 'end',
+      sticky: 'end',
       render: actionsFor,
     },
   ];
@@ -281,14 +281,16 @@ export function PatientsPage() {
         }
       />
 
-      <StatGrid>
-        <StatCard loading={list.isPending} label={t('admin.patients.total_patients')} value={formatCount(stats?.total ?? 0)} hint={t('admin.patients.all_patients_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
-        <StatCard loading={list.isPending} label={t('admin.patients.active_accounts')} value={formatCount(stats?.active ?? 0)} hint={t('admin.patients.can_log_in_to_the_portal')} icon={<Icon icon={CircleCheckIcon} size="md" />} />
-        <StatCard loading={list.isPending} label={t('admin.patients.open_cases')} value={formatCount(stats?.open ?? 0)} hint={t('admin.patients.at_least_one_active_injury')} icon={<Icon icon={ClipboardListIcon} size="md" />} />
-        <StatCard loading={list.isPending} label={t('admin.patients.closed_cases')} value={formatCount(stats?.closed ?? 0)} hint={t('admin.patients.no_active_injuries')} icon={<Icon icon={ArchiveIcon} size="md" />} />
+      <StatGrid columns="auto">
+        <AdminStatCard loading={list.isPending} label={t('admin.patients.total_patients')} value={formatCount(stats?.total ?? 0)} helper={t('admin.patients.all_patients_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
+        <AdminStatCard loading={list.isPending} label={t('admin.patients.active_accounts')} value={formatCount(stats?.active ?? 0)} helper={t('admin.patients.can_log_in_to_the_portal')} icon={<Icon icon={CircleCheckIcon} size="md" />} />
+        <AdminStatCard loading={list.isPending} label={t('admin.patients.open_cases')} value={formatCount(stats?.open ?? 0)} helper={t('admin.patients.at_least_one_active_injury')} icon={<Icon icon={ClipboardListIcon} size="md" />} />
+        <AdminStatCard loading={list.isPending} label={t('admin.patients.closed_cases')} value={formatCount(stats?.closed ?? 0)} helper={t('admin.patients.no_active_injuries')} icon={<Icon icon={ArchiveIcon} size="md" />} />
       </StatGrid>
 
       <FilterBar
+        appearance="admin"
+        activeCount={activeCount}
         filters={
           <>
             <LabelledFilter label={t('admin.patients.search_patients')}>
@@ -327,6 +329,7 @@ export function PatientsPage() {
       />
 
       <DataTable
+        appearance="admin"
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id ?? row.email}
@@ -335,6 +338,7 @@ export function PatientsPage() {
         error={list.isError && list.data === undefined}
         onRetry={() => void list.refetch()}
         onRowClick={(row) => { if (row.id) void navigate(detailUrl(row)); }}
+        mobileBelow="xl"
         mobile={(row) => (
           <ListRow
             title={row.name}
@@ -345,6 +349,7 @@ export function PatientsPage() {
                 <Text as="span" tone="inherit"><Ltr>{row.phone_display}</Ltr>{row.phone_kind ? ` · ${t('admin.patients.guardian')}` : ''}</Text>
               </span>
             )}
+            status={<><StatusBadge status={row.case_status} /><StatusBadge status={accountStatus(row)} /></>}
             actions={actionsFor(row)}
           />
         )}
@@ -503,7 +508,7 @@ function AddPatientModal({ form, phoneCountries }: { form: FormModalState<AddPat
     >
       <FormSection title={t('admin.patients.patient_information')} columns={2}>
         <Field id="add-phone" full label={<>{t('admin.patients.phone_number')} <Text as="span" weight="regular" tone="muted">{t('admin.patients.phone_optional_with_guardian')}</Text></>} error={errors.phone}>
-          <PhoneCountryInput id="add-phone" options={phoneCountries} value={fields.phone} placeholder={t('admin.patients.phone_placeholder')} errorKey="phone" error={errors.phone} onChange={(phone) => set({ phone })} />
+          <PhoneCountryInput countryCodeLabel={t('admin.ui.country_code')} id="add-phone" options={phoneCountries} value={fields.phone} placeholder={t('admin.patients.phone_placeholder')} errorKey="phone" error={errors.phone} onChange={(phone) => set({ phone })} />
         </Field>
         <Field id="add-first" label={t('admin.patients.first_name')} required error={errors.first_name}><Input id="add-first" placeholder={t('admin.patients.first_name_placeholder')} maxLength={100} disabled={existing} value={fields.first_name} onChange={(event) => set({ first_name: event.target.value })} /></Field>
         <Field id="add-middle" label={t('admin.patients.middle_name')} optional error={errors.middle_name}><Input id="add-middle" placeholder={t('admin.patients.middle_name_placeholder')} maxLength={100} disabled={existing} value={fields.middle_name} onChange={(event) => set({ middle_name: event.target.value })} /></Field>
@@ -563,7 +568,7 @@ function AddPatientModal({ form, phoneCountries }: { form: FormModalState<AddPat
               <Field id="add-g-first" label={t('admin.patients.guardian_first_name')} required error={errors.guardian_first_name}><Input id="add-g-first" maxLength={100} placeholder={t('admin.patients.guardian_first_name')} value={fields.guardian_first_name} onChange={(event) => set({ guardian_first_name: event.target.value })} /></Field>
               <Field id="add-g-last" label={t('admin.patients.guardian_last_name')} required error={errors.guardian_last_name}><Input id="add-g-last" maxLength={100} placeholder={t('admin.patients.guardian_last_name')} value={fields.guardian_last_name} onChange={(event) => set({ guardian_last_name: event.target.value })} /></Field>
               <Field id="add-g-phone" label={t('admin.patients.guardian_phone')} required error={errors.guardian_phone}>
-                <PhoneCountryInput id="add-g-phone" options={phoneCountries} value={fields.guardian_phone} blurSync errorKey="guardian_phone" error={errors.guardian_phone} onChange={(phone) => set({ guardian_phone: phone })} />
+                <PhoneCountryInput countryCodeLabel={t('admin.ui.country_code')} id="add-g-phone" options={phoneCountries} value={fields.guardian_phone} blurSync errorKey="guardian_phone" error={errors.guardian_phone} onChange={(phone) => set({ guardian_phone: phone })} />
               </Field>
               <Field id="add-g-rel" label={t('admin.patients.guardian_relationship')} required error={errors.guardian_relationship}>
                 <Select id="add-g-rel" value={fields.guardian_relationship} onChange={(event) => set({ guardian_relationship: event.target.value })}>

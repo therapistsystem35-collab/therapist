@@ -13,6 +13,12 @@ type AdminStatCardBase = {
   emptyText?: ReactNode;
   /** A sparkline or chart, under the numbers. */
   sparkline?: ReactNode;
+  /** The whole card is one link (`to`) or one button (`onClick`), named `actionLabel`, with a focus ring. Default: a plain card. */
+  to?: string;
+  onClick?: () => void;
+  actionLabel?: string;
+  /** With `onClick`: the card is a filter toggle. `true` draws the primary ring and sets `aria-pressed`. */
+  pressed?: boolean;
 };
 
 /** A delta is only meaningful against a period, so the type requires both or neither: "+12%" "vs last month". */
@@ -24,7 +30,7 @@ export type AdminStatCardProps = AdminStatCardBase & ({ delta?: undefined; delta
  * columns from the card count and every card fills its cell, so a row is one height.
  * It takes the item shape of SummaryStrip (`label`, `value`), so a strip's items map straight to cards.
  */
-export function AdminStatCard({ label, value, helper, tone, icon, loading, emptyText, sparkline, delta, deltaPeriod }: AdminStatCardProps) {
+export function AdminStatCard({ label, value, helper, tone, icon, loading, emptyText, sparkline, delta, deltaPeriod, to, onClick, actionLabel, pressed }: AdminStatCardProps) {
   return (
     <StatCard
       variant="compact"
@@ -35,6 +41,10 @@ export function AdminStatCard({ label, value, helper, tone, icon, loading, empty
       icon={icon}
       loading={loading}
       emptyText={emptyText}
+      to={to}
+      onClick={onClick}
+      actionLabel={actionLabel}
+      pressed={pressed}
       delta={delta === undefined ? undefined : <>{delta} <span className="font-normal text-muted-foreground">{deltaPeriod}</span></>}
     >
       {sparkline}

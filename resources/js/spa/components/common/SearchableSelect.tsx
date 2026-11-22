@@ -26,6 +26,7 @@ interface SearchableSelectProps<T extends SearchableOption> {
   searchPlaceholder: string;
   disabled?: boolean;
   invalid?: boolean;
+  ariaLabel?: string;
 }
 
 function Flag({ option }: { option: SearchableOption }) {
@@ -42,6 +43,7 @@ export function SearchableSelect<T extends SearchableOption>({
   searchPlaceholder,
   disabled = false,
   invalid = false,
+  ariaLabel,
 }: SearchableSelectProps<T>) {
   const getKey = useCallback((option: T) => String(option[valueKey]), [valueKey]);
 
@@ -57,6 +59,7 @@ export function SearchableSelect<T extends SearchableOption>({
       searchPlaceholder={searchPlaceholder}
       disabled={disabled}
       invalid={invalid}
+      aria-label={ariaLabel}
       renderValue={(option) => (
         <>
           <Flag option={option} />

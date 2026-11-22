@@ -9,6 +9,7 @@ import {
 import { BanIcon, PartyPopperIcon, XIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
+import { useRestoreFocus } from '@/components/common/modal/useRestoreFocus';
 import { useT } from '@/lib/i18n/I18nProvider';
 
 export type ConfirmModalVariant = 'confirm' | 'danger' | 'alert' | 'celebration';
@@ -41,6 +42,8 @@ export interface ConfirmModalProps {
    */
   requireText?: { word: string; prompt: ReactNode; label: string; placeholder?: string };
   children?: ReactNode;
+  /** Hand focus back to the element that opened the dialog when it closes. Default: on in the admin panel, off elsewhere. */
+  restoreFocus?: boolean;
 }
 
 /**
@@ -67,8 +70,10 @@ export function ConfirmModal({
   impact,
   requireText,
   children,
+  restoreFocus,
 }: ConfirmModalProps) {
   const { t } = useT();
+  const returnFocus = useRestoreFocus(open, restoreFocus);
   const [typed, setTyped] = useState('');
   const [wasOpen, setWasOpen] = useState(open);
   // The typed word never survives a close: adjusted during render, not in an effect.
@@ -102,6 +107,7 @@ export function ConfirmModal({
       <AlertDialogContent
         id={dialogId}
         onOverlayClick={requestClose}
+        onCloseAutoFocus={returnFocus}
         {...(hasSubtitle ? {} : { 'aria-describedby': undefined })}
         className="flex max-h-[90vh] flex-col gap-0 overflow-hidden rounded-lg bg-background p-0 shadow-overlay sm:max-w-lg"
       >
@@ -139,7 +145,7 @@ export function ConfirmModal({
             ) : null}
           </div>
         )}
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4">
+        <div data-slot="modal-footer" className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4">
           <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
           {onConfirm && (
             <Button variant={confirmVariant} busy={pending} busyLabel={busyLabel} disabled={confirmDisabled || typedMissing} onClick={onConfirm}>

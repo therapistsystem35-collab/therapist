@@ -134,6 +134,7 @@ export function SectionNav({
             <li key={item.id} className="shrink-0">
               <button
                 type="button"
+                data-slot="section-nav-item"
                 aria-current={current ? 'page' : undefined}
                 onClick={() => onChange(item.id)}
                 className={cn(

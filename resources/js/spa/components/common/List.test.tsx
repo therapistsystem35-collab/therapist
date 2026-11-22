@@ -25,6 +25,19 @@ describe('ListRow', () => {
     await press(byRole(page.root, 'button', /Rana Haddad/));
     expect(open).toHaveBeenCalledTimes(1);
   });
+
+  it('draws a status slot under the meta only when given one', async () => {
+    const page = await renderPage(
+      <List label="Patients">
+        <ListRow title="Rana Haddad" meta="+961 3 123 456" status={<span>Active</span>} />
+        <ListRow title="Omar Saad" meta="+961 3 555 555" />
+      </List>,
+      { panel: null },
+    );
+
+    expect(page.root.querySelectorAll('[data-slot="list-row-status"]')).toHaveLength(1);
+    expect(page.root.querySelector('[data-slot="list-row-status"]')?.textContent).toBe('Active');
+  });
 });
 
 describe('DetailHeader', () => {

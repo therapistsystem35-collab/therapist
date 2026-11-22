@@ -1,14 +1,15 @@
+import { cn } from '@/lib/cn';
 import { useState } from 'react';
 import { Stack } from '@/components/common/layout/layout';
 import { Text } from '@/components/common/Text';
 import { EyeIcon, FunnelIcon, Icon, LayersIcon, PlusIcon, SparklesIcon, SquarePenIcon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
-import { ComparisonTable } from '@/components/common/ComparisonTable';
+import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { Input } from '@/components/common/Input';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { Badge } from '@/components/common/Badge';
+import { StatusBadge } from '@/components/common/admin/StatusBadge';
 import { Button, ButtonLink } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { FilterBar } from '@/components/common/FilterBar';
@@ -22,6 +23,43 @@ import { PlanFormFields } from './PlanFormFields';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 import { formatCount } from './analyticsFormat';
+
+type ComparisonRow = { key: string; label: string; values: Record<string, string | boolean> };
+
+/** The comparison grid as table rows: one row per feature, one column per plan. */
+function comparisonRows(plans: PlanCard[]): ComparisonRow[] {
+  const by = (pick: (card: PlanCard) => string | boolean) => Object.fromEntries(plans.map((card) => [card.id, pick(card)]));
+  return [
+    { key: 'status', label: t('admin.subscription_plans.row_status'), values: by((card) => (card.is_active ? t('admin.subscription_plans.active') : t('admin.subscription_plans.inactive'))) },
+    { key: 'price', label: t('admin.subscription_plans.row_price'), values: by((card) => card.price_label) },
+    { key: 'storage', label: t('admin.subscription_plans.row_storage'), values: by((card) => card.storage_label) },
+    { key: 'patients', label: t('admin.subscription_plans.row_max_patients'), values: by((card) => t('admin.subscription_plans.up_to', { count: formatCount(card.max_patients) })) },
+    { key: 'one_month', label: t('admin.subscription_plans.n1_month'), values: by((card) => card.has_1_month) },
+    { key: 'twelve_months', label: t('admin.subscription_plans.n12_months'), values: by((card) => card.has_12_month) },
+  ];
+}
+
+const comparisonColumns = (plans: PlanCard[]): DataTableColumn<ComparisonRow>[] => [
+  { key: 'feature', header: <span className="sr-only">{t('admin.subscription_plans.comparison_feature')}</span>, primary: true, render: (row) => <Text as="span" tone="inherit" size="inherit" weight="medium">{row.label}</Text> },
+  ...plans.map((card): DataTableColumn<ComparisonRow> => ({
+    key: card.id,
+    header: card.name,
+    render: (row) => {
+      const value = row.values[card.id];
+      if (value === true) return t('admin.subscription_plans.included');
+      if (value === false) return <Text as="span" tone="muted" size="inherit">{t('admin.subscription_plans.not_included')}</Text>;
+      return value;
+    },
+  })),
+];
+
+/** Columns from the card count, so no row ends with a hole: threes when it divides by three, pairs when even, otherwise one column. */
+function cardGridClass(count: number): string {
+  if (count === 1) return '';
+  if (count % 3 === 0) return 'md:grid-cols-3';
+  if (count % 2 === 0) return 'md:grid-cols-2';
+  return '';
+}
 
 export function SubscriptionPlansPage() {
   usePageMeta({ title: t('admin.subscription_plans.subscription_plans'), breadcrumbs: [{ url: null, label: t('admin.subscription_plans.subscription_plans') }] });
@@ -58,6 +96,8 @@ export function SubscriptionPlansPage() {
             <>
               {hasAny ? (
                 <FilterBar
+                  appearance="admin"
+                  activeCount={(status !== 'all' ? 1 : 0) + (billing !== 'all' ? 1 : 0)}
                   filters={
                     <>
                       <FilterSelect
@@ -88,19 +128,18 @@ export function SubscriptionPlansPage() {
                 />
               ) : null}
 
-              {!hasAny ? <EmptyState icon={LayersIcon} title={t('admin.subscription_plans.no_subscription_plans_yet')} description={t('admin.subscription_plans.click_add_plan_to_create_the_first_tier')} /> : null}
-              {hasAny && rows.length === 0 ? <EmptyState icon={FunnelIcon} title={t('admin.subscription_plans.no_plans_match_this_filter')} description={t('admin.subscription_plans.adjust_the_filters_to_see_matching_plans')} /> : null}
+              {!hasAny ? <EmptyState appearance="admin" size="compact" icon={LayersIcon} title={t('admin.subscription_plans.no_subscription_plans_yet')} description={t('admin.subscription_plans.click_add_plan_to_create_the_first_tier')} /> : null}
+              {hasAny && rows.length === 0 ? <EmptyState appearance="admin" size="compact" icon={FunnelIcon} title={t('admin.subscription_plans.no_plans_match_this_filter')} description={t('admin.subscription_plans.adjust_the_filters_to_see_matching_plans')} /> : null}
 
               {rows.length > 0 ? (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className={cn('grid gap-4', cardGridClass(rows.length))}>
                   {rows.map((card) => (
                     <PricingCard
                       key={card.id}
-                      current={card.is_active}
                       name={(
                         <span className="flex flex-wrap items-center gap-2">
                           <Text as="span" tone="inherit">{card.name}</Text>
-                          <Badge tone={card.is_active ? 'success' : 'neutral'}>{card.is_active ? t('admin.subscription_plans.active') : t('admin.subscription_plans.inactive')}</Badge>
+                          <StatusBadge status={card.is_active ? 'active' : 'inactive'} label={card.is_active ? t('admin.subscription_plans.active') : t('admin.subscription_plans.inactive')} />
                         </span>
                       )}
                       price={card.price_label}
@@ -128,17 +167,16 @@ export function SubscriptionPlansPage() {
                   <Text>{t('admin.subscription_plans.optional_products_billed_separately_from')}</Text>
                 </Stack>
                 {data.addons.length === 0 ? (
-                  <EmptyState icon={SparklesIcon} title={t('admin.subscription_plans.no_add_ons_configured')} description={t('admin.subscription_plans.seed_the_add_on_catalog_to_manage_pricing')} />
+                  <EmptyState appearance="admin" size="compact" icon={SparklesIcon} title={t('admin.subscription_plans.no_add_ons_configured')} description={t('admin.subscription_plans.seed_the_add_on_catalog_to_manage_pricing')} />
                 ) : (
-                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  <div className={cn('grid gap-4', cardGridClass(data.addons.length))}>
                     {data.addons.map((item) => (
                       <PricingCard
                         key={item.id}
-                        current={item.is_active}
                         name={(
                           <span className="flex flex-wrap items-center gap-2">
                             <Text as="span" tone="inherit">{item.name}</Text>
-                            <Badge tone={item.is_active ? 'success' : 'neutral'}>{item.is_active ? t('admin.subscription_plans.active') : t('admin.subscription_plans.inactive')}</Badge>
+                            <StatusBadge status={item.is_active ? 'active' : 'inactive'} label={item.is_active ? t('admin.subscription_plans.active') : t('admin.subscription_plans.inactive')} />
                           </span>
                         )}
                         price={t('admin.subscription_plans.price_per_month', { price: item.price_label })}
@@ -159,18 +197,11 @@ export function SubscriptionPlansPage() {
                     <h2>{t('admin.subscription_plans.comparison')}</h2>
                     <Text>{t('admin.subscription_plans.comparison_subtitle')}</Text>
                   </Stack>
-                  <ComparisonTable
-                    caption={t('admin.subscription_plans.comparison_caption')}
-                    rowHeader={t('admin.subscription_plans.comparison_feature')}
-                    columns={rows.map((card) => ({ key: card.id, header: card.name, highlight: card.id === rows.find((row) => row.is_active)?.id }))}
-                    rows={[
-                      { key: 'status', label: t('admin.subscription_plans.row_status'), values: Object.fromEntries(rows.map((card) => [card.id, card.is_active ? t('admin.subscription_plans.active') : t('admin.subscription_plans.inactive')])) },
-                      { key: 'price', label: t('admin.subscription_plans.row_price'), values: Object.fromEntries(rows.map((card) => [card.id, card.price_label])) },
-                      { key: 'storage', label: t('admin.subscription_plans.row_storage'), values: Object.fromEntries(rows.map((card) => [card.id, card.storage_label])) },
-                      { key: 'patients', label: t('admin.subscription_plans.row_max_patients'), values: Object.fromEntries(rows.map((card) => [card.id, t('admin.subscription_plans.up_to', { count: formatCount(card.max_patients) })])) },
-                      { key: 'one_month', label: t('admin.subscription_plans.n1_month'), values: Object.fromEntries(rows.map((card) => [card.id, card.has_1_month])) },
-                      { key: 'twelve_months', label: t('admin.subscription_plans.n12_months'), values: Object.fromEntries(rows.map((card) => [card.id, card.has_12_month])) },
-                    ]}
+                  <DataTable
+                    appearance="admin"
+                    columns={comparisonColumns(rows)}
+                    rows={comparisonRows(rows)}
+                    rowKey={(row) => row.key}
                   />
                 </div>
               ) : null}

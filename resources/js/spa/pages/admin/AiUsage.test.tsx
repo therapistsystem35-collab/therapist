@@ -75,7 +75,8 @@ describe('AiUsagePage', () => {
     expect(hasText(page.root, 'Successful11 failed')).toBe(true);
     expect(page.root.querySelectorAll('[data-chart]')).toHaveLength(3);
     expect(hasText(page.root, '2 requests')).toBe(true);
-    expect(hasText(page.root, 'Cached for 5 minutes')).toBe(true);
+    expect(hasText(page.root, 'Refreshes every 5 minutes')).toBe(true);
+    expect(hasText(page.root, 'Showing This month')).toBe(true);
   });
 
   it('filters by request type and status from the first page', async () => {
@@ -123,14 +124,14 @@ describe('AiUsagePage', () => {
 
   it('clears every filter at once, back to this month', async () => {
     const page = await loaded();
-    expect(byRole(page.root, 'button', 'Clear')).toBeNull();
+    expect(byRole(page.root, 'button', 'Clear all')).toBeNull();
 
     await choose(byLabel(page.root, 'Status'), 'failed');
     await waitFor(() => page.api.last(LIST)?.params?.status === 'failed');
     await press(byRole(page.root, 'radio', 'Weekly'));
     await waitFor(() => page.api.last(LIST)?.params?.period === 'weekly');
 
-    await press(byRole(page.root, 'button', 'Clear'));
+    await press(byRole(page.root, 'button', 'Clear all'));
     await waitFor(() => page.api.last(LIST)?.params?.period === 'monthly');
     expect(page.api.last(LIST)?.params).toMatchObject({ label: 'all', status: 'all', date_from: '', page: 1 });
   });
@@ -151,7 +152,7 @@ describe('AiUsagePage', () => {
   it('pages through the requests', async () => {
     const page = await loaded(usage({}, 45));
 
-    await press(byRole(page.root, 'button', 'Go to next page'));
+    await press(byRole(page.root, 'button', 'Next'));
 
     await waitFor(() => page.api.last(LIST)?.params?.page === 2);
   });
@@ -159,7 +160,8 @@ describe('AiUsagePage', () => {
   it('tells a fresh install from a filtered period with no requests', async () => {
     const fresh = await open(usage({ requests: [], has_any_requests: false }, 0));
     await waitFor(() => hasText(fresh.root, 'No AI requests yet'));
-    expect(hasText(fresh.root, 'No token history yet')).toBe(true);
+    expect(hasText(fresh.root, 'No token history yet')).toBe(false);
+    expect(allByRole(fresh.root, 'heading').filter((heading) => heading.textContent === 'No AI requests yet')).toHaveLength(1);
     fresh.unmount();
 
     const filtered = await open(usage({ requests: [], filters: { period: 'weekly', date_from: '', date_to: '', label: 'all', status: 'all', has_active_filters: true } }, 0));

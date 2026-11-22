@@ -10,9 +10,12 @@ import {
   CircleMinusIcon,
   CircleXIcon,
   ClockIcon,
+  EyeIcon,
   GlobeIcon,
+  PinIcon,
   PhoneOutgoingIcon,
   RefreshCwIcon,
+  SendIcon,
   ShieldAlertIcon,
   SparklesIcon,
   SquarePenIcon,
@@ -51,6 +54,8 @@ const status = (tone: BadgeTone, icon: IconComponent, key: string): AdminStatus 
  * - `overdue` is danger on Billing and Leads; `refunded` is neutral; `expired` and `cancelled` are danger; `expiring` and `in_grace` are warning.
  * - `open` (a case still running) is info, not warning; `closed` is neutral.
  * - `pending_activation` is warning; `awaiting_first_login` is info, so the two portal states differ by colour.
+ * - plans: `current` (the plan a therapist is on) and `highlighted` (the plan the data marks) are primary; `active` stays success, so each word means one thing.
+ * - WhatsApp delivery: queued is neutral, sent is info, delivered and read are success, not_sent is danger (`failed` is danger too).
  * - storage `normal` / `near_limit` / `at_limit` are the same words in a row, a summary and a meter.
  */
 export const ADMIN_STATUS = {
@@ -90,6 +95,13 @@ export const ADMIN_STATUS = {
   job_failed: status('danger', CircleXIcon, 'job_failed'),
   skipped: status('neutral', CircleMinusIcon, 'skipped'),
   other_error: status('neutral', CircleAlertIcon, 'other_error'),
+  current: status('primary', CircleCheckIcon, 'current'),
+  highlighted: status('primary', PinIcon, 'highlighted'),
+  queued: status('neutral', ClockIcon, 'queued'),
+  sent: status('info', SendIcon, 'sent'),
+  delivered: status('success', CircleCheckIcon, 'delivered'),
+  read: status('success', EyeIcon, 'read'),
+  not_sent: status('danger', CircleXIcon, 'not_sent'),
 } as const satisfies Record<string, AdminStatus>;
 
 export type AdminStatusKey = keyof typeof ADMIN_STATUS;

@@ -2,8 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button, ButtonLink } from '@/components/common/Button';
-import { Card } from '@/components/common/Card';
 import { DescriptionList, type DescriptionItem } from '@/components/common/DescriptionList';
+import { LinkedCard, LinkedCardActionSpace } from '@/components/common/LinkedCard';
+import { IconButton } from '@/components/common/IconButton';
 import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
@@ -53,10 +54,26 @@ type LibraryCard = {
   icon: 'chart' | 'document';
   badges: ReactNode;
   details?: DescriptionItem[];
-  actions: ReactNode;
+  /** Where the whole card goes. */
+  to: string;
+  /** The one action beside the card link, never inside it. */
+  action: ReactNode;
 };
 
 type LibraryQuery = { isError: boolean; isLoading: boolean; isFetching: boolean; loaded: boolean; refetch: () => unknown };
+
+/**
+ * Columns for the card grid, chosen from the card count so the last row is never a lone card where the count allows it:
+ * 1 card is one column, a multiple of 3 takes three from 1024px (two from 768px when the count is even), an even count takes two, anything else three.
+ * Literal classes, so Tailwind sees them.
+ */
+function gridClass(count: number): string {
+  if (count <= 1) return 'grid grid-cols-1 gap-4';
+  if (count % 6 === 0) return 'grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3';
+  if (count % 3 === 0) return 'grid grid-cols-1 gap-4 md:grid-cols-3';
+  if (count % 2 === 0) return 'grid grid-cols-1 gap-4 md:grid-cols-2';
+  return 'grid grid-cols-1 gap-4 md:grid-cols-3';
+}
 
 /** Header, the empty and failed states, and the card grid the admin library shows. */
 function TemplateLibrary({
@@ -93,26 +110,32 @@ function TemplateLibrary({
               <EmptyState title={emptyTitle} description={emptyDescription} icon={FileTextIcon} />
             ) : null}
             {cards.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label={label}>
+              <div className={gridClass(cards.length)} aria-label={label}>
                 {cards.map((card) => (
-                  <Card key={card.id}>
+                  <LinkedCard
+                    key={card.id}
+                    to={card.to}
+                    labelledBy={`template-${card.id}-name`}
+                    describedBy={card.description !== '' ? `template-${card.id}-desc` : undefined}
+                    action={card.action}
+                  >
                     <Stack gap="3">
                       <div className="flex items-start justify-between gap-3">
                         <IconTile>
                           {card.icon === 'chart' ? <Icon icon={ChartColumnIcon} size="md" /> : <Icon icon={FileTextIcon} size="md" />}
                         </IconTile>
-                        <Cluster>{card.actions}</Cluster>
+                        <LinkedCardActionSpace />
                       </div>
                       <Cluster>{card.badges}</Cluster>
                       <div className="grid min-w-0 gap-1">
-                        <Text as="h2" size="base" weight="semibold" truncate dir="auto" title={card.name}>{card.name}</Text>
+                        <Text as="h2" size="base" weight="semibold" truncate dir="auto" title={card.name} id={`template-${card.id}-name`}>{card.name}</Text>
                         {card.description !== '' ? (
-                          <Text tone="muted" clamp dir="auto" title={card.description}>{card.description}</Text>
+                          <Text tone="muted" clamp dir="auto" title={card.description} id={`template-${card.id}-desc`}>{card.description}</Text>
                         ) : null}
                       </div>
-                      {card.details ? <DescriptionList columns={2} items={card.details} /> : null}
+                      {card.details ? <DescriptionList columns="fit" items={card.details} /> : null}
                     </Stack>
-                  </Card>
+                  </LinkedCard>
                 ))}
               </div>
             ) : null}
@@ -123,6 +146,9 @@ function TemplateLibrary({
     </Page>
   );
 }
+
+const LIST_URL = '/admin-dashboard/templates';
+const OPEN_PARAM = 'template';
 
 function AdminTemplates() {
   usePageMeta({ title: t('admin.templates.templates'), breadcrumbs: [{ url: null, label: t('admin.templates.templates') }] });
@@ -144,8 +170,25 @@ function AdminTemplates() {
       { label: t('admin.templates.applies_to'), value: row.applies_to },
       { label: t('admin.templates.fields'), value: String(row.fields_count) },
     ],
-    actions: <Button type="button" variant="secondary" icon={<Icon icon={SquarePenIcon} />} onClick={() => form.openWith(row.edit, row)}>{t('admin.templates.edit_template')}</Button>,
+    to: `${LIST_URL}?${OPEN_PARAM}=${encodeURIComponent(row.id)}`,
+    action: <IconButton type="button" label={t('admin.templates.edit_name', { name: row.name })} icon={<Icon icon={SquarePenIcon} />} onClick={() => form.openWith(row.edit, row)} />,
   }));
+
+  // A card link ("?template=<id>") opens that template's edit dialog, then drops the parameter so the page URL stays clean.
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get(OPEN_PARAM);
+  const target = wanted === null ? undefined : (list.data ?? []).find((row) => row.id === wanted);
+  useEffect(() => {
+    if (wanted === null || target === undefined) return;
+    form.openWith(target.edit, target);
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete(OPEN_PARAM);
+      return next;
+    }, { replace: true });
+    // `form` changes every render; the parameter and the loaded card are what decide.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, target]);
 
   return (
     <TemplateLibrary
