@@ -20,6 +20,7 @@ import {
     QrCodeIcon,
 } from "@/components/common/icons";
 import { Popover } from "@/components/common/Popover";
+import { InfoTip } from "@/components/common/InfoTip";
 import { StatTile } from "@/components/common/StatTile";
 import { intlLocale, formatPercent } from "@/lib/dates/format";
 import { useLocale } from "@/lib/i18n/I18nProvider";
@@ -67,7 +68,9 @@ function sourcesLine(
     number: (value: number) => string,
 ): string {
     if (month.sources.length === 0) return t(key("stats_month"));
-    const items = month.sources
+    const shown = month.sources.filter((source) => source.visits > 0);
+    if (shown.length === 0) return t(key("stats_month"));
+    const items = shown
         .map((source) =>
             t(key("src_item"), {
                 source: t(key(`src_${source.key}`)),
@@ -77,6 +80,23 @@ function sourcesLine(
         .join(t(key("list_separator")));
 
     return t(key("stats_month_line"), { items });
+}
+
+/** "2 waiting for you, 1 declined": zero parts are left out, and null when nothing is waiting or declined. */
+function bookingsHint(
+    month: BookingMonthStats,
+    number: (value: number) => string,
+): string | null {
+    const parts = [
+        month.waiting > 0
+            ? t(key("stat_waiting"), { count: number(month.waiting) })
+            : null,
+        month.declined > 0
+            ? t(key("stat_declined"), { count: number(month.declined) })
+            : null,
+    ].filter((part): part is string => part !== null);
+
+    return parts.length === 0 ? null : parts.join(t(key("list_separator")));
 }
 
 /** Visits, bookings and conversion this month, and where the visits came from. */
@@ -91,16 +111,21 @@ function MonthStats({ month }: { month: BookingMonthStats }) {
                 <StatTile
                     label={t(key("stat_visits"))}
                     value={number(month.visits)}
+                    hint={t(key("stat_visits_hint"))}
+                    tone="info"
                 />
                 <StatTile
                     label={t(key("stat_bookings"))}
                     value={number(month.bookings)}
+                    hint={bookingsHint(month, number)}
+                    tone="success"
                 />
                 <StatTile
                     label={t(key("stat_conversion"))}
+                    tone="primary"
                     value={
                         month.conversion === null
-                            ? number(0)
+                            ? "\u2014"
                             : formatPercent(month.conversion, locale)
                     }
                     hint={
@@ -110,9 +135,14 @@ function MonthStats({ month }: { month: BookingMonthStats }) {
                     }
                 />
             </div>
-            <p className="text-small text-muted-foreground">
-                {sourcesLine(month, number)}
-            </p>
+            <div className="flex items-center gap-1">
+                <p className="text-small text-muted-foreground">
+                    {sourcesLine(month, number)}
+                </p>
+                <InfoTip label={t(key("stats_info_label"))} appearance="card">
+                    {t(key("stats_info_text"))}
+                </InfoTip>
+            </div>
         </div>
     );
 }
@@ -259,6 +289,14 @@ export function StatusCard({
                 }
                 actions={
                     <>
+                        <BookingCopyButton
+                            quiet
+                            text={`${server.link.url}?src=instagram`}
+                            label={t(key("copy_instagram_link"))}
+                            copiedLabel={t(key("copied"))}
+                            disabled={dirty}
+                            describedBy={SAVE_FIRST_ID}
+                        />
                         <BookingLinkAction
                             label={t(key("share_whatsapp"))}
                             icon={MessageSquareMoreIcon}
@@ -329,7 +367,7 @@ export function StatusCard({
                         <BookingLinkAction
                             label={t(key("open_page"))}
                             icon={ArrowUpRightIcon}
-                            href={server.link.url}
+                            href={`${server.link.url}?preview=1`}
                             external
                             disabled={dirty}
                             describedBy={SAVE_FIRST_ID}

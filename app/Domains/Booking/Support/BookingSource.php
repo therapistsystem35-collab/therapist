@@ -27,13 +27,6 @@ final class BookingSource
     public const array ALL = [self::WHATSAPP, self::INSTAGRAM, self::QR, self::DIRECT];
 
     /**
-     * Link preview fetchers, search and social crawlers, scripted clients and monitors. Not a security
-     * check, only a way to keep the monthly line honest: a person who looks like a bot is simply not
-     * counted. A missing user agent counts as a bot.
-     */
-    private const string BOT_PATTERN = '/bot|crawl|spider|slurp|facebookexternalhit|whatsapp\/|preview|headless|lighthouse|pingdom|uptime|monitor|curl\/|wget|python-requests|httpclient|okhttp|go-http-client|java\/|libwww|scrapy|postman/i';
-
-    /**
      * One of ALL. Case insensitive, so `?src=QR` still counts.
      */
     public static function fromQuery(mixed $value): string
@@ -47,6 +40,18 @@ final class BookingSource
     {
         $agent = trim((string) $userAgent);
 
-        return $agent === '' || preg_match(self::BOT_PATTERN, $agent) === 1;
+        if ($agent === '') {
+            return true;
+        }
+
+        // Link preview fetchers, search and social crawlers, scripted clients and monitors (config
+        // booking.stats). Not a security check, only a way to keep the counts honest.
+        foreach ((array) config('booking.stats.bot_user_agents') as $fragment) {
+            if (preg_match('~'.str_replace('~', '\~', (string) $fragment).'~i', $agent) === 1) {
+                return true;
+            }
+        }
+
+        return preg_match((string) config('booking.stats.bot_pattern'), $agent) === 1;
     }
 }

@@ -50,5 +50,7 @@ final readonly class BookingConfirmationInput
         public ?BookingAcceptResolution $acceptResolution = null,
         /** Where the visit came from (v1.8). Null from the portal. */
         public ?string $src = null,
+        /** HMAC of the visitor who sent a public link request. Null from the portal. */
+        public ?string $visitorHash = null,
     ) {}
 }

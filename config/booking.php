@@ -113,6 +113,45 @@ return [
 
     /*
     |---------------------------------------------------------------------------
+    | Link statistics
+    |---------------------------------------------------------------------------
+    |
+    | The Booking tab counts people, not page loads: one row per visitor per
+    | practice month. Only HMAC-SHA256 hashes under `salt` are stored, never an
+    | IP, a user agent or the raw visitor id. `salt` is its own secret (env
+    | only); when it is empty nothing is counted and the public page still works.
+    |
+    | `bot_user_agents` are case insensitive regex fragments. WhatsApp and
+    | Instagram are anchored at the start on purpose: their link preview
+    | fetchers begin with that name, while a person in Instagram's in-app
+    | browser has "Instagram 312.0..." late in the string and must count.
+    | `bot_pattern` is the generic crawler and script check.
+    |
+    */
+
+    'stats' => [
+        'salt' => env('BOOKING_STATS_SALT'),
+        'visitor_cookie' => 'tl_bv',
+        'visitor_cookie_days' => 30,
+        'min_visits_for_conversion' => 20,
+        'bot_user_agents' => [
+            '^WhatsApp/',
+            'facebookexternalhit',
+            'Facebot',
+            '^Instagram',
+            'Twitterbot',
+            'Slackbot',
+            'TelegramBot',
+            'Discordbot',
+            'LinkedInBot',
+            'Googlebot',
+            'bingbot',
+        ],
+        'bot_pattern' => '/bot|crawl|spider|slurp|facebookexternalhit|whatsapp\/|preview|headless|lighthouse|pingdom|uptime|monitor|curl\/|wget|python-requests|httpclient|okhttp|go-http-client|java\/|libwww|scrapy|postman/i',
+    ],
+
+    /*
+    |---------------------------------------------------------------------------
     | Manage link key
     |---------------------------------------------------------------------------
     |

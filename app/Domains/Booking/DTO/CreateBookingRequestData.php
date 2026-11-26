@@ -45,5 +45,7 @@ final readonly class CreateBookingRequestData
         public string $locale = 'en',
         /** Where the visit came from: whatsapp, instagram, qr or direct (v1.8). Null from the portal. */
         public ?string $src = null,
+        /** HMAC of the visitor who sent a public link request. Null from the portal. */
+        public ?string $visitorHash = null,
     ) {}
 }

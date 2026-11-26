@@ -112,6 +112,7 @@ final class BookingConfirmationService
             'full_name' => null,
             'utm' => $input->utm,
             'src' => $input->src,
+            'visitor_hash' => $input->visitorHash,
             'manage_token_hash' => $input->manageTokenHash,
             'idempotency_key' => $input->storedIdempotencyKey,
             'expires_at' => null,

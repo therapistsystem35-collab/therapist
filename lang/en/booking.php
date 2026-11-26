@@ -482,11 +482,11 @@ return [
         'qr_png' => 'Download QR code as PNG',
         'qr_svg' => 'Download QR code as SVG',
         // Spec 5.7.5.
-        'month_line' => 'This month: :visits to your link, :bookings from it.',
-        'month_visits' => '{1} :count visit|[0,*] :count visits',
-        'month_bookings' => '{1} :count booking or request|[0,*] :count bookings and requests',
+        'month_line' => 'This month: :visits, :bookings.',
+        'month_visits' => '{1} :count person visited your link|[0,*] :count people visited your link',
+        'month_bookings' => '{1} :count booking from it|[0,*] :count bookings from it',
         // v1.8: the visits split by where the link was opened from.
-        'src_line' => 'Visits by source: :items.',
+        'src_line' => 'From :items.',
         'src_item' => ':source :count',
         'src_separator' => ', ',
         'src_whatsapp' => 'WhatsApp',

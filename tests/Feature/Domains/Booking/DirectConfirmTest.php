@@ -339,6 +339,11 @@ it('rolls the appointment back when the request insert fails', function (): void
         {
             return 0;
         }
+
+        public function countPublicLinkOutcomesBetween(int $therapistId, Carbon\CarbonImmutable $from, Carbon\CarbonImmutable $to): array
+        {
+            return ['bookings' => 0, 'waiting' => 0, 'declined' => 0];
+        }
     };
     app()->instance(App\Domains\Booking\Interface\IBookingRequestRepository::class, $failing);
 

@@ -29,9 +29,9 @@ use App\Domains\Booking\Services\BookingConfirmationService;
 use App\Domains\Booking\Services\BookingLinkPause;
 use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingOpenGate;
-use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\BookingTokenService;
 use App\Domains\Booking\Services\ReturningPatientMatcher;
 use App\Domains\Booking\Services\SessionPhoneResolver;
@@ -376,6 +376,7 @@ final class CreateBookingRequestAction
                 source: $data->source,
                 utm: $data->utm,
                 src: $data->src,
+                visitorHash: $data->visitorHash,
                 requestUuid: $uuid,
                 locale: $data->locale,
                 verificationMethod: $portal ? 'portal' : 'file_number',
@@ -510,6 +511,7 @@ final class CreateBookingRequestAction
             'full_name' => $fullName,
             'utm' => $data->utm,
             'src' => $data->src,
+            'visitor_hash' => $data->visitorHash,
             'manage_token_hash' => $this->tokens->hash($token),
             'idempotency_key' => $storedKey,
             // A naive timestamp stored in the app zone, like the engine reads it.

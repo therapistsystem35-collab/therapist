@@ -50,6 +50,8 @@ return [
     'Booking|App\\Domains\\Therapists\\Services\\TherapistPhotoService|Booking/Presentation/BookingHeaderData.php',
     // booking T15: the Booking tab's monthly line counts the practice's calendar month.
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Services/BookingLinkStatsService.php',
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Services/BookingVisitCounter.php',
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Services/BookingVisitorIdentity.php',
     // booking: the per phone upcoming limit counts from now on the practice clock (spec 7.3).
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Services/BookingPhoneLimits.php',
     // The physio calendar feed lays pending booking requests over the appointments (moved out of app/Core/Spa).

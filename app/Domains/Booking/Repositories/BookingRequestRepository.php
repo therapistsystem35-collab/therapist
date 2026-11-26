@@ -6,6 +6,7 @@ namespace App\Domains\Booking\Repositories;
 
 use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Booking\Enums\BookingRequestSource;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Models\BookingRequest;
@@ -92,20 +93,30 @@ final class BookingRequestRepository implements IBookingRequestRepository
             ->count();
     }
 
-    public function countCreatedBySourceBetween(int $therapistId, CarbonImmutable $from, CarbonImmutable $to): array
+    public function countPublicLinkOutcomesBetween(int $therapistId, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $zone = (string) config('app.timezone');
 
-        return BookingRequest::query()
+        $rows = BookingRequest::query()
             ->where('therapist_id', $therapistId)
-            ->whereNotNull('src')
+            ->where('source', BookingRequestSource::PublicLink->value)
+            ->whereIn('status', [
+                BookingRequestStatus::Accepted->value,
+                BookingRequestStatus::Pending->value,
+                BookingRequestStatus::Rejected->value,
+                BookingRequestStatus::Expired->value,
+            ])
             ->where('created_at', '>=', $from->setTimezone($zone))
             ->where('created_at', '<', $to->setTimezone($zone))
-            ->selectRaw('src, COUNT(*) AS total')
-            ->groupBy('src')
-            ->pluck('total', 'src')
-            ->map(fn (mixed $total): int => (int) $total)
-            ->all();
+            ->selectRaw('status, COUNT(*) AS total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return [
+            'bookings' => (int) ($rows[BookingRequestStatus::Accepted->value] ?? 0),
+            'waiting' => (int) ($rows[BookingRequestStatus::Pending->value] ?? 0),
+            'declined' => (int) ($rows[BookingRequestStatus::Rejected->value] ?? 0) + (int) ($rows[BookingRequestStatus::Expired->value] ?? 0),
+        ];
     }
 
     /**

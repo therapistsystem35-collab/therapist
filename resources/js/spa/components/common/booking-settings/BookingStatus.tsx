@@ -15,7 +15,7 @@ import {
 } from "@/components/common/icons";
 import { Button as UiButton } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { BOOKING_BTN, BOOKING_BTN_RAW } from "./classes";
+import { BOOKING_BTN, BOOKING_BTN_QUIET, BOOKING_BTN_RAW } from "./classes";
 
 export type BookingTone = "success" | "warning" | "danger";
 
@@ -282,12 +282,15 @@ export function BookingCopyButton({
     copiedLabel,
     disabled = false,
     describedBy,
+    quiet = false,
 }: {
     text: string;
     label: string;
     copiedLabel: string;
     disabled?: boolean;
     describedBy?: string;
+    /** The outlined secondary look instead of the filled primary one. */
+    quiet?: boolean;
 }) {
     const [copied, setCopied] = useState(false);
     const timer = useRef<number | undefined>(undefined);
@@ -310,7 +313,9 @@ export function BookingCopyButton({
             aria-live="polite"
             className={cn(
                 BOOKING_BTN,
-                "border border-primary [&_svg]:size-[1.0625rem]",
+                quiet
+                    ? cn(BOOKING_BTN_QUIET, "max-lg:h-11 [&_svg]:size-[1.0625rem]")
+                    : "border border-primary [&_svg]:size-[1.0625rem]",
                 copied &&
                     "border-[#15803d] bg-[#15803d] text-white hover:bg-[#15803d]",
             )}

@@ -219,20 +219,6 @@ final class BookingFlowState
     }
 
     /**
-     * True the first time it is asked in this session: the landing page counts one visit per session.
-     */
-    public function firstVisit(): bool
-    {
-        if ($this->get('visit_counted') === true) {
-            return false;
-        }
-
-        $this->set('visit_counted', true);
-
-        return true;
-    }
-
-    /**
      * Created when the review screen is first shown, so a refresh or double click replays.
      */
     public function idempotencyKey(): string

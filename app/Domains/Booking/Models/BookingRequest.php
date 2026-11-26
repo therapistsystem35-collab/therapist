@@ -68,6 +68,7 @@ class BookingRequest extends Model
         'full_name',
         'utm',
         'src',
+        'visitor_hash',
         'reject_reason',
         'manage_token_hash',
         'idempotency_key',

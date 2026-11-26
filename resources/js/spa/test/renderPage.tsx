@@ -34,6 +34,8 @@ export interface RenderOptions {
   route?: string;
   panel?: Panel | null;
   locale?: 'en' | 'ar';
+  /** Arabic digits: 'latn' for the physio panel's Western digits. */
+  numerals?: 'latn' | 'arab';
   /** The API answers, keyed `'GET /physio/patients'`. Add or change them later with `page.api.on`. */
   routes?: Record<string, Handler>;
   /** More of the host document's config (the login or auth flash, Turnstile), merged into `window.__theralinkSpa`. */
@@ -103,7 +105,7 @@ export async function renderPage(element: ReactNode, options: RenderOptions = {}
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
-        <I18nProvider locale={locale} catalog={fullCatalog(locale)}>
+        <I18nProvider locale={locale} catalog={fullCatalog(locale)} numerals={options.numerals}>
           <PageMetaProvider>
             <MetaProbe into={metaRef} />
             <RouterProvider router={router} />

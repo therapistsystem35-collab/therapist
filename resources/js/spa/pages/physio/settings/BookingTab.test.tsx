@@ -143,14 +143,19 @@ describe("BookingPanel", () => {
         expect(hasText(page.root, "Patients can book you online.")).toBe(true);
         const live = byRole(page.root, "link", "Open page");
         expect(live?.getAttribute("href")).toBe(
-            "https://theralink.test/book/maya",
+            "https://theralink.test/book/maya?preview=1",
         );
         expect(live?.getAttribute("target")).toBe("_blank");
         expect(hasText(page.root, "theralink.test/book/maya")).toBe(true);
-        expect(byRole(page.root, "group", "Visits 38")).not.toBeNull();
+        expect(byRole(page.root, "group", "People who visited 38")).not.toBeNull();
         expect(byRole(page.root, "group", "Bookings 12")).not.toBeNull();
-        expect(byRole(page.root, "group", "Conversion 32%")).not.toBeNull();
-        expect(hasText(page.root, "This month: Direct 38")).toBe(true);
+        expect(byRole(page.root, "group", "Booked 32%")).not.toBeNull();
+        expect(hasText(page.root, "Each person counted once this month")).toBe(true);
+        expect(hasText(page.root, "2 waiting for you, 1 declined")).toBe(true);
+        expect(
+            hasText(page.root, "From WhatsApp 12, Instagram 20, QR 3, Direct 3"),
+        ).toBe(true);
+        expect(byRole(page.root, "button", "How visits are counted")).not.toBeNull();
         expect(hasText(page.root, "Asia/Beirut")).toBe(true);
         expect(acceptSwitch(page.root)?.getAttribute("aria-checked")).toBe(
             "true",
@@ -168,6 +173,82 @@ describe("BookingPanel", () => {
         ).toBe(
             `https://wa.me/?text=${encodeURIComponent("https://theralink.test/book/maya?src=whatsapp")}`,
         );
+    });
+
+    it("copies the bare link, and the Instagram link with its source", async () => {
+        const page = await loaded(await open());
+
+        await press(byRole(page.root, "button", "Copy link"));
+        expect(writeText).toHaveBeenLastCalledWith(
+            "https://theralink.test/book/maya",
+        );
+        await press(byRole(page.root, "button", "Copy Instagram link"));
+        expect(writeText).toHaveBeenLastCalledWith(
+            "https://theralink.test/book/maya?src=instagram",
+        );
+    });
+
+    it("shows the bookings hint only for what is waiting or declined, and a dash instead of a percent when there are too few visits", async () => {
+        const month = (extra: object) => {
+            const payload = bookingSettings();
+            payload.page_status = {
+                ...payload.page_status,
+                month: { ...payload.page_status.month, ...extra },
+            };
+            return payload;
+        };
+
+        const none = await loaded(await open(month({ waiting: 0, declined: 0 })));
+        expect(hasText(none.root, "waiting for you")).toBe(false);
+        expect(hasText(none.root, "declined")).toBe(false);
+        none.unmount();
+
+        const declined = await loaded(
+            await open(month({ waiting: 0, declined: 1 })),
+        );
+        expect(hasText(declined.root, "1 declined")).toBe(true);
+        expect(hasText(declined.root, "waiting for you")).toBe(false);
+        declined.unmount();
+
+        const few = await loaded(
+            await open(
+                month({
+                    conversion: null,
+                    sources: [
+                        { key: "whatsapp", visits: 12 },
+                        { key: "instagram", visits: 0 },
+                        { key: "qr", visits: 0 },
+                        { key: "direct", visits: 5 },
+                    ],
+                }),
+            ),
+        );
+        expect(byRole(few.root, "group", "Booked \u2014")).not.toBeNull();
+        expect(hasText(few.root, "Not enough visits yet")).toBe(true);
+        expect(hasText(few.root, "%")).toBe(false);
+        expect(hasText(few.root, "From WhatsApp 12, Direct 5")).toBe(true);
+    });
+
+    it("reads in Arabic with Western digits", async () => {
+        const page = await loaded(
+            await renderPage(<BookingPanel />, {
+                path: SECTION,
+                locale: "ar",
+                numerals: "latn",
+                routes: {
+                    [`GET ${BOOKING}`]: { data: bookingSettings() },
+                    "GET /physio/settings": { data: settingsPayload() },
+                },
+            }),
+        );
+
+        expect(hasText(page.root, "زوار الصفحة")).toBe(true);
+        expect(hasText(page.root, "الحجوزات")).toBe(true);
+        expect(hasText(page.root, "نسبة الحجز")).toBe(true);
+        expect(hasText(page.root, "2 بانتظارك، 1 مرفوضة")).toBe(true);
+        expect(
+            hasText(page.root, "من واتساب 12، إنستغرام 20، رمز QR 3، مباشر 3"),
+        ).toBe(true);
     });
 
     it("keeps the QR code closed, then shows a 96px preview and the PNG and SVG downloads behind the QR button", async () => {
@@ -238,6 +319,7 @@ describe("BookingPanel", () => {
 
         for (const name of [
             "Copy link",
+            "Copy Instagram link",
             "Share on WhatsApp",
             "QR code",
             "Open page",
@@ -265,14 +347,14 @@ describe("BookingPanel", () => {
         const empty = bookingSettings();
         empty.page_status = {
             ...empty.page_status,
-            month: { visits: 0, bookings: 0, conversion: null, sources: [] },
+            month: { visits: 0, bookings: 0, waiting: 0, declined: 0, conversion: null, sources: [] },
         };
         const page = await loaded(await open(empty));
 
-        expect(byRole(page.root, "group", "Visits 0")).not.toBeNull();
+        expect(byRole(page.root, "group", "People who visited 0")).not.toBeNull();
         expect(byRole(page.root, "group", "Bookings 0")).not.toBeNull();
-        expect(byRole(page.root, "group", /^Conversion/)).not.toBeNull();
-        expect(hasText(page.root, "No visits yet this month")).toBe(true);
+        expect(byRole(page.root, "group", /^Booked/)).not.toBeNull();
+        expect(hasText(page.root, "Not enough visits yet")).toBe(true);
         expect(hasText(page.root, "%")).toBe(false);
         expect(hasText(page.root, "This month")).toBe(true);
         page.unmount();
@@ -283,6 +365,8 @@ describe("BookingPanel", () => {
             month: {
                 visits: 1245,
                 bookings: 3,
+                waiting: 0,
+                declined: 0,
                 conversion: 0,
                 sources: [
                     { key: "whatsapp", visits: 7 },
@@ -291,8 +375,8 @@ describe("BookingPanel", () => {
             },
         };
         const next = await loaded(await open(busy));
-        expect(byRole(next.root, "group", "Visits 1,245")).not.toBeNull();
-        expect(hasText(next.root, "This month: WhatsApp 7, Direct 1,238")).toBe(
+        expect(byRole(next.root, "group", "People who visited 1,245")).not.toBeNull();
+        expect(hasText(next.root, "From WhatsApp 7, Direct 1,238")).toBe(
             true,
         );
     });
