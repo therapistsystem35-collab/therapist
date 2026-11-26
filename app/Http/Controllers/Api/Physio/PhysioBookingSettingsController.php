@@ -22,7 +22,6 @@ use App\Domains\Booking\Services\BookingBlockImpactService;
 use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Booking\Support\BookingLinkBuilder;
 use App\Domains\Booking\Support\BookingQrCode;
-use App\Domains\Booking\Support\BookingSource;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\Physio\Settings\BookingBlockedNumbersResource;
@@ -145,8 +144,7 @@ final class PhysioBookingSettingsController
     {
         $format = (string) $request->query('format', 'png');
         abort_unless(in_array($format, ['png', 'svg'], true), 404);
-        // The QR code opens the link with ?src=qr, so scans are counted apart from the other sources (v1.8).
-        $url = $links->urlFor((string) $setup->bootstrap(PhysioRecords::therapist(requireActive: true))->slug, BookingSource::QR);
+        $url = $links->url((string) $setup->bootstrap(PhysioRecords::therapist(requireActive: true))->slug);
         $body = $format === 'png' ? BookingQrCode::png($url) : BookingQrCode::svg($url);
 
         return response()->streamDownload(function () use ($body): void {

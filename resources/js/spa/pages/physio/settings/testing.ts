@@ -52,7 +52,7 @@ export function bookingSettings(extra: Partial<BookingSettingsPayload> = {}): Bo
     hours: { loc1: { '1': [{ start: '10:00', end: '14:00' }] } },
     blocks: [],
     blocked_numbers: [],
-    page_status: { state: 'live', tone: 'success', text: 'Patients can book you online.', link_label: 'Open page', month_line: '12 bookings this month', month: { visits: 38, bookings: 12, waiting: 2, declined: 1, conversion: 32, sources: [{ key: 'whatsapp', visits: 12 }, { key: 'instagram', visits: 20 }, { key: 'qr', visits: 3 }, { key: 'direct', visits: 3 }] }, paused: false },
+    page_status: { state: 'live', tone: 'success', text: 'Patients can book you online.', link_label: 'Open page', month_line: '12 bookings this month', month: { visits: 38, bookings: 12, waiting: 2, declined: 1, conversion: 32, sources: [{ key: 'instagram', visits: 20 }, { key: 'facebook', visits: 3 }, { key: 'direct', visits: 12 }] }, paused: false },
     ...extra,
   };
 }

@@ -7,6 +7,7 @@ use App\Domains\Booking\Interface\Services\IBookingLinkStatsService;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Presentation\BookingPageStatusData;
 use App\Domains\Booking\Support\BookingLinkBuilder;
+use App\Domains\Booking\Support\BookingQrCode;
 use App\Domains\Booking\Support\BookingSource;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -18,12 +19,16 @@ require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 | Spec v1.8: visit sources and bots
 |--------------------------------------------------------------------------
 |
-| Unique visitor counting by hashes only, no IP stored. `src` (whatsapp, instagram, qr, direct) on the visit counters and on
-| requests, obvious bot user agents skipped, and the source breakdown on the Booking tab line.
+| Unique visitor counting by hashes only, no IP stored. `src` (instagram, facebook, whatsapp, qr, direct) detected on the
+| first counted visit and stored on the visit and on requests, obvious bot user agents skipped, and the three-bucket
+| source breakdown (instagram, facebook, direct which includes whatsapp and qr) on the Booking tab line.
 |
 */
 
 const V18_HUMAN = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1';
+const V18_INSTAGRAM = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 312.0.0.29.112 (iPhone14,5; iOS 17_1; en_US; en; scale=3.00; 1170x2532; 548339486)';
+const V18_FBAN = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/440.0.0.30.113;FBBV/500000;FBDV/iPhone14,5;FBMD/iPhone;FBSN/iOS;FBSV/17.1;FBSS/3;FBID/phone;FBLC/en_US]';
+const V18_FBAV = 'Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/440.0.0.30.113;]';
 
 it('counts a visitor under the source of the first visit, and never stores an IP', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
@@ -32,15 +37,127 @@ it('counts a visitor under the source of the first visit, and never stores an IP
 
     $visit('a', '?src=whatsapp');
     $visit('a', '?src=instagram');
-    foreach (['b' => '?src=qr', 'c' => '?src=whatsapp', 'd' => '?src=somethingelse', 'e' => ''] as $id => $query) {
+    foreach (['b' => '?src=qr', 'c' => '?src=facebook', 'd' => '?src=somethingelse', 'e' => ''] as $id => $query) {
         $visit($id, $query);
     }
 
     $rows = DB::table('booking_link_visitors')->where('therapist_id', $therapist->id)->orderBy('id')->pluck('src')->all();
 
-    expect($rows)->toBe(['whatsapp', 'qr', 'whatsapp', 'direct', 'direct'])
+    expect($rows)->toBe(['whatsapp', 'qr', 'facebook', 'direct', 'direct'])
         ->and(DB::table('booking_link_visits')->count())->toBe(0)
         ->and(Schema::getColumnListing('booking_link_visits'))->toBe(['id', 'therapist_id', 'date', 'visits', 'src']);
+});
+
+function detectVisit($test, string $slug, string $id, string $agent = V18_HUMAN, ?string $referrer = null, string $query = ''): void
+{
+    $headers = ['User-Agent' => $agent] + ($referrer !== null ? ['Referer' => $referrer] : []);
+    $test->withHeaders($headers)->withCookie('tl_bv', str_pad($id, 32, '0'))->get("/book/{$slug}{$query}");
+}
+
+function detectedSrc(int $therapistId): array
+{
+    return DB::table('booking_link_visitors')->where('therapist_id', $therapistId)->orderBy('id')->pluck('src')->all();
+}
+
+it('detects Instagram from the in-app user agent', function (): void {
+    [$therapist, , $slug] = publicFlowSetUp();
+
+    detectVisit($this, $slug, 'a', V18_INSTAGRAM);
+
+    expect(detectedSrc((int) $therapist->id))->toBe(['instagram']);
+});
+
+it('detects Facebook from the in-app user agent', function (string $agent): void {
+    [$therapist, , $slug] = publicFlowSetUp();
+
+    detectVisit($this, $slug, 'a', $agent);
+
+    expect(detectedSrc((int) $therapist->id))->toBe(['facebook']);
+})->with([
+    'FBAN' => [V18_FBAN],
+    'FBAV' => ['Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36 FBAV/440.0.0.30.113'],
+    'FB_IAB' => [V18_FBAV],
+]);
+
+it('counts a Facebook in-app user agent as a person, not a bot', function (string $agent): void {
+    expect(BookingSource::isBot($agent))->toBeFalse();
+})->with([[V18_FBAN], [V18_FBAV], [V18_INSTAGRAM]]);
+
+it('detects the source from the referrer host', function (string $referrer, string $expected): void {
+    [$therapist, , $slug] = publicFlowSetUp();
+
+    detectVisit($this, $slug, 'a', V18_HUMAN, $referrer);
+
+    expect(detectedSrc((int) $therapist->id))->toBe([$expected]);
+})->with([
+    'facebook.com' => ['https://facebook.com/', 'facebook'],
+    'm.facebook.com' => ['https://m.facebook.com/story.php?id=1', 'facebook'],
+    'www.facebook.com' => ['https://www.facebook.com/', 'facebook'],
+    'l.facebook.com' => ['https://L.Facebook.com/l.php?u=x', 'facebook'],
+    'lm.facebook.com' => ['https://www.lm.facebook.com/', 'facebook'],
+    'l.messenger.com' => ['https://l.messenger.com/l.php?u=x', 'facebook'],
+    'instagram.com' => ['https://instagram.com/', 'instagram'],
+    'l.instagram.com' => ['https://l.instagram.com/?u=x', 'instagram'],
+    'wa.me' => ['https://wa.me/96171123456', 'whatsapp'],
+    'whatsapp.com' => ['https://whatsapp.com/', 'whatsapp'],
+    'web.whatsapp.com' => ['https://web.whatsapp.com/', 'whatsapp'],
+    'upper case host' => ['https://WWW.Facebook.COM/', 'facebook'],
+    'other site' => ['https://example.com/', 'direct'],
+    'wider subdomain is not matched' => ['https://business.facebook.com/', 'direct'],
+    'look alike host' => ['https://notfacebook.com/', 'direct'],
+]);
+
+it('lets the user agent rules beat the referrer in order', function (): void {
+    [$therapist, , $slug] = publicFlowSetUp();
+
+    detectVisit($this, $slug, 'a', V18_INSTAGRAM, 'https://facebook.com/');
+    detectVisit($this, $slug, 'b', V18_FBAN, 'https://l.instagram.com/');
+    detectVisit($this, $slug, 'c', V18_HUMAN, 'https://web.whatsapp.com/');
+
+    expect(detectedSrc((int) $therapist->id))->toBe(['instagram', 'facebook', 'whatsapp']);
+});
+
+it('lets a valid ?src beat the user agent and the referrer, and falls through when it is not valid', function (): void {
+    [$therapist, , $slug] = publicFlowSetUp();
+
+    detectVisit($this, $slug, 'a', V18_FBAN, 'https://facebook.com/', '?src=instagram');
+    detectVisit($this, $slug, 'b', V18_HUMAN, 'https://wa.me/', '?src=QR');
+    detectVisit($this, $slug, 'c', V18_FBAN, null, '?src=nonsense');
+    detectVisit($this, $slug, 'd', V18_HUMAN, 'https://instagram.com/', '?src=');
+
+    expect(detectedSrc((int) $therapist->id))->toBe(['instagram', 'qr', 'facebook', 'instagram']);
+});
+
+it('reads direct when nothing identifies the source', function (): void {
+    [$therapist, , $slug] = publicFlowSetUp();
+
+    detectVisit($this, $slug, 'a');
+
+    expect(detectedSrc((int) $therapist->id))->toBe(['direct']);
+});
+
+it('only lets the first counted visit set the source', function (): void {
+    [$therapist, , $slug] = publicFlowSetUp();
+
+    detectVisit($this, $slug, 'a', V18_HUMAN, 'https://facebook.com/');
+    detectVisit($this, $slug, 'a', V18_INSTAGRAM, 'https://l.instagram.com/', '?src=whatsapp');
+
+    expect(detectedSrc((int) $therapist->id))->toBe(['facebook'])
+        ->and(DB::table('booking_link_visitors')->where('therapist_id', $therapist->id)->value('views'))->toBe(2);
+});
+
+it('stores the detected source on the booking request from the first page of the session', function (): void {
+    [, , $slug] = publicFlowSetUp();
+    config()->set('booking.otp_enabled', false);
+
+    $this->withHeaders(['User-Agent' => V18_HUMAN, 'Referer' => 'https://m.facebook.com/'])->get("/book/{$slug}");
+    $this->withHeaders(['User-Agent' => V18_HUMAN, 'Referer' => 'https://instagram.com/'])->get("/book/{$slug}");
+    $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
+    $this->post("/book/{$slug}/time", ['date' => '2026-11-04', 'time' => '10:00']);
+    publicFlowNewDetails($slug);
+    $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])->assertRedirect(route('booking.public.done', ['slug' => $slug]));
+
+    expect(BookingRequest::query()->sole()->src)->toBe('facebook');
 });
 
 it('skips obvious bots and link previews', function (): void {
@@ -108,23 +225,33 @@ it('shows the stats line with the source breakdown, and none when there are no v
 
     expect($line())->not->toContain('From ');
 
-    visitorSeed((int) $therapist->id, ['whatsapp', 'whatsapp', 'qr', 'direct']);
+    visitorSeed((int) $therapist->id, ['whatsapp', 'whatsapp', 'qr', 'direct', 'instagram', 'facebook', 'facebook']);
 
     $month = app(IBookingLinkStatsService::class)->thisMonth((int) $therapist->id);
 
-    expect($month['visits'])->toBe(4)
-        ->and($month['sources'])->toBe([['key' => 'whatsapp', 'visits' => 2], ['key' => 'qr', 'visits' => 1], ['key' => 'direct', 'visits' => 1]])
-        ->and($line())->toContain('4 people visited your link')->toContain('From WhatsApp 2, QR code 1, direct 1.');
+    expect($month['visits'])->toBe(7)
+        ->and($month['sources'])->toBe([['key' => 'instagram', 'visits' => 1], ['key' => 'facebook', 'visits' => 2], ['key' => 'direct', 'visits' => 4]])
+        ->and($line())->toContain('7 people visited your link')->toContain('From Instagram 1, Facebook 2, Direct or WhatsApp 4.');
 
     app()->setLocale('ar');
-    expect($line())->toContain('واتساب 2')->toContain('رمز QR 1');
+    expect($line())->toContain('فيسبوك 2')->toContain('مباشر أو واتساب 4');
 });
 
-it('adds the WhatsApp source to the share link and the QR source to the QR address', function (): void {
+it('shares the plain link: no source on the WhatsApp share link', function (): void {
     $links = app(BookingLinkBuilder::class);
 
-    expect($links->urlFor('abcd-efgh', 'qr'))->toEndWith('/book/abcd-efgh?src=qr')
-        ->and($links->whatsAppShareUrl('abcd-efgh'))->toBe('https://wa.me/?text='.rawurlencode($links->url('abcd-efgh').'?src=whatsapp'));
+    expect($links->whatsAppShareUrl('abcd-efgh'))->toBe('https://wa.me/?text='.rawurlencode($links->url('abcd-efgh')))
+        ->and($links->url('abcd-efgh'))->not->toContain('src=');
+});
+
+it('encodes the plain booking link in the QR code, with no source', function (): void {
+    [$therapist, , $slug] = publicFlowSetUp();
+    $url = app(BookingLinkBuilder::class)->url($slug);
+
+    $svg = $this->actingAs($therapist)->get('/api/physio/settings/booking/qr?format=svg')->assertOk()->streamedContent();
+
+    expect($svg)->toBe(BookingQrCode::svg($url))
+        ->and($svg)->not->toBe(BookingQrCode::svg($url.'?src=qr'));
 });
 
 it('sends the month as numbers: visitors, bookings by outcome, a null conversion and the sources', function (): void {
@@ -133,18 +260,18 @@ it('sends the month as numbers: visitors, bookings by outcome, a null conversion
 
     expect($month())->toBe(['visits' => 0, 'bookings' => 0, 'waiting' => 0, 'declined' => 0, 'conversion' => null, 'sources' => []]);
 
-    visitorSeed((int) $therapist->id, ['whatsapp', 'whatsapp', 'qr', 'direct', 'direct', 'direct']);
+    visitorSeed((int) $therapist->id, ['whatsapp', 'whatsapp', 'qr', 'direct', 'direct', 'direct', 'facebook']);
 
     createRequestPhone($therapist, '71 100 001', otpVerified: true);
     createRequestSubmit($therapist, $location, ['src' => 'whatsapp']);
 
-    // Six visitors is below the minimum for a conversion rate.
+    // Seven visitors is below the minimum for a conversion rate. whatsapp and qr rows count as direct.
     expect($month())->toBe([
-        'visits' => 6,
+        'visits' => 7,
         'bookings' => 0,
         'waiting' => 1,
         'declined' => 0,
         'conversion' => null,
-        'sources' => [['key' => 'whatsapp', 'visits' => 2], ['key' => 'qr', 'visits' => 1], ['key' => 'direct', 'visits' => 3]],
+        'sources' => [['key' => 'facebook', 'visits' => 1], ['key' => 'direct', 'visits' => 6]],
     ]);
 });

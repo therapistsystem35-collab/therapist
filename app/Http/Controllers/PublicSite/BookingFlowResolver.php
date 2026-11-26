@@ -58,7 +58,7 @@ final class BookingFlowResolver
         // UTM from whichever page a visit opens on, not only the landing page (spec 7.2 steps 1 to 3.3).
         if ($request->isMethod('GET')) {
             $state->captureUtm($request->query());
-            $state->captureSrc($request->query());
+            $state->captureSrc($request);
         }
 
         return new BookingFlowContext(

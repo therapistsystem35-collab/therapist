@@ -58,11 +58,18 @@ final class BookingLinkVisitorRepository implements IBookingLinkVisitorRepositor
             ->selectRaw('src, COUNT(*) AS total')
             ->pluck('total', 'src');
 
+        $folded = [];
+
+        foreach ($rows as $stored => $total) {
+            $bucket = BookingSource::bucket((string) $stored);
+            $folded[$bucket] = ($folded[$bucket] ?? 0) + (int) $total;
+        }
+
         $counts = [];
 
-        foreach (BookingSource::ALL as $src) {
-            if ((int) ($rows[$src] ?? 0) > 0) {
-                $counts[$src] = (int) $rows[$src];
+        foreach (BookingSource::DISPLAY as $bucket) {
+            if (($folded[$bucket] ?? 0) > 0) {
+                $counts[$bucket] = $folded[$bucket];
             }
         }
 

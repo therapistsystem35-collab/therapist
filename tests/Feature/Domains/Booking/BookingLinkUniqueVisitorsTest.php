@@ -8,7 +8,6 @@ use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingLinkVisitorRepository;
 use App\Domains\Booking\Interface\Services\IBookingLinkStatsService;
 use App\Domains\Booking\Models\BookingRequest;
-use App\Domains\Booking\Support\BookingLinkBuilder;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -385,8 +384,7 @@ it('keeps the source of the first counted visit, and reads an unknown one as dir
     uvVisit($slug, uvId('a'), '?src=whatsapp');
     uvVisit($slug, uvId('b'), '?src=nonsense');
 
-    expect(uvRows($therapist)->pluck('src')->all())->toBe(['qr', 'direct'])
-        ->and(app(BookingLinkBuilder::class)->urlFor('abcd-efgh', 'qr'))->toEndWith('/book/abcd-efgh?src=qr');
+    expect(uvRows($therapist)->pluck('src')->all())->toBe(['qr', 'direct']);
 });
 
 it('leaves the old daily counter untouched through the migration round trip and new visits', function (): void {

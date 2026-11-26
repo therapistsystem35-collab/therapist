@@ -62,7 +62,7 @@ function statusLink(
     return undefined;
 }
 
-/** "Direct 38, WhatsApp 7", or null when no visit carried a source. */
+/** "Instagram 20, Facebook 3, Direct or WhatsApp 12", or the plain month label when no visit carried a source. */
 function sourcesLine(
     month: BookingMonthStats,
     number: (value: number) => string,
@@ -176,8 +176,7 @@ export function StatusCard({
         done
             ? t("physio.settings_booking_tab.step_done")
             : t("physio.settings_booking_tab.step_todo");
-    // The shared link carries ?src=whatsapp so the Booking tab can say how many visits came from WhatsApp.
-    const whatsApp = `https://wa.me/?text=${encodeURIComponent(`${server.link.url}?src=whatsapp`)}`;
+    const whatsApp = `https://wa.me/?text=${encodeURIComponent(server.link.url)}`;
     const goPractice = () =>
         setParams(
             (current) =>
@@ -289,14 +288,6 @@ export function StatusCard({
                 }
                 actions={
                     <>
-                        <BookingCopyButton
-                            quiet
-                            text={`${server.link.url}?src=instagram`}
-                            label={t(key("copy_instagram_link"))}
-                            copiedLabel={t(key("copied"))}
-                            disabled={dirty}
-                            describedBy={SAVE_FIRST_ID}
-                        />
                         <BookingLinkAction
                             label={t(key("share_whatsapp"))}
                             icon={MessageSquareMoreIcon}

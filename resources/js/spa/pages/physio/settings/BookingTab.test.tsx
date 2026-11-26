@@ -153,7 +153,7 @@ describe("BookingPanel", () => {
         expect(hasText(page.root, "Each person counted once this month")).toBe(true);
         expect(hasText(page.root, "2 waiting for you, 1 declined")).toBe(true);
         expect(
-            hasText(page.root, "From WhatsApp 12, Instagram 20, QR 3, Direct 3"),
+            hasText(page.root, "From Instagram 20, Facebook 3, Direct or WhatsApp 12"),
         ).toBe(true);
         expect(byRole(page.root, "button", "How visits are counted")).not.toBeNull();
         expect(hasText(page.root, "Asia/Beirut")).toBe(true);
@@ -171,21 +171,18 @@ describe("BookingPanel", () => {
                 "href",
             ),
         ).toBe(
-            `https://wa.me/?text=${encodeURIComponent("https://theralink.test/book/maya?src=whatsapp")}`,
+            `https://wa.me/?text=${encodeURIComponent("https://theralink.test/book/maya")}`,
         );
     });
 
-    it("copies the bare link, and the Instagram link with its source", async () => {
+    it("copies the plain link and has no Instagram link button", async () => {
         const page = await loaded(await open());
 
         await press(byRole(page.root, "button", "Copy link"));
         expect(writeText).toHaveBeenLastCalledWith(
             "https://theralink.test/book/maya",
         );
-        await press(byRole(page.root, "button", "Copy Instagram link"));
-        expect(writeText).toHaveBeenLastCalledWith(
-            "https://theralink.test/book/maya?src=instagram",
-        );
+        expect(byRole(page.root, "button", "Copy Instagram link")).toBeNull();
     });
 
     it("shows the bookings hint only for what is waiting or declined, and a dash instead of a percent when there are too few visits", async () => {
@@ -215,9 +212,8 @@ describe("BookingPanel", () => {
                 month({
                     conversion: null,
                     sources: [
-                        { key: "whatsapp", visits: 12 },
                         { key: "instagram", visits: 0 },
-                        { key: "qr", visits: 0 },
+                        { key: "facebook", visits: 0 },
                         { key: "direct", visits: 5 },
                     ],
                 }),
@@ -226,7 +222,7 @@ describe("BookingPanel", () => {
         expect(byRole(few.root, "group", "Booked \u2014")).not.toBeNull();
         expect(hasText(few.root, "Not enough visits yet")).toBe(true);
         expect(hasText(few.root, "%")).toBe(false);
-        expect(hasText(few.root, "From WhatsApp 12, Direct 5")).toBe(true);
+        expect(hasText(few.root, "From Direct or WhatsApp 5")).toBe(true);
     });
 
     it("reads in Arabic with Western digits", async () => {
@@ -247,7 +243,7 @@ describe("BookingPanel", () => {
         expect(hasText(page.root, "نسبة الحجز")).toBe(true);
         expect(hasText(page.root, "2 بانتظارك، 1 مرفوضة")).toBe(true);
         expect(
-            hasText(page.root, "من واتساب 12، إنستغرام 20، رمز QR 3، مباشر 3"),
+            hasText(page.root, "من إنستغرام 20، فيسبوك 3، مباشر أو واتساب 12"),
         ).toBe(true);
     });
 
@@ -270,6 +266,7 @@ describe("BookingPanel", () => {
         expect(image?.getAttribute("src")).toBe(
             "/api/physio/settings/booking/qr?format=svg",
         );
+        expect(image?.getAttribute("src")).not.toContain("src=");
         expect(image?.getAttribute("width")).toBe("96");
         expect(image?.getAttribute("height")).toBe("96");
         expect(image?.getAttribute("loading")).toBe("lazy");
@@ -319,7 +316,6 @@ describe("BookingPanel", () => {
 
         for (const name of [
             "Copy link",
-            "Copy Instagram link",
             "Share on WhatsApp",
             "QR code",
             "Open page",
@@ -369,14 +365,14 @@ describe("BookingPanel", () => {
                 declined: 0,
                 conversion: 0,
                 sources: [
-                    { key: "whatsapp", visits: 7 },
+                    { key: "facebook", visits: 7 },
                     { key: "direct", visits: 1238 },
                 ],
             },
         };
         const next = await loaded(await open(busy));
         expect(byRole(next.root, "group", "People who visited 1,245")).not.toBeNull();
-        expect(hasText(next.root, "From WhatsApp 7, Direct 1,238")).toBe(
+        expect(hasText(next.root, "From Facebook 7, Direct or WhatsApp 1,238")).toBe(
             true,
         );
     });

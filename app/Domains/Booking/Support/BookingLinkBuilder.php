@@ -23,16 +23,8 @@ final class BookingLinkBuilder
         return (string) preg_replace('#^https?://#i', '', $this->url($slug));
     }
 
-    /**
-     * The link with the source the visit is counted under (v1.8): `?src=whatsapp`, `instagram` or `qr`.
-     */
-    public function urlFor(string $slug, string $src): string
-    {
-        return $this->url($slug).'?src='.BookingSource::fromQuery($src);
-    }
-
     public function whatsAppShareUrl(string $slug): string
     {
-        return 'https://wa.me/?text='.rawurlencode($this->urlFor($slug, BookingSource::WHATSAPP));
+        return 'https://wa.me/?text='.rawurlencode($this->url($slug));
     }
 }

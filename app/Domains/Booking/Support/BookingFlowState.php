@@ -6,6 +6,7 @@ namespace App\Domains\Booking\Support;
 
 use App\Domains\Booking\Enums\BookingPatientType;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
@@ -203,18 +204,16 @@ final class BookingFlowState
     }
 
     /**
-     * The source of this visit (v1.8), kept from the first page a session opens with `?src=`, like the UTM.
-     * A later page with another value never changes it.
-     *
-     * @param  array<string, mixed>  $query
+     * The source of this visit (v1.8), detected on the first page a session opens (see BookingSource::detect),
+     * like the UTM. A later page with another referrer never changes it.
      */
-    public function captureSrc(array $query): void
+    public function captureSrc(Request $request): void
     {
         if ($this->get('src_captured') === true) {
             return;
         }
 
-        $this->set('src', BookingSource::fromQuery($query['src'] ?? null));
+        $this->set('src', BookingSource::detect($request));
         $this->set('src_captured', true);
     }
 

@@ -50,7 +50,7 @@ final class BookingPageStatusData
 
     /**
      * "This month: 12 people visited your link, 3 bookings from it." and, when any visitor carried a source,
-     * " From WhatsApp 7, Instagram 3, QR code 1, direct 1." Counts only.
+     * " From Instagram 7, Facebook 3, Direct or WhatsApp 2." Counts only.
      *
      * @param  array{visits: int, bookings: int, sources: list<array{key: string, visits: int}>}  $month
      */

@@ -112,8 +112,8 @@ export type BookingSettingsPayload = {
   page_status: BookingPageStatus;
 };
 
-/** The month's link numbers: `visits` are unique people, `waiting` pending requests, `declined` rejected or expired; `conversion` is a whole percent, null below 20 visitors. `sources` keys: whatsapp, instagram, qr, direct. */
-export type BookingMonthStats = { visits: number; bookings: number; waiting: number; declined: number; conversion: number | null; sources: { key: 'whatsapp' | 'instagram' | 'qr' | 'direct'; visits: number }[] };
+/** The month's link numbers: `visits` are unique people, `waiting` pending requests, `declined` rejected or expired; `conversion` is a whole percent, null below 20 visitors. `sources` keys: instagram, facebook, direct (direct includes WhatsApp and QR). */
+export type BookingMonthStats = { visits: number; bookings: number; waiting: number; declined: number; conversion: number | null; sources: { key: 'instagram' | 'facebook' | 'direct'; visits: number }[] };
 
 /** BookingPageStatusData. `paused`: the link takes no new requests while many are waiting. */
 export type BookingPageStatus = { state: string; tone: 'success' | 'warning' | 'danger'; text: string; link_label: string | null; month_line: string; month: BookingMonthStats; paused: boolean };

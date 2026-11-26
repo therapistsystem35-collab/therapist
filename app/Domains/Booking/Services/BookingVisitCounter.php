@@ -37,7 +37,7 @@ final class BookingVisitCounter
 
         $now = $this->clock->nowFor($therapistId);
         $month = $now->startOfMonth()->toDateString();
-        $src = BookingSource::fromQuery($request->query('src'));
+        $src = BookingSource::detect($request);
 
         $inserted = $this->visitors->insertIfNew($therapistId, $month, $hashes['visitor_hash'], $hashes['fallback_hash'], $src, $now);
 
