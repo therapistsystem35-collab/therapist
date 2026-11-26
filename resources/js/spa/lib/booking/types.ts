@@ -90,6 +90,9 @@ export interface BookingProps {
   progress?: Progress;
   clinicPhone?: string;
   clinicLinks?: { call: string | null; whatsApp: string | null };
+  /** Closed page: why (the title), and one entry per location when their phones differ. */
+  closedKind?: 'off' | 'unavailable';
+  contacts?: { name: string | null; phone: string; call: string | null; whatsApp: string | null }[];
   /** Field errors flashed by the last failed step. */
   errors?: Record<string, string[]>;
   /** What the patient typed before that failed step. */

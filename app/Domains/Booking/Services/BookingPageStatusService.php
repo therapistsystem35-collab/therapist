@@ -56,4 +56,28 @@ final class BookingPageStatusService
             default => self::LIVE,
         };
     }
+
+    /**
+     * What a patient is told when the therapist side cannot take bookings: 'off' (switched off or the
+     * subscription ended, never told apart), 'unavailable' (no location, no hours, site flag off), or null
+     * when the link works. A link with hours on at least one offered location stays open.
+     */
+    public function closedKind(User $therapist): ?string
+    {
+        $state = $this->statusFor($therapist);
+
+        if ($state === self::NO_HOURS) {
+            $ready = $this->setup->readiness($therapist);
+
+            if (count($ready['missing']) < $ready['offered']) {
+                return null;
+            }
+        }
+
+        return match ($state) {
+            self::LIVE => null,
+            self::SWITCHED_OFF, self::SUBSCRIPTION_ENDED => 'off',
+            default => 'unavailable',
+        };
+    }
 }

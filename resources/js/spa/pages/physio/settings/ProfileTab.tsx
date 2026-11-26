@@ -55,6 +55,10 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
             viewLarger: t('physio.settings_profile_tab.photo_view_larger'),
             pick: t('physio.settings_profile_tab.upload_photo'),
             viewTitle: t('physio.settings_profile_tab.photo_view_title'),
+            zoomIn: t('physio.settings_profile_tab.photo_zoom_in'),
+            zoomOut: t('physio.settings_profile_tab.photo_zoom_out'),
+            zoomReset: t('physio.settings_profile_tab.photo_zoom_reset'),
+            close: t('physio.settings_profile_tab.photo_close'),
             typeError: t('physio.settings_profile_tab.photo_type_error'),
             sizeError: t('physio.settings_profile_tab.photo_size_error'),
           }}

@@ -33,6 +33,7 @@ it('formats a phone number in libphonenumber international format', function (st
 it('shows the clinic phone in international format on the closed page as a tel button', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp();
     $therapist->update(['phone' => '+96171123456']);
+    $location->update(['phone' => null]);
     BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
 
     $closed = $this->get("/book/{$slug}")->assertOk();

@@ -255,7 +255,6 @@ return [
         'nothing_saved' => 'Nothing was saved',
         'nothing_saved_body' => 'The waiting requests could not be rejected, so the block was not added either. Try again.',
         'status_unsaved' => 'Changes not saved yet.',
-        'status_unsaved_link' => 'Save changes',
         'page_label' => 'Your booking page',
         'blocks_kind_timed' => 'Some hours, on one day or across days',
         'blocks_start_date' => 'Start date',

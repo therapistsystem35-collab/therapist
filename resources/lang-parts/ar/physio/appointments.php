@@ -255,7 +255,6 @@ return [
         'nothing_saved' => 'لم يُحفظ شيء',
         'nothing_saved_body' => 'تعذّر رفض الطلبات المنتظرة، فلم يُضف الإغلاق أيضاً. حاول مجدداً.',
         'status_unsaved' => 'التغييرات لم تُحفظ بعد.',
-        'status_unsaved_link' => 'حفظ التغييرات',
         'page_label' => 'صفحة الحجز الخاصة بك',
         'blocks_kind_timed' => 'بضع ساعات، في يوم واحد أو عبر عدة أيام',
         'blocks_start_date' => 'تاريخ البداية',

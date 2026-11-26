@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { t, tChoice } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
+import type { ShellData } from '../../shell/types';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
 import { isSessionError } from '../errorPolicy';
@@ -181,22 +182,39 @@ export function useSaveProfile() {
   });
 }
 
+/** Puts the new photo into the shell payload at once, so the header and sidebar avatars change without a reload. */
+function useShellPhoto() {
+  const queryClient = useQueryClient();
+  return (photoUrl: string | null) =>
+    queryClient.setQueryData<ShellData>(queryKeys.shell('physio'), (shell) =>
+      shell ? { ...shell, user: { ...shell.user, avatar_url: photoUrl } } : shell,
+    );
+}
+
 /** A bad file answers 422 on `photo`; the failure toast shows that message. */
 export function useUploadPhoto() {
+  const showPhoto = useShellPhoto();
   return useApiMutation({
     mutationFn: async (file: File) => {
-      return (await api.post<{ data: { photo_url: string } }>(`${SETTINGS}/photo`, toFormData({ photo: file }))).data;
+      const answer = (await api.post<{ data: { photo_url: string } }>(`${SETTINGS}/photo`, toFormData({ photo: file }))).data;
+      showPhoto(answer.data.photo_url);
+      return answer;
     },
-    invalidates: refreshArea,
+    invalidates: [...refreshArea, queryKeys.shell('physio')],
     success: t('physio.settings_profile_tab.photo_saved'),
     failure: t('physio.settings_profile_tab.photo_save_failed'),
   });
 }
 
 export function useRemovePhoto() {
+  const showPhoto = useShellPhoto();
   return useApiMutation({
-    mutationFn: async () => (await api.delete<{ data: { photo_url: null } }>(`${SETTINGS}/photo`)).data,
-    invalidates: refreshArea,
+    mutationFn: async () => {
+      const answer = (await api.delete<{ data: { photo_url: null } }>(`${SETTINGS}/photo`)).data;
+      showPhoto(null);
+      return answer;
+    },
+    invalidates: [...refreshArea, queryKeys.shell('physio')],
     success: t('physio.settings_profile_tab.photo_removed'),
     failure: t('physio.settings_profile_tab.could_not_remove_the_photo'),
   });

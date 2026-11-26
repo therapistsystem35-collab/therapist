@@ -41,7 +41,7 @@ export function screenTitle(payload: BookingPayload, { t }: Translator): string 
     case 'done':
       return t((props.result as { status?: string } | undefined)?.status === 'confirmed' ? 'booking.done.confirmed_title' : 'booking.done.pending_title');
     case 'closed':
-      return t('booking.closed.title');
+      return t(props.closedKind === 'unavailable' ? 'booking.closed.title_unavailable' : 'booking.closed.title');
     case 'inactive':
       return t('booking.inactive.title');
     case 'taken':

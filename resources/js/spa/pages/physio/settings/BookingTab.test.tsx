@@ -361,7 +361,7 @@ describe("BookingPanel", () => {
         );
     });
 
-    it("shows the save bar only once something changed, and the status then points to it", async () => {
+    it("shows the save bar only once something changed, and the status says so without a second save control", async () => {
         const page = await loaded(await open());
 
         expect(saveBar(page.root)).toBeNull();
@@ -371,9 +371,7 @@ describe("BookingPanel", () => {
             true,
         );
         expect(hasText(page.root, "Changes not saved yet.")).toBe(true);
-        expect(
-            byRole(page.root, "link", "Save changes")?.getAttribute("href"),
-        ).toBe("#booking-savebar");
+        expect(byRole(page.root, "link", "Save changes")).toBeFalsy();
     });
 
     it("copies the booking link", async () => {
@@ -1203,5 +1201,89 @@ describe("BookingPanel", () => {
                 help,
             ).toBe(true);
         }
+    });
+
+    describe("the switch is changed but not saved", () => {
+        const banner = (root: HTMLElement) =>
+            root.querySelector<HTMLElement>("#booking-status [role='status']");
+        const offFixture = () => {
+            const base = bookingSettings();
+            return {
+                ...base,
+                form: { ...base.form, enabled: false },
+                page_status: {
+                    ...base.page_status,
+                    state: "switched_off",
+                    tone: "warning" as const,
+                    text: "Off, turn on Accept online bookings.",
+                },
+            };
+        };
+
+        it("says online booking is still on, keeps the saved Live state, and goes back to normal when toggled back", async () => {
+            const page = await loaded(await open());
+            await press(acceptSwitch(page.root));
+
+            expect(
+                hasText(
+                    page.root,
+                    "Online booking is still on. Save to turn it off.",
+                ),
+            ).toBe(true);
+            expect(hasText(page.root, "Changes not saved yet.")).toBe(false);
+            expect(banner(page.root)?.getAttribute("data-state")).toBe("live");
+
+            await press(acceptSwitch(page.root));
+            expect(hasText(page.root, "Save to turn it off")).toBe(false);
+            expect(hasText(page.root, "Patients can book you online.")).toBe(
+                true,
+            );
+        });
+
+        it("says online booking is still off when the saved page is off", async () => {
+            const page = await loaded(await open(offFixture()));
+            await press(acceptSwitch(page.root));
+
+            expect(
+                hasText(
+                    page.root,
+                    "Online booking is still off. Save to turn it on.",
+                ),
+            ).toBe(true);
+            expect(banner(page.root)?.getAttribute("data-state")).toBe(
+                "switched_off",
+            );
+        });
+
+        it("keeps the generic text for other unsaved edits", async () => {
+            const page = await loaded(await open());
+            await quickFill(page.root, "Weekdays 9 to 5");
+
+            expect(hasText(page.root, "Changes not saved yet.")).toBe(true);
+            expect(hasText(page.root, "Save to turn it off")).toBe(false);
+        });
+
+        it("renders in Arabic", async () => {
+            const page = await renderPage(<BookingPanel />, {
+                path: SECTION,
+                locale: "ar",
+                routes: {
+                    [`GET ${BOOKING}`]: { data: bookingSettings() },
+                    "GET /physio/settings": { data: settingsPayload() },
+                },
+            });
+            await waitFor(
+                () => acceptSwitch(page.root) !== null,
+                "the booking settings",
+            );
+            await press(acceptSwitch(page.root));
+
+            expect(
+                hasText(
+                    page.root,
+                    "الحجز عبر الإنترنت لا يزال مفعّلاً. احفظ لإيقافه.",
+                ),
+            ).toBe(true);
+        });
     });
 });

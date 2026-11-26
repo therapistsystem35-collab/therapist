@@ -75,8 +75,9 @@ it('builds wa.me and tel links from E.164 numbers only, URL encoding and capping
 });
 
 it('shows Call and WhatsApp the clinic wherever the clinic phone shows', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp();
+    [$therapist, [$location], $slug] = publicFlowSetUp();
     $therapist->update(['phone' => '+96171999888']);
+    $location->update(['phone' => null]);
     App\Domains\Booking\Models\BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
 
     expect(bookingProps($this->get("/book/{$slug}"))['clinicLinks'])

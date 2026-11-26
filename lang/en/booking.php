@@ -186,8 +186,12 @@ return [
     ],
 
     'closed' => [
-        'title' => 'Not accepting online bookings',
-        'lead' => 'This clinic is not taking online bookings right now. Please call to book.',
+        'title' => 'Online booking is off for now',
+        'title_unavailable' => 'Online booking is not available right now',
+        'lead' => ':therapist is not taking online bookings right now. To book an appointment, contact them directly.',
+        'call' => 'Call',
+        'whatsapp' => 'WhatsApp',
+        'no_phone' => 'Please contact the clinic directly.',
     ],
 
     'inactive' => [

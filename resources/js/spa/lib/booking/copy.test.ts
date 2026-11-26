@@ -55,7 +55,7 @@ describe('landing', () => {
 
 describe('status screens', () => {
   it('closed and inactive have their own titles', () => {
-    expect(text(recorded('closed'))).toContain('Not accepting online bookings');
+    expect(text(recorded('closed'))).toContain('Online booking is off for now');
     expect(text(recorded('inactive'))).toContain('This link is no longer active');
   });
 

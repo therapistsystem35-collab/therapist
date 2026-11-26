@@ -64,6 +64,43 @@ export function StatusPage({
   );
 }
 
+/** Booking is off: the therapist's name, then Call and WhatsApp, one pair per location when the phones differ. */
+function ClosedPage({ props }: { props: BookingProps }): ReactNode {
+  const { t } = useT();
+  const labels = { call: t('booking.closed.call'), whatsApp: t('booking.closed.whatsapp') };
+  const contacts = props.contacts ?? [];
+  const hasPhone = contacts.length > 0 || (props.clinicLinks?.call ?? null) !== null;
+
+  return (
+    <div className="mx-auto w-full py-6 text-center sm:py-8" data-status-page="lock" data-closed-kind={props.closedKind ?? 'off'}>
+      <span className="tlb-status-icon" aria-hidden="true">
+        <LockIcon className="size-8" />
+      </span>
+      <h1 className={`mt-5 mb-2 ${BOOKING_H1}`}>
+        {t(props.closedKind === 'unavailable' ? 'booking.closed.title_unavailable' : 'booking.closed.title')}
+      </h1>
+      <p className="mx-auto mb-6 max-w-md text-base text-tl-muted">{t('booking.closed.lead', { therapist: props.therapistName ?? '' })}</p>
+      {contacts.length > 0 ? (
+        <ul className="m-0 flex list-none flex-col gap-5 p-0" data-closed-contacts>
+          {contacts.map((contact) => (
+            <li key={`${contact.name}-${contact.phone}`} data-closed-contact>
+              <p className="mb-2 text-base font-semibold">{contact.name}</p>
+              <PhoneButtons props={props} contact={contact} labels={labels} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <PhoneButtons props={props} labels={labels} />
+      )}
+      {hasPhone ? null : (
+        <p className="mx-auto mb-0 max-w-md text-base font-semibold" data-closed-no-phone>
+          {t('booking.closed.no_phone')}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function noticeIcon(kind: string): StatusIcon {
   if (['rate_limited', 'rate_limited_slots', 'pending_limit'].includes(kind)) {
     return 'clock';
@@ -81,7 +118,7 @@ export function StatusScreen({ payload }: { payload: BookingPayload }): ReactNod
   const props = payload.props;
 
   if (payload.screen === 'closed') {
-    return <StatusPage icon="lock" title={t('booking.closed.title')} lead={t('booking.closed.lead')} props={props} />;
+    return <ClosedPage props={props} />;
   }
 
   if (payload.screen === 'notice') {

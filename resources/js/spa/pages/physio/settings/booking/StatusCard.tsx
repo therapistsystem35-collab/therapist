@@ -158,6 +158,8 @@ export function StatusCard({
             { replace: true },
         );
     const paused = server.page_status.paused && !dirty;
+    // The switch differs from what is saved: the banner says so, the state stays the saved one until Save.
+    const switchChanged = draft.form.enabled !== server.form.enabled;
 
     return (
         <BookingCard
@@ -181,12 +183,19 @@ export function StatusCard({
             {dirty ? (
                 <BookingStatusLine
                     tone="warning"
+                    state={switchChanged ? server.page_status.state : undefined}
                     label={t("physio.booking_block.page_label")}
-                    text={t("physio.booking_block.status_unsaved")}
-                    link={{
-                        label: t("physio.booking_block.status_unsaved_link"),
-                        href: "#booking-savebar",
-                    }}
+                    text={
+                        switchChanged
+                            ? t(
+                                  key(
+                                      server.form.enabled
+                                          ? "unsaved_turn_off"
+                                          : "unsaved_turn_on",
+                                  ),
+                              )
+                            : t("physio.booking_block.status_unsaved")
+                    }
                 />
             ) : paused ? (
                 <BookingStatusLine
@@ -280,7 +289,7 @@ export function StatusCard({
                                     </button>
                                 }
                             >
-                                <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-3 max-sm:flex-col">
                                     <img
                                         src={BOOKING_QR_SVG_URL}
                                         width={96}
@@ -289,7 +298,7 @@ export function StatusCard({
                                         alt={t(key("qr_alt"))}
                                         className="size-24 shrink-0 rounded-md border border-border bg-white"
                                     />
-                                    <div className="flex min-w-0 flex-col gap-2">
+                                    <div className="flex min-w-0 flex-col gap-2 max-sm:w-full">
                                         <p className="text-small text-muted-foreground">
                                             {t(key("qr_help"))}
                                         </p>

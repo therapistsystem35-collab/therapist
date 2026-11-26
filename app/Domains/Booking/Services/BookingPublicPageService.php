@@ -170,6 +170,38 @@ final class BookingPublicPageService
     }
 
     /**
+     * Who a patient may call when the link cannot take bookings: each saved location's own phone, else the
+     * therapist's profile phone, shown in international format. One entry (no name) when every location
+     * gives the same number or there is no location; one named entry per location when the numbers differ.
+     * Empty when no phone exists at all.
+     *
+     * @return list<array{name: string|null, phone: string}>
+     */
+    public function closedContacts(User $therapist): array
+    {
+        $profile = $this->clinicPhoneInternational($therapist);
+        $entries = [];
+
+        foreach ($this->locations->ownedLocations((int) $therapist->id) as $location) {
+            $phone = $this->clinicPhoneInternational($therapist, $location);
+
+            if ($phone !== '') {
+                $entries[] = ['name' => (string) $location->name, 'phone' => $phone];
+            }
+        }
+
+        $distinct = array_values(array_unique(array_column($entries, 'phone')));
+
+        if (count($distinct) > 1) {
+            return $entries;
+        }
+
+        $phone = $distinct[0] ?? $profile;
+
+        return $phone !== '' ? [['name' => null, 'phone' => $phone]] : [];
+    }
+
+    /**
      * The locations the link offers right now, without looking up their times.
      *
      * @return list<TherapistLocation>

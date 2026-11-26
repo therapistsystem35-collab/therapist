@@ -45,8 +45,9 @@ export function Popover({
         id={id}
         align={align}
         sideOffset={8}
+        collisionPadding={{ top: 16, left: 16, right: 16, bottom: 88 }}
         aria-label={label}
-        className={cn('rounded-lg p-3 text-sm shadow-overlay', WIDTH[width])}
+        className={cn('max-w-[calc(100vw-2rem)] rounded-lg p-3 text-sm shadow-overlay', WIDTH[width])}
       >
         {typeof children === 'function' ? children(() => setOpen(false)) : children}
       </PopoverContent>

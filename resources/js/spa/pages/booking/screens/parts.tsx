@@ -37,10 +37,23 @@ export function BookingFieldError({ name, error }: { name: string; error: string
 }
 
 /** The clinic phone as a Call and a WhatsApp button (partials/phone-button). `quiet`: both outlined. */
-export function PhoneButtons({ props, quiet = false }: { props: BookingProps; quiet?: boolean }): ReactNode {
+export function PhoneButtons({
+  props,
+  quiet = false,
+  contact,
+  labels,
+}: {
+  props: BookingProps;
+  quiet?: boolean;
+  /** Another number than the page's own clinic phone (one location of several). */
+  contact?: { phone: string; call: string | null; whatsApp: string | null };
+  /** Other button words than "Call the clinic" and "WhatsApp the clinic". */
+  labels?: { call: string; whatsApp: string };
+}): ReactNode {
   const { t } = useT();
-  const call = props.clinicLinks?.call ?? null;
-  const whatsApp = props.clinicLinks?.whatsApp ?? null;
+  const call = contact ? contact.call : (props.clinicLinks?.call ?? null);
+  const whatsApp = contact ? contact.whatsApp : (props.clinicLinks?.whatsApp ?? null);
+  const phone = contact ? contact.phone : props.clinicPhone;
 
   if (call === null) {
     return null;
@@ -51,16 +64,16 @@ export function PhoneButtons({ props, quiet = false }: { props: BookingProps; qu
       <a className={quiet ? 'tlb-btn tlb-btn--secondary w-full sm:w-auto' : 'tlb-btn tlb-btn--primary w-full sm:w-auto'} href={call} data-call-clinic>
         <PhoneIcon className="size-5 flex-none" aria-hidden="true" />
         <span className="flex flex-wrap items-center justify-center gap-x-1.5">
-          <span>{t('booking.call_clinic')}</span>
+          <span>{labels?.call ?? t('booking.call_clinic')}</span>
           <span className="whitespace-nowrap tabular-nums [overflow-wrap:normal]" dir="ltr" data-clinic-number>
-            {props.clinicPhone}
+            {phone}
           </span>
         </span>
       </a>
       {whatsApp !== null ? (
         <a className="tlb-btn tlb-btn--secondary w-full sm:w-auto" href={whatsApp} target="_blank" rel="noopener noreferrer">
           <MessagesSquareIcon className="size-5 flex-none" aria-hidden="true" />
-          <span>{t('booking.whatsapp_clinic')}</span>
+          <span>{labels?.whatsApp ?? t('booking.whatsapp_clinic')}</span>
         </a>
       ) : null}
     </div>
