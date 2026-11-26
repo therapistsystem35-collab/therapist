@@ -6,7 +6,9 @@ export type BookingAnswer =
   | { kind: 'screen'; payload: BookingPayload }
   | { kind: 'redirect'; to: string; external: boolean }
   | { kind: 'invalid'; errors: Record<string, string[]> }
-  | { kind: 'failed' };
+  | { kind: 'failed' }
+  /** No answer at all: the phone is offline or the server cannot be reached. */
+  | { kind: 'offline' };
 
 const client = axios.create({
   withCredentials: true,
@@ -40,6 +42,7 @@ export async function bookingRequest(method: 'get' | 'post', url: string, body?:
 
     return toAnswer(response.status, response.data);
   } catch {
-    return { kind: 'failed' };
+    // validateStatus accepts every status, so a throw is a request that never got an answer.
+    return { kind: 'offline' };
   }
 }

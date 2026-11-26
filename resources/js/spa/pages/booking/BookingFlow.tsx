@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { BookingShell } from '../../shells/BookingLayout';
+import { BookingOfflineNotice } from '../../shells/booking/BookingOfflineNotice';
 import { useT, useTranslationGroups } from '@/lib/i18n/I18nProvider';
 import { BookingActionsProvider, useBookingActions } from '@/lib/booking/BookingActions';
 import { useBookingPayload } from '@/lib/booking/useBookingPayload';
@@ -60,12 +61,18 @@ export function screenTitle(payload: BookingPayload, { t }: Translator): string 
   }
 }
 
+/** No answer came (offline): one inline card with Retry; the screen under it stays as it was. */
+export function OfflineCard({ retry }: { retry: () => void }): ReactNode {
+  return <BookingOfflineNotice retry={retry} />;
+}
+
 /** One booking screen in the booking page chrome. */
-export function BookingScreen({ payload }: { payload: BookingPayload }): ReactNode {
+export function BookingScreen({ payload, offline = null }: { payload: BookingPayload; offline?: { retry: () => void } | null }): ReactNode {
   const { pending } = useBookingActions();
 
   return (
     <BookingShell payload={payload} busy={pending}>
+      {offline ? <OfflineCard retry={offline.retry} /> : null}
       <ScreenBody payload={payload} />
     </BookingShell>
   );
@@ -104,7 +111,7 @@ function ScreenBody({ payload }: { payload: BookingPayload }): ReactNode {
 export function BookingPage(): ReactNode {
   const ready = useTranslationGroups(BOOKING_GROUPS);
   const translator = useT();
-  const { payload, actions } = useBookingPayload();
+  const { payload, actions, offline } = useBookingPayload();
 
   useEffect(() => {
     if (ready && payload) {
@@ -118,7 +125,7 @@ export function BookingPage(): ReactNode {
 
   return (
     <BookingActionsProvider value={actions}>
-      <BookingScreen payload={payload} />
+      <BookingScreen payload={payload} offline={offline} />
     </BookingActionsProvider>
   );
 }

@@ -17,7 +17,8 @@
             "progress": {
                 "step": 2,
                 "total": 4,
-                "back": "/book/{slug}/location"
+                "back": "/book/{slug}/location",
+                "key": "time"
             },
             "therapist": {
                 "id": "{id}",
@@ -456,6 +457,7 @@
                 "day": "Thursday 5 November",
                 "day_with_year": "Thursday 5 November 2026"
             },
+            "dateShort": "Thu 5 Nov",
             "grouped": {
                 "morning": [
                     {
@@ -882,6 +884,7 @@
             "duration": 60,
             "zoneLabel": "Beirut time",
             "hasAny": true,
+            "horizonDays": 30,
             "clinicPhone": "+961 1 345 678",
             "notice": null,
             "therapistName": "Dr. Margarete Carter",

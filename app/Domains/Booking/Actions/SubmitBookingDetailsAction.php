@@ -10,10 +10,10 @@ use App\Domains\Booking\DTO\BookingDetailsResult as R;
 use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
-use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPhoneLimits;
+use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\ReturningPatientMatcher;
 use App\Domains\Booking\Support\BookingFileNumber;
@@ -29,7 +29,8 @@ use Illuminate\Validation\ValidationException;
  *   Returning: the file match (spec 7.2 step 4 items 2 to 5). Every miss is one answer, NO_MATCH,
  *   and counts toward the hour lock: 5 per phone hash per therapist, 10 per IP. The strike limit is
  *   checked only after a match, so it never tells a stranger that a phone exists.
- *   New: the full name. With codes on (spec 7.4) a WhatsApp code is sent through BookingOtpService.
+ *   New: the full name. With codes on (spec 7.4) a WhatsApp code is sent through BookingOtpService. Since v1.8
+ *   a matched returning patient gets a code too; the booking is confirmed directly only after it.
  *
  * The per phone limits (BookingPhoneLimits) and the strike limit are told here only once the phone is
  * proven, after a file match. A new patient's number is proven by nothing with codes off (the submit
@@ -44,7 +45,7 @@ final class SubmitBookingDetailsAction
         private readonly BookingOpenGate $gate,
         private readonly BookingPhoneService $phones,
         private readonly ReturningPatientMatcher $matcher,
-        private readonly IStrikeRepository $strikes,
+        private readonly BookingPhoneStanding $standing,
         private readonly BookingOtpService $otps,
         private readonly BookingPhoneLimits $limits,
     ) {}
@@ -84,9 +85,30 @@ final class SubmitBookingDetailsAction
         if ($returning) {
             $matched = $this->matchFile($data, $phone, $ipHash, (int) $settings->strike_limit);
 
-            return $matched->status === R::MATCHED
-                ? $this->limited($data->therapistId, $phone, (int) $settings->max_upcoming_per_phone, direct: true) ?? $matched
-                : $matched;
+            if ($matched->status !== R::MATCHED) {
+                return $matched;
+            }
+
+            $limit = $this->limited($data->therapistId, $phone, (int) $settings->max_upcoming_per_phone, direct: true);
+
+            if ($limit !== null) {
+                return $limit;
+            }
+
+            // v1.8: with codes on, a matched returning patient proves the phone with a code too, and only
+            // then is the booking confirmed directly. With codes off nothing proves it and the submit
+            // sends the request to the therapist as pending.
+            if (! (bool) config('booking.otp_enabled')) {
+                return $matched;
+            }
+
+            $sent = $this->otps->issue($data->therapistId, $phone, $ipHash);
+
+            return match ($sent->status) {
+                SendBookingOtpResult::SENT => new R(R::CODE_SENT, phone: $phone, patientId: $matched->patientId, fileNumber: $matched->fileNumber),
+                SendBookingOtpResult::RATE_LIMITED => new R(R::RATE_LIMITED, phone: $phone, retryAfterSeconds: $sent->retryAfterSeconds),
+                default => new R(R::CLOSED),
+            };
         }
 
         $name = BookingPatientName::clean($data->fullName);
@@ -139,7 +161,8 @@ final class SubmitBookingDetailsAction
             return new R(BookingRateLimits::fileMatchLocked($data->therapistId, $phone->hash, $ipHash) ? R::LOCKED : R::NO_MATCH, phone: $phone);
         }
 
-        if ($this->strikes->countFor($data->therapistId, $phone->hash) >= $strikeLimit) {
+        // The strike limit and the therapist's blocklist answer alike, only after a match.
+        if ($this->standing->refused($data->therapistId, $phone->hash, $strikeLimit)) {
             return new R(R::BLOCKED);
         }
 

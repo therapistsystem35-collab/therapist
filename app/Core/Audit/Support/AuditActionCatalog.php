@@ -33,6 +33,8 @@ final class AuditActionCatalog
         'auth.login.blocked',
         'auth.login.failed',
         'auth.login.locked',
+        'booking_blocklist.added',
+        'booking_blocklist.removed',
         'booking_block.created',
         'booking_block.deleted',
         'booking_link.reset',

@@ -1,15 +1,21 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import { countdown } from '@/lib/booking/calendar';
-import type { BookingPayload, BookingProps, Progress } from '@/lib/booking/types';
+import type { BookingPayload, BookingProps, ChosenSlot, Progress } from '@/lib/booking/types';
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
+import { BookingSummaryBar } from '../../../shells/booking/BookingSummaryBar';
+import { BookingLink } from '../../../shells/BookingLayout';
 import { BookingFieldError, ClinicNumberLine, ErrorSummary, fieldError } from './parts';
 
 export interface CodeProps extends BookingProps {
   slug: string;
   progress: Progress;
+  /** The day and time picked on the time step, for the summary bar. */
+  slot?: ChosenSlot | null;
+  /** The number the code went to, middle hidden: "+961 71 ••• 456". */
+  maskedPhone?: string | null;
   /** Seconds until a new code may be asked for. */
   cooldown: number;
 }
@@ -54,6 +60,8 @@ export function CodeScreen({ payload }: { payload: BookingPayload }): ReactNode 
   const { submit, pending } = useBookingActions();
   const props = payload.props as CodeProps;
   const [code, setCode] = useState('');
+  // The code last sent by itself, so the sixth digit submits once and a re-render never does.
+  const autoSent = useRef<string | null>(null);
   const error = fieldError(props, 'code');
 
   useEffect(() => {
@@ -64,7 +72,15 @@ export function CodeScreen({ payload }: { payload: BookingPayload }): ReactNode 
 
   return (
     <div className="w-full" data-screen="code">
-      <BookingProgress progress={props.progress} title={t('booking.code.title')} lead={t('booking.code.sent_generic')} />
+      <BookingProgress progress={props.progress} above={<BookingSummaryBar slot={props.slot} />} title={t('booking.code.title')} lead={t('booking.code.sent_generic')} />
+      {props.maskedPhone ? (
+        <p className="mt-0 mb-4 flex flex-wrap items-center gap-x-3 text-base font-semibold" data-code-sent-to>
+          <span>{t('booking.code.sent_to', { phone: `\u2066${props.maskedPhone}\u2069` })}</span>
+          <BookingLink href={`/book/${props.slug}/details`} data-change-number>
+            {t('booking.code.change_number')}
+          </BookingLink>
+        </p>
+      ) : null}
       <ErrorSummary props={props} inline={['code']} />
       <form
         className="tlb-form"
@@ -78,7 +94,7 @@ export function CodeScreen({ payload }: { payload: BookingPayload }): ReactNode 
           {t('booking.code.label')}
         </label>
         <input
-          className="tlb-input text-center text-[1.4rem] tracking-[0.4em]"
+          className="tlb-input text-center text-[1.75rem] tracking-[0.4em]"
           id="code"
           name="code"
           type="text"
@@ -88,7 +104,16 @@ export function CodeScreen({ payload }: { payload: BookingPayload }): ReactNode 
           maxLength={6}
           dir="ltr"
           value={code}
-          onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+          onChange={(event) => {
+            const digits = event.target.value.replace(/\D/g, '').slice(0, 6);
+            setCode(digits);
+            if (digits.length < 6) {
+              autoSent.current = null;
+            } else if (autoSent.current !== digits) {
+              autoSent.current = digits;
+              void submit(`/book/${props.slug}/code`, { code: digits });
+            }
+          }}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? 'code-error' : undefined}
           required

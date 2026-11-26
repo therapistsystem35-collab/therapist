@@ -36,13 +36,16 @@ if (root) {
   const config = spaConfig();
   const locale = normalizeLocale(config.locale ?? document.documentElement.lang);
 
+  // Physio and the public booking pages (portal 'booking', manage page included) read Western digits in Arabic.
+  const westernDigits = config.panel === 'physio' || document.documentElement.dataset.portal === 'booking';
+
   // Pages read their copy through t() on first render, so their groups load first.
   void loadGroups(locale, documentGroups(config.panel, window.location.pathname))
     .catch(() => ({}))
     .then((catalog) => {
       createRoot(root).render(
         <StrictMode>
-          <I18nProvider locale={locale} dir={config.dir} catalog={catalog} numerals={config.panel === 'physio' ? 'latn' : undefined}>
+          <I18nProvider locale={locale} dir={config.dir} catalog={catalog} numerals={westernDigits ? 'latn' : undefined}>
             <QueryClientProvider client={queryClient}>
               <RouterProvider router={router} />
             </QueryClientProvider>

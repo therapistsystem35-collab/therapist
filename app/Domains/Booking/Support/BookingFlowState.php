@@ -197,6 +197,27 @@ final class BookingFlowState
         $this->set('utm_captured', true);
     }
 
+    public function src(): string
+    {
+        return BookingSource::fromQuery($this->get('src'));
+    }
+
+    /**
+     * The source of this visit (v1.8), kept from the first page a session opens with `?src=`, like the UTM.
+     * A later page with another value never changes it.
+     *
+     * @param  array<string, mixed>  $query
+     */
+    public function captureSrc(array $query): void
+    {
+        if ($this->get('src_captured') === true) {
+            return;
+        }
+
+        $this->set('src', BookingSource::fromQuery($query['src'] ?? null));
+        $this->set('src_captured', true);
+    }
+
     /**
      * True the first time it is asked in this session: the landing page counts one visit per session.
      */

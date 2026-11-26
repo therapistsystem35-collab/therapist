@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 /** A part of a booking step that reloads in place (the times of a day): a skeleton stands in while it loads. */
 export function BusySection({ busy, label, children }: { busy: boolean; label?: string; children: ReactNode }) {
   return (
-    <div aria-busy={busy ? 'true' : undefined} data-times-slot>
+    <div className="scroll-mt-3" aria-busy={busy ? 'true' : undefined} data-times-slot>
       {busy ? (
         <>
           {label ? <p className="sr-only">{label}</p> : null}

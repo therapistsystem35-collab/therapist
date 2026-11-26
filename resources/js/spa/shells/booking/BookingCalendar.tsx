@@ -34,16 +34,19 @@ export function BookingCalendar({
   calendar,
   slug,
   picked,
+  horizonDays,
   onPick,
   onMonth,
 }: {
   calendar: CalendarMonth;
   slug: string;
   picked: string | null;
+  /** Days ahead the clinic takes bookings; said under the last bookable month. */
+  horizonDays?: number;
   onPick: (date: string) => void;
   onMonth: (href: string) => void;
 }) {
-  const { t } = useT();
+  const { t, tChoice } = useT();
   const { dir } = useLocale();
   const openDays = calendar.weeks.flat().filter((day) => day.inMonth && day.open).map((day) => day.date);
   const [focusDay, setFocusDay] = useState<string | null>(picked && openDays.includes(picked) ? picked : (openDays[0] ?? null));
@@ -148,12 +151,12 @@ export function BookingCalendar({
                       {day.day}
                     </a>
                   ) : day.beyond ? (
-                    <span className="tlb-day tlb-day--beyond" data-day-beyond={day.date}>
+                    <span className="tlb-day tlb-day--beyond" aria-disabled="true" data-day-beyond={day.date}>
                       {day.day}
                       <span className="sr-only">, {t('booking.time.day_beyond')}</span>
                     </span>
                   ) : (
-                    <span className={`tlb-day tlb-day--off${day.past ? ' tlb-day--past' : ''}${day.today ? ' tlb-day--today' : ''}`} data-day-off={day.date}>
+                    <span className={`tlb-day tlb-day--off${day.past ? ' tlb-day--past' : ''}${day.today ? ' tlb-day--today' : ''}`} aria-disabled="true" data-day-off={day.date}>
                       {day.day}
                       <span className="sr-only">, {t('booking.time.day_closed')}</span>
                     </span>
@@ -164,6 +167,11 @@ export function BookingCalendar({
           ))}
         </tbody>
       </table>
+      {calendar.next === null && horizonDays && horizonDays > 0 ? (
+        <p className="mt-3 mb-0 text-sm text-tl-muted" data-cal-horizon>
+          {tChoice('booking.time.horizon', horizonDays)}
+        </p>
+      ) : null}
       <p className="mt-3 mb-0 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs leading-5 text-tl-muted [word-spacing:0.2em]" aria-hidden="true">
         <span className="inline-flex items-center gap-2">
           <span className="tlb-swatch tlb-swatch--open" />

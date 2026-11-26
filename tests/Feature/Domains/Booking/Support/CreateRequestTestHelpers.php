@@ -138,6 +138,23 @@ if (! function_exists('createRequestSubmit')) {
      */
     function createRequestSubmit(User $therapist, TherapistLocation $location, array $overrides = []): CreateBookingRequestResult
     {
+        // v1.8: a direct confirm needs a phone that passed a code (or the portal). A returning submit gets the
+        // session phone marked verified unless the test passes 'verified' => false; a new patient's phone stays
+        // as the test put it unless it passes 'verified' => true.
+        $returning = ($overrides['patientType'] ?? null) === BookingPatientType::Returning;
+        $verified = (bool) ($overrides['verified'] ?? $returning);
+        unset($overrides['verified']);
+
+        $session = BookingFlowState::for((int) $therapist->id)->phone();
+
+        if ($verified && $session !== null) {
+            session()->put(BookingOtpService::SESSION_PREFIX.$therapist->id, [
+                'phone_hash' => $session->phoneHash,
+                'e164' => $session->e164,
+                'expires_at' => now()->addMinutes(30)->getTimestamp(),
+            ]);
+        }
+
         return app(CreateBookingRequestAction::class)->execute(createRequestData($therapist, $location, $overrides));
     }
 }

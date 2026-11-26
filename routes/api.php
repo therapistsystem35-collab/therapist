@@ -329,6 +329,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
                 Route::post('/settings/booking/blocks/preview', [PhysioBookingSettingsController::class, 'previewBlock'])->name('settings.booking.blocks.preview');
                 Route::post('/settings/booking/blocks/reject-all', [PhysioBookingSettingsController::class, 'storeBlockAndReject'])->name('settings.booking.blocks.reject-all');
                 Route::delete('/settings/booking/blocks/{block}', [PhysioBookingSettingsController::class, 'destroyBlock'])->name('settings.booking.blocks.destroy');
+                Route::delete('/settings/booking/blocked-numbers/{blockedNumber}', [PhysioBookingSettingsController::class, 'unblockNumber'])->name('settings.booking.blocked-numbers.destroy');
                 Route::get('/settings/booking/qr', [PhysioBookingSettingsController::class, 'qr'])->name('settings.booking.qr');
             });
             Route::get('/exercises', [PhysioExerciseController::class, 'index'])->name('exercises.index');
@@ -444,6 +445,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
                 Route::post('/booking-requests/reject', [PhysioCalendarController::class, 'rejectRequests'])->name('booking-requests.reject');
                 Route::post('/booking-requests/{bookingRequest}/accept', [PhysioCalendarController::class, 'acceptRequest'])->name('booking-requests.accept');
                 Route::post('/booking-requests/{bookingRequest}/reset-strikes', [PhysioBookingStrikesController::class, 'resetForRequest'])->name('booking-requests.reset-strikes');
+                Route::post('/booking-requests/{bookingRequest}/block-number', [PhysioBookingStrikesController::class, 'blockForRequest'])->name('booking-requests.block-number');
             });
             Route::get('/case-suggestions', PhysioCaseSuggestionsController::class)->name('case-suggestions');
             Route::get('/patients/{patient}/booking-strikes', [PhysioBookingStrikesController::class, 'show'])->name('patients.booking-strikes.show');

@@ -17,7 +17,8 @@
             "progress": {
                 "step": 4,
                 "total": 5,
-                "back": "/book/{slug}/details"
+                "back": "/book/{slug}/details",
+                "key": "code"
             },
             "therapist": {
                 "id": "{id}",
@@ -30,6 +31,14 @@
                 "name": "Hamra Clinic",
                 "address": "Hamra Street 5, Beirut"
             },
+            "slot": {
+                "day": "Sat 7 Nov",
+                "time": "10:00 AM",
+                "duration": 60,
+                "location": "Hamra Clinic",
+                "changeUrl": "/book/{slug}/time?date=2026-11-07"
+            },
+            "maskedPhone": "+961 71 ••• 888",
             "cooldown": 60,
             "clinicPhone": "+961 1 345 678",
             "therapistName": "Dr. Margarete Carter",

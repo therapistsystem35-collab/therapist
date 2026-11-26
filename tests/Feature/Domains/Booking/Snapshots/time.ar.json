@@ -17,7 +17,8 @@
             "progress": {
                 "step": 2,
                 "total": 4,
-                "back": "/book/{slug}/location"
+                "back": "/book/{slug}/location",
+                "key": "time"
             },
             "therapist": {
                 "id": "{id}",
@@ -456,6 +457,7 @@
                 "day": "الأربعاء 4 تشرين الثاني",
                 "day_with_year": "الأربعاء 4 تشرين الثاني 2026"
             },
+            "dateShort": "الأربعاء 4 تشرين الثاني",
             "grouped": {
                 "morning": [
                     {
@@ -882,6 +884,7 @@
             "duration": 60,
             "zoneLabel": "توقيت بيروت",
             "hasAny": true,
+            "horizonDays": 30,
             "clinicPhone": "+961 1 345 678",
             "notice": null,
             "therapistName": "Dr. Margarete Carter",

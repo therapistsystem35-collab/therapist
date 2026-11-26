@@ -11,8 +11,8 @@ return [
     'returning' => 'Returning patient',
     'confirmed' => [
         'subject' => ':patient booked an appointment on :date at :time',
-        'line' => ':patient booked an appointment on :date at :time at :location. It\'s in your calendar.',
-        'button' => 'Open your calendar',
+        'line' => ':patient booked an appointment on :date at :time at :location. Check your calendar.',
+        'button' => 'Open calendar',
     ],
     'request' => [
         'subject' => ':patient wants to book an appointment on :date at :time',

@@ -6,6 +6,8 @@ import { BookingProgress } from '../../../shells/booking/BookingHeading';
 import { BookingCalendar, type CalendarMonth } from '../../../shells/booking/BookingCalendar';
 import { BusySection } from '../../../shells/booking/BusySection';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
+import { BookingContinueNote } from '../../../shells/booking/BookingContinueNote';
+import { BookingSlotCheck } from '../../../shells/booking/BookingSlotCheck';
 import { ErrorSummary } from './parts';
 import { StatusPage } from './StatusScreen';
 
@@ -15,6 +17,10 @@ export interface TimeProps extends BookingProps {
   calendar: CalendarMonth;
   date: string | null;
   dateCarbon: DayLabel | null;
+  /** "Wed 4 Nov": the day on the bar's one line. */
+  dateShort?: string | null;
+  /** How many days ahead the clinic takes bookings. */
+  horizonDays?: number;
   grouped: Partial<Record<'morning' | 'afternoon' | 'evening', Slot[]>>;
   selectedTime: string | null;
   nextDate: { date: string; carbon: DayLabel; month: string } | null;
@@ -39,6 +45,7 @@ function Times({ props }: { props: TimeProps }): ReactNode {
     setTime(props.selectedTime ?? '');
   }
 
+  const picked = time === '' ? null : (PARTS.flatMap((part) => props.grouped?.[part] ?? []).find((slot) => slot.start_time === time) ?? null);
   const next = props.nextDate;
   const nextHref = next ? `/book/${props.slug}/time?date=${next.date}&month=${next.month}` : '';
   const nextInMonth = next !== null && props.calendar.weeks.flat().some((day) => day.date === next.date && day.inMonth && day.open);
@@ -97,6 +104,7 @@ function Times({ props }: { props: TimeProps }): ReactNode {
                         checked={time === slot.start_time}
                         onChange={() => setTime(slot.start_time)}
                       />
+                      {time === slot.start_time ? <BookingSlotCheck /> : null}
                       <span>{slot.label}</span>
                     </label>
                   ))}
@@ -105,10 +113,16 @@ function Times({ props }: { props: TimeProps }): ReactNode {
             ) : null;
           })}
           <BookingActionBar className="tlb-continue">
+            <BookingContinueNote picked={picked !== null}>
+              {picked
+                ? t('booking.time.chosen', { day: props.dateShort ?? props.dateCarbon?.day ?? '', time: picked.label, duration: t('booking.minutes', { count: picked.duration_min }) })
+                : t('booking.time.pick_hint')}
+            </BookingContinueNote>
             <button
               type="button"
               className="tlb-btn tlb-btn--primary"
               disabled={time === ''}
+              aria-disabled={time === '' ? 'true' : undefined}
               aria-busy={pending ? 'true' : undefined}
               onClick={() => void submit(`/book/${props.slug}/time`, { date: props.date, time })}
               data-continue
@@ -120,6 +134,16 @@ function Times({ props }: { props: TimeProps }): ReactNode {
       )}
     </section>
   );
+}
+
+/** On a phone the calendar fills the screen: after a day is picked, bring its times into view. */
+function scrollToTimes(): void {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(max-width: 39.99rem)').matches) {
+    return;
+  }
+  const target = document.querySelector<HTMLElement>('[data-times-slot]');
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target?.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
 }
 
 /** Pick a day and a time. */
@@ -152,7 +176,11 @@ export function TimeScreen({ payload }: { payload: BookingPayload }): ReactNode 
             calendar={props.calendar}
             slug={props.slug}
             picked={props.date}
-            onPick={(date) => void loadTimes(date, props.calendar.month)}
+            horizonDays={props.horizonDays}
+            onPick={(date) => {
+              void loadTimes(date, props.calendar.month);
+              scrollToTimes();
+            }}
             onMonth={go}
           />
           <p className="sr-only" role="status" aria-live="polite" data-times-status>

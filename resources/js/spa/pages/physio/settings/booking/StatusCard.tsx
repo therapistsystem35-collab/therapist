@@ -1,133 +1,345 @@
-import { BookingCard } from '@/components/common/booking-settings/BookingCard';
-import { BookingMasterSwitch } from '@/components/common/booking-settings/BookingControls';
-import { BookingCopyButton, BookingLinkBlock, BookingLinkBox, BookingLinkFoot, BookingReason, BookingSteps, BookingStatusLine, type BookingStatusLink } from '@/components/common/booking-settings/BookingStatus';
-import { BOOKING_BTN_QUIET, BOOKING_BTN_RAW } from '@/components/common/booking-settings/classes';
-import { Button } from '@/components/common/Button';
-import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
-import { Text } from '@/components/common/Text';
-import { EllipsisIcon, Icon, MessageSquareMoreIcon, RefreshCwIcon } from '@/components/common/icons';
-import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
-import { useState } from 'react';
-import { t } from '@/lib/i18n/t';
-import { BOOKING_QR_PNG_URL, BOOKING_QR_SVG_URL, useResetBookingLink, type BookingSettingsPayload } from '../../../../lib/api/physio/settings';
-import { setupStatus, type BookingDraft } from './logic';
+import { useSearchParams } from "react-router-dom";
+import { BookingCard } from "@/components/common/booking-settings/BookingCard";
+import { BookingMasterSwitch } from "@/components/common/booking-settings/BookingControls";
+import {
+    BOOKING_LINK_ACTION,
+    BookingCopyButton,
+    BookingLinkAction,
+    BookingLinkBlock,
+    BookingLinkBox,
+    BookingReason,
+    BookingSteps,
+    BookingStatusLine,
+    type BookingStatusLink,
+} from "@/components/common/booking-settings/BookingStatus";
+import {
+    ArrowUpRightIcon,
+    DownloadIcon,
+    Icon,
+    MessageSquareMoreIcon,
+    QrCodeIcon,
+} from "@/components/common/icons";
+import { Popover } from "@/components/common/Popover";
+import { StatTile } from "@/components/common/StatTile";
+import { intlLocale, formatPercent } from "@/lib/dates/format";
+import { useLocale } from "@/lib/i18n/I18nProvider";
+import { t } from "@/lib/i18n/t";
+import {
+    BOOKING_QR_PNG_URL,
+    BOOKING_QR_SVG_URL,
+    type BookingMonthStats,
+    type BookingSettingsPayload,
+} from "../../../../lib/api/physio/settings";
+import { setupStatus, truncateLink, type BookingDraft } from "./logic";
 
-const SUBSCRIPTION_URL = '/physio-dashboard/subscription';
+const SUBSCRIPTION_URL = "/physio-dashboard/subscription";
+const SAVE_FIRST_ID = "booking-link-save-first";
+const key = (name: string) => `physio.settings_booking_tab.${name}`;
 
-/** Where the status line's link goes: the live page in a new tab, or the place on this page (or the subscription) that fixes the state. */
-function statusLink(server: BookingSettingsPayload): BookingStatusLink | undefined {
-  const { state, link_label: label } = server.page_status;
-  if (label === null) return undefined;
-  if (state === 'live') return { label, href: server.link.url, external: true };
-  if (state === 'switched_off') return { label, href: '#booking-enabled' };
-  if (state === 'subscription_ended') return { label, href: SUBSCRIPTION_URL };
-  if (state === 'no_location' || state === 'no_hours') return { label, href: '#booking-where-and-when' };
+/** Where the status line's link goes: the live page in a new tab, or the place on this page (or the subscription, or the Practice tab) that fixes the state. */
+function statusLink(
+    server: BookingSettingsPayload,
+    goPractice: () => void,
+): BookingStatusLink | undefined {
+    const { state, link_label: label } = server.page_status;
+    if (state === "no_location")
+        return {
+            label: t(key("fix_location")),
+            href: "?section=practice",
+            onClick: (event) => {
+                event.preventDefault();
+                goPractice();
+            },
+        };
+    if (state === "no_hours")
+        return { label: t(key("fix_hours")), href: "#booking-where-and-when" };
+    if (label === null) return undefined;
+    if (state === "switched_off") return { label, href: "#booking-enabled" };
+    if (state === "subscription_ended")
+        return { label, href: SUBSCRIPTION_URL };
 
-  return undefined;
+    return undefined;
+}
+
+/** "Direct 38, WhatsApp 7", or null when no visit carried a source. */
+function sourcesLine(
+    month: BookingMonthStats,
+    number: (value: number) => string,
+): string {
+    if (month.sources.length === 0) return t(key("stats_month"));
+    const items = month.sources
+        .map((source) =>
+            t(key("src_item"), {
+                source: t(key(`src_${source.key}`)),
+                count: number(source.visits),
+            }),
+        )
+        .join(t(key("list_separator")));
+
+    return t(key("stats_month_line"), { items });
+}
+
+/** Visits, bookings and conversion this month, and where the visits came from. */
+function MonthStats({ month }: { month: BookingMonthStats }) {
+    const { locale } = useLocale();
+    const number = (value: number) =>
+        new Intl.NumberFormat(intlLocale(locale)).format(value);
+
+    return (
+        <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-3 gap-2">
+                <StatTile
+                    label={t(key("stat_visits"))}
+                    value={number(month.visits)}
+                />
+                <StatTile
+                    label={t(key("stat_bookings"))}
+                    value={number(month.bookings)}
+                />
+                <StatTile
+                    label={t(key("stat_conversion"))}
+                    value={
+                        month.conversion === null
+                            ? number(0)
+                            : formatPercent(month.conversion, locale)
+                    }
+                    hint={
+                        month.conversion === null
+                            ? t(key("stat_conversion_empty"))
+                            : undefined
+                    }
+                />
+            </div>
+            <p className="text-small text-muted-foreground">
+                {sourcesLine(month, number)}
+            </p>
+        </div>
+    );
 }
 
 /** The first card: the booking switch, the page status, the setup steps, the link and what to do with it. */
-export function StatusCard({ server, draft, dirty, onEnabled }: { server: BookingSettingsPayload; draft: BookingDraft; dirty: boolean; onEnabled: (enabled: boolean) => void }) {
-  const [resetOpen, setResetOpen] = useState(false);
-  const reset = useResetBookingLink();
-  const status = setupStatus(draft);
-  const locked = !status.canEnable && !draft.form.enabled;
-  const reason =
-    status.reason === 'no_location'
-      ? t('physio.settings_booking_tab.reason_no_location')
-      : status.reason === 'not_offered'
-        ? t('physio.settings_booking_tab.reason_not_offered')
-        : t('physio.settings_booking_tab.reason_no_hours', { names: status.withoutHours.join(t('physio.settings_booking_tab.list_separator')) });
-  const stepStatus = (done: boolean) => (done ? t('physio.settings_booking_tab.step_done') : t('physio.settings_booking_tab.step_todo'));
-  const whatsApp = `https://wa.me/?text=${encodeURIComponent(server.link.url)}`;
+export function StatusCard({
+    server,
+    draft,
+    dirty,
+    onEnabled,
+}: {
+    server: BookingSettingsPayload;
+    draft: BookingDraft;
+    dirty: boolean;
+    onEnabled: (enabled: boolean) => void;
+}) {
+    const [, setParams] = useSearchParams();
+    const status = setupStatus(draft);
+    const locked = !status.canEnable && !draft.form.enabled;
+    const reason =
+        status.reason === "no_location"
+            ? t("physio.settings_booking_tab.reason_no_location")
+            : status.reason === "not_offered"
+              ? t("physio.settings_booking_tab.reason_not_offered")
+              : t("physio.settings_booking_tab.reason_no_hours", {
+                    names: status.withoutHours.join(
+                        t("physio.settings_booking_tab.list_separator"),
+                    ),
+                });
+    const stepStatus = (done: boolean) =>
+        done
+            ? t("physio.settings_booking_tab.step_done")
+            : t("physio.settings_booking_tab.step_todo");
+    // The shared link carries ?src=whatsapp so the Booking tab can say how many visits came from WhatsApp.
+    const whatsApp = `https://wa.me/?text=${encodeURIComponent(`${server.link.url}?src=whatsapp`)}`;
+    const goPractice = () =>
+        setParams(
+            (current) =>
+                new URLSearchParams({
+                    ...Object.fromEntries(current),
+                    section: "practice",
+                }),
+            { replace: true },
+        );
+    const paused = server.page_status.paused && !dirty;
 
-  return (
-    <BookingCard
-      title={t('physio.settings_booking_tab.heading')}
-      headerActions={
-        <BookingMasterSwitch
-          id="booking-enabled"
-          label={t('physio.settings_booking_tab.enabled_label')}
-          hint={t('physio.settings_booking_tab.enabled_info')}
-          infoLabel={t('physio.settings_booking_tab.info_label', { label: t('physio.settings_booking_tab.enabled_label') })}
-          describedBy={locked ? 'booking-enabled-reason' : undefined}
-          checked={draft.form.enabled}
-          disabled={locked}
-          onChange={onEnabled}
-        />
-      }
-    >
-      {dirty ? (
-        <BookingStatusLine
-          tone="warning"
-          label={t('physio.booking_block.page_label')}
-          text={t('physio.booking_block.status_unsaved')}
-          link={{ label: t('physio.booking_block.status_unsaved_link'), href: '#booking-savebar' }}
-        />
-      ) : (
-        <BookingStatusLine tone={server.page_status.tone} label={t('physio.booking_block.page_label')} text={server.page_status.text} link={statusLink(server)} />
-      )}
-      {locked ? <BookingReason id="booking-enabled-reason">{reason}</BookingReason> : null}
-      {!server.form.enabled ? (
-        <BookingSteps
-          label={t('physio.settings_booking_tab.steps_label')}
-          steps={[
-            { label: t('physio.settings_booking_tab.step_places'), done: status.steps.places, status: stepStatus(status.steps.places) },
-            { label: t('physio.settings_booking_tab.step_hours'), done: status.steps.hours, status: stepStatus(status.steps.hours) },
-            { label: t('physio.settings_booking_tab.step_enable'), done: status.steps.enabled, status: stepStatus(status.steps.enabled) },
-          ]}
-        />
-      ) : null}
-      <BookingLinkBlock
-        box={<BookingLinkBox label={t('physio.settings_booking_tab.link_label')} display={server.link.display} />}
-        foot={
-          <BookingLinkFoot
-            qrLabel={t('physio.settings_booking_tab.qr_label')}
-            qrGroupLabel={t('physio.settings_booking_tab.qr_group')}
-            qr={[
-              { label: t('physio.settings_booking_tab.png'), ariaLabel: t('physio.settings_booking_tab.qr_png'), href: BOOKING_QR_PNG_URL },
-              { label: t('physio.settings_booking_tab.svg'), ariaLabel: t('physio.settings_booking_tab.qr_svg'), href: BOOKING_QR_SVG_URL },
-            ]}
-            end={server.page_status.month_line}
-          />
-        }
-      >
-        <BookingCopyButton text={server.link.url} label={t('physio.settings_booking_tab.copy_link')} copiedLabel={t('physio.settings_booking_tab.copied')} />
-        <a data-quiet href={whatsApp} target="_blank" rel="noopener noreferrer" className={BOOKING_BTN_RAW}>
-          <Icon icon={MessageSquareMoreIcon} />
-          <span>{t('physio.settings_booking_tab.share_whatsapp')}</span>
-        </a>
-        <DropdownMenu
-          align="end"
-          appearance="physio"
-          label={t('physio.settings_booking_tab.link_menu')}
-          trigger={
-            <Button variant="outlined" size="record" iconOnly icon={<Icon icon={EllipsisIcon} />} data-menu data-quiet className={`h-10 w-10 min-w-10 rounded-[0.65rem] px-0 py-0 max-lg:min-h-10 max-lg:min-w-10 ${BOOKING_BTN_QUIET}`}>
-              {t('physio.settings_booking_tab.link_menu')}
-            </Button>
-          }
+    return (
+        <BookingCard
+            id="booking-status"
+            title={t("physio.settings_booking_tab.heading")}
+            headerActions={
+                <BookingMasterSwitch
+                    id="booking-enabled"
+                    label={t("physio.settings_booking_tab.enabled_label")}
+                    hint={t("physio.settings_booking_tab.enabled_info")}
+                    infoLabel={t("physio.settings_booking_tab.info_label", {
+                        label: t("physio.settings_booking_tab.enabled_label"),
+                    })}
+                    describedBy={locked ? "booking-enabled-reason" : undefined}
+                    checked={draft.form.enabled}
+                    disabled={locked}
+                    onChange={onEnabled}
+                />
+            }
         >
-          <DropdownMenuItem tone="danger" icon={<Icon icon={RefreshCwIcon} />} onSelect={() => setResetOpen(true)}>
-            {t('physio.settings_booking_tab.reset_menu')}
-          </DropdownMenuItem>
-        </DropdownMenu>
-      </BookingLinkBlock>
-      <ConfirmModal
-        title={t('physio.settings_booking_tab.reset_title')}
-        subtitle={t('physio.settings_booking_tab.reset_subtitle')}
-        dialogId="booking-reset"
-        open={resetOpen}
-        locked={reset.isPending}
-        onClose={() => setResetOpen(false)}
-        onConfirm={() => reset.mutate(undefined, { onSuccess: () => setResetOpen(false) })}
-        confirmLabel={t('physio.settings_booking_tab.reset_link')}
-        cancelLabel={t('physio.settings_booking_tab.keep_link')}
-        busy={reset.isPending}
-        busyLabel={t('physio.settings_booking_tab.resetting')}
-        variant="danger"
-      >
-        <Text>{t('physio.settings_booking_tab.reset_text')}</Text>
-      </ConfirmModal>
-    </BookingCard>
-  );
+            {dirty ? (
+                <BookingStatusLine
+                    tone="warning"
+                    label={t("physio.booking_block.page_label")}
+                    text={t("physio.booking_block.status_unsaved")}
+                    link={{
+                        label: t("physio.booking_block.status_unsaved_link"),
+                        href: "#booking-savebar",
+                    }}
+                />
+            ) : paused ? (
+                <BookingStatusLine
+                    tone="warning"
+                    state="paused"
+                    label={t("physio.booking_block.page_label")}
+                    text={t(key("paused_text"))}
+                />
+            ) : (
+                <BookingStatusLine
+                    tone={server.page_status.tone}
+                    state={server.page_status.state}
+                    label={t("physio.booking_block.page_label")}
+                    text={server.page_status.text}
+                    link={statusLink(server, goPractice)}
+                />
+            )}
+            {locked ? (
+                <BookingReason id="booking-enabled-reason">
+                    {reason}
+                </BookingReason>
+            ) : null}
+            {!server.form.enabled ? (
+                <BookingSteps
+                    label={t("physio.settings_booking_tab.steps_label")}
+                    steps={[
+                        {
+                            label: t("physio.settings_booking_tab.step_places"),
+                            done: status.steps.places,
+                            status: stepStatus(status.steps.places),
+                        },
+                        {
+                            label: t("physio.settings_booking_tab.step_hours"),
+                            done: status.steps.hours,
+                            status: stepStatus(status.steps.hours),
+                        },
+                        {
+                            label: t("physio.settings_booking_tab.step_enable"),
+                            done: status.steps.enabled,
+                            status: stepStatus(status.steps.enabled),
+                        },
+                    ]}
+                />
+            ) : null}
+            <BookingLinkBlock
+                box={
+                    <BookingLinkBox
+                        label={t(key("link_label"))}
+                        shown={truncateLink(server.link.display)}
+                        full={server.link.display}
+                    />
+                }
+                copy={
+                    <BookingCopyButton
+                        text={server.link.url}
+                        label={t(key("copy_link"))}
+                        copiedLabel={t(key("copied"))}
+                        disabled={dirty}
+                        describedBy={SAVE_FIRST_ID}
+                    />
+                }
+                actions={
+                    <>
+                        <BookingLinkAction
+                            label={t(key("share_whatsapp"))}
+                            icon={MessageSquareMoreIcon}
+                            href={whatsApp}
+                            external
+                            disabled={dirty}
+                            describedBy={SAVE_FIRST_ID}
+                        />
+                        {dirty ? (
+                            <BookingLinkAction
+                                label={t(key("qr_button"))}
+                                icon={QrCodeIcon}
+                                disabled
+                                describedBy={SAVE_FIRST_ID}
+                            />
+                        ) : (
+                            <Popover
+                                label={t(key("qr_title"))}
+                                width="md"
+                                align="start"
+                                trigger={
+                                    <button
+                                        type="button"
+                                        className={BOOKING_LINK_ACTION}
+                                    >
+                                        <Icon icon={QrCodeIcon} />
+                                        <span>{t(key("qr_button"))}</span>
+                                    </button>
+                                }
+                            >
+                                <div className="flex items-center gap-3">
+                                    <img
+                                        src={BOOKING_QR_SVG_URL}
+                                        width={96}
+                                        height={96}
+                                        loading="lazy"
+                                        alt={t(key("qr_alt"))}
+                                        className="size-24 shrink-0 rounded-md border border-border bg-white"
+                                    />
+                                    <div className="flex min-w-0 flex-col gap-2">
+                                        <p className="text-small text-muted-foreground">
+                                            {t(key("qr_help"))}
+                                        </p>
+                                        <a
+                                            href={BOOKING_QR_PNG_URL}
+                                            download
+                                            className={BOOKING_LINK_ACTION}
+                                        >
+                                            <Icon icon={DownloadIcon} />
+                                            <span>
+                                                {t(key("qr_download_png"))}
+                                            </span>
+                                        </a>
+                                        <a
+                                            href={BOOKING_QR_SVG_URL}
+                                            download
+                                            className={BOOKING_LINK_ACTION}
+                                        >
+                                            <Icon icon={DownloadIcon} />
+                                            <span>
+                                                {t(key("qr_download_svg"))}
+                                            </span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </Popover>
+                        )}
+                        <BookingLinkAction
+                            label={t(key("open_page"))}
+                            icon={ArrowUpRightIcon}
+                            href={server.link.url}
+                            external
+                            disabled={dirty}
+                            describedBy={SAVE_FIRST_ID}
+                        />
+                    </>
+                }
+                hint={
+                    dirty ? (
+                        <p
+                            id={SAVE_FIRST_ID}
+                            className="text-small text-muted-foreground"
+                        >
+                            {t(key("save_first"))}
+                        </p>
+                    ) : undefined
+                }
+            >
+                <MonthStats month={server.page_status.month} />
+            </BookingLinkBlock>
+        </BookingCard>
+    );
 }

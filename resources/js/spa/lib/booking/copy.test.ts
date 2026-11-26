@@ -188,7 +188,7 @@ describe('Arabic', () => {
 
     const taken = text(recorded('taken', 'ar'));
     expect(taken).toContain('تم حجز هذا الوقت للتو');
-    // Numbers in Arabic copy come out as Arabic-Indic digits.
-    expect(taken).toContain('مدة الجلسة: ٦٠ دقيقة');
+    // Western digits across the booking flow (main.tsx sets numerals=latn for the booking portal).
+    expect(taken).toContain('مدة الجلسة: 60 دقيقة');
   });
 });

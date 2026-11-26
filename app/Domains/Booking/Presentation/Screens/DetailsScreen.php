@@ -39,6 +39,7 @@ final class DetailsScreen
             'therapist' => BookingScreenParts::displayTherapist($flow->therapist),
             'headerMode' => 'chosen',
             'headerLocation' => BookingScreenParts::place($flow->location),
+            'slot' => $this->parts->chosenSlot($flow),
             'returning' => $returning,
             'countries' => $this->pages->phoneCountries(),
             'phoneNational' => BookingPhoneFormatter::national((string) $flow->state->phone()?->e164),
@@ -46,7 +47,7 @@ final class DetailsScreen
             // The neutral answer and the lock (spec 7.2 step 4 items 4 and 5). A locked IP shows it at once.
             'noMatch' => $outcome === BookingDetailsResult::NO_MATCH,
             'locked' => $returning && ($outcome === BookingDetailsResult::LOCKED || $ipLocked),
-            'otp' => ! $returning && (bool) config('booking.otp_enabled'),
+            'otp' => (bool) config('booking.otp_enabled'),
             'clinicPhone' => $clinicPhone,
             ...BookingScreenParts::closing($flow->therapist, $this->headers->chosen($flow->therapist, $flow->location), $clinicPhone),
         ];

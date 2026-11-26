@@ -46,6 +46,17 @@ export interface Progress {
   step: number;
   total: number;
   back: string;
+  /** The step's name ('time', 'details'...), for "Step 2 of 4: Day and time". */
+  key?: string;
+}
+
+/** The slot picked on the time step, as the details and code screens show it (BookingScreenParts::chosenSlot). */
+export interface ChosenSlot {
+  day: string;
+  time: string;
+  duration: number;
+  location: string | null;
+  changeUrl: string;
 }
 
 export interface Header {

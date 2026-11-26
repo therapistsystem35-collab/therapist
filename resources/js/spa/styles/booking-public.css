@@ -86,8 +86,8 @@ html[data-portal='booking'][dir='rtl'] {
     html[data-portal='booking'] {
         -webkit-text-size-adjust: 100%;
         overflow-x: clip;
-        /* A focused field scrolls into view above the sticky action bar, not under it. */
-        scroll-padding-block-end: 7rem;
+        /* A focused field or chip scrolls into view above the sticky action bar (note line, button, safe area), not under it. */
+        scroll-padding-block-end: calc(8rem + env(safe-area-inset-bottom));
         -webkit-tap-highlight-color: color-mix(in srgb, var(--tl-blue) 14%, transparent);
     }
 
@@ -148,47 +148,19 @@ html[data-portal='booking'][dir='rtl'] {
         text-decoration: none;
     }
 
-    .tl-nav__logo-crop {
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        flex: 0 0 auto;
-        width: 6.5rem;
-        height: 2.45rem;
-        overflow: hidden;
-        direction: ltr;
-    }
-
-    .tl-nav__logo-img {
+    /* The header wordmark is inline SVG (no request), 28px tall in white. */
+    .tlb-wordmark {
         display: block;
         width: auto;
-        height: 2.3rem;
-        max-width: none;
-        object-fit: contain;
-        transform: scale(2.1);
-        transform-origin: left center;
-    }
-
-    /* The header logo is the white artwork (3034x791), uncropped, 28px tall. */
-    [data-booking-header] .tl-nav__logo-crop {
-        width: auto;
-        height: auto;
-        overflow: visible;
-    }
-
-    [data-booking-header] .tl-nav__logo-img {
         height: 1.75rem;
+        color: #fff;
+    }
+
+    /* The footer logo: the colour SVG at its real size, nothing inherited from the old cropped image. */
+    .tlb-footer-logo img {
+        display: block;
         width: auto;
-        transform: none;
-    }
-
-    .tlb-footer-logo .tl-nav__logo-crop {
-        width: 7.5rem;
-        height: 1.75rem;
-    }
-
-    .tlb-footer-logo .tl-nav__logo-img {
-        height: 1.6rem;
+        height: 1.625rem;
     }
 
     /* The public site's language switcher, same values (home.css .tl-nav__locale*). */
@@ -205,8 +177,8 @@ html[data-portal='booking'][dir='rtl'] {
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
-        min-height: 2.75rem;
-        padding: 0.35rem 0.8rem 0.35rem 0.75rem;
+        height: 2.75rem;
+        padding: 0 0.8rem 0 0.75rem;
         border: 1px solid transparent;
         border-radius: 999px;
         background: var(--tl-surface);
@@ -344,10 +316,10 @@ html[data-portal='booking'][dir='rtl'] {
     }
 
     /* ─── Cards ─────────────────────────────────────────────────────────── */
-    /* The therapist block is a white card on every width and straddles the header band. The step is a card
-       from tablet up; on a phone it stays flat on white for space. */
+    /* The therapist block is a white card on every width, below the header band (main carries the gap).
+       The step is a card from tablet up; on a phone it stays flat on white for space. */
     .tlb-headcard {
-        margin-block-end: 1rem;
+        margin-block: 0 1rem;
         border: 1px solid var(--tl-border);
         border-radius: var(--tl-radius-card);
         background: var(--tl-surface);
@@ -355,9 +327,45 @@ html[data-portal='booking'][dir='rtl'] {
         padding: 1rem;
     }
 
+    /* The first paint shell (BookingDocumentShell): the same card, empty, held at its final height. */
+    .tlb-headcard--ghost {
+        height: 5.125rem;
+        padding: 0;
+    }
+
+    .tlb-ghost-line {
+        height: 1.25rem;
+        width: 100%;
+        margin-block-end: 0.75rem;
+    }
+
+    .tlb-ghost-line--title {
+        height: 2rem;
+        width: 60%;
+        margin-block-end: 1rem;
+    }
+
+    .tlb-ghost-line--short {
+        width: 40%;
+    }
+
+    .tlb-ghost-pill {
+        display: block;
+        width: 5.25rem;
+        height: 2.75rem;
+        border-radius: 999px;
+        background: var(--tl-surface);
+        opacity: 0.9;
+    }
+
     @media (min-width: 40rem) {
         .tlb-headcard {
             padding: 1.25rem;
+        }
+
+        .tlb-headcard--ghost {
+            height: 6.125rem;
+            padding: 0;
         }
 
         .tlb-card {
@@ -652,53 +660,82 @@ html[data-portal='booking'][dir='rtl'] {
         font-size: max(16px, 1rem);
     }
 
-    .tlb-input:focus-visible,
-    .tlb-otp__box:focus-visible {
+    .tlb-input:focus-visible {
         border-color: var(--tl-primary);
         outline: 2px solid transparent;
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-primary) 18%, transparent);
     }
 
-    .tlb-input[aria-invalid='true'],
-    .tlb-otp__box[aria-invalid='true'] {
+    .tlb-input[aria-invalid='true'] {
         border-color: var(--tl-danger);
     }
 
-    .tlb-input[aria-invalid='true']:focus-visible,
-    .tlb-otp__box[aria-invalid='true']:focus-visible {
+    .tlb-input[aria-invalid='true']:focus-visible {
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-danger) 18%, transparent);
     }
 
-    /* ─── Phone country: a native select under a flag and code face ─────── */
-    .tlb-country__face {
-        display: none;
-    }
-
-    .tlb-country:not([data-enhanced]) .tlb-country__select {
-        max-width: 11rem;
-    }
-
-    .tlb-country[data-enhanced] .tlb-country__face {
+    /* ─── Phone country: a light button (flag and dial code) that opens the searchable list ─── */
+    .tlb-country__button {
         display: flex;
         align-items: center;
         gap: 0.5rem;
         width: auto;
+        min-width: 5.75rem;
         padding-inline: 0.75rem 0.5rem;
-        pointer-events: none;
-    }
-
-    /* The select stays the control: it covers the face, invisible, so a tap opens the phone's own list. */
-    .tlb-country[data-enhanced] .tlb-country__select {
-        position: absolute;
-        inset: 0;
-        width: 100%;
         cursor: pointer;
-        opacity: 0;
+        text-align: start;
     }
 
-    .tlb-country[data-enhanced]:has(.tlb-country__select:focus-visible) .tlb-country__face {
-        border-color: var(--tl-primary);
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-primary) 18%, transparent);
+    .tlb-flag {
+        display: inline-flex;
+        width: 1.5rem;
+        height: 1.125rem;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border-radius: 2px;
+        background: color-mix(in srgb, var(--tl-text-secondary) 16%, var(--tl-surface));
+        box-shadow: 0 0 0 1px rgb(31 42 55 / 0.12);
+        color: var(--tl-muted);
+        font-size: 0.625rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .tlb-flag > img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* The chosen slot, kept in sight on the details and code steps. */
+    .tlb-slotbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-block: 1.25rem 0;
+        border: 1px solid var(--tl-border);
+        border-radius: var(--tl-radius-control);
+        background: var(--tl-page-soft);
+        padding-block: 0.375rem;
+        padding-inline: 1rem 0.25rem;
+    }
+
+    .tlb-slotbar__when {
+        margin: 0;
+        color: var(--tl-text);
+        font-size: 0.9375rem;
+        font-weight: 700;
+        line-height: 1.4;
+    }
+
+    .tlb-slotbar__where {
+        margin: 0;
+        color: var(--tl-muted);
+        font-size: 0.8125rem;
+        line-height: 1.4;
     }
 
     /* ─── Notices: the public site's .tl-notice, a danger tint for errors ─ */
@@ -902,47 +939,48 @@ html[data-portal='booking'][dir='rtl'] {
             box-shadow 150ms ease;
     }
 
-    /* Not bookable: plain, light, nothing to press. */
+    /* Not bookable: plain, light, no fill, nothing to press. */
     .tlb-day--off {
         color: color-mix(in srgb, var(--tl-text-secondary) 55%, #fff);
         font-weight: 400;
     }
 
+    /* Open: a light brand tint and a bold, darker number. Still a link. */
     .tlb-day--open {
         cursor: pointer;
+        background: color-mix(in srgb, var(--tl-green) 13%, var(--tl-surface));
+        color: var(--tl-green-dark);
+        font-weight: 800;
     }
 
     /* Past the booking horizon: lighter than a closed day, with a dashed edge, so "not open yet" never
        reads as "the clinic is closed". */
     .tlb-day--beyond {
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-text-secondary) 22%, #fff);
+        border: 1px dashed color-mix(in srgb, var(--tl-text-secondary) 38%, #fff);
         color: color-mix(in srgb, var(--tl-text-secondary) 55%, #fff);
         font-weight: 400;
     }
 
-    /* The legend's swatches: shapes only, no numbers. */
+    /* The legend's swatches are small copies of the cells above. */
     .tlb-swatch {
         display: inline-block;
         flex: none;
-        border-radius: 999px;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 5px;
     }
 
     .tlb-swatch--open {
-        width: 0.625rem;
-        height: 0.625rem;
-        background: var(--tl-text);
+        background: color-mix(in srgb, var(--tl-green) 13%, var(--tl-surface));
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-green) 40%, var(--tl-surface));
     }
 
     .tlb-swatch--today {
-        width: 0.75rem;
-        height: 0.75rem;
-        box-shadow: inset 0 0 0 1.5px var(--tl-primary);
+        box-shadow: inset 0 0 0 1px var(--tl-primary);
     }
 
     .tlb-swatch--beyond {
-        width: 0.75rem;
-        height: 0.75rem;
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-text-secondary) 40%, #fff);
+        border: 1px dashed color-mix(in srgb, var(--tl-text-secondary) 45%, #fff);
     }
 
     /* Before today: fainter than a future day with no times. */
@@ -951,7 +989,7 @@ html[data-portal='booking'][dir='rtl'] {
     }
 
     .tlb-day--open:active {
-        background: color-mix(in srgb, var(--tl-primary) 16%, var(--tl-surface));
+        background: color-mix(in srgb, var(--tl-green) 26%, var(--tl-surface));
     }
 
     .tlb-day--open:focus-visible {
@@ -1141,21 +1179,34 @@ html[data-portal='booking'][dir='rtl'] {
         opacity: 0;
     }
 
-    /* Phone: the bar is not there until a time is picked, and takes no room. From tablet the button is always
-       in place, disabled until a time is picked. */
-    @media (max-width: 39.99rem) {
-        .tlb-times .tlb-continue {
-            display: none;
-        }
+    /* The time step's bar always shows on a phone: a hint before a pick, the chosen slot after. The line is one
+       row tall either way, so picking a time moves nothing. */
+    .tlb-continue__note {
+        display: flex;
+        min-height: 1.5rem;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        margin: 0 0 0.5rem;
+        color: var(--tl-muted);
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.5rem;
+        text-align: center;
+    }
 
-        .tlb-times:has(input[name='time']:checked) .tlb-continue {
-            display: block;
-        }
+    .tlb-continue__note[data-picked] {
+        color: var(--tl-text);
+    }
 
-        @supports not selector(:has(*)) {
-            .tlb-times .tlb-continue {
-                display: block;
-            }
+    .tlb-btn--primary:is(:disabled, [aria-disabled='true']) {
+        background: color-mix(in srgb, var(--tl-primary) 38%, var(--tl-surface));
+        color: var(--tl-surface);
+    }
+
+    @media (min-width: 40rem) {
+        .tlb-continue__note {
+            justify-content: flex-start;
         }
     }
 
@@ -1186,11 +1237,11 @@ html[data-portal='booking'][dir='rtl'] {
     }
 
     /* ─── Progress and code boxes ───────────────────────────────────────── */
-    /* One 4px segment per step, filled up to the step reached, each in the brand gradient. */
+    /* One 6px segment per step, filled up to the step reached, each in the brand gradient. */
     .tlb-progress {
         display: flex;
         gap: 4px;
-        height: 4px;
+        height: 6px;
         width: 100%;
     }
 
@@ -1212,21 +1263,6 @@ html[data-portal='booking'][dir='rtl'] {
 
     .tlb-turnstile iframe {
         max-width: 100%;
-    }
-
-    .tlb-otp__box {
-        height: 3.5rem;
-        transition:
-            border-color 150ms ease,
-            box-shadow 150ms ease;
-        width: 100%;
-        min-width: 0;
-        border: 1px solid var(--tl-input-border);
-        border-radius: var(--tl-radius-control);
-        background: var(--tl-surface);
-        text-align: center;
-        font-size: 1.5rem;
-        font-weight: 700;
     }
 
     /* Done and manage pages: the booking link, selectable when the clipboard is not available. */
@@ -1262,6 +1298,7 @@ html[data-portal='booking'][dir='rtl'] {
         }
 
         .tlb-btn--primary:is(:disabled, [aria-disabled='true']):hover {
+            background: color-mix(in srgb, var(--tl-primary) 38%, var(--tl-surface));
             box-shadow: none;
         }
 
@@ -1295,7 +1332,7 @@ html[data-portal='booking'][dir='rtl'] {
         }
 
         .tlb-day--open:not([aria-current='true']):hover {
-            background: var(--tl-pale-blue);
+            background: color-mix(in srgb, var(--tl-green) 22%, var(--tl-surface));
         }
 
         .tlb-chip:not(:has(:checked)):hover {
@@ -1303,4 +1340,20 @@ html[data-portal='booking'][dir='rtl'] {
             background: var(--tl-pale-blue);
         }
     }
+}
+
+/* The opened country picker (FlagSearchableSelect, loaded on demand) wears the face of the closed button. Outside
+   the layers, so it wins over the kit button's utilities. */
+[data-portal='booking'] .tlb-country--picker button[role='combobox'] {
+    min-height: 3rem;
+    width: auto;
+    min-width: 5.75rem;
+    gap: 0.5rem;
+    border: 1px solid var(--tl-input-border);
+    border-radius: var(--tl-radius-control);
+    background: var(--tl-surface);
+    padding-inline: 0.75rem 0.5rem;
+    color: var(--tl-text);
+    font-size: max(16px, 1rem);
+    font-weight: 400;
 }

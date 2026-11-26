@@ -17,7 +17,8 @@
             "progress": {
                 "step": 4,
                 "total": 4,
-                "back": "/book/{slug}/details"
+                "back": "/book/{slug}/details",
+                "key": "review"
             },
             "therapist": {
                 "id": "{id}",

@@ -70,6 +70,22 @@ if (! function_exists('publicFlowReturningDetails')) {
     }
 }
 
+if (! function_exists('publicFlowReturningVerified')) {
+    /**
+     * Codes on (v1.8): a returning patient's details step sends a code too; it is entered here. Returns after
+     * the review redirect, with the file match and the verified phone in the session.
+     */
+    function publicFlowReturningVerified(string $slug, string $fileNumber, string $phone = '71 123 456'): void
+    {
+        Queue::fake([SendBookingOtpJob::class]);
+        publicFlowReturningDetails($slug, $fileNumber, $phone)->assertRedirect(route('booking.public.code', ['slug' => $slug]));
+        $code = Queue::pushed(SendBookingOtpJob::class)->last()->code;
+
+        test()->post("/book/{$slug}/code", ['code' => $code])
+            ->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    }
+}
+
 if (! function_exists('publicFlowVerify')) {
     /**
      * Codes on: sends the new patient's details, then the code. Returns after the review redirect.

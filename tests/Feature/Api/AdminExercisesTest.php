@@ -336,3 +336,23 @@ it('redirects the exercise pages to the react preview', function (): void {
     parse_str((string) parse_url($target, PHP_URL_QUERY), $query);
     expect(EncryptedId::decode((string) $query['exercise']))->toBe((int) $exercise->id);
 });
+
+it('keeps the filtered therapist token in the usage filter options so the select still matches', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+    $patient = User::factory()->patient()->create();
+    $exercise = Exercise::query()->create(['user_id' => $admin->id, 'name' => 'Stable', 'is_default' => true, 'is_active' => true]);
+    $injury = \App\Domains\Injuries\Models\Injury::query()->create(['user_id' => $patient->id, 'therapist_id' => $therapist->id, 'title' => 'Case']);
+    $session = \App\Domains\Sessions\Models\WorkoutSession::query()->create(['injury_id' => $injury->id, 'therapist_id' => $therapist->id, 'session_date' => '2026-05-01']);
+    \App\Domains\Sessions\Models\SessionExercise::query()->create(['session_id' => $session->id, 'exercise_id' => $exercise->id, 'sets' => 3, 'reps' => 10]);
+    $url = '/api/admin/exercises/'.rawurlencode(EncryptedId::encode((int) $exercise->id)).'/usage';
+
+    $first = $this->actingAs($admin)->getJson($url)->assertOk();
+    $token = (string) $first->json('data.therapist_filter_options.0.id');
+    expect($token)->not->toBe('');
+
+    $this->getJson($url.'?'.http_build_query(['therapist_id' => $token]))
+        ->assertOk()
+        ->assertJsonPath('data.therapist_filter_options.0.id', $token);
+});

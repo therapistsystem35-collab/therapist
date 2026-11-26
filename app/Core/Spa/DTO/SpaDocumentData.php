@@ -16,6 +16,8 @@ final readonly class SpaDocumentData
      * @param  array<string, mixed>  $spa
      * @param  array<string, mixed>  $document
      * @param  list<string>  $preloadImages
+     * @param  list<string>  $preloadFonts  woff2 URLs
+     * @param  string  $rootHtml  trusted static markup shown inside #root until the app renders (a first paint shell)
      */
     public function __construct(
         public string $lang,
@@ -29,5 +31,7 @@ final readonly class SpaDocumentData
         public array $spa,
         public array $document = [],
         public array $preloadImages = [],
+        public array $preloadFonts = [],
+        public string $rootHtml = '',
     ) {}
 }

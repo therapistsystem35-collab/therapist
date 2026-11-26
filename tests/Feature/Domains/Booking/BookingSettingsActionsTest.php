@@ -51,7 +51,7 @@ it('creates exactly one settings row with the spec defaults on first access', fu
         ->and($first->min_notice_hours)->toBe(3)
         ->and($first->horizon_days)->toBe(30)
         ->and($first->daily_cap)->toBeNull()
-        ->and($first->response_window_hours)->toBe(24)
+        ->and($first->response_window_hours)->toBe(12)
         ->and($first->cancel_cutoff_hours)->toBe(12)
         ->and($first->strike_limit)->toBe(2)
         ->and($first->max_upcoming_per_phone)->toBe(2)

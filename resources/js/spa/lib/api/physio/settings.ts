@@ -107,8 +107,18 @@ export type BookingSettingsPayload = {
   locations: BookingLocation[];
   hours: BookingHours;
   blocks: BookingBlock[];
-  page_status: { state: string; tone: 'success' | 'warning' | 'danger'; text: string; link_label: string | null; month_line: string };
+  blocked_numbers: BookingBlockedNumber[];
+  page_status: BookingPageStatus;
 };
+
+/** The month's link numbers; `conversion` is a rounded percent, null with no visits. `sources` keys: whatsapp, instagram, qr, direct. */
+export type BookingMonthStats = { visits: number; bookings: number; conversion: number | null; sources: { key: string; visits: number }[] };
+
+/** BookingPageStatusData. `paused`: the link takes no new requests while many are waiting. */
+export type BookingPageStatus = { state: string; tone: 'success' | 'warning' | 'danger'; text: string; link_label: string | null; month_line: string; month: BookingMonthStats; paused: boolean };
+
+/** A number the therapist blocked from online booking: the last three digits and the day it was blocked. Never the number. */
+export type BookingBlockedNumber = { id: string; hint: string; blocked_on: string };
 
 /** A time-off block; also the body of its preview and of "Reject all". */
 export type BookingBlockFields = { kind: string; start_date: string; end_date: string; start_time: string; end_time: string; location_id: string; label: string };
@@ -392,6 +402,16 @@ export function useAddBlockAndRejectRequests() {
     onError: (error) => {
       if (!isSessionError(error)) toast({ title: t('physio.booking_block.nothing_saved'), body: t('physio.booking_block.nothing_saved_body'), status: 'danger' });
     },
+  });
+}
+
+/** "Unblock" on the blocked numbers list (PhysioBookingSettingsController::unblockNumber). */
+export function useUnblockBookingNumber() {
+  return useApiMutation({
+    mutationFn: async (id: string) => (await api.delete<{ data: { blocked_numbers: BookingBlockedNumber[] } }>(apiUrl(`${BOOKING}/blocked-numbers`, id))).data,
+    invalidates: refreshArea,
+    success: t('physio.settings_booking_tab.number_unblocked'),
+    failure: t('physio.settings_booking_tab.could_not_unblock_number'),
   });
 }
 

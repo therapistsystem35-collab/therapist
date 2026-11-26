@@ -7,10 +7,10 @@ namespace App\Domains\Booking\Actions;
 use App\Domains\Booking\DTO\CreateBookingRequestResult;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
-use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPhoneLimits;
+use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\BookingPhoneService;
 
 /**
@@ -27,11 +27,14 @@ final class VerifyBookingOtpAction
         private readonly BookingPhoneService $phones,
         private readonly BookingOtpService $otps,
         private readonly BookingOpenGate $gate,
-        private readonly IStrikeRepository $strikes,
+        private readonly BookingPhoneStanding $standing,
         private readonly BookingPhoneLimits $limits,
     ) {}
 
-    public function execute(int $therapistId, string $phone, string $code): VerifyBookingOtpResult
+    /**
+     * @param  bool  $direct  a returning patient whose file matched: no pending request is added, so the pending limit is skipped
+     */
+    public function execute(int $therapistId, string $phone, string $code, bool $direct = false): VerifyBookingOtpResult
     {
         try {
             $parsed = $this->phones->parse($phone);
@@ -47,9 +50,9 @@ final class VerifyBookingOtpAction
             return $result;
         }
 
-        $refusal = $this->strikes->countFor($therapistId, $parsed->hash) >= (int) $settings->strike_limit
+        $refusal = $this->standing->refused($therapistId, $parsed->hash, (int) $settings->strike_limit)
             ? CreateBookingRequestResult::BLOCKED
-            : $this->limits->reached($therapistId, $parsed->hash, (int) $settings->max_upcoming_per_phone, direct: false);
+            : $this->limits->reached($therapistId, $parsed->hash, (int) $settings->max_upcoming_per_phone, $direct);
 
         return $refusal !== null ? new VerifyBookingOtpResult(VerifyBookingOtpResult::VERIFIED, refusal: $refusal) : $result;
     }

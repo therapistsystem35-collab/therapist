@@ -24,14 +24,33 @@ return [
     | Phone verification by code (spec 7.4, decision 25)
     |---------------------------------------------------------------------------
     |
-    | Off by default: no code step, no code is sent, and a new patient's
-    | request is saved unverified (it holds no capacity). On: a new patient
-    | proves the phone with a WhatsApp code before review, and that request
-    | holds its place. Returning patients use their file number either way.
+    | On by default (v1.8). Every public patient, new or returning, proves the
+    | phone with a WhatsApp code before review. A new patient's request then
+    | holds its place; a returning patient whose file matched is confirmed
+    | directly. The env key stays so local and staging can switch it off.
+    |
+    | Off: no code step and no code is sent. A new patient's request is saved
+    | unverified (it holds no capacity) and a returning patient's matched
+    | request goes to pending too. Whatever this flag says, a booking is
+    | confirmed directly only when the session phone passed a code or the
+    | booking comes from the patient portal (CreateBookingRequestAction).
     |
     */
 
-    'otp_enabled' => (bool) env('BOOKING_OTP_ENABLED', false),
+    'otp_enabled' => (bool) env('BOOKING_OTP_ENABLED', true),
+
+    /*
+    |---------------------------------------------------------------------------
+    | Response window
+    |---------------------------------------------------------------------------
+    |
+    | Hours a pending request waits for the therapist's answer, the default of a
+    | new booking_settings row (v1.8: 12, was 24). Rows that exist keep the
+    | value they have; the therapist's own number is never rewritten.
+    |
+    */
+
+    'response_window_hours' => 12,
 
     /*
     |---------------------------------------------------------------------------
@@ -177,6 +196,12 @@ return [
     | Every per IP limit is generous: in Lebanon many phones share one
     | carrier NAT address, so one IP can be a whole neighbourhood. The per phone limits stay tight and fixed; they are
     | what actually stops one person.
+    |
+    | Why the IP numbers are not smaller (decision of v1.8): mobile networks in
+    | Lebanon put many subscribers behind a few shared IPs. 180 slot listings a
+    | minute, 90 submits an hour and 30 created requests a day per IP keep a
+    | whole neighbourhood booking while the per phone and per code limits below
+    | stop one person. A single digit IP limit would lock out real patients.
     |
     */
 

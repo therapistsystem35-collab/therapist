@@ -48,5 +48,7 @@ final readonly class BookingConfirmationInput
         public ?string $verificationMethod = null,
         /** Therapist accept: how the therapist chose to add the patient, for the audit. Auto when there was nothing to choose. */
         public ?BookingAcceptResolution $acceptResolution = null,
+        /** Where the visit came from (v1.8). Null from the portal. */
+        public ?string $src = null,
     ) {}
 }

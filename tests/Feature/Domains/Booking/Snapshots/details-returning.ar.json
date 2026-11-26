@@ -17,7 +17,8 @@
             "progress": {
                 "step": 3,
                 "total": 4,
-                "back": "/book/{slug}/time"
+                "back": "/book/{slug}/time",
+                "key": "details"
             },
             "therapist": {
                 "id": "{id}",
@@ -29,6 +30,13 @@
                 "id": "{id}",
                 "name": "Hamra Clinic",
                 "address": "Hamra Street 5, Beirut"
+            },
+            "slot": {
+                "day": "الخميس 5 تشرين الثاني",
+                "time": "11:00 صباحاً",
+                "duration": 45,
+                "location": "Hamra Clinic",
+                "changeUrl": "/book/{slug}/time?date=2026-11-05"
             },
             "returning": true,
             "countries": [

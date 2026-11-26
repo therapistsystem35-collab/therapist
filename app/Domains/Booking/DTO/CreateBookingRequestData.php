@@ -43,5 +43,7 @@ final readonly class CreateBookingRequestData
         public BookingRequestSource $source = BookingRequestSource::PublicLink,
         /** The patient's language, en or ar. The therapist's WhatsApp prefill text uses it. */
         public string $locale = 'en',
+        /** Where the visit came from: whatsapp, instagram, qr or direct (v1.8). Null from the portal. */
+        public ?string $src = null,
     ) {}
 }

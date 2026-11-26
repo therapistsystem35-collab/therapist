@@ -45,6 +45,8 @@ final class ActivityLabels
         'booking_strike.added' => 'No-show Recorded',
         'booking_strike.removed' => 'No-show Removed',
         'booking_strike.reset' => 'No-shows Reset',
+        'booking_blocklist.added' => 'Number Blocked From Online Booking',
+        'booking_blocklist.removed' => 'Number Unblocked For Online Booking',
         'booking_settings.updated' => 'Booking Settings Updated',
         'device.new_login' => 'New Device Login',
         'device.session_revoked' => 'Device Session Revoked',

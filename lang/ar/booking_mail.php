@@ -11,7 +11,7 @@ return [
     'returning' => 'مريض سابق',
     'confirmed' => [
         'subject' => 'حجز :patient موعداً يوم :date الساعة :time',
-        'line' => 'حجز :patient موعداً يوم :date الساعة :time في :location. الموعد في تقويمك.',
+        'line' => 'حجز :patient موعداً يوم :date الساعة :time في :location. تحقّق من تقويمك.',
         'button' => 'افتح التقويم',
     ],
     'request' => [

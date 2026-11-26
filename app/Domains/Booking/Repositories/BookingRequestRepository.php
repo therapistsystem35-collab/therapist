@@ -92,6 +92,22 @@ final class BookingRequestRepository implements IBookingRequestRepository
             ->count();
     }
 
+    public function countCreatedBySourceBetween(int $therapistId, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $zone = (string) config('app.timezone');
+
+        return BookingRequest::query()
+            ->where('therapist_id', $therapistId)
+            ->whereNotNull('src')
+            ->where('created_at', '>=', $from->setTimezone($zone))
+            ->where('created_at', '<', $to->setTimezone($zone))
+            ->selectRaw('src, COUNT(*) AS total')
+            ->groupBy('src')
+            ->pluck('total', 'src')
+            ->map(fn (mixed $total): int => (int) $total)
+            ->all();
+    }
+
     /**
      * expires_at is a naive timestamp stored in the app zone, so compare in that zone.
      * Expired but not yet swept rows do not count, the same rule the engine uses.

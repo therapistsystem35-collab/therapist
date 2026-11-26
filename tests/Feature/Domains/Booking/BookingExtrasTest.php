@@ -43,7 +43,8 @@ it('counts one visit per browser session on the landing page, with no personal d
 
     expect($row->visits)->toBe(2)
         ->and($row->date)->toBe('2026-11-02')
-        ->and(array_keys((array) $row))->toBe(['id', 'therapist_id', 'date', 'visits']);
+        ->and($row->src)->toBe('direct')
+        ->and(array_keys((array) $row))->toBe(['id', 'therapist_id', 'date', 'visits', 'src']);
 });
 
 // ─── Next available on the landing page ────────────────────────────────────

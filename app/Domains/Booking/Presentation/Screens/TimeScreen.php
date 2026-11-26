@@ -92,6 +92,7 @@ final class TimeScreen
             'calendar' => $this->calendar($month, $today, $last, $availableSet, $date, $firstMonth, $lastMonth),
             'date' => $date,
             'dateCarbon' => $date !== null ? BookingScreenParts::day(CarbonImmutable::parse($date)) : null,
+            'dateShort' => $date !== null ? BookingPatientDate::shortDay(CarbonImmutable::parse($date)) : null,
             'grouped' => $grouped,
             // Back from details lands here with the time still in the session: show it picked (spec 7.2).
             'selectedTime' => $date !== null && $date === $flow->state->date() ? $flow->state->time() : null,
@@ -99,6 +100,7 @@ final class TimeScreen
             'duration' => $slots[0]->durationMin ?? ($type === BookingPatientType::Returning ? $flow->settings->returning_duration_min : $flow->settings->new_duration_min),
             'zoneLabel' => $slots[0]->zoneLabel ?? BookingZoneLabel::for($zone),
             'hasAny' => $available !== [],
+            'horizonDays' => (int) $flow->settings->horizon_days,
             'clinicPhone' => $clinicPhone,
             'notice' => $notice,
             ...BookingScreenParts::closing($flow->therapist, $this->headers->chosen($flow->therapist, $location, $changeUrl), $clinicPhone),

@@ -58,6 +58,7 @@ final class ActivityPresenterRegistry
         'booking_request.' => ['status', 'patient_type', 'date', 'start_time', 'duration_min', 'consent', 'reason', 'verification', 'otp_verified', 'resolution'],
         'booking_link.' => ['slug'],
         'booking_strike.' => ['appointment_schedule_id', 'date', 'removed'],
+        'booking_blocklist.' => ['source'],
         'booking_block.' => ['start_date', 'end_date', 'start_time', 'end_time', 'label'],
         'therapist_leads.' => ['file', 'batch', 'count', 'status', 'follow_up_date'],
     ];
@@ -162,6 +163,8 @@ final class ActivityPresenterRegistry
             'booking_strike.reset' => ($subject['kind'] ?? null) === 'patient'
                 ? $actor.' reset the online booking no-shows of '.$person.'.'
                 : $actor.' reset the no-shows of a phone number for online booking.',
+            'booking_blocklist.added' => $actor.' blocked a phone number from online booking.',
+            'booking_blocklist.removed' => $actor.' unblocked a phone number for online booking.',
             'booking_settings.updated' => $actor.' updated their online booking settings.',
             'booking_link.slug_changed' => $actor.' changed their booking link. The old link now redirects to the new one.',
             'booking_link.reset' => $actor.' reset their booking link. Links shared earlier no longer work.',

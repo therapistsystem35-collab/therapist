@@ -13,6 +13,7 @@ use App\Domains\Booking\Support\BookingPatientDate;
 use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
@@ -81,12 +82,14 @@ final class BookingScreenParts
      * The location step counts only when more than one location is offered, the code step only when
      * a new patient is asked for one.
      *
-     * @return array{step: int, total: int, back: string}
+     * `key` names the step for the heading ("Step 2 of 4: Day and time").
+     *
+     * @return array{step: int, total: int, back: string, key: string}
      */
     public function progress(BookingFlowContext $flow, string $step): array
     {
         $multiple = $this->pages->offeredCount($flow->therapistId) > 1;
-        $code = (bool) config('booking.otp_enabled') && $flow->state->patientType() === BookingPatientType::New;
+        $code = (bool) config('booking.otp_enabled');
 
         $steps = [...($multiple ? ['location'] : []), 'time', 'details', ...($code ? ['code'] : []), 'review'];
 
@@ -102,6 +105,33 @@ final class BookingScreenParts
             'step' => (int) array_search($step, $steps, true) + 1,
             'total' => count($steps),
             'back' => route('booking.public.'.$back, ['slug' => $flow->slug], false),
+            'key' => $step,
+        ];
+    }
+
+    /**
+     * The slot picked on the time step, as one compact line for the details and code screens: the short
+     * day, the time, the session length, the place and the link back to the time step. Null until a slot is picked.
+     *
+     * @return array{day: string, time: string, duration: int, location: ?string, changeUrl: string}|null
+     */
+    public function chosenSlot(BookingFlowContext $flow): ?array
+    {
+        $date = $flow->state->date();
+        $time = $flow->state->time();
+
+        if ($date === null || $time === null || $time === '') {
+            return null;
+        }
+
+        $returning = $flow->state->patientType() === BookingPatientType::Returning;
+
+        return [
+            'day' => BookingPatientDate::shortDay(CarbonImmutable::parse($date)),
+            'time' => BookingPatientDate::time($time),
+            'duration' => $returning ? (int) $flow->settings->returning_duration_min : (int) $flow->settings->new_duration_min,
+            'location' => $flow->location !== null ? (string) $flow->location->name : null,
+            'changeUrl' => route('booking.public.time', ['slug' => $flow->slug, 'date' => $date], false),
         ];
     }
 

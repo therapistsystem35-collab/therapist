@@ -3,6 +3,7 @@ import { CheckIcon, ChevronDownIcon, GlobeIcon, MapPinIcon } from '@/components/
 import { useT } from '@/lib/i18n/I18nProvider';
 import { isBookingUrl, useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload } from '@/lib/booking/types';
+import { TheraLinkWordmark } from '@/components/common/icons/custom/TheraLinkWordmark';
 
 /** Said by the details form before the page reloads in the other language (it keeps what was typed). */
 export const LOCALE_SWITCH_EVENT = 'tlb:locale-switch';
@@ -25,14 +26,12 @@ function localeUrl(payload: BookingPayload, locale: 'en' | 'ar'): string {
 
 function Logo({ locale, alt, footer = false }: { locale: string; alt: string; footer?: boolean }) {
   return (
-    <a href={`/${locale}`} className={footer ? 'tl-nav__logo tlb-footer-logo' : 'tl-nav__logo'}>
-      <span className="tl-nav__logo-crop">
-        {footer ? (
-          <img className="tl-nav__logo-img" src="/Images/Logo-dashboards.webp" alt={alt} decoding="async" loading="lazy" />
-        ) : (
-          <img className="tl-nav__logo-img" src="/Images/white-logo-dashbaord.png" alt={alt} width={107} height={28} decoding="async" />
-        )}
-      </span>
+    <a href={`/${locale}`} className={footer ? 'tl-nav__logo tlb-footer-logo' : 'tl-nav__logo'} aria-label={footer ? undefined : alt}>
+      {footer ? (
+        <img src="/Images/Logo-dashboards.svg" alt={alt} width={97} height={26} decoding="async" />
+      ) : (
+        <TheraLinkWordmark className="tlb-wordmark" aria-hidden="true" />
+      )}
     </a>
   );
 }
@@ -222,7 +221,7 @@ export function BookingShell({ payload, busy = false, children }: { payload: Boo
   return (
     <div className="flex min-h-dvh w-full flex-col font-sans text-base leading-relaxed text-tl-text antialiased" dir={payload.dir} lang={locale}>
       <header className="tlb-band" data-public-nav data-booking-header>
-        <div className="tlb-gutter mx-auto flex min-h-16 max-w-[640px] items-center justify-between gap-3 py-1.5">
+        <div className="tlb-gutter mx-auto flex h-16 max-w-[640px] items-center justify-between gap-3">
           <Logo locale={locale} alt={t('site.nav.logo_alt')} />
           <BookingLocaleSwitcher payload={payload} />
         </div>
@@ -232,7 +231,7 @@ export function BookingShell({ payload, busy = false, children }: { payload: Boo
         {busy ? t('booking.please_wait') : ''}
       </p>
 
-      <main className="tlb-gutter mx-auto w-full max-w-[640px] flex-1 pt-4 pb-8 sm:pt-8 sm:pb-10" id="main-content" tabIndex={-1}>
+      <main className="tlb-gutter mx-auto w-full max-w-[640px] flex-1 pt-4 pb-8 sm:pt-6 sm:pb-10" id="main-content" tabIndex={-1}>
         <HeaderCard payload={payload} />
         <div className="tlb-card sm:p-8" data-booking-step>
           {children}

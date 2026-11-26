@@ -67,6 +67,7 @@ class BookingRequest extends Model
         'locale',
         'full_name',
         'utm',
+        'src',
         'reject_reason',
         'manage_token_hash',
         'idempotency_key',

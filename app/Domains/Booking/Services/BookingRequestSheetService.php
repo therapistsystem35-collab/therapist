@@ -13,6 +13,7 @@ use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Repositories\BlockedPhoneRepository;
 use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Booking\Support\BookingContactLinks;
 use App\Domains\Booking\Support\BookingMessageText;
@@ -41,6 +42,7 @@ final class BookingRequestSheetService
         private readonly PhoneDisplayFormatter $phoneFormatter,
         private readonly BookingPatientResolver $patients,
         private readonly WhatsAppVariableSanitizer $sanitizer,
+        private readonly BlockedPhoneRepository $blockedPhones,
     ) {}
 
     /**
@@ -206,6 +208,7 @@ final class BookingRequestSheetService
             'callUrl' => BookingContactLinks::tel($request->phone_e164),
             'sameTime' => $sameTime,
             'sameTimeText' => $sameTime > 0 ? trans_choice('booking.sheet.same_time', $sameTime, ['count' => $sameTime]) : null,
+            'blocked' => $this->blockedPhones->isBlocked((int) $request->therapist_id, (string) $request->phone_hash),
             'strikes' => $strikes,
             'strikesLabel' => $strikes > 0 ? trans_choice('booking.sheet.strikes_count', $strikes, ['count' => $strikes]) : __('booking.sheet.strikes_none'),
             'timeLeft' => $minutesLeft >= 60

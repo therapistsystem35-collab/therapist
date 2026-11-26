@@ -53,7 +53,7 @@ export function renderBookingScreen(payload: BookingPayload, actions: Partial<Bo
   stubWindow();
 
   return renderToStaticMarkup(
-    <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)}>
+    <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)} numerals="latn">
       <BookingActionsProvider value={{ ...noBookingActions, ...actions }}>
         <BookingScreen payload={payload} />
       </BookingActionsProvider>
@@ -66,7 +66,7 @@ export function renderBookingPage(payload: BookingPayload): string {
   stubWindow();
 
   return renderToStaticMarkup(
-    <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)}>
+    <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)} numerals="latn">
       <BookingActionsProvider value={noBookingActions}>
         <BookingShell payload={payload} busy={false}>
           <BookingScreen payload={payload} />
@@ -97,7 +97,7 @@ export async function mountBookingScreen(payload: BookingPayload, actions: Parti
 
   await act(async () => {
     root.render(
-      <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)}>
+      <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)} numerals="latn">
         <BookingActionsProvider value={{ ...noBookingActions, ...actions }}>
           <BookingScreen payload={payload} />
         </BookingActionsProvider>

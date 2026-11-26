@@ -43,7 +43,7 @@ describe('booking on a phone', () => {
     for (const attribute of ['type="text"', 'autoComplete="name"', 'autoCapitalize="words"', 'enterKeyHint="next"']) {
       expect(input(fresh, 'full_name')).toContain(attribute);
     }
-    for (const attribute of ['type="tel"', 'inputMode="numeric"', 'autoComplete="tel-national"']) {
+    for (const attribute of ['type="tel"', 'inputMode="tel"', 'autoComplete="tel-national"']) {
       expect(input(fresh, 'phone-local')).toContain(attribute);
     }
     for (const attribute of ['type="text"', 'autoComplete="off"', 'autoCapitalize="characters"', 'autoCorrect="off"', 'spellCheck="false"', 'enterKeyHint="done"']) {

@@ -35,6 +35,7 @@ use App\Domains\Booking\Services\BookingFlowSteps;
 use App\Domains\Booking\Services\BookingLinkPause;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingRateLimits;
+use App\Domains\Booking\Support\BookingSource;
 use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Http\Responses\BookingPageResponse;
@@ -54,7 +55,7 @@ use libphonenumber\PhoneNumberUtil;
  * BookingFlowState and maps results to screens.
  *
  * Steps: landing, location (more than one offered), date and time, details (returning: phone and
- * file number; new: name and phone), code (new patients, only with booking.otp_enabled), review, done.
+ * file number; new: name and phone), code (every public patient, with booking.otp_enabled), review, done.
  *
  * Submit outcomes and the screen each one gets:
  *
@@ -110,9 +111,10 @@ final class BookingPublicController
             return $this->slotsLimited($flow, null);
         }
 
-        // One visit per browser session, a plain daily counter with no personal data.
-        if ($flow->state->firstVisit()) {
-            $this->visits->increment($flow->therapistId, $this->clock->nowFor($flow->therapistId)->toDateString());
+        // One visit per browser session, a plain daily counter per source with no personal data. An obvious
+        // bot (a link preview, a crawler) is not counted, and does not use up the session's one visit.
+        if (! BookingSource::isBot($request->userAgent()) && $flow->state->firstVisit()) {
+            $this->visits->increment($flow->therapistId, $this->clock->nowFor($flow->therapistId)->toDateString(), $flow->state->src());
         }
 
         return $this->page(BookingScreen::Landing, $screen->present($flow));
@@ -334,7 +336,12 @@ final class BookingPublicController
 
             case Details::ACCEPTED:
             case Details::CODE_SENT:
-                $state->setFullName((string) $result->fullName);
+                // A returning patient with codes on matched a file first: it stays, and the code follows.
+                if ($result->patientId !== null) {
+                    $state->setFileMatch((int) $result->patientId, (string) $result->fileNumber);
+                } else {
+                    $state->setFullName((string) $result->fullName);
+                }
 
                 return $this->resume($flow);
 
@@ -408,7 +415,7 @@ final class BookingPublicController
         return $this->to('details', $flow);
     }
 
-    // ─── Step 5: code (only with booking.otp_enabled, new patients) ─────────
+    // ─── Step 5: code (with booking.otp_enabled, new and returning patients) ─
 
     public function code(Request $request, string $slug, CodeScreen $screen): RedirectResponse|Response|JsonResponse
     {
@@ -430,7 +437,7 @@ final class BookingPublicController
             return $this->resume($flow);
         }
 
-        $result = $this->verifyOtp->execute($flow->therapistId, $phone->e164, (string) $request->input('code'));
+        $result = $this->verifyOtp->execute($flow->therapistId, $phone->e164, (string) $request->input('code'), direct: $flow->state->patientType() === BookingPatientType::Returning);
 
         // The code proved the number: now its strikes and limits can be told without telling a stranger.
         if ($result->refusal === R::BLOCKED) {
@@ -489,6 +496,7 @@ final class BookingPublicController
             honeypot: $this->honeypot($request),
             ip: $request->ip(),
             utm: $state->utm(),
+            src: $state->src(),
             fileNumber: $type === BookingPatientType::Returning ? $state->fileNumber() : null,
             locale: PublicLocale::normalize(app()->getLocale()),
         ));
