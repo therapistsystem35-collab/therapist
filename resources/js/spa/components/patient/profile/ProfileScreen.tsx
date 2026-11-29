@@ -18,6 +18,28 @@ import { ProfileCard, ProfileField, SubmitButton } from './ProfileCard';
 import { CheckGlyph, EyeGlyph, EyeSlashGlyph, LockGlyph, UserGlyph } from '@/components/common/icons/custom/PatientProfileIcons';
 import { ProfileThemeSelect } from './ProfileThemeSelect';
 import { withNodes } from './withNodes';
+import { cn } from '@/lib/cn';
+import {
+  profileActionsClass,
+  profileAppearanceCardClass,
+  profileDateClass,
+  profileFormClass,
+  profileGridClass,
+  profileHeaderClass,
+  profileInputClass,
+  profileInputErrorClass,
+  profileLabelNoteClass,
+  profilePageClass,
+  profileRemindersCardClass,
+  profileSectionTitleClass,
+  profileSelectClass,
+  profileSelectEmptyClass,
+  profileSubtitleClass,
+  profileSwitchClass,
+  profileSwitchKnobClass,
+  profileTextareaClass,
+  profileTitleClass,
+} from './profileClasses';
 
 /**
  * Patient profile, at production parity with the Filament page (Patient/Pages/Profile.php, profile.blade.php,
@@ -62,14 +84,14 @@ function PasswordField({
   const errorId = `${id}-error`;
   return (
     <ProfileField htmlFor={id} label={label} error={error} errorId={errorId}>
-      <div className="pt-input-wrap">
+      <div className="relative">
         <input
           id={id}
           type={shown ? 'text' : 'password'}
           value={value}
           autoComplete={autoComplete}
           placeholder={placeholder}
-          className={`pt-input pt-input--password${error ? ' pt-input--error' : ''}`}
+          className={cn(profileInputClass, 'pe-11', error && profileInputErrorClass)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           data-pt="input"
@@ -183,7 +205,8 @@ export function ProfileScreen() {
 
   const guardedName = profile?.guardedName ?? null;
   const fieldError = (key: keyof ProfileForm) => errors[key];
-  const inputClass = (key: keyof ProfileForm) => `pt-input pt-input--plain${fieldError(key) ? ' pt-input--error' : ''}`;
+  const inputClass = (key: keyof ProfileForm, ...extra: string[]) => cn(profileInputClass, ...extra, fieldError(key) && profileInputErrorClass);
+  const selectClass = (key: 'gender' | 'bloodType') => inputClass(key, profileSelectClass, form?.[key] === '' ? profileSelectEmptyClass : '');
   const a11y = (key: keyof ProfileForm) => (fieldError(key) ? { 'aria-invalid': true as const, 'aria-describedby': `profile-${key}-error` } : {});
 
   return (
@@ -195,16 +218,16 @@ export function ProfileScreen() {
         </div>
       ) : null}
 
-      <div className="pt-prof-page">
-        <header className="pt-prof-header">
-          <div className="pt-prof-header__main">
-            <div className="pt-prof-header__copy">
-              <div className="pt-prof-header__title-row">
-                <h1 className="pt-prof-header__title" data-pt="page-title">
+      <div className={profilePageClass}>
+        <header className={profileHeaderClass}>
+          <div className="flex items-start gap-4 min-w-0 flex-1">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <h1 className={profileTitleClass} data-pt="page-title">
                   {t('patient.profile_page.profile')}
                 </h1>
               </div>
-              <p className="pt-prof-header__subtitle">{t('patient.profile_page.manage_your_identity_contact_details_and_account_password')}</p>
+              <p className={profileSubtitleClass}>{t('patient.profile_page.manage_your_identity_contact_details_and_account_password')}</p>
             </div>
           </div>
         </header>
@@ -243,7 +266,7 @@ export function ProfileScreen() {
         {profileQuery.isPending ? <PageSkeleton variant="form" /> : null}
 
         {form && profile ? (
-          <div className="pt-prof-layout">
+          <div className="flex flex-col gap-5 w-full">
             <ProfileCard
               bodyId="pt-prof-identity-body"
               icon={<UserGlyph size={22} />}
@@ -252,8 +275,8 @@ export function ProfileScreen() {
               open={identityOpen}
               onToggle={() => setIdentityOpen((open) => !open)}
             >
-              <form className="pt-prof-form" onSubmit={onSaveProfile}>
-                <div className="pt-prof-grid">
+              <form className={profileFormClass} onSubmit={onSaveProfile}>
+                <div className={profileGridClass}>
                   <ProfileField htmlFor="profile-first-name" label={t('patient.profile_page.first_name')} error={errors.firstName} errorId="profile-firstName-error">
                     <input
                       id="profile-first-name"
@@ -302,14 +325,14 @@ export function ProfileScreen() {
                       type="date"
                       value={form.dateOfBirth}
                       autoComplete="bday"
-                      className={inputClass('dateOfBirth')}
+                      className={inputClass('dateOfBirth', profileDateClass)}
                       data-pt="input"
                       {...a11y('dateOfBirth')}
                       onChange={(event) => patch({ dateOfBirth: event.target.value })}
                     />
                   </ProfileField>
                   <ProfileField htmlFor="profile-gender" label={t('patient.profile_page.gender')} error={errors.gender} errorId="profile-gender-error">
-                    <select id="profile-gender" value={form.gender} className={`${inputClass('gender')}${form.gender === '' ? ' pt-select-empty' : ''}`} {...a11y('gender')} onChange={(event) => patch({ gender: event.target.value })}>
+                    <select id="profile-gender" value={form.gender} className={selectClass('gender')} {...a11y('gender')} onChange={(event) => patch({ gender: event.target.value })}>
                       <option value="" disabled>{t('patient.profile_page.select_gender')}</option>
                       <option value="male">{t('patient.profile_page.male')}</option>
                       <option value="female">{t('patient.profile_page.female')}</option>
@@ -318,7 +341,7 @@ export function ProfileScreen() {
                   <ProfileField
                     htmlFor="profile-phone-local"
                     label={t('patient.profile_page.phone')}
-                    extra={profile.isGuardian ? <span className="pt-label-optional">{t('patient.profile_page.optional')}</span> : null}
+                    extra={profile.isGuardian ? <span className={cn(profileLabelNoteClass, 'ms-1')}>{t('patient.profile_page.optional')}</span> : null}
                     error={errors.phone}
                     errorId="profile-phone-error"
                   >
@@ -342,7 +365,7 @@ export function ProfileScreen() {
                     <NationalityField id="profile-nationality" options={nationalities} value={form.nationality} invalid={Boolean(errors.nationality)} onChange={(nationality) => patch({ nationality })} />
                   </ProfileField>
                   <ProfileField htmlFor="profile-blood-type" label={t('patient.profile_page.blood_type')} error={errors.bloodType} errorId="profile-bloodType-error">
-                    <select id="profile-blood-type" value={form.bloodType} className={`${inputClass('bloodType')}${form.bloodType === '' ? ' pt-select-empty' : ''}`} {...a11y('bloodType')} onChange={(event) => patch({ bloodType: event.target.value })}>
+                    <select id="profile-blood-type" value={form.bloodType} className={selectClass('bloodType')} {...a11y('bloodType')} onChange={(event) => patch({ bloodType: event.target.value })}>
                       <option value="" disabled>{t('patient.profile_page.select_blood_type')}</option>
                       {profile.bloodTypes.map((type) => (
                         <option key={type} value={type}>
@@ -354,7 +377,7 @@ export function ProfileScreen() {
                   <ProfileField
                     htmlFor="profile-address"
                     label={t('patient.profile_page.address')}
-                    extra={<span className="pt-label-hint">{t('patient.profile_page.town_district_caza_street_building_floor')}</span>}
+                    extra={<span className={cn(profileLabelNoteClass, 'block mt-0.5')}>{t('patient.profile_page.town_district_caza_street_building_floor')}</span>}
                     error={errors.address}
                     errorId="profile-address-error"
                     full
@@ -364,37 +387,36 @@ export function ProfileScreen() {
                       rows={3}
                       value={form.address}
                       placeholder={t('patient.profile_page.e_g_tripoli_mina_district_corniche_st')}
-                      className={`${inputClass('address')} pt-input--textarea`}
+                      className={inputClass('address', profileTextareaClass)}
                       dir="auto"
                       {...a11y('address')}
                       onChange={(event) => patch({ address: event.target.value })}
                     />
                   </ProfileField>
                 </div>
-                <div className="pt-prof-actions">
+                <div className={profileActionsClass}>
                   <SubmitButton busy={saveProfile.isPending} label={t('patient.profile_page.save_changes')} busyLabel={t('patient.profile_page.saving')} dataPt="save-btn" />
                 </div>
               </form>
             </ProfileCard>
 
             {profile.showPassword ? (
-              <div className="pt-prof-password-section" id="change-password" data-pt="password-card">
+              <div className="mt-0" id="change-password" data-pt="password-card">
                 <ProfileCard
                   bodyId="pt-prof-password-body"
                   icon={<LockGlyph size={22} />}
-                  iconClassName="pt-prof-header-icon--password"
                   title={t('patient.profile_page.change_password')}
                   subtitle={passwordOpen ? t('patient.profile_page.update_your_account_password') : t('patient.profile_page.tap_to_expand')}
                   open={passwordOpen}
                   onToggle={() => setPasswordOpen((open) => !open)}
                 >
-                  <form className="pt-prof-form" onSubmit={onSavePassword}>
-                    <div className="pt-prof-password-grid">
+                  <form className={profileFormClass} onSubmit={onSavePassword}>
+                    <div className={profileGridClass}>
                       <PasswordField id="current_password" label={t('patient.profile_page.current_password')} value={currentPassword} onChange={setCurrentPassword} error={passwordErrors.current_password} placeholder={t('patient.profile_page.enter_current_password')} autoComplete="current-password" />
                       <PasswordField id="new_password" label={t('patient.profile_page.new_password')} value={newPassword} onChange={setNewPassword} error={passwordErrors.password} placeholder={t('patient.profile_page.enter_new_password')} autoComplete="new-password" />
                       <PasswordField id="new_password_confirmation" label={t('patient.profile_page.confirm_new_password')} value={confirmPassword} onChange={setConfirmPassword} error={passwordErrors.password_confirmation} placeholder={t('patient.profile_page.repeat_new_password')} autoComplete="new-password" />
                     </div>
-                    <div className="pt-prof-actions">
+                    <div className={profileActionsClass}>
                       <SubmitButton busy={savePassword.isPending} label={t('patient.profile_page.update_password')} busyLabel={t('patient.profile_page.updating')} />
                     </div>
                   </form>
@@ -404,9 +426,9 @@ export function ProfileScreen() {
           </div>
         ) : null}
 
-        <section className="pt-prof-reminders-card" aria-labelledby={remindersTitleId} data-pt="reminders-card">
-          <div className="pt-prof-reminders-text">
-            <h2 id={remindersTitleId} className="pt-section-title" data-pt="section-title">
+        <section className={profileRemindersCardClass} aria-labelledby={remindersTitleId} data-pt="reminders-card">
+          <div className="min-w-0">
+            <h2 id={remindersTitleId} className={profileSectionTitleClass} data-pt="section-title">
               {t('patient.profile_page.appointment_reminders')}
             </h2>
             <p className="pt-section-hint">{t('patient.profile_page.get_a_whatsapp_message_before_each')}</p>
@@ -414,20 +436,20 @@ export function ProfileScreen() {
           <button
             type="button"
             role="switch"
-            className="pt-prof-reminders-switch"
+            className={profileSwitchClass}
             aria-checked={profile?.remindersEnabled ?? true}
             aria-labelledby={remindersTitleId}
             disabled={saveReminders.isPending || !profile?.selectedPatientId}
             data-pt="switch"
             onClick={() => onToggleReminders(!(profile?.remindersEnabled ?? true))}
           >
-            <span className="pt-prof-reminders-switch__knob" aria-hidden="true" />
+            <span className={profileSwitchKnobClass} aria-hidden="true" />
           </button>
         </section>
 
-        <section className="pt-appearance-card" aria-labelledby="pt-appearance-title">
-          <div className="pt-appearance-text">
-            <h2 id="pt-appearance-title" className="pt-section-title" data-pt="section-title">
+        <section className={profileAppearanceCardClass} aria-labelledby="pt-appearance-title">
+          <div>
+            <h2 id="pt-appearance-title" className={profileSectionTitleClass} data-pt="section-title">
               {t('patient.profile_page.appearance')}
             </h2>
             <p className="pt-section-hint">{t('patient.profile_page.choose_a_comfortable_theme_for_your_account')}</p>

@@ -178,6 +178,10 @@
     --patient-shell-signout-hover-bg: rgba(220, 38, 38, 0.18);
     --patient-shell-signout-hover-border: rgba(248, 113, 113, 0.42);
     --patient-shell-signout-hover-fg: #ffffff;
+    /* The account email (75% of the sidebar text) and the language switch's hover / keyboard-focus edges. */
+    --patient-shell-email-text: color-mix(in srgb, var(--pt-panel-sidebar-text) 75%, transparent);
+    --patient-shell-lang-hover-border: color-mix(in srgb, var(--pt-panel-accent) 35%, var(--pt-panel-input-border));
+    --patient-shell-lang-focus-border: color-mix(in srgb, var(--pt-panel-accent) 45%, var(--pt-panel-input-border));
     --patient-shell-footer-bg: color-mix(in srgb, var(--pt-panel-sidebar-bg) 90%, black 10%);
 
     --patient-shell-topbar-pad-y: 0.75rem;
@@ -242,6 +246,138 @@
     --patient-shell-nav-badge-end: -14px;
     --patient-shell-nav-badge-top: -4px;
     --patient-shell-nav-clearance: 88px;
+
+    /*
+     * Page colours of the CSS → Tailwind port (batch 4): values the page CSS spelled out, named so the utilities can use
+     * them (tokens.css @theme names). Where a dark page rule forced another colour, the dark block below sets it.
+     */
+    /* In-page breadcrumb (therapist and case pages; production x-ui.breadcrumb). */
+    --pt-crumb-text: #6b7280;
+    --pt-crumb-link: #1a6b9e;
+    --pt-crumb-link-hover: #1a6a9e;
+    /* Heroicons v2 outline "folder" (stroke 1.5), drawn with currentColor through a mask. */
+    --pt-folder-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='black'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z'/%3E%3C/svg%3E");
+    /* Status badges (therapist and case pages), then the therapist case cards and their button. */
+    --pt-badge-success-bg: #ecfdf5;
+    --pt-badge-success-text: #047857;
+    --pt-badge-success-border: #a7f3d0;
+    --pt-badge-muted-bg: var(--pt-surface-subtle);
+    --pt-badge-muted-text: var(--pt-text-secondary);
+    --pt-badge-muted-border: var(--pt-border);
+    --pt-badge-closed-bg: var(--pt-surface-subtle);
+    --pt-badge-closed-text: var(--pt-text-secondary);
+    --pt-badge-closed-border: var(--pt-border);
+    /* Inherited from the Filament body (Tailwind gray-950), not --pt-text. */
+    --pt-td-card-text: #030712;
+    --pt-td-card-hover-border: var(--pt-border-strong);
+    --pt-td-btn-bg: var(--pt-primary-soft);
+    --pt-td-btn-border: var(--pt-primary-border);
+    --pt-td-btn-text: var(--pt-primary);
+    --pt-td-btn-hover-bg: #f9fafb;
+    --pt-td-btn-hover-border: var(--pt-border-strong);
+    /* Home: the x-ui.empty-state colours (shared/empty-state.css) and the amber "waiting" pill with its dot. */
+    --tl-empty-icon-surface: #f3f4f6;
+    --tl-empty-icon-color: #9ca3af;
+    --tl-empty-title: #111827;
+    --tl-empty-muted: #6b7280;
+    --pt-home-amber-bg: #fffbeb;
+    --pt-home-amber-border: #fde68a;
+    --pt-home-amber-text: #92400e;
+    --pt-home-amber-dot: #f59e0b;
+    --pt-home-stat-divider: var(--pt-border);
+
+    /*
+     * Case detail (was styles/patient/case-detail.css; CSS → Tailwind track, batch 4): the page's own colours (production's
+     * .cd-page variables), the session table, cards, pain dots, payment badges, the chart card's shadows and the Chart.js
+     * colours CaseDetailPage reads from the chart card (getComputedStyle). Dark values below.
+     */
+    --pt-case-ink: #334155;
+    --pt-case-tint: #e8f2f8;
+    --pt-case-row-hover: #fafbfc;
+    --pt-case-thead-bg: var(--pt-surface-muted);
+    --pt-case-row-border: var(--pt-surface-subtle);
+    --pt-case-btn-hover-bg: #e8f2f8;
+    --pt-case-btn-hover-border: #b8d4e8;
+    --pt-case-card-bg: var(--pt-surface);
+    --pt-case-card-border: var(--pt-border);
+    --pt-case-card-btn-bg: var(--pt-primary-soft);
+    --pt-case-card-btn-border: var(--pt-primary-border);
+    --pt-case-dot-red: #ef4444;
+    --pt-case-dot-amber: #f59e0b;
+    --pt-case-dot-green: #22c55e;
+    --pt-case-dot-neutral: #cbd5e1;
+    --pt-case-paid-bg: #ecfdf5;
+    --pt-case-paid-text: #047857;
+    --pt-case-paid-border: #a7f3d0;
+    --pt-case-paid-dot: #10b981;
+    --pt-case-unpaid-bg: #fef2f2;
+    --pt-case-unpaid-text: #b91c1c;
+    --pt-case-unpaid-border: #fecaca;
+    --pt-case-unpaid-dot: #ef4444;
+    --pt-case-paid-shadow: 0 1px 2px rgba(16, 185, 129, 0.12);
+    --pt-case-stat-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --pt-case-chart-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    --pt-case-chart-before: #d4846a;
+    --pt-case-chart-after: #4cae93;
+    --pt-case-chart-before-soft: rgba(212, 132, 106, 0.1);
+    --pt-case-chart-after-soft: rgba(76, 174, 147, 0.1);
+    --pt-case-chart-grid: rgba(0, 0, 0, 0.05);
+    --pt-case-chart-tick: #64748b;
+    --pt-case-chart-tick-soft: #94a3b8;
+    --pt-case-chart-text-muted: #6b7280;
+    --pt-case-chart-tooltip-bg: #ffffff;
+    --pt-case-chart-tooltip-text: #0f172a;
+    --pt-case-chart-tooltip-border: #e5e7eb;
+
+    /*
+     * Profile (was styles/patient/profile.css; CSS → Tailwind track, batch 4): the colours production's profile.css spells out.
+     * The dark block below carries dark-overrides.css (white copy, #111c34 cards, #0b1326 fields, no select arrow).
+     */
+    --pt-prof-card-bg: #ffffff;
+    --pt-prof-card-border: #e2e8f0;
+    --pt-prof-card-hover: #f8fafc;
+    --pt-prof-divider: #f1f5f9;
+    --pt-prof-icon: #0369a1;
+    --pt-prof-icon-bg: #e0f2fe;
+    --pt-prof-icon-border: #bae6fd;
+    --pt-prof-title: #0f172a;
+    --pt-prof-text-muted: #64748b;
+    --pt-prof-text-faint: #94a3b8;
+    --pt-prof-chevron-open: #0369a1;
+    --pt-prof-label: #374151;
+    --pt-prof-error: #ef4444;
+    --pt-prof-invalid: #ef4444;
+    --pt-prof-input-text: #111827;
+    --pt-prof-input-bg: #ffffff;
+    --pt-prof-input-border: #d1d5db;
+    --pt-prof-input-border-hover: #cbd5e1;
+    --pt-prof-input-border-focus: #0ea5e9;
+    /* Placeholders stay slate in dark: production's dark rule put ::placeholder inside :is(), where it never matches. */
+    --pt-prof-placeholder: #94a3b8;
+    --pt-prof-select-empty: #94a3b8;
+    --pt-prof-option-text: #111827;
+    --pt-prof-flag-bg: #e2e8f0;
+    --pt-prof-phone-flag-bg: #e5e7eb;
+    --pt-prof-phone-error: #dc2626;
+    --pt-prof-select-chevron: #64748b;
+    /* Heroicons v2 chevron-down (stroke 2), the nationality field's masked ::after. */
+    --pt-prof-chevron-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='black'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+    /* Heroicons v2 chevron-down (stroke 2, slate-500), the select arrow. */
+    --pt-prof-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+    --pt-prof-btn-bg: var(--pt-primary);
+    --pt-prof-btn-border: var(--pt-primary);
+    --pt-prof-btn-hover-bg: var(--pt-primary-dark);
+    --pt-prof-btn-hover-border: var(--pt-primary-dark);
+    --pt-prof-switch-off: #cbd5e1;
+    --pt-prof-section-title: var(--pt-text);
+    --pt-prof-theme-muted: var(--pt-panel-text-muted);
+    --pt-prof-theme-text: var(--pt-panel-text);
+    --pt-prof-theme-trigger-bg: linear-gradient(180deg, color-mix(in srgb, var(--pt-panel-input-bg) 96%, white), var(--pt-panel-input-bg));
+    --pt-prof-theme-trigger-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --pt-prof-theme-trigger-shadow-hover: 0 2px 8px rgba(15, 23, 42, 0.08);
+    --pt-prof-theme-trigger-ring: 0 0 0 3px var(--pt-panel-input-ring);
+    --pt-prof-theme-trigger-border-hover: color-mix(in srgb, var(--pt-panel-accent) 35%, var(--pt-panel-input-border));
+    --pt-prof-theme-trigger-border-active: color-mix(in srgb, var(--pt-panel-accent) 45%, var(--pt-panel-input-border));
 }
 
 /* ---- white ----------------------------------------------------------------------------------------------------- */
@@ -326,6 +462,97 @@
     --pt-panel-input-ring: rgba(56, 189, 248, 0.24);
     --pt-panel-card-bg-elevated: #111c34;
     --patient-shell-frame-gradient: linear-gradient(var(--patient-shell-frame-angle), #0f2740 0%, #0b1930 50%, #08111f 100%);
+
+    /* Page colours (batch 4): production's forced dark values. Breadcrumb text is white (dark-overrides.css: li, a, span). */
+    --pt-crumb-link: #ffffff;
+    --pt-crumb-link-hover: #ffffff;
+    --pt-badge-success-bg: #12392f;
+    --pt-badge-success-text: #ffffff;
+    --pt-badge-success-border: #28745e;
+    --pt-badge-muted-bg: #1f3354;
+    --pt-badge-muted-text: #ffffff;
+    --pt-badge-muted-border: rgba(255, 255, 255, 0.32);
+    --pt-badge-closed-bg: #1f2937;
+    --pt-badge-closed-text: #ffffff;
+    --pt-badge-closed-border: #475569;
+    --pt-td-card-text: #ffffff;
+    --pt-td-card-hover-border: var(--pt-border);
+    --pt-td-btn-bg: #1e293b;
+    --pt-td-btn-border: #2a3548;
+    --pt-td-btn-text: #ffffff;
+    --pt-td-btn-hover-bg: #161f32;
+    --pt-td-btn-hover-border: #2a3548;
+    --tl-empty-icon-surface: rgba(148, 163, 184, 0.12);
+    --tl-empty-icon-color: #94a3b8;
+    --tl-empty-title: #f8fafc;
+    --tl-empty-muted: #94a3b8;
+    --pt-home-amber-bg: #1f3354;
+    --pt-home-amber-border: rgba(255, 255, 255, 0.32);
+    --pt-home-amber-text: #ffffff;
+    --pt-home-stat-divider: rgba(255, 255, 255, 0.28);
+
+    /*
+     * Case detail, dark (production dark-overrides.css + case-detail.css): the table header and row lines stay light, the
+     * row buttons keep their surface on hover, the session cards are darker with a .28 white border.
+     */
+    --pt-case-thead-bg: #f8fafc;
+    --pt-case-row-border: #f1f5f9;
+    --pt-case-btn-hover-bg: var(--pt-surface);
+    --pt-case-btn-hover-border: var(--pt-border);
+    --pt-case-card-bg: #111c34;
+    --pt-case-card-border: rgba(255, 255, 255, 0.28);
+    --pt-case-card-btn-bg: var(--pt-surface);
+    --pt-case-card-btn-border: var(--pt-border);
+    --pt-case-paid-bg: rgba(16, 185, 129, 0.16);
+    --pt-case-paid-text: #6ee7b7;
+    --pt-case-paid-border: rgba(52, 211, 153, 0.35);
+    --pt-case-paid-dot: #34d399;
+    --pt-case-unpaid-bg: rgba(239, 68, 68, 0.18);
+    --pt-case-unpaid-text: #fca5a5;
+    --pt-case-unpaid-border: rgba(248, 113, 113, 0.4);
+    --pt-case-unpaid-dot: #f87171;
+    --pt-case-chart-grid: rgba(255, 255, 255, 0.06);
+    --pt-case-chart-tick: #94a3b8;
+    --pt-case-chart-tick-soft: #64748b;
+    --pt-case-chart-text-muted: #94a3b8;
+    --pt-case-chart-tooltip-bg: #1e293b;
+    --pt-case-chart-tooltip-text: #f1f5f9;
+    --pt-case-chart-tooltip-border: rgba(148, 163, 184, 0.15);
+
+    /* Profile (batch 4): dark-overrides.css. Fields take the `background` shorthand, which drops the select arrow. */
+    --pt-prof-card-bg: #111c34;
+    --pt-prof-card-border: rgba(255, 255, 255, 0.28);
+    --pt-prof-card-hover: #182744;
+    --pt-prof-divider: rgba(255, 255, 255, 0.24);
+    --pt-prof-icon: #ffffff;
+    --pt-prof-icon-border: rgba(255, 255, 255, 0.24);
+    --pt-prof-title: #ffffff;
+    --pt-prof-text-muted: #ffffff;
+    --pt-prof-text-faint: #ffffff;
+    --pt-prof-chevron-open: #ffffff;
+    --pt-prof-label: #ffffff;
+    --pt-prof-error: #ffffff;
+    --pt-prof-input-text: #ffffff;
+    --pt-prof-input-bg: #0b1326;
+    --pt-prof-input-border: rgba(255, 255, 255, 0.32);
+    --pt-prof-input-border-hover: rgba(255, 255, 255, 0.32);
+    --pt-prof-input-border-focus: rgba(255, 255, 255, 0.32);
+    --pt-prof-select-empty: rgba(255, 255, 255, 0.72);
+    --pt-prof-phone-error: #ffffff;
+    --pt-prof-select-arrow: none;
+    --pt-prof-btn-bg: #2563eb;
+    --pt-prof-btn-border: #60a5fa;
+    --pt-prof-btn-hover-bg: #2563eb;
+    --pt-prof-btn-hover-border: #60a5fa;
+    --pt-prof-section-title: #ffffff;
+    --pt-prof-theme-muted: #ffffff;
+    --pt-prof-theme-text: #ffffff;
+    --pt-prof-theme-trigger-bg: linear-gradient(180deg, color-mix(in srgb, var(--pt-panel-input-bg) 92%, white), var(--pt-panel-input-bg));
+    --pt-prof-theme-trigger-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pt-panel-border) 35%, transparent);
+    --pt-prof-theme-trigger-shadow-hover: inset 0 0 0 1px color-mix(in srgb, var(--pt-panel-border) 35%, transparent);
+    --pt-prof-theme-trigger-ring: inset 0 0 0 1px color-mix(in srgb, var(--pt-panel-border) 35%, transparent);
+    --pt-prof-theme-trigger-border-hover: color-mix(in srgb, var(--pt-panel-accent) 35%, var(--pt-panel-input-border));
+    --pt-prof-theme-trigger-border-active: color-mix(in srgb, var(--pt-panel-accent) 45%, var(--pt-panel-input-border));
 }
 
 /* Arabic: the sidebar is on the right, so the gradient's light end moves with it. */

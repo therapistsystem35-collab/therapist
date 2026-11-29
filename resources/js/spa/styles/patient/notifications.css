@@ -3,6 +3,10 @@
  * notifications.css lines 2025-2153 (html[data-theme='dark'] .fi-panel-patient ...), resolved. Light and colored use the
  * shared defaults in NotificationsPage / NotificationRow (unchanged for physio and admin). Hooks are the data-pt
  * attributes and pt-notif-* classes the page sets.
+ * CSS → Tailwind track (batch 4): the patient spacing of the page's own elements (controls margin, select-all height, pagination
+ * strip) is utilities in NotificationsPage, gated on the patient panel. What is left styles the shared children this page cannot
+ * pass classes to (FilterBar, NotificationRow, Pagination, the kit filter popover and checkbox), so it stays until those
+ * components take patient props; the first dark rule also lists those children next to the page's own boxes.
  */
 
 /* surfaces: #111c34, borders rgba(255,255,255,.28), no shadow */
@@ -131,25 +135,6 @@
     }
 }
 
-/* Vertical rhythm: the controls card sits 20px above the section label (label margin-top .75rem), not 24px; the select-all bar is
-   28px of content + 8px padding + 1px border (45px), 49px at <=1100 (padding-block .625rem). */
-[data-portal="patient"] [data-pt="notif-controls"] {
-    margin-bottom: -4px;
-}
-
-[data-portal="patient"] .pt-notif-selectall {
-    box-sizing: border-box;
-    height: 45px;
-    min-height: 45px;
-}
-
-@media (max-width: 1100px) {
-    [data-portal="patient"] .pt-notif-selectall {
-        height: 49px;
-        min-height: 49px;
-    }
-}
-
 /* 641-1100: the row grid is 44px | 1fr | auto | auto and the sender sits above the subject (production .notif-item at <=1100). */
 @media (min-width: 641px) and (max-width: 1100px) {
     [data-portal="patient"] .pt-notif-list [data-pt="row"] {
@@ -257,20 +242,4 @@
 [data-portal="patient"][data-theme="dark"] [role="dialog"]:has([data-pt~="notif-filters"]) :is(input, [data-slot="input-group"]) {
     background: #111c34;
     border-color: rgba(255, 255, 255, 0.28);
-}
-
-/*
- * Production renders `.notif-pagination-wrap` (flex, padding 8px 0 4px) inside `.notif-page__inner` (flex column, gap 1.25rem) whenever there
- * are notifications, even on a single page where the footer prints nothing: a 12px strip 20px below the inbox. The shared page's column gap
- * is 1.5rem, so the strip pulls up by the 4px difference.
- */
-[data-portal="patient"] [data-pt="pagination"] {
-    display: flex;
-    justify-content: stretch;
-    margin-block-start: -0.25rem;
-    padding: 8px 0 4px;
-}
-
-[data-portal="patient"] [data-pt="pagination"] > nav {
-    width: 100%;
 }

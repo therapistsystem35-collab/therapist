@@ -3,6 +3,7 @@ import { useSavePatientTheme, type PatientThemePreference } from '@/lib/api/shar
 import { visualTheme, writeDataTheme } from '@/shells/shared/ThemeSelector';
 import { t } from '@/lib/i18n/t';
 import { ChevronDownGlyph, ThemeCheckGlyph } from '@/components/common/icons/custom/PatientProfileIcons';
+import { themeChevronClass, themeDropdownClass, themeLabelClass, themeSelectorClass, themeTriggerClass } from './profileClasses';
 
 /**
  * The production appearance control (resources/views/livewire/patient-theme-selector.blade.php): a "Theme" label and a
@@ -84,14 +85,14 @@ export function ProfileThemeSelect() {
   };
 
   return (
-    <div className="patient-theme-selector" ref={root} aria-label={t('patient.profile_page.panel_theme')}>
-      <span className="patient-theme-selector__label">
+    <div className={themeSelectorClass} ref={root} aria-label={t('patient.profile_page.panel_theme')}>
+      <span className={themeLabelClass}>
         {t('patient.profile_page.theme')}
       </span>
-      <div className="patient-theme-selector__dropdown">
-        <button type="button" className="patient-theme-selector__trigger" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-          <span className="patient-theme-selector__trigger-label">{label(current)}</span>
-          <span className="patient-theme-selector__chevron"><ChevronDownGlyph /></span>
+      <div className={themeDropdownClass}>
+        <button type="button" className={themeTriggerClass} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+          <span className="truncate">{label(current)}</span>
+          <span className={themeChevronClass}><ChevronDownGlyph /></span>
         </button>
         {open ? (
           <div className="patient-theme-selector__menu" role="menu">

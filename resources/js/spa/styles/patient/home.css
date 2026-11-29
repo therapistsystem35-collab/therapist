@@ -1,37 +1,15 @@
 /*
- * Patient home ("Your treatment", /patient-dashboard), at production values: Filament Patient panel on origin/main,
- * Pages/reports.css + treatment-experience.css (loads last, wins) + patient-panel.css + form-modal.css (.tm-btn)
- * + shared/empty-state.css + Pages/dark-overrides.css, resolved. Everything sits under .pt-home so no other page is touched.
- * Logical properties only, so Arabic mirrors. Dark is spelled out where production forced a colour.
+ * Patient home ("Your treatment", /patient-dashboard): what is still plain CSS after the CSS → Tailwind port (batch 4). The page
+ * column, header, stats, care-team section, card body and the reports empty state are utilities (pages/patient/components/
+ * homeClasses.ts). Left here, at production values (Pages/reports.css + treatment-experience.css + patient-panel.css +
+ * form-modal.css + shared/empty-state.css + Pages/dark-overrides.css, resolved):
+ *   - what the screenshot harness never renders, so a port could not be proved pixel-identical: the guardian banner and care
+ *     team notices, the pending/declined/waiting card faces (and so the card frame they recolour), the inactive badge, the
+ *     contact list (inside a closed <details>), the access tags, the .tm-btn faces and the compact empty state;
+ *   - production's dark blankets (every heading, text, link and svg white; every card border .24 white), which reach into
+ *     every descendant tag.
+ * Logical properties only, so Arabic mirrors.
  */
-
-/* ---- page column (.pt-page) -------------------------------------------------------------------------------------- */
-[data-portal="patient"] .pt-home {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    width: 100%;
-    box-sizing: border-box;
-    padding-block: 0.25rem 1rem;
-}
-
-@media (min-width: 768px) {
-    [data-portal="patient"] .pt-home {
-        max-width: 1200px;
-        margin-inline: auto;
-    }
-}
-
-@media (max-width: 767px) {
-    [data-portal="patient"] .pt-home {
-        gap: 1rem;
-    }
-}
-
-[data-portal="patient"] .pt-home :is(a, button, summary):focus-visible {
-    outline: 3px solid var(--pt-primary);
-    outline-offset: 3px;
-}
 
 /* ---- guardian banner + care team notices (above the page column) -------------------------------------------------- */
 /* Production: the banner, the notices and the page are siblings in Filament's .fi-page-content (flex column, gap 2rem). */
@@ -41,11 +19,6 @@
     gap: 2rem;
     margin-bottom: 2rem;
     width: 100%;
-}
-
-[data-portal="patient"] .pt-home-top :is(a, button):focus-visible {
-    outline: 3px solid var(--pt-primary);
-    outline-offset: 3px;
 }
 
 [data-portal="patient"] .pt-home-top .pt-guardian-banner {
@@ -133,79 +106,6 @@
     cursor: not-allowed;
 }
 
-/* ---- page header (x-ui.admin-page-header) ------------------------------------------------------------------------- */
-[data-portal="patient"] .pt-home .admin-page-header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    margin-bottom: 0.25rem;
-}
-
-[data-portal="patient"] .pt-home .admin-page-header__main {
-    display: flex;
-    align-items: flex-start;
-    gap: 1rem;
-    min-width: 0;
-    flex: 1;
-}
-
-[data-portal="patient"] .pt-home .admin-page-header__copy {
-    min-width: 0;
-    flex: 1;
-}
-
-[data-portal="patient"] .pt-home .admin-page-header__title-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
-}
-
-[data-portal="patient"] .pt-home .admin-page-header__title {
-    margin: 0;
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.3;
-    color: var(--pt-text);
-    overflow-wrap: anywhere;
-}
-
-[data-portal="patient"] .pt-home .admin-page-header__subtitle {
-    margin: 0.35rem 0 0;
-    font-size: 1rem;
-    line-height: 1.5;
-    color: var(--pt-text-secondary);
-    max-width: 70ch;
-}
-
-[data-portal="patient"] .pt-home .admin-page-header__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 0.65rem;
-}
-
-@media (min-width: 768px) {
-    [data-portal="patient"] .pt-home .admin-page-header {
-        flex-direction: row;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 1rem;
-    }
-
-    [data-portal="patient"] .pt-home .admin-page-header__actions {
-        flex-shrink: 0;
-        padding-block-start: 0.15rem;
-    }
-}
-
-@media (max-width: 767px) {
-    [data-portal="patient"] .pt-home .admin-page-header__title {
-        font-size: 1.5rem;
-    }
-}
-
 /* ---- buttons (.tm-btn, form-modal.css, with the patient overrides) ---------------------------------------------- */
 [data-portal="patient"] .pt-home .tm-btn {
     height: 2.5rem;
@@ -275,80 +175,6 @@
     pointer-events: none;
 }
 
-/* ---- stats strip ------------------------------------------------------------------------------------------------- */
-[data-portal="patient"] .pt-home .pt-home-stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    border: 1px solid var(--pt-border);
-    border-radius: 14px;
-    background: var(--pt-surface-muted);
-    padding: 1rem 0;
-}
-
-[data-portal="patient"] .pt-home .pt-home-stat {
-    padding: 0 0.75rem;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-}
-
-[data-portal="patient"] .pt-home .pt-home-stat + .pt-home-stat {
-    border-inline-start: 1px solid var(--pt-border);
-}
-
-[data-portal="patient"] .pt-home .pt-home-stat-value {
-    margin: 0;
-    font-size: 1.5rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-    color: var(--pt-text);
-    line-height: 1;
-}
-
-[data-portal="patient"] .pt-home .pt-home-stat-label {
-    margin: 0.35rem 0 0;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.4;
-    color: var(--pt-text-secondary);
-}
-
-/* ---- care team section + grid ------------------------------------------------------------------------------------ */
-[data-portal="patient"] .pt-home .pt-section {
-    display: flex;
-    flex-direction: column;
-    gap: 0.875rem;
-    /* Tailwind generates a .pt-section utility (padding-top: --spacing-section) from this class name; production has none. */
-    padding-top: 0;
-}
-
-[data-portal="patient"] .pt-home .pt-section-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
-    text-transform: none;
-    letter-spacing: normal;
-    color: var(--pt-text);
-}
-
-[data-portal="patient"] .pt-home .pt-section-label svg {
-    flex-shrink: 0;
-    width: 20px;
-    height: 20px;
-}
-
-[data-portal="patient"] .pt-home .pt-therapist-grid {
-    display: grid;
-    gap: 0.75rem;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-}
-
 [data-portal="patient"] .pt-home .pt-therapist-card {
     display: flex;
     flex-direction: column;
@@ -386,42 +212,6 @@
     background: #fafafa;
 }
 
-[data-portal="patient"] .pt-home .pt-therapist-card-panel {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    margin-top: 0;
-    padding: 0;
-    border-radius: 10px;
-    border: none;
-    background: transparent;
-    gap: 0;
-}
-
-[data-portal="patient"] .pt-home .pt-therapist-card-identity {
-    display: flex;
-    flex-direction: column;
-}
-
-[data-portal="patient"] .pt-home .pt-therapist-card-title-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-[data-portal="patient"] .pt-home .pt-therapist-card-name {
-    margin: 0;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    color: #0f172a;
-    line-height: 1.3;
-    letter-spacing: -0.02em;
-    word-break: break-word;
-    overflow-wrap: anywhere;
-}
-
-[data-portal="patient"] .pt-home .badge-active,
 [data-portal="patient"] .pt-home .badge-inactive {
     font-size: 0.75rem;
     text-transform: none;
@@ -429,40 +219,9 @@
     border-radius: 999px;
     padding: 0.25rem 0.625rem;
     line-height: 1.4;
-}
-
-[data-portal="patient"] .pt-home .badge-active {
-    color: #047857;
-    background: #ecfdf5;
-    border: 1px solid #a7f3d0;
-}
-
-[data-portal="patient"] .pt-home .badge-inactive {
     color: var(--pt-text-secondary);
     background: var(--pt-surface-subtle);
     border: 1px solid var(--pt-border);
-}
-
-[data-portal="patient"] .pt-home .pt-therapist-card-type {
-    margin: 2px 0 0;
-    font-size: 0.875rem;
-    font-weight: 400;
-    color: #64748b;
-    line-height: 1.4;
-}
-
-[data-portal="patient"] .pt-home .pt-contact-details {
-    margin-top: 0.5rem;
-    color: var(--pt-text-secondary);
-    min-width: 0;
-}
-
-[data-portal="patient"] .pt-home .pt-contact-details summary {
-    min-height: 44px;
-    padding-block: 0.65rem;
-    cursor: pointer;
-    font-size: 0.875rem;
-    font-weight: 600;
 }
 
 [data-portal="patient"] .pt-home .pt-therapist-card-contact {
@@ -503,15 +262,6 @@
 [data-portal="patient"] .pt-home .contact-link:hover,
 [data-portal="patient"] .pt-home .contact-link:focus {
     text-decoration: underline;
-}
-
-[data-portal="patient"] .pt-home .pt-therapist-card-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 0.5rem;
-    padding-top: 0;
-    border: 0;
 }
 
 [data-portal="patient"] .pt-home .pt-therapist-tag {
@@ -556,32 +306,6 @@
     border: 1px solid #fecaca;
 }
 
-[data-portal="patient"] .pt-home .mf-case-count {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 0.75rem;
-    padding-block: 0.5rem;
-    border: 0;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--pt-text-secondary, #475569);
-}
-
-[data-portal="patient"] .pt-home .mf-case-count svg {
-    flex-shrink: 0;
-    color: var(--pt-text-muted, #94a3b8);
-}
-
-[data-portal="patient"] .pt-home .pt-therapist-card-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.75rem;
-    padding: 0;
-    border: 0;
-}
-
 [data-portal="patient"] .pt-home .pt-therapist-card-actions .tm-btn {
     flex: 1;
     justify-content: center;
@@ -591,11 +315,6 @@
 
 /* ---- empty states (x-ui.empty-state, shared/empty-state.css) ----------------------------------------------------- */
 [data-portal="patient"] .pt-home .tl-empty-state {
-    --tl-empty-icon-surface: #f3f4f6;
-    --tl-empty-icon-color: #9ca3af;
-    --tl-empty-title: #111827;
-    --tl-empty-muted: #6b7280;
-
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -605,30 +324,9 @@
     box-sizing: border-box;
 }
 
-[data-portal="patient"] .pt-home .tl-empty-state--default {
-    padding: 4rem 1.25rem;
-    gap: 0;
-}
-
 [data-portal="patient"] .pt-home .tl-empty-state--compact {
     padding: 1.5rem 1rem;
     gap: 0;
-}
-
-[data-portal="patient"] .pt-home .tl-empty-state__icon-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1.25rem;
-    border-radius: 1rem;
-    background: var(--tl-empty-icon-surface);
-    color: var(--tl-empty-icon-color);
-}
-
-[data-portal="patient"] .pt-home .tl-empty-state__icon {
-    display: block;
-    width: 2rem;
-    height: 2rem;
 }
 
 [data-portal="patient"] .pt-home .tl-empty-state__title {
@@ -657,52 +355,11 @@
     font-size: 0.8125rem;
 }
 
-[data-portal="patient"] .pt-home .tl-empty-state__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    margin-top: 1.25rem;
-}
-
-[data-portal="patient"] .pt-home .pt-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    border-radius: 999px;
-    padding: 4px 12px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    border: 1px solid transparent;
-}
-
-[data-portal="patient"] .pt-home .pt-badge--amber {
-    background: #fffbeb;
-    border-color: #fde68a;
-    color: #92400e;
-}
-
-[data-portal="patient"] .pt-home .pt-badge-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #f59e0b;
-    flex-shrink: 0;
-    display: inline-block;
-}
-
-/* ---- dark (dark-overrides.css forces these with !important in production) ---------------------------------------- */
-[data-portal="patient"][data-theme="dark"] .pt-home {
-    background: #0f172a;
-    color: #fff;
-}
-
 [data-portal="patient"][data-theme="dark"] .pt-home :is(h1, h2, h3, p, span, li, a, button) {
     color: #fff;
 }
 
-[data-portal="patient"][data-theme="dark"] .pt-home :is(.pt-home-stat, .pt-therapist-card, .pt-therapist-card-panel, .pt-therapist-card-actions) {
+[data-portal="patient"][data-theme="dark"] .pt-home .pt-therapist-card {
     background: #111c34;
     color: #fff;
     border-color: rgba(255, 255, 255, 0.28);
@@ -713,14 +370,10 @@
     background: #182744;
 }
 
-[data-portal="patient"][data-theme="dark"] .pt-home :is(.pt-therapist-tag, .pt-badge) {
+[data-portal="patient"][data-theme="dark"] .pt-home .pt-therapist-tag {
     background: #1f3354;
     color: #fff;
     border-color: rgba(255, 255, 255, 0.32);
-}
-
-[data-portal="patient"][data-theme="dark"] .pt-home .pt-badge-dot {
-    background: #f59e0b;
 }
 
 [data-portal="patient"][data-theme="dark"] .pt-home-top :is(p, span, button) {
@@ -742,21 +395,10 @@
     color: #fff;
 }
 
-/* Production: the blanket `span { color: #fff !important }` outranks the .badge-active rule's #6ee7b7 (higher :is() specificity), so the label is white on the green. */
-[data-portal="patient"][data-theme="dark"] .pt-home .badge-active {
-    background: #12392f;
-    color: #ffffff;
-    border-color: #28745e !important;
-}
-
 [data-portal="patient"][data-theme="dark"] .pt-home .badge-inactive {
     background: #1f2937;
     color: #cbd5e1;
     border-color: #475569;
-}
-
-[data-portal="patient"][data-theme="dark"] .pt-home :is(.admin-page-header__subtitle, .pt-home-stat-label, .pt-therapist-card-type) {
-    color: #a8b7cc;
 }
 
 [data-portal="patient"][data-theme="dark"] .pt-home .pt-therapist-card * {
@@ -765,13 +407,6 @@
 
 [data-portal="patient"][data-theme="dark"] .pt-home .pt-therapist-card-tags .pt-therapist-tag {
     border-color: rgba(255, 255, 255, 0.32);
-}
-
-[data-portal="patient"][data-theme="dark"] .pt-home .tl-empty-state {
-    --tl-empty-icon-surface: rgba(148, 163, 184, 0.12);
-    --tl-empty-icon-color: #94a3b8;
-    --tl-empty-title: #f8fafc;
-    --tl-empty-muted: #94a3b8;
 }
 
 [data-portal="patient"][data-theme="dark"] .pt-home .tm-btn {

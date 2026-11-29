@@ -7,6 +7,45 @@
 @source not '../../print';
 @source not '../../renderer';
 
+/*
+ * Per-portal scan (CSS → Tailwind track, batch 0). This sheet only serves the admin shell and routes, and
+ * lib/navigation/documentHost.ts reloads the document when a route leaves its panel, so folders outside
+ * that import closure cannot render here. portalSources.test.ts recomputes the closure and fails when a
+ * file this portal imports sits in one of these folders.
+ */
+@source not '../test';
+@source not '../**/*.test.{ts,tsx}';
+@source not '../../../../docs';
+@source not '../../../../tests';
+@source not '../components/auth';
+@source not '../components/common/appointments';
+@source not '../components/common/booking-settings';
+@source not '../components/common/canvas/calendar';
+@source not '../components/common/canvas/pain-map';
+@source not '../components/common/canvas/survey';
+@source not '../components/common/casepage';
+@source not '../components/common/icons/custom';
+@source not '../components/common/insights';
+@source not '../components/common/location';
+@source not '../components/common/photo';
+@source not '../components/common/practice';
+@source not '../components/common/session';
+@source not '../components/common/settings';
+@source not '../components/patient';
+@source not '../components/physio';
+@source not '../lib/api/patient';
+@source not '../lib/booking';
+@source not '../lib/format';
+@source not '../pages/_dev';
+@source not '../pages/auth';
+@source not '../pages/booking';
+@source not '../pages/patient';
+@source not '../pages/physio';
+@source not '../pages/public';
+@source not '../shells/booking';
+@source not '../shells/patient';
+@source not '../shells/physio';
+
 /* Themes (colored, white, dark) live in panel-theme.css, shared with Physio. */
 [data-portal="admin"] {
     --primary: var(--brand-admin);
@@ -80,16 +119,6 @@
     content: "";
     position: absolute;
     inset: -0.8rem -0.375rem;
-}
-
-/* Shell, below 1024px (T1, T10): the nav scrolls on its own so the last item is never under the footer. */
-[data-portal="admin"] [data-sidebar="content"] {
-    min-height: 0;
-    overflow-y: auto;
-}
-
-[data-portal="admin"] [data-sidebar="footer"] {
-    flex-shrink: 0;
 }
 
 /*
@@ -177,67 +206,10 @@
     outline-offset: 2px;
 }
 
-/* Skip link: off screen until a keyboard focuses it, then the first thing on the page. */
-:root[data-portal="admin"] [data-slot="skip-link"] {
-    position: fixed;
-    inset-block-start: 0.5rem;
-    inset-inline-start: 0.5rem;
-    z-index: 100;
-    padding: 0.5rem 1rem;
-    border-radius: var(--radius-md);
-    background: var(--background);
-    color: var(--foreground);
-    font-size: 0.875rem;
-    font-weight: 600;
-    box-shadow: var(--shadow-card, 0 1px 4px rgb(0 0 0 / 0.2));
-    transform: translateY(-200%);
-}
-
-:root[data-portal="admin"] [data-slot="skip-link"]:focus-visible {
-    transform: none;
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-}
-
 /*
- * Mobile bottom nav, "More": a plain nav item like the links beside it (muted label, 12px, stacked icon), never a filled
- * button. It turns primary only while its sheet is open or the current page lives inside it (the wrapper's data-active).
+ * Control heights sit on the 32 / 36 / 44 scale. The tab strip was 29; settings nav items were 48 and a folding card's
+ * head 41. (The 36px sidebar toggle is ADMIN_TRIGGER in components/common/layout/sidebarLooks.ts.)
  */
-:root[data-portal="admin"] [data-mobile-more] > button {
-    width: 100%;
-    height: auto;
-    min-height: 3.5rem;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.5rem 0.25rem;
-    border-radius: 0;
-    background: transparent;
-    font-size: var(--text-label);
-    line-height: var(--text-label--line-height);
-    font-weight: 400;
-    color: var(--muted-foreground);
-}
-
-:root[data-portal="admin"] [data-mobile-more][data-active] > button {
-    color: var(--primary);
-}
-
-/*
- * Control heights sit on the 32 / 36 / 44 scale. The sidebar toggle was 28 and the tab strip 29; settings nav items were
- * 48 and a folding card's head 41.
- */
-:root[data-portal="admin"] [data-sidebar="trigger"] {
-    position: relative;
-    width: 2.25rem;
-    height: 2.25rem;
-}
-
-:root[data-portal="admin"] [data-sidebar="trigger"]::after {
-    content: "";
-    position: absolute;
-    inset: -0.25rem;
-}
-
 :root[data-portal="admin"] [data-slot="tabs"]:not([data-appearance]) [data-slot="tabs-list"] {
     height: auto;
 }

@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronDownIcon } from '@/components/common/icons';
 import type { PhoneCountryOption } from '@/lib/phone';
+import { bookingCountryButtonClass, bookingFlagClass } from '@/lib/booking/classes';
 
 /** A flag from the CDN; when it cannot load (offline, in-app browsers) the country code stands in, so the button never shows a gap. */
 function CountryFlag({ option }: { option: PhoneCountryOption | null }): ReactNode {
   const [failed, setFailed] = useState(false);
 
   return (
-    <span className="tlb-flag" aria-hidden="true" data-country-flag>
+    <span className={bookingFlagClass} aria-hidden="true" data-country-flag>
       {option?.flag && !failed ? <img src={option.flag} alt="" width={24} height={18} decoding="async" onError={() => setFailed(true)} /> : <span>{option?.iso}</span>}
     </span>
   );
@@ -18,7 +19,7 @@ export function BookingCountryButton({ option, label, onOpen, loading = false }:
   return (
     <button
       type="button"
-      className="tlb-input tlb-country__button"
+      className={bookingCountryButtonClass}
       id="country"
       aria-label={`${label}: ${option?.name ?? ''} +${option?.dial ?? ''}`}
       aria-haspopup="listbox"

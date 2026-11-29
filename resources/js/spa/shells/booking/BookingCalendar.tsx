@@ -2,6 +2,8 @@ import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/common/icons';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import { nextOpenDay } from '@/lib/booking/calendar';
+import { cn } from '@/lib/cn';
+import { bookingCalGridClass, bookingCalNavClass, bookingDayClass, bookingSwatchClass } from '@/lib/booking/classes';
 
 export interface CalendarDay {
   date: string;
@@ -83,7 +85,7 @@ export function BookingCalendar({
 
     return href ? (
       <a
-        className="tlb-cal__nav"
+        className={bookingCalNavClass}
         href={href}
         aria-label={label}
         onClick={(event) => {
@@ -97,7 +99,7 @@ export function BookingCalendar({
         {glyph}
       </a>
     ) : (
-      <span className="tlb-cal__nav" aria-disabled="true" aria-label={label} role="link" data-cal-nav={icon}>
+      <span className={bookingCalNavClass} aria-disabled="true" aria-label={label} role="link" data-cal-nav={icon}>
         {glyph}
       </span>
     );
@@ -115,7 +117,7 @@ export function BookingCalendar({
       <p id="cal-keys-hint" hidden>
         {t('booking.time.keys_hint')}
       </p>
-      <table ref={grid} className="tlb-cal-grid table-fixed border-separate border-spacing-x-0 border-spacing-y-1 text-center" aria-label={calendar.label} aria-describedby="cal-keys-hint" data-cal-grid onKeyDown={keys}>
+      <table ref={grid} className={cn(bookingCalGridClass, 'table-fixed border-separate border-spacing-x-0 border-spacing-y-1 text-center')} aria-label={calendar.label} aria-describedby="cal-keys-hint" data-cal-grid onKeyDown={keys}>
         <thead>
           <tr>
             {calendar.weekdays.map((weekday) => (
@@ -131,10 +133,10 @@ export function BookingCalendar({
               {week.map((day) => (
                 <td key={day.date} className="p-0">
                   {!day.inMonth ? (
-                    <span className="tlb-day" aria-hidden="true" />
+                    <span className={bookingDayClass('blank')} aria-hidden="true" />
                   ) : day.open ? (
                     <a
-                      className={day.today ? 'tlb-day tlb-day--open tlb-day--today' : 'tlb-day tlb-day--open'}
+                      className={bookingDayClass('open', { today: day.today })}
                       href={timeUrl(`date=${day.date}&month=${calendar.month}`)}
                       aria-current={day.date === picked ? 'true' : undefined}
                       aria-label={day.label}
@@ -151,12 +153,12 @@ export function BookingCalendar({
                       {day.day}
                     </a>
                   ) : day.beyond ? (
-                    <span className="tlb-day tlb-day--beyond" aria-disabled="true" data-day-beyond={day.date}>
+                    <span className={bookingDayClass('beyond')} aria-disabled="true" data-day-beyond={day.date}>
                       {day.day}
                       <span className="sr-only">, {t('booking.time.day_beyond')}</span>
                     </span>
                   ) : (
-                    <span className={`tlb-day tlb-day--off${day.past ? ' tlb-day--past' : ''}${day.today ? ' tlb-day--today' : ''}`} aria-disabled="true" data-day-off={day.date}>
+                    <span className={bookingDayClass('off', { past: day.past, today: day.today })} aria-disabled="true" data-day-off={day.date}>
                       {day.day}
                       <span className="sr-only">, {t('booking.time.day_closed')}</span>
                     </span>
@@ -174,17 +176,17 @@ export function BookingCalendar({
       ) : null}
       <p className="mt-3 mb-0 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs leading-5 text-tl-muted [word-spacing:0.2em]" aria-hidden="true">
         <span className="inline-flex items-center gap-2">
-          <span className="tlb-swatch tlb-swatch--open" />
+          <span className={bookingSwatchClass.open} />
           {t('booking.time.legend_open')}
         </span>
         {calendar.hasBeyond ? (
           <span className="inline-flex items-center gap-2">
-            <span className="tlb-swatch tlb-swatch--beyond" />
+            <span className={bookingSwatchClass.beyond} />
             {t('booking.time.legend_beyond')}
           </span>
         ) : null}
         <span className="inline-flex items-center gap-2">
-          <span className="tlb-swatch tlb-swatch--today" />
+          <span className={bookingSwatchClass.today} />
           {t('booking.time.legend_today')}
         </span>
       </p>

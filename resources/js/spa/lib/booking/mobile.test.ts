@@ -17,7 +17,7 @@ describe('booking on a phone', () => {
 
     for (const [name, button] of Object.entries(steps)) {
       const html = renderBookingScreen(recorded(name));
-      const bar = html.split('data-booking-actionbar')[1]?.slice(0, 1200) ?? '';
+      const bar = html.split('data-booking-actionbar')[1]?.split('</div>')[0] ?? '';
 
       expect({ [name]: bar.includes(button) }).toEqual({ [name]: true });
     }
@@ -27,12 +27,12 @@ describe('booking on a phone', () => {
     const html = renderBookingScreen(recorded('review'));
 
     expect(html).toMatch(/class="tlb-actionbar[^"]*" data-booking-actionbar/);
-    // The sticky / safe-area / tablet rules live in the .tlb-actionbar CSS.
-    const rule = css.match(/\.tlb-actionbar \{[^}]*\}/)?.[0] ?? '';
-    expect(rule).toContain('position: sticky');
-    expect(rule).toContain('bottom: 0');
-    expect(rule).toContain('env(safe-area-inset-bottom)');
-    expect(css).toMatch(/@media \(min-width: 40rem\) \{\s*\.tlb-actionbar \{\s*position: static/);
+    // The sticky / safe-area / tablet rules are the bar's utilities (lib/booking/classes.ts).
+    const bar = html.match(/class="(tlb-actionbar[^"]*)" data-booking-actionbar/)?.[1].split(' ') ?? [];
+    expect(bar).toContain('sticky');
+    expect(bar).toContain('bottom-0');
+    expect(bar).toContain('pb-[calc(0.75rem+env(safe-area-inset-bottom))]');
+    expect(bar).toContain('sm:static');
   });
 
   it('gives the details fields the keyboard, autofill and enter key a phone needs', () => {
@@ -57,15 +57,14 @@ describe('booking on a phone', () => {
     expect(html).toContain('max-w-[640px] flex-1');
     expect(html).toContain('data-booking-footer');
     expect(html.match(/tlb-tap/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
-    expect(css).toMatch(/\.tlb-tap \{[^}]*min-height: 2\.75rem/);
+    expect(html.match(/class="tlb-tap [^"]*"|class="[^"]* tlb-tap [^"]*"/g)?.every((tap) => tap.includes(' min-h-11 '))).toBe(true);
   });
 
   it('keeps every calendar day 44px wide on a 320px screen by reaching into the gutters', () => {
     const html = renderBookingScreen(recorded('time'));
 
     // 320px less the page and card padding leaves 256px; 3.5rem more gives 312px, 44.5px a day.
-    expect(html).toMatch(/<table[^>]*class="tlb-cal-grid[^"]*"/);
-    expect(css).toMatch(/@media \(max-width: 359\.98px\) \{\s*\.tlb-cal-grid \{[^}]*width: calc\(100% \+ 1\.5rem\)/);
+    expect(html).toMatch(/<table[^>]*class="tlb-cal-grid[^"]*below-360:w-\[calc\(100%\+1\.5rem\)\][^"]*"/);
     expect(html.match(/class="tlb-day[ "]/g)?.length ?? 0).toBeGreaterThanOrEqual(28);
   });
 
@@ -73,11 +72,9 @@ describe('booking on a phone', () => {
     const html = renderBookingPage(recorded('landing'));
 
     expect(html).toMatch(/<a[^>]*class="tl-nav__logo"/);
-    expect(html).toMatch(/<button[^>]*class="tl-nav__locale-trigger"/);
-    for (const selector of ['.tl-nav__logo:focus-visible', '.tl-nav__locale-trigger:focus-visible']) {
-      const rule = css.split(`${selector} {`)[1]?.split('}')[0] ?? '';
-      expect(rule).toContain('outline: 3px solid');
-    }
+    // The logo's ring is CSS (the server's first paint draws the logo too); the switch's is its utilities.
+    expect(css.split('.tl-nav__logo:focus-visible {')[1]?.split('}')[0] ?? '').toContain('outline: 3px solid');
+    expect(html).toMatch(/<button[^>]*class="tl-nav__locale-trigger [^"]*focus-visible:outline-3 [^"]*"/);
   });
 
   it('opens Add to Google Calendar in a new tab and offers no .ics file', () => {

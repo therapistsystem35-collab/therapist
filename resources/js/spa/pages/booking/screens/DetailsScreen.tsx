@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CircleAlertIcon, MessagesSquareIcon } from '@/components/common/icons';
 import { BookingCountryButton } from '@/components/common/BookingCountryButton';
+import { cn } from '@/lib/cn';
+import { bookingAlertClass, bookingButtonClass, bookingFormClass, bookingInputClass, bookingLabelClass } from '@/lib/booking/classes';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useTurnstile } from '@/lib/auth/useTurnstile';
 import {
@@ -185,7 +187,7 @@ function BookingPhoneField({
           )}
         </BookingCountryPicker>
         <input
-          className="tlb-input min-w-0 flex-1"
+          className={cn(bookingInputClass, 'min-w-0 flex-1')}
           id="phone-local"
           type="tel"
           inputMode="tel"
@@ -308,14 +310,14 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
 
       {returning && (noMatch || locked) ? (
         <>
-          <div className="tlb-alert tlb-alert--warn mt-0" role="alert" data-file-no-match>
+          <div className={bookingAlertClass('warn', 'mt-0')} role="alert" data-file-no-match>
             <p className="m-0 font-semibold">{t('booking.details.no_match')}</p>
             <p className="mt-1 mb-0">{t(locked ? 'booking.details.locked' : 'booking.details.no_match_next')}</p>
           </div>
           <div className="mb-6 flex flex-wrap gap-3">
             {!locked ? (
               <a
-                className="tlb-btn tlb-btn--secondary w-full sm:w-auto"
+                className={bookingButtonClass('secondary', 'w-full sm:w-auto')}
                 href="#file_number"
                 onClick={(event) => {
                   event.preventDefault();
@@ -329,7 +331,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
             ) : null}
             <button
               type="button"
-              className="tlb-btn tlb-btn--secondary w-full sm:w-auto"
+              className={bookingButtonClass('secondary', 'w-full sm:w-auto')}
               aria-busy={pending ? 'true' : undefined}
               onClick={() => void submit(`/book/${props.slug}/details/new`, {})}
               data-continue-new
@@ -342,7 +344,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
 
       {!(returning && locked) ? (
         <form
-          className="tlb-form"
+          className={bookingFormClass}
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
@@ -351,11 +353,11 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
         >
           {!returning ? (
             <>
-              <label className="tlb-label mt-0" htmlFor="full_name">
+              <label className={cn(bookingLabelClass, 'mt-0')} htmlFor="full_name">
                 {t('booking.details.name_label')}
               </label>
               <input
-                className="tlb-input"
+                className={bookingInputClass}
                 id="full_name"
                 name="full_name"
                 type="text"
@@ -376,7 +378,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
             </>
           ) : null}
 
-          <label className={returning ? 'tlb-label mt-0' : 'tlb-label'} htmlFor="phone-local">
+          <label className={cn(bookingLabelClass, returning && 'mt-0')} htmlFor="phone-local">
             {t('booking.details.phone_label')}
           </label>
           <BookingPhoneField
@@ -393,12 +395,12 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
 
           {returning ? (
             <>
-              <label className="tlb-label" htmlFor="file_number">
+              <label className={bookingLabelClass} htmlFor="file_number">
                 {t('booking.details.file_label')}
               </label>
               <input
                 ref={fileNumber}
-                className="tlb-input"
+                className={bookingInputClass}
                 id="file_number"
                 name="file_number"
                 type="text"

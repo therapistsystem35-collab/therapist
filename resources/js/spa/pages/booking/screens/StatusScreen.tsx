@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { CalendarDaysIcon, CircleAlertIcon, ClockIcon, LockIcon, UnlinkIcon, type IconComponent } from '@/components/common/icons';
 import { BookingButton } from '@/components/common/BookingButton';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { cn } from '@/lib/cn';
+import { bookingStatusIconClass } from '@/lib/booking/classes';
 import type { BookingPayload, BookingProps } from '@/lib/booking/types';
 import { BookingLink } from '../../../shells/BookingLayout';
 import { BOOKING_H1 } from '../../../shells/booking/BookingHeading';
@@ -41,11 +43,11 @@ export function StatusPage({
 
   return (
     <div className="mx-auto w-full py-6 text-center sm:py-8" data-status-page={icon}>
-      <span className="tlb-status-icon" aria-hidden="true">
+      <span className={bookingStatusIconClass()} aria-hidden="true">
         <Glyph className="size-8" />
       </span>
-      <h1 className={`mt-5 mb-2 ${BOOKING_H1}`}>{title}</h1>
-      <p className={`mx-auto max-w-md text-base text-tl-muted ${next ? 'mb-2' : 'mb-6'}`}>{lead}</p>
+      <h1 className={cn(BOOKING_H1, 'mt-5 mb-2')}>{title}</h1>
+      <p className={cn('mx-auto max-w-md text-base text-tl-muted', next ? 'mb-2' : 'mb-6')}>{lead}</p>
       {next ? <p className="mx-auto mb-6 max-w-md text-base font-semibold" data-status-next>{next}</p> : null}
       {props ? <PhoneButtons props={props} /> : null}
       {site ? (
@@ -55,7 +57,7 @@ export function StatusPage({
       ) : null}
       {back ? (
         <p className="mt-4 mb-0">
-          <BookingLink href={back.href} className="tlb-link tlb-tap font-semibold">
+          <BookingLink href={back.href}>
             {back.label}
           </BookingLink>
         </p>
@@ -73,10 +75,10 @@ function ClosedPage({ props }: { props: BookingProps }): ReactNode {
 
   return (
     <div className="mx-auto w-full py-6 text-center sm:py-8" data-status-page="lock" data-closed-kind={props.closedKind ?? 'off'}>
-      <span className="tlb-status-icon" aria-hidden="true">
+      <span className={bookingStatusIconClass()} aria-hidden="true">
         <LockIcon className="size-8" />
       </span>
-      <h1 className={`mt-5 mb-2 ${BOOKING_H1}`}>
+      <h1 className={cn(BOOKING_H1, 'mt-5 mb-2')}>
         {t(props.closedKind === 'unavailable' ? 'booking.closed.title_unavailable' : 'booking.closed.title')}
       </h1>
       <p className="mx-auto mb-6 max-w-md text-base text-tl-muted">{t('booking.closed.lead', { therapist: props.therapistName ?? '' })}</p>

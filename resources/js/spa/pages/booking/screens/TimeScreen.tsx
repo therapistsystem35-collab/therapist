@@ -1,5 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { cn } from '@/lib/cn';
+import { bookingAlertClass, bookingButtonClass, bookingChipClass, bookingChipInputClass, bookingChipsClass, bookingMetaClass, bookingPartClass } from '@/lib/booking/classes';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, DayLabel, Progress, Slot } from '@/lib/booking/types';
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
@@ -51,24 +53,24 @@ function Times({ props }: { props: TimeProps }): ReactNode {
   const nextInMonth = next !== null && props.calendar.weeks.flat().some((day) => day.date === next.date && day.inMonth && day.open);
 
   return (
-    <section className="tlb-times scroll-mt-4" aria-labelledby="times-title" data-times>
+    <section className="scroll-mt-4" aria-labelledby="times-title" data-times>
       <h2 id="times-title" className="mt-0 mb-1 text-lg font-bold">
         {props.dateCarbon ? t('booking.time.available_on', { date: props.dateCarbon.day }) : t('booking.time.available_title')}
       </h2>
       {props.dateCarbon ? (
-        <p className="tlb-meta">
+        <p className={bookingMetaClass}>
           <span>{t('booking.time.session', { minutes: t('booking.minutes', { count: props.duration }) })}</span>
           <span>{t('booking.zone_hint', { zone: props.zoneLabel })}</span>
         </p>
       ) : null}
 
       {!any ? (
-        <div className="tlb-alert tlb-alert--warn mt-2" role="status" data-no-slots>
+        <div className={bookingAlertClass('warn', 'mt-2')} role="status" data-no-slots>
           <p className="m-0 font-semibold">{props.dateCarbon ? t('booking.time.no_slots') : t('booking.time.no_slots_month')}</p>
           {next ? (
             <p className="mt-3 mb-0">
               <a
-                className="tlb-btn tlb-btn--secondary"
+                className={bookingButtonClass('secondary')}
                 href={nextHref}
                 data-next-day={next.date}
                 onClick={(event) => {
@@ -92,11 +94,12 @@ function Times({ props }: { props: TimeProps }): ReactNode {
 
             return slots.length > 0 ? (
               <fieldset key={part} className="m-0 mt-5 border-0 p-0" data-part={part}>
-                <legend className="tlb-part w-full">{t(`booking.time.${part}`)}</legend>
-                <div className="tlb-chips">
+                <legend className={cn(bookingPartClass, 'w-full')}>{t(`booking.time.${part}`)}</legend>
+                <div className={bookingChipsClass}>
                   {slots.map((slot) => (
-                    <label key={slot.start_time} className="tlb-chip">
+                    <label key={slot.start_time} className={bookingChipClass}>
                       <input
+                        className={bookingChipInputClass}
                         type="radio"
                         data-slot
                         name="time"
@@ -112,7 +115,7 @@ function Times({ props }: { props: TimeProps }): ReactNode {
               </fieldset>
             ) : null;
           })}
-          <BookingActionBar className="tlb-continue">
+          <BookingActionBar>
             <BookingContinueNote picked={picked !== null}>
               {picked
                 ? t('booking.time.chosen', { day: props.dateShort ?? props.dateCarbon?.day ?? '', time: picked.label, duration: t('booking.minutes', { count: picked.duration_min }) })
@@ -120,7 +123,7 @@ function Times({ props }: { props: TimeProps }): ReactNode {
             </BookingContinueNote>
             <button
               type="button"
-              className="tlb-btn tlb-btn--primary"
+              className={bookingButtonClass('primary')}
               disabled={time === ''}
               aria-disabled={time === '' ? 'true' : undefined}
               aria-busy={pending ? 'true' : undefined}
@@ -164,7 +167,7 @@ export function TimeScreen({ payload }: { payload: BookingPayload }): ReactNode 
       <BookingProgress progress={props.progress} title={t('booking.time.title')} />
       <ErrorSummary props={props} />
       {props.notice ? (
-        <div className="tlb-alert tlb-alert--warn" role="status" data-booking-notice>
+        <div className={bookingAlertClass('warn')} role="status" data-booking-notice>
           {props.notice}
         </div>
       ) : null}

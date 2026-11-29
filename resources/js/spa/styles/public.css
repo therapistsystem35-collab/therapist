@@ -9,6 +9,53 @@
 @source not '../../print';
 @source not '../../renderer';
 
+/*
+ * Per-portal scan (CSS → Tailwind track, batch 0). This sheet only serves the auth, booking and public routes (they share one document: AuthLayout), and
+ * lib/navigation/documentHost.ts reloads the document when a route leaves its panel, so folders outside
+ * that import closure cannot render here. portalSources.test.ts recomputes the closure and fails when a
+ * file this portal imports sits in one of these folders.
+ */
+@source not '../test';
+@source not '../**/*.test.{ts,tsx}';
+@source not '../../../../docs';
+@source not '../../../../tests';
+@source not '../components/common/admin';
+@source not '../components/common/appointments';
+@source not '../components/common/booking-settings';
+@source not '../components/common/canvas';
+@source not '../components/common/casepage';
+@source not '../components/common/exercises';
+@source not '../components/common/insights';
+@source not '../components/common/layout';
+@source not '../components/common/location';
+@source not '../components/common/modal';
+@source not '../components/common/photo';
+@source not '../components/common/practice';
+@source not '../components/common/session';
+@source not '../components/common/settings';
+@source not '../components/patient';
+@source not '../components/physio';
+@source not '../lib/admin';
+@source not '../lib/api/admin';
+@source not '../lib/api/patient';
+@source not '../lib/api/physio';
+@source not '../lib/api/shared';
+@source not '../lib/dates';
+@source not '../lib/format';
+@source not '../lib/hooks';
+@source not '../lib/realtime';
+@source not '../lib/shell';
+@source not '../lib/theme';
+@source not '../pages/_dev';
+@source not '../pages/admin';
+@source not '../pages/patient';
+@source not '../pages/physio';
+@source not '../pages/shared/exercises';
+@source not '../pages/shared/templates';
+@source not '../shells/patient';
+@source not '../shells/physio';
+@source not '../shells/shared';
+
 :root,
 [data-portal='public'] {
     --primary: var(--brand);

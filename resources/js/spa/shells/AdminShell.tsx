@@ -30,7 +30,11 @@ function AdminChrome({ shell }: { shell: ShellData }) {
   );
 }
 
-/** First tab stop: moves focus past the sidebar to the page's `main`. Hidden until a keyboard focuses it (admin.css). */
+/** Off screen until a keyboard focuses it, then the first thing on the page. */
+const SKIP_LINK =
+  'fixed start-2 z-100 rounded-md bg-background px-4 py-2 text-[0.875rem] font-semibold text-foreground shadow-card [inset-block-start:0.5rem] [transform:translateY(-200%)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:[transform:none]';
+
+/** First tab stop: moves focus past the sidebar to the page's `main`. */
 function SkipLink() {
   const skip = (event: MouseEvent<HTMLAnchorElement>) => {
     const main = document.querySelector<HTMLElement>('main');
@@ -43,7 +47,7 @@ function SkipLink() {
   };
 
   return (
-    <a href="#main" data-slot="skip-link" onClick={skip}>
+    <a href="#main" data-slot="skip-link" className={SKIP_LINK} onClick={skip}>
       {t('admin.shell.skip_to_content')}
     </a>
   );

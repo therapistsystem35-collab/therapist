@@ -41,12 +41,21 @@ import { DatePicker } from '@/components/common/DatePicker';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { formatNumber } from '@/lib/format';
 import { t } from '@/lib/i18n/t';
+import { cn } from '@/lib/cn';
 
 // Filament .notif-page .tm-btn--compact: 32px, 12px padding, 13px / 600, 8px radius, 5.6px gap, 14px glyph.
 const COMPACT = 'h-8 gap-[0.35rem] rounded-[0.5rem] px-3 py-0 text-[13px] font-semibold [&_svg]:size-3.5';
 // Filament .fi-panel-physio .notif-page .tm-btn--secondary: primary text, 45% primary border, 12% tint.
 const TINTED = `${COMPACT} border-primary/45 text-primary hover:border-primary hover:text-primary-ink`;
 // Filament .notif-controls__search-field: 40.4px tall, 12px radius, grey border, 1px shadow, 24rem wide, 3px primary ring on focus.
+/*
+ * Patient production spacing (was styles/patient/notifications.css; CSS → Tailwind track, batch 4). The controls card sits 20px
+ * above the first section label; the select-all bar is 45px (49px at <=1100); production's pagination strip (padding 8px 0 4px)
+ * renders even on a single page, pulled up by the 4px difference to its column gap.
+ */
+const PATIENT_CONTROLS = 'mb-[-4px]';
+const PATIENT_SELECT_ALL = 'h-[45px] min-h-[45px] upto-1100:h-[49px] upto-1100:min-h-[49px]';
+const PATIENT_PAGINATION = 'flex justify-stretch [margin-block-start:-0.25rem] pt-[8px] px-0 pb-[4px] [&>nav]:w-full';
 const SEARCH_GROUP = '[&_[data-slot=input-group]]:h-[2.525rem] [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-[#e5e7eb] [&_[data-slot=input-group]]:shadow-[0_1px_2px_rgba(15,23,42,0.04)] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/22 [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-[3px] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/8 [&_div:has(>[data-slot=input-group])]:sm:w-96 dark:[&_[data-slot=input-group]]:border-border dark:[&_[data-slot=input-group]]:shadow-none dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/28 dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/18';
 // Filament .notif-section-label: 0.72rem / 700, 0.08em tracking, uppercase, 0.75rem above and 0.5rem below.
 // Admin: the same label from the admin tokens.
@@ -309,7 +318,7 @@ export function NotificationsPage() {
       )}
       {panel === 'admin' ? <BroadcastModal form={broadcast} /> : null}
 
-      <div ref={controlsRef} data-pt="notif-controls" className={admin ? 'rounded-xl border border-border bg-card px-4 py-3 shadow-card' : `pt-notif-controls rounded-xl border border-[#e5e7eb] bg-card px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-border dark:shadow-none ${SEARCH_GROUP}`}>
+      <div ref={controlsRef} data-pt="notif-controls" className={admin ? 'rounded-xl border border-border bg-card px-4 py-3 shadow-card' : cn('pt-notif-controls rounded-xl border border-[#e5e7eb] bg-card px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-border dark:shadow-none', SEARCH_GROUP, panel === 'patient' && PATIENT_CONTROLS)}>
       <FilterBar
         {...(admin ? { appearance: 'admin' as const, activeCount: filterCount + (filters.search !== '' ? 1 : 0) } : { moreIconOnly: true, moreIcon: SlidersHorizontalIcon, moreLook: 'notif' as const })}
         search={{ value: searchInput, onChange: setSearchInput, placeholder: c('search_notifications') }}
@@ -418,7 +427,7 @@ export function NotificationsPage() {
             <h2 data-pt="group-label" className={admin ? ADMIN_SECTION_LABEL : SECTION_LABEL}>{groupLabel[group.label]}</h2>
             <div className={admin ? 'overflow-hidden rounded-lg border bg-card [&_[data-slot=item-separator]]:hidden' : 'pt-notif-list overflow-hidden rounded-lg border bg-card [&_[data-slot=item-separator]]:hidden'}>
               {index === 0 && rows.length > 0 ? (
-                <div data-pt="select-all" className={admin ? 'flex min-h-11 cursor-pointer items-center gap-2 border-b border-border bg-muted/40 py-2 ps-4 pe-3 text-sm text-muted-foreground' : 'pt-notif-selectall flex min-h-11 cursor-pointer items-center gap-2 border-b border-[#e5e7eb] bg-[#f9fafb] py-2 ps-4 pe-3 text-[13px] font-normal text-muted-foreground dark:border-border dark:bg-muted'} onClick={toggleSelectAll}>
+                <div data-pt="select-all" className={admin ? 'flex min-h-11 cursor-pointer items-center gap-2 border-b border-border bg-muted/40 py-2 ps-4 pe-3 text-sm text-muted-foreground' : cn('pt-notif-selectall flex min-h-11 cursor-pointer items-center gap-2 border-b border-[#e5e7eb] bg-[#f9fafb] py-2 ps-4 pe-3 text-[13px] font-normal text-muted-foreground dark:border-border dark:bg-muted', panel === 'patient' && PATIENT_SELECT_ALL)} onClick={toggleSelectAll}>
                   <Checkbox id="notifications-select-all" size="md" aria-label={c('select_all_notifications')} checked={selectAll} onClick={(event) => event.stopPropagation()} onCheckedChange={toggleSelectAll} />
                   <span>{selectAll ? c('all_value_selected', { value: inbox?.meta.total ?? 0 }) : c('select_all_value_notifications', { value: inbox?.meta.total ?? 0 })}</span>
                 </div>
@@ -448,7 +457,7 @@ export function NotificationsPage() {
       </div>
 
       {inbox && inbox.meta.total > 0 ? (
-        <div data-pt="pagination"><Pagination
+        <div data-pt="pagination" className={panel === 'patient' ? PATIENT_PAGINATION : undefined}><Pagination
           variant="footer"
           look={admin ? 'admin' : undefined}
           total={inbox.meta.total}

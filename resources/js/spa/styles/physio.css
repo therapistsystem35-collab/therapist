@@ -10,6 +10,30 @@
 @source not '../../print';
 @source not '../../renderer';
 
+/*
+ * Per-portal scan (CSS → Tailwind track, batch 0). This sheet only serves the physio shell and routes, and
+ * lib/navigation/documentHost.ts reloads the document when a route leaves its panel, so folders outside
+ * that import closure cannot render here. portalSources.test.ts recomputes the closure and fails when a
+ * file this portal imports sits in one of these folders.
+ */
+@source not '../test';
+@source not '../**/*.test.{ts,tsx}';
+@source not '../../../../docs';
+@source not '../../../../tests';
+@source not '../components/auth';
+@source not '../components/common/icons/custom';
+@source not '../components/patient';
+@source not '../lib/api/patient';
+@source not '../lib/booking';
+@source not '../pages/_dev';
+@source not '../pages/admin/therapistDetails';
+@source not '../pages/auth';
+@source not '../pages/booking';
+@source not '../pages/patient';
+@source not '../pages/public';
+@source not '../shells/booking';
+@source not '../shells/patient';
+
 /* Themes (colored, white, dark) live in panel-theme.css, shared with Admin. */
 [data-portal="physio"] {
     --primary: var(--brand);

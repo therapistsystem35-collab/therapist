@@ -112,30 +112,7 @@ html:not([data-theme="dark"]) [data-settings-skin] [data-slot="phone-dial"] [rol
     border-color: rgb(148 163 184 / 0.55);
 }
 
-/* Switch (production's .switch): 44x24, an 18px thumb 4px in from the edge. */
-[data-settings-skin] [data-slot="switch"][data-size="default"] {
-    width: 2.75rem;
-    height: 1.5rem;
-    border: 0;
-    box-shadow: none;
-}
-[data-settings-skin] [data-slot="switch"] [data-slot="switch-thumb"] {
-    width: 1.125rem;
-    height: 1.125rem;
-    margin-inline-start: 0.25rem;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
-}
-/* ui/switch moves the thumb with the `translate` property: set it here, not `transform`. */
-[data-settings-skin] [data-slot="switch"] [data-slot="switch-thumb"] {
-    translate: 0 0;
-}
-[data-settings-skin] [data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] {
-    translate: 1.125rem 0;
-}
-html:not([data-theme="dark"]) [data-settings-skin] [data-slot="switch"][data-state="unchecked"] {
-    background-color: #e5e7eb;
-}
-
+/* The switch is Switch variant="settings" (components/common/Switch.tsx). */
 
 /* The either-or pill (appt-template-toggle): 13px / 800, slate text, a pale blue chosen half. */
 [data-settings-skin] [data-slot="radio-pill"] {

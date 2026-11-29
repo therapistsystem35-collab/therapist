@@ -62,10 +62,15 @@ export function PageSkeleton({ variant = 'list' }: { variant?: PageSkeletonVaria
   );
 }
 
-/** One card-shaped placeholder (icon tile, badges, title, two lines of text, the action row) for a card grid that is loading. */
-export function CardSkeleton() {
+const CARD_SKELETON_FRAME = 'flex min-h-51 flex-col justify-between gap-4 rounded-2xl border p-4';
+
+/**
+ * One card-shaped placeholder (icon tile, badges, title, two lines of text, the action row) for a card grid that is loading.
+ * `frameClassName` replaces the default frame classes for a grid whose cards paint their own frame (physio Templates).
+ */
+export function CardSkeleton({ frameClassName = CARD_SKELETON_FRAME }: { frameClassName?: string }) {
   return (
-    <div data-slot="card-skeleton" className="flex min-h-51 flex-col justify-between gap-4 rounded-2xl border p-4">
+    <div data-slot="card-skeleton" className={frameClassName}>
       <div className="flex items-start gap-3.5">
         <Skeleton className="size-12 shrink-0 rounded-[0.9rem]" />
         <div className="flex min-w-0 flex-1 flex-col gap-2">

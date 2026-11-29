@@ -80,7 +80,7 @@ export function MobileNav({
           </ShellLink>
         ))}
         {mode === 'more' && (
-          <span className={physio ? PHYSIO_MORE : 'flex min-w-0 flex-1 items-center justify-center'} data-mobile-more={physio ? undefined : ''} data-active={moreActive || moreOpen ? '' : undefined}>
+          <span className={physio ? PHYSIO_MORE : ADMIN_MORE} data-mobile-more={physio ? undefined : ''} data-active={moreActive || moreOpen ? '' : undefined}>
             <Button variant="ghost" size="sm" aria-expanded={moreOpen} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
               <Icon icon={EllipsisIcon} size="md" />
               <span>{t('portal.shells_shared_mobile_nav.more')}</span>
@@ -162,6 +162,13 @@ const PHYSIO_BAR =
  */
 const PHYSIO_MORE =
   'flex min-w-0 flex-1 [&>button]:h-auto [&>button]:min-h-(--shell-bottom-nav-item-min-h) [&>button]:w-full [&>button]:flex-col [&>button]:justify-center [&>button]:gap-(--shell-bottom-nav-gap) [&>button]:rounded-(--shell-bottom-nav-radius) [&>button]:px-(--shell-bottom-nav-item-pad-x) [&>button]:py-(--shell-bottom-nav-item-pad-y) [&>button]:text-(length:--shell-bottom-nav-font) [&>button]:leading-(--shell-bottom-nav-line-height) [&>button_svg]:size-(--shell-bottom-nav-icon) data-active:[&>button]:bg-tile data-active:[&>button]:font-bold data-active:[&>button]:text-primary';
+/*
+ * Admin "More": a plain nav item like the links beside it (muted 12px label, stacked icon), never a filled button. It turns
+ * primary while its sheet is open or the current page lives inside it (data-active). Below 1024px the kit's 44px control
+ * height wins over the 56px here, as it always has (the bar only shows below 768px).
+ */
+const ADMIN_MORE =
+  'flex min-w-0 flex-1 items-center justify-center [&>button]:h-auto [&>button]:min-h-14 upto-1023:[&>button]:min-h-11 [&>button]:w-full [&>button]:flex-col [&>button]:gap-1 [&>button]:rounded-none [&>button]:bg-transparent [&>button]:px-1 [&>button]:py-2 [&>button]:text-label [&>button]:font-normal [&>button]:text-muted-foreground [&>button]:hover:bg-transparent [&>button]:hover:text-muted-foreground data-active:[&>button]:text-primary data-active:[&>button]:hover:text-primary';
 const PHYSIO_SIGN_OUT =
   'flex [&>button]:h-auto [&>button]:min-h-(--shell-more-link-min-h) [&>button]:w-full [&>button]:justify-start [&>button]:gap-(--shell-more-link-pad) [&>button]:rounded-(--shell-bottom-nav-radius) [&>button]:p-(--shell-more-link-pad) [&>button]:text-(length:--shell-more-link-font) [&>button]:font-normal [&>button]:text-foreground [&>button_svg]:size-(--shell-bottom-nav-icon)';
 

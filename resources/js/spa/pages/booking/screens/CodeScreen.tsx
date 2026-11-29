@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import { countdown } from '@/lib/booking/calendar';
+import { cn } from '@/lib/cn';
+import { bookingButtonClass, bookingFormClass, bookingInputClass, bookingLabelClass, bookingTapLinkClass } from '@/lib/booking/classes';
 import type { BookingPayload, BookingProps, ChosenSlot, Progress } from '@/lib/booking/types';
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
@@ -39,7 +41,7 @@ function Resend({ props }: { props: CodeProps }): ReactNode {
   return (
     <a
       href={href}
-      className="tlb-link tlb-tap font-semibold"
+      className={cn(bookingTapLinkClass, 'font-semibold')}
       aria-disabled={left > 0 ? 'true' : undefined}
       onClick={(event) => {
         event.preventDefault();
@@ -83,18 +85,18 @@ export function CodeScreen({ payload }: { payload: BookingPayload }): ReactNode 
       ) : null}
       <ErrorSummary props={props} inline={['code']} />
       <form
-        className="tlb-form"
+        className={bookingFormClass}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           void submit(`/book/${props.slug}/code`, { code });
         }}
       >
-        <label className="tlb-label mt-0" htmlFor="code">
+        <label className={cn(bookingLabelClass, 'mt-0')} htmlFor="code">
           {t('booking.code.label')}
         </label>
         <input
-          className="tlb-input text-center text-[1.75rem] tracking-[0.4em]"
+          className={cn(bookingInputClass, 'text-center text-[1.75rem] tracking-[0.4em]')}
           id="code"
           name="code"
           type="text"
@@ -120,7 +122,7 @@ export function CodeScreen({ payload }: { payload: BookingPayload }): ReactNode 
         />
         <BookingFieldError name="code" error={error} />
         <BookingActionBar>
-          <button type="submit" className="tlb-btn tlb-btn--primary" aria-busy={pending ? 'true' : undefined}>
+          <button type="submit" className={bookingButtonClass('primary')} aria-busy={pending ? 'true' : undefined}>
             {t('booking.code.verify')}
           </button>
         </BookingActionBar>

@@ -4,6 +4,7 @@ import type { ShellData } from '../../lib/shell/types';
 import { LogoutForm } from '../shared/LogoutForm';
 import { ShellLink } from '../shared/ShellLink';
 import { PatientAvatar } from './PatientAvatar';
+import { accountMenuItemClass, accountMenuLinkClass, accountMenuPanelClass, accountMenuTriggerClass } from './classes';
 
 /** The avatar button and its two-row menu (production x-laralcn.dropdown-menu): Profile & appearance, Sign out. */
 export function PatientAccountMenu({ shell }: { shell: ShellData }) {
@@ -36,11 +37,11 @@ export function PatientAccountMenu({ shell }: { shell: ShellData }) {
   }, [open]);
 
   return (
-    <div className="pshell-account-menu" ref={root}>
+    <div className="relative z-30 flex shrink-0 items-center" ref={root}>
       <button
         ref={trigger}
         type="button"
-        className="pshell-account-menu__trigger"
+        className={accountMenuTriggerClass}
         aria-label={t('patient.shell.account_menu')}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -49,14 +50,14 @@ export function PatientAccountMenu({ shell }: { shell: ShellData }) {
         <PatientAvatar src={shell.user.avatar_url} name={shell.user.name} alt={shell.user.name} />
       </button>
       {open ? (
-        <div className="pshell-account-menu__panel" role="menu">
+        <div className={accountMenuPanelClass} role="menu">
           {shell.urls.settings ? (
-            <ShellLink href={shell.urls.settings} className="pshell-account-menu__link" role="menuitem" onClick={() => setOpen(false)}>
+            <ShellLink href={shell.urls.settings} className={accountMenuLinkClass} role="menuitem" onClick={() => setOpen(false)}>
               {t('patient.shell.profile_appearance')}
             </ShellLink>
           ) : null}
           <LogoutForm action={shell.urls.logout}>
-            <button type="submit" className="pshell-account-menu__item" role="menuitem">
+            <button type="submit" className={accountMenuItemClass} role="menuitem">
               {t('patient.shell.sign_out')}
             </button>
           </LogoutForm>

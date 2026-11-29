@@ -11,6 +11,7 @@ import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { List, ListRow } from '@/components/common/List';
 import { BackLink } from '@/components/common/layout/EntityHeader';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { PatientPageHeader } from '@/components/patient/PatientPageHeader';
 import {
   useBookAppointment,
   useBookingDays,
@@ -23,6 +24,9 @@ import {
 } from '../../lib/api/patient/booking';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
+
+/** The page column (1200px from 768px); `pt-book` stays as the hook of the .tm-btn rules in book-appointment.css. */
+const bookPageClass = 'pt-book flex flex-col gap-5 w-full min-w-0 [padding-block:0.25rem_1rem] md:max-w-[1200px] md:mx-auto upto-767:gap-4';
 
 /**
  * Patient book appointment. Kit components own the look. Labels come from the API (booking_portal lang).
@@ -133,25 +137,16 @@ export function BookAppointmentPage() {
 
   const header = (
     <>
-      <div className="pt-book-back">
+      <div className="md:hidden">
         <BackLink to="/patient-dashboard" label={copy?.back ?? t('patient.book_appointment_page.back_to_your_treatment')} />
       </div>
-      <header className="admin-page-header">
-        <div className="admin-page-header__main">
-          <div className="admin-page-header__copy">
-            <div className="admin-page-header__title-row">
-              <h1 className="admin-page-header__title" data-pt="page-title">{t('patient.book_appointment_page.book_an_appointment')}</h1>
-            </div>
-            <p className="admin-page-header__subtitle" data-pt="page-subtitle">{t('patient.book_appointment_page.choose_a_time_with_your_therapist')}</p>
-          </div>
-        </div>
-      </header>
+      <PatientPageHeader title={t('patient.book_appointment_page.book_an_appointment')} subtitle={t('patient.book_appointment_page.choose_a_time_with_your_therapist')} />
     </>
   );
 
   if (optionsQuery.isError && options === undefined) {
     return (
-      <div className="pt-book">
+      <div className={bookPageClass}>
         {header}
         <ErrorState onRetry={() => void optionsQuery.refetch()} retrying={optionsQuery.isFetching} />
       </div>
@@ -159,7 +154,7 @@ export function BookAppointmentPage() {
   }
 
   return (
-    <div className="pt-book">
+    <div className={bookPageClass}>
       {header}
 
       {optionsQuery.isPending ? <PageSkeleton variant="form" /> : null}
@@ -312,7 +307,7 @@ export function BookAppointmentPage() {
                   </>
                 }
                 trailing={
-                  <div className="pt-book-row-actions">
+                  <div className="pt-book-row-actions flex flex-col items-end gap-2">
                     <Badge tone={row.state === 'confirmed' ? 'success' : row.state === 'pending' ? 'warning' : 'neutral'}>{row.statusText}</Badge>
                     {row.canCancelRequest ? (
                       <button type="button" className="tm-btn tm-btn--ghost" onClick={() => setCancelTarget({ row, appointment: false })}>

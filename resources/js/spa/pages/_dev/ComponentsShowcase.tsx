@@ -11,7 +11,6 @@ import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 import { TableOverlay } from '@/components/common/loading/TableOverlay';
 import { UploadProgress } from '@/components/common/loading/UploadProgress';
 import { HeartbeatLoader } from '@/components/common/loading/HeartbeatLoader';
-import { LogoLoader } from '@/components/common/loading/LogoLoader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
@@ -495,7 +494,6 @@ export function ComponentsShowcase() {
         </UploadProgress>
         <BrandMark />
         <HeartbeatLoader />
-        <LogoLoader />
       </Section>
 
       <Section title={t('dev.components_showcase.empty_state')}>

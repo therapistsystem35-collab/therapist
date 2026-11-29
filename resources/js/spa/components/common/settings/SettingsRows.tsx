@@ -14,7 +14,7 @@ export function SettingsSwitchRow({ title, description, checked, disabled = fals
         <p id={titleId} className="text-sm leading-normal font-medium text-foreground">{title}</p>
         {description !== undefined && description !== null ? <p className="max-w-[60ch] text-xs leading-normal text-muted-foreground">{description}</p> : null}
       </div>
-      <span className="mt-0.5 flex"><Switch labelledBy={titleId} checked={checked} disabled={disabled} onChange={onChange} /></span>
+      <span className="mt-0.5 flex"><Switch variant="settings" labelledBy={titleId} checked={checked} disabled={disabled} onChange={onChange} /></span>
     </div>
   );
 }

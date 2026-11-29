@@ -34,7 +34,6 @@ function inlineStyleAllowedFiles(): array
 {
     return [
         'components/common/loading/BrandMark.tsx' => 1,        // logo size from a prop
-        'components/common/loading/LogoLoader.tsx' => 1,       // CSS variable from the width prop
         'components/common/canvas/calendar/Calendar.tsx' => 1, // CSS variable from the online label
         'components/common/canvas/pain-map/PainMapImage.tsx' => 1, // marker position from the point
         'components/ui/toggle-group.tsx' => 1,                 // stock shadcn: --gap from spacing
