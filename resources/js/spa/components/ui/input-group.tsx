@@ -7,8 +7,12 @@ import { cn } from "@/lib/cn"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { useAdminKit } from "@/lib/kit/adminKit"
+import { ADMIN_TOUCH_HEIGHT } from "./adminLooks"
 
 function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
+  const admin = useAdminKit()
+
   return (
     <div
       data-slot="input-group"
@@ -29,7 +33,8 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
         // Error state.
         "has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:ring-destructive/20 dark:has-[[data-slot][aria-invalid=true]]:ring-destructive/40",
 
-        className
+        className,
+        admin && ADMIN_TOUCH_HEIGHT
       )}
       {...props}
     />

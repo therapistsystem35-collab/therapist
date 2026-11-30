@@ -443,7 +443,7 @@ export function SubjectiveInfoPage(): ReactNode {
         confirmLabel={t('kit.discard')}
         cancelLabel={t('kit.keep_editing')}
         variant="danger"
-        extra={<Button variant="primary" busy={save.isPending} busyLabel={t('physio.patients_subjective_info_page.saving')} onClick={() => send(false, leave)}>{t('kit.save')}</Button>}
+        extra={<Button variant="primary" busy={save.isPending} busyLabel={t('physio.patients_subjective_info_page.saving')} onClick={() => send(false, leave)}>{t('kit.sticky_save_bar.save')}</Button>}
       >
         <Text>{t('physio.patients_subjective_info_page.leave_body')}</Text>
       </ConfirmModal>

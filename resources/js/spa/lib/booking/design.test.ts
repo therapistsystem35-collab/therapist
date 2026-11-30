@@ -1,10 +1,12 @@
+/// <reference types="node" />
 // @vitest-environment jsdom
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { enableDom, waitFor } from '@/test/dom';
-import { mountBookingScreen, press, recorded, renderBookingPage, renderBookingScreen, textOf, typeInto } from './testing';
+import { mountBookingScreen, press, recorded, renderBookingPage, renderBookingScreen, textOf, typeInto, unmountAll } from './testing';
 
 afterEach(() => {
+  unmountAll();
   vi.useRealTimers();
   document.body.innerHTML = '';
 });
@@ -181,7 +183,9 @@ describe('country picker', () => {
     expect(root.querySelector<HTMLInputElement>('#phone')?.value).toBe('+97171765432');
     expect(root.querySelector('[data-country-open]')?.textContent).toContain('+971');
     unmount();
-  });
+    // Opening the list renders every country in jsdom and typing filters them again: about 3 s a step on a busy machine, so the
+    // default 5 s cut it off mid-way and its leftovers broke the next test.
+  }, 30_000);
 
   it('shows the country code in place of a flag that cannot load, so the button has no gap', async () => {
     enableDom();

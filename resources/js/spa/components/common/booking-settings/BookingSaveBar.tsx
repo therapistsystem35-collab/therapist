@@ -54,7 +54,7 @@ export function BookingSaveBar({
                     variant="secondary"
                     disabled={busy}
                     onClick={onCancel}
-                    className={`${BOOKING_BTN} border border-control-border bg-card text-control-foreground shadow-none hover:bg-muted`}
+                    faceClassName={`${BOOKING_BTN} border border-control-border bg-card text-control-foreground shadow-none hover:bg-muted`}
                 >
                     {cancelLabel}
                 </Button>
@@ -63,7 +63,7 @@ export function BookingSaveBar({
                     busy={busy}
                     busyLabel={busyLabel}
                     onClick={onSave}
-                    className={`${BOOKING_BTN} border border-primary`}
+                    faceClassName={`${BOOKING_BTN} border border-primary`}
                 >
                     {saveLabel}
                 </Button>

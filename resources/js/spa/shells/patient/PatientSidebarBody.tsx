@@ -11,18 +11,22 @@ import { PatientNotificationCount } from './PatientNotificationCount';
 import { useNavLabel } from './nav';
 import {
   accountClass,
+  accountCopyClass,
   accountEmailClass,
   accountIdentityClass,
   accountIdentityLinkClass,
   accountNameClass,
-  brandIconClass,
+  brandIconOnDarkClass,
+  brandIconOnLightClass,
   brandLinkClass,
-  brandLogoClass,
+  brandLogoOnDarkClass,
+  brandLogoOnLightClass,
   brandMarkClass,
   menuListClass,
   navGroupClass,
   navLinkClass,
   signOutButtonClass,
+  signOutLabelClass,
   sidebarContentClass,
   sidebarFooterClass,
   sidebarHeaderClass,
@@ -56,10 +60,10 @@ function SidebarHeader({ shell, onToggle }: { shell: ShellData; onToggle: () => 
           <li className="relative">
             <ShellLink href={shell.urls.dashboard} className={brandLinkClass} data-pt="sidebar-logo">
               <div className={brandMarkClass}>
-                <img src={brand.logo} alt={t('patient.shell.logo_alt')} className={cn(brandLogoClass, 'pshell-brand__logo--on-dark block')} width={LOGO_WIDTH} height={LOGO_HEIGHT} />
-                {brand.logo_light ? <img src={brand.logo_light} alt={t('patient.shell.logo_alt')} className={cn(brandLogoClass, 'pshell-brand__logo--on-light hidden')} width={LOGO_WIDTH} height={LOGO_HEIGHT} /> : null}
-                <img src={brand.icon} alt="" aria-hidden="true" className={cn(brandIconClass, 'pshell-brand__icon--on-dark')} width={32} height={32} />
-                {brand.icon_light ? <img src={brand.icon_light} alt="" aria-hidden="true" className={cn(brandIconClass, 'pshell-brand__icon--on-light')} width={32} height={32} /> : null}
+                <img src={brand.logo} alt={t('patient.shell.logo_alt')} className={brandLogoOnDarkClass} width={LOGO_WIDTH} height={LOGO_HEIGHT} />
+                {brand.logo_light ? <img src={brand.logo_light} alt={t('patient.shell.logo_alt')} className={brandLogoOnLightClass} width={LOGO_WIDTH} height={LOGO_HEIGHT} /> : null}
+                <img src={brand.icon} alt="" aria-hidden="true" className={brandIconOnDarkClass} width={32} height={32} />
+                {brand.icon_light ? <img src={brand.icon_light} alt="" aria-hidden="true" className={brandIconOnLightClass} width={32} height={32} /> : null}
               </div>
             </ShellLink>
           </li>
@@ -115,7 +119,7 @@ function SidebarFooter({ shell }: { shell: ShellData }) {
   const identity = (
     <>
       <PatientAvatar src={user.avatar_url} name={user.name} rounded />
-      <div className="pshell-account__copy flex-1 min-w-0">
+      <div className={accountCopyClass}>
         <p className={accountNameClass}>{user.name}</p>
         {user.email !== '' ? <p className={accountEmailClass}>{user.email}</p> : null}
       </div>
@@ -136,7 +140,7 @@ function SidebarFooter({ shell }: { shell: ShellData }) {
           <div className="shrink-0 m-0">
             <button type="submit" className={signOutButtonClass} title={t('patient.shell.sign_out')} aria-label={t('patient.shell.sign_out')}>
               <SignOutGlyph />
-              <span className="pshell-signout__label">{t('patient.shell.sign_out')}</span>
+              <span className={signOutLabelClass}>{t('patient.shell.sign_out')}</span>
             </button>
           </div>
         </LogoutForm>

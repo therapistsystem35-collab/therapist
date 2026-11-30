@@ -403,7 +403,8 @@ describe('IncomeStatementPage', () => {
   it('maps a stale analytics tab value to Accounting', async () => {
     writeSessionPref('income-statement.view', 'analytics');
 
-    const page = await loaded();
+    // Accounting shows Quick Entry and the analytics, not the transaction rows, so `loaded()` would wait for rows that are not there.
+    const page = await open();
     await waitFor(() => hasText(page.root, 'Quick Entry'), 'the accounting tab');
     expect(byRole(page.root, 'radio', 'Accounting')?.getAttribute('aria-checked')).toBe('true');
     expect(hasText(page.root, 'Total Revenue')).toBe(true);

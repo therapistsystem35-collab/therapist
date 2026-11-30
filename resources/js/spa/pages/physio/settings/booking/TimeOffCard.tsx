@@ -118,7 +118,7 @@ export function TimeOffCard({
     const addButton = (
         <Button
             variant="secondary"
-            className={`${BOOKING_BTN} ${BOOKING_BTN_QUIET} ${BOOKING_BTN_SMALL} [&_svg]:size-[1.0625rem]`}
+            faceClassName={`${BOOKING_BTN} ${BOOKING_BTN_QUIET} ${BOOKING_BTN_SMALL} [&_svg]:size-[1.0625rem]`}
             icon={<Icon icon={PlusIcon} />}
             onClick={() => {
                 setPreview(null);

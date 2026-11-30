@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { PlainList } from '@/components/common/layout/layout';
 import { CalendarIcon, CheckIcon, CopyIcon, Icon, MailIcon, PhoneIcon, StethoscopeIcon, type IconComponent } from '@/components/common/icons';
 import { IconButton } from '@/components/common/IconButton';
 import { Ltr } from '@/components/common/Ltr';
@@ -37,7 +38,7 @@ export function HeaderFacts({ therapist }: { therapist: TherapistDetail }) {
   const hasSince = !isBlank(therapist.registration_date) && formatDate(therapist.registration_date) !== '—';
 
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
+    <PlainList layout="wrap">
       {hasEmail ? (
         <Fact icon={MailIcon} label={t('admin.therapist_details.email')}>
           <Ltr>{therapist.email}</Ltr>
@@ -56,6 +57,6 @@ export function HeaderFacts({ therapist }: { therapist: TherapistDetail }) {
           {t('admin.therapist_details.member_since_date', { date: formatDate(therapist.registration_date) })}
         </Fact>
       ) : null}
-    </ul>
+    </PlainList>
   );
 }

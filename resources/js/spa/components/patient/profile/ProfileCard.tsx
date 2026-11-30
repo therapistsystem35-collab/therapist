@@ -13,6 +13,7 @@ import {
   profileLabelClass,
   profileSubmitClass,
 } from './profileClasses';
+import { pageSpinnerClass } from './profileModalClasses';
 
 /** A collapsible card: toggle header (icon, title, subtitle, chevron) over a 0fr to 1fr grid-rows body, inert while closed. */
 export function ProfileCard({
@@ -88,12 +89,12 @@ export function ProfileField({
   );
 }
 
-/** The submit button: production's primary pt-prof-btn with its busy label (spinner plus "Saving…"). */
+/** The submit button: production's primary button with its busy label (spinner plus "Saving…"). */
 export function SubmitButton({ busy, label, busyLabel, dataPt }: { busy: boolean; label: string; busyLabel: string; dataPt?: string }) {
   return (
     <button type="submit" className={profileSubmitClass} disabled={busy} aria-busy={busy} data-pt={dataPt}>
       <span className="inline-flex items-center justify-center gap-2 whitespace-nowrap">
-        {busy ? <span className="pt-prof-spinner" aria-hidden="true" /> : null}
+        {busy ? <span className={pageSpinnerClass} aria-hidden="true" /> : null}
         <span>{busy ? busyLabel : label}</span>
       </span>
     </button>

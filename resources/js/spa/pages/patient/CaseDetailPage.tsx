@@ -24,6 +24,8 @@ import { CaseSessionHistory } from './components/CaseSessionHistory';
 import { CasePainChartCard } from './components/CasePainChartCard';
 import {
   caseDarkMutedClass,
+  caseDownloadButtonClass,
+  caseDownloadRowClass,
   casePageClass,
   caseProgressSectionClass,
   caseProgressStatClass,
@@ -114,7 +116,7 @@ export function CaseDetailPage() {
   const reportLink = (
     <button
       type="button"
-      className="cd-case-download-btn"
+      className={caseDownloadButtonClass}
       data-pt="report-link"
       title={t('patient.case_detail_page.download_full_case_report_pdf')}
       disabled={exportingCase}
@@ -193,7 +195,7 @@ export function CaseDetailPage() {
             </section>
           ) : null}
 
-          {!isActive && painSessions === 0 ? <div className="cd-case-download-row">{reportLink}</div> : null}
+          {!isActive && painSessions === 0 ? <div className={caseDownloadRowClass}>{reportLink}</div> : null}
 
           <CaseSessionHistory
             detail={detail}

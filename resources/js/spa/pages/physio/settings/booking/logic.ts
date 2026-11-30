@@ -1,7 +1,6 @@
 import type {
     BookingBlock,
     BookingHourRange,
-    BookingHours,
     BookingLocation,
     BookingSettingsForm,
     BookingSettingsPayload,

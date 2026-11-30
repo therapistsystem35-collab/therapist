@@ -92,8 +92,11 @@ function eventTooltip(onlineLabel: string | undefined) {
 /**
  * FullCalendar builds its Intl formatters from the locale code (`locale.codes`), so a copy of the Arabic strings with the
  * code 'ar-u-nu-latn' keeps "+N أخرى" and prints Latin digits (physio). Other panels keep the plain 'ar' locale as before.
+ * Both objects are built once: FullCalendar compares options by identity, so a new locale object on every render rebuilds its
+ * date environment and fires `datesSet` again, which loops when the page sets state from it (React error 185).
  */
-const fullCalendarArabic = () => (getActiveNumerals() === 'latn' ? { ...arLocale, code: intlLocale('ar') } : arLocale);
+const latinArabic = { ...arLocale, code: 'ar-u-nu-latn' };
+const fullCalendarArabic = () => (getActiveNumerals() === 'latn' ? latinArabic : arLocale);
 
 export function calendarDefaults(): CalendarOptions {
   const arabic = pageLocale() === 'ar';

@@ -9,6 +9,8 @@ import { cn } from '@/lib/cn';
 import { useRestoreFocus } from '@/components/common/modal/useRestoreFocus';
 import { useClickOutside } from '@/lib/overlay';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { useAdminKit } from '@/lib/kit/adminKit';
+import { ADMIN_MODAL_FOOTER } from '@/components/ui/adminLooks';
 
 /**
  * Form modal on the Radix dialog (focus trap, scroll lock, focus return, one Esc closes one layer).
@@ -172,6 +174,7 @@ export function FormModal({
   children,
 }: FormModalProps) {
   const { t } = useT();
+  const admin = useAdminKit();
   const returnFocus = useRestoreFocus(open, restoreFocus);
   cancelLabel ??= t('kit.cancel');
   busyLabel ??= t('kit.loading_ellipsis');
@@ -296,7 +299,7 @@ export function FormModal({
               className={
                 physio
                   ? cn(PHYSIO.footer, fullScreen && MOBILE_FULL.footer)
-                  : 'flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4'
+                  : cn('flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4', admin && ADMIN_MODAL_FOOTER)
               }
             >
               {footer !== undefined ? (

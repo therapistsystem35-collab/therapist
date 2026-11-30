@@ -94,17 +94,21 @@ it('updates a session exercise with the full dose', function (): void {
 
 it('can switch the exercise on update and refuses a duplicate', function (): void {
     [$owner, , $session, $url, $logged] = exerciseFixture();
-    $other = SessionExercise::factory()->create(['session_id' => $session->id]);
+    $ownedExerciseId = static fn (): int => (int) Exercise::query()->create([
+        'user_id' => $owner->id, 'name' => fake()->unique()->words(3, true), 'desc' => null, 'instructions' => null,
+        'target_munscle' => 'glutes', 'body_area' => 'lower_back', 'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null, 'is_active' => true, 'is_default' => false,
+    ])->id;
+    $other = SessionExercise::factory()->create(['session_id' => $session->id, 'exercise_id' => $ownedExerciseId()]);
     $this->actingAs($owner);
 
     $this->putJson(exerciseRowUrl($url, $logged), ['exerciseForm_exercise_id' => EncryptedId::encode((int) $other->exercise_id)])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['exerciseForm_exercise_id']);
 
-    $free = Exercise::query()->where('id', '!=', $logged->exercise_id)->where('id', '!=', $other->exercise_id)->first()
-        ?? SessionExercise::factory()->create()->exercise;
-    $this->putJson(exerciseRowUrl($url, $logged), ['exerciseForm_exercise_id' => EncryptedId::encode((int) $free->id)])->assertOk();
-    expect($logged->fresh()->exercise_id)->toBe((int) $free->id);
+    $free = $ownedExerciseId();
+    $this->putJson(exerciseRowUrl($url, $logged), ['exerciseForm_exercise_id' => EncryptedId::encode($free)])->assertOk();
+    expect($logged->fresh()->exercise_id)->toBe($free);
 });
 
 it('validates the dose on update', function (): void {

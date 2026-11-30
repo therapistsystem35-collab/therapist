@@ -6,7 +6,7 @@ import { renderPage } from '@/test/renderPage';
 import { toast } from '../../../lib/toast/toast';
 import type { SettingsLocation } from '../../../lib/api/physio/settings';
 import { LocationsPanel } from './LocationsPanel';
-import { PHONE_COUNTRIES, settingsLocation } from './testing';
+import { settingsLocation } from './testing';
 
 vi.mock('../../../lib/toast/toast', () => ({ toast: vi.fn(), clientToast: vi.fn() }));
 
@@ -14,7 +14,7 @@ const hamra = settingsLocation('loc1', 'Hamra Clinic', { is_default: true, map_u
 const achrafieh = settingsLocation('loc2', 'Achrafieh Clinic');
 
 const open = (locations: SettingsLocation[], routes: Record<string, Handler> = {}, reminders = true) =>
-  renderPage(<LocationsPanel locations={locations} reminders={reminders} countries={PHONE_COUNTRIES} />, { routes: { 'POST /physio/settings/locations': { data: { locations } }, ...routes } });
+  renderPage(<LocationsPanel locations={locations} reminders={reminders} />, { routes: { 'POST /physio/settings/locations': { data: { locations } }, ...routes } });
 
 async function openForm(root: HTMLElement, button: string) {
   await press(byRole(root, 'button', button));

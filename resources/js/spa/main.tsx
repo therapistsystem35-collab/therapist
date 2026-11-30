@@ -10,6 +10,9 @@ import { reloadIfDocumentHostChanged } from './lib/navigation/documentHost';
 import { reloadForNewDeploy } from './lib/navigation/staleChunk';
 import { spaConfig } from './lib/spaConfig';
 import { router } from './router';
+import { preloadPanelShell } from './shells/PanelShell';
+// The full-page loader's stylesheet stays on the entry, so every document keeps linking it in <head> as before the shells went lazy.
+import './components/common/loading/CssGate';
 
 // Vite's preload of a lazy chunk's CSS/deps failed (stale deploy). Swallow it only when reloading.
 window.addEventListener('vite:preloadError', (event) => {
@@ -39,10 +42,12 @@ if (root) {
   // Physio and the public booking pages (portal 'booking', manage page included) read Western digits in Arabic.
   const westernDigits = config.panel === 'physio' || document.documentElement.dataset.portal === 'booking';
 
-  // Pages read their copy through t() on first render, so their groups load first.
-  void loadGroups(locale, documentGroups(config.panel, window.location.pathname))
-    .catch(() => ({}))
-    .then((catalog) => {
+  // Pages read their copy through t() on first render, so their groups load first. The panel's shell chunk loads beside them.
+  void Promise.all([
+    loadGroups(locale, documentGroups(config.panel, window.location.pathname)).catch(() => ({})),
+    preloadPanelShell(config.panel).catch(() => undefined),
+  ])
+    .then(([catalog]) => {
       createRoot(root).render(
         <StrictMode>
           <I18nProvider locale={locale} dir={config.dir} catalog={catalog} numerals={westernDigits ? 'latn' : undefined}>

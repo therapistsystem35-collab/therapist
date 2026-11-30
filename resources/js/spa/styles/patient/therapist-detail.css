@@ -21,7 +21,7 @@
 
 /* Production forces white (!important) on links in dark. */
 [data-portal="patient"][data-theme="dark"] .td-page .contact-link {
-    color: #ffffff;
+    color: var(--white);
 }
 
 /* Empty state (x-ui.empty-state) colours. */

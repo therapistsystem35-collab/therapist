@@ -53,14 +53,20 @@ const TINTED = `${COMPACT} border-primary/45 text-primary hover:border-primary h
  * above the first section label; the select-all bar is 45px (49px at <=1100); production's pagination strip (padding 8px 0 4px)
  * renders even on a single page, pulled up by the 4px difference to its column gap.
  */
-const PATIENT_CONTROLS = 'mb-[-4px]';
-const PATIENT_SELECT_ALL = 'h-[45px] min-h-[45px] upto-1100:h-[49px] upto-1100:min-h-[49px]';
-const PATIENT_PAGINATION = 'flex justify-stretch [margin-block-start:-0.25rem] pt-[8px] px-0 pb-[4px] [&>nav]:w-full';
-const SEARCH_GROUP = '[&_[data-slot=input-group]]:h-[2.525rem] [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-[#e5e7eb] [&_[data-slot=input-group]]:shadow-[0_1px_2px_rgba(15,23,42,0.04)] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/22 [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-[3px] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/8 [&_div:has(>[data-slot=input-group])]:sm:w-96 dark:[&_[data-slot=input-group]]:border-border dark:[&_[data-slot=input-group]]:shadow-none dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/28 dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/18';
+const PATIENT_CONTROLS = 'mb-[-4px] [&_[data-pt=notif-filter-btn]]:w-10 [&_[data-pt=notif-filter-btn]]:min-w-10 [&_[data-pt=notif-filter-btn]]:h-11 [&_[data-pt=notif-filter-btn]]:min-h-11 upto-1100:[&>div>div:nth-child(3)>button]:h-8 upto-1100:[&>div>div:nth-child(3)>button]:min-h-8 md:[&>div]:flex-nowrap md:[&>div]:items-center md:[&>div]:gap-x-2 md:[&>div>div:nth-child(1)]:flex-[1_1_16rem] md:[&>div>div:nth-child(1)]:w-auto md:[&>div>div:nth-child(1)]:min-w-0 md:[&>div>div:nth-child(1)]:max-w-96 md:[&>div>div:nth-child(1)_div:has(>[data-slot=input-group])]:w-full md:[&>div>div:nth-child(2)]:shrink-0 md:[&>div>div:nth-child(3)]:flex-nowrap md:[&>div>div:nth-child(3)]:shrink-0 md:[&>div>div:nth-child(3)]:gap-[0.45rem] upto-767:[&>div]:grid upto-767:[&>div]:grid-cols-[minmax(0,1fr)_auto] upto-767:[&>div]:gap-[0.75rem_0.5rem] upto-767:[&>div]:items-center upto-767:[&>div>div:nth-child(3)]:col-span-full upto-767:[&>div>div:nth-child(3)]:flex-wrap upto-767:[&>div>div:nth-child(3)]:gap-[0.45rem] upto-767:[&>div>div:nth-child(3)>button]:flex-[1_1_100%] upto-767:[&>div>div:nth-child(3)>button]:min-w-0 dark:bg-[#111c34] dark:border-[rgba(255,255,255,0.28)] dark:[box-shadow:none] dark:text-white dark:[&_[data-slot=input-group]]:bg-[#111c34] dark:[&_[data-slot=input-group]]:border-[rgba(255,255,255,0.28)] dark:[&_[data-slot=input-group]]:[box-shadow:none] dark:[&_[data-slot=input-group]]:text-white dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-[rgba(255,255,255,0.28)] dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:[box-shadow:none] dark:[&_[data-slot=input-group]_:is(input,svg)]:text-white dark:[&_input::placeholder]:text-[rgba(255,255,255,0.74)] dark:[&_[data-pt=notif-filter-btn]]:bg-[#111c34] dark:[&_[data-pt=notif-filter-btn]]:border-[rgba(255,255,255,0.28)] dark:[&_[data-pt=notif-filter-btn]]:[box-shadow:none] dark:[&_[data-pt=notif-filter-btn]]:text-white dark:[&_[data-pt=notif-filter-btn]_svg]:text-white dark:[&_[data-pt=notif-filter-btn]:hover]:bg-[#182744]! dark:[&_[data-pt=notif-filter-btn][aria-expanded=true]]:bg-[#182744]!';
+/** The patient dark filter popover and phone drawer (portaled, so the classes travel through FilterBar's moreContentClassName). */
+const PATIENT_FILTERS = 'dark:bg-[#111c34] dark:border-[rgba(255,255,255,0.28)] dark:[box-shadow:none] dark:text-white dark:[&_:is(span,p,label,h2,h3,legend,button,input)]:text-white dark:[&_[data-slot=toggle-group-item][data-slot=toggle-group-item]]:bg-[#111c34] dark:[&_[data-slot=toggle-group-item][data-slot=toggle-group-item]]:border-[rgba(255,255,255,0.28)] dark:[&_[data-slot=toggle-group-item][data-slot=toggle-group-item]:hover]:bg-[#182744] dark:[&_[data-slot=toggle-group-item][data-slot=toggle-group-item][data-state=on][data-state=on]]:bg-[#1f3354] dark:[&_[data-slot=toggle-group-item][data-slot=toggle-group-item][data-state=on][data-state=on]]:border-[rgba(255,255,255,0.32)] dark:[&_:is(input,[data-slot=input-group])]:bg-[#111c34] dark:[&_:is(input,[data-slot=input-group])]:border-[rgba(255,255,255,0.28)]';
+const PATIENT_LIST = 'not-dark:[&_[data-pt=row]]:text-[#111827] [&_[data-pt=row-title]]:gap-[normal] [&_[data-pt=row-title]>span[aria-hidden=true]]:me-[6px] [&_[data-pt=row-title]]:leading-[1.35] [&_[data-pt=row-title]~span:not([aria-hidden])]:leading-[1.35] upto-1100:[&_[data-pt=row]]:items-start upto-1100:[&_[data-pt=row]]:gap-y-[0.35rem] upto-1100:[&_[data-pt=row]]:gap-x-2 upto-1100:[&_[data-pt=row]>div:nth-of-type(2)]:grid upto-1100:[&_[data-pt=row]>div:nth-of-type(2)]:grid-cols-[minmax(0,1fr)] upto-1100:[&_[data-pt=row]>div:nth-of-type(2)]:gap-[0.2rem] upto-1100:[&_[data-pt=row]>div:nth-of-type(2)]:items-start upto-1100:[&_[data-pt=row-title]]:block upto-1100:[&_[data-pt=row-title]]:max-w-none upto-1100:[&_[data-pt=row-title]]:overflow-visible upto-1100:[&_[data-pt=row-title]]:text-clip upto-1100:[&_[data-pt=row-title]]:whitespace-normal upto-1100:[&_[data-pt=row-title]]:[overflow-wrap:anywhere] upto-1100:[&_[data-pt=row-title]~span:not([aria-hidden])]:block upto-1100:[&_[data-pt=row-title]~span:not([aria-hidden])]:max-w-none upto-1100:[&_[data-pt=row-title]~span:not([aria-hidden])]:overflow-visible upto-1100:[&_[data-pt=row-title]~span:not([aria-hidden])]:text-clip upto-1100:[&_[data-pt=row-title]~span:not([aria-hidden])]:whitespace-normal upto-1100:[&_[data-pt=row-title]~span:not([aria-hidden])]:[overflow-wrap:anywhere] upto-1100:[&_[data-pt=row-title]>span:not([aria-hidden])]:overflow-visible upto-1100:[&_[data-pt=row-title]>span:not([aria-hidden])]:text-clip upto-1100:[&_[data-pt=row-title]>span:not([aria-hidden])]:whitespace-normal min-[641px]:upto-1100:[&_[data-pt=row]]:grid-cols-[44px_minmax(0,1fr)_auto_auto] min-[641px]:upto-1100:[&_[data-pt=row]>div:nth-of-type(2)]:[grid-column:2] [&_[data-pt~=row-time]]:[unicode-bidi:isolate] [&_[data-pt~=row-time]]:[direction:ltr] rtl:[&_[data-pt~=row-time]]:[text-align:left] dark:bg-[#111c34] dark:border-[rgba(255,255,255,0.28)] dark:[box-shadow:none] dark:text-white dark:[&_[role=listitem]]:border-[rgba(255,255,255,0.28)] dark:[&_[role=button]_:is(div,span,time)]:text-white dark:[&_[role=button]]:bg-[#111c34]! dark:[&_[role=button]]:[border-inline-start-color:rgba(255,255,255,0.28)] dark:[&_[role=button]:hover]:bg-[#182744]! dark:[&_[role=button]:is([data-unread=true],[data-selected=true]):hover]:bg-[#284268]! dark:[&_[role=checkbox]]:bg-[#0b1326] dark:[&_[role=checkbox]]:border-[rgba(255,255,255,0.42)]';
+const PATIENT_SELECT_ALL = 'h-[45px] min-h-[45px] upto-1100:h-[49px] upto-1100:min-h-[49px] dark:bg-[#111c34] dark:border-[rgba(255,255,255,0.28)] dark:[box-shadow:none] dark:text-white dark:[&_[role=checkbox]]:bg-[#0b1326] dark:[&_[role=checkbox]]:border-[rgba(255,255,255,0.42)]';
+const PATIENT_PAGINATION = 'flex justify-stretch [margin-block-start:-0.25rem] pt-[8px] px-0 pb-[4px] [&>nav]:w-full dark:[&_:is(p,strong,span,button)]:text-white';
+const SEARCH_GROUP = '[&_[data-slot=input-group]]:h-[2.525rem] [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-[#e5e7eb] [&_[data-slot=input-group]]:shadow-[0_1px_2px_rgba(15,23,42,0.04)] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/22 [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-[3px] [&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/8 [&_div:has(>[data-slot=input-group])]:sm:w-96';
+const SEARCH_GROUP_DARK = 'dark:[&_[data-slot=input-group]]:border-border dark:[&_[data-slot=input-group]]:shadow-none dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:border-primary/28 dark:[&_[data-slot=input-group]:has([data-slot=input-group-control]:focus-visible)]:ring-primary/18';
 // Filament .notif-section-label: 0.72rem / 700, 0.08em tracking, uppercase, 0.75rem above and 0.5rem below.
 // Admin: the same label from the admin tokens.
 const ADMIN_SECTION_LABEL = 'mb-2 mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground';
-const SECTION_LABEL = 'mb-2 mt-3 text-[0.72rem] font-bold uppercase tracking-[0.08em] text-[#6b7280] dark:text-muted-foreground';
+const SECTION_LABEL = 'mb-2 mt-3 text-[0.72rem] font-bold uppercase tracking-[0.08em] text-[#6b7280]';
+const SECTION_LABEL_DARK = 'dark:text-muted-foreground';
+const PATIENT_SECTION_LABEL_DARK = 'dark:text-white';
 
 const PORTAL = {
   activity: 'portal.notifications_page.activity',
@@ -318,11 +324,12 @@ export function NotificationsPage() {
       )}
       {panel === 'admin' ? <BroadcastModal form={broadcast} /> : null}
 
-      <div ref={controlsRef} data-pt="notif-controls" className={admin ? 'rounded-xl border border-border bg-card px-4 py-3 shadow-card' : cn('pt-notif-controls rounded-xl border border-[#e5e7eb] bg-card px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-border dark:shadow-none', SEARCH_GROUP, panel === 'patient' && PATIENT_CONTROLS)}>
+      <div ref={controlsRef} data-pt="notif-controls" className={admin ? 'rounded-xl border border-border bg-card px-4 py-3 shadow-card' : cn('pt-notif-controls rounded-xl border border-[#e5e7eb] bg-card px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]', SEARCH_GROUP, panel === 'patient' ? PATIENT_CONTROLS : cn('dark:border-border dark:shadow-none', SEARCH_GROUP_DARK))}>
       <FilterBar
         {...(admin ? { appearance: 'admin' as const, activeCount: filterCount + (filters.search !== '' ? 1 : 0) } : { moreIconOnly: true, moreIcon: SlidersHorizontalIcon, moreLook: 'notif' as const })}
         search={{ value: searchInput, onChange: setSearchInput, placeholder: c('search_notifications') }}
         moreWidth="lg"
+        moreContentClassName={panel === 'patient' ? PATIENT_FILTERS : undefined}
         more={(
           <div data-pt="notif-filters" className="flex flex-col gap-4">
             <Stack gap="2">
@@ -390,16 +397,16 @@ export function NotificationsPage() {
             </>
           ) : (
           <>
-            <Button variant="soft" size="record" className={TINTED} type="button" icon={<Icon icon={CheckIcon} />} disabled={!hasSelection || markRead.isPending} onClick={markSelectedRead}>{c('mark_read')}</Button>
+            <Button variant="soft" size="record" faceClassName={TINTED} type="button" icon={<Icon icon={CheckIcon} />} disabled={!hasSelection || markRead.isPending} onClick={markSelectedRead}>{c('mark_read')}</Button>
             {hasSelection ? (
               <>
                 <Badge tone="neutral">{selectAll ? c('all_value_selected', { value: inbox?.meta.total ?? 0 }) : c('value_selected', { value: selected.length })}</Badge>
-                <Button variant="danger" size="record" className={COMPACT} type="button" onClick={() => setDeleteOpen(true)}>{c('delete')}</Button>
-                <Button variant="ghost" size="record" className={COMPACT} type="button" onClick={clearSelection}>{c('cancel')}</Button>
+                <Button variant="danger" size="record" faceClassName={COMPACT} type="button" onClick={() => setDeleteOpen(true)}>{c('delete')}</Button>
+                <Button variant="ghost" size="record" faceClassName={COMPACT} type="button" onClick={clearSelection}>{c('cancel')}</Button>
               </>
             ) : null}
             {(inbox?.globalUnread ?? 0) > 0 ? (
-              <Button variant="soft" size="record" className={TINTED} type="button" icon={<Icon icon={CheckIcon} />} data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>{c('mark_all_as_read')}</Button>
+              <Button variant="soft" size="record" faceClassName={TINTED} type="button" icon={<Icon icon={CheckIcon} />} data-notifications-mark-all-read onClick={() => setMarkAllOpen(true)}>{c('mark_all_as_read')}</Button>
             ) : null}
           </>
           )
@@ -413,7 +420,7 @@ export function NotificationsPage() {
 
         {pinned.length > 0 ? (
           <div className="flex flex-col [&_[data-slot=item-separator]]:hidden">
-            <h2 className={admin ? ADMIN_SECTION_LABEL : SECTION_LABEL}>{c('security_alerts')}</h2>
+            <h2 className={admin ? ADMIN_SECTION_LABEL : cn(SECTION_LABEL, SECTION_LABEL_DARK)}>{c('security_alerts')}</h2>
             <List label={c('security_alerts')}>
               {pinned.map((row) => (
                 <NotificationRow key={row.id} row={row} picked={isPicked(row.id)} viewing={viewingId === row.id} onToggle={() => toggleRow(row.id)} onOpen={() => openRow(row)} />
@@ -424,10 +431,10 @@ export function NotificationsPage() {
 
         {grouped.map((group, index) => (
           <div key={group.label} className="flex flex-col">
-            <h2 data-pt="group-label" className={admin ? ADMIN_SECTION_LABEL : SECTION_LABEL}>{groupLabel[group.label]}</h2>
-            <div className={admin ? 'overflow-hidden rounded-lg border bg-card [&_[data-slot=item-separator]]:hidden' : 'pt-notif-list overflow-hidden rounded-lg border bg-card [&_[data-slot=item-separator]]:hidden'}>
+            <h2 data-pt="group-label" className={admin ? ADMIN_SECTION_LABEL : cn(SECTION_LABEL, panel === 'patient' ? PATIENT_SECTION_LABEL_DARK : SECTION_LABEL_DARK)}>{groupLabel[group.label]}</h2>
+            <div className={admin ? 'overflow-hidden rounded-lg border bg-card [&_[data-slot=item-separator]]:hidden' : cn('pt-notif-list overflow-hidden rounded-lg border bg-card [&_[data-slot=item-separator]]:hidden', panel === 'patient' && PATIENT_LIST)}>
               {index === 0 && rows.length > 0 ? (
-                <div data-pt="select-all" className={admin ? 'flex min-h-11 cursor-pointer items-center gap-2 border-b border-border bg-muted/40 py-2 ps-4 pe-3 text-sm text-muted-foreground' : cn('pt-notif-selectall flex min-h-11 cursor-pointer items-center gap-2 border-b border-[#e5e7eb] bg-[#f9fafb] py-2 ps-4 pe-3 text-[13px] font-normal text-muted-foreground dark:border-border dark:bg-muted', panel === 'patient' && PATIENT_SELECT_ALL)} onClick={toggleSelectAll}>
+                <div data-pt="select-all" className={admin ? 'flex min-h-11 cursor-pointer items-center gap-2 border-b border-border bg-muted/40 py-2 ps-4 pe-3 text-sm text-muted-foreground' : cn('pt-notif-selectall flex min-h-11 cursor-pointer items-center gap-2 border-b border-[#e5e7eb] bg-[#f9fafb] py-2 ps-4 pe-3 text-[13px] font-normal text-muted-foreground', panel === 'patient' ? PATIENT_SELECT_ALL : 'dark:border-border dark:bg-muted')} onClick={toggleSelectAll}>
                   <Checkbox id="notifications-select-all" size="md" aria-label={c('select_all_notifications')} checked={selectAll} onClick={(event) => event.stopPropagation()} onCheckedChange={toggleSelectAll} />
                   <span>{selectAll ? c('all_value_selected', { value: inbox?.meta.total ?? 0 }) : c('select_all_value_notifications', { value: inbox?.meta.total ?? 0 })}</span>
                 </div>

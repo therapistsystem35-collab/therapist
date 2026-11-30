@@ -70,9 +70,9 @@ export function PhysioTemplateCard({ template, onAction }: { template: PhysioTem
         aria-label={label}
         icon={actionIcon(template.action)}
         onClick={() => onAction(template)}
-        className={cornerClass}
+        faceClassName={cornerClass}
       >{label}</Button>
-      <PanelLink to={editor} data-part="body" aria-labelledby={`template-card-${template.id}-title`} className={bodyClass}>
+      <PanelLink to={editor} data-part="body" aria-labelledby={`tpl-card-${template.id}-title`} className={bodyClass}>
         <span className={iconClass} data-part="icon">
           <IconTile>
             <Icon icon={template.icon === 'chart-bar' ? ChartColumnIcon : FileTextIcon} size="md" />
@@ -92,19 +92,19 @@ export function PhysioTemplateCard({ template, onAction }: { template: PhysioTem
               </KindBadge>
             )}
           </div>
-          <h2 id={`template-card-${template.id}-title`} data-part="title" title={template.name} className={titleClass}>{template.name}</h2>
+          <h2 id={`tpl-card-${template.id}-title`} data-part="title" title={template.name} className={titleClass}>{template.name}</h2>
           <p data-part="description" title={description} className={descriptionClass}>{description}</p>
         </div>
       </PanelLink>
       <div data-part="actions" className={actionsClass}>
-        <ButtonLink to={editor} variant="tinted" size="section" icon={<Icon icon={EyeIcon} />} className={viewLinkClass}>{t('physio.templates.view')}</ButtonLink>
+        <ButtonLink to={editor} variant="tinted" size="section" icon={<Icon icon={EyeIcon} />} faceClassName={viewLinkClass}>{t('physio.templates.view')}</ButtonLink>
       </div>
       <div data-part="more" className={moreClass}>
         <DropdownMenu
           align="end"
           appearance="physio"
           trigger={(
-            <Button type="button" variant="tinted" size="section" data-tpl-more-actions icon={<Icon icon={EllipsisIcon} />} className={moreTriggerClass}>{t('physio.templates.more_actions')}</Button>
+            <Button type="button" variant="tinted" size="section" data-tpl-more-actions icon={<Icon icon={EllipsisIcon} />} faceClassName={moreTriggerClass}>{t('physio.templates.more_actions')}</Button>
           )}
         >
           <DropdownMenuItem tone={template.action === 'Delete' ? 'danger' : 'default'} icon={actionIcon(template.action)} onSelect={() => onAction(template)}>

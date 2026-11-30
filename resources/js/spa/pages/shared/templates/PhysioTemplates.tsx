@@ -14,7 +14,7 @@ import { usePhysioTemplates, useTemplateLibraryAction, type PhysioTemplateCard a
 import { t } from '@/lib/i18n/t';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 import { PhysioTemplateCard, PhysioTemplateCardSkeleton, TEMPLATE_EDITOR } from './PhysioTemplateCard';
-import { createButtonClass, createClass, formActionDialogClass, gridClass, searchClass, skinClass, toolbarClass } from './templatesClasses';
+import { createButtonClass, createClass, formActionDialogClass, formActionOverlayClass, gridClass, searchClass, skinClass, toolbarClass } from './templatesClasses';
 
 function actionCopy(template: PhysioTemplate): { heading: string; body: string; confirm: string; danger: boolean } {
   if (template.action === 'Activate') {
@@ -100,7 +100,7 @@ export function PhysioTemplates() {
             </div>
           )}
           <div data-part="create" className={createClass}>
-            <ButtonLink to={TEMPLATE_EDITOR} size="section" icon={<Icon icon={PlusIcon} />} className={createButtonClass}>{t('physio.templates.create_template')}</ButtonLink>
+            <ButtonLink to={TEMPLATE_EDITOR} size="section" icon={<Icon icon={PlusIcon} />} faceClassName={createButtonClass}>{t('physio.templates.create_template')}</ButtonLink>
           </div>
         </div>
         {failed ? <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} /> : null}
@@ -125,7 +125,8 @@ export function PhysioTemplates() {
       <ConfirmModal
         title={copy?.heading ?? t('physio.templates.template_action')}
         dialogId="form-action-dialog"
-        className={formActionDialogClass}
+        contentClassName={formActionDialogClass}
+        overlayClassName={formActionOverlayClass}
         open={pending !== null}
         locked={action.isPending}
         variant={copy?.danger ? 'alert' : 'confirm'}

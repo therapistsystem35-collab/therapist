@@ -6,6 +6,8 @@ import { cn } from "@/lib/cn"
 
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
+import { useAdminKit } from "@/lib/kit/adminKit"
+import { ADMIN_FIELD_DESCRIPTION } from "./adminLooks"
 
 function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   return (
@@ -139,6 +141,8 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
+  const admin = useAdminKit()
+
   return (
     <p
       data-slot="field-description"
@@ -146,7 +150,8 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
         "text-sm leading-normal font-normal text-muted-foreground group-has-[[data-orientation=horizontal]]/field:text-balance",
         "last:mt-0 nth-last-2:-mt-1 [[data-variant=legend]+&]:-mt-1.5",
         "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
-        className
+        className,
+        admin && ADMIN_FIELD_DESCRIPTION
       )}
       {...props}
     />

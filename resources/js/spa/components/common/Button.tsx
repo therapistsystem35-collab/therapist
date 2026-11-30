@@ -4,6 +4,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/cn';
 import { PanelLink } from '@/lib/navigation/PanelLink';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { useAdminKit } from '@/lib/kit/adminKit';
+import { ADMIN_TOUCH_HEIGHT } from '@/components/ui/adminLooks';
 
 /**
  * The one button, on shadcn's Button. `sm` is the dense toolbar size. The admin uses three sizes: `sm` 32, `md` 36 (default) and `lg` 44
@@ -93,8 +95,8 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | '
   trailing?: boolean;
   /** Grows the hit area to 44px with a pseudo-element, without moving anything (`sm` for a 32px button, `md` for 36px). Default: none. */
   hitArea?: keyof typeof HIT_AREA_CLASS;
-  /** Extra classes, merged last (they win over the variant). */
-  className?: string;
+  /** Extra classes on the button face, merged last (they win over the variant). Opt-in; unset adds nothing. */
+  faceClassName?: string;
 };
 
 export function Button({
@@ -109,7 +111,7 @@ export function Button({
   touch = false,
   trailing = false,
   hitArea,
-  className,
+  faceClassName,
   children,
   ...rest
 }: ButtonProps) {
@@ -123,7 +125,7 @@ export function Button({
       size={uiSize(size, iconOnly)}
       disabled={disabled || busy}
       aria-busy={busy ? 'true' : undefined}
-      className={cn(iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), touch && TOUCH_CLASS, trailing && variant === 'ghost' && size === 'record' && TRAILING_CLASS, hitArea && HIT_AREA_CLASS[hitArea], className) || undefined}
+      className={cn(iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), touch && TOUCH_CLASS, trailing && variant === 'ghost' && size === 'record' && TRAILING_CLASS, hitArea && HIT_AREA_CLASS[hitArea], faceClassName) || undefined}
       {...rest}
     >
       {busy ? <Spinner role="presentation" aria-label={undefined} aria-hidden="true" /> : icon}
@@ -147,8 +149,8 @@ type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className'
   size?: ButtonSize;
   iconOnly?: boolean;
   icon?: ReactNode;
-  /** Extra classes, merged last (the icon button's hit area). */
-  className?: string;
+  /** Extra classes on the link face, merged last (the icon button's hit area). Opt-in; unset adds nothing. */
+  faceClassName?: string;
 };
 
 type ButtonAnchorProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'style' | 'href'> & {
@@ -163,8 +165,10 @@ type ButtonAnchorProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'classNam
  * JavaScript (site pages, the prerendered error pages). Inside a panel use ButtonLink.
  */
 export function ButtonAnchor({ href, variant = 'primary', size = 'md', icon, children, ...rest }: ButtonAnchorProps) {
+  const admin = useAdminKit();
+
   return (
-    <a href={href} data-slot="button" className={buttonVariants({ variant: VARIANT[variant], size: uiSize(size, false) })} {...rest}>
+    <a href={href} data-slot="button" className={cn(buttonVariants({ variant: VARIANT[variant], size: uiSize(size, false) }), admin && !('data-slot' in rest) && ADMIN_TOUCH_HEIGHT)} {...rest}>
       {icon}
       {children}
     </a>
@@ -172,12 +176,14 @@ export function ButtonAnchor({ href, variant = 'primary', size = 'md', icon, chi
 }
 
 /** A panel link that looks like Button (create, view). */
-export function ButtonLink({ to, variant = 'primary', size = 'md', iconOnly = false, icon, className, children, ...rest }: ButtonLinkProps) {
+export function ButtonLink({ to, variant = 'primary', size = 'md', iconOnly = false, icon, faceClassName, children, ...rest }: ButtonLinkProps) {
+  const admin = useAdminKit();
+
   return (
     <PanelLink
       to={to}
       data-slot="button"
-      className={cn(buttonVariants({ variant: VARIANT[variant], size: uiSize(size, iconOnly) }), iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), className)}
+      className={cn(buttonVariants({ variant: VARIANT[variant], size: uiSize(size, iconOnly) }), iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), faceClassName, admin && !('data-slot' in rest) && ADMIN_TOUCH_HEIGHT)}
       {...rest}
     >
       {icon}

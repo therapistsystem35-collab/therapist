@@ -10,6 +10,7 @@ import { DateRangeFilter } from '@/components/common/DateRangeFilter';
 import { t } from '@/lib/i18n/t';
 import { formatCount } from '@/lib/admin/format';
 import { valueOrDash } from './shared';
+import { SplitPanels } from '@/components/common/layout/layout';
 
 export function ActivityPanel({ id, row }: { id: string; row: TherapistDetail }) {
   const [period, setPeriod] = useState('monthly');
@@ -21,7 +22,7 @@ export function ActivityPanel({ id, row }: { id: string; row: TherapistDetail })
   const failed = query.isError && query.data === undefined;
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[2fr_1fr]">
+    <SplitPanels ratio="wide-narrow">
       <Card title={t('admin.therapist_details.whatsapp_usage')} subtitle={t('admin.therapist_details.patient_facing_activation_links_and_appointment_reminders_sent')}>
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -67,6 +68,6 @@ export function ActivityPanel({ id, row }: { id: string; row: TherapistDetail })
           ]}
         />
       </Card>
-    </div>
+    </SplitPanels>
   );
 }

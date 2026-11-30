@@ -22,7 +22,7 @@ import { ChevronRightIcon } from '../icons';
 import { useCollapsiblePersist } from '../useCollapsiblePersist';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
-import { ADMIN_COLORED_NAV_ROW, ADMIN_CONTENT, ADMIN_TRIGGER, NAV_ROW, PHYSIO_CONTENT } from './sidebarLooks';
+import { ADMIN_COLORED_NAV_ROW, ADMIN_CONTENT, ADMIN_TRIGGER, INSET_FRAME, NAV_ROW, PHYSIO_CONTENT } from './sidebarLooks';
 
 export { useSidebar };
 
@@ -136,7 +136,7 @@ export function SidebarProvider({
       data-shell-variant={variant}
       className={
         variant === 'inset'
-          ? 'h-svh min-h-0 overflow-hidden bg-sidebar text-foreground'
+          ? INSET_FRAME
           : 'h-svh min-h-0 overflow-hidden bg-background text-foreground'
       }
     >

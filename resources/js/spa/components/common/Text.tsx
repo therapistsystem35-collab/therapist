@@ -15,6 +15,7 @@ const SIZE = {
   label: 'text-label',
   sm: 'text-sm',
   base: 'text-base',
+  xl: 'text-xl',
   /** No size class: the text takes the size of its parent. */
   inherit: '',
 } as const;
@@ -40,6 +41,7 @@ export function Text({
   block = false,
   spaced = false,
   breakAll = false,
+  nowrap = false,
   title,
   id,
   role,
@@ -64,6 +66,8 @@ export function Text({
   spaced?: boolean;
   /** Break anywhere, for an unbroken token (an id, a key). */
   breakAll?: boolean;
+  /** Keep the text on one line (a date, a status in a table cell). */
+  nowrap?: boolean;
   title?: string;
   id?: string;
   role?: 'alert' | 'status';
@@ -71,7 +75,7 @@ export function Text({
   dir?: 'ltr' | 'rtl' | 'auto';
   children?: ReactNode;
 }) {
-  const className = [SIZE[size], TONE[tone], WEIGHT[weight], truncate ? 'truncate' : '', preWrap ? 'whitespace-pre-wrap' : '', clamp ? 'line-clamp-3' : '', strike ? 'line-through' : '', tabular ? 'tabular-nums' : '', block ? 'block' : '', spaced ? 'mt-1' : '', breakAll ? 'min-w-0 break-all' : '']
+  const className = [SIZE[size], TONE[tone], WEIGHT[weight], truncate ? 'truncate' : '', preWrap ? 'whitespace-pre-wrap' : '', clamp ? 'line-clamp-3' : '', strike ? 'line-through' : '', tabular ? 'tabular-nums' : '', block ? 'block' : '', spaced ? 'mt-1' : '', breakAll ? 'min-w-0 break-all' : '', nowrap ? 'whitespace-nowrap' : '']
     .filter(Boolean)
     .join(' ');
 

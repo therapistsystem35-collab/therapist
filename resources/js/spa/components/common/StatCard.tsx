@@ -2,6 +2,9 @@ import { Children, isValidElement, type ReactNode } from 'react';
 import { Card as UiCard } from '@/components/ui/card';
 import { PanelLink } from '@/lib/navigation/PanelLink';
 import { Skeleton as UiSkeleton } from '@/components/ui/skeleton';
+import { ADMIN_STAT_LABEL } from '@/components/ui/adminLooks';
+import { cn } from '@/lib/cn';
+import { useAdminKit } from '@/lib/kit/adminKit';
 
 /**
  * KPI tile and the grid that holds it, on shadcn's Card and Skeleton.
@@ -150,6 +153,7 @@ export function StatCard({
   pressed,
   children,
 }: StatCardProps) {
+  const admin = useAdminKit();
   const showDelta = delta !== undefined && delta !== null && delta !== '';
   const showHint = hint !== undefined && hint !== null && hint !== '';
   const showFooter = showDelta || showHint;
@@ -178,7 +182,7 @@ export function StatCard({
           <>
             <div className="flex items-start justify-between gap-3">
               <div className="grid min-w-0 flex-1 gap-1">
-                <p data-slot="stat-card-label" className="text-xs text-muted-foreground">{label}</p>
+                <p data-slot="stat-card-label" className={cn('text-xs text-muted-foreground', admin && ADMIN_STAT_LABEL)}>{label}</p>
                 {hasEmpty ? <p className="text-sm text-muted-foreground">{emptyText}</p> : <p className="truncate text-xl leading-7 font-semibold tracking-tight tabular-nums" title={valueTitle}>{value}</p>}
                 {showDelta ? <p className={`text-xs font-medium ${INSIGHT_DELTA[tone]}`}>{delta}</p> : null}
                 {showHint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
@@ -345,7 +349,7 @@ export function StatCard({
                     {icon}
                   </span>
                 ) : null}
-                <p data-slot="stat-card-label" className="min-w-0 truncate text-label text-muted-foreground">{label}</p>
+                <p data-slot="stat-card-label" className={cn('min-w-0 truncate text-label text-muted-foreground', admin && ADMIN_STAT_LABEL)}>{label}</p>
               </div>
               <p className="text-3xl font-semibold tracking-tight">{value}</p>
             </div>
@@ -384,7 +388,7 @@ export function StatCard({
       ) : (
         <div className="flex items-start justify-between gap-3">
           <div className="grid min-w-0 gap-1">
-            <p data-slot="stat-card-label" className="text-label text-muted-foreground">{label}</p>
+            <p data-slot="stat-card-label" className={cn('text-label text-muted-foreground', admin && ADMIN_STAT_LABEL)}>{label}</p>
             <p className="text-2xl font-semibold tracking-tight">{value}</p>
             {showDelta ? <p className={`text-sm font-medium ${DELTA_TONE[tone]}`}>{delta}</p> : null}
             {showHint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}

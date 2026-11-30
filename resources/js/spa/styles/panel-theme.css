@@ -56,55 +56,19 @@
 }
 
 /*
- * Inset shell: one full-viewport brand surface behind sidebar + page card.
- * Colored uses the same gradient (direction + stops) the rail always used — painted once here so
- * the sidebar is not a second, narrower gradient that looks detached.
- * CSS, not utilities: the critical documents/critical/physio-theme.css paints `[data-shell]` unlayered, and only an
- * unlayered rule can override it. The plain shell frame, the page column, the nav rows, the group rules and the brief
- * meter are utilities (components/common/layout/Sidebar.tsx + sidebarLooks.ts, shells/shared/AppShell.tsx,
- * shells/physio/BriefUsageMeter.tsx).
- */
-:is([data-portal="physio"], [data-portal="admin"]) [data-shell][data-shell-variant="inset"] {
-    background-color: var(--sidebar);
-    background-image: none;
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-}
-
-:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-shell][data-shell-variant="inset"] {
-    background-color: var(--brand-rail);
-    background-image: var(--tl-panel-frame-gradient);
-}
-
-/*
+ * The sidebar fill, text and border colours, the colored rail gradient, and the inset shell frame are utilities and the critical
+ * documents/critical/physio-theme.css (components/common/layout/sidebarLooks.ts INSET_FRAME, components/ui/sidebar.tsx). Only the
+ * colored rail's remap of the kit text tokens stays here: it is a variable block, scoped to the painted panel.
+ *
  * [data-sidebar="sidebar"] is the painted panel: the inner div on desktop and the sheet on mobile,
  * which is portaled into <body>, outside [data-shell].
  */
-:is([data-portal="physio"], [data-portal="admin"]) [data-sidebar="sidebar"] {
-    background-color: var(--sidebar);
-    background-image: none;
-    color: var(--sidebar-foreground);
-    border-color: var(--sidebar-border);
-}
-
 :is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-sidebar="sidebar"] {
     /* Remap kit text tokens so kit parts in the header and footer stay readable on the brand fill. */
     --foreground: #ffffff;
     --background: var(--brand-rail);
     --muted-foreground: rgba(255, 255, 255, 0.85);
     --border: rgba(255, 255, 255, 0.18);
-}
-
-/* Classic (non-inset) colored rail + mobile sheet: paint the gradient on the panel itself. */
-:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-shell]:not([data-shell-variant="inset"]) [data-sidebar="sidebar"],
-:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-sidebar="sidebar"][data-mobile="true"] {
-    background-image: var(--tl-panel-frame-gradient);
-}
-
-/* Inset: sidebar is chrome on the shared full-page frame — no second fill. */
-:is([data-portal="physio"], [data-portal="admin"]) [data-shell][data-shell-variant="inset"] [data-sidebar="sidebar"] {
-    background-color: transparent;
-    background-image: none;
 }
 
 /*
@@ -138,6 +102,6 @@
 }
 
 [data-portal="physio"][data-theme="dark"] {
-    --sidebar-accent: rgba(91, 164, 224, 0.16);
+    --sidebar-accent: color-mix(in srgb, var(--dark-primary-physio) 24%, transparent);
     --sidebar-accent-foreground: #f8fafc;
 }

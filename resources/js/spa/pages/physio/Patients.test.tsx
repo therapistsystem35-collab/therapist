@@ -142,7 +142,7 @@ describe('physio patients list', () => {
   it('reads its filters from the URL and sends them with the list request', async () => {
     const page = await renderPage(<PhysioPatientsPage />, {
       path: `${URL}?q=ali&case=open&account=active&practice=clinic`,
-      routes: { [LIST]: list([row('p1', 'Ali Haddad')]) },
+      routes: { [LIST]: list([row('p1', 'Ali Haddad')]), 'GET /physio/recent-patients': { data: [] } },
     });
 
     await waitFor(() => hasText(page.root, 'Ali Haddad'));

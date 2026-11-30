@@ -117,7 +117,7 @@ export function PhotoViewerDialog({ open, onOpenChange, photoUrl, labels, busy =
         <div className="flex items-center justify-between gap-3">
           <DialogTitle className="min-w-0 truncate text-base font-semibold text-white">{labels.title}</DialogTitle>
           <DialogClose asChild>
-            <Button variant="ghost" iconOnly touch className="text-white hover:bg-white/10 hover:text-white">
+            <Button variant="ghost" iconOnly touch faceClassName="text-white hover:bg-white/10 hover:text-white">
               <Icon icon={XIcon} size="md" />
               {labels.close}
             </Button>
@@ -149,16 +149,16 @@ export function PhotoViewerDialog({ open, onOpenChange, photoUrl, labels, busy =
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-1 rounded-lg bg-white/10 p-1" role="group" aria-label={labels.title}>
-            <Button variant="ghost" iconOnly touch disabled={zoom <= VIEWER_MIN_ZOOM} onClick={() => applyZoom(zoom - VIEWER_ZOOM_STEP)} className="text-white hover:bg-white/10 hover:text-white">
+            <Button variant="ghost" iconOnly touch disabled={zoom <= VIEWER_MIN_ZOOM} onClick={() => applyZoom(zoom - VIEWER_ZOOM_STEP)} faceClassName="text-white hover:bg-white/10 hover:text-white">
               <Icon icon={ZoomOutIcon} size="md" />
               {labels.zoomOut}
             </Button>
             <span className="min-w-10 text-center text-small tabular-nums" aria-live="polite">{`${zoom}x`}</span>
-            <Button variant="ghost" iconOnly touch disabled={zoom >= VIEWER_MAX_ZOOM} onClick={() => applyZoom(zoom + VIEWER_ZOOM_STEP)} className="text-white hover:bg-white/10 hover:text-white">
+            <Button variant="ghost" iconOnly touch disabled={zoom >= VIEWER_MAX_ZOOM} onClick={() => applyZoom(zoom + VIEWER_ZOOM_STEP)} faceClassName="text-white hover:bg-white/10 hover:text-white">
               <Icon icon={ZoomInIcon} size="md" />
               {labels.zoomIn}
             </Button>
-            <Button variant="ghost" iconOnly touch disabled={zoom === VIEWER_MIN_ZOOM} onClick={() => applyZoom(VIEWER_MIN_ZOOM)} className="text-white hover:bg-white/10 hover:text-white">
+            <Button variant="ghost" iconOnly touch disabled={zoom === VIEWER_MIN_ZOOM} onClick={() => applyZoom(VIEWER_MIN_ZOOM)} faceClassName="text-white hover:bg-white/10 hover:text-white">
               <Icon icon={RotateCcwIcon} size="md" />
               {labels.zoomReset}
             </Button>
@@ -167,7 +167,7 @@ export function PhotoViewerDialog({ open, onOpenChange, photoUrl, labels, busy =
             <Button variant="primary" size="md" touch disabled={busy} icon={<Icon icon={UploadIcon} />} onClick={onChange}>
               {labels.change}
             </Button>
-            <Button variant="danger-outline" size="md" touch disabled={busy} icon={<Icon icon={Trash2Icon} />} onClick={onRemove} className="border-red-400/60 bg-transparent text-red-300 hover:bg-red-500/15 hover:text-red-200">
+            <Button variant="danger-outline" size="md" touch disabled={busy} icon={<Icon icon={Trash2Icon} />} onClick={onRemove} faceClassName="border-red-400/60 bg-transparent text-red-300 hover:bg-red-500/15 hover:text-red-200">
               {labels.remove}
             </Button>
           </div>

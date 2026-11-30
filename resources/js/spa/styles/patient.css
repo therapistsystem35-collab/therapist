@@ -3,10 +3,8 @@
 @import './patient-tokens.css';
 @import './patient-shell.css';
 @import './patient/therapist-detail.css';
-@import './patient/home.css';
 @import './patient/profile.css';
 @import './patient/case-detail.css';
-@import './patient/notifications.css';
 @import './patient/book-appointment.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */
@@ -56,4 +54,29 @@
 @source not '../shells/booking';
 @source not '../shells/physio';
 
-/* Patient tokens (--pt-*, --pt-panel-*, --patient-shell-*, --primary) and the shell: patient-tokens.css, patient-shell.css. */
+
+/* The phone sheet slides in from the start edge (shells/patient/classes.ts, sheetPanelClass). */
+@theme inline {
+    --animate-pshell-sheet-in: pshell-sheet-in var(--patient-shell-sheet-slide) ease-in-out;
+    --animate-pshell-sheet-in-rtl: pshell-sheet-in-rtl var(--patient-shell-sheet-slide) ease-in-out;
+
+    @keyframes pshell-sheet-in {
+        from {
+            transform: translateX(-100%);
+        }
+
+        to {
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes pshell-sheet-in-rtl {
+        from {
+            transform: translateX(100%);
+        }
+
+        to {
+            transform: translateX(0);
+        }
+    }
+}

@@ -1,6 +1,7 @@
 import { emptyValue, formatDate, formatDateTime, toDate } from '@/lib/admin/format';
 import { t } from '@/lib/i18n/t';
 import type { FormModalState } from '@/lib/hooks/useFormModal';
+import type { UpdateTherapistFields } from '../../../lib/api/admin/therapists';
 
 export type FormParts<TFields> = Pick<FormModalState<TFields, unknown>, 'open' | 'fields' | 'set' | 'errors' | 'modal'>;
 
@@ -65,3 +66,18 @@ export function endsBadgeLabel(state: EndsState, daysLeft: number | null): strin
 export function joinMeta(parts: string[]): string {
   return parts.filter((part) => !isBlank(part)).join(' · ');
 }
+
+/** The edit form before a therapist is loaded into it. */
+export const blankEdit = (): UpdateTherapistFields => ({
+  first_name: '',
+  middle_name: '',
+  last_name: '',
+  email: '',
+  phone: '',
+  date_of_birth: '',
+  type: '',
+  license_nb: '',
+  clinic_address: '',
+  password: '',
+  password_confirmation: '',
+});

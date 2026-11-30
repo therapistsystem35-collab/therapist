@@ -911,22 +911,22 @@ describe('physio case: Sessions', () => {
       await waitFor(() => selectedTab(page) === 'Overview' || null, 'the Overview tab');
     });
 
-    it('opens another row beside the list, marks it current and focuses its heading', async () => {
+    it('opens another row beside the list and marks it current, without moving focus', async () => {
       restoreMedia = mockMedia(SPLIT);
       const page = await open({}, sessionsUrl);
       await waitFor(() => heading(page, 's2'));
 
+      // Split view keeps list and panel in place, so neither a pick nor the open row again scrolls or focuses (2f3cf57b7).
       await press(byRole(page.root, 'button', ROW_1));
       await waitFor(() => heading(page, 's1'));
       expect(param(page, 'session_id')).toBe('s1');
       expect(current(page)).toEqual([ROW_1]);
-      await waitFor(() => document.activeElement === heading(page, 's1') || null, 'focus on the heading');
+      expect(document.activeElement).not.toBe(heading(page, 's1'));
 
-      // The open row again brings its heading back, without a new history entry or a remount.
-      (document.activeElement as HTMLElement).blur();
+      // The open row again changes nothing: no new history entry, no remount, no focus move.
       const mounts = panel.props.length;
       await press(byRole(page.root, 'button', ROW_1));
-      expect(document.activeElement).toBe(heading(page, 's1'));
+      expect(document.activeElement).not.toBe(heading(page, 's1'));
       expect(param(page, 'session_id')).toBe('s1');
       expect(panel.props.length - mounts).toBeLessThanOrEqual(1);
     });

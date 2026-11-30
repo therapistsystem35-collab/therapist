@@ -23,3 +23,11 @@ export const ADMIN_COLORED_NAV_ROW =
 
 /** Admin: a 36px toggle on the control scale, with a 44px hit area (a pseudo-element, so nothing moves). */
 export const ADMIN_TRIGGER = 'relative size-9 after:absolute after:-inset-1 after:content-[""]';
+
+/**
+ * Inset shell: one full-viewport brand surface behind the sidebar and the page card. The sidebar fill, and on the colored theme the
+ * same rail gradient the sidebar always used, painted once here so the rail is not a second, narrower gradient. The critical
+ * physio-theme.css paints `[data-shell]` in its own `tl-critical` layer, so these utilities win over it.
+ */
+export const INSET_FRAME =
+  'h-svh min-h-0 overflow-hidden bg-sidebar bg-none bg-size-[100%_100%] bg-no-repeat text-foreground colored:bg-brand-rail colored:bg-(image:--tl-panel-frame-gradient)';

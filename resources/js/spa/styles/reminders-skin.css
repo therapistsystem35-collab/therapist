@@ -14,6 +14,9 @@
 .rm-page {
     --physio-primary: #1a6b9e;
     --physio-primary-hover: #155a7f;
+    /* A solid primary fill (current page, lock button) and its hover; text and links read --physio-primary. */
+    --rm-fill: var(--physio-primary);
+    --rm-fill-hover: var(--physio-primary-hover);
     --physio-primary-soft-bg: #e8f2f8;
     --physio-primary-border-soft: color-mix(in srgb, #1a6b9e 35%, #ffffff);
     --physio-primary-tint: color-mix(in srgb, #1a6b9e 8%, #ffffff);
@@ -38,11 +41,14 @@
 }
 
 [data-portal="physio"][data-theme="dark"] .rm-page {
-    --physio-primary: #5ba4e0;
-    --physio-primary-hover: #7bb6e7;
-    --physio-primary-soft-bg: rgba(91, 164, 224, 0.16);
-    --physio-primary-border-soft: color-mix(in srgb, #5ba4e0 35%, #0f172a);
-    --physio-primary-tint: color-mix(in srgb, #5ba4e0 8%, #0f172a);
+    /* Brand blue on dark: the fill is --dark-primary-physio (white text 4.52:1); text and links on the dark page use the ink step (10.2:1), since the fill as text is 3.95:1. */
+    --rm-fill: var(--dark-primary-physio);
+    --rm-fill-hover: color-mix(in srgb, var(--dark-primary-physio) 82%, black);
+    --physio-primary: var(--dark-primary-ink-physio);
+    --physio-primary-hover: color-mix(in srgb, var(--dark-primary-ink-physio) 80%, white);
+    --physio-primary-soft-bg: color-mix(in srgb, var(--dark-primary-physio) 24%, transparent);
+    --physio-primary-border-soft: color-mix(in srgb, var(--dark-primary-physio) 45%, #0f172a);
+    --physio-primary-tint: color-mix(in srgb, var(--dark-primary-physio) 12%, #0f172a);
     --physio-muted: #94a3b8;
     --physio-text: #f8fafc;
     --physio-surface: #0f172a;
@@ -81,9 +87,9 @@
 
 [data-portal="physio"][data-theme="dark"] .rm-page {
     --rm-shadow: none;
-    --rm-blue: #5ba4e0;
-    --rm-blue-ink: #9ec9ea;
-    --rm-blue-soft: rgba(91, 164, 224, 0.18);
+    --rm-blue: var(--dark-primary-physio);
+    --rm-blue-ink: var(--dark-primary-ink-physio);
+    --rm-blue-soft: color-mix(in srgb, var(--dark-primary-physio) 26%, transparent);
     --rm-teal: #5eead4;
     --rm-teal-soft: rgba(94, 234, 212, 0.14);
     --rm-green: #94c748;

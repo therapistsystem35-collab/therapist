@@ -14,7 +14,9 @@ import { PracticeForm } from './settings/PracticeTab';
 import { ProfileForm } from './settings/ProfileTab';
 import { RemindersForm } from './settings/RemindersTab';
 import { DevicesPanel, PasswordForm } from './settings/SecurityTab';
+import { SETTINGS_SKIN } from './settings/settingsSkin';
 import { resolveTab } from './settings/types';
+import { cn } from '@/lib/cn';
 import { t } from '@/lib/i18n/t';
 
 export function SettingsPage() {
@@ -87,7 +89,7 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
         />
       }
     >
-      <div className="min-w-0 w-full" data-tab={active} data-settings-skin={active === 'booking' ? undefined : ''}>
+      <div className={cn('min-w-0 w-full', active !== 'booking' && SETTINGS_SKIN)} data-tab={active} data-settings-skin={active === 'booking' ? undefined : ''}>
         {active === 'security' && (
           <Stack gap="3">
             <PasswordForm />
@@ -97,7 +99,7 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
         {active === 'reminders' && payload.reminders && <RemindersForm reminders={payload.reminders} therapistName={`${payload.profile.first_name} ${payload.profile.last_name}`.trim()} />}
         {active === 'practice' && (
           <Stack gap="3">
-            <LocationsPanel locations={payload.locations} reminders={payload.reminders_enabled} countries={payload.phone_countries} />
+            <LocationsPanel locations={payload.locations} reminders={payload.reminders_enabled} />
             <PracticeForm payload={payload} />
           </Stack>
         )}

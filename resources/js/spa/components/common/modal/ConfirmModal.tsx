@@ -12,6 +12,8 @@ import { Input } from '@/components/common/Input';
 import { useRestoreFocus } from '@/components/common/modal/useRestoreFocus';
 import { cn } from '@/lib/cn';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { useAdminKit } from '@/lib/kit/adminKit';
+import { ADMIN_MODAL_FOOTER } from '@/components/ui/adminLooks';
 
 export type ConfirmModalVariant = 'confirm' | 'danger' | 'alert' | 'celebration';
 
@@ -46,7 +48,9 @@ export interface ConfirmModalProps {
   /** Hand focus back to the element that opened the dialog when it closes. Default: on in the admin panel, off elsewhere. */
   restoreFocus?: boolean;
   /** Extra classes on the dialog box, merged last (a page's own dialog look, e.g. the physio Templates confirm). */
-  className?: string;
+  contentClassName?: string;
+  /** Extra classes on the dimmed backdrop, merged last (the physio Templates confirm tints and blurs it). */
+  overlayClassName?: string;
 }
 
 /**
@@ -74,9 +78,11 @@ export function ConfirmModal({
   requireText,
   children,
   restoreFocus,
-  className,
+  contentClassName,
+  overlayClassName,
 }: ConfirmModalProps) {
   const { t } = useT();
+  const admin = useAdminKit();
   const returnFocus = useRestoreFocus(open, restoreFocus);
   const [typed, setTyped] = useState('');
   const [wasOpen, setWasOpen] = useState(open);
@@ -111,9 +117,10 @@ export function ConfirmModal({
       <AlertDialogContent
         id={dialogId}
         onOverlayClick={requestClose}
+        overlayClassName={overlayClassName}
         onCloseAutoFocus={returnFocus}
         {...(hasSubtitle ? {} : { 'aria-describedby': undefined })}
-        className={cn('flex max-h-[90vh] flex-col gap-0 overflow-hidden rounded-lg bg-background p-0 shadow-overlay sm:max-w-lg', className)}
+        className={cn('flex max-h-[90vh] flex-col gap-0 overflow-hidden rounded-lg bg-background p-0 shadow-overlay sm:max-w-lg', contentClassName)}
       >
         <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className={hasHeaderIcon ? 'flex items-start gap-3' : undefined}>
@@ -149,7 +156,7 @@ export function ConfirmModal({
             ) : null}
           </div>
         )}
-        <div data-slot="modal-footer" className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4">
+        <div data-slot="modal-footer" className={cn('flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4', admin && ADMIN_MODAL_FOOTER)}>
           <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
           {onConfirm && (
             <Button variant={confirmVariant} busy={pending} busyLabel={busyLabel} disabled={confirmDisabled || typedMissing} onClick={onConfirm}>

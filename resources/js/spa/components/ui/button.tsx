@@ -2,6 +2,8 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/cn"
 import { Slot } from "radix-ui"
+import { useAdminKit } from "@/lib/kit/adminKit"
+import { ADMIN_ICON_BUTTON, ADMIN_POPUP_BUTTON, ADMIN_TOUCH_HEIGHT } from "./adminLooks"
 
 const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -75,6 +77,19 @@ const buttonVariants = cva(
   }
 )
 
+// app: the Admin panel's touch targets and hit areas (lib/kit/adminKit.tsx); nothing is added outside the Admin shell. A Radix trigger
+// (tooltip, dropdown, popover) that wraps a Button with asChild replaces its data-slot, and the old [data-slot=button] rules did not reach those, so neither does this.
+function adminButtonLook(size: string | null | undefined, hasPopup: boolean) {
+  if (size === "icon" || size === "icon-sm") {
+    return ADMIN_ICON_BUTTON
+  }
+  if (size?.startsWith("icon")) {
+    return undefined
+  }
+
+  return cn(ADMIN_TOUCH_HEIGHT, hasPopup && ADMIN_POPUP_BUTTON)
+}
+
 function Button({
   className,
   variant = "default",
@@ -86,13 +101,14 @@ function Button({
     asChild?: boolean
   }) {
   const Comp = asChild ? Slot.Root : "button"
+  const admin = useAdminKit()
 
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, size, className }), admin && !("data-slot" in props) && adminButtonLook(size, props["aria-haspopup"] !== undefined))}
       {...props}
     />
   )

@@ -10,6 +10,8 @@ import { List } from './List';
 import { TableOverlay } from './loading/TableOverlay';
 import { Pagination } from './Pagination';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { useAdminKit } from '@/lib/kit/adminKit';
+import { ADMIN_ROW_FOCUS } from '@/components/ui/adminLooks';
 
 /**
  * List table. Props: columns, rows, loading, refetching, error, onRetry, empty, onRowClick, pagination,
@@ -369,7 +371,7 @@ function stickyClass(column: { sticky?: 'end' }, admin: boolean, scrolled: boole
     return undefined;
   }
 
-  return cn('sticky end-0 z-[5] whitespace-nowrap', header ? 'bg-[color-mix(in_srgb,var(--muted)_40%,var(--background))]' : 'bg-background', scrolled && 'border-s');
+  return cn('sticky end-0 z-[5] whitespace-nowrap', header ? 'bg-table-sticky-head' : 'bg-background', scrolled && 'border-s');
 }
 
 export function DataTable<Row>({
@@ -396,6 +398,7 @@ export function DataTable<Row>({
 }: DataTableProps<Row>) {
   const { t } = useT();
   const admin = appearance === 'admin';
+  const adminKit = useAdminKit();
   const placeholder = admin ? t('admin.ui.empty_value') : undefined;
   const belowMd = useIsMobile();
   const belowLg = useMediaQuery('(max-width: 1023px)');
@@ -486,7 +489,7 @@ export function DataTable<Row>({
               return (
                 <TableRow
                   key={key}
-                  className={cn(rowClass(onRowClick !== undefined, isEmphasized, isSelected), ROW_DENSITY[density])}
+                  className={cn(rowClass(onRowClick !== undefined, isEmphasized, isSelected), ROW_DENSITY[density], adminKit && onRowClick !== undefined && ADMIN_ROW_FOCUS)}
                   data-state={isSelected ? 'selected' : undefined}
                   data-emphasized={isEmphasized ? '' : undefined}
                   data-clickable={onRowClick ? '' : undefined}

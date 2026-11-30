@@ -16,10 +16,18 @@ import { DocumentTextIcon, GuardianUserIcon, UserGroupIcon } from './components/
 import { HomeTherapistCard } from './components/HomeTherapistCard';
 import {
   homeAmberBadgeClass,
+  homeButtonClass,
   homeEmptyClass,
   homeEmptyDescriptionClass,
   homeEmptyIconWrapClass,
   homeEmptyTitleClass,
+  homeGuardianBannerClass,
+  homeNoticeBodyClass,
+  homeNoticeClass,
+  homeNoticeDismissClass,
+  homeNoticeMessageClass,
+  homeNoticeTitleClass,
+  homeNoticesClass,
   homePageClass,
   homeSectionLabelClass,
   homeStatClass,
@@ -27,11 +35,12 @@ import {
   homeStatValueClass,
   homeStatsClass,
   homeTherapistGridClass,
+  homeTopClass,
 } from './components/homeClasses';
 
 /**
- * Patient home ("Your treatment"). Markup follows the production Filament page (utilities in components/homeClasses.ts;
- * styles/patient/home.css keeps what the harness cannot render); every string comes from patient.home_page.
+ * Patient home ("Your treatment"). Markup follows the production Filament page (utilities in components/homeClasses.ts);
+ * every string comes from patient.home_page.
  */
 
 function PageHeading({ bookable, onBook }: { bookable: boolean; onBook: () => void }) {
@@ -41,7 +50,7 @@ function PageHeading({ bookable, onBook }: { bookable: boolean; onBook: () => vo
       subtitle={t('patient.home_page.follow_your_care_review_your_sessions_and_find')}
       subtitleClassName="dark:text-pt-text-muted!"
       actions={bookable ? (
-        <button type="button" className="tm-btn tm-btn--primary" data-pt="btn-book" data-book-appointment-link onClick={onBook}>
+        <button type="button" className={homeButtonClass('primary')} data-pt="btn-book" data-book-appointment-link onClick={onBook}>
           {t('patient.home_page.book_an_appointment')}
         </button>
       ) : null}
@@ -78,25 +87,25 @@ export function HomePage() {
   return (
     <>
       {home?.guardian || (home && home.notices.length > 0) ? (
-        <div className="pt-home-top">
+        <div className={homeTopClass}>
           {home.guardian ? (
-            <div className="pt-guardian-banner" data-pt="guardian-banner">
+            <div className={homeGuardianBannerClass} data-pt="guardian-banner">
               <GuardianUserIcon />
               {t('patient.home_page.viewing_name_s_account', { name: home.guardian.firstName })}
             </div>
           ) : null}
 
           {home.notices.length > 0 ? (
-            <div className="pt-care-team-notices" role="status" aria-live="polite" aria-label={t('patient.home_page.care_team_notices')}>
+            <div className={homeNoticesClass} role="status" aria-live="polite" aria-label={t('patient.home_page.care_team_notices')}>
               {home.notices.map((notice) => (
-                <article className="pt-care-team-notice" data-pt="notice" key={notice.patientId}>
-                  <div className="pt-care-team-notice-body">
-                    <p className="pt-care-team-notice-title" dir="auto">{notice.title}</p>
-                    <p className="pt-care-team-notice-message" dir="auto">{notice.message}</p>
+                <article className={homeNoticeClass} data-pt="notice" key={notice.patientId}>
+                  <div className={homeNoticeBodyClass}>
+                    <p className={homeNoticeTitleClass} dir="auto">{notice.title}</p>
+                    <p className={homeNoticeMessageClass} dir="auto">{notice.message}</p>
                   </div>
                   <button
                     type="button"
-                    className="pt-care-team-notice-dismiss"
+                    className={homeNoticeDismissClass}
                     aria-label={t('patient.home_page.dismiss_notice')}
                     disabled={pendingAction === `dismiss:${notice.patientId}`}
                     onClick={() => run(`dismiss:${notice.patientId}`, () => dismiss.mutate(notice.patientId, settled))}

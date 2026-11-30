@@ -34,14 +34,14 @@ export const searchClass = cn(
 
 export const createClass = 'ms-auto upto-768:w-full';
 
-/** Create (Filament pcd-btn--primary pcd-btn--section-edit): 13px / 500, 7px 14px, 34px tall from 1024px, 12px icon. */
+/** Create (Filament's primary section-edit button): 13px / 500, 7px 14px, 34px tall from 1024px, 12px icon. */
 export const createButtonClass =
   'px-3.5 py-[7px] border border-primary rounded-tpl-button text-[13px] font-medium leading-[1.2] [&_svg]:size-3 lg:min-h-8.5 upto-768:w-full';
 
 /** One column, two from 36rem, three from 56rem, four from 80rem of the page column. */
 export const gridClass = 'grid grid-cols-[minmax(0,1fr)] gap-4 w-full min-w-0 mt-0.5 @xl:grid-cols-2 @4xl:grid-cols-3 @7xl:grid-cols-4';
 
-/** The card box, shared with its loading placeholder; it is the template-card container the text steps query. */
+/** The card box, shared with its loading placeholder; it is the card container the text steps query. */
 const cardShellClass =
   'relative flex flex-col justify-start items-stretch gap-0 w-full max-w-full min-w-0 h-full min-h-51 pt-[1.15rem] px-[1.15rem] pb-4 overflow-hidden border border-border rounded-2xl bg-card @container/template-card not-dark:border-tpl-line not-dark:bg-white not-dark:shadow-tpl-card upto-768:p-4 upto-480:p-3.5';
 
@@ -134,10 +134,13 @@ export const viewLinkClass = cn(
 export const moreClass = 'hidden w-full mt-2 upto-768:block';
 export const moreTriggerClass = 'flex w-full min-h-11 justify-center';
 
+/** The dimmed backdrop behind the confirm dialog (Filament form-modal.css): slate at 55% with a 4px blur. */
+export const formActionOverlayClass = 'bg-tpl-overlay backdrop-blur-[4px] dark:bg-tpl-overlay-dark';
+
 /**
  * The confirm dialog: 28rem (the `!` beats the kit's sm: width), a 1.25rem radius, grey header and footer bands, a red
- * header and a solid #dc2626 confirm (Filament tm-btn--danger) for a delete. Phones: a .75rem gap on both sides, a 1rem
- * radius and 1rem header and footer padding. Its overlay is styled in templates-skin.css (the kit draws it).
+ * header and a solid #dc2626 confirm (Filament's danger button) for a delete. Phones: a .75rem gap on both sides, a 1rem
+ * radius and 1rem header and footer padding. Its overlay is `formActionOverlayClass`.
  */
 export const formActionDialogClass = cn(
   'max-w-[min(28rem,calc(100%-1.5rem))]! rounded-modal upto-767:max-h-[calc(100dvh-1.5rem)] upto-767:rounded-[1rem]',

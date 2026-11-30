@@ -3,6 +3,7 @@ import { Alert } from '@/components/common/Alert';
 import { OUTLINE_ICONS } from '@/components/common/icons/registry';
 import { Text } from '@/components/common/Text';
 import { Cluster } from '@/components/common/layout/layout';
+import { AdminKitProvider } from '@/lib/kit/adminKit';
 import { t } from '../lib/i18n/t';
 import { useTheme } from '../lib/theme/useTheme';
 import type { ShellData } from '../lib/shell/types';
@@ -13,9 +14,11 @@ import { ShellLink } from './shared/ShellLink';
 /** Admin chrome: no top bar, so pages start at the top. The theme (Colored / White / Dark) is picked on the settings page. */
 export function AdminShell() {
   return (
-    <ShellFrame panel="admin" brand="TheraLink">
-      {(shell) => <AdminChrome shell={shell} />}
-    </ShellFrame>
+    <AdminKitProvider>
+      <ShellFrame panel="admin" brand="TheraLink">
+        {(shell) => <AdminChrome shell={shell} />}
+      </ShellFrame>
+    </AdminKitProvider>
   );
 }
 

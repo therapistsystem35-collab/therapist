@@ -150,3 +150,10 @@
         background-color: color-mix(in srgb, var(--sidebar-foreground) 45%, transparent);
     }
 }
+
+/* The brand mark's logo wipe (components/common/loading/loaderClasses.ts). documents/critical/css-gate.css repeats it for the first paint. */
+@keyframes tl-brand-mark-wipe {
+    0%, 8% { clip-path: inset(0 100% 0 0); }
+    48%, 62% { clip-path: inset(0 0 0 0); }
+    92%, 100% { clip-path: inset(0 0 0 100%); }
+}

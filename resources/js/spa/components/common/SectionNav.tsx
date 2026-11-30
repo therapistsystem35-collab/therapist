@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { useAdminKit } from '@/lib/kit/adminKit';
+import { ADMIN_SECTION_NAV_ITEM } from '@/components/ui/adminLooks';
 
 export interface SectionNavItem {
   id: string;
@@ -53,6 +55,7 @@ export function SectionNav({
   const list = useRef<HTMLUListElement>(null);
   const strip = useRef<HTMLElement>(null);
   const base = useId();
+  const admin = useAdminKit();
 
   // Rail tab strip (below 1280px): bring the current tab to the middle of the strip, sideways only, without animation under reduced motion.
   useEffect(() => {
@@ -141,6 +144,7 @@ export function SectionNav({
                   'flex w-full items-center gap-3 rounded-xl px-4 py-3 text-start text-base font-medium whitespace-nowrap transition-colors',
                   'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                   current ? 'bg-primary/10 font-semibold text-primary' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                  admin && ADMIN_SECTION_NAV_ITEM,
                 )}
               >
                 {item.icon !== undefined && item.icon !== null ? <span aria-hidden="true" className="inline-flex shrink-0 [&_svg:not([class*='size-'])]:size-5">{item.icon}</span> : null}

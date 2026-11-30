@@ -12,6 +12,9 @@ declare(strict_types=1);
 | css_imports: lines importing a .css file, per ts/tsx file under resources/js.
 | static_inline_styles: `style={{ ... }}` with literal values only, per tsx file under resources/js/spa.
 |
+| surveyjs-physio.css stays CSS on purpose: PHP prints its `.tpl-survey-section*` classes (SurveyJsTemplateMapper.php:479), so its
+| rules are allowed by type and its ceiling is 0.
+|
 | Lower a number in the same change that lowers the count; never raise it. A file that reaches 0 styling_rules and is
 | not a token/allowed file is deleted together with its entry.
 */
@@ -19,22 +22,17 @@ declare(strict_types=1);
 return [
     'files' => [
         'resources/js/documents/critical/css-gate.css' => [
-            'styling_rules' => 14,
+            'styling_rules' => 13,
             'hex' => 1,
             'apply' => 0,
         ],
         'resources/js/documents/critical/physio-theme.css' => [
             'styling_rules' => 6,
-            'hex' => 3,
+            'hex' => 0,
             'apply' => 0,
         ],
         'resources/js/spa/components/common/canvas/calendar/fullcalendar.css' => [
             'styling_rules' => 7,
-            'hex' => 0,
-            'apply' => 0,
-        ],
-        'resources/js/spa/components/common/canvas/pain-map/painMap.css' => [
-            'styling_rules' => 16,
             'hex' => 0,
             'apply' => 0,
         ],
@@ -44,12 +42,7 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/components/common/canvas/survey/surveyjs-physio.css' => [
-            'styling_rules' => 3,
-            'hex' => 0,
-            'apply' => 0,
-        ],
-        'resources/js/spa/components/common/loading/page-loader.css' => [
-            'styling_rules' => 15,
+            'styling_rules' => 0,
             'hex' => 0,
             'apply' => 0,
         ],
@@ -59,7 +52,7 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/styles/admin.css' => [
-            'styling_rules' => 25,
+            'styling_rules' => 0,
             'hex' => 0,
             'apply' => 0,
         ],
@@ -79,7 +72,7 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/styles/booking-public.css' => [
-            'styling_rules' => 23,
+            'styling_rules' => 22,
             'hex' => 2,
             'apply' => 0,
         ],
@@ -104,13 +97,13 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/styles/panel-theme.css' => [
-            'styling_rules' => 5,
+            'styling_rules' => 0,
             'hex' => 0,
             'apply' => 0,
         ],
         'resources/js/spa/styles/patient-shell.css' => [
-            'styling_rules' => 35,
-            'hex' => 2,
+            'styling_rules' => 1,
+            'hex' => 0,
             'apply' => 0,
         ],
         'resources/js/spa/styles/patient-tokens.css' => [
@@ -129,28 +122,18 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/styles/patient/case-detail.css' => [
-            'styling_rules' => 62,
-            'hex' => 14,
-            'apply' => 0,
-        ],
-        'resources/js/spa/styles/patient/home.css' => [
-            'styling_rules' => 62,
-            'hex' => 79,
-            'apply' => 0,
-        ],
-        'resources/js/spa/styles/patient/notifications.css' => [
-            'styling_rules' => 36,
-            'hex' => 24,
+            'styling_rules' => 10,
+            'hex' => 1,
             'apply' => 0,
         ],
         'resources/js/spa/styles/patient/profile.css' => [
-            'styling_rules' => 100,
-            'hex' => 106,
+            'styling_rules' => 23,
+            'hex' => 22,
             'apply' => 0,
         ],
         'resources/js/spa/styles/patient/therapist-detail.css' => [
             'styling_rules' => 2,
-            'hex' => 1,
+            'hex' => 0,
             'apply' => 0,
         ],
         'resources/js/spa/styles/physio.css' => [
@@ -174,13 +157,8 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/styles/settings-skin.css' => [
-            'styling_rules' => 39,
-            'hex' => 19,
-            'apply' => 0,
-        ],
-        'resources/js/spa/styles/templates-skin.css' => [
-            'styling_rules' => 2,
-            'hex' => 2,
+            'styling_rules' => 12,
+            'hex' => 0,
             'apply' => 0,
         ],
         'resources/js/spa/styles/tokens.css' => [
@@ -193,10 +171,7 @@ return [
         'resources/js/documents/boot.ts' => 3,
         'resources/js/print/PrintLayout.tsx' => 1,
         'resources/js/spa/components/common/canvas/calendar/Calendar.tsx' => 1,
-        'resources/js/spa/components/common/canvas/pain-map/PainMapImage.tsx' => 1,
         'resources/js/spa/components/common/canvas/survey/SurveyForm.tsx' => 3,
-        'resources/js/spa/components/common/loading/ContentLoader.tsx' => 1,
-        'resources/js/spa/components/common/loading/CssGate.tsx' => 1,
         'resources/js/spa/pages/auth/AuthPages.tsx' => 1,
         'resources/js/spa/pages/auth/LoginPage.tsx' => 1,
     ],

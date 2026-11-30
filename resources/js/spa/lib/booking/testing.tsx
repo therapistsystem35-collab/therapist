@@ -105,13 +105,26 @@ export async function mountBookingScreen(payload: BookingPayload, actions: Parti
     );
   });
 
-  return {
-    root: container,
-    unmount: () => {
-      root.unmount();
-      container.remove();
-    },
+  const unmount = () => {
+    if (!mounted.delete(unmount)) {
+      return;
+    }
+    root.unmount();
+    container.remove();
   };
+  mounted.add(unmount);
+
+  return { root: container, unmount };
+}
+
+/** Screens mounted and not yet unmounted: a test that fails or times out before its own unmount() would leak them into the next test. */
+const mounted = new Set<() => void>();
+
+/** Unmounts every screen a test left mounted. Call it from afterEach. */
+export function unmountAll(): void {
+  for (const unmount of [...mounted]) {
+    unmount();
+  }
 }
 
 // press() and typeInto() are the shared page-test helpers (spa/test/dom.ts); booking tests keep importing them from here.

@@ -168,7 +168,8 @@ describe('PhysioExercisesPage', () => {
     const page = await physio(undefined, { [`POST ${PHYSIO}/d1/active`]: { data: { default_count: 1, custom_count: 0, total: 1, library_mode_changed: false } } });
 
     expect(allByRole(page.root, 'button', /^Pin exercise: Wall squat$/)).toHaveLength(1);
-    expect(allByRole(page.root, 'button', /Bridge/).map((button) => button.getAttribute('aria-label'))).toEqual(['Deactivate Bridge']);
+    // The whole card is a button that opens the exercise (2f3cf57b7), so only the labelled action buttons are counted.
+    expect(allByRole(page.root, 'button', /Bridge/).map((button) => button.getAttribute('aria-label')).filter((label) => label !== null)).toEqual(['Deactivate Bridge']);
     expect(byRole(page.root, 'link', 'View Bridge')).not.toBeNull();
     expect(byRole(page.root, 'link', 'View Wall squat')).not.toBeNull();
     expect(byRole(page.root, 'button', 'Deactivate Bridge')?.textContent).toBe('Deactivate');

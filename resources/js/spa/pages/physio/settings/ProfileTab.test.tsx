@@ -75,11 +75,12 @@ describe('ProfileForm', () => {
     expect(byLabel(page.root, /^Email/)?.getAttribute('aria-invalid')).toBe('true');
   });
 
-  it('shows one Profile card with the photo block first and titled sections', async () => {
+  it('shows one card with the photo block first and titled sections', async () => {
     const page = await open();
 
-    expect(byRole(page.root, 'heading', 'Profile')).not.toBeNull();
-    expect(hasText(page.root, 'Name and contact details used on patient records and reminders.')).toBe(true);
+    // The card has no title or description of its own since 2f3cf57b7 (`layout="stacked"`).
+    expect(byRole(page.root, 'heading', 'Profile')).toBeNull();
+    expect(hasText(page.root, 'Name and contact details used on patient records and reminders.')).toBe(false);
     expect(byRole(page.root, 'button', 'About your photo')).not.toBeNull();
     expect(byRole(page.root, 'button', 'Upload photo')).not.toBeNull();
     expect(hasText(page.root, 'JPEG, PNG or WebP, up to 10 MB. Saved automatically.')).toBe(true);

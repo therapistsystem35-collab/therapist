@@ -60,6 +60,8 @@
     /* An outlined control's text and its stronger border (the hover border, the overflow button). */
     --control-foreground: #374151;
     --control-border: #d1d5db;
+    /* The chevron of a native select in the Settings skin (the same in every theme: the rule never had a dark value). */
+    --select-icon: #93a7c3;
     /* Quieter than muted: caps table headers and a neutral status dot. Never body copy. */
     --faint-foreground: #9ca3af;
     /* The dash of an empty value ("—"). Decorative: the label beside it carries the meaning. */
@@ -250,6 +252,9 @@
  * Audit: docs/najdi/audits/physio-shell-parity-recon.md.
  */
 :root {
+    /* The route loader and the CSS gate on the dark theme (documents/critical/css-gate.css keeps the same value for the first paint). */
+    --tl-page-loader-dark: #0b1120;
+
     /* Sidebar */
     --shell-sidebar-w: 15rem;
     --shell-sidebar-w-icon: 3rem;
@@ -649,10 +654,6 @@
     --color-appt-status-scheduled-bg: var(--appt-status-scheduled-bg);
     --color-appt-status-scheduled-text: var(--appt-status-scheduled-text);
     --color-brand-rail: var(--brand-rail);
-    --color-cd-empty-icon-color: var(--cd-empty-icon-color);
-    --color-cd-empty-icon-surface: var(--cd-empty-icon-surface);
-    --color-cd-empty-muted: var(--cd-empty-muted);
-    --color-cd-empty-title: var(--cd-empty-title);
     --color-login-accent: var(--login-accent);
     --color-login-accent-hover: var(--login-accent-hover);
     --color-login-accent-soft: var(--login-accent-soft);
@@ -729,7 +730,7 @@
     --color-tl-empty-muted: var(--tl-empty-muted);
     --color-tl-empty-title: var(--tl-empty-title);
     --color-tl-heartbeat-color: var(--tl-heartbeat-color);
-    --color-tl-page-loader-bg: var(--tl-page-loader-bg);
+    --color-tl-page-loader-dark: var(--tl-page-loader-dark);
     --color-tl-scroll-thumb: var(--tl-scroll-thumb);
     --radius-login-card: var(--login-radius-card);
     --radius-login-input: var(--login-radius-input);
@@ -977,6 +978,11 @@
     background-image: var(--hero-gradient);
 }
 
+/* DataTable's sticky actions header: the muted band over an opaque page background, so rows never show through. */
+@utility bg-table-sticky-head {
+    background-color: color-mix(in srgb, var(--muted) 40%, var(--background));
+}
+
 @keyframes heartbeat-draw {
     0% { stroke-dashoffset: 100; opacity: 0.45; }
     12% { opacity: 1; }
@@ -1041,6 +1047,24 @@
     --color-tpl-danger-tint: var(--red-100);
     --color-tpl-danger-line: rgba(220, 38, 38, 0.22);
     --color-tpl-danger-line-strong: rgba(220, 38, 38, 0.4);
+    --color-tpl-overlay: rgba(15, 23, 42, 0.55);
+    --color-sk-gray-500: var(--gray-500);
+    --color-sk-gray-900: var(--gray-900);
+    --color-sk-neutral-bg: color-mix(in srgb, var(--primary) 8%, #fff);
+    --color-sk-neutral-line: color-mix(in srgb, var(--primary) 32%, #fff);
+    --color-sk-danger-ink: #a32d2d;
+    --color-sk-danger-line: #f09595;
+    --color-sk-dial-line: rgb(148 163 184 / 0.55);
+    --color-sk-pill-line: #dbe8f1;
+    --color-sk-pill-bg: #f8fbfd;
+    --color-sk-pill-ink: #64748b;
+    --color-sk-pill-on-ink: #155a7f;
+    --color-sk-pill-on-bg: #e8f2f8;
+    --color-sk-rule: #e5e7eb;
+    --color-sk-rule-body: #f3f4f6;
+    --color-sk-faint-bg: #f9fafb;
+    --color-sk-faint-ink: #9ca3af;
+    --color-tpl-overlay-dark: rgba(2, 6, 23, 0.72);
     --color-tpl-dialog-text: #374151;
     --color-tpl-dialog-danger-edge: #fecaca;
     --color-tpl-dialog-danger-title: var(--red-800);

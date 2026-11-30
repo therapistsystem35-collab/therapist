@@ -35,14 +35,15 @@ const SHELL: Record<'admin' | 'physio' | 'patient' | 'auth', string> = {
   patient: SPA + '/shells/PatientShell.tsx',
   auth: SPA + '/shells/AuthLayout.tsx',
 };
-const SHARED_HOST = { shell: 'auth', lazy: ['auth', 'booking', 'public'] } as const;
+// Auth, booking and public share one document host (no panel), but the server links a different sheet to each, and no client
+// route leads from one of them to another (their links are plain <a href> or stay inside the group), so each closure is its own.
 const HOSTS: Record<Portal, { shell: keyof typeof SHELL; lazy: readonly Group[] }> = {
   admin: { shell: 'admin', lazy: ['admin'] },
   physio: { shell: 'physio', lazy: ['physio'] },
   patient: { shell: 'patient', lazy: ['patient'] },
-  auth: SHARED_HOST,
-  booking: SHARED_HOST,
-  public: SHARED_HOST,
+  auth: { shell: 'auth', lazy: ['auth'] },
+  booking: { shell: 'auth', lazy: ['booking'] },
+  public: { shell: 'auth', lazy: ['public'] },
 };
 
 // Only spa files can sit in an excluded spa folder, so aliases that point outside spa (@site/, @mail/, ...) are leaves.
@@ -113,6 +114,9 @@ for (const d of depsOf(ROUTER).dyn) lazy[groupOfLine[routerCode.slice(0, d.pos).
 const shellFiles = new Set(Object.values(SHELL));
 const routerStatic = depsOf(ROUTER).stat.filter((f) => !shellFiles.has(f));
 
+// PanelShell names all three shells in dynamic imports, but a document loads only its own (main.tsx preloads it), so its edges are skipped like the router's.
+const PANEL_SHELL = SPA + '/shells/PanelShell.tsx';
+
 const closureOf = (portal: Portal): Set<string> => {
   const h = HOSTS[portal];
   const stack = [SPA + '/main.tsx', ...routerStatic, SHELL[h.shell], ...h.lazy.flatMap((g) => lazy[g])];
@@ -121,13 +125,15 @@ const closureOf = (portal: Portal): Set<string> => {
     const f = stack.pop()!;
     if (seen.has(f)) continue;
     seen.add(f);
-    if (f === ROUTER) continue; // router edges are route-specific, handled above
+    if (f === ROUTER || f === PANEL_SHELL) continue; // router and panel-shell edges are route-specific, handled above
     const d = depsOf(f);
     stack.push(...d.stat, ...d.dyn.map((x) => x.file));
   }
   return seen;
 };
 
+// A `@source not '../<path>';` line names a folder, or one file when it ends in an extension.
+const isFile = (rel: string): boolean => /\.(tsx?|js)$/.test(rel);
 const excludedDirs = (portal: Portal): { rel: string; abs: string }[] => {
   const css = sheetOf(portal);
   const dirs: { rel: string; abs: string }[] = [];
@@ -138,6 +144,7 @@ const excludedDirs = (portal: Portal): { rel: string; abs: string }[] => {
   }
   return dirs;
 };
+const covers = (dir: { rel: string; abs: string }, file: string): boolean => (isFile(dir.rel) ? file === dir.abs : file.startsWith(dir.abs + '/'));
 
 const PORTALS = Object.keys(HOSTS) as Portal[];
 const closures = Object.fromEntries(PORTALS.map((p) => [p, closureOf(p)])) as Record<Portal, Set<string>>;
@@ -148,7 +155,7 @@ describe('per-portal @source not exclusions', () => {
     const problems: string[] = [];
     for (const file of closures[portal]) {
       for (const dir of excludedDirs(portal)) {
-        if (file.startsWith(dir.abs + '/')) {
+        if (covers(dir, file)) {
           problems.push(`${portal}: ${rel(file)} is imported but sits in excluded folder '../${dir.rel}' - remove that \`@source not\` line from ${portal}.css (or move the file) - otherwise its classes are missing from the ${portal} sheet`);
         }
       }
@@ -157,15 +164,32 @@ describe('per-portal @source not exclusions', () => {
   });
 
   it.each(PORTALS)('%s: every excluded folder exists', (portal) => {
-    const stale = excludedDirs(portal).filter((d) => !Object.keys(sources).some((k) => k.startsWith(d.abs + '/'))).map((d) => `${portal}.css excludes '../${d.rel}' which does not exist - delete the line`);
+    const stale = excludedDirs(portal).filter((d) => !Object.keys(sources).some((k) => covers(d, k))).map((d) => `${portal}.css excludes '../${d.rel}' which does not exist - delete the line`);
     expect(stale).toEqual([]);
+  });
+
+  // Auth, booking and public each carry only their own utilities: every source file their host does not import is excluded
+  // here, so its classes do not land in this sheet for nothing (CSS bytes, not looks). The test lists what to add.
+  const SPLIT: Portal[] = ['auth', 'booking', 'public'];
+  it.each(SPLIT)('%s: every source file outside its closure is excluded', (portal) => {
+    const missing: string[] = [];
+    for (const file of Object.keys(sources)) {
+      if (closures[portal].has(file) || /\.test\.|\/test\/|\/styles\//.test(file)) continue;
+      if (!excludedDirs(portal).some((d) => covers(d, file))) {
+        missing.push(`${portal}.css: add @source not '..${file.slice(SPA.length)}'; (the ${portal} host never imports it)`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 
   it.each(PORTALS)('%s: closure is sane', (portal) => {
     const set = closures[portal];
     expect(set.has(SPA + '/main.tsx')).toBe(true);
     expect(set.has(SHELL[HOSTS[portal].shell])).toBe(true);
-    expect(set.size).toBeGreaterThan(50);
+    // The size floor guards against an empty closure. Public is now its own closure (41 files, was 50+ shared with auth and
+    // booking), so it gets a lower floor, and every portal must also hold each lazy page of its own group.
+    expect(set.size).toBeGreaterThan(portal === 'public' ? 35 : 50);
+    for (const group of HOSTS[portal].lazy) for (const file of lazy[group]) expect(set.has(file)).toBe(true);
   });
 });
 

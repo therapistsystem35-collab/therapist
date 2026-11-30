@@ -13,6 +13,7 @@ import {
 } from '@/lib/phone';
 import { t } from '@/lib/i18n/t';
 import { cn } from '@/lib/cn';
+import { profileInputClass, profileInputErrorClass } from './profileClasses';
 import {
   nationalityFlagClass,
   nationalityTriggerClass,
@@ -20,14 +21,13 @@ import {
   phoneFieldErrorClass,
   phoneFlagClass,
   phoneTriggerClass,
-  profileInputClass,
-  profileInputErrorClass,
-} from './profileClasses';
+  pickerClasses,
+} from './profilePickerClasses';
 
 /**
  * The profile page's phone and nationality pickers, in the production markup
  * (resources/views/components/{flag-searchable-select,phone-country-input,nationality-select}.blade.php). The button, flag and
- * number field are Tailwind classes (profileClasses.ts); the open panel keeps its class names and profile.css rules.
+ * number field and the open panel are Tailwind classes (profilePickerClasses.ts); the flag-select__* names stay as hooks.
  */
 
 function FlagSelect({
@@ -76,6 +76,7 @@ function FlagSelect({
     };
   }, [open]);
 
+  const classes = pickerClasses(renderDial);
   const flag = (option: PhoneCountryOption) => (
     <img className={renderDial ? phoneFlagClass : nationalityFlagClass} src={option.flag || undefined} alt={option.name} loading="lazy" decoding="async" onError={onFlagError} />
   );
@@ -99,14 +100,14 @@ function FlagSelect({
         )}
       </button>
       {open ? (
-        <div className="flag-select__panel">
-          <input type="search" className="flag-select__search" value={query} placeholder={t('patient.profile_page.search')} onChange={(event) => setQuery(event.target.value)} autoFocus />
-          <div className="flag-select__options">
+        <div className={classes.panel}>
+          <input type="search" className={classes.search} value={query} placeholder={t('patient.profile_page.search')} onChange={(event) => setQuery(event.target.value)} autoFocus />
+          <div className={classes.options}>
             {filtered.map((option) => (
               <button
                 key={option.iso}
                 type="button"
-                className={`flag-select__option${!needle && option.pinned ? ' flag-select__option--divider-after' : ''}`}
+                className={classes.option(!needle && option.pinned === true)}
                 aria-selected={option.iso === selectedIso}
                 onClick={() => {
                   onSelect(option);
@@ -115,8 +116,8 @@ function FlagSelect({
                 }}
               >
                 {flag(option)}
-                <span className="flag-select__option-main">{option.name}</span>
-                {renderDial ? <bdi className="flag-select__option-meta">{`+${option.dial}`}</bdi> : null}
+                <span className={classes.main}>{option.name}</span>
+                {renderDial ? <bdi className={classes.meta}>{`+${option.dial}`}</bdi> : null}
               </button>
             ))}
           </div>

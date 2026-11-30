@@ -123,7 +123,7 @@
 
 /* Physio dark: the Analytics and Income Statement series and heat levels of the Filament dark theme. */
 [data-portal="physio"][data-theme="dark"] {
-    --chart-volume: #5ba4e0;
+    --chart-volume: var(--dark-primary-physio);
     --chart-closed: #94c748;
     --chart-status-completed: #94c748;
     --chart-status-missed: #f87171;

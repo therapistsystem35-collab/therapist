@@ -16,7 +16,8 @@ declare(strict_types=1);
 |
 | A rule block counts as "styling_rules" unless it is allowed by type: inside @font-face, @keyframes, @theme,
 | @custom-variant, @utility or @property; all custom properties; aimed only at third party internals (FullCalendar,
-| SurveyJS); or an html/body rule toggled by a class.
+| SurveyJS) or at the SurveyJS section header (`.tpl-survey-section*`: PHP prints those classes inside the survey JSON,
+| SurveyJsTemplateMapper.php:479, so the markup cannot carry utilities from the frontend); or an html/body rule toggled by a class.
 |
 */
 
@@ -215,7 +216,7 @@ function stylingSourceRule(string $selector, string $body, array &$counts): void
     $selectors = array_map('trim', stylingSourceSplit($selector, ','));
 
     $customOnly = array_all($declarations, fn (array $d): bool => str_starts_with($d[0], '--'));
-    $thirdParty = array_all($selectors, fn (string $s): bool => preg_match('/\.(?:fc-|sd-|sv-|svc-)|\.fc(?:\s|$)/', $s) === 1);
+    $thirdParty = array_all($selectors, fn (string $s): bool => preg_match('/\.(?:fc-|sd-|sv-|svc-|tpl-survey-section)|\.fc(?:\s|$)/', $s) === 1);
     $toggled = array_all($selectors, fn (string $s): bool => preg_match('/^(?:html|body)\.[\w-]/', $s) === 1);
 
     if ($customOnly || $thirdParty || $toggled) {

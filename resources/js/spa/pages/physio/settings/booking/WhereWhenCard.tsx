@@ -290,7 +290,7 @@ export function WhereWhenCard({
                                                 : "physio.settings_booking_tab.edit_hours_label",
                                             { name: location.name },
                                         )}
-                                        className={`${BOOKING_BTN} ${BOOKING_BTN_QUIET} ${BOOKING_BTN_SMALL}`}
+                                        faceClassName={`${BOOKING_BTN} ${BOOKING_BTN_QUIET} ${BOOKING_BTN_SMALL}`}
                                         onClick={() =>
                                             setEditing((current) => ({
                                                 ...current,
@@ -376,7 +376,7 @@ export function WhereWhenCard({
                                                     icon={
                                                         <Icon icon={ZapIcon} />
                                                     }
-                                                    className={`${BOOKING_BTN} ${BOOKING_BTN_QUIET} ${BOOKING_BTN_SMALL} [&_svg]:size-[1.0625rem] [&_svg:last-child]:size-3.5`}
+                                                    faceClassName={`${BOOKING_BTN} ${BOOKING_BTN_QUIET} ${BOOKING_BTN_SMALL} [&_svg]:size-[1.0625rem] [&_svg:last-child]:size-3.5`}
                                                 >
                                                     {t(
                                                         "physio.settings_booking_tab.quick_fill",

@@ -1982,7 +1982,6 @@ exports[`registry/marketing.ts (page) > marketing.home renders its fixture (ar) 
               p
       script[type=application/ld+json]
       section[aria-labelledby class id]
-        figure[aria-label class data-clinic-scene role=img]
         div[class]
           h2[id]
           p
@@ -3060,7 +3059,6 @@ exports[`registry/marketing.ts (page) > marketing.home renders its fixture (en) 
               p
       script[type=application/ld+json]
       section[aria-labelledby class id]
-        figure[aria-label class data-clinic-scene role=img]
         div[class]
           h2[id]
           p

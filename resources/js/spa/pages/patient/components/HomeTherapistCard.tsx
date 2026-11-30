@@ -3,11 +3,28 @@ import { patientContactSummaryClass } from '@/components/patient/classes';
 import { t, tChoice } from '@/lib/i18n/t';
 import type { HomeRelationship } from '../../../lib/api/patient/home';
 import { FolderOutlineIcon, MailContactIcon, PhoneContactIcon } from './HomeIcons';
-import { homeActiveBadgeClass, homeCardActionsClass, homeCardNameClass, homeCardPanelClass, homeCardTypeClass, homeCaseCountClass } from './homeClasses';
+import {
+  homeActiveBadgeClass,
+  homeCardActionsClass,
+  homeCardButtonClass,
+  homeCardClass,
+  homeCardNameClass,
+  homeCardPanelClass,
+  homeCardTypeClass,
+  homeCaseCountClass,
+  homeCompactEmptyClass,
+  homeCompactEmptyDescriptionClass,
+  homeCompactEmptyTitleClass,
+  homeContactItemClass,
+  homeContactLinkClass,
+  homeContactListClass,
+  homeInactiveBadgeClass,
+  homeTagClass,
+} from './homeClasses';
 
 /**
  * One care-team card on the patient home: the therapist, their status, contact details, the access tags and what the patient
- * can do next. The card frame, tags, contact list and .tm-btn faces stay in styles/patient/home.css (see homeClasses.ts).
+ * can do next. Every face is a utility string from homeClasses.ts.
  */
 export function HomeTherapistCard({
   relationship,
@@ -25,7 +42,7 @@ export function HomeTherapistCard({
   const recordUrl = `/patient-dashboard/therapist/${encodeURIComponent(relationship.encryptedId)}`;
 
   return (
-    <article className={`pt-therapist-card pt-therapist-card--${status === 'not_applicable' ? 'waiting' : status}`} data-pt="therapist-card">
+    <article className={homeCardClass(status === 'not_applicable' ? 'waiting' : status)} data-pt="therapist-card">
       <div className={homeCardPanelClass}>
         <div className="flex flex-col">
           <div className="flex items-center flex-wrap gap-2">
@@ -33,25 +50,25 @@ export function HomeTherapistCard({
             {isActive ? (
               <span className={homeActiveBadgeClass} data-pt="badge-active">{t('patient.home_page.active')}</span>
             ) : (
-              <span className="badge-inactive" data-pt="badge-inactive">{t('patient.home_page.inactive')}</span>
+              <span className={homeInactiveBadgeClass} data-pt="badge-inactive">{t('patient.home_page.inactive')}</span>
             )}
           </div>
           <p className={homeCardTypeClass} dir="auto" data-pt="therapist-type">{therapist.type ?? t('patient.home_page.therapist')}</p>
 
           <details className="mt-2 text-pt-text-secondary min-w-0">
             <summary className={patientContactSummaryClass} data-pt="contact-summary">{t('patient.home_page.contact_therapist')}</summary>
-            <ul className="pt-therapist-card-contact">
+            <ul className={homeContactListClass}>
               {therapist.phone ? (
-                <li>
-                  <a href={`tel:${therapist.phone}`} className="contact-link">
+                <li className={homeContactItemClass}>
+                  <a href={`tel:${therapist.phone}`} className={homeContactLinkClass}>
                     <PhoneContactIcon />
                     <bdi dir="ltr">{therapist.phoneDisplay || therapist.phone}</bdi>
                   </a>
                 </li>
               ) : null}
               {therapist.email ? (
-                <li>
-                  <a href={`mailto:${therapist.email}`} className="contact-link">
+                <li className={homeContactItemClass}>
+                  <a href={`mailto:${therapist.email}`} className={homeContactLinkClass}>
                     <MailContactIcon />
                     <bdi dir="ltr">{therapist.email}</bdi>
                   </a>
@@ -60,16 +77,16 @@ export function HomeTherapistCard({
             </ul>
           </details>
 
-          <div className="pt-therapist-card-tags flex flex-wrap gap-[6px] mt-2">
-            {status === 'approved' ? <span className="pt-therapist-tag pt-therapist-tag--sky" data-pt="tag">{t('patient.home_page.access_approved')}</span> : null}
-            {status === 'pending' ? <span className="pt-therapist-tag pt-therapist-tag--amber" data-pt="tag">{t('patient.home_page.pending_approval')}</span> : null}
+          <div className="flex flex-wrap gap-[6px] mt-2">
+            {status === 'approved' ? <span className={homeTagClass('sky')} data-pt="tag">{t('patient.home_page.access_approved')}</span> : null}
+            {status === 'pending' ? <span className={homeTagClass('amber')} data-pt="tag">{t('patient.home_page.pending_approval')}</span> : null}
             {status === 'pending' && countdownValue !== null && countdownUnit !== null ? (
-              <span className={`pt-therapist-tag pt-therapist-tag--countdown${expired ? ' pt-therapist-tag--expired' : ''}`} data-pt="tag">
+              <span className={homeTagClass(expired ? 'expired' : 'countdown')} data-pt="tag">
                 {expired ? t('patient.home_page.expired') : tChoice(`patient.home_page.countdown_${countdownUnit}s`, countdownValue)}
               </span>
             ) : null}
-            {status === 'not_applicable' ? <span className="pt-therapist-tag pt-therapist-tag--amber" data-pt="tag">{t('patient.home_page.waiting_for_therapist')}</span> : null}
-            {status === 'declined' ? <span className="pt-therapist-tag pt-therapist-tag--muted" data-pt="tag">{t('patient.home_page.access_declined')}</span> : null}
+            {status === 'not_applicable' ? <span className={homeTagClass('amber')} data-pt="tag">{t('patient.home_page.waiting_for_therapist')}</span> : null}
+            {status === 'declined' ? <span className={homeTagClass('muted')} data-pt="tag">{t('patient.home_page.access_declined')}</span> : null}
           </div>
         </div>
 
@@ -82,14 +99,14 @@ export function HomeTherapistCard({
 
             <div className={homeCardActionsClass}>
               {caseCount === 0 ? (
-                <div role="status" className="tl-empty-state tl-empty-state--compact" data-pt="empty-state">
-                  <h3 className="tl-empty-state__title">{t('patient.home_page.no_records_yet')}</h3>
-                  <p className="tl-empty-state__description">{t('patient.home_page.cases_and_shared_reports_will_appear_here')}</p>
+                <div role="status" className={homeCompactEmptyClass} data-pt="empty-state">
+                  <h3 className={homeCompactEmptyTitleClass}>{t('patient.home_page.no_records_yet')}</h3>
+                  <p className={homeCompactEmptyDescriptionClass}>{t('patient.home_page.cases_and_shared_reports_will_appear_here')}</p>
                 </div>
               ) : isActive ? (
                 <Link
                   to={recordUrl}
-                  className="tm-btn tm-btn--primary"
+                  className={homeCardButtonClass('primary')}
                   data-pt="btn-primary"
                   aria-label={t('patient.home_page.view_treatment_cases_with_name', { name: therapistName })}
                 >
@@ -98,7 +115,7 @@ export function HomeTherapistCard({
               ) : (
                 <Link
                   to={recordUrl}
-                  className="tm-btn tm-btn--cancel"
+                  className={homeCardButtonClass('cancel')}
                   aria-label={t('patient.home_page.view_past_record_for_name', { name: therapistName })}
                 >
                   {t('patient.home_page.view_past_record')}
@@ -110,15 +127,15 @@ export function HomeTherapistCard({
           <div className={homeCardActionsClass}>
             {status === 'pending' && !expired ? (
               <>
-                <button type="button" className="tm-btn tm-btn--ghost" disabled={busy} onClick={onDecline}>{t('patient.home_page.decline')}</button>
-                <button type="button" className="tm-btn tm-btn--primary" data-pt="btn-primary" disabled={busy} onClick={onApprove}>{t('patient.home_page.approve')}</button>
+                <button type="button" className={homeCardButtonClass('ghost')} disabled={busy} onClick={onDecline}>{t('patient.home_page.decline')}</button>
+                <button type="button" className={homeCardButtonClass('primary')} data-pt="btn-primary" disabled={busy} onClick={onApprove}>{t('patient.home_page.approve')}</button>
               </>
             ) : status === 'pending' ? (
-              <button type="button" className="tm-btn tm-btn--ghost" disabled>{t('patient.home_page.expired')}</button>
+              <button type="button" className={homeCardButtonClass('ghost')} disabled>{t('patient.home_page.expired')}</button>
             ) : status === 'not_applicable' ? (
-              <button type="button" className="tm-btn tm-btn--ghost" disabled>{t('patient.home_page.awaiting_access')}</button>
+              <button type="button" className={homeCardButtonClass('ghost')} disabled>{t('patient.home_page.awaiting_access')}</button>
             ) : (
-              <button type="button" className="tm-btn tm-btn--ghost" disabled>{t('patient.home_page.unavailable')}</button>
+              <button type="button" className={homeCardButtonClass('ghost')} disabled>{t('patient.home_page.unavailable')}</button>
             )}
           </div>
         )}

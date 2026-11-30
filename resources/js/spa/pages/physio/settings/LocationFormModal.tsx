@@ -9,7 +9,7 @@ import { ModalFieldGrid, PhysioModalForm } from '@/components/common/modal/Physi
 import { Textarea } from '@/components/common/Textarea';
 import { useLocationPin, type LocationFields, type SettingsLocation } from '../../../lib/api/physio/settings';
 import type { FormModalState } from '@/lib/hooks/useFormModal';
-import { formatTelInputDisplay, type PhoneCountryOption } from '../../../lib/phone';
+import { formatTelInputDisplay } from '../../../lib/phone';
 import { Field } from '@/components/common/Field';
 import { t } from '@/lib/i18n/t';
 
@@ -175,7 +175,7 @@ function LocationFormFields({ form, reminders }: { form: LocationForm; reminders
 }
 
 /** The one modal of Add and Edit location. */
-export function LocationFormModal({ form, reminders, countries }: { form: LocationForm; reminders: boolean; countries: PhoneCountryOption[] }) {
+export function LocationFormModal({ form, reminders }: { form: LocationForm; reminders: boolean }) {
   return (
     <FormModal
       title={text('modal_title')}

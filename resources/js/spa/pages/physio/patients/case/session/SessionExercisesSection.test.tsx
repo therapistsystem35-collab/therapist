@@ -258,7 +258,7 @@ describe('Session exercises', () => {
     await press(byRole(dialog, 'button', 'Add exercise'));
 
     await waitFor(() => page.api.last(`POST ${BASE}/exercises`), 'the save');
-    expect(bodyOf(page.api.last(`POST ${BASE}/exercises`))).toMatchObject({ exerciseForm_exercise_id: 'lib2', exerciseForm_sets: 3, exerciseForm_weight: 7.5, exerciseForm_side: 'right', exerciseForm_reps: null });
+    expect(bodyOf(page.api.last(`POST ${BASE}/exercises`))).toMatchObject({ exerciseForm_exercise_id: 'lib2', exerciseForm_sets: 3, exerciseForm_weight: 7.5, exerciseForm_side: 'right', exerciseForm_reps: 10 });
   });
 
   it('opens the exercise library form from "Create exercise" in the add picker, closing the picker', async () => {

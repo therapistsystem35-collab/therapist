@@ -224,10 +224,10 @@ export function PatientProfilePage() {
     {
       key: 'assessment',
       header: t('physio.patients_patient_profile_page.assessment'),
-      render: (row) => <span className="whitespace-nowrap">{row.assessment === 'done' ? t('physio.patients_patient_profile_page.done') : t('physio.patients_patient_profile_page.pending')}</span>,
+      render: (row) => <Text as="span" size="inherit" tone="inherit" nowrap>{row.assessment === 'done' ? t('physio.patients_patient_profile_page.done') : t('physio.patients_patient_profile_page.pending')}</Text>,
     },
-    { key: 'status', header: t('physio.patients_patient_profile_page.status'), render: (row) => <span className="whitespace-nowrap"><CaseStatus status={row.status} /></span> },
-    { key: 'injury_date', header: t('physio.patients_patient_profile_page.start_date'), render: (row) => <span className="whitespace-nowrap">{formatDay(row.injury_date, locale) ?? '—'}</span> },
+    { key: 'status', header: t('physio.patients_patient_profile_page.status'), render: (row) => <Text as="span" size="inherit" tone="inherit" nowrap><CaseStatus status={row.status} /></Text> },
+    { key: 'injury_date', header: t('physio.patients_patient_profile_page.start_date'), render: (row) => <Text as="span" size="inherit" tone="inherit" nowrap>{formatDay(row.injury_date, locale) ?? '—'}</Text> },
     { key: 'actions', header: '', align: 'end', render: caseActions },
   ];
 

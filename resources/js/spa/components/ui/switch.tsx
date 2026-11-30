@@ -3,6 +3,8 @@
 import * as React from "react"
 import { cn } from "@/lib/cn"
 import { Switch as SwitchPrimitive } from "radix-ui"
+import { useAdminKit } from "@/lib/kit/adminKit"
+import { ADMIN_SWITCH } from "./adminLooks"
 
 function Switch({
   className,
@@ -14,13 +16,16 @@ function Switch({
   // app: the kit's opt-in looks restyle the thumb too (common/Switch `variant`)
   thumbClassName?: string
 }) {
+  const admin = useAdminKit()
+
   return (
     <SwitchPrimitive.Root
       data-slot="switch"
       data-size={size}
       className={cn(
         "peer group/switch inline-flex shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-[1.15rem] data-[size=default]:w-8 data-[size=sm]:h-3.5 data-[size=sm]:w-6 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input dark:data-[state=unchecked]:bg-input/80",
-        className
+        className,
+        admin && ADMIN_SWITCH
       )}
       {...props}
     >

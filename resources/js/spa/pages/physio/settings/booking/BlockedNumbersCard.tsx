@@ -6,6 +6,7 @@ import {
 import { BookingInfo } from "@/components/common/booking-settings/BookingInfo";
 import { BookingQuietButton } from "@/components/common/booking-settings/BookingQuietButton";
 import { ConfirmModal } from "@/components/common/modal/ConfirmModal";
+import { PlainList } from "@/components/common/layout/layout";
 import { Text } from "@/components/common/Text";
 import { t } from "@/lib/i18n/t";
 import {
@@ -44,10 +45,7 @@ export function BlockedNumbersCard({
             {numbers.length === 0 ? (
                 <BookingNote>{t(key("no_blocked_numbers"))}</BookingNote>
             ) : (
-                <ul
-                    aria-label={t(key("blocked_numbers"))}
-                    className="m-0 flex list-none flex-col gap-2 p-0"
-                >
+                <PlainList label={t(key("blocked_numbers"))}>
                     {numbers.map((row) => (
                         <li
                             key={row.id}
@@ -67,7 +65,7 @@ export function BlockedNumbersCard({
                             </BookingQuietButton>
                         </li>
                     ))}
-                </ul>
+                </PlainList>
             )}
 
             <ConfirmModal

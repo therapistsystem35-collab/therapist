@@ -254,7 +254,7 @@ const pageButtonVariants = cva(
     'min-w-(--rm-touch) min-h-(--rm-touch) py-[0.3rem] px-[0.65rem] rounded-physio-sm border border-physio-border bg-physio-surface text-physio-text text-(length:--physio-font-sm) cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
     focusRingClass,
   ),
-  { variants: { current: { true: 'border-physio-primary bg-physio-primary text-tl-panel-accent-contrast', false: '' } } },
+  { variants: { current: { true: 'border-(--rm-fill) bg-(--rm-fill) text-tl-panel-accent-contrast', false: '' } } },
 );
 export const pageButtonClass = (current = false) => cn(pageButtonVariants({ current }));
 
@@ -269,7 +269,7 @@ export const lockBadgeClass =
 export const lockTitleClass = 'tl-feature-lock__title m-[0.25rem_0_0] text-[1.25rem] font-bold leading-[1.3] tracking-[-0.01em] text-physio-text';
 export const lockBodyClass = 'm-0 max-w-[30rem] text-(length:--physio-font-base) leading-[1.6] text-physio-muted';
 export const lockButtonClass = cn(
-  'inline-flex items-center justify-center gap-[0.4rem] mt-2 min-h-10 py-[0.55rem] px-5 rounded-physio-sm bg-physio-primary text-tl-panel-accent-contrast text-(length:--physio-font-sm) font-semibold no-underline [transition:background-color_0.15s_ease] [&:hover]:bg-physio-primary-hover upto-639:w-full touch-only:min-h-[44px] motion-reduce:[transition:none]',
+  'inline-flex items-center justify-center gap-[0.4rem] mt-2 min-h-10 py-[0.55rem] px-5 rounded-physio-sm bg-(--rm-fill) text-tl-panel-accent-contrast text-(length:--physio-font-sm) font-semibold no-underline [transition:background-color_0.15s_ease] [&:hover]:bg-(--rm-fill-hover) upto-639:w-full touch-only:min-h-[44px] motion-reduce:[transition:none]',
   focusRingClass,
 );
 export const lockButtonIconClass = 'w-4 h-4 rtl:rotate-180';

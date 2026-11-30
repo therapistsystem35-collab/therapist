@@ -124,7 +124,7 @@ const open = (routes: Record<string, Handler> = {}) =>
 
 async function loaded(routes: Record<string, Handler> = {}) {
   const page = await open(routes);
-  await waitFor(() => byRole(page.root, 'tablist', 'Subscription sections'), 'the subscription');
+  await waitFor(() => byRole(page.root, 'radiogroup', 'Subscription sections'), 'the subscription');
   return page;
 }
 
@@ -285,7 +285,7 @@ describe('SubscriptionPage: plan', () => {
     let release: (value: unknown) => void = () => undefined;
     const page = await open({ [`GET ${BASE}`]: () => new Promise((resolve) => { release = resolve; }) });
 
-    await waitFor(() => byRole(page.root, 'tablist', 'Subscription sections'));
+    await waitFor(() => byRole(page.root, 'radiogroup', 'Subscription sections'));
     expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
     release(overview());
     await waitFor(() => hasText(page.root, 'Current plan'));
@@ -298,7 +298,7 @@ describe('SubscriptionPage: plan', () => {
 
     page.api.on(`GET ${BASE}`, overview());
     await press(byRole(page.root, 'button', 'Try again'));
-    await waitFor(() => byRole(page.root, 'tablist', 'Subscription sections'));
+    await waitFor(() => byRole(page.root, 'radiogroup', 'Subscription sections'));
   });
 });
 
@@ -306,7 +306,7 @@ describe('SubscriptionPage: history', () => {
   it('shows each history row as a labelled card below 1024px, with the note button', async () => {
     restoreMedia = mockMedia(['(max-width: 1023px)'], 800);
     const page = await loaded({ [`GET ${BASE}/history`]: history([historyRow('h2', { record_type: 'validity_days', has_notes: true, notes_full: 'Thanks for the referral.', status_label: 'Granted', status_variant: 'info' })]) });
-    await press(byRole(page.root, 'tab', 'Subscription history'));
+    await press(byRole(page.root, 'radio', 'Subscription history'));
     const card = await waitFor(() => page.root.querySelector('[data-slot="labelled-row-card"]'), 'the row card');
 
     expect(page.root.querySelector('table')).toBeNull();
@@ -334,7 +334,7 @@ describe('SubscriptionPage: history', () => {
   it('loads the history when its tab opens, and says when there is none', async () => {
     const page = await loaded();
 
-    await press(byRole(page.root, 'tab', 'Subscription history'));
+    await press(byRole(page.root, 'radio', 'Subscription history'));
 
     await waitFor(() => hasText(page.root, 'No subscription history yet'));
     expect(page.api.last(`GET ${BASE}/history`)?.params).toEqual({ page: 1, order: 'newest', date: 'all', record_type: 'all' });
@@ -342,7 +342,7 @@ describe('SubscriptionPage: history', () => {
 
   it('shows bonus days with their note', async () => {
     const page = await loaded({ [`GET ${BASE}/history`]: history([historyRow('h1'), historyRow('h2', { record_type: 'validity_days', has_notes: true, notes_full: 'Thanks for the referral.' })]) });
-    await press(byRole(page.root, 'tab', 'Subscription history'));
+    await press(byRole(page.root, 'radio', 'Subscription history'));
     await waitFor(() => hasText(page.root, 'Bonus days'));
 
     await press(byRole(page.root, 'button', 'View bonus days note'));
@@ -353,7 +353,7 @@ describe('SubscriptionPage: history', () => {
   it('filters a long history, with different copy when nothing matches', async () => {
     const rows = Array.from({ length: 10 }, (_, index) => historyRow(`h${index}`));
     const page = await loaded({ [`GET ${BASE}/history`]: (request: RecordedRequest) => (request.params?.record_type === 'validity_days' ? history([], 10) : history(rows, 10)) });
-    await press(byRole(page.root, 'tab', 'Subscription history'));
+    await press(byRole(page.root, 'radio', 'Subscription history'));
     await waitFor(() => byLabel(page.root, 'Show'));
 
     await choose(byLabel(page.root, 'Show'), 'validity_days');
@@ -365,7 +365,7 @@ describe('SubscriptionPage: history', () => {
   it('clears the history filters with one button, shown only while a filter is set', async () => {
     const rows = Array.from({ length: 10 }, (_, index) => historyRow(`h${index}`));
     const page = await loaded({ [`GET ${BASE}/history`]: history(rows, 10) });
-    await press(byRole(page.root, 'tab', 'Subscription history'));
+    await press(byRole(page.root, 'radio', 'Subscription history'));
     await waitFor(() => byLabel(page.root, 'Order'));
     expect(byRole(page.root, 'button', 'Clear')).toBeNull();
 
@@ -379,7 +379,7 @@ describe('SubscriptionPage: history', () => {
 
   it('shows a retryable error when the history fails to load', async () => {
     const page = await loaded({ [`GET ${BASE}/history`]: reply(500, {}) });
-    await press(byRole(page.root, 'tab', 'Subscription history'));
+    await press(byRole(page.root, 'radio', 'Subscription history'));
     await waitFor(() => byRole(page.root, 'alert'), 'the history error');
     const before = page.api.calls(`GET ${BASE}/history`).length;
 
@@ -395,7 +395,7 @@ describe('SubscriptionPage: history', () => {
     const rows = Array.from({ length: 10 }, (_, index) => historyRow(`h${index}`, { plan_name: { text: `Plan ${index}`, title: '' } }));
     const paged = { ...history(rows, 25), data: { ...history(rows, 25).data, meta: { current_page: 1, last_page: 3, per_page: 10, total: 25 } } };
     const page = await loaded({ [`GET ${BASE}/history`]: paged });
-    await press(byRole(page.root, 'tab', 'Subscription history'));
+    await press(byRole(page.root, 'radio', 'Subscription history'));
     await waitFor(() => hasText(page.root, 'Plan 3'));
 
     page.api.on(`GET ${BASE}/history`, () => new Promise((resolve) => { release = resolve; }));
@@ -417,26 +417,26 @@ describe('SubscriptionPage: tab in the URL', () => {
     });
 
     await waitFor(() => hasText(page.root, 'Nov 3, 2026'), 'the history rows');
-    expect(byRole(page.root, 'tab', 'Subscription history')?.getAttribute('aria-selected')).toBe('true');
+    expect(byRole(page.root, 'radio', 'Subscription history')?.getAttribute('aria-checked')).toBe('true');
   });
 
   it('treats a missing or unknown tab as the plan tab', async () => {
     const page = await renderPage(<SubscriptionPage />, { path: '/physio-dashboard/subscription?tab=nope', routes: { [`GET ${BASE}`]: overview(), [`GET ${BASE}/history`]: history([]) } });
 
-    await waitFor(() => byRole(page.root, 'tablist', 'Subscription sections'));
-    expect(byRole(page.root, 'tab', 'Plan')?.getAttribute('aria-selected')).toBe('true');
+    await waitFor(() => byRole(page.root, 'radiogroup', 'Subscription sections'));
+    expect(byRole(page.root, 'radio', 'Plan')?.getAttribute('aria-checked')).toBe('true');
     expect(page.api.calls(`GET ${BASE}/history`)).toHaveLength(0);
   });
 
   it('writes the tab to the URL by replacing the entry and keeps the other params', async () => {
     const page = await renderPage(<SubscriptionPage />, { path: '/physio-dashboard/subscription?x=1', routes: { [`GET ${BASE}`]: overview(), [`GET ${BASE}/history`]: history([]) } });
-    await waitFor(() => byRole(page.root, 'tablist', 'Subscription sections'));
+    await waitFor(() => byRole(page.root, 'radiogroup', 'Subscription sections'));
 
-    await press(byRole(page.root, 'tab', 'Subscription history'));
+    await press(byRole(page.root, 'radio', 'Subscription history'));
     expect(new URLSearchParams(page.location().search).get('tab')).toBe('history');
     expect(new URLSearchParams(page.location().search).get('x')).toBe('1');
 
-    await press(byRole(page.root, 'tab', 'Plan'));
+    await press(byRole(page.root, 'radio', 'Plan'));
     expect(new URLSearchParams(page.location().search).get('tab')).toBe('plan');
     expect(new URLSearchParams(page.location().search).get('x')).toBe('1');
   });

@@ -221,8 +221,8 @@
     .tl-contact-field select:focus,
     .tl-contact-field textarea:focus {
         outline: none;
-        border-color: #3e6ab3;
-        box-shadow: 0 0 0 3px rgba(62, 106, 179, 0.12);
+        border-color: var(--tl-blue);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-blue) 12%, transparent);
     }
 
     .tl-contact-field input[aria-invalid="true"],

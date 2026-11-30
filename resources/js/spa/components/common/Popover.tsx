@@ -18,6 +18,7 @@ export function Popover({
   label,
   width = 'auto',
   id,
+  contentClassName,
 }: {
   trigger: ReactElement;
   children: ReactNode | ((close: () => void) => ReactNode);
@@ -27,6 +28,8 @@ export function Popover({
   label?: string;
   width?: keyof typeof WIDTH;
   id?: string;
+  /** Extra classes on the panel, merged last (a page's own face, e.g. the patient dark filter popover). */
+  contentClassName?: string;
 }) {
   const [innerOpen, setInnerOpen] = useState(false);
   const controlled = open !== undefined;
@@ -47,7 +50,7 @@ export function Popover({
         sideOffset={8}
         collisionPadding={{ top: 16, left: 16, right: 16, bottom: 88 }}
         aria-label={label}
-        className={cn('max-w-[calc(100vw-2rem)] rounded-lg p-3 text-sm shadow-overlay', WIDTH[width])}
+        className={cn('max-w-[calc(100vw-2rem)] rounded-lg p-3 text-sm shadow-overlay', WIDTH[width], contentClassName)}
       >
         {typeof children === 'function' ? children(() => setOpen(false)) : children}
       </PopoverContent>

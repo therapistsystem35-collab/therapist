@@ -82,7 +82,7 @@ describe('GlobalPopups', () => {
     expect(hasText(sheet, 'Rana Haddad')).toBe(true);
     expect(hasText(sheet, '+2 more on the schedule')).toBe(true);
     expect(hasText(sheet, 'Knee pain')).toBe(true);
-    expect(hasText(sheet, '12d since last visit')).toBe(true);
+    expect(hasText(sheet, '12 days since last visit')).toBe(true);
     expect(byRole(sheet, 'link', 'Omar Khalil')?.getAttribute('href')).toBe('/physio-dashboard/patients/case?id=c1');
     expect(hasText(sheet, 'Tuesdays are your busiest day.')).toBe(true);
     expect(hasText(sheet, '$1,800')).toBe(true);

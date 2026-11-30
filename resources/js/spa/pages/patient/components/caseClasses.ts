@@ -4,14 +4,14 @@ import { cva } from 'class-variance-authority';
  * The patient case page (was styles/patient/case-detail.css; CSS → Tailwind track, batch 4), at production values:
  * Pages/case-detail.css + treatment-experience.css + patient-panel.css + dark-overrides.css, resolved. Colours production
  * spelled out are patient-tokens.css variables ("Case detail"), with their dark values there.
- * case-detail.css keeps what the screenshot harness cannot render (the exercises modal, the closed case's report button)
- * and production's dark blanket (every heading, text, link, button and svg white). That blanket is unlayered, so a colour
- * production let win over it is `!` here. `cd-page` stays as its hook.
+ * and production's dark blanket (every heading, text, link, button and svg white). That blanket is unlayered, so here it is
+ * a `dark:[&_...]` variant on the page column (one class plus one element beats a plain utility on the element) and a colour
+ * production let win over it is `!`. The exercises modal is in caseModalClasses.ts.
  */
 
 /** The page column; `::after` is production's zero-height modal wrapper (one more flex item, so one more gap). */
 export const casePageClass =
-  'cd-page flex flex-col gap-5 w-full box-border pt-0 pb-4 after:content-[""] md:max-w-[1200px] md:mx-auto upto-767:gap-4 dark:bg-pt-surface dark:text-white';
+  'flex flex-col gap-5 w-full box-border pt-0 pb-4 after:content-[""] md:max-w-[1200px] md:mx-auto upto-767:gap-4 dark:bg-pt-surface dark:text-white dark:[&_:is(h1,h2,h3,h4,h5,h6,p,span,label,strong,b,small,li,dt,dd,th,td,a,button,svg)]:text-white';
 
 /** Production's dark blanket greys these (subtitle, hints, labels) instead of whitening them. */
 export const caseDarkMutedClass = 'dark:text-pt-text-muted!';
@@ -148,3 +148,9 @@ export const caseEmptyIconWrapClass = 'flex items-center justify-center p-5 roun
 export const caseEmptyTitleClass = 'mt-4 mx-0 mb-0 max-w-[22rem] text-[1rem] font-semibold leading-[1.4] text-tl-empty-title';
 
 export const caseEmptyDescriptionClass = 'mt-1 mx-0 mb-0 max-w-[22rem] text-[0.875rem] leading-[1.45] text-tl-empty-muted';
+
+/* ---- "Download case report" (a queued export here, styled as production's link) ------------------------------------------ */
+export const caseDownloadButtonClass =
+  'inline-flex items-center gap-1.5 ms-auto py-[0.4375rem] px-[0.875rem] border border-pt-border rounded-[8px] bg-pt-surface text-[0.8125rem] font-semibold text-pt-primary no-underline cursor-pointer whitespace-nowrap [transition:background_0.15s,border-color_0.15s,color_0.15s] [&_svg]:shrink-0 [&:hover:not(:disabled)]:bg-[#ebf4fa] [&:hover:not(:disabled)]:border-pt-primary [&:hover:not(:disabled)]:text-pt-primary-dark disabled:opacity-40 disabled:cursor-not-allowed dark:text-white!';
+
+export const caseDownloadRowClass = 'flex justify-end';

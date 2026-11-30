@@ -29,7 +29,8 @@ describe('clinic scene', () => {
 
     expect(cheered).toBe(true);
     expect(clinic.state.beat).toBeLessThan(0);
-  });
+    // 2,700 frames, each checked against the whole DOM every 30th: 3 to 10 s alone, far more on a busy machine.
+  }, 60_000);
 
   it('keeps every planted foot still on the ground while the pair walks', () => {
     const clinic = mount();

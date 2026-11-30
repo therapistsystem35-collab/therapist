@@ -15,7 +15,6 @@ import {
   type SettingsLocation,
 } from '../../../lib/api/physio/settings';
 import { useFormModal } from '@/lib/hooks/useFormModal';
-import type { PhoneCountryOption } from '../../../lib/phone';
 import { LocationFormModal } from './LocationFormModal';
 import { t } from '@/lib/i18n/t';
 
@@ -34,7 +33,7 @@ function toFields(location: SettingsLocation): LocationFields {
 const text = (key: string) => t(`physio.settings_locations_panel.${key}`);
 
 /** Clinic locations: one card each, the default first, with Set default, Edit and Delete in view. */
-export function LocationsPanel({ locations, reminders, countries }: { locations: SettingsLocation[]; reminders: boolean; countries: PhoneCountryOption[] }) {
+export function LocationsPanel({ locations, reminders }: { locations: SettingsLocation[]; reminders: boolean }) {
   const [pendingDelete, setPendingDelete] = useState<SettingsLocation | null>(null);
   const form = useFormModal(useSaveLocation(reminders), {
     empty: (): LocationFields => ({ name: '', address: '', phone: '', maps_url: '', latitude: '', longitude: '', is_default: locations.length === 0 }),
@@ -84,7 +83,7 @@ export function LocationsPanel({ locations, reminders, countries }: { locations:
         </LocationList>
       )}
 
-      <LocationFormModal form={form} reminders={reminders} countries={countries} />
+      <LocationFormModal form={form} reminders={reminders} />
       <ConfirmModal
         title={text('delete_location')}
         subtitle={text('this_only_works_when_the_location_is_safe')}

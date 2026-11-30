@@ -3,6 +3,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { cn } from '@/lib/cn';
 import { ChevronDownIcon } from './icons';
 import { useCollapsiblePersist } from './useCollapsiblePersist';
+import { useAdminKit } from '@/lib/kit/adminKit';
+import { ADMIN_COLLAPSIBLE_HEAD } from '@/components/ui/adminLooks';
 
 /**
  * A record section that folds (Filament .pcd-section, patientCaseDetail.css): a subtle head with the title, a subtitle
@@ -33,6 +35,7 @@ export function CollapsibleCard({
   titleCase?: 'upper' | 'sentence';
   children?: ReactNode;
 }) {
+  const admin = useAdminKit();
   const [open, setOpen] = useCollapsiblePersist({ defaultOpen, persistKey, forceOpen });
   const shownSubtitle = !open && collapsedSubtitle !== undefined && collapsedSubtitle !== null ? collapsedSubtitle : subtitle;
   const hasSubtitle = shownSubtitle !== undefined && shownSubtitle !== null && shownSubtitle !== '';
@@ -47,7 +50,7 @@ export function CollapsibleCard({
     >
       <div className="flex items-center gap-3 bg-subtle px-4 py-3">
         <CollapsibleTrigger
-          className="group flex min-h-10 flex-1 items-center gap-3 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className={cn('group flex min-h-10 flex-1 items-center gap-3 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary', admin && ADMIN_COLLAPSIBLE_HEAD)}
         >
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className={cn('text-[15px] font-semibold text-foreground', titleCase === 'upper' ? 'tracking-[0.04em] uppercase' : 'tracking-normal normal-case')}>{title}</span>
