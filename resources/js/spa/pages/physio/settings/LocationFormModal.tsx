@@ -135,7 +135,7 @@ function LocationFormFields({ form, reminders }: { form: LocationForm; reminders
 
   return (
     <PhysioModalForm id={FORM_ID} pending={form.pending} textarea="short" onSubmit={form.submit}>
-      {/* One section, as production's .appt-location-modal .tm-section: 1.1rem between the blocks. */}
+      {/* One section, as production's location modal section: 1.1rem between the blocks. */}
       <div className="flex flex-col gap-[1.1rem] px-6 pt-5 pb-[1.35rem]">
         <ModalFieldGrid>
           <Field id="location-name" label={text('location_name')} required error={errors.name || null}>

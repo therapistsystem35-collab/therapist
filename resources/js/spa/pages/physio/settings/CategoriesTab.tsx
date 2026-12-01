@@ -21,7 +21,7 @@ import { t } from '@/lib/i18n/t';
 
 const PREVIEW_COUNT = 4;
 
-/** Production's 32px bordered icon buttons of a category row (pcd-icon-btn--edit / --danger). */
+/** Production's 32px bordered icon buttons of a category row (edit and danger variants). */
 const ICON_BTN = 'inline-flex size-8 items-center justify-center rounded-sm border bg-white transition-colors disabled:cursor-not-allowed dark:bg-transparent [&_svg]:size-[0.9375rem]';
 const NAME_LIMIT = 40;
 

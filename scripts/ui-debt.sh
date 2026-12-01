@@ -46,7 +46,6 @@ code_includes=(--include='*.tsx' --include='*.ts' --include='*.jsx' --include='*
 # Same list as UI_DEBT_PARITY_EXEMPT_FILES in UiDebtGuardTest.
 parity_exempt=(
     resources/js/spa/pages/patient/BookAppointmentPage.tsx
-    resources/js/spa/pages/patient/CaseDetailPage.tsx
     resources/js/spa/pages/patient/HomePage.tsx
     resources/js/spa/pages/patient/PatientTrail.test.tsx
     resources/js/spa/pages/patient/components/CaseExercisesModal.tsx
@@ -55,10 +54,6 @@ parity_exempt=(
     resources/js/spa/components/common/booking-settings/classes.ts
     resources/js/spa/pages/physio/DashboardPage.tsx
     resources/js/spa/pages/physio/patients/case/session/ExerciseDetailsModal.tsx
-    resources/js/spa/pages/physio/settings/CategoriesTab.tsx
-    resources/js/spa/pages/physio/settings/LocationFormModal.tsx
-    resources/js/spa/pages/physio/settings/PracticeTab.tsx
-    resources/js/spa/pages/physio/settings/RemindersPreview.tsx
 )
 
 # grep -H output ("path:match") without the lines from the parity files above.

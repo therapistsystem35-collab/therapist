@@ -51,10 +51,8 @@ const DESIGN_SYSTEM_PARITY_EXEMPT_FILES = [
     'resources/js/spa/pages/physio/settings/RemindersTab.tsx',
     'resources/js/spa/pages/physio/settings/SecurityTab.tsx',
     'resources/js/spa/pages/physio/settings/booking/StatusCard.tsx',
-    'resources/js/spa/pages/physio/settings/booking/TimeOffCard.tsx',
     'resources/js/spa/pages/physio/settings/booking/WhereWhenCard.tsx',
     'resources/js/spa/shells/physio/GlobalPopups.tsx',
-    'resources/js/spa/shells/physio/LocaleToggle.tsx',
     // site parity: no client React, production markup (the one place the site writes raw controls)
     'resources/js/site/ui/controls.tsx',
 ];
