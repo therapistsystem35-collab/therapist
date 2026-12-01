@@ -121,11 +121,6 @@ return [
             'hex' => 1,
             'apply' => 0,
         ],
-        'resources/js/spa/styles/patient/profile.css' => [
-            'styling_rules' => 23,
-            'hex' => 22,
-            'apply' => 0,
-        ],
         'resources/js/spa/styles/patient/therapist-detail.css' => [
             'styling_rules' => 0,
             'hex' => 0,

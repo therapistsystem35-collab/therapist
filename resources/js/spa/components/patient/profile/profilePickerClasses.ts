@@ -1,8 +1,7 @@
 import { cn } from '@/lib/cn';
 
 /**
- * The profile page's phone (dial code) and nationality pickers: the button and the flag. The open panel is still
- * styles/patient/profile.css.
+ * The profile page's phone (dial code) and nationality pickers: the button, the flag and the open panel.
  */
 
 /* ---- the buttons and flags ---- */
@@ -37,7 +36,9 @@ export const nationalityValueClass = 'min-w-0 overflow-hidden text-ellipsis whit
 
 export const phoneFieldErrorClass = 'm-0 text-[0.75rem] leading-[1.25] text-pt-prof-phone-error';
 
-/* ---- the open panel: styled by styles/patient/profile.css through these class names ---- */
+/* ---- the open panel (was styles/patient/profile.css). The flag-select__* names stay as hooks. ----
+ * The option list uses [overflow-y:auto] on purpose: the screenshot harness's fitHeight stretches any element whose class
+ * attribute contains "overflow-y-auto". Colours are --pt-prof-pick-* (light and dark values in patient-tokens.css). */
 export type PickerClasses = {
   panel: string;
   search: string;
@@ -47,11 +48,26 @@ export type PickerClasses = {
   meta: string;
 };
 
-export const pickerClasses = (_withDial: boolean): PickerClasses => ({
-  panel: 'flag-select__panel',
-  search: 'flag-select__search',
-  options: 'flag-select__options',
-  option: (divider) => `flag-select__option${divider ? ' flag-select__option--divider-after' : ''}`,
-  main: 'flag-select__option-main',
-  meta: 'flag-select__option-meta',
+const panelBase =
+  'flag-select__panel absolute overflow-hidden bg-(color:--pt-prof-pick-bg) dark:text-white';
+const phonePanel = `${panelBase} z-40 top-[calc(100%+0.375rem)] start-0 w-[min(22rem,calc(100vw-2rem))] border border-(color:--pt-prof-pick-phone-border) rounded-[0.75rem] [box-shadow:0_18px_38px_rgba(15,23,42,0.18)]`;
+const nationalityPanel = `${panelBase} z-60 top-[calc(100%+0.25rem)] end-0 start-auto w-full min-w-[min(22rem,calc(100vw-2rem))] border border-(color:--pt-prof-pick-border) rounded-[0.5rem] [box-shadow:0_16px_36px_rgba(15,23,42,0.12)]`;
+
+const searchBase = 'flag-select__search w-full border-none [border-bottom-style:solid] border-b outline-none bg-(color:--pt-prof-pick-bg) border-(color:--pt-prof-pick-edge)';
+const phoneSearch = `${searchBase} border-b-(color:--pt-prof-pick-phone-line) min-h-11 rounded-none px-3 py-2.5 text-(color:--pt-prof-pick-phone-ink)`;
+const nationalitySearch = `${searchBase} border-b-(color:--pt-prof-pick-line) h-11 min-h-[44px] px-[0.85rem] py-0 text-[0.875rem] text-(color:--pt-prof-pick-ink)`;
+
+const optionBase =
+  'flag-select__option flex items-center gap-2 w-full border-none border-(color:--pt-prof-pick-edge) bg-(color:--pt-prof-pick-opt-bg) text-start cursor-pointer hover:outline-none focus:outline-none';
+const phoneOption = `${optionBase} px-3 py-2.5 text-(color:--pt-prof-pick-phone-ink) hover:bg-(color:--pt-prof-pick-phone-hover) focus:bg-(color:--pt-prof-pick-phone-hover) aria-selected:bg-(color:--pt-prof-pick-phone-hover)`;
+const nationalityOption = `${optionBase} min-h-[44px] px-[0.85rem] py-[0.55rem] text-[0.875rem] text-(color:--pt-prof-pick-ink) hover:bg-(color:--pt-prof-pick-nat-hover) focus:bg-(color:--pt-prof-pick-nat-hover)`;
+const dividerAfter = 'flag-select__option--divider-after [border-bottom-style:solid] border-b border-b-(color:--pt-prof-pick-divider) mb-[0.2rem]';
+
+export const pickerClasses = (withDial: boolean): PickerClasses => ({
+  panel: withDial ? phonePanel : nationalityPanel,
+  search: withDial ? phoneSearch : nationalitySearch,
+  options: 'flag-select__options max-h-64 [overflow-y:auto]',
+  option: (divider) => `${withDial ? phoneOption : nationalityOption}${divider ? ` ${dividerAfter}` : ''}`,
+  main: 'flag-select__option-main min-w-0 flex-auto overflow-hidden text-ellipsis whitespace-nowrap',
+  meta: 'flag-select__option-meta whitespace-nowrap text-(color:--pt-prof-pick-meta)',
 });

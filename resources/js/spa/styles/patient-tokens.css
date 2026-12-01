@@ -366,6 +366,20 @@
     --pt-prof-select-chevron: #64748b;
     /* Heroicons v2 chevron-down (stroke 2), the nationality field's masked ::after. */
     --pt-prof-chevron-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='black'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+    /* Profile pickers (phone dial code, nationality): the open panel; values are the old profile.css's. Dark values follow in the dark block. */
+    --pt-prof-pick-bg: #ffffff;
+    --pt-prof-pick-opt-bg: transparent;
+    --pt-prof-pick-edge: currentcolor;
+    --pt-prof-pick-border: rgba(148, 163, 184, 0.45);
+    --pt-prof-pick-phone-border: #d1d5db;
+    --pt-prof-pick-line: rgba(148, 163, 184, 0.3);
+    --pt-prof-pick-phone-line: #e2e8f0;
+    --pt-prof-pick-divider: rgba(148, 163, 184, 0.35);
+    --pt-prof-pick-ink: #0f172a;
+    --pt-prof-pick-phone-ink: #111827;
+    --pt-prof-pick-meta: #64748b;
+    --pt-prof-pick-nat-hover: #f1f5f9;
+    --pt-prof-pick-phone-hover: #e8f2f8;
     /* Heroicons v2 chevron-down (stroke 2, slate-500), the select arrow. */
     --pt-prof-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
     --pt-prof-btn-bg: var(--pt-primary);
@@ -603,6 +617,20 @@
     --pt-prof-theme-trigger-border-active: color-mix(in srgb, var(--pt-panel-accent) 45%, var(--pt-panel-input-border));
 
     /* Profile, phase C2: what dark-overrides.css and the old dark rules of profile.css set. */
+    /* Profile pickers, dark (was the :is() rule of profile.css): one field colour, white copy, a white 32% edge. */
+    --pt-prof-pick-bg: #0b1326;
+    --pt-prof-pick-opt-bg: #0b1326;
+    --pt-prof-pick-edge: rgba(255, 255, 255, 0.32);
+    --pt-prof-pick-border: rgba(255, 255, 255, 0.32);
+    --pt-prof-pick-phone-border: rgba(255, 255, 255, 0.32);
+    --pt-prof-pick-line: rgba(255, 255, 255, 0.32);
+    --pt-prof-pick-phone-line: rgba(255, 255, 255, 0.32);
+    --pt-prof-pick-divider: rgba(255, 255, 255, 0.32);
+    --pt-prof-pick-ink: #ffffff;
+    --pt-prof-pick-phone-ink: #ffffff;
+    --pt-prof-pick-meta: #ffffff;
+    --pt-prof-pick-nat-hover: #0b1326;
+    --pt-prof-pick-phone-hover: #182744;
     --pt-prof-sel-card-bg: #111c34;
     --pt-prof-sel-card-border: rgba(255, 255, 255, 0.28);
     --pt-prof-sel-card-border-hover: rgba(255, 255, 255, 0.28);

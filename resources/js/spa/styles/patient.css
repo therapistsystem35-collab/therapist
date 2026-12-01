@@ -3,7 +3,6 @@
 @import './patient-tokens.css';
 @import './patient-shell.css';
 @import './patient/therapist-detail.css';
-@import './patient/profile.css';
 @import './patient/case-detail.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */
