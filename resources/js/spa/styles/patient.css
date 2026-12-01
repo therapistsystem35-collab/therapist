@@ -5,7 +5,6 @@
 @import './patient/therapist-detail.css';
 @import './patient/profile.css';
 @import './patient/case-detail.css';
-@import './patient/book-appointment.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */
 @source not '../../site';

@@ -275,6 +275,10 @@
     --pt-td-btn-text: var(--pt-primary);
     --pt-td-btn-hover-bg: #f9fafb;
     --pt-td-btn-hover-border: var(--pt-border-strong);
+    /* Book appointment .tm-btn: the same literal colours in all three themes (were in book-appointment.css). */
+    --pt-book-on-primary: #fff;
+    --pt-book-ghost-hover-border: #cbd5e1;
+    --pt-book-ghost-hover-bg: #f9fafb;
     /* Home: the x-ui.empty-state colours (shared/empty-state.css) and the amber "waiting" pill with its dot. */
     --tl-empty-icon-surface: #f3f4f6;
     --tl-empty-icon-color: #9ca3af;

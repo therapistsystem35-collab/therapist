@@ -25,7 +25,17 @@ import {
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
-/** The page column (1200px from 768px); `pt-book` stays as the hook of the .tm-btn rules in book-appointment.css. */
+/** The page column (1200px from 768px); `pt-book` stays as a plain hook (the C1 harness states select `.pt-book .tm-btn--*`). */
+/*
+ * The .tm-btn buttons (was book-appointment.css, unlayered). `tm-btn tm-btn--primary|ghost` stay on the elements as plain hooks
+ * (the C1 harness states select them); they carry no CSS. Hover is an arbitrary variant, not `hover:`, so it keeps applying on
+ * touch screens as the old :hover rule did. `[padding:0_1.2rem]` etc. are the exact old declarations.
+ */
+const bookBtnBase =
+  'box-border inline-flex h-10 min-h-[48px] w-auto min-w-max shrink-0 cursor-pointer items-center justify-center gap-[0.45rem] whitespace-nowrap rounded-[0.65rem] border border-solid text-[length:0.875rem] font-semibold no-underline touch-manipulation transition-[background-color,color,border-color] duration-150 ease-[ease] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-[0.55]';
+const bookBtnPrimaryClass = `${bookBtnBase} border-pt-primary bg-pt-primary px-5 text-[color:var(--pt-book-on-primary)] [&:hover]:border-pt-primary-dark [&:hover]:bg-pt-primary-dark upto-767:w-full upto-767:min-w-0`;
+const bookBtnGhostClass = `${bookBtnBase} border-pt-border-strong bg-transparent px-[1.2rem] text-pt-text-secondary [&:hover:not(:disabled)]:border-[color:var(--pt-book-ghost-hover-border)] [&:hover:not(:disabled)]:bg-[var(--pt-book-ghost-hover-bg)]`;
+
 const bookPageClass = 'pt-book flex flex-col gap-5 w-full min-w-0 [padding-block:0.25rem_1rem] md:max-w-[1200px] md:mx-auto upto-767:gap-4';
 
 /**
@@ -272,7 +282,7 @@ export function BookAppointmentPage() {
             {time ? (
               <div className="flex flex-col gap-3">
                 <Checkbox checked={consent} onCheckedChange={(checked) => setConsent(checked)} label={copy.consent} />
-                <button type="button" className="tm-btn tm-btn--primary" data-pt="btn-primary" disabled={booking} aria-busy={booking} onClick={confirm}>
+                <button type="button" className={`tm-btn tm-btn--primary ${bookBtnPrimaryClass}`} data-pt="btn-primary" disabled={booking} aria-busy={booking} onClick={confirm}>
                   {copy.confirm}
                 </button>
               </div>
@@ -310,12 +320,12 @@ export function BookAppointmentPage() {
                   <div className="pt-book-row-actions flex flex-col items-end gap-2">
                     <Badge tone={row.state === 'confirmed' ? 'success' : row.state === 'pending' ? 'warning' : 'neutral'}>{row.statusText}</Badge>
                     {row.canCancelRequest ? (
-                      <button type="button" className="tm-btn tm-btn--ghost" onClick={() => setCancelTarget({ row, appointment: false })}>
+                      <button type="button" className={`tm-btn tm-btn--ghost ${bookBtnGhostClass}`} onClick={() => setCancelTarget({ row, appointment: false })}>
                         {copy.cancelRequest}
                       </button>
                     ) : null}
                     {row.canCancelAppointment ? (
-                      <button type="button" className="tm-btn tm-btn--ghost" onClick={() => setCancelTarget({ row, appointment: true })}>
+                      <button type="button" className={`tm-btn tm-btn--ghost ${bookBtnGhostClass}`} onClick={() => setCancelTarget({ row, appointment: true })}>
                         {copy.cancelAppointment}
                       </button>
                     ) : null}

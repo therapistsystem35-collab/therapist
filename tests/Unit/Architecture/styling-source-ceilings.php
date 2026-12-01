@@ -116,11 +116,6 @@ return [
             'hex' => 0,
             'apply' => 0,
         ],
-        'resources/js/spa/styles/patient/book-appointment.css' => [
-            'styling_rules' => 9,
-            'hex' => 5,
-            'apply' => 0,
-        ],
         'resources/js/spa/styles/patient/case-detail.css' => [
             'styling_rules' => 1,
             'hex' => 1,
