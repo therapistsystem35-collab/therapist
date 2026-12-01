@@ -1,28 +1,10 @@
 /*
  * Patient therapist detail (/patient-dashboard/therapist/{id}): what is still plain CSS after the CSS → Tailwind port
  * (batch 4). The page is utilities (components/patient/therapist/*, PatientPageHeader, PatientPageBreadcrumb).
- * Left here until the pages that still print these class names are ported: the contact link (home; the therapist page keeps
- * the `contact-link` hook its test reads). The page-header parts, header badges and back link went with the case page port.
- * Also the empty state's colour variables. Production values: Filament Patient panel on origin/main, therapist-detail.css +
+ * The contact link is utilities now (TherapistDetailView; `contact-link` stays as the hook its test reads).
+ * What is left is the empty state's colour variables. Production values: Filament Patient panel on origin/main, therapist-detail.css +
  * treatment-experience.css + patient-panel.css + dark-overrides.css, resolved. Logical properties only, so Arabic mirrors.
  */
-
-/* Contact details. */
-[data-portal="patient"] .contact-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 48px;
-    color: inherit;
-    text-decoration: none;
-    overflow-wrap: anywhere;
-    touch-action: manipulation;
-}
-
-/* Production forces white (!important) on links in dark. */
-[data-portal="patient"][data-theme="dark"] .td-page .contact-link {
-    color: var(--white);
-}
 
 /* Empty state (x-ui.empty-state) colours. */
 [data-portal="patient"] .td-empty {

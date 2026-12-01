@@ -90,12 +90,12 @@ export function TherapistDetailView({ detail, failed, pending, retrying, onRetry
             <summary className={patientContactSummaryClass}>{t('patient.therapist_detail_page.contact_therapist')}</summary>
             <div className="flex flex-col">
               {detail.therapist.phone ? (
-                <a className="contact-link" href={`tel:${detail.therapist.phone}`}>
+                <a className="contact-link inline-flex items-center gap-1.5 min-h-12 text-inherit no-underline [overflow-wrap:anywhere] touch-manipulation dark:text-(--white)" href={`tel:${detail.therapist.phone}`}>
                   {t('patient.therapist_detail_page.call_value', { value: isolate(detail.therapist.phoneDisplay ?? detail.therapist.phone) })}
                 </a>
               ) : null}
               {detail.therapist.email ? (
-                <a className="contact-link" href={`mailto:${detail.therapist.email}`}>
+                <a className="contact-link inline-flex items-center gap-1.5 min-h-12 text-inherit no-underline [overflow-wrap:anywhere] touch-manipulation dark:text-(--white)" href={`mailto:${detail.therapist.email}`}>
                   {t('patient.therapist_detail_page.email_value', { value: isolate(detail.therapist.email) })}
                 </a>
               ) : null}

@@ -132,7 +132,7 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/styles/patient/therapist-detail.css' => [
-            'styling_rules' => 2,
+            'styling_rules' => 0,
             'hex' => 0,
             'apply' => 0,
         ],
