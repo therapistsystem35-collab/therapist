@@ -122,7 +122,7 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/styles/patient/case-detail.css' => [
-            'styling_rules' => 10,
+            'styling_rules' => 1,
             'hex' => 1,
             'apply' => 0,
         ],

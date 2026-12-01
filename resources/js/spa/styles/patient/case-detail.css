@@ -1,76 +1,9 @@
 /*
- * Patient case detail (/patient-dashboard/case/{id}): the dialog frame of the "Session exercises" modal and the portal's dialog
- * overlay. The page, the closed case's report button and the modal body (empty state, exercise cards, chips, attachments)
- * are utilities (pages/patient/components/caseClasses.ts, caseModalClasses.ts). What stays here styles the kit's FormModal /
- * DialogContent from outside (its content id, its body, its footer, its overlay), which have no className hooks for a page:
- * request to the kit owner (locks/status.md).
- * Production values: Filament Patient panel on origin/main, Pages/case-detail.css + form-modal.css, resolved. Logical
- * properties only, so Arabic mirrors.
+ * The patient portal's dialog overlay (every dialog, not only the case modal, so it cannot move to one modal's overlayClassName).
+ * The "Session exercises" modal frame is utilities in pages/patient/components/CaseExercisesModal.tsx.
  */
-
-/* ---- exercises modal (x-form-modal, modal-class cd-exercises-modal) ---------------------------------------------- */
-/* case-detail.css:355: the dialog body holds, the inner .cd-exercises-modal-body scrolls (with the stable gutter). */
-[data-portal="patient"] #patient-session-exercises [data-modal-body] {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow: hidden;
-    padding-bottom: 0;
-    scrollbar-gutter: auto;
-}
-
-/* The footer: padding-block 1rem (case-detail.css:373). */
-[data-portal="patient"] #patient-session-exercises > :last-child {
-    padding-block: 1rem;
-}
-
-/* .tm-btn min-height 48px (treatment-experience.css:33). */
-[data-portal="patient"] #patient-session-exercises > :last-child button {
-    min-height: 48px;
-}
-
 /* form-modal.css .tm-overlay: rgba(15, 23, 42, .55) with a 4px blur. */
 [data-portal="patient"] [data-slot="dialog-overlay"] {
     background: rgba(15, 23, 42, 0.55);
     backdrop-filter: blur(4px);
 }
-
-/* <=767: .tm-overlay is a flex box with align-items: stretch and 0.75rem padding (0.75rem 0.5rem at <=480), so the dialog is a
-   full-height sheet: viewport minus 1.5rem, radius 1rem, header and footer padding-inline 1rem. */
-@media (max-width: 767px) {
-    [data-portal="patient"] #patient-session-exercises {
-        inset: 0.75rem;
-        width: auto;
-        max-width: none;
-        height: auto;
-        max-height: none;
-        translate: 0 0;
-        border-radius: 1rem;
-    }
-
-    [data-portal="patient"] #patient-session-exercises > :is(:first-child, :last-child) {
-        padding-inline: 1rem;
-    }
-
-    [data-portal="patient"] #patient-session-exercises [data-modal-body] {
-        flex: 1 1 auto;
-    }
-
-    [data-portal="patient"] #patient-session-exercises > :last-child {
-        flex-direction: column-reverse;
-        align-items: stretch;
-    }
-
-    [data-portal="patient"] #patient-session-exercises > :last-child button {
-        width: 100%;
-        min-width: 0;
-        justify-content: center;
-    }
-}
-
-@media (max-width: 480px) {
-    [data-portal="patient"] #patient-session-exercises {
-        inset-inline: 0.5rem;
-    }
-}
-

@@ -111,6 +111,11 @@ export interface FormModalProps {
   footer?: ReactNode;
   /** With a custom `footer`, also renders the kit Cancel before it (through `requestClose`). Default false. */
   footerCancel?: boolean;
+  /** Opt-in extra classes, merged last. Default: none (output unchanged). */
+  contentClassName?: string;
+  bodyClassName?: string;
+  footerClassName?: string;
+  overlayClassName?: string;
   children?: ReactNode;
 }
 
@@ -171,6 +176,10 @@ export function FormModal({
   headerTrailing,
   footer,
   footerCancel = false,
+  contentClassName,
+  bodyClassName,
+  footerClassName,
+  overlayClassName,
   children,
 }: FormModalProps) {
   const { t } = useT();
@@ -230,6 +239,7 @@ export function FormModal({
           data-unsaved={unsaved ? 'true' : undefined}
           onChange={trackEdit}
           showCloseButton={false}
+          overlayClassName={overlayClassName}
           onCloseAutoFocus={returnFocus}
           {...(hasSubtitle ? {} : { 'aria-describedby': undefined })}
           onEscapeKeyDown={(event) => {
@@ -248,6 +258,7 @@ export function FormModal({
             physio ? PHYSIO.content : 'max-h-[90vh] rounded-lg shadow-overlay',
             SIZE[size],
             fullScreen && MOBILE_FULL.content,
+            contentClassName,
           )}
         >
           <div
@@ -292,14 +303,14 @@ export function FormModal({
             </div>
           </div>
 
-          <div data-modal-body className={physio ? PHYSIO.bodyClass : bodyFlush ? MODAL_BODY_FLUSH : MODAL_BODY}>{children}</div>
+          <div data-modal-body className={bodyClassName ? cn(physio ? PHYSIO.bodyClass : bodyFlush ? MODAL_BODY_FLUSH : MODAL_BODY, bodyClassName) : physio ? PHYSIO.bodyClass : bodyFlush ? MODAL_BODY_FLUSH : MODAL_BODY}>{children}</div>
           {footer !== undefined || submitLabel !== undefined ? (
             <div
               data-slot="modal-footer"
               className={
                 physio
-                  ? cn(PHYSIO.footer, fullScreen && MOBILE_FULL.footer)
-                  : cn('flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4', admin && ADMIN_MODAL_FOOTER)
+                  ? cn(PHYSIO.footer, fullScreen && MOBILE_FULL.footer, footerClassName)
+                  : cn('flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4', admin && ADMIN_MODAL_FOOTER, footerClassName)
               }
             >
               {footer !== undefined ? (

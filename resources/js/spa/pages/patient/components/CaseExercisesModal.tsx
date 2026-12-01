@@ -50,7 +50,7 @@ import {
 /**
  * The "Session exercises" modal of the Filament Patient case page (x-form-modal, `cd-exercises-modal`):
  * the physio frame is the tm-modal (20px radius, subtle header and footer); the body, chips and attachments
- * are public/css/filament/Patient/Pages/case-detail.css (caseModalClasses.ts); the dialog frame (`#patient-session-exercises`) is styled by styles/patient/case-detail.css.
+ * are public/css/filament/Patient/Pages/case-detail.css (caseModalClasses.ts); the dialog frame (`#patient-session-exercises`) goes through FormModal's contentClassName / bodyClassName / footerClassName; only the portal-wide dialog overlay blur stays in styles/patient/case-detail.css.
  */
 type Props = {
   open: boolean;
@@ -61,6 +61,13 @@ type Props = {
   onRetry: () => void;
   onOpenDocument: (documentId: string, download: boolean) => void;
 };
+
+/* The dialog frame of the Filament tm-modal (was styles/patient/case-detail.css, #patient-session-exercises). Below 768px the dialog is a full-height sheet (viewport minus 0.75rem, 0.5rem sides at <=480). */
+const MODAL_CONTENT =
+  'upto-767:inset-3 upto-767:h-auto upto-767:max-h-none upto-767:w-auto upto-767:max-w-none upto-767:sm:max-w-none upto-767:translate-x-0 upto-767:translate-y-0 upto-767:rounded-[1rem] upto-767:[&>:is(:first-child,:last-child)]:px-4 upto-480:inset-x-2';
+const MODAL_BODY = 'flex flex-col overflow-hidden pb-0 upto-767:flex-auto';
+const MODAL_FOOTER =
+  'py-4 [&_button]:min-h-[48px] upto-767:flex-col-reverse upto-767:items-stretch upto-767:[&_button]:w-full upto-767:[&_button]:min-w-0 upto-767:[&_button]:justify-center';
 
 function EmptyState({ title, description, icon }: { title: string; description: string; icon: 'calendar' | 'heart' }) {
   return (
@@ -154,6 +161,9 @@ export function CaseExercisesModal({ open, onClose, exercises, failed, retrying,
       dialogId="patient-session-exercises"
       frame="physio"
       size="form"
+      contentClassName={MODAL_CONTENT}
+      bodyClassName={MODAL_BODY}
+      footerClassName={MODAL_FOOTER}
       open={open}
       onClose={onClose}
       footer={<SoftButton tone="neutral" size="modal" onClick={onClose}>{t('patient.case_detail_page.close')}</SoftButton>}
