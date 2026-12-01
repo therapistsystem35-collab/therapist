@@ -12,6 +12,8 @@ import type { FormModalState } from '@/lib/hooks/useFormModal';
 import { formatTelInputDisplay } from '../../../lib/phone';
 import { Field } from '@/components/common/Field';
 import { t } from '@/lib/i18n/t';
+import { cn } from '@/lib/cn';
+import { SETTINGS_FIELDS } from './settingsSkin';
 
 type LocationForm = FormModalState<LocationFields, SettingsLocation>;
 
@@ -136,7 +138,7 @@ function LocationFormFields({ form, reminders }: { form: LocationForm; reminders
   return (
     <PhysioModalForm id={FORM_ID} pending={form.pending} textarea="short" onSubmit={form.submit}>
       {/* One section, as production's location modal section: 1.1rem between the blocks. */}
-      <div className="flex flex-col gap-[1.1rem] px-6 pt-5 pb-[1.35rem]">
+      <div className={cn('flex flex-col gap-[1.1rem] px-6 pt-5 pb-[1.35rem]', SETTINGS_FIELDS)}>
         <ModalFieldGrid>
           <Field id="location-name" label={text('location_name')} required error={errors.name || null}>
             <Input required minLength={2} maxLength={120} placeholder={text('name_placeholder')} value={fields.name} onChange={(event) => form.set({ name: event.target.value })} />

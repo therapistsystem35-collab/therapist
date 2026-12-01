@@ -146,11 +146,6 @@ return [
             'hex' => 0,
             'apply' => 0,
         ],
-        'resources/js/spa/styles/settings-skin.css' => [
-            'styling_rules' => 12,
-            'hex' => 0,
-            'apply' => 0,
-        ],
         'resources/js/spa/styles/tokens.css' => [
             'styling_rules' => 0,
             'hex' => 0,

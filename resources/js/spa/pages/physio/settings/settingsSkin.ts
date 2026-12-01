@@ -7,8 +7,9 @@ import { cn } from '@/lib/cn';
  * the DOM children only, so a dialog portaled into <body> keeps the plain kit. Colors are the `sk-*` tokens (styles/tokens.css); the
  * light-only ones sit behind `not-dark:`, so the dark theme stays on the shared dark tokens.
  *
- * The field, label and phone-width rules still in styles/settings-skin.css also serve the location modal (`#location-form`), a view
- * the screenshot harness does not render, and the grey of `.text-muted-foreground` stays there on purpose.
+ * The field, label and phone-width rules (was styles/settings-skin.css, unlayered, so they beat the kit's state utilities) are `!`
+ * utilities here: important layered beats the kit's normal layered ones as the unlayered rules did. SETTINGS_FIELDS also sits on the
+ * location modal's fields (`#location-form`), which is portaled out of the page wrapper.
  */
 
 /** Buttons: section-edit button. Primary 13px, 8px 20px, 8px radius, 34px tall. */
@@ -36,8 +37,18 @@ const TABLES =
   '[&_[data-slot=table]]:text-[0.8125rem] [&_[data-slot=table-head]]:h-auto [&_[data-slot=table-head]]:px-[0.75rem] [&_[data-slot=table-head]]:py-[0.5rem] [&_[data-slot=table-head]]:bg-transparent [&_[data-slot=table-cell]]:px-[0.75rem] [&_[data-slot=table-cell]]:py-[0.6875rem] [&_[data-slot=table-cell]]:text-[0.8125rem] not-dark:[&_[data-slot=table-head]]:text-sk-gray-500 not-dark:[&_[data-slot=table-header]]:bg-transparent not-dark:[&_[data-slot=table-header]]:border-sk-rule not-dark:[&_[data-slot=table-header]_[data-slot=table-row]]:bg-transparent not-dark:[&_[data-slot=table-header]_[data-slot=table-row]]:border-sk-rule not-dark:[&_[data-slot=table-body]_[data-slot=table-row]]:border-sk-rule-body';
 
 /** The Income / Expense filter, the show / hide password button in the field corner, and field hints. */
-// The show / hide button's colour is `!`: styles/settings-skin.css keeps the unlayered `.text-muted-foreground` grey, which beats any layered utility.
 const SMALL_PARTS =
   'not-dark:[&_[data-slot=filter-menu-button]]:bg-sk-faint-bg not-dark:[&_[data-slot=filter-menu-button]]:text-sk-gray-900 [&_[data-slot=input-end]]:[inset-inline-end:0.45rem] [&_[data-slot=input-end]_[data-slot=button]]:size-8 [&_[data-slot=input-end]_[data-slot=button]]:min-w-0 [&_[data-slot=input-end]_[data-slot=button]]:min-h-0 not-dark:[&_[data-slot=input-end]_[data-slot=button]]:text-sk-faint-ink! [&_[data-slot=field-description]]:text-[0.75rem] [&_[data-slot=field-description]]:leading-[1.35] not-dark:[&_[data-slot=field-description]]:text-sk-faint-ink';
 
-export const SETTINGS_SKIN = cn(BUTTONS, SOFT_BUTTONS, PICKERS, PHONE_DIAL, EITHER_OR_PILL, TABLES, SMALL_PARTS);
+/** Fields (40px, 0.6rem radius, 0.85rem inline padding, no shadow), labels (600) and the phone-width 16px text. */
+export const SETTINGS_FIELDS =
+  '[&_:is([data-slot=input],[data-slot=native-select],[data-slot=textarea])]:rounded-[0.6rem]! [&_:is([data-slot=input],[data-slot=native-select],[data-slot=textarea])]:[font-size:0.875rem]! [&_:is([data-slot=input],[data-slot=native-select],[data-slot=textarea])]:[line-height:1.5]! [&_:is([data-slot=input],[data-slot=native-select],[data-slot=textarea])]:[box-shadow:none]! [&_:is([data-slot=input],[data-slot=native-select])]:h-10! [&_:is([data-slot=input],[data-slot=native-select])]:py-0! [&_[data-slot=input]:not([class*=ps-])]:ps-[0.85rem]! [&_[data-slot=native-select]]:ps-[0.85rem]! [&_[data-slot=input]:not([class*=pe-])]:pe-[0.85rem]! [&_[data-slot=native-select]]:pe-8! [&_[data-slot=textarea]]:py-[0.6rem]! [&_[data-slot=textarea]]:px-[0.85rem]! not-dark:[&_:is([data-slot=input],[data-slot=native-select],[data-slot=textarea])]:border-control-border! not-dark:[&_:is([data-slot=input],[data-slot=native-select],[data-slot=textarea])]:bg-white! not-dark:[&_:is([data-slot=input],[data-slot=native-select],[data-slot=textarea])]:text-sk-gray-900! [&_[data-slot=native-select-icon]]:text-(--select-icon)! [&_[data-slot=native-select-icon]]:opacity-100! [&_[data-slot=label]]:font-semibold! [&_[data-slot=label]]:[line-height:1.5]! not-dark:[&_[data-slot=label]]:text-control-foreground! upto-640:[&_:is([data-slot=input],[data-slot=native-select],[data-slot=textarea])]:[font-size:1rem]! upto-640:[&_:is([data-slot=input],[data-slot=native-select],[data-slot=textarea])]:[line-height:1.5]!';
+
+/**
+ * Muted text is the grey-500 step. Field parts and labels are left out: their own colour rules in SETTINGS_FIELDS must keep winning
+ * (the old CSS did so through the `#location-form` id specificity; the select arrow carries `text-muted-foreground`).
+ */
+const MUTED_TEXT =
+  'not-dark:[&_.text-muted-foreground:not([data-state],[data-slot=label],[data-slot=input],[data-slot=native-select],[data-slot=textarea],[data-slot=native-select-icon])]:text-sk-gray-500!';
+
+export const SETTINGS_SKIN = cn(BUTTONS, SOFT_BUTTONS, PICKERS, PHONE_DIAL, EITHER_OR_PILL, TABLES, SMALL_PARTS, SETTINGS_FIELDS, MUTED_TEXT);
