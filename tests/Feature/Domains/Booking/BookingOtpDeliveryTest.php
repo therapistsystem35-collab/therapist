@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Automation\Support\WhatsAppParameterRedactor;
+use App\Domains\Automation\Enums\WhatsAppSendClass;
 use App\Domains\Booking\Actions\VerifyBookingOtpAction;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use Illuminate\Log\Events\MessageLogged;
@@ -66,7 +67,7 @@ it('retries twice with backoff, then lands in failed_jobs without the code or ph
 
     SendBookingOtpJob::dispatch('+96171123456', '482913');
 
-    $work = fn () => Artisan::call('queue:work', ['connection' => 'database', '--once' => true, '--stop-when-empty' => true]);
+    $work = fn () => Artisan::call('queue:work', ['connection' => 'database', '--queue' => WhatsAppSendClass::Urgent->queue(), '--once' => true, '--stop-when-empty' => true]);
 
     $work();
     expect($this->channel->sent)->toHaveCount(1)->and(DB::table('failed_jobs')->count())->toBe(0);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\PublicSite;
 
-use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\Actions\CreateBookingRequestAction;
 use App\Domains\Booking\Actions\SubmitBookingDetailsAction;
 use App\Domains\Booking\Actions\VerifyBookingOtpAction;
@@ -20,6 +19,7 @@ use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingScreen;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
+use App\Domains\Booking\Interface\Services\IBookingVisitorIdentity;
 use App\Domains\Booking\Presentation\Screens\CodeScreen;
 use App\Domains\Booking\Presentation\Screens\DetailsScreen;
 use App\Domains\Booking\Presentation\Screens\DoneScreen;
@@ -29,11 +29,11 @@ use App\Domains\Booking\Presentation\Screens\NoticeScreen;
 use App\Domains\Booking\Presentation\Screens\ReviewScreen;
 use App\Domains\Booking\Presentation\Screens\TakenScreen;
 use App\Domains\Booking\Presentation\Screens\TimeScreen;
-use App\Domains\Booking\Repositories\BookingLinkVisitRepository;
 use App\Domains\Booking\Services\BookingDoneScreenService;
 use App\Domains\Booking\Services\BookingFlowSteps;
 use App\Domains\Booking\Services\BookingLinkPause;
 use App\Domains\Booking\Services\BookingPublicPageService;
+use App\Domains\Booking\Services\BookingVisitCounter;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Therapists\Models\TherapistLocation;
@@ -46,6 +46,7 @@ use Illuminate\Http\Response;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
+use Throwable;
 
 /**
  * The public booking pages (spec 7.1). Thin: every rule lives in an Action or Service, and every screen's
@@ -54,7 +55,7 @@ use libphonenumber\PhoneNumberUtil;
  * BookingFlowState and maps results to screens.
  *
  * Steps: landing, location (more than one offered), date and time, details (returning: phone and
- * file number; new: name and phone), code (new patients, only with booking.otp_enabled), review, done.
+ * file number; new: name and phone), code (every public patient, with booking.otp_enabled), review, done.
  *
  * Submit outcomes and the screen each one gets:
  *
@@ -91,8 +92,8 @@ final class BookingPublicController
         private readonly SubmitBookingDetailsAction $details,
         private readonly VerifyBookingOtpAction $verifyOtp,
         private readonly CreateBookingRequestAction $create,
-        private readonly BookingLinkVisitRepository $visits,
-        private readonly AppointmentClock $clock,
+        private readonly BookingVisitCounter $visits,
+        private readonly IBookingVisitorIdentity $visitorIdentity,
         private readonly BookingLinkPause $pause,
         private readonly BookingDoneScreenService $doneScreens,
         private readonly NoticeScreen $notices,
@@ -110,9 +111,11 @@ final class BookingPublicController
             return $this->slotsLimited($flow, null);
         }
 
-        // One visit per browser session, a plain daily counter with no personal data.
-        if ($flow->state->firstVisit()) {
-            $this->visits->increment($flow->therapistId, $this->clock->nowFor($flow->therapistId)->toDateString());
+        // One person once per practice month, by hashes only. Never breaks the page: a failed count is reported.
+        try {
+            $this->visits->record($request, $flow->therapistId);
+        } catch (Throwable $e) {
+            report($e);
         }
 
         return $this->page(BookingScreen::Landing, $screen->present($flow));
@@ -334,7 +337,12 @@ final class BookingPublicController
 
             case Details::ACCEPTED:
             case Details::CODE_SENT:
-                $state->setFullName((string) $result->fullName);
+                // A returning patient with codes on matched a file first: it stays, and the code follows.
+                if ($result->patientId !== null) {
+                    $state->setFileMatch((int) $result->patientId, (string) $result->fileNumber);
+                } else {
+                    $state->setFullName((string) $result->fullName);
+                }
 
                 return $this->resume($flow);
 
@@ -408,7 +416,7 @@ final class BookingPublicController
         return $this->to('details', $flow);
     }
 
-    // ─── Step 5: code (only with booking.otp_enabled, new patients) ─────────
+    // ─── Step 5: code (with booking.otp_enabled, new and returning patients) ─
 
     public function code(Request $request, string $slug, CodeScreen $screen): RedirectResponse|Response|JsonResponse
     {
@@ -430,7 +438,7 @@ final class BookingPublicController
             return $this->resume($flow);
         }
 
-        $result = $this->verifyOtp->execute($flow->therapistId, $phone->e164, (string) $request->input('code'));
+        $result = $this->verifyOtp->execute($flow->therapistId, $phone->e164, (string) $request->input('code'), direct: $flow->state->patientType() === BookingPatientType::Returning);
 
         // The code proved the number: now its strikes and limits can be told without telling a stranger.
         if ($result->refusal === R::BLOCKED) {
@@ -489,6 +497,8 @@ final class BookingPublicController
             honeypot: $this->honeypot($request),
             ip: $request->ip(),
             utm: $state->utm(),
+            src: $state->src(),
+            visitorHash: $this->visitorIdentity->forSubmit($request, $flow->therapistId),
             fileNumber: $type === BookingPatientType::Returning ? $state->fileNumber() : null,
             locale: PublicLocale::normalize(app()->getLocale()),
         ));

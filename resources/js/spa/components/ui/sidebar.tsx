@@ -240,8 +240,8 @@ function Sidebar({
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          // app: inset uses a transparent rail on the shared shell gradient (see panel-theme.css).
-          className="flex h-full w-full flex-col bg-sidebar group-data-[variant=inset]:bg-transparent group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm"
+          // app: inset uses a transparent rail on the shared shell gradient (the frame is painted on SidebarProvider; bg-none drops the colored rail gradient the critical sheet gives every [data-sidebar=sidebar]).
+          className="flex h-full w-full flex-col bg-sidebar group-data-[variant=inset]:bg-transparent group-data-[variant=inset]:bg-none group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm"
         >
           {children}
         </div>

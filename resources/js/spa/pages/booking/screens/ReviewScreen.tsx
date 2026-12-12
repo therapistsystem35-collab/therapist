@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { InfoIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { bookingChoiceClass, bookingChoiceInputClass, bookingFormClass } from '@/lib/booking/classes';
 import { useTurnstile } from '@/lib/auth/useTurnstile';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, Progress, Summary } from '@/lib/booking/types';
@@ -59,15 +60,16 @@ export function ReviewScreen({ payload }: { payload: BookingPayload }): ReactNod
         <span>{props.cutoffHours > 0 ? t('booking.review.policy', { hours: props.cutoffHours }) : t('booking.review.policy_zero')}</span>
       </p>
       <form
-        className="tlb-form"
+        className={bookingFormClass}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           send();
         }}
       >
-        <label className={consentError !== null ? 'tlb-choice tlb-consent mt-5 items-center border-tl-danger' : 'tlb-choice tlb-consent mt-5 items-center'} data-consent-row>
+        <label className={bookingChoiceClass('rounded-brand-control mt-5 items-center', consentError !== null)} data-consent-row>
           <input
+            className={bookingChoiceInputClass}
             type="checkbox"
             id="consent"
             name="consent"

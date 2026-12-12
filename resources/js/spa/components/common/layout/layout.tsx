@@ -58,3 +58,36 @@ export function FilterSlot({ children }: { children?: ReactNode }) {
 export function PhoneLast({ children }: { children?: ReactNode }) {
   return <div className="max-lg:order-last">{children}</div>;
 }
+
+/** Two panels side by side from 1280px (a wide main column and a narrow one with `ratio="wide-narrow"`, equal columns otherwise); stacked below. */
+export function SplitPanels({ ratio = 'equal', children }: { ratio?: 'equal' | 'wide-narrow'; children?: ReactNode }) {
+  return <div className={`grid items-start gap-4 ${ratio === 'wide-narrow' ? 'xl:grid-cols-[2fr_1fr]' : 'xl:grid-cols-2'}`}>{children}</div>;
+}
+
+/** A block pushed to the inline end of its flex row, named for a screen reader (a summary beside a row of shortcuts). */
+export function EndGroup({ label, busy, children }: { label: string; busy?: boolean; children?: ReactNode }) {
+  return (
+    <div className="ms-auto" role="group" aria-label={label} aria-busy={busy || undefined}>
+      {children}
+    </div>
+  );
+}
+
+/** A title row: the label at the start, its value at the end, 14px semibold (a progress heading and its percentage). */
+export function Spread({ children }: { children?: ReactNode }) {
+  return <div className="flex items-center justify-between gap-3 text-sm font-semibold">{children}</div>;
+}
+
+/** A header action that fills the row on phones (its button stretches to it) and takes its own width from 1024px. */
+export function FillOnPhone({ children }: { children?: ReactNode }) {
+  return <span className="flex min-w-0 flex-1 *:w-full lg:flex-none lg:*:w-auto">{children}</span>;
+}
+
+/** A bare list (no bullets, margin or padding) laid out as a wrapping row of facts or a column of rows. */
+export function PlainList({ layout = 'column', label, children }: { layout?: 'column' | 'wrap'; label?: string; children?: ReactNode }) {
+  return (
+    <ul aria-label={label} className={`m-0 flex list-none p-0 ${layout === 'wrap' ? 'flex-wrap gap-x-4 gap-y-1' : 'flex-col gap-2'}`}>
+      {children}
+    </ul>
+  );
+}

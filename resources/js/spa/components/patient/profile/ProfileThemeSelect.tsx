@@ -3,6 +3,17 @@ import { useSavePatientTheme, type PatientThemePreference } from '@/lib/api/shar
 import { visualTheme, writeDataTheme } from '@/shells/shared/ThemeSelector';
 import { t } from '@/lib/i18n/t';
 import { ChevronDownGlyph, ThemeCheckGlyph } from '@/components/common/icons/custom/PatientProfileIcons';
+import {
+  themeCheckClass,
+  themeChevronClass,
+  themeDropdownClass,
+  themeLabelClass,
+  themeMenuClass,
+  themeMenuItemClass,
+  themeSelectorClass,
+  themeSwatchClass,
+  themeTriggerClass,
+} from './profileThemeClasses';
 
 /**
  * The production appearance control (resources/views/livewire/patient-theme-selector.blade.php): a "Theme" label and a
@@ -84,29 +95,29 @@ export function ProfileThemeSelect() {
   };
 
   return (
-    <div className="patient-theme-selector" ref={root} aria-label={t('patient.profile_page.panel_theme')}>
-      <span className="patient-theme-selector__label">
+    <div className={themeSelectorClass} ref={root} aria-label={t('patient.profile_page.panel_theme')}>
+      <span className={themeLabelClass}>
         {t('patient.profile_page.theme')}
       </span>
-      <div className="patient-theme-selector__dropdown">
-        <button type="button" className="patient-theme-selector__trigger" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-          <span className="patient-theme-selector__trigger-label">{label(current)}</span>
-          <span className="patient-theme-selector__chevron"><ChevronDownGlyph /></span>
+      <div className={themeDropdownClass}>
+        <button type="button" className={themeTriggerClass} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+          <span className="truncate">{label(current)}</span>
+          <span className={themeChevronClass}><ChevronDownGlyph /></span>
         </button>
         {open ? (
-          <div className="patient-theme-selector__menu" role="menu">
+          <div className={themeMenuClass} role="menu">
             {THEMES.map((theme) => (
               <button
                 key={theme.value}
                 type="button"
                 role="menuitemradio"
                 aria-checked={current === theme.value}
-                className={`patient-theme-selector__menu-item${current === theme.value ? ' is-active' : ''}`}
+                className={themeMenuItemClass(current === theme.value)}
                 onClick={() => apply(theme.preference)}
               >
-                <span className={`patient-theme-selector__swatch patient-theme-selector__swatch--${theme.value}`} aria-hidden="true" />
-                <span className="patient-theme-selector__item-label">{label(theme.value)}</span>
-                <span className="patient-theme-selector__check"><ThemeCheckGlyph /></span>
+                <span className={themeSwatchClass(theme.value)} aria-hidden="true" />
+                <span>{label(theme.value)}</span>
+                <span className={themeCheckClass(current === theme.value)}><ThemeCheckGlyph /></span>
               </button>
             ))}
           </div>

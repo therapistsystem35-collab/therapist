@@ -11,6 +11,7 @@ use App\Core\Render\Support\LocaleDirection;
 use App\Core\Spa\DTO\SpaDocumentData;
 use App\Core\Spa\PortalTheme;
 use App\Core\Spa\SpaDocument;
+use App\Domains\Booking\Presentation\BookingDocumentShell;
 use App\Core\Spa\SpaHost;
 use App\Support\Localization\PublicLocale;
 use App\Core\Support\EncryptedId;
@@ -221,6 +222,15 @@ final class SpaController
                 'dir' => $direction,
                 ...($payload !== [] ? ['booking' => $payload] : []),
             ]),
+            // The fonts the first paint needs, and a static band and card so it matches the final layout.
+            preloadFonts: [
+                asset('fonts/manrope/manrope-latin-wght-normal.woff2'),
+                ...($locale === 'ar' ? [
+                    asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-400-normal.woff2'),
+                    asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-700-normal.woff2'),
+                ] : []),
+            ],
+            rootHtml: BookingDocumentShell::html($locale, $direction),
         ));
     }
 

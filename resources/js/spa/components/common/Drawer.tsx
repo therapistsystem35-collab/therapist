@@ -40,6 +40,7 @@ export function Drawer({
   footer,
   locked = false,
   appearance = 'default',
+  contentClassName,
   children,
 }: {
   open: boolean;
@@ -51,6 +52,8 @@ export function Drawer({
   footer?: ReactNode;
   locked?: boolean;
   appearance?: DrawerAppearance;
+  /** Extra classes on the sheet, merged last (a page's own face). */
+  contentClassName?: string;
   children?: ReactNode;
 }) {
   const { t } = useT();
@@ -70,7 +73,7 @@ export function Drawer({
         {...(hasSubtitle ? {} : { 'aria-describedby': undefined })}
         onEscapeKeyDown={(event) => { if (locked) event.preventDefault(); }}
         onInteractOutside={(event) => { if (locked) event.preventDefault(); }}
-        className={cn('gap-0 bg-background p-0 shadow-overlay', SIDE[side], side === 'right' && SIZE[size], physio && PHYSIO_CONTENT)}
+        className={cn('gap-0 bg-background p-0 shadow-overlay', SIDE[side], side === 'right' && SIZE[size], physio && PHYSIO_CONTENT, contentClassName)}
       >
         <SheetHeader className={cn('flex-row items-start gap-3 border-b border-border px-4 py-3', physio && PHYSIO_HEADER)}>
           <div className="grid min-w-0 flex-1 gap-1">

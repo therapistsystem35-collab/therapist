@@ -202,7 +202,7 @@ export function useTogglePhysioExercisePin() {
       const previous = queryClient.getQueriesData<ExerciseListInfinite>({ queryKey: queryKeys.physio.exercisesRoot });
       const nextPinned = !pinned;
       queryClient.setQueriesData({ queryKey: queryKeys.physio.exercisesRoot }, (current) => {
-        if (current === undefined || typeof current !== 'object' || !('pages' in current)) {
+        if (current === undefined || current === null || typeof current !== 'object' || !('pages' in current)) {
           return current;
         }
         const list = current as ExerciseListInfinite;
@@ -227,7 +227,7 @@ export function useTogglePhysioExercisePin() {
       // Keep the optimistic order; only sync the server pin count. A full list refetch reorders
       // other pins (name sort) and flashes every card.
       queryClient.setQueriesData({ queryKey: queryKeys.physio.exercisesRoot }, (current) => {
-        if (current === undefined || typeof current !== 'object' || !('pages' in current)) {
+        if (current === undefined || current === null || typeof current !== 'object' || !('pages' in current)) {
           return current;
         }
         const list = current as ExerciseListInfinite;

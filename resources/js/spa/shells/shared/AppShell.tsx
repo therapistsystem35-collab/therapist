@@ -11,8 +11,10 @@ import {
   SidebarProvider,
   SidebarTrigger,
   useSidebarCollapsed,
+  type SidebarPanel,
   type SidebarVariant,
 } from '@/components/common/layout/Sidebar';
+import { cn } from '@/lib/cn';
 import { headerCrumbs, useCurrentPageMeta } from '../../lib/shell/pageMeta';
 import type { ShellData } from '../../lib/shell/types';
 import type { Panel } from '../../lib/spaConfig';
@@ -160,11 +162,12 @@ function AppShellLayout(props: {
   const collapsed = useSidebarCollapsed();
   const crumbs = headerCrumbs(useCurrentPageMeta(), shell.panel_label);
   const physio = shell.panel === 'physio';
+  const sidebarPanel: SidebarPanel | undefined = shell.panel === 'patient' ? undefined : shell.panel;
   const accountMenu = <AccountMenu name={shell.user.name} avatarUrl={shell.user.avatar_url} logoutUrl={shell.urls.logout} before={accountBefore} physio={physio} />;
   // With the toggle in the sidebar, the top bar keeps one only below 768px, so a phone can still open the drawer.
   const toggle = (
     <>
-      <SidebarTrigger />
+      <SidebarTrigger panel={sidebarPanel} />
       <Separator orientation="vertical" />
     </>
   );
@@ -176,10 +179,10 @@ function AppShellLayout(props: {
           <SidebarHeader>
             <SidebarBrandHeader shell={shell} toggle={header === 'none' || sidebarToggle === 'sidebar'} />
           </SidebarHeader>
-          <SidebarContent>
+          <SidebarContent panel={sidebarPanel}>
             <SidebarNavGroups shell={shell} />
           </SidebarContent>
-          <SidebarFooter>
+          <SidebarFooter panel={sidebarPanel}>
             {!collapsed && sidebarExtra ? <div className="shrink-0 px-2">{sidebarExtra}</div> : null}
             <SidebarAccountFooter shell={shell} />
           </SidebarFooter>
@@ -189,7 +192,7 @@ function AppShellLayout(props: {
           {header === 'none' ? null : header === 'compact' ? (
             <header data-shell-header className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-page-gutter py-1.5">
               <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                {sidebarToggle === 'sidebar' ? <div className="md:hidden"><SidebarTrigger /></div> : <SidebarTrigger />}
+                {sidebarToggle === 'sidebar' ? <div className="md:hidden"><SidebarTrigger panel={sidebarPanel} /></div> : <SidebarTrigger panel={sidebarPanel} />}
                 {crumbs.length > 1 ? (
                   <>
                     <Separator orientation="vertical" />
@@ -244,7 +247,7 @@ function AppShellLayout(props: {
           )}
 
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <div data-shell-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${physio ? 'bg-(--shell-body-bg) pb-[calc(var(--shell-bottom-nav-h)+env(safe-area-inset-bottom))]' : 'bg-background pb-16'} md:pb-0 ${fill ? 'lg:flex lg:flex-col ' : ''}${BODY_WIDTH[width]}`}>
+            <div data-shell-body className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain bg-(--shell-body-bg)', physio ? 'pb-[calc(var(--shell-bottom-nav-h)+env(safe-area-inset-bottom))]' : 'pb-16', 'md:pb-0', fill && 'lg:flex lg:flex-col', BODY_WIDTH[width])}>
               <div className={`box-border w-full min-w-0 ${physio ? 'px-(--shell-page-pad-x) pt-(--shell-page-pad-top) pb-(--shell-page-pad-bottom)' : 'px-page-gutter py-4'}${fill ? ` lg:flex lg:flex-1 lg:flex-col${physio ? '' : ' lg:pt-3'}` : ''}`}>
                 {notice}
                 {header === 'none' ? <PageBreadcrumb /> : null}

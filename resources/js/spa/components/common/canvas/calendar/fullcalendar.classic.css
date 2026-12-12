@@ -58,9 +58,9 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
     --appt-fc-surface: #0f172a;
     --appt-fc-header-bg: transparent;
     --appt-fc-hover: rgba(148, 163, 184, 0.06);
-    --appt-now: #5ba4e0;
+    --appt-now: var(--dark-primary-physio);
     /* Today's header text and "+N more" read on the dark tint in the lighter brand blue. */
-    --appt-fc-brand-blue: #5ba4e0;
+    --appt-fc-brand-blue: var(--dark-primary-physio);
     --appt-fc-today: color-mix(in srgb, var(--brand) 18%, transparent);
 
     --appt-status-scheduled-bg: #7c6bb5;

@@ -57,6 +57,31 @@
 /* dark: follows the stored panel theme (html[data-theme="dark"]), not the OS. shadcn's dark: classes use this. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/*
+ * Theme and media variants for converting the legacy CSS without changing it (theralink.mdc SPA UI rule 5).
+ * colored / white follow html[data-theme] like dark: above. The upto-* variants are the exact inclusive
+ * max-width queries the CSS used (Tailwind's max-[N] is exclusive: width < N); min-width maps to sm:/md:/lg:/min-[N].
+ */
+@custom-variant colored (&:where([data-theme="colored"], [data-theme="colored"] *));
+@custom-variant white (&:where([data-theme="white"], [data-theme="white"] *));
+@custom-variant upto-1199 (@media (max-width: 1199px));
+@custom-variant upto-1100 (@media (max-width: 1100px));
+@custom-variant upto-1023 (@media (max-width: 1023px));
+@custom-variant upto-960 (@media (max-width: 960px));
+@custom-variant upto-768 (@media (max-width: 768px));
+@custom-variant upto-767 (@media (max-width: 767px));
+@custom-variant upto-640 (@media (max-width: 640px));
+@custom-variant upto-639 (@media (max-width: 639px));
+@custom-variant upto-480 (@media (max-width: 480px));
+@custom-variant upto-430 (@media (max-width: 430px));
+@custom-variant below-360 (@media (max-width: 359.98px));
+@custom-variant upto-h-720 (@media (max-height: 720px));
+@custom-variant upto-h-640 (@media (max-height: 640px));
+@custom-variant can-hover (@media (hover: hover));
+@custom-variant touch-only (@media (hover: none) and (pointer: coarse));
+@custom-variant coarse-pointer (@media (pointer: coarse), (any-pointer: coarse));
+@custom-variant no-script (@media (scripting: none));
+
 /* shadcn base: a bare `border` (Card, Alert, outline Button) uses the border token, not currentColor. */
 @layer base {
     *, ::after, ::before, ::backdrop, ::file-selector-button {
@@ -124,4 +149,11 @@
     [data-sidebar="content"]::-webkit-scrollbar-thumb:hover {
         background-color: color-mix(in srgb, var(--sidebar-foreground) 45%, transparent);
     }
+}
+
+/* The brand mark's logo wipe (components/common/loading/loaderClasses.ts). documents/critical/css-gate.css repeats it for the first paint. */
+@keyframes tl-brand-mark-wipe {
+    0%, 8% { clip-path: inset(0 100% 0 0); }
+    48%, 62% { clip-path: inset(0 0 0 0); }
+    92%, 100% { clip-path: inset(0 0 0 100%); }
 }

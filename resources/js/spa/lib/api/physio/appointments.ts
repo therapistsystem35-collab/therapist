@@ -89,6 +89,7 @@ export type BookingRequestRow = {
   locationName: string;
   phone: string;
   conflictText: string | null;
+  blocked: boolean;
   strikes: number;
   strikesLabel: string;
   canAccept: boolean;
@@ -299,6 +300,16 @@ export function useResetRequestStrikes() {
     invalidates: refreshArea,
     success: t('physio.appointments_page.toasts.no_shows_reset'),
     failure: t('physio.appointments_page.toasts.could_not_reset_no_shows'),
+  });
+}
+
+/** "Block this number": puts a request's phone on the therapist's blocklist (PhysioBookingStrikesController). */
+export function useBlockRequestNumber() {
+  return useApiMutation({
+    mutationFn: async (id: string) => (await api.post<{ data: { blocked: boolean } }>(`${requestUrl(id)}/block-number`)).data,
+    invalidates: [...refreshArea, queryKeys.physio.settingsRoot],
+    success: t('physio.appointments_page.toasts.number_blocked'),
+    failure: t('physio.appointments_page.toasts.could_not_block_number'),
   });
 }
 

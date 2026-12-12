@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { t, tChoice } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
+import type { ShellData } from '../../shell/types';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
 import { isSessionError } from '../errorPolicy';
@@ -107,8 +108,18 @@ export type BookingSettingsPayload = {
   locations: BookingLocation[];
   hours: BookingHours;
   blocks: BookingBlock[];
-  page_status: { state: string; tone: 'success' | 'warning' | 'danger'; text: string; link_label: string | null; month_line: string };
+  blocked_numbers: BookingBlockedNumber[];
+  page_status: BookingPageStatus;
 };
+
+/** The month's link numbers: `visits` are unique people, `waiting` pending requests, `declined` rejected or expired; `conversion` is a whole percent, null below 20 visitors. `sources` keys: instagram, facebook, direct (direct includes WhatsApp and QR). */
+export type BookingMonthStats = { visits: number; bookings: number; waiting: number; declined: number; conversion: number | null; sources: { key: 'instagram' | 'facebook' | 'direct'; visits: number }[] };
+
+/** BookingPageStatusData. `paused`: the link takes no new requests while many are waiting. */
+export type BookingPageStatus = { state: string; tone: 'success' | 'warning' | 'danger'; text: string; link_label: string | null; month_line: string; month: BookingMonthStats; paused: boolean };
+
+/** A number the therapist blocked from online booking: the last three digits and the day it was blocked. Never the number. */
+export type BookingBlockedNumber = { id: string; hint: string; blocked_on: string };
 
 /** A time-off block; also the body of its preview and of "Reject all". */
 export type BookingBlockFields = { kind: string; start_date: string; end_date: string; start_time: string; end_time: string; location_id: string; label: string };
@@ -171,22 +182,39 @@ export function useSaveProfile() {
   });
 }
 
+/** Puts the new photo into the shell payload at once, so the header and sidebar avatars change without a reload. */
+function useShellPhoto() {
+  const queryClient = useQueryClient();
+  return (photoUrl: string | null) =>
+    queryClient.setQueryData<ShellData>(queryKeys.shell('physio'), (shell) =>
+      shell ? { ...shell, user: { ...shell.user, avatar_url: photoUrl } } : shell,
+    );
+}
+
 /** A bad file answers 422 on `photo`; the failure toast shows that message. */
 export function useUploadPhoto() {
+  const showPhoto = useShellPhoto();
   return useApiMutation({
     mutationFn: async (file: File) => {
-      return (await api.post<{ data: { photo_url: string } }>(`${SETTINGS}/photo`, toFormData({ photo: file }))).data;
+      const answer = (await api.post<{ data: { photo_url: string } }>(`${SETTINGS}/photo`, toFormData({ photo: file }))).data;
+      showPhoto(answer.data.photo_url);
+      return answer;
     },
-    invalidates: refreshArea,
+    invalidates: [...refreshArea, queryKeys.shell('physio')],
     success: t('physio.settings_profile_tab.photo_saved'),
     failure: t('physio.settings_profile_tab.photo_save_failed'),
   });
 }
 
 export function useRemovePhoto() {
+  const showPhoto = useShellPhoto();
   return useApiMutation({
-    mutationFn: async () => (await api.delete<{ data: { photo_url: null } }>(`${SETTINGS}/photo`)).data,
-    invalidates: refreshArea,
+    mutationFn: async () => {
+      const answer = (await api.delete<{ data: { photo_url: null } }>(`${SETTINGS}/photo`)).data;
+      showPhoto(null);
+      return answer;
+    },
+    invalidates: [...refreshArea, queryKeys.shell('physio')],
     success: t('physio.settings_profile_tab.photo_removed'),
     failure: t('physio.settings_profile_tab.could_not_remove_the_photo'),
   });
@@ -392,6 +420,16 @@ export function useAddBlockAndRejectRequests() {
     onError: (error) => {
       if (!isSessionError(error)) toast({ title: t('physio.booking_block.nothing_saved'), body: t('physio.booking_block.nothing_saved_body'), status: 'danger' });
     },
+  });
+}
+
+/** "Unblock" on the blocked numbers list (PhysioBookingSettingsController::unblockNumber). */
+export function useUnblockBookingNumber() {
+  return useApiMutation({
+    mutationFn: async (id: string) => (await api.delete<{ data: { blocked_numbers: BookingBlockedNumber[] } }>(apiUrl(`${BOOKING}/blocked-numbers`, id))).data,
+    invalidates: refreshArea,
+    success: t('physio.settings_booking_tab.number_unblocked'),
+    failure: t('physio.settings_booking_tab.could_not_unblock_number'),
   });
 }
 

@@ -46,7 +46,7 @@ export function CaseSessionPanel({ patientId, caseId, sessionId, caseClosed, cur
   const [editOpen, setEditOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const session = query.data;
+  const { data: session, isPending, isError, isFetching, error, refetch } = query;
   const layout = useSessionLayout();
   const heading = useRef<HTMLHeadingElement>(null);
   const reportedFor = useRef<string | null>(null);
@@ -71,22 +71,22 @@ export function CaseSessionPanel({ patientId, caseId, sessionId, caseClosed, cur
 
   if (session === undefined) {
     return (
-      <SessionPanelFrame loading={query.isPending} loadingLabel={panelText('loading_session')}>
-        {query.isError ? (
-          isNotFound(query.error)
+      <SessionPanelFrame loading={isPending} loadingLabel={panelText('loading_session')}>
+        {isError ? (
+          isNotFound(error)
             ? <EmptyState appearance="physio" size="compact" icon={CalendarDaysIcon} title={panelText('not_found_title')} description={panelText('not_found_body')} />
-            : <ErrorState size="compact" onRetry={() => void query.refetch()} retrying={query.isFetching} />
+            : <ErrorState size="compact" onRetry={() => void refetch()} retrying={isFetching} />
         ) : null}
       </SessionPanelFrame>
     );
   }
 
-  if (!ready && query.isError && !query.isFetching) {
+  if (!ready && isError && !isFetching) {
     return (
       <SessionPanelFrame>
-        {isNotFound(query.error)
+        {isNotFound(error)
           ? <EmptyState appearance="physio" size="compact" icon={CalendarDaysIcon} title={panelText('not_found_title')} description={panelText('not_found_body')} />
-          : <ErrorState size="compact" onRetry={() => void query.refetch()} retrying={query.isFetching} />}
+          : <ErrorState size="compact" onRetry={() => void refetch()} retrying={isFetching} />}
       </SessionPanelFrame>
     );
   }

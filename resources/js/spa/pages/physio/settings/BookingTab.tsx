@@ -7,7 +7,8 @@ import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Text } from '@/components/common/Text';
 import { t } from '@/lib/i18n/t';
 import { useBookingSettings, useSaveBookingSettings, useSettings, type BookingSettingsForm } from '../../../lib/api/physio/settings';
-import { hasRangeProblems, snapshot } from './booking/logic';
+import { allOfferedClosed, hasRangeProblems, snapshot } from './booking/logic';
+import { BlockedNumbersCard } from './booking/BlockedNumbersCard';
 import { MoreOptionsCard } from './booking/MoreOptionsCard';
 import { SessionCard } from './booking/SessionCard';
 import { StatusCard } from './booking/StatusCard';
@@ -24,6 +25,7 @@ export function BookingPanel() {
   const save = useSaveBookingSettings();
   const { draft, dirty, edit, discard } = useBookingDraft(booking.data);
   const [blockedAt, setBlockedAt] = useState<string | null>(null);
+  const [askClosed, setAskClosed] = useState(false);
 
   // Leaving the tab (another section, another page) with edits asks first; so does closing or reloading the page.
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && (currentLocation.pathname !== nextLocation.pathname || sectionOf(currentLocation.search) !== sectionOf(nextLocation.search)));
@@ -52,8 +54,13 @@ export function BookingPanel() {
       return;
     }
     setBlockedAt(null);
-    save.mutate({ form: draft.form, locations: draft.locations, hours: draft.hours });
+    if (allOfferedClosed(draft)) {
+      setAskClosed(true);
+      return;
+    }
+    submit();
   };
+  const submit = (enabled = draft.form.enabled) => save.mutate({ form: { ...draft.form, enabled }, locations: draft.locations, hours: draft.hours });
 
   return (
     <div className="@container flex min-w-0 flex-col gap-4">
@@ -61,6 +68,7 @@ export function BookingPanel() {
       <WhereWhenCard draft={draft} timezone={settings.data?.timezone} onEdit={edit} />
       <SessionCard draft={draft} onForm={form} />
       <TimeOffCard blocks={server.blocks} locations={draft.locations} />
+      <BlockedNumbersCard numbers={server.blocked_numbers ?? []} />
       <MoreOptionsCard draft={draft} server={server} onForm={form} onEdit={edit} />
       {dirty ? (
         <BookingSaveBar
@@ -75,6 +83,21 @@ export function BookingPanel() {
           onSave={onSave}
         />
       ) : null}
+      <ConfirmModal
+        title={t('physio.settings_booking_tab.all_closed_title')}
+        dialogId="booking-all-closed"
+        open={askClosed}
+        onClose={() => setAskClosed(false)}
+        onConfirm={() => {
+          setAskClosed(false);
+          form({ enabled: false });
+          submit(false);
+        }}
+        confirmLabel={t('physio.settings_booking_tab.all_closed_confirm')}
+        cancelLabel={t('kit.keep_editing')}
+      >
+        <Text>{t('physio.settings_booking_tab.all_closed_body')}</Text>
+      </ConfirmModal>
       <ConfirmModal
         title={t('physio.settings_booking_tab.leave_title')}
         dialogId="booking-leave"

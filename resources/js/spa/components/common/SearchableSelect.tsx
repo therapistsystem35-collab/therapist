@@ -27,6 +27,8 @@ interface SearchableSelectProps<T extends SearchableOption> {
   disabled?: boolean;
   invalid?: boolean;
   ariaLabel?: string;
+  /** Start with the list open (a picker that was just revealed by a button). */
+  defaultOpen?: boolean;
 }
 
 function Flag({ option }: { option: SearchableOption }) {
@@ -44,6 +46,7 @@ export function SearchableSelect<T extends SearchableOption>({
   disabled = false,
   invalid = false,
   ariaLabel,
+  defaultOpen = false,
 }: SearchableSelectProps<T>) {
   const getKey = useCallback((option: T) => String(option[valueKey]), [valueKey]);
 
@@ -59,6 +62,7 @@ export function SearchableSelect<T extends SearchableOption>({
       searchPlaceholder={searchPlaceholder}
       disabled={disabled}
       invalid={invalid}
+      defaultOpen={defaultOpen}
       aria-label={ariaLabel}
       renderValue={(option) => (
         <>

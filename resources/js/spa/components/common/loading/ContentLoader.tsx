@@ -1,10 +1,9 @@
-import './page-loader.css';
 import { useEffect, useRef, useState } from 'react';
 import { useIsFetching } from '@tanstack/react-query';
 import { useLocation, useNavigation } from 'react-router-dom';
 import { cn } from '@/lib/cn';
-import { BrandMark } from './BrandMark';
-import { useT } from '@/lib/i18n/I18nProvider';
+import { ROUTE_LOADER } from './loaderClasses';
+import { LoaderBody } from './LoaderBody';
 
 type LoaderState = 'hidden' | 'active' | 'leaving';
 
@@ -30,24 +29,16 @@ function reducedMotion(): boolean {
  * show delay, so they never flash it.
  */
 export function ContentLoader() {
-  const { t } = useT();
   const state = useRouteLoaderState();
 
   return (
     <div
-      className={cn(
-        'tl-page-loader tl-page-loader--inline',
-        (state === 'active' || state === 'leaving') && 'is-active',
-        state === 'leaving' && 'is-leaving',
-      )}
+      className={cn(ROUTE_LOADER, (state === 'active' || state === 'leaving') && 'is-active', state === 'leaving' && 'is-leaving')}
       aria-busy={state === 'active' ? 'true' : 'false'}
       aria-live="polite"
       role="status"
     >
-      <div className="tl-page-loader__inner">
-        <BrandMark size="lg" />
-        <span className="tl-page-loader__label">{t('kit.loading_ellipsis')}</span>
-      </div>
+      <LoaderBody />
     </div>
   );
 }

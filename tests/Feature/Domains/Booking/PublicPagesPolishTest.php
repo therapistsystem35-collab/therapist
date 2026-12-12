@@ -182,7 +182,7 @@ it('gives every public error a next step', function (string $key): void {
     'errors.code_locked', 'errors.code_expired', 'errors.verify_again', 'errors.file_number', 'errors.name', 'errors.consent',
     'time.no_slots', 'time.no_slots_month', 'time.no_days_next', 'taken.none', 'details.locked', 'details.no_match_next',
     'notice.closed_lead', 'notice.blocked_lead', 'notice.pending_limit_lead', 'notice.upcoming_limit_lead', 'notice.link_paused_lead',
-    'notice.rate_limited_lead', 'notice.rate_limited_slots_lead', 'inactive.lead', 'closed.lead', 'manage.gone_lead',
+    'notice.rate_limited_lead', 'notice.rate_limited_slots_lead', 'inactive.next', 'closed.lead', 'manage.gone_lead',
     'manage.notice_not_allowed', 'manage.inside_cutoff', 'landing.no_locations_next',
 ]);
 

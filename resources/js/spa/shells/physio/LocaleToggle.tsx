@@ -31,7 +31,7 @@ export function LocaleToggle() {
       icon={<Icon icon={GlobeIcon} />}
       busy={save.isPending}
       busyLabel={label}
-      className={HIT_AREA}
+      faceClassName={HIT_AREA}
       onClick={() => {
         if (save.isPending) return;
         save.mutate(target, { onSuccess: () => window.location.reload() });

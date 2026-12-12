@@ -1,9 +1,7 @@
 import type { ComponentType } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
-import { AdminShell } from './shells/AdminShell';
-import { PhysioShell } from './shells/PhysioShell';
-import { PatientShell } from './shells/PatientShell';
+import { PanelShell } from './shells/PanelShell';
 import { AuthLayout } from './shells/AuthLayout';
 import { NotFoundPage, RouteErrorPage } from './pages/shared/RouteErrorPage';
 import { isChunkLoadError, reloadForNewDeploy } from './lib/navigation/staleChunk';
@@ -43,8 +41,8 @@ function BlankFallback() {
  * One route table. Paths are the live panel URLs (`/physio-dashboard/patients`).
  * basename comes from the server (SpaController → window.__theralinkSpa) and is empty.
  *
- * Shells stay eager so they start their shell-data request at once. Pages sit under a pathless
- * route whose HydrateFallback renders inside the shell's <Outlet /> (React Router renders the
+ * The shell of the served panel is preloaded by main.tsx before the first render (shells/PanelShell.tsx), so it
+ * still starts its shell-data request at once. Pages sit under a pathless route whose HydrateFallback renders inside the shell's <Outlet /> (React Router renders the
  * fallback in place of the nearest route that has one). The same route's errorElement and `*`
  * child keep a crashed page or an unknown panel URL inside the shell; the root route catches the rest.
  */
@@ -85,7 +83,7 @@ const routes: RouteObject[] = [
     { path: '/booking/:token', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/booking/BookingManage'), 'BookingManage') },
     {
       path: '/admin-dashboard',
-      element: <AdminShell />,
+      element: <PanelShell panel="admin" />,
       children: [
         {
           HydrateFallback: PageFallback,
@@ -132,7 +130,7 @@ const routes: RouteObject[] = [
     },
     {
       path: '/physio-dashboard',
-      element: <PhysioShell />,
+      element: <PanelShell panel="physio" />,
       children: [
         {
           HydrateFallback: PageFallback,
@@ -166,7 +164,7 @@ const routes: RouteObject[] = [
     },
     {
       path: '/patient-dashboard',
-      element: <PatientShell />,
+      element: <PanelShell panel="patient" />,
       children: [
         {
           HydrateFallback: PageFallback,

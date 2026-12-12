@@ -136,7 +136,7 @@ export function PracticeForm({ payload }: { payload: SettingsPayload }) {
   );
 }
 
-/** Production's storage pill (stg-badge): a pale fill and a darker text per status. */
+/** Production's storage pill (its storage badge): a pale fill and a darker text per status. */
 const STORAGE_PILL: Record<string, string> = {
   normal: 'bg-[#eaf3de] text-[#3b6d11] dark:bg-success-pill dark:text-success-pill-foreground',
   warning: 'bg-[#fffbeb] text-[#d97706] dark:bg-warning/15 dark:text-warning-soft-foreground',

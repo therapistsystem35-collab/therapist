@@ -35,7 +35,7 @@ export function SidebarBrandHeader({ shell, toggle = false }: { shell: ShellData
           <img src={logo} alt={t('portal.shells_shared_sidebar_brand_header.theralink')} className="h-(--shell-logo-h) w-auto max-w-(--shell-logo-max-w) object-contain" width={LOGO_WIDTH} height={LOGO_HEIGHT} />
         )}
       </ShellLink>
-      {toggle ? <span className={physio ? 'max-md:hidden' : undefined}><SidebarTrigger inSidebar /></span> : null}
+      {toggle ? <span className={physio ? 'max-md:hidden' : undefined}><SidebarTrigger inSidebar panel={physio ? 'physio' : 'admin'} /></span> : null}
     </div>
   );
 }

@@ -80,6 +80,7 @@ export function SidebarNavGroups({ shell }: { shell: ShellData }) {
 }
 
 function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell: ShellData; active: boolean; collapsed: boolean }) {
+  const panel = shell.panel === 'patient' ? undefined : shell.panel;
   const shown = shell.panel === 'admin' ? adminNavLabel(item, t) : item.label;
   const label = item.ghost ? t('portal.shells_shared_sidebar_nav_groups.upgrading') : shown;
   const planLock = usePlanLock();
@@ -91,7 +92,7 @@ function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell
   if (item.ghost) {
     return (
       <SidebarMenuItem>
-        <SidebarMenuButton asChild tooltip={label}>
+        <SidebarMenuButton asChild tooltip={label} panel={panel}>
           <span aria-disabled="true" data-nav-ghost="upgrading">
             <NavIcon name={item.icon} size="sm" />
             {collapsed ? null : <span className="truncate">{item.label}</span>}
@@ -104,7 +105,7 @@ function NavItem({ item, shell, active, collapsed }: { item: ShellNavItem; shell
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={tooltip}>
+      <SidebarMenuButton asChild isActive={active} tooltip={tooltip} panel={panel}>
         <ShellLink
           href={item.url ?? shell.urls.dashboard}
           aria-current={active ? 'page' : undefined}

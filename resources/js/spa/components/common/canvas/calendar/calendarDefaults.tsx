@@ -27,7 +27,8 @@ const pageLocale = (): 'en' | 'ar' => normalizeLocale(typeof document !== 'undef
 const localeTag = (): string => intlLocale(pageLocale());
 
 /** FullCalendar Arabic locale with Latin digits in physio (`ar-u-nu-latn`). */
-const fullCalendarArabic = () => (getActiveNumerals() === 'latn' ? { ...arLocale, code: intlLocale('ar') } : arLocale);
+const latinArabic = { ...arLocale, code: 'ar-u-nu-latn' };
+const fullCalendarArabic = () => (getActiveNumerals() === 'latn' ? latinArabic : arLocale);
 
 function dayHeader(arg: DayHeaderInfo) {
   const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(localeTag(), { timeZone: 'UTC', ...options }).format(arg.date);

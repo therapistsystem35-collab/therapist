@@ -31,7 +31,7 @@ export type IconButtonProps = IconButtonBase & IconButtonBusy & Omit<ButtonHTMLA
 export function IconButton({ label, icon, size = 'md', tone = 'default', busy = false, ...rest }: IconButtonProps) {
   return (
     <Tooltip label={label}>
-      <Button variant={tone === 'danger' ? 'danger-outline' : 'ghost'} size={size} iconOnly className={HIT_AREA[size]} icon={icon} busy={busy} {...rest}>
+      <Button variant={tone === 'danger' ? 'danger-outline' : 'ghost'} size={size} iconOnly faceClassName={HIT_AREA[size]} icon={icon} busy={busy} {...rest}>
         {label}
       </Button>
     </Tooltip>
@@ -42,7 +42,7 @@ export function IconButton({ label, icon, size = 'md', tone = 'default', busy = 
 export function IconButtonLink({ label, icon, size = 'md', tone = 'default', to }: IconButtonBase & { to: string }) {
   return (
     <Tooltip label={label}>
-      <ButtonLink to={to} variant={tone === 'danger' ? 'danger-outline' : 'ghost'} size={size} iconOnly className={HIT_AREA[size]} icon={icon}>
+      <ButtonLink to={to} variant={tone === 'danger' ? 'danger-outline' : 'ghost'} size={size} iconOnly faceClassName={HIT_AREA[size]} icon={icon}>
         {label}
       </ButtonLink>
     </Tooltip>

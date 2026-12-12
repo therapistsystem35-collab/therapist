@@ -51,7 +51,8 @@ export function bookingSettings(extra: Partial<BookingSettingsPayload> = {}): Bo
     locations: [{ id: 'loc1', name: 'Hamra Clinic', address: 'Hamra Street', offered: true, capacity: 1 }],
     hours: { loc1: { '1': [{ start: '10:00', end: '14:00' }] } },
     blocks: [],
-    page_status: { state: 'live', tone: 'success', text: 'Patients can book you online.', link_label: 'Open page', month_line: '12 bookings this month' },
+    blocked_numbers: [],
+    page_status: { state: 'live', tone: 'success', text: 'Patients can book you online.', link_label: 'Open page', month_line: '12 bookings this month', month: { visits: 38, bookings: 12, waiting: 2, declined: 1, conversion: 32, sources: [{ key: 'instagram', visits: 20 }, { key: 'facebook', visits: 3 }, { key: 'direct', visits: 12 }] }, paused: false },
     ...extra,
   };
 }

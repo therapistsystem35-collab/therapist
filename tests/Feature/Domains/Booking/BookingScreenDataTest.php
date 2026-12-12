@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Booking\Enums\BookingScreen;
+use App\Domains\Booking\Jobs\SendBookingOtpJob;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\View;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
@@ -78,4 +80,39 @@ it('has one screen for every recorded booking snapshot', function (): void {
     $missing = array_diff(array_unique($recorded), array_column(BookingScreen::cases(), 'value'));
 
     expect($missing)->toBe([]);
+});
+
+it('carries the chosen slot on the details and code payloads, for the summary bar', function (): void {
+    [, $locations, $slug] = publicFlowSetUp(otp: true);
+    $locations[0]->update(['name' => 'Hamra Clinic']);
+    Queue::fake([SendBookingOtpJob::class]);
+    publicFlowPickSlot($slug);
+
+    $details = $this->getJson("/book/{$slug}/details")->assertOk()->json('props');
+
+    expect($details['slot'])->toBe([
+        'day' => 'Wed 4 Nov',
+        'time' => '10:00 AM',
+        'duration' => 60,
+        'location' => 'Hamra Clinic',
+        'changeUrl' => "/book/{$slug}/time?date=2026-11-04",
+    ])->and($details['progress']['key'])->toBe('details');
+
+    publicFlowNewDetails($slug, 'Rami Khoury', '71 123 456');
+    $code = $this->getJson("/book/{$slug}/code")->assertOk()->json('props');
+
+    expect($code['slot'])->toBe($details['slot'])
+        ->and($code['maskedPhone'])->toBe('+961 71 ••• 456')
+        ->and($code['progress']['key'])->toBe('code');
+});
+
+it('says how many days ahead the clinic takes bookings on the time payload', function (): void {
+    [, , $slug] = publicFlowSetUp(['horizon_days' => 21]);
+    test()->get("/book/{$slug}")->assertOk();
+    test()->post("/book/{$slug}/type", ['patient_type' => 'new'])->assertRedirect();
+
+    $props = $this->getJson("/book/{$slug}/time")->assertOk()->json('props');
+
+    expect($props['horizonDays'])->toBe(21)
+        ->and($props)->toHaveKey('dateShort');
 });

@@ -24,6 +24,7 @@ import { Cluster, Stack } from '@/components/common/layout/layout';
 import {
   fetchCalendarFeed,
   useAcceptBookingRequest,
+  useBlockRequestNumber,
   useBookingRequests,
   useCalendarPatientSearch,
   useCreateCalendarAppointment,
@@ -174,6 +175,7 @@ export function AppointmentsPage(): ReactNode {
   const move = useMoveCalendarAppointment();
   const remove = useDeleteCalendarAppointment();
   const resetStrikes = useResetRequestStrikes();
+  const blockNumber = useBlockRequestNumber();
   const acceptRequest = useAcceptBookingRequest();
   const reject = useRejectBookingRequests();
   const rememberView = useRememberCalendarView();
@@ -518,6 +520,11 @@ export function AppointmentsPage(): ReactNode {
                     >{t('physio.appointments_page.accept')}</Button>
                   ) : null}
                   <Button variant="danger" type="button" onClick={() => setRejecting([row.id])}>{t('physio.appointments_page.reject')}</Button>
+                  {row.blocked ? (
+                    <p>{t('physio.appointments_page.number_blocked_note')}</p>
+                  ) : (
+                    <Button variant="secondary" size="sm" type="button" disabled={blockNumber.isPending} onClick={() => blockNumber.mutate(row.id)}>{t('physio.appointments_page.block_number')}</Button>
+                  )}
                 </div>
               </div>
             ))}

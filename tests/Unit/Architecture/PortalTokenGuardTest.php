@@ -23,7 +23,6 @@ const PORTAL_TOKEN_PARITY_EXEMPT_FILES = [
     'resources/js/spa/components/common/NotificationRow.tsx',
     'resources/js/spa/components/common/ToolbarIconButton.tsx',
     'resources/js/spa/pages/shared/NotificationsPage.tsx',
-    'resources/js/spa/styles/patient-shell.css',
     'resources/js/spa/styles/patient-tokens.css',
     // physio parity
     'resources/js/spa/components/common/InfoTip.tsx',
@@ -67,7 +66,6 @@ function portalTokenCanvasCssBasenames(): array
         'fullcalendar.shadcn.css',
         'appointments-calendar.css',
         'surveyjs-physio.css',
-        'painMap.css',
     ];
 }
 

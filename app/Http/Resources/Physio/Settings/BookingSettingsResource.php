@@ -11,8 +11,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * The Booking tab (BookingSettingsTab::for()): the settings form, the public link, the locations
- * with offer and capacity, the weekly hours keyed by location id, the upcoming time off and the
- * page status. Also the answer of saving the tab.
+ * with offer and capacity, the weekly hours keyed by location id, the upcoming time off, the blocked
+ * numbers and the page status. Also the answer of saving the tab.
  */
 final class BookingSettingsResource extends JsonResource
 {
@@ -33,10 +33,18 @@ final class BookingSettingsResource extends JsonResource
         $tab = $this->resource;
         /** @var BookingSettings $settings */
         $settings = $tab['settings'];
+        // EncryptedId is randomized, so one id must be encoded once: the hours keys, the locations and the
+        // blocks all have to carry the same string for the same location.
+        $encoded = [];
+        $encode = static function (int $id) use (&$encoded): string {
+            return $encoded[$id] ??= EncryptedId::encode($id);
+        };
         $hours = [];
 
         foreach ($tab['hours'] as $locationId => $ranges) {
-            $hours[EncryptedId::encode((int) $locationId)] = $ranges;
+            // An object, not an array: JsonResource renumbers an array with numeric keys, which would move
+            // weekday 1 to 0 (Monday would read as Sunday) and so on.
+            $hours[$encode((int) $locationId)] = (object) $ranges;
         }
 
         return [
@@ -53,11 +61,12 @@ final class BookingSettingsResource extends JsonResource
             ],
             'link' => $tab['link'],
             'locations' => array_map(
-                static fn (array $location): array => [...$location, 'id' => EncryptedId::encode((int) $location['id'])],
+                static fn (array $location): array => [...$location, 'id' => $encode((int) $location['id'])],
                 $tab['locations'],
             ),
             'hours' => $hours,
-            'blocks' => BookingBlocksResource::rows($tab['blocks']),
+            'blocks' => BookingBlocksResource::rows($tab['blocks'], $encode),
+            'blocked_numbers' => BookingBlockedNumbersResource::rows($tab['blocked_numbers']),
             'page_status' => $tab['page_status'],
         ];
     }

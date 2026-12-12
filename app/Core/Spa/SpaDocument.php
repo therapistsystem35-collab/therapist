@@ -55,6 +55,7 @@ final class SpaDocument
             '<!--app-html-attrs-->' => $this->htmlAttributes($data),
             '<!--app-body-attrs-->' => $data->bodyClass !== null && $data->bodyClass !== '' ? 'class="'.e($data->bodyClass).'"' : '',
             '<!--app-head-->' => $this->head($host, $data, $nonce),
+            ...($data->rootHtml !== '' ? ['<div id="root"></div>' => '<div id="root">'.$data->rootHtml.'</div>'] : []),
         ]);
 
         $html = $this->withScriptNonces($html, $nonce);
@@ -124,6 +125,10 @@ final class SpaDocument
         foreach ($data->preloadImages as $url) {
             $type = str_ends_with((string) parse_url($url, PHP_URL_PATH), '.svg') ? ' type="image/svg+xml"' : '';
             $tags[] = '<link rel="preload" as="image" href="'.e($url).'"'.$type.'>';
+        }
+
+        foreach ($data->preloadFonts as $url) {
+            $tags[] = '<link rel="preload" as="font" type="font/woff2" href="'.e($url).'" crossorigin>';
         }
 
         $tags[] = (string) $this->vite->reactRefresh();

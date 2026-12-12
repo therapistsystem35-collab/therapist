@@ -10,6 +10,7 @@ use App\Domains\Booking\Actions\CreateBookingBlockAction;
 use App\Domains\Booking\Actions\DeleteBookingBlockAction;
 use App\Domains\Booking\Actions\MigrateBookingSlugToCodeAction;
 use App\Domains\Booking\Actions\ResetBookingLinkAction;
+use App\Domains\Booking\Actions\UnblockBookingPhoneAction;
 use App\Domains\Booking\Actions\SaveLocationSettingsAction;
 use App\Domains\Booking\Actions\SaveWorkingHoursAction;
 use App\Domains\Booking\Actions\UpdateBookingSettingsAction;
@@ -23,11 +24,13 @@ use App\Domains\Booking\Support\BookingLinkBuilder;
 use App\Domains\Booking\Support\BookingQrCode;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\Physio\Settings\BookingBlockedNumbersResource;
 use App\Http\Resources\Physio\Settings\BookingBlockImpactResource;
 use App\Http\Resources\Physio\Settings\BookingBlocksResource;
 use App\Http\Resources\Physio\Settings\BookingSettingsResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -56,31 +59,34 @@ final class PhysioBookingSettingsController
         $user = PhysioRecords::therapist(requireActive: true);
         $payload = $request->validate(BookingSettingsRules::settings());
 
-        // An older link made of a name moves to a random code on the next save. The old one redirects.
-        $migrateLink->execute($setup->bootstrap($user), (int) $user->id);
+        // One transaction: a refused setting (enabling with no hours) must leave the locations and hours as they were.
+        DB::transaction(function () use ($user, $payload, $migrateLink, $setup, $locationsAction, $hoursAction, $settingsAction): void {
+            // An older link made of a name moves to a random code on the next save. The old one redirects.
+            $migrateLink->execute($setup->bootstrap($user), (int) $user->id);
 
-        $locationsAction->execute(array_map(static fn (array $row): array => [
-            'location_id' => EncryptedId::decode((string) ($row['id'] ?? '')),
-            'offered' => (bool) ($row['offered'] ?? false),
-            'capacity' => $row['capacity'] ?? null,
-        ], $payload['locations']));
+            $locationsAction->execute(array_map(static fn (array $row): array => [
+                'location_id' => EncryptedId::decode((string) ($row['id'] ?? '')),
+                'offered' => (bool) ($row['offered'] ?? false),
+                'capacity' => $row['capacity'] ?? null,
+            ], $payload['locations']));
 
-        foreach ($payload['hours'] as $encodedId => $ranges) {
-            $hoursAction->execute(EncryptedId::decode((string) $encodedId), is_array($ranges) ? $ranges : []);
-        }
+            foreach ($payload['hours'] as $encodedId => $ranges) {
+                $hoursAction->execute(EncryptedId::decode((string) $encodedId), is_array($ranges) ? $ranges : []);
+            }
 
-        $form = $payload['form'];
-        $settingsAction->execute(new UpdateBookingSettingsData(
-            enabled: (bool) $form['enabled'],
-            newDurationMin: (int) $form['new_duration_min'],
-            returningDurationMin: (int) $form['returning_duration_min'],
-            bufferMin: (int) $form['buffer_min'],
-            minNoticeHours: (int) $form['min_notice_hours'],
-            horizonDays: (int) $form['horizon_days'],
-            cancelCutoffHours: (int) $form['cancel_cutoff_hours'],
-            maxUpcomingBookings: (int) $form['max_upcoming_per_phone'],
-            notifyEmail: (bool) $form['notify_email'],
-        ));
+            $form = $payload['form'];
+            $settingsAction->execute(new UpdateBookingSettingsData(
+                enabled: (bool) $form['enabled'],
+                newDurationMin: (int) $form['new_duration_min'],
+                returningDurationMin: (int) $form['returning_duration_min'],
+                bufferMin: (int) $form['buffer_min'],
+                minNoticeHours: (int) $form['min_notice_hours'],
+                horizonDays: (int) $form['horizon_days'],
+                cancelCutoffHours: (int) $form['cancel_cutoff_hours'],
+                maxUpcomingBookings: (int) $form['max_upcoming_per_phone'],
+                notifyEmail: (bool) $form['notify_email'],
+            ));
+        });
 
         return (new BookingSettingsResource($this->tab->for($user)))->response();
     }
@@ -123,6 +129,15 @@ final class PhysioBookingSettingsController
         $action->execute(EncryptedId::decode($block));
 
         return (new BookingBlocksResource($this->tab->blocks($user)))->response();
+    }
+
+    /** Removes a number from the therapist's blocklist and answers the list that is left: `{blocked_numbers}`. */
+    public function unblockNumber(string $blockedNumber, UnblockBookingPhoneAction $action): JsonResponse
+    {
+        $user = PhysioRecords::therapist(requireActive: true);
+        $action->execute(EncryptedId::decode($blockedNumber));
+
+        return (new BookingBlockedNumbersResource($this->tab->blockedNumbers($user)))->response();
     }
 
     public function qr(Request $request, BookingSetupService $setup, BookingLinkBuilder $links): StreamedResponse

@@ -1,15 +1,18 @@
 import type { FormEvent, ReactNode, RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { cn } from '@/lib/cn';
 import type { Direction, Locale } from '@/lib/i18n/translator';
 import { LoginLockIcon, LoginMailIcon } from '@/components/common/icons/custom/LoginIcons';
+import { authFieldIconClass, authFooterClass, authFooterLinkClass, authFormClass, authTextLinkClass } from './authClasses';
 import { AuthField } from './AuthField';
 import { AuthBanner, AuthHeader, AuthShell } from './AuthShell';
 import { AuthSubmitButton } from './AuthSubmitButton';
+import { AuthTurnstile } from './AuthTurnstile';
 
 /**
- * The login screen as production draws it (public/css/login.css, scoped under .tl-login; the
- * stylesheet is imported by pages/auth/LoginPage). Presentational: LoginPage owns the state and the sign-in flow.
+ * The login screen as production draws it (public/css/login.css, ported to Tailwind; the .tl-login tokens are in
+ * pages/auth/login.css, imported by pages/auth/LoginPage). Presentational: LoginPage owns the state and the sign-in flow.
  */
 export interface LoginViewProps {
   locale: Locale;
@@ -50,13 +53,13 @@ export function LoginView(props: LoginViewProps): ReactNode {
       {props.bannerError !== '' ? <AuthBanner kind="error">{props.bannerError}</AuthBanner> : null}
       {props.bannerStatus !== '' ? <AuthBanner kind="success">{props.bannerStatus}</AuthBanner> : null}
 
-      <form id="loginForm" className="tl-login__form" data-turnstile-state={props.turnstileState} onSubmit={props.onSubmit}>
+      <form id="loginForm" className={authFormClass} data-turnstile-state={props.turnstileState} onSubmit={props.onSubmit}>
         <AuthField
           id="email"
           name="email"
           type="text"
           label={t('account.login_page.email_or_phone_number')}
-          icon={<LoginMailIcon className="tl-login__icon" />}
+          icon={<LoginMailIcon className={authFieldIconClass} />}
           value={props.email}
           dir={props.email === '' ? undefined : 'ltr'}
           placeholder={t('account.login_page.email_or_phone_number_961')}
@@ -72,7 +75,7 @@ export function LoginView(props: LoginViewProps): ReactNode {
           name="password"
           type={props.showPassword ? 'text' : 'password'}
           label={t('account.login_page.password')}
-          icon={<LoginLockIcon className="tl-login__icon" />}
+          icon={<LoginLockIcon className={authFieldIconClass} />}
           value={props.password}
           dir="ltr"
           placeholder="••••••••"
@@ -82,7 +85,7 @@ export function LoginView(props: LoginViewProps): ReactNode {
           error={props.passwordError}
           toggle={{ visible: props.showPassword, label: passwordToggleLabel, onClick: props.onTogglePassword }}
           errorEnd={
-            <Link to="/forgot-password" className="tl-login__forgot">
+            <Link to="/forgot-password" className={authTextLinkClass}>
               {t('account.login_page.forgot_password')}
             </Link>
           }
@@ -90,14 +93,7 @@ export function LoginView(props: LoginViewProps): ReactNode {
         />
 
         {turnstile !== null ? (
-          <div className={`tl-login__turnstile${turnstile.dummy ? ' tl-login__turnstile--dummy-key' : ''}`}>
-            <div>
-              <div ref={props.widgetRef} className="cf-turnstile" data-sitekey={turnstile.siteKey} />
-            </div>
-            <span id="turnstile-status" className="tl-login__turnstile-status" aria-live="polite" role="status">
-              {turnstile.text}
-            </span>
-          </div>
+          <AuthTurnstile dummy={turnstile.dummy} text={turnstile.text} widgetRef={props.widgetRef} siteKey={turnstile.siteKey} statusId="turnstile-status" />
         ) : null}
 
         <AuthSubmitButton id="loginBtn" loading={props.submitting} disabled={props.buttonDisabled}>
@@ -105,9 +101,9 @@ export function LoginView(props: LoginViewProps): ReactNode {
         </AuthSubmitButton>
       </form>
 
-      <p className="tl-login__footer">
+      <p className={cn('tl-login__footer', authFooterClass)}>
         {t('account.login_page.accounts_are_created_by_clinic')}{' '}
-        <a href={`/${locale}/contact`} className="tl-login__footer-link">
+        <a href={`/${locale}/contact`} className={authFooterLinkClass}>
           {t('account.login_page.contact')}
         </a>
         {t('account.login_page.your_administrator_for_access')}

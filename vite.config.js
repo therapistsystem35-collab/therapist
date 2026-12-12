@@ -81,7 +81,21 @@ export default defineConfig(({ isSsrBuild }) => ({
                 output: { format: 'es', entryFileNames: 'renderer.mjs', inlineDynamicImports: true },
             },
         }
-        : {},
+        : {
+            rollupOptions: {
+                output: {
+                    // The panel shells load on demand (shells/PanelShell.tsx), so the icons and the overlay primitives that the
+                    // shells and the pages share would split into one tiny chunk per module (over 100 requests on a first
+                    // visit). Two chunks keep it at a handful of parallel requests. The small Radix primitives the login and
+                    // booking forms use (slot, label, separator and the helpers under them) stay out.
+                    manualChunks(id) {
+                        if (id.includes('/node_modules/lucide-react/')) return 'icons';
+                        if (/\/node_modules\/(@radix-ui\/react-(?!(?:slot|label|separator|primitive|compose-refs|context|id|use-[\w-]+|direction|visually-hidden)\/)|@floating-ui\/|react-remove-scroll|react-style-singleton|use-callback-ref|use-sidecar|aria-hidden|get-nonce|cmdk\/)/.test(id)) return 'overlays';
+                        return undefined;
+                    },
+                },
+            },
+        },
     server: {
         host: '0.0.0.0',
         port: 5173,

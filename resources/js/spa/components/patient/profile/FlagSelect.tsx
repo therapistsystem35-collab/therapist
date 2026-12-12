@@ -12,18 +12,29 @@ import {
   type PhoneCountryOption,
 } from '@/lib/phone';
 import { t } from '@/lib/i18n/t';
+import { cn } from '@/lib/cn';
+import { profileInputClass, profileInputErrorClass } from './profileClasses';
+import {
+  nationalityFlagClass,
+  nationalityTriggerClass,
+  nationalityValueClass,
+  phoneFieldErrorClass,
+  phoneFlagClass,
+  phoneTriggerClass,
+  pickerClasses,
+} from './profilePickerClasses';
 
 /**
- * The profile page's phone and nationality pickers, in the production markup and class names
- * (resources/views/components/{flag-searchable-select,phone-country-input,nationality-select}.blade.php), so the
- * patient stylesheet (styles/patient/profile.css) draws them exactly as the Filament page did.
+ * The profile page's phone and nationality pickers, in the production markup
+ * (resources/views/components/{flag-searchable-select,phone-country-input,nationality-select}.blade.php). The button, flag and
+ * number field and the open panel are Tailwind classes (profilePickerClasses.ts); the flag-select__* names stay as hooks.
  */
 
 function FlagSelect({
   options,
   selectedIso,
   renderDial,
-  buttonClass = '',
+  invalid = false,
   placeholder,
   onSelect,
   triggerId,
@@ -31,7 +42,7 @@ function FlagSelect({
   options: PhoneCountryOption[];
   selectedIso: string;
   renderDial: boolean;
-  buttonClass?: string;
+  invalid?: boolean;
   placeholder: string;
   onSelect: (option: PhoneCountryOption) => void;
   triggerId?: string;
@@ -65,31 +76,38 @@ function FlagSelect({
     };
   }, [open]);
 
+  const classes = pickerClasses(renderDial);
   const flag = (option: PhoneCountryOption) => (
-    <img className="flag-select__flag" src={option.flag || undefined} alt={option.name} loading="lazy" decoding="async" onError={onFlagError} />
+    <img className={renderDial ? phoneFlagClass : nationalityFlagClass} src={option.flag || undefined} alt={option.name} loading="lazy" decoding="async" onError={onFlagError} />
   );
 
   return (
-    <div className="flag-select" ref={root}>
-      <button type="button" id={triggerId} className={`flag-select__trigger ${buttonClass}`.trim()} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+    <div className={renderDial ? 'relative flex-none upto-430:w-full' : 'relative w-full'} ref={root}>
+      <button
+        type="button"
+        id={triggerId}
+        className={renderDial ? phoneTriggerClass : cn(nationalityTriggerClass, invalid && profileInputErrorClass)}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
         {selected ? (
-          <span className="flag-select__trigger-inner">
+          <span className={cn('flex items-center gap-2', !renderDial && 'min-w-0 w-full')}>
             {flag(selected)}
-            {renderDial ? <bdi className="flag-select__dial">{`+${selected.dial}`}</bdi> : <span className="flag-select__name">{selected.name}</span>}
+            {renderDial ? <bdi className="whitespace-nowrap">{`+${selected.dial}`}</bdi> : <span className={cn(nationalityValueClass, 'text-pt-prof-input-text')}>{selected.name}</span>}
           </span>
         ) : (
-          <span className="flag-select__placeholder">{placeholder}</span>
+          <span className={renderDial ? 'whitespace-nowrap text-pt-prof-text-muted' : cn(nationalityValueClass, 'text-pt-prof-text-faint')}>{placeholder}</span>
         )}
       </button>
       {open ? (
-        <div className="flag-select__panel">
-          <input type="search" className="flag-select__search" value={query} placeholder={t('patient.profile_page.search')} onChange={(event) => setQuery(event.target.value)} autoFocus />
-          <div className="flag-select__options">
+        <div className={classes.panel}>
+          <input type="search" className={classes.search} value={query} placeholder={t('patient.profile_page.search')} onChange={(event) => setQuery(event.target.value)} autoFocus />
+          <div className={classes.options}>
             {filtered.map((option) => (
               <button
                 key={option.iso}
                 type="button"
-                className={`flag-select__option${!needle && option.pinned ? ' flag-select__option--divider-after' : ''}`}
+                className={classes.option(!needle && option.pinned === true)}
                 aria-selected={option.iso === selectedIso}
                 onClick={() => {
                   onSelect(option);
@@ -98,8 +116,8 @@ function FlagSelect({
                 }}
               >
                 {flag(option)}
-                <span className="flag-select__option-main">{option.name}</span>
-                {renderDial ? <bdi className="flag-select__option-meta">{`+${option.dial}`}</bdi> : null}
+                <span className={classes.main}>{option.name}</span>
+                {renderDial ? <bdi className={classes.meta}>{`+${option.dial}`}</bdi> : null}
               </button>
             ))}
           </div>
@@ -127,12 +145,12 @@ export function NationalityField({
     return needle ? (options.find((option) => option.name.toLowerCase() === needle || option.iso.toLowerCase() === needle)?.iso ?? '') : '';
   }, [options, value]);
   return (
-    <div id={id} className="nationality-select">
+    <div id={id} className="nationality-select relative">
       <FlagSelect
         options={options}
         selectedIso={selectedIso}
         renderDial={false}
-        buttonClass={`pt-input pt-input--plain${invalid ? ' pt-input--error' : ''}`}
+        invalid={invalid}
         placeholder={t('patient.profile_page.select_nationality')}
         onSelect={(option) => onChange(option.name)}
       />
@@ -192,7 +210,7 @@ export function PhoneField({
   };
 
   return (
-    <div className="phone-country-input" dir="ltr">
+    <div className="phone-country-input flex w-full min-w-0 items-stretch gap-2 upto-430:flex-col" dir="ltr">
       <FlagSelect
         options={options}
         selectedIso={iso}
@@ -206,11 +224,11 @@ export function PhoneField({
           emit(option.iso, formatted);
         }}
       />
-      <div className="phone-country-input__local">
+      <div className="grid min-w-0 flex-auto gap-1">
         <input
           id={`${id}-local`}
           type="tel"
-          className={`pt-input pt-input--plain${invalid || localError ? ' pt-input--error' : ''}`}
+          className={cn(profileInputClass, (invalid || localError) && profileInputErrorClass)}
           placeholder="81 234 567"
           inputMode="numeric"
           data-pt="input"
@@ -236,7 +254,7 @@ export function PhoneField({
           }}
         />
         {localError ? (
-          <p id={errorId} className="phone-country-input__error">
+          <p id={errorId} className={phoneFieldErrorClass}>
             {localError}
           </p>
         ) : null}

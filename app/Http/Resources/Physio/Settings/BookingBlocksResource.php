@@ -36,10 +36,13 @@ final class BookingBlocksResource extends JsonResource
 
     /**
      * @param  Collection<int, BookingBlock>  $blocks
+     * @param  (callable(int): string)|null  $encodeLocation  Encodes a location id; defaults to EncryptedId::encode.
      * @return list<array{id: string, label: string, start_date: string|null, end_date: string|null, start_time: string|null, end_time: string|null, location_id: string|null}>
      */
-    public static function rows(Collection $blocks): array
+    public static function rows(Collection $blocks, ?callable $encodeLocation = null): array
     {
+        $encodeLocation ??= EncryptedId::encode(...);
+
         return $blocks
             ->map(fn (BookingBlock $block): array => [
                 'id' => EncryptedId::encode((int) $block->id),
@@ -48,7 +51,7 @@ final class BookingBlocksResource extends JsonResource
                 'end_date' => $block->end_date?->toDateString(),
                 'start_time' => $block->start_time !== null ? substr((string) $block->start_time, 0, 5) : null,
                 'end_time' => $block->end_time !== null ? substr((string) $block->end_time, 0, 5) : null,
-                'location_id' => $block->therapist_location_id !== null ? EncryptedId::encode((int) $block->therapist_location_id) : null,
+                'location_id' => $block->therapist_location_id !== null ? $encodeLocation((int) $block->therapist_location_id) : null,
             ])
             ->values()
             ->all();

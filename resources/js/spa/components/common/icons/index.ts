@@ -140,6 +140,9 @@ export {
   UsersRoundIcon,
   WrenchIcon,
   XIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+  RotateCcwIcon,
   ZapIcon,
 } from 'lucide-react';
 export { BookmarkSolidIcon, MapPinSolidIcon, PinSolidIcon } from './solid';

@@ -18,6 +18,7 @@ const ITEM_KEYS: Record<string, string> = {
   '/analysis': 'analytics',
   '/income-statement': 'my_income',
   '/subscription': 'subscription',
+  '/reminders': 'reminders',
   '/notifications': 'notifications',
   '/settings': 'settings',
 };

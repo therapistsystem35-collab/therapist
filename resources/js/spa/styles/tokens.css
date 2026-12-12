@@ -60,6 +60,8 @@
     /* An outlined control's text and its stronger border (the hover border, the overflow button). */
     --control-foreground: #374151;
     --control-border: #d1d5db;
+    /* The chevron of a native select in the Settings skin (the same in every theme: the rule never had a dark value). */
+    --select-icon: #93a7c3;
     /* Quieter than muted: caps table headers and a neutral status dot. Never body copy. */
     --faint-foreground: #9ca3af;
     /* The dash of an empty value ("—"). Decorative: the label beside it carries the meaning. */
@@ -250,6 +252,9 @@
  * Audit: docs/najdi/audits/physio-shell-parity-recon.md.
  */
 :root {
+    /* The route loader and the CSS gate on the dark theme (documents/critical/css-gate.css keeps the same value for the first paint). */
+    --tl-page-loader-dark: #0b1120;
+
     /* Sidebar */
     --shell-sidebar-w: 15rem;
     --shell-sidebar-w-icon: 3rem;
@@ -620,6 +625,297 @@
     --color-site-on-solid: var(--site-on-solid);
 }
 
+/*
+ * Names for raw variables used by the legacy page and skin CSS that is being converted to utilities
+ * (theralink.mdc SPA UI rule 5; docs/najdi/audits/react-css-to-tailwind-recon.md). They only expose existing
+ * variables to Tailwind (`text-pt-text`, `rounded-rm`, `shadow-rm`); no value changes and nothing is emitted until used.
+ * Palette steps (--gray-*, --slate-*, --red-*) and gradients are not named: Tailwind already owns those names.
+ */
+@theme inline {
+    --color-appt-fc-border: var(--appt-fc-border);
+    --color-appt-fc-brand-blue: var(--appt-fc-brand-blue);
+    --color-appt-fc-header-bg: var(--appt-fc-header-bg);
+    --color-appt-fc-hover: var(--appt-fc-hover);
+    --color-appt-fc-muted: var(--appt-fc-muted);
+    --color-appt-fc-text: var(--appt-fc-text);
+    --color-appt-fc-today: var(--appt-fc-today);
+    --color-appt-now: var(--appt-now);
+    --color-appt-online-accent: var(--appt-online-accent);
+    --color-appt-online-pill-bg: var(--appt-online-pill-bg);
+    --color-appt-pending-bg: var(--appt-pending-bg);
+    --color-appt-pending-border: var(--appt-pending-border);
+    --color-appt-pending-text: var(--appt-pending-text);
+    --color-appt-status-cancelled-bg: var(--appt-status-cancelled-bg);
+    --color-appt-status-cancelled-text: var(--appt-status-cancelled-text);
+    --color-appt-status-completed-bg: var(--appt-status-completed-bg);
+    --color-appt-status-completed-text: var(--appt-status-completed-text);
+    --color-appt-status-missed-bg: var(--appt-status-missed-bg);
+    --color-appt-status-missed-text: var(--appt-status-missed-text);
+    --color-appt-status-scheduled-bg: var(--appt-status-scheduled-bg);
+    --color-appt-status-scheduled-text: var(--appt-status-scheduled-text);
+    --color-brand-rail: var(--brand-rail);
+    --color-login-accent: var(--login-accent);
+    --color-login-accent-hover: var(--login-accent-hover);
+    --color-login-accent-soft: var(--login-accent-soft);
+    --color-login-border: var(--login-border);
+    --color-login-border-hover: var(--login-border-hover);
+    --color-login-danger: var(--login-danger);
+    --color-login-danger-soft: var(--login-danger-soft);
+    --color-login-disabled: var(--login-disabled);
+    --color-login-notice: var(--login-notice);
+    --color-login-notice-soft: var(--login-notice-soft);
+    --color-login-success: var(--login-success);
+    --color-login-success-soft: var(--login-success-soft);
+    --color-login-surface: var(--login-surface);
+    --color-login-text: var(--login-text);
+    --color-login-text-muted: var(--login-text-muted);
+    --color-patient-shell-avatar-bg: var(--patient-shell-avatar-bg);
+    --color-patient-shell-badge-bg: var(--patient-shell-badge-bg);
+    --color-patient-shell-badge-fg: var(--patient-shell-badge-fg);
+    --color-patient-shell-base-text: var(--patient-shell-base-text);
+    --color-patient-shell-footer-bg: var(--patient-shell-footer-bg);
+    --color-patient-shell-sheet-overlay: var(--patient-shell-sheet-overlay);
+    --color-patient-shell-signout-bg: var(--patient-shell-signout-bg);
+    --color-patient-shell-signout-hover-bg: var(--patient-shell-signout-hover-bg);
+    --color-patient-shell-signout-hover-border: var(--patient-shell-signout-hover-border);
+    --color-patient-shell-signout-hover-fg: var(--patient-shell-signout-hover-fg);
+    --color-placeholder: var(--placeholder);
+    --color-pt-border: var(--pt-border);
+    --color-pt-border-strong: var(--pt-border-strong);
+    --color-pt-panel-accent: var(--pt-panel-accent);
+    --color-pt-panel-accent-soft: var(--pt-panel-accent-soft);
+    --color-pt-panel-border: var(--pt-panel-border);
+    --color-pt-panel-card-bg-elevated: var(--pt-panel-card-bg-elevated);
+    --color-pt-panel-input-bg: var(--pt-panel-input-bg);
+    --color-pt-panel-input-border: var(--pt-panel-input-border);
+    --color-pt-panel-sidebar-border: var(--pt-panel-sidebar-border);
+    --color-pt-panel-sidebar-text: var(--pt-panel-sidebar-text);
+    --color-pt-panel-surface: var(--pt-panel-surface);
+    --color-pt-panel-surface-alt: var(--pt-panel-surface-alt);
+    --color-pt-panel-text: var(--pt-panel-text);
+    --color-pt-panel-text-muted: var(--pt-panel-text-muted);
+    --color-pt-panel-topbar-bg: var(--pt-panel-topbar-bg);
+    --color-pt-primary: var(--pt-primary);
+    --color-pt-primary-border: var(--pt-primary-border);
+    --color-pt-primary-dark: var(--pt-primary-dark);
+    --color-pt-primary-soft: var(--pt-primary-soft);
+    --color-pt-surface: var(--pt-surface);
+    --color-pt-surface-muted: var(--pt-surface-muted);
+    --color-pt-surface-subtle: var(--pt-surface-subtle);
+    --color-pt-text: var(--pt-text);
+    --color-pt-text-muted: var(--pt-text-muted);
+    --color-pt-text-secondary: var(--pt-text-secondary);
+    --color-rm-amber: var(--rm-amber);
+    --color-rm-amber-soft: var(--rm-amber-soft);
+    --color-rm-bar-idle: var(--rm-bar-idle);
+    --color-rm-blue: var(--rm-blue);
+    --color-rm-blue-ink: var(--rm-blue-ink);
+    --color-rm-blue-soft: var(--rm-blue-soft);
+    --color-rm-green: var(--rm-green);
+    --color-rm-green-soft: var(--rm-green-soft);
+    --color-rm-muted-ink: var(--rm-muted-ink);
+    --color-rm-muted-soft: var(--rm-muted-soft);
+    --color-rm-red: var(--rm-red);
+    --color-rm-red-soft: var(--rm-red-soft);
+    --color-rm-step-color: var(--rm-step-color);
+    --color-rm-teal: var(--rm-teal);
+    --color-rm-teal-soft: var(--rm-teal-soft);
+    --color-shell-body-bg: var(--shell-body-bg);
+    --color-td-empty-icon-color: var(--td-empty-icon-color);
+    --color-td-empty-icon-surface: var(--td-empty-icon-surface);
+    --color-td-empty-muted: var(--td-empty-muted);
+    --color-td-empty-title: var(--td-empty-title);
+    --color-tl-empty-icon-color: var(--tl-empty-icon-color);
+    --color-tl-empty-icon-surface: var(--tl-empty-icon-surface);
+    --color-tl-empty-muted: var(--tl-empty-muted);
+    --color-tl-empty-title: var(--tl-empty-title);
+    --color-tl-heartbeat-color: var(--tl-heartbeat-color);
+    --color-tl-page-loader-dark: var(--tl-page-loader-dark);
+    --color-tl-scroll-thumb: var(--tl-scroll-thumb);
+    --radius-login-card: var(--login-radius-card);
+    --radius-login-input: var(--login-radius-input);
+    --radius-patient-shell-account: var(--patient-shell-account-radius);
+    --radius-patient-shell-avatar: var(--patient-shell-avatar-radius);
+    --radius-patient-shell-badge: var(--patient-shell-badge-radius);
+    --radius-patient-shell-content: var(--patient-shell-content-radius);
+    --radius-patient-shell-lang: var(--patient-shell-lang-radius);
+    --radius-patient-shell-menu-item: var(--patient-shell-menu-item-radius);
+    --radius-patient-shell-menu: var(--patient-shell-menu-radius);
+    --radius-patient-shell-nav-link: var(--patient-shell-nav-link-radius);
+    --radius-patient-shell-nav: var(--patient-shell-nav-radius);
+    --radius-patient-shell-signout: var(--patient-shell-signout-radius);
+    --radius-patient-shell-trigger: var(--patient-shell-trigger-radius);
+    --radius-rm: var(--rm-radius);
+    --radius-shell-meter: var(--shell-meter-radius);
+    --shadow-patient-shell-menu: var(--patient-shell-menu-shadow);
+    --shadow-patient-shell-nav-bar: var(--patient-shell-nav-bar-shadow);
+    --shadow-pt-xs: var(--pt-shadow-xs);
+    --shadow-tl-button: var(--tl-shadow-button);
+    --shadow-tl-button-hover: var(--tl-shadow-button-hover);
+}
+
+/*
+ * Auth and booking (CSS → Tailwind track, batches 5 and 6). The variables live on .tl-login (pages/auth/login.css)
+ * and on [data-portal='booking'] (styles/booking-public.css); these names only resolve inside those roots.
+ */
+@theme inline {
+    --color-login-heartbeat: var(--login-heartbeat);
+    --color-login-home-border: var(--login-home-border);
+    --color-login-home-surface: var(--login-home-surface);
+    --color-login-notice-edge: var(--login-notice-edge);
+    --shadow-login-card: var(--login-shadow-card);
+    --shadow-login-danger-focus: var(--login-shadow-danger-focus);
+    --shadow-login-focus: var(--login-shadow-focus);
+    --shadow-login-home: var(--login-shadow-home);
+    --shadow-login-home-focus: var(--login-shadow-home-focus);
+    --shadow-login-home-hover: var(--login-shadow-home-hover);
+    --shadow-login-ring-2: var(--login-shadow-ring-2);
+    --shadow-login-ring-3: var(--login-shadow-ring-3);
+}
+
+/*
+ * Patient pages (CSS → Tailwind track, batch 4). The variables live on [data-portal='patient'] (styles/patient-tokens.css,
+ * light values with their dark overrides); these names only resolve in the Patient portal.
+ */
+@theme inline {
+    --color-pt-crumb-text: var(--pt-crumb-text);
+    --color-pt-crumb-link: var(--pt-crumb-link);
+    --color-pt-crumb-link-hover: var(--pt-crumb-link-hover);
+    --color-pt-badge-success-bg: var(--pt-badge-success-bg);
+    --color-pt-badge-success-text: var(--pt-badge-success-text);
+    --color-pt-badge-success-border: var(--pt-badge-success-border);
+    --color-pt-badge-muted-bg: var(--pt-badge-muted-bg);
+    --color-pt-badge-muted-text: var(--pt-badge-muted-text);
+    --color-pt-badge-muted-border: var(--pt-badge-muted-border);
+    --color-pt-badge-closed-bg: var(--pt-badge-closed-bg);
+    --color-pt-badge-closed-text: var(--pt-badge-closed-text);
+    --color-pt-badge-closed-border: var(--pt-badge-closed-border);
+    --color-pt-td-card-text: var(--pt-td-card-text);
+    --color-pt-td-card-hover-border: var(--pt-td-card-hover-border);
+    --color-pt-td-btn-bg: var(--pt-td-btn-bg);
+    --color-pt-td-btn-border: var(--pt-td-btn-border);
+    --color-pt-td-btn-text: var(--pt-td-btn-text);
+    --color-pt-td-btn-hover-bg: var(--pt-td-btn-hover-bg);
+    --color-pt-td-btn-hover-border: var(--pt-td-btn-hover-border);
+    --color-pt-home-amber-bg: var(--pt-home-amber-bg);
+    --color-pt-home-amber-border: var(--pt-home-amber-border);
+    --color-pt-home-amber-text: var(--pt-home-amber-text);
+    --color-pt-home-amber-dot: var(--pt-home-amber-dot);
+    --color-pt-home-stat-divider: var(--pt-home-stat-divider);
+    --color-patient-shell-email-text: var(--patient-shell-email-text);
+    --color-patient-shell-lang-hover-border: var(--patient-shell-lang-hover-border);
+    --color-patient-shell-lang-focus-border: var(--patient-shell-lang-focus-border);
+}
+
+/* Patient case detail (CSS → Tailwind track, batch 4; variables in styles/patient-tokens.css, "Case detail"). */
+@theme inline {
+    --color-pt-case-ink: var(--pt-case-ink);
+    --color-pt-case-row-hover: var(--pt-case-row-hover);
+    --color-pt-case-thead-bg: var(--pt-case-thead-bg);
+    --color-pt-case-row-border: var(--pt-case-row-border);
+    --color-pt-case-btn-hover-bg: var(--pt-case-btn-hover-bg);
+    --color-pt-case-btn-hover-border: var(--pt-case-btn-hover-border);
+    --color-pt-case-card-bg: var(--pt-case-card-bg);
+    --color-pt-case-card-border: var(--pt-case-card-border);
+    --color-pt-case-card-btn-bg: var(--pt-case-card-btn-bg);
+    --color-pt-case-card-btn-border: var(--pt-case-card-btn-border);
+    --color-pt-case-dot-red: var(--pt-case-dot-red);
+    --color-pt-case-dot-amber: var(--pt-case-dot-amber);
+    --color-pt-case-dot-green: var(--pt-case-dot-green);
+    --color-pt-case-dot-neutral: var(--pt-case-dot-neutral);
+    --color-pt-case-paid-bg: var(--pt-case-paid-bg);
+    --color-pt-case-paid-text: var(--pt-case-paid-text);
+    --color-pt-case-paid-border: var(--pt-case-paid-border);
+    --color-pt-case-paid-dot: var(--pt-case-paid-dot);
+    --color-pt-case-unpaid-bg: var(--pt-case-unpaid-bg);
+    --color-pt-case-unpaid-text: var(--pt-case-unpaid-text);
+    --color-pt-case-unpaid-border: var(--pt-case-unpaid-border);
+    --color-pt-case-unpaid-dot: var(--pt-case-unpaid-dot);
+    --shadow-pt-case-paid: var(--pt-case-paid-shadow);
+    --shadow-pt-case-stat: var(--pt-case-stat-shadow);
+    --shadow-pt-case-chart: var(--pt-case-chart-shadow);
+}
+
+/*
+ * Physio WhatsApp reminders (CSS → Tailwind track, batch 3). The --physio-* / --tl-panel-* variables live on .rm-page
+ * (styles/reminders-skin.css, light values with their dark overrides); these names only resolve inside that root.
+ */
+@theme inline {
+    --color-physio-text: var(--physio-text);
+    --color-physio-muted: var(--physio-muted);
+    --color-physio-border: var(--physio-border);
+    --color-physio-surface: var(--physio-surface);
+    --color-physio-surface-muted: var(--physio-surface-muted);
+    --color-physio-table-head: var(--physio-table-head);
+    --color-physio-table-hover: var(--physio-table-hover);
+    --color-physio-primary: var(--physio-primary);
+    --color-physio-primary-hover: var(--physio-primary-hover);
+    --color-physio-primary-soft-bg: var(--physio-primary-soft-bg);
+    --color-physio-primary-border-soft: var(--physio-primary-border-soft);
+    --color-physio-primary-tint: var(--physio-primary-tint);
+    --color-tl-panel-input-bg: var(--tl-panel-input-bg);
+    --color-tl-panel-input-text: var(--tl-panel-input-text);
+    --color-tl-panel-input-border: var(--tl-panel-input-border);
+    --color-tl-panel-accent-contrast: var(--tl-panel-accent-contrast);
+    --radius-physio-sm: var(--physio-radius-sm);
+    --radius-rm-pill: 999px;
+}
+
+/*
+ * Admin / panel shell (CSS → Tailwind track, batch 7). The variables live in styles/panel-theme.css on
+ * [data-portal="physio"] and its colored theme (the case briefs meter).
+ */
+@theme inline {
+    --color-brief-meter-card: var(--brief-meter-card);
+    --color-brief-meter-label: var(--brief-meter-label);
+    --color-brief-meter-count: var(--brief-meter-count);
+    --color-brief-meter-track: var(--brief-meter-track);
+    --color-brief-meter-fill: var(--brief-meter-fill);
+}
+
+/* Patient profile (CSS → Tailwind track, batch 4; variables in styles/patient-tokens.css, "Profile"). */
+@theme inline {
+    --color-pt-prof-card-bg: var(--pt-prof-card-bg);
+    --color-pt-prof-card-border: var(--pt-prof-card-border);
+    --color-pt-prof-card-hover: var(--pt-prof-card-hover);
+    --color-pt-prof-divider: var(--pt-prof-divider);
+    --color-pt-prof-icon: var(--pt-prof-icon);
+    --color-pt-prof-icon-bg: var(--pt-prof-icon-bg);
+    --color-pt-prof-icon-border: var(--pt-prof-icon-border);
+    --color-pt-prof-title: var(--pt-prof-title);
+    --color-pt-prof-text-muted: var(--pt-prof-text-muted);
+    --color-pt-prof-text-faint: var(--pt-prof-text-faint);
+    --color-pt-prof-chevron-open: var(--pt-prof-chevron-open);
+    --color-pt-prof-label: var(--pt-prof-label);
+    --color-pt-prof-error: var(--pt-prof-error);
+    --color-pt-prof-invalid: var(--pt-prof-invalid);
+    --color-pt-prof-input-text: var(--pt-prof-input-text);
+    --color-pt-prof-input-bg: var(--pt-prof-input-bg);
+    --color-pt-prof-input-border: var(--pt-prof-input-border);
+    --color-pt-prof-input-border-hover: var(--pt-prof-input-border-hover);
+    --color-pt-prof-input-border-focus: var(--pt-prof-input-border-focus);
+    --color-pt-prof-placeholder: var(--pt-prof-placeholder);
+    --color-pt-prof-select-empty: var(--pt-prof-select-empty);
+    --color-pt-prof-option-text: var(--pt-prof-option-text);
+    --color-pt-prof-flag-bg: var(--pt-prof-flag-bg);
+    --color-pt-prof-phone-flag-bg: var(--pt-prof-phone-flag-bg);
+    --color-pt-prof-phone-error: var(--pt-prof-phone-error);
+    --color-pt-prof-select-chevron: var(--pt-prof-select-chevron);
+    --color-pt-prof-btn-bg: var(--pt-prof-btn-bg);
+    --color-pt-prof-btn-border: var(--pt-prof-btn-border);
+    --color-pt-prof-btn-hover-bg: var(--pt-prof-btn-hover-bg);
+    --color-pt-prof-btn-hover-border: var(--pt-prof-btn-hover-border);
+    --color-pt-prof-switch-off: var(--pt-prof-switch-off);
+    --color-pt-prof-section-title: var(--pt-prof-section-title);
+    --color-pt-prof-theme-muted: var(--pt-prof-theme-muted);
+    --color-pt-prof-theme-text: var(--pt-prof-theme-text);
+    --color-pt-prof-theme-trigger-border-hover: var(--pt-prof-theme-trigger-border-hover);
+    --color-pt-prof-theme-trigger-border-active: var(--pt-prof-theme-trigger-border-active);
+    --shadow-pt-prof-theme-trigger: var(--pt-prof-theme-trigger-shadow);
+    --shadow-pt-prof-theme-trigger-hover: var(--pt-prof-theme-trigger-shadow-hover);
+    --shadow-pt-prof-theme-trigger-ring: var(--pt-prof-theme-trigger-ring);
+}
+
 @theme {
     /* Manrope has no Arabic glyphs; IBM Plex Sans Arabic covers the Arabic range only (app.css). */
     --font-sans: "Manrope", "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
@@ -673,11 +969,18 @@
     --shadow-lift: 0 4px 10px rgb(15 23 42 / 6%);
     --drop-shadow-folder: 0 1px 2px rgb(15 23 42 / 10%);
     --drop-shadow-folder-hover: 0 2px 4px rgb(15 23 42 / 14%);
+    /* The Settings page switch's thumb (production's .switch; Switch variant="settings"). */
+    --shadow-switch-thumb: 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 /* The marketing hero fill; --hero-gradient is declared in styles/site.css. */
 @utility bg-hero-gradient {
     background-image: var(--hero-gradient);
+}
+
+/* DataTable's sticky actions header: the muted band over an opaque page background, so rows never show through. */
+@utility bg-table-sticky-head {
+    background-color: color-mix(in srgb, var(--muted) 40%, var(--background));
 }
 
 @keyframes heartbeat-draw {
@@ -715,4 +1018,60 @@
     &::-webkit-scrollbar-thumb:hover {
         background-color: var(--modal-scrollbar-hover);
     }
+}
+
+/*
+ * Physio Templates (CSS → Tailwind track, batch 3; was styles/templates-skin.css). Light-only colors of the list, its
+ * cards and its confirm dialog (Filament templates.css, physio-pcd-components.css, form-modal.css). Inline, so the
+ * color-mix steps read --primary on the element itself.
+ */
+@theme inline {
+    --color-tpl-title: #0f172a;
+    --color-tpl-line: #e5e7eb;
+    --color-tpl-soft: #f8fafc;
+    --color-tpl-divider: #eef2f7;
+    --color-tpl-muted: var(--gray-500);
+    --color-tpl-subtle: var(--slate-500);
+    --color-tpl-faint: var(--slate-400);
+    --color-tpl-edge: var(--slate-200);
+    --color-tpl-edge-strong: var(--slate-300);
+    --color-tpl-corner-ink: #334155;
+    --color-tpl-card-hover-line: color-mix(in srgb, var(--primary) 28%, var(--slate-200));
+    --color-tpl-primary-tint: color-mix(in srgb, var(--primary) 12%, transparent);
+    --color-tpl-primary-line: color-mix(in srgb, var(--primary) 42%, transparent);
+    --color-tpl-active: var(--clinical-success);
+    --color-tpl-active-ink: var(--clinical-success-ink);
+    --color-tpl-danger: var(--red-600);
+    --color-tpl-danger-deep: var(--red-700);
+    --color-tpl-danger-soft: var(--red-50);
+    --color-tpl-danger-tint: var(--red-100);
+    --color-tpl-danger-line: rgba(220, 38, 38, 0.22);
+    --color-tpl-danger-line-strong: rgba(220, 38, 38, 0.4);
+    --color-tpl-overlay: rgba(15, 23, 42, 0.55);
+    --color-sk-gray-500: var(--gray-500);
+    --color-sk-gray-900: var(--gray-900);
+    --color-sk-neutral-bg: color-mix(in srgb, var(--primary) 8%, #fff);
+    --color-sk-neutral-line: color-mix(in srgb, var(--primary) 32%, #fff);
+    --color-sk-danger-ink: #a32d2d;
+    --color-sk-danger-line: #f09595;
+    --color-sk-dial-line: rgb(148 163 184 / 0.55);
+    --color-sk-pill-line: #dbe8f1;
+    --color-sk-pill-bg: #f8fbfd;
+    --color-sk-pill-ink: #64748b;
+    --color-sk-pill-on-ink: #155a7f;
+    --color-sk-pill-on-bg: #e8f2f8;
+    --color-sk-rule: #e5e7eb;
+    --color-sk-rule-body: #f3f4f6;
+    --color-sk-faint-bg: #f9fafb;
+    --color-sk-faint-ink: #9ca3af;
+    --color-tpl-overlay-dark: rgba(2, 6, 23, 0.72);
+    --color-tpl-dialog-text: #374151;
+    --color-tpl-dialog-danger-edge: #fecaca;
+    --color-tpl-dialog-danger-title: var(--red-800);
+    --radius-tpl-button: 0.5rem;
+    --shadow-tpl-toolbar: 0 10px 28px rgba(15, 23, 42, 0.04);
+    --shadow-tpl-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+    --shadow-tpl-card-hover: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 32px rgba(15, 23, 42, 0.08);
+    --shadow-tpl-corner-hover: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow-tpl-icon: inset 0 0 0 1px #e5e7eb;
 }

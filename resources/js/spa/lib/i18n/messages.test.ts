@@ -23,7 +23,7 @@ describe('loadGroups', () => {
   });
 
   it('refuses a group the browser does not ship', async () => {
-    await expect(loadGroups('en', ['booking'])).rejects.toThrow('Unknown translation group "booking" for "en"');
+    await expect(loadGroups('en', ['mail'])).rejects.toThrow('Unknown translation group "mail" for "en"');
   });
 
   it('bundles the kit labels for both locales', () => {

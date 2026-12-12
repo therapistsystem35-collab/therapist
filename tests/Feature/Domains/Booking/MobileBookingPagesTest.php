@@ -65,7 +65,8 @@ it('links Add to Google Calendar from the manage page and has no .ics file', fun
     [$therapist, , $slug] = publicFlowSetUp();
     $patient = createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
     publicFlowPickSlot($slug, 'returning', '2026-11-04', '10:00');
-    publicFlowReturningDetails($slug, $patient->file_no);
+    config()->set('booking.otp_enabled', true);
+    publicFlowReturningVerified($slug, $patient->file_no);
     mobileSubmit($slug);
     preg_match('#/booking/([A-Za-z0-9_-]{20,128})#', $this->get("/book/{$slug}/done")->getContent(), $m);
 

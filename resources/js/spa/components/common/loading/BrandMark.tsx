@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
+import { BRAND_MARK, BRAND_MARK_FRAME, BRAND_MARK_IMAGE } from './loaderClasses';
 
 /**
- * BrandMark — logo "reveal" loader used by the page gate and section overlays (loading.css / page-loader.css).
+ * BrandMark — logo "reveal" loader used by the page gate and section overlays (loaderClasses.ts; documents/critical/css-gate.css repeats it for the first paint through the `tl-brand-mark` hooks).
  */
 export type BrandMarkSize = 'sm' | 'md' | 'lg' | number | string;
 
@@ -24,10 +25,10 @@ export function BrandMark({ size = 'lg' }: { size?: BrandMarkSize }) {
   } as CSSProperties;
 
   return (
-    <div className={cn('tl-brand-mark', sizeKey !== null && `tl-brand-mark--${sizeKey}`)} style={style} aria-hidden="true">
-      <div className="tl-brand-mark__frame">
+    <div className={cn('tl-brand-mark', BRAND_MARK)} style={style} aria-hidden="true">
+      <div className={cn('tl-brand-mark__frame', BRAND_MARK_FRAME)}>
         <img
-          className="tl-brand-mark__img tl-brand-mark__img--reveal"
+          className={cn('tl-brand-mark__img tl-brand-mark__img--reveal', BRAND_MARK_IMAGE)}
           src={BRAND_MARK_LOGO_URL}
           alt=""
           width={1400}

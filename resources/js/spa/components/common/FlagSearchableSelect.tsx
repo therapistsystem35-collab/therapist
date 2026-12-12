@@ -17,9 +17,11 @@ export interface FlagSearchableSelectProps {
   invalid?: boolean;
   /** The picker's accessible name, for a picker with no visible label of its own (the phone dial code). */
   label?: string;
+  /** Start with the list open (a picker that was just revealed by a button). */
+  defaultOpen?: boolean;
 }
 
-export function FlagSearchableSelect({ options, selectedIso, onSelect, renderDial = false, placeholder, disabled = false, invalid = false, label }: FlagSearchableSelectProps) {
+export function FlagSearchableSelect({ options, selectedIso, onSelect, renderDial = false, placeholder, disabled = false, invalid = false, label, defaultOpen = false }: FlagSearchableSelectProps) {
   const { t } = useT();
   placeholder ??= t('kit.select');
   return (
@@ -34,6 +36,7 @@ export function FlagSearchableSelect({ options, selectedIso, onSelect, renderDia
       disabled={disabled}
       invalid={invalid}
       ariaLabel={label}
+      defaultOpen={defaultOpen}
     />
   );
 }

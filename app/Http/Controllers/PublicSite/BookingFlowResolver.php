@@ -11,6 +11,7 @@ use App\Domains\Booking\DTO\BookingLinkResolution;
 use App\Domains\Booking\Enums\BookingScreen;
 use App\Domains\Booking\Presentation\Screens\BareScreen;
 use App\Domains\Booking\Presentation\Screens\ClosedScreen;
+use App\Domains\Booking\Services\BookingPageStatusService;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingFlowState;
 use App\Http\Responses\BookingPageResponse;
@@ -28,6 +29,7 @@ final class BookingFlowResolver
         private readonly ResolveBookingLinkAction $links,
         private readonly BookingPublicPageService $pages,
         private readonly AppointmentClock $clock,
+        private readonly BookingPageStatusService $status,
         private readonly ClosedScreen $closed,
         private readonly BareScreen $bare,
     ) {}
@@ -43,12 +45,20 @@ final class BookingFlowResolver
             throw new HttpResponseException($this->notActive($request, $link, $slug));
         }
 
+        // Enabled but nothing to offer (no location, no hours): the same page as switched off, never a broken step.
+        $unavailable = $this->status->closedKind($link->therapist);
+
+        if ($unavailable !== null) {
+            throw new HttpResponseException(BookingPageResponse::make(BookingScreen::Closed, $this->closed->present($link->therapist, $unavailable)));
+        }
+
         $therapistId = (int) $link->settings->therapist_id;
         $state = BookingFlowState::for($therapistId);
 
         // UTM from whichever page a visit opens on, not only the landing page (spec 7.2 steps 1 to 3.3).
         if ($request->isMethod('GET')) {
             $state->captureUtm($request->query());
+            $state->captureSrc($request);
         }
 
         return new BookingFlowContext(
@@ -75,7 +85,7 @@ final class BookingFlowResolver
         }
 
         if ($link->status === BookingLinkResolution::CLOSED && $link->therapist !== null) {
-            return BookingPageResponse::make(BookingScreen::Closed, $this->closed->present($link->therapist));
+            return BookingPageResponse::make(BookingScreen::Closed, $this->closed->present($link->therapist, $this->status->closedKind($link->therapist) ?? 'off'));
         }
 
         // Reset link, unknown slug and a post to an old name based link: the same page (edge 26).

@@ -21,7 +21,6 @@ use App\Domains\Booking\Events\BookingLinkPaused;
 use App\Domains\Booking\Events\BookingRequestCreated;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
@@ -32,6 +31,7 @@ use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\BookingTokenService;
 use App\Domains\Booking\Services\ReturningPatientMatcher;
 use App\Domains\Booking\Services\SessionPhoneResolver;
@@ -80,7 +80,7 @@ final class CreateBookingRequestAction
         private readonly LocationSettingsRepository $locations,
         private readonly SessionPhoneResolver $sessionPhones,
         private readonly BookingPhoneService $phones,
-        private readonly IStrikeRepository $strikes,
+        private readonly BookingPhoneStanding $standing,
         private readonly IBookingRequestRepository $requests,
         private readonly ReturningPatientMatcher $matcher,
         private readonly IAvailabilityService $availability,
@@ -247,8 +247,8 @@ final class CreateBookingRequestAction
             return new CreateBookingRequestResult(CreateBookingRequestResult::NOT_VERIFIED);
         }
 
-        // With codes on, a new patient's phone must have passed one (spec 7.4).
-        if (! $portal && $data->patientType === BookingPatientType::New && (bool) config('booking.otp_enabled') && ! $session->otpVerified) {
+        // With codes on, every public phone, new or returning, must have passed one (spec 7.4, v1.8).
+        if (! $portal && (bool) config('booking.otp_enabled') && ! $session->otpVerified) {
             return new CreateBookingRequestResult(CreateBookingRequestResult::NOT_VERIFIED);
         }
 
@@ -288,8 +288,9 @@ final class CreateBookingRequestAction
         }
 
         // After the file match, so on the returning path a blocked message is only shown after a match. An
-        // unproven new patient phone still hears it while codes are off (spec 15.4 item 1.4).
-        if ($this->strikes->countFor($therapistId, $phone->hash) >= (int) $settings->strike_limit) {
+        // unproven new patient phone still hears it while codes are off (spec 15.4 item 1.4). The strike
+        // limit and the therapist's blocklist (v1.8) read the same: one generic answer.
+        if ($this->standing->refused($therapistId, $phone->hash, (int) $settings->strike_limit)) {
             return new CreateBookingRequestResult(CreateBookingRequestResult::BLOCKED);
         }
 
@@ -318,8 +319,11 @@ final class CreateBookingRequestAction
     ): CreateBookingRequestResult {
         $therapistId = $data->therapistId;
         $portal = $data->source === BookingRequestSource::PatientPortal;
-        $direct = $patientId !== null;
-        $unproven = $this->unproven($direct, $portal, $session);
+        // v1.8, whatever booking.otp_enabled says: a booking is confirmed directly only when the phone
+        // passed a code in this session or it comes from the patient portal (the viewer is signed in). A
+        // public returning booking without a verified phone waits for the therapist as a pending request.
+        $direct = $patientId !== null && ($portal || $session->otpVerified);
+        $unproven = $this->unproven($direct, $portal, $session, $patientId !== null);
 
         // Worked out for every path that gets this far, the disguised answers included.
         $uuid = (string) Str::uuid();
@@ -371,6 +375,8 @@ final class CreateBookingRequestAction
                 consent: $data->consent,
                 source: $data->source,
                 utm: $data->utm,
+                src: $data->src,
+                visitorHash: $data->visitorHash,
                 requestUuid: $uuid,
                 locale: $data->locale,
                 verificationMethod: $portal ? 'portal' : 'file_number',
@@ -384,7 +390,7 @@ final class CreateBookingRequestAction
             };
         }
 
-        return $this->createPending($data, $settings, $phone, $session->otpVerified, $storedKey, $uuid, $token, $duration, $ownerId !== null ? (int) $ownerId : null, $fullName, $ipHash);
+        return $this->createPending($data, $settings, $phone, $session->otpVerified, $storedKey, $uuid, $token, $duration, $ownerId !== null ? (int) $ownerId : null, $fullName, $ipHash, $patientId);
     }
 
     /**
@@ -400,12 +406,12 @@ final class CreateBookingRequestAction
     }
 
     /**
-     * A new patient on the public link whose phone nothing has proven: no file match, no portal login,
+     * A patient on the public link whose phone nothing has proven: no file match, no portal login,
      * no verified code. A limit answer here would tell a stranger about the number (spec 15.4 item 1).
      */
-    private function unproven(bool $direct, bool $portal, SessionPhone $session): bool
+    private function unproven(bool $direct, bool $portal, SessionPhone $session, bool $fileMatched): bool
     {
-        return ! $direct && ! $portal && ! $session->otpVerified;
+        return ! $direct && ! $portal && ! $session->otpVerified && ! $fileMatched;
     }
 
     /**
@@ -474,6 +480,7 @@ final class CreateBookingRequestAction
         ?int $ownerId,
         ?string $fullName,
         string $ipHash,
+        ?int $matchedPatientId = null,
     ): CreateBookingRequestResult {
         $zone = $this->clock->practiceZone($data->therapistId);
         $slotStart = $this->clock->localToInstant($data->date, $data->startTime, $zone);
@@ -485,7 +492,9 @@ final class CreateBookingRequestAction
             'uuid' => $uuid,
             'therapist_id' => $data->therapistId,
             'therapist_location_id' => $data->therapistLocationId,
-            'patient_id' => $data->patientType === BookingPatientType::Returning ? $data->patientId : null,
+            // A returning patient on the public link whose phone was not verified waits as a pending request
+            // on the file the match found; the portal passes the id itself.
+            'patient_id' => $data->patientType === BookingPatientType::Returning ? ($matchedPatientId ?? $data->patientId) : null,
             'phone_owner_user_id' => $ownerId,
             'source' => $data->source->value,
             'patient_type' => $data->patientType->value,
@@ -501,6 +510,8 @@ final class CreateBookingRequestAction
             'locale' => $data->locale,
             'full_name' => $fullName,
             'utm' => $data->utm,
+            'src' => $data->src,
+            'visitor_hash' => $data->visitorHash,
             'manage_token_hash' => $this->tokens->hash($token),
             'idempotency_key' => $storedKey,
             // A naive timestamp stored in the app zone, like the engine reads it.

@@ -38,14 +38,22 @@ final class PhysioExerciseUsageResource extends JsonResource
                 'capped' => $this->resource['capped'],
                 'full_total' => $this->resource['full_total'],
             ],
-            'patient_filter_options' => array_map(static fn (array $option): array => [
-                'id' => EncryptedId::encode((int) $option['user_id']),
+            'patient_filter_options' => array_map(fn (array $option): array => [
+                'id' => self::optionId($request, 'patient_id', (int) $option['user_id']),
                 'label' => $option['label'],
             ], $result['patient_filter_options'] ?? []),
-            'injury_filter_options' => array_map(static fn (array $option): array => [
-                'id' => EncryptedId::encode((int) $option['injury_id']),
+            'injury_filter_options' => array_map(fn (array $option): array => [
+                'id' => self::optionId($request, 'injury_id', (int) $option['injury_id']),
                 'label' => $option['label'],
             ], $result['injury_filter_options'] ?? []),
         ];
+    }
+
+    /** The token the page filtered by when it decodes to this id: EncryptedId is not deterministic, and the select compares strings. */
+    private static function optionId(Request $request, string $param, int $id): string
+    {
+        $sent = $request->query($param);
+
+        return is_string($sent) && EncryptedId::tryDecode($sent) === $id ? $sent : EncryptedId::encode($id);
     }
 }

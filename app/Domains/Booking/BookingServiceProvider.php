@@ -8,9 +8,12 @@ use App\Domains\Appointments\Events\AppointmentDeleting;
 use App\Domains\Appointments\Events\AppointmentPatientChanged;
 use App\Domains\Appointments\Events\AppointmentStatusChanged;
 use App\Domains\Automation\Events\WhatsAppMessageFailed;
+use App\Domains\Booking\Interface\IBookingLinkVisitorRepository;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
+use App\Domains\Booking\Interface\Services\IBookingLinkStatsService;
+use App\Domains\Booking\Interface\Services\IBookingVisitorIdentity;
 use App\Domains\Booking\Listeners\BookingNotificationSubscriber;
 use App\Domains\Booking\Listeners\RecordFailedBookingConfirmationListener;
 use App\Domains\Booking\Listeners\RemoveBookingStrikeOnDeleteListener;
@@ -18,9 +21,12 @@ use App\Domains\Booking\Listeners\SyncBookingHolderListener;
 use App\Domains\Booking\Listeners\SyncBookingStrikeListener;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Policies\BookingRequestPolicy;
+use App\Domains\Booking\Repositories\BookingLinkVisitorRepository;
 use App\Domains\Booking\Repositories\BookingRequestRepository;
 use App\Domains\Booking\Repositories\StrikeRepository;
 use App\Domains\Booking\Services\AvailabilityService;
+use App\Domains\Booking\Services\BookingLinkStatsService;
+use App\Domains\Booking\Services\BookingVisitorIdentity;
 use App\Domains\Booking\Support\BookingConfigGuard;
 use App\Domains\Booking\Support\BookingRateLimits;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -51,6 +57,11 @@ final class BookingServiceProvider extends ServiceProvider
 
         // Requests, direct confirm, accept and the scheduled sweeps (spec 9, 11, 18).
         $this->app->bind(IBookingRequestRepository::class, BookingRequestRepository::class);
+
+        // Booking link statistics: unique visitors per month and the bookings made from the link.
+        $this->app->bind(IBookingLinkVisitorRepository::class, BookingLinkVisitorRepository::class);
+        $this->app->bind(IBookingVisitorIdentity::class, BookingVisitorIdentity::class);
+        $this->app->bind(IBookingLinkStatsService::class, BookingLinkStatsService::class);
     }
 
     public function boot(): void

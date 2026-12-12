@@ -86,8 +86,8 @@
     --appt-dot-border: #ffffff;
     --appt-rail: var(--border);
 
-    --appt-scheduled-pill: rgb(74 156 214 / 16%);
-    --appt-scheduled-pill-foreground: #8ed0ff;
+    --appt-scheduled-pill: color-mix(in srgb, var(--dark-primary-physio) 24%, transparent);
+    --appt-scheduled-pill-foreground: var(--dark-primary-ink-physio);
     --appt-completed-pill: rgb(52 211 153 / 12%);
     --appt-completed-pill-foreground: #86efac;
     --appt-missed-pill: rgb(248 113 113 / 14%);

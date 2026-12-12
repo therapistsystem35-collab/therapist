@@ -210,5 +210,9 @@ it('rejects a nested answer with 422 and still saves a flat multiselect array', 
         ->assertUnprocessable()->assertJsonValidationErrors(['answers.field_'.$f['optional']->id]);
     expect($f['caseEntry']->fresh()->filled_at)->toBeNull();
 
-    $this->putJson($url, ['answers' => [$text => 'ok', 'field_'.$f['optional']->id => ['Left']]])->assertOk();
+    $multi = TemplateField::query()->create([
+        'template_id' => $f['required']->template_id, 'label' => 'Sides', 'field_key' => 'sides',
+        'type' => 'multiselect', 'required' => false, 'option_json' => ['Left', 'Right'], 'order_indx' => 3,
+    ]);
+    $this->putJson($url, ['answers' => [$text => 'ok', 'field_'.$multi->id => ['Left']]])->assertOk();
 });

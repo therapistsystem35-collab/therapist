@@ -2,6 +2,7 @@ import { useSaveLocale } from '@/lib/api/shared/locale';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import type { Locale } from '@/lib/i18n/translator';
 import { GlobeGlyph } from './icons';
+import { localeToggleClass, localeToggleLabelClass } from './classes';
 
 /** Top bar language switch. It names the language it switches to, saves tl_locale, then reloads the same URL. */
 export function PatientLocaleToggle() {
@@ -15,7 +16,7 @@ export function PatientLocaleToggle() {
   return (
     <button
       type="button"
-      className="pshell-lang"
+      className={localeToggleClass}
       data-pt="locale-toggle"
       aria-label={name}
       title={name}
@@ -24,7 +25,7 @@ export function PatientLocaleToggle() {
       onClick={() => save.mutate(target, { onSuccess: () => window.location.reload() })}
     >
       <GlobeGlyph />
-      <span lang={target}>{toArabic ? t('patient.shell.locale_ar') : t('patient.shell.locale_en')}</span>
+      <span lang={target} className={localeToggleLabelClass}>{toArabic ? t('patient.shell.locale_ar') : t('patient.shell.locale_en')}</span>
     </button>
   );
 }

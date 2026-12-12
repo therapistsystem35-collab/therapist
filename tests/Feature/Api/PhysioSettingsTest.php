@@ -200,10 +200,8 @@ it('redirects the settings page to the preview and still mounts in Livewire', fu
 });
 
 it('returns the WhatsApp reminder preview data with the settings', function (): void {
-    $this->partialMock(\App\Domains\Subscriptions\Services\FeatureAccessService::class, function ($mock): void {
-        $mock->shouldReceive('hasAutomation')->andReturn(true);
-    });
     $user = User::factory()->therapist()->create(['phone' => '+96170222333']);
+    assignTherapistBasicAutomationPlan($user);
     $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create(['reminder_display_name' => 'Dr. Maya']);
     $withDetails = TherapistLocation::factory()->create([
         'therapist_profile_id' => $profile->id,
@@ -222,9 +220,9 @@ it('returns the WhatsApp reminder preview data with the settings', function (): 
     ]]]])
         ->assertJsonPath('data.reminders.preview.sample_time', '2:30 PM')
         ->assertJsonPath('data.reminders.preview.therapist_name', 'Dr. Maya')
-        ->assertJsonPath('data.reminders.preview.locations.0.id', EncryptedId::encode((int) $withDetails->id))
         ->assertJsonPath('data.reminders.preview.locations.0.location_line', '123 Hamra Street, Beirut')
         ->assertJsonPath('data.reminders.preview.locations.0.phone_line', '+961 70 111 111')
         ->assertJsonPath('data.reminders.preview.locations.1.location_line', 'Not set')
         ->assertJsonPath('data.reminders.preview.locations.1.phone_line', '+961 70 222 333');
+    expect(EncryptedId::decode((string) $response->json('data.reminders.preview.locations.0.id')))->toBe((int) $withDetails->id);
 });

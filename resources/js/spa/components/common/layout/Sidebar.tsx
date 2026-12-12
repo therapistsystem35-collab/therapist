@@ -22,6 +22,7 @@ import { ChevronRightIcon } from '../icons';
 import { useCollapsiblePersist } from '../useCollapsiblePersist';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
+import { ADMIN_COLORED_NAV_ROW, ADMIN_CONTENT, ADMIN_TRIGGER, INSET_FRAME, NAV_ROW, PHYSIO_CONTENT } from './sidebarLooks';
 
 export { useSidebar };
 
@@ -90,6 +91,9 @@ function CloseMobileOnNavigate() {
 
 export type SidebarVariant = 'sidebar' | 'inset';
 
+/** The portal whose rail this is. Admin and Physio share the shell; a few looks belong to one of them. */
+export type SidebarPanel = 'admin' | 'physio';
+
 /** Shell root. `[data-shell]` and its `data-theme` are what the theme bootstraps look up. */
 export function SidebarProvider({
   cookieName,
@@ -132,7 +136,7 @@ export function SidebarProvider({
       data-shell-variant={variant}
       className={
         variant === 'inset'
-          ? 'h-svh min-h-0 overflow-hidden bg-sidebar text-foreground'
+          ? INSET_FRAME
           : 'h-svh min-h-0 overflow-hidden bg-background text-foreground'
       }
     >
@@ -156,12 +160,17 @@ export function SidebarHeader({ children }: { children?: ReactNode }) {
   return <SidebarHeaderPrimitive className="gap-0 p-0">{children}</SidebarHeaderPrimitive>;
 }
 
-export function SidebarContent({ children }: { children?: ReactNode }) {
-  return <SidebarContentPrimitive className="gap-(--shell-group-gap) overscroll-contain pt-(--shell-content-pad-top) pb-1">{children}</SidebarContentPrimitive>;
+export function SidebarContent({ panel, children }: { panel?: SidebarPanel; children?: ReactNode }) {
+  return (
+    <SidebarContentPrimitive className={cn('gap-(--shell-group-gap) overscroll-contain pt-(--shell-content-pad-top) pb-1', panel === 'admin' && ADMIN_CONTENT, panel === 'physio' && PHYSIO_CONTENT)}>
+      {children}
+    </SidebarContentPrimitive>
+  );
 }
 
-export function SidebarFooter({ children }: { children?: ReactNode }) {
-  return <SidebarFooterPrimitive className="gap-0 p-0">{children}</SidebarFooterPrimitive>;
+/** Admin: the footer keeps its height; the nav above it scrolls instead. */
+export function SidebarFooter({ panel, children }: { panel?: SidebarPanel; children?: ReactNode }) {
+  return <SidebarFooterPrimitive className={cn('gap-0 p-0', panel === 'admin' && 'shrink-0')}>{children}</SidebarFooterPrimitive>;
 }
 
 /** The page column next to the rail. With `variant="inset"` it becomes the floating rounded card. */
@@ -231,6 +240,7 @@ export function SidebarMenuItem({ children }: { children?: ReactNode }) {
 
 type SidebarMenuButtonProps = Omit<ComponentProps<typeof SidebarMenuButtonPrimitive>, 'className' | 'style' | 'variant' | 'size' | 'tooltip'> & {
   tooltip?: string;
+  panel?: SidebarPanel;
 };
 
 /** Red count pill at the end of a nav row (Physio notifications). Render it as a sibling of the row's link, inside the SidebarMenuItem. */
@@ -242,25 +252,20 @@ export function SidebarMenuBadge({ children }: { children?: ReactNode }) {
  * Nav row. `asChild` wraps a link. `tooltip` shows on the collapsed rail only.
  * Active is the sidebar-primary pill; hover is the lighter sidebar-accent.
  */
-export function SidebarMenuButton(props: SidebarMenuButtonProps) {
-  return (
-    <SidebarMenuButtonPrimitive
-      {...props}
-      className="data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground"
-    />
-  );
+export function SidebarMenuButton({ panel, ...props }: SidebarMenuButtonProps) {
+  return <SidebarMenuButtonPrimitive {...props} className={cn(NAV_ROW, panel === 'admin' && ADMIN_COLORED_NAV_ROW)} />;
 }
 
 /**
  * Opens the sheet on phones, collapses the rail on desktop. Ctrl/Cmd+B does the same.
  * `inSidebar` is the copy that sits on the rail itself: it takes the sidebar's colors, not the page's.
  */
-export function SidebarTrigger({ inSidebar = false }: { inSidebar?: boolean }) {
+export function SidebarTrigger({ inSidebar = false, panel }: { inSidebar?: boolean; panel?: SidebarPanel }) {
   const { t } = useT();
   return (
     <SidebarTriggerPrimitive
       aria-label={t('kit.toggle_sidebar')}
-      className={cn(inSidebar && 'size-(--shell-toggle-size) shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground') || undefined}
+      className={cn(inSidebar && 'size-(--shell-toggle-size) shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground', panel === 'admin' && ADMIN_TRIGGER) || undefined}
     />
   );
 }

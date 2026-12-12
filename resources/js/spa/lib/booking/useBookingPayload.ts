@@ -22,15 +22,19 @@ function takeEmbedded(): BookingPayload | null {
 /**
  * The booking screen for the current URL, and the actions its screens use. The first screen comes
  * embedded in the page; every later one is the same URL as JSON. A POST answers with a redirect (the
- * next step), a screen (shown in place, the URL stays), or 422 field errors (added to this screen).
+ * next step), a screen (shown in place, the URL stays), or 422 field errors (added to this screen). When no
+ * answer comes at all (offline), `offline` carries a retry for the screen to show a "No connection" card;
+ * nothing reloads the page.
  */
-export function useBookingPayload(): { payload: BookingPayload | null; actions: BookingActions } {
+export function useBookingPayload(): { payload: BookingPayload | null; actions: BookingActions; offline: { retry: () => void } | null } {
   const location = useLocation();
   const navigate = useNavigate();
   const url = location.pathname + location.search;
   const [payload, setPayload] = useState<BookingPayload | null>(takeEmbedded);
   const [pending, setPending] = useState(false);
   const [timesLoading, setTimesLoading] = useState(false);
+  const [offline, setOffline] = useState<{ retry: () => void } | null>(null);
+  const submitRef = useRef<((target: string, body: Record<string, unknown>) => Promise<void>) | null>(null);
   const shownKey = useRef<string | null>(payload ? location.key : null);
 
   const go = useCallback(
@@ -45,7 +49,14 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
   );
 
   const apply = useCallback(
-    (answer: BookingAnswer, fallbackUrl: string) => {
+    (answer: BookingAnswer, fallbackUrl: string, retry: () => void) => {
+      if (answer.kind === 'offline') {
+        setOffline({ retry });
+        return;
+      }
+
+      setOffline(null);
+
       switch (answer.kind) {
         case 'screen':
           setPayload(answer.payload);
@@ -76,11 +87,14 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
     shownKey.current = location.key;
     let cancelled = false;
 
-    void bookingRequest('get', url).then((answer) => {
-      if (!cancelled) {
-        apply(answer, url);
-      }
-    });
+    const show = (): void => {
+      void bookingRequest('get', url).then((answer) => {
+        if (!cancelled) {
+          apply(answer, url, show);
+        }
+      });
+    };
+    show();
 
     return () => {
       cancelled = true;
@@ -96,13 +110,15 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
       setPending(true);
       const answer = await bookingRequest('post', target, body);
       setPending(false);
-      apply(answer, url);
+      apply(answer, url, () => void submitRef.current?.(target, body));
     },
     [apply, pending, url],
   );
 
+  submitRef.current = submit;
+
   const loadTimes = useCallback(
-    async (date: string, month: string) => {
+    async (date: string, month: string): Promise<void> => {
       const slug = typeof payload?.props.slug === 'string' ? payload.props.slug : '';
       const page = `/book/${slug}/time?date=${encodeURIComponent(date)}&month=${encodeURIComponent(month)}`;
 
@@ -110,10 +126,17 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
       const answer = await bookingRequest('get', `/book/${slug}/times?date=${encodeURIComponent(date)}`);
       setTimesLoading(false);
 
+      if (answer.kind === 'offline') {
+        setOffline({ retry: () => void loadTimes(date, month) });
+        return;
+      }
+
       if (answer.kind !== 'screen') {
         window.location.assign(page);
         return;
       }
+
+      setOffline(null);
 
       setPayload((current) => (current ? { ...current, props: { ...current.props, ...answer.payload.props } } : current));
       window.history.replaceState(window.history.state, '', page);
@@ -126,5 +149,5 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
     [go, loadTimes, pending, submit, timesLoading],
   );
 
-  return { payload, actions };
+  return { payload, actions, offline };
 }

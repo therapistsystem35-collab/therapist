@@ -7,6 +7,141 @@
 @source not '../../print';
 @source not '../../renderer';
 
+/*
+ * Per-portal scan (CSS → Tailwind track, batch 0). This sheet only serves the admin shell and routes, and
+ * lib/navigation/documentHost.ts reloads the document when a route leaves its panel, so folders outside
+ * that import closure cannot render here. portalSources.test.ts recomputes the closure and fails when a
+ * file this portal imports sits in one of these folders.
+ */
+@source not '../test';
+@source not '../**/*.test.{ts,tsx}';
+@source not '../../../../docs';
+@source not '../../../../tests';
+@source not '../components/auth';
+@source not '../components/common/appointments';
+@source not '../components/common/booking-settings';
+@source not '../components/common/canvas/calendar';
+@source not '../components/common/canvas/pain-map';
+@source not '../components/common/canvas/survey';
+@source not '../components/common/casepage';
+@source not '../components/common/icons/custom';
+@source not '../components/common/insights';
+@source not '../components/common/location';
+@source not '../components/common/photo';
+@source not '../components/common/practice';
+@source not '../components/common/session';
+@source not '../components/common/settings';
+@source not '../components/patient';
+@source not '../components/physio';
+@source not '../lib/api/patient';
+@source not '../lib/booking';
+@source not '../lib/format';
+@source not '../pages/_dev';
+@source not '../pages/auth';
+@source not '../pages/booking';
+@source not '../pages/patient';
+@source not '../pages/physio';
+@source not '../pages/public';
+@source not '../shells/booking';
+@source not '../shells/patient';
+@source not '../shells/physio';
+
+/* Files outside this portal's import closure (recomputed on s0): their classes cannot render here. */
+@source not '../components/common/AppointmentChain.tsx';
+@source not '../components/common/AppointmentLegend.tsx';
+@source not '../components/common/BookingButton.tsx';
+@source not '../components/common/BookingCountryButton.tsx';
+@source not '../components/common/BookingLocaleTrigger.tsx';
+@source not '../components/common/BoxList.tsx';
+@source not '../components/common/CheckList.tsx';
+@source not '../components/common/ChoiceCards.tsx';
+@source not '../components/common/Collapsible.tsx';
+@source not '../components/common/ComparisonTable.tsx';
+@source not '../components/common/CountLine.tsx';
+@source not '../components/common/CoverImage.tsx';
+@source not '../components/common/DocumentTree.tsx';
+@source not '../components/common/FeatureLock.tsx';
+@source not '../components/common/Fieldset.tsx';
+@source not '../components/common/FilePreviewPanel.tsx';
+@source not '../components/common/FileTypeMark.tsx';
+@source not '../components/common/FilesBrowser.tsx';
+@source not '../components/common/FilterMenuButton.tsx';
+@source not '../components/common/FolderTile.tsx';
+@source not '../components/common/IconCircleButton.tsx';
+@source not '../components/common/InfoChip.tsx';
+@source not '../components/common/InfoGroup.tsx';
+@source not '../components/common/InlineFormRow.tsx';
+@source not '../components/common/LabelledRowCard.tsx';
+@source not '../components/common/LegendGroup.tsx';
+@source not '../components/common/LinkCard.tsx';
+@source not '../components/common/LockedValue.tsx';
+@source not '../components/common/MetaItem.tsx';
+@source not '../components/common/PeriodRangeToolbar.tsx';
+@source not '../components/common/Pill.tsx';
+@source not '../components/common/PlanBanner.tsx';
+@source not '../components/common/RecordCard.tsx';
+@source not '../components/common/RecordForm.tsx';
+@source not '../components/common/RecordTable.tsx';
+@source not '../components/common/SectionCard.tsx';
+@source not '../components/common/SectionLabel.tsx';
+@source not '../components/common/SegmentedChoice.tsx';
+@source not '../components/common/SettingsCard.tsx';
+@source not '../components/common/StatTile.tsx';
+@source not '../components/common/StatePill.tsx';
+@source not '../components/common/TabPanelFade.tsx';
+@source not '../components/common/Table.tsx';
+@source not '../components/common/TableFrame.tsx';
+@source not '../components/common/TimeField.tsx';
+@source not '../components/common/ToggleChip.tsx';
+@source not '../components/common/canvas/charts/DonutPanel.tsx';
+@source not '../components/common/canvas/charts/PeakBarChart.tsx';
+@source not '../components/common/exercises/ExerciseCard.tsx';
+@source not '../components/common/exercises/ExerciseGrid.tsx';
+@source not '../components/common/exercises/ExerciseSelectBar.tsx';
+@source not '../components/common/filterBarTypes.ts';
+@source not '../components/common/layout/ContainerLayout.tsx';
+@source not '../components/common/layout/PageIdentityHeader.tsx';
+@source not '../components/common/layout/RecordTitle.tsx';
+@source not '../components/common/layout/ToolbarHeader.tsx';
+@source not '../components/common/layout/Viewport.tsx';
+@source not '../components/common/loading/HeartbeatLoader.tsx';
+@source not '../components/common/modal/DetailSheet.tsx';
+@source not '../components/common/modal/ModalDraftRestored.tsx';
+@source not '../components/common/modal/ModalKebabMenu.tsx';
+@source not '../components/common/modal/PhysioModalForm.tsx';
+@source not '../components/common/paginationTypes.ts';
+@source not '../components/common/rowActionTypes.ts';
+@source not '../components/ui/radio-card.tsx';
+@source not '../components/ui/radio-pill-group.tsx';
+@source not '../globals.d.ts';
+@source not '../lib/api/physio/analysis.ts';
+@source not '../lib/api/physio/appointments.ts';
+@source not '../lib/api/physio/caseSession.ts';
+@source not '../lib/api/physio/cases.ts';
+@source not '../lib/api/physio/dashboard.ts';
+@source not '../lib/api/physio/income.ts';
+@source not '../lib/api/physio/patientRecord.ts';
+@source not '../lib/api/physio/reminders.ts';
+@source not '../lib/api/physio/settings.ts';
+@source not '../lib/api/physio/subscription.ts';
+@source not '../lib/api/shared/locale.ts';
+@source not '../lib/api/types.ts';
+@source not '../lib/auth/login.ts';
+@source not '../lib/auth/postAuth.ts';
+@source not '../lib/auth/turnstileOptions.ts';
+@source not '../lib/auth/useTurnstile.ts';
+@source not '../lib/hooks/useModalDraft.ts';
+@source not '../lib/i18n/server.ts';
+@source not '../lib/shell/localizeShell.ts';
+@source not '../lib/shell/types.ts';
+@source not '../lib/uiPrefs/firstLetterCapitalize.ts';
+@source not '../shells/AuthLayout.tsx';
+@source not '../shells/BookingLayout.tsx';
+@source not '../shells/PatientShell.tsx';
+@source not '../shells/PhysioShell.tsx';
+@source not '../shells/PublicLayout.tsx';
+@source not '../shells/shared/ThemeSelector.tsx';
+
 /* Themes (colored, white, dark) live in panel-theme.css, shared with Physio. */
 [data-portal="admin"] {
     --primary: var(--brand-admin);
@@ -52,248 +187,18 @@
     --destructive-soft-foreground: #991b1b;
 }
 
-/* Checkbox: a 20px box on the control scale, with a 44px hit area that does not shift the layout. */
-[data-portal="admin"] [data-slot="checkbox"] {
-    position: relative;
-    width: 1.25rem;
-    height: 1.25rem;
-    border-radius: var(--radius-sm);
-}
-
-[data-portal="admin"] [data-slot="checkbox"] [data-slot="checkbox-indicator"] svg {
-    width: 1rem;
-    height: 1rem;
-}
-
-[data-portal="admin"] [data-slot="checkbox"]::after {
-    content: "";
-    position: absolute;
-    inset: -0.75rem;
-}
-
-/* Switch: the 44px hit area is a pseudo-element, so the 18px track keeps its place in the row. */
-[data-portal="admin"] [data-slot="switch"] {
-    position: relative;
-}
-
-[data-portal="admin"] [data-slot="switch"]::after {
-    content: "";
-    position: absolute;
-    inset: -0.8rem -0.375rem;
-}
-
-/* Shell, below 1024px (T1, T10): the nav scrolls on its own so the last item is never under the footer. */
-[data-portal="admin"] [data-sidebar="content"] {
-    min-height: 0;
-    overflow-y: auto;
-}
-
-[data-portal="admin"] [data-sidebar="footer"] {
-    flex-shrink: 0;
-}
-
 /*
- * Icon-only buttons (dialog close, copy, row actions): 36px glyph box, 44px hit area. The hit area is a
- * pseudo-element, so neighbours do not move. IconButton adds the tooltip and the required label.
+ * The Admin kit looks are utilities now: 44px touch targets, hit areas, the placeholder colour, focus rings and the tab and stat
+ * card tweaks (lib/kit/adminKit.tsx, components/ui/adminLooks.ts). Only the variables they read, and the keyframes, stay here.
  */
-[data-portal="admin"] [data-slot="button"][data-size="icon-sm"],
-[data-portal="admin"] [data-slot="button"][data-size="icon"] {
-    position: relative;
-    width: 2.25rem;
-    height: 2.25rem;
-}
 
-[data-portal="admin"] [data-slot="button"][data-size="icon-sm"]::after,
-[data-portal="admin"] [data-slot="button"][data-size="icon"]::after {
-    content: "";
-    position: absolute;
-    inset: -0.25rem;
-}
-
-/*
- * Placeholders (dialogs, filters, forms): one step lighter than the value, so a hint never reads as an entered value.
- */
+/* Placeholders (dialogs, filters, forms): one step lighter than the value, so a hint never reads as an entered value. */
 :root[data-portal="admin"] {
     --placeholder: #98a2b3;
 }
 
 :root[data-portal="admin"][data-theme="dark"] {
     --placeholder: rgba(255, 255, 255, 0.5);
-}
-
-:root[data-portal="admin"] :is(input, textarea)::placeholder {
-    color: var(--placeholder);
-    opacity: 1;
-}
-
-/* Helper text under a field: one plain 12px sentence in the muted colour, tight to its control. */
-:root[data-portal="admin"] [data-slot="field-description"] {
-    font-size: var(--text-label);
-    line-height: var(--text-label--line-height);
-    color: var(--muted-foreground);
-}
-
-/*
- * Dialog footer (FormModal, ConfirmModal): Cancel first, the primary last, side by side. On a phone the two share the
- * row evenly so each is a full-size touch target; extra actions wrap under them.
- */
-@media (max-width: 639px) {
-    :root[data-portal="admin"] [data-slot="modal-footer"] > [data-slot="button"],
-    :root[data-portal="admin"] [data-slot="modal-footer"] > [data-slot="alert-dialog-cancel"] {
-        flex: 1 1 8rem;
-        min-height: 2.75rem;
-    }
-}
-
-/*
- * Filter controls (FilterSelect, Combobox, DateRangeFilter pickers, rows per page): a 44px target. The select is a native
- * element, so it grows on tablet and phone widths; the popover triggers keep their 36px look and grow the hit area with a
- * pseudo-element, so neighbours do not move. Icon buttons already carry their own hit area.
- */
-@media (max-width: 1023px) {
-    :root[data-portal="admin"] [data-slot="native-select"] {
-        min-height: 2.75rem;
-    }
-}
-
-:root[data-portal="admin"] [data-slot="button"][aria-haspopup]:not([data-size^="icon"]) {
-    position: relative;
-}
-
-:root[data-portal="admin"] [data-slot="button"][aria-haspopup]:not([data-size^="icon"])::after {
-    content: "";
-    position: absolute;
-    inset: -0.25rem 0;
-}
-
-/* Keyboard focus rings the kit leaves off: a clickable table row and a tab panel (both are tab stops). */
-:root[data-portal="admin"] tr[data-clickable]:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: -2px;
-}
-
-:root[data-portal="admin"] [data-slot="tabs-content"]:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-}
-
-/* Skip link: off screen until a keyboard focuses it, then the first thing on the page. */
-:root[data-portal="admin"] [data-slot="skip-link"] {
-    position: fixed;
-    inset-block-start: 0.5rem;
-    inset-inline-start: 0.5rem;
-    z-index: 100;
-    padding: 0.5rem 1rem;
-    border-radius: var(--radius-md);
-    background: var(--background);
-    color: var(--foreground);
-    font-size: 0.875rem;
-    font-weight: 600;
-    box-shadow: var(--shadow-card, 0 1px 4px rgb(0 0 0 / 0.2));
-    transform: translateY(-200%);
-}
-
-:root[data-portal="admin"] [data-slot="skip-link"]:focus-visible {
-    transform: none;
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-}
-
-/*
- * Mobile bottom nav, "More": a plain nav item like the links beside it (muted label, 12px, stacked icon), never a filled
- * button. It turns primary only while its sheet is open or the current page lives inside it (the wrapper's data-active).
- */
-:root[data-portal="admin"] [data-mobile-more] > button {
-    width: 100%;
-    height: auto;
-    min-height: 3.5rem;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.5rem 0.25rem;
-    border-radius: 0;
-    background: transparent;
-    font-size: var(--text-label);
-    line-height: var(--text-label--line-height);
-    font-weight: 400;
-    color: var(--muted-foreground);
-}
-
-:root[data-portal="admin"] [data-mobile-more][data-active] > button {
-    color: var(--primary);
-}
-
-/*
- * Control heights sit on the 32 / 36 / 44 scale. The sidebar toggle was 28 and the tab strip 29; settings nav items were
- * 48 and a folding card's head 41.
- */
-:root[data-portal="admin"] [data-sidebar="trigger"] {
-    position: relative;
-    width: 2.25rem;
-    height: 2.25rem;
-}
-
-:root[data-portal="admin"] [data-sidebar="trigger"]::after {
-    content: "";
-    position: absolute;
-    inset: -0.25rem;
-}
-
-:root[data-portal="admin"] [data-slot="tabs"]:not([data-appearance]) [data-slot="tabs-list"] {
-    height: auto;
-}
-
-:root[data-portal="admin"] [data-slot="tabs"]:not([data-appearance]) [data-slot="tabs-trigger"] {
-    height: auto;
-    min-height: 2.25rem;
-}
-
-:root[data-portal="admin"] [data-slot="toggle-group-item"] {
-    min-height: 2.25rem;
-}
-
-:root[data-portal="admin"] [data-slot="section-nav-item"] {
-    min-height: 2.25rem;
-    padding-block: 0.25rem;
-}
-
-@media (max-width: 1023px) {
-    :root[data-portal="admin"] [data-slot="section-nav-item"] {
-        min-height: 2.75rem;
-    }
-}
-
-:root[data-portal="admin"] [data-slot="collapsible-card"] > div > button {
-    min-height: 2.75rem;
-}
-
-@media (max-width: 1023px) {
-    :root[data-portal="admin"] [data-slot="tabs"]:not([data-appearance]) [data-slot="tabs-trigger"] {
-        min-height: 2.75rem;
-    }
-}
-
-/* Stat card labels wrap to two lines, then end in an ellipsis, instead of a one-line cut. */
-:root[data-portal="admin"] [data-slot="stat-card-label"] {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    white-space: normal;
-    text-overflow: clip;
-}
-
-/*
- * Phones and tablets (below 1024): form and button controls are 44px targets. Desktop keeps the 32 / 36 scale. Icon-only
- * buttons are left out; they already carry a 44px pseudo-element hit area. Text links stay inline.
- */
-@media (max-width: 1023px) {
-    :root[data-portal="admin"] [data-slot="button"]:not([data-size^="icon"]),
-    :root[data-portal="admin"] [data-slot="input"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-    :root[data-portal="admin"] [data-slot="input-group"],
-    :root[data-portal="admin"] [data-slot="toggle-group-item"],
-    :root[data-portal="admin"] [data-slot="radio-pill"] {
-        min-height: 2.75rem;
-    }
 }
 
 /*
@@ -311,10 +216,5 @@
         99.6%, 100% {
             mask-image: linear-gradient(to right, transparent, #000 2.5rem);
         }
-    }
-
-    :root[data-portal="admin"] [data-slot="tabs-scroll"] {
-        animation: admin-tabs-fade linear both;
-        animation-timeline: scroll(self inline);
     }
 }

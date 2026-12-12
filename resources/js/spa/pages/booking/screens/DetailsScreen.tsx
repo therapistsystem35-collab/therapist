@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ChevronDownIcon, CircleAlertIcon, MessagesSquareIcon } from '@/components/common/icons';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { CircleAlertIcon, MessagesSquareIcon } from '@/components/common/icons';
+import { BookingCountryButton } from '@/components/common/BookingCountryButton';
+import { cn } from '@/lib/cn';
+import { bookingAlertClass, bookingButtonClass, bookingFormClass, bookingInputClass, bookingLabelClass } from '@/lib/booking/classes';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useTurnstile } from '@/lib/auth/useTurnstile';
 import {
@@ -8,16 +11,17 @@ import {
   formatLocalGrouped,
   lebanonLocalIsComplete,
   localDisplayMaxLength,
-  onFlagError,
   padLebanonLocalDisplay,
   splitPhone,
   type PhoneCountryOption,
 } from '@/lib/phone';
 import { useBookingActions } from '@/lib/booking/BookingActions';
-import type { BookingPayload, BookingProps, Progress } from '@/lib/booking/types';
+import type { BookingPayload, BookingProps, ChosenSlot, Progress } from '@/lib/booking/types';
 import { LOCALE_SWITCH_EVENT } from '../../../shells/BookingLayout';
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
+import { BookingCountryPicker } from '../../../shells/booking/BookingCountryPicker';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
+import { BookingSummaryBar } from '../../../shells/booking/BookingSummaryBar';
 import { BookingFieldError, bookingTurnstileLook, ClinicNumberLine, ErrorSummary, fieldError, TurnstileBox, TurnstileSubmit, turnstileOn } from './parts';
 
 export interface Country {
@@ -31,6 +35,8 @@ export interface Country {
 export interface DetailsProps extends BookingProps {
   slug: string;
   progress: Progress;
+  /** The day and time picked on the time step, for the summary bar. */
+  slot?: ChosenSlot | null;
   returning: boolean;
   countries: Country[];
   phoneNational: string | null;
@@ -85,9 +91,12 @@ function countryOf(e164: string, options: PhoneCountryOption[]): string {
   return match?.iso ?? options[0]?.iso ?? '';
 }
 
+/** The searchable list (flags, search, Lebanon pinned) is fetched only when the patient opens it. */
+const FlagSearchableSelect = lazy(() => import('@/components/common/FlagSearchableSelect').then((module) => ({ default: module.FlagSearchableSelect })));
+
 /**
- * Country select and national number (details.blade.php): the native select sits under a face that shows the
- * flag and dial code. Value in and out is E.164; a hidden #phone carries it. Same state rules as
+ * Country picker and national number (details.blade.php): a light button shows the flag and dial code and opens
+ * the searchable list on demand. Value in and out is E.164; a hidden #phone carries it. Same state rules as
  * PhoneCountryInput: grouped digits while typing, 8 digits at most for Lebanon, trunk 0 added on blur.
  */
 function BookingPhoneField({
@@ -112,6 +121,7 @@ function BookingPhoneField({
   const { t } = useT();
   const [initial] = useState(() => splitPhone(value, options));
   const [iso, setIso] = useState(initial.iso);
+  const [picking, setPicking] = useState(false);
   const selected = useMemo(() => options.find((option) => option.iso === iso) ?? options[0] ?? null, [options, iso]);
   const [local, setLocal] = useState(() => {
     const initialOption = options.find((option) => option.iso === initial.iso) ?? null;
@@ -151,53 +161,36 @@ function BookingPhoneField({
   return (
     <>
       <div className="flex gap-2" dir="ltr">
-        <div className="tlb-country relative flex flex-none" data-country-picker data-enhanced>
-          <span className="tlb-country__face tlb-input" aria-hidden="true">
-            <img
-              className="h-[18px] w-6 flex-none rounded-[2px] bg-tl-page-soft object-cover"
-              src={selected?.flag}
-              alt=""
-              width={24}
-              height={18}
-              data-country-flag
-              onError={onFlagError}
-            />
-            <span className="tabular-nums" data-country-dial>
-              +{selected?.dial}
-            </span>
-            <ChevronDownIcon className="size-4 flex-none text-tl-muted" aria-hidden="true" />
-          </span>
-          <select
-            className="tlb-input tlb-country__select"
-            id="country"
-            name="country"
-            aria-label={t('booking.details.country')}
-            value={iso}
-            onChange={(event) => {
-              const option = options.find((item) => item.iso === event.target.value) ?? options[0];
-              if (!option) {
-                return;
-              }
-              const digits = clampLocalDigits(local.replace(/\D/g, ''), option.iso, option);
-              const formatted = formatLocalGrouped(option.iso, digits);
-              setIso(option.iso);
-              setLocal(formatted);
-              setLocalError('');
-              emit(option.iso, formatted);
-            }}
-          >
-            {options.map((option) => (
-              <option key={option.iso} value={option.iso}>
-                {option.name} +{option.dial}
-              </option>
-            ))}
-          </select>
-        </div>
+        <BookingCountryPicker picking={picking}>
+          {picking ? (
+            <Suspense fallback={<BookingCountryButton option={selected} label={t('booking.details.country')} loading />}>
+              <FlagSearchableSelect
+                defaultOpen
+                renderDial
+                options={options}
+                selectedIso={iso}
+                label={t('booking.details.country')}
+                onSelect={(option) => {
+                  const digits = clampLocalDigits(local.replace(/\D/g, ''), option.iso, option);
+                  const formatted = formatLocalGrouped(option.iso, digits);
+                  setIso(option.iso);
+                  setLocal(formatted);
+                  setLocalError('');
+                  emit(option.iso, formatted);
+                  setPicking(false);
+                  window.requestAnimationFrame(() => document.getElementById('country')?.focus());
+                }}
+              />
+            </Suspense>
+          ) : (
+            <BookingCountryButton option={selected} label={t('booking.details.country')} onOpen={() => setPicking(true)} />
+          )}
+        </BookingCountryPicker>
         <input
-          className="tlb-input min-w-0 flex-1"
+          className={cn(bookingInputClass, 'min-w-0 flex-1')}
           id="phone-local"
           type="tel"
-          inputMode="numeric"
+          inputMode="tel"
           autoComplete="tel-national"
           enterKeyHint={enterKeyHint}
           placeholder={placeholder}
@@ -243,10 +236,12 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
   const { submit, pending } = useBookingActions();
   const props = payload.props as DetailsProps;
   const { returning, locked, noMatch, otp } = props;
-  const options = useMemo<PhoneCountryOption[]>(
-    () => props.countries.map((country) => ({ iso: country.code, name: country.name, dial: country.dial, flag: country.flag, example: country.example })),
-    [props.countries],
-  );
+  // Lebanon first and pinned above the rest while the search is empty; the allowlist is whatever the server sent.
+  const options = useMemo<PhoneCountryOption[]>(() => {
+    const list = props.countries.map((country) => ({ iso: country.code, name: country.name, dial: country.dial, flag: country.flag, example: country.example, pinned: country.code === 'LB' }));
+
+    return [...list.filter((option) => option.pinned), ...list.filter((option) => !option.pinned)];
+  }, [props.countries]);
   const [answers, setAnswers] = useState<Answers>(() => {
     const persisted = typeof window === 'undefined' ? {} : takePersisted();
 
@@ -307,6 +302,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
     <div className="w-full" data-screen="details">
       <BookingProgress
         progress={props.progress}
+        above={<BookingSummaryBar slot={props.slot} />}
         title={t(returning ? 'booking.details.title_returning' : 'booking.details.title_new')}
         lead={t(returning ? 'booking.details.lead_returning' : 'booking.details.lead_new')}
       />
@@ -314,14 +310,14 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
 
       {returning && (noMatch || locked) ? (
         <>
-          <div className="tlb-alert tlb-alert--warn mt-0" role="alert" data-file-no-match>
+          <div className={bookingAlertClass('warn', 'mt-0')} role="alert" data-file-no-match>
             <p className="m-0 font-semibold">{t('booking.details.no_match')}</p>
             <p className="mt-1 mb-0">{t(locked ? 'booking.details.locked' : 'booking.details.no_match_next')}</p>
           </div>
           <div className="mb-6 flex flex-wrap gap-3">
             {!locked ? (
               <a
-                className="tlb-btn tlb-btn--secondary w-full sm:w-auto"
+                className={bookingButtonClass('secondary', 'w-full sm:w-auto')}
                 href="#file_number"
                 onClick={(event) => {
                   event.preventDefault();
@@ -335,7 +331,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
             ) : null}
             <button
               type="button"
-              className="tlb-btn tlb-btn--secondary w-full sm:w-auto"
+              className={bookingButtonClass('secondary', 'w-full sm:w-auto')}
               aria-busy={pending ? 'true' : undefined}
               onClick={() => void submit(`/book/${props.slug}/details/new`, {})}
               data-continue-new
@@ -348,7 +344,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
 
       {!(returning && locked) ? (
         <form
-          className="tlb-form"
+          className={bookingFormClass}
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
@@ -357,11 +353,11 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
         >
           {!returning ? (
             <>
-              <label className="tlb-label mt-0" htmlFor="full_name">
+              <label className={cn(bookingLabelClass, 'mt-0')} htmlFor="full_name">
                 {t('booking.details.name_label')}
               </label>
               <input
-                className="tlb-input"
+                className={bookingInputClass}
                 id="full_name"
                 name="full_name"
                 type="text"
@@ -382,7 +378,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
             </>
           ) : null}
 
-          <label className={returning ? 'tlb-label mt-0' : 'tlb-label'} htmlFor="phone-local">
+          <label className={cn(bookingLabelClass, returning && 'mt-0')} htmlFor="phone-local">
             {t('booking.details.phone_label')}
           </label>
           <BookingPhoneField
@@ -399,12 +395,12 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
 
           {returning ? (
             <>
-              <label className="tlb-label" htmlFor="file_number">
+              <label className={bookingLabelClass} htmlFor="file_number">
                 {t('booking.details.file_label')}
               </label>
               <input
                 ref={fileNumber}
-                className="tlb-input"
+                className={bookingInputClass}
                 id="file_number"
                 name="file_number"
                 type="text"

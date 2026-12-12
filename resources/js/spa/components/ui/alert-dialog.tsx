@@ -46,15 +46,18 @@ function AlertDialogContent({
   className,
   size = "default",
   onOverlayClick,
+  overlayClassName,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm"
   // app: the kit confirm closes on an overlay click (Radix alert dialogs ignore outside clicks).
   onOverlayClick?: () => void
+  // app: a page's own overlay look (the physio Templates confirm), merged after the kit's.
+  overlayClassName?: string
 }) {
   return (
     <AlertDialogPortal>
-      <AlertDialogOverlay onClick={onOverlayClick} />
+      <AlertDialogOverlay className={overlayClassName} onClick={onOverlayClick} />
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         data-size={size}

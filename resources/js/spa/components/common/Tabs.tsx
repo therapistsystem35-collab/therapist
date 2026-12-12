@@ -4,6 +4,8 @@ import { PanelLink } from '@/lib/navigation/PanelLink';
 import { Badge } from './Badge';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import { cn } from '@/lib/cn';
+import { useAdminKit } from '@/lib/kit/adminKit';
+import { ADMIN_TABS_SCROLL } from '@/components/ui/adminLooks';
 
 export interface TabItem {
   id: string;
@@ -213,6 +215,7 @@ export function Tabs({
 }) {
   const { t } = useT();
   const { dir } = useLocale();
+  const admin = useAdminKit();
   label ??= t('kit.sections');
   const hasActions = actions !== undefined && actions !== null;
   const hasPanel = children !== undefined && children !== null;
@@ -247,7 +250,7 @@ export function Tabs({
   return (
     <TabsRoot value={value} onValueChange={onChange}>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-        <div data-slot="tabs-scroll" className="min-w-0 max-w-full overflow-x-auto overflow-y-hidden">
+        <div data-slot="tabs-scroll" className={cn('min-w-0 max-w-full overflow-x-auto overflow-y-hidden', admin && ADMIN_TABS_SCROLL)}>
           <TabsList aria-label={label}>
             {tabs.map((tab) => (
               <TabsTrigger key={tab.id} value={tab.id}>

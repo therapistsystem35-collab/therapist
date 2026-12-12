@@ -21,6 +21,12 @@ const confirmSave = async (page: Awaited<ReturnType<typeof open>>) => {
   await press(byRole(dialog, 'button', 'Confirm save'));
 };
 
+const shellKey = ['shell', 'physio'];
+const seedShell = (page: { client: { setQueryData: (key: unknown[], value: unknown) => void } }, avatar: string | null) =>
+  page.client.setQueryData(shellKey, { user: { name: 'Maya Saab', email: 'maya@example.test', avatar_url: avatar } });
+const shellAvatar = (page: { client: { getQueryData: (key: unknown[]) => unknown } }) =>
+  (page.client.getQueryData(shellKey) as { user: { avatar_url: string | null } }).user.avatar_url;
+
 const open = (extra: Parameters<typeof settingsPayload>[0] = {}, routes: Record<string, Handler> = {}) =>
   renderPage(<ProfileForm payload={settingsPayload(extra)} />, { routes: { 'PUT /physio/settings/profile': { data: { saved: true } }, ...routes } });
 
@@ -69,11 +75,12 @@ describe('ProfileForm', () => {
     expect(byLabel(page.root, /^Email/)?.getAttribute('aria-invalid')).toBe('true');
   });
 
-  it('shows one Profile card with the photo block first and titled sections', async () => {
+  it('shows one card with the photo block first and titled sections', async () => {
     const page = await open();
 
-    expect(byRole(page.root, 'heading', 'Profile')).not.toBeNull();
-    expect(hasText(page.root, 'Name and contact details used on patient records and reminders.')).toBe(true);
+    // The card has no title or description of its own since 2f3cf57b7 (`layout="stacked"`).
+    expect(byRole(page.root, 'heading', 'Profile')).toBeNull();
+    expect(hasText(page.root, 'Name and contact details used on patient records and reminders.')).toBe(false);
     expect(byRole(page.root, 'button', 'About your photo')).not.toBeNull();
     expect(byRole(page.root, 'button', 'Upload photo')).not.toBeNull();
     expect(hasText(page.root, 'JPEG, PNG or WebP, up to 10 MB. Saved automatically.')).toBe(true);
@@ -91,6 +98,51 @@ describe('ProfileForm', () => {
     await press(byRole(page.root, 'button', 'View your photo larger'));
     const view = await waitFor(() => byRole(page.root, 'dialog', 'Your profile photo'));
     expect(view.querySelector('img')?.getAttribute('src')).toBe('/photos/maya.webp');
+  });
+
+  it('styles Remove as a danger outline and Change photo as the primary button', async () => {
+    const page = await open({ photo_url: '/photos/maya.webp' });
+
+    expect(byRole(page.root, 'button', 'Remove')?.className).toContain('text-destructive');
+    expect(byRole(page.root, 'button', 'Remove')?.className).toContain('border-destructive');
+    expect(byRole(page.root, 'button', 'Change photo')?.className).toContain('bg-primary');
+  });
+
+  it('zooms the large view between 1x and 3x, and Esc closes it', async () => {
+    const page = await open({ photo_url: '/photos/maya.webp' });
+    const trigger = byRole(page.root, 'button', 'View your photo larger')!;
+    trigger.focus();
+    await press(trigger);
+    const view = await waitFor(() => byRole(document.body, 'dialog', 'Your profile photo'));
+    const stage = () => view.querySelector('[data-testid="photo-stage"]')!.getAttribute('data-zoom');
+
+    expect(stage()).toBe('1');
+    for (let i = 0; i < 6; i += 1) await press(byRole(view, 'button', 'Zoom in'));
+    expect(stage()).toBe('3');
+    expect(byRole(view, 'button', 'Zoom in')?.hasAttribute('disabled')).toBe(true);
+    await press(byRole(view, 'button', 'Zoom out'));
+    expect(stage()).toBe('2.5');
+    await press(byRole(view, 'button', 'Reset zoom'));
+    expect(stage()).toBe('1');
+    expect(byRole(view, 'button', 'Zoom out')?.hasAttribute('disabled')).toBe(true);
+    expect(byRole(view, 'button', 'Change photo')?.className).toContain('bg-primary');
+    expect(byRole(view, 'button', 'Remove')).not.toBeNull();
+
+    await act(async () => {
+      view.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await waitForGone(() => byRole(document.body, 'dialog', 'Your profile photo'));
+    await waitFor(() => document.activeElement === trigger);
+  });
+
+  it('opens the file picker from the initials circle when there is no photo', async () => {
+    const page = await open();
+    const input = document.querySelector<HTMLInputElement>('#pph-input')!;
+    const click = vi.spyOn(input, 'click');
+
+    await press(byRole(page.root, 'button', 'Upload photo'));
+
+    expect(click).toHaveBeenCalled();
   });
 
   it('rejects a file that is not JPEG, PNG or WebP without opening the crop', async () => {
@@ -172,6 +224,15 @@ describe('ProfileForm', () => {
       expect(draw.mock.calls[0]?.slice(5)).toEqual([0, 0, 1024, 1024]);
       await waitForGone(() => byRole(page.root, 'dialog', 'Adjust your photo'));
     });
+
+    it('puts the new photo into the shell avatars at once', async () => {
+      const { page, dialog } = await picked();
+      seedShell(page, null);
+
+      await press(byRole(dialog, 'button', 'Save photo'));
+
+      await waitFor(() => shellAvatar(page) === '/photos/maya.webp');
+    });
   });
 
   it('removes the photo after confirming, with the approved copy', async () => {
@@ -185,6 +246,17 @@ describe('ProfileForm', () => {
     await press(byRole(dialog, 'button', 'Remove photo'));
 
     await waitFor(() => page.api.calls('DELETE /physio/settings/photo').length === 1);
+  });
+
+  it('clears the photo from the shell avatars once it is removed', async () => {
+    const page = await open({ photo_url: '/photos/maya.webp' }, { 'DELETE /physio/settings/photo': { data: { photo_url: null } } });
+    seedShell(page, '/photos/maya.webp');
+
+    await press(byRole(page.root, 'button', 'Remove'));
+    const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
+    await press(byRole(dialog, 'button', 'Remove photo'));
+
+    await waitFor(() => shellAvatar(page) === null);
   });
 
   it('keeps the photo when Keep photo is pressed', async () => {

@@ -547,6 +547,11 @@ it('rolls everything back when the insert fails after the lock', function (): vo
         {
             return 0;
         }
+
+        public function countPublicLinkOutcomesBetween(int $therapistId, Carbon\CarbonImmutable $from, Carbon\CarbonImmutable $to): array
+        {
+            return ['bookings' => 0, 'waiting' => 0, 'declined' => 0];
+        }
     });
 
     expect(fn () => createRequestSubmit($therapist, $location, ['ip' => '198.51.100.52']))->toThrow(RuntimeException::class)

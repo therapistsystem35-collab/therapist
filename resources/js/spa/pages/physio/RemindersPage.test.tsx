@@ -88,7 +88,8 @@ describe('RemindersPage', () => {
     const page = await open();
     await waitFor(() => hasText(page.root, 'Omar Khalil'), 'the rows');
 
-    const chips = [...page.root.querySelectorAll('.rm-chip')].map((el) => [textOf(el), el.className]);
+    // The chip's hook names (its look is utilities next to them).
+    const chips = [...page.root.querySelectorAll('.rm-chip')].map((el) => [textOf(el), [...el.classList].filter((name) => name.startsWith('rm-chip')).join(' ')]);
     expect(chips[0]).toEqual(['Delivered', 'rm-chip rm-chip--teal']);
     expect(chips[1]).toEqual(['Not delivered', 'rm-chip rm-chip--red']);
     const bar = page.root.querySelectorAll('.rm-bar')[1];

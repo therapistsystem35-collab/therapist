@@ -8,7 +8,9 @@ declare(strict_types=1);
  */
 
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
+use App\Domains\Settings\Interface\IMaintenanceModeRepository;
 use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Domains\Settings\Support\AdminSettingDefaults;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -187,12 +189,14 @@ it('hands the login page the maintenance notice only while maintenance mode is o
 
     $setting->maintenance_mode = false;
     $setting->save();
+    app(IMaintenanceModeRepository::class)->forget();
     expect(spaDocumentBootstrap($this->get('/login'))['spa']['maintenanceNotice'])->toBeNull();
 
     $setting->maintenance_mode = true;
     $setting->save();
+    app(IMaintenanceModeRepository::class)->forget();
     expect(spaDocumentBootstrap($this->get('/login'))['spa']['maintenanceNotice'])
-        ->toBe('The system is currently under maintenance. Please try again later.');
+        ->toBe(MaintenanceModeService::BLOCKED_MESSAGE);
 });
 
 it('sends a signed-in admin away from /login to the admin home', function (): void {

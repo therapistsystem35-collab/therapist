@@ -44,6 +44,38 @@
 
     /* The dashboard sidebar's blue to teal gradient. */
     --tl-brand-gradient: linear-gradient(100deg, var(--tl-blue) 0%, color-mix(in srgb, var(--tl-blue) 50%, var(--tl-green)) 55%, var(--tl-green) 100%);
+
+    /* State colours of the booking parts (lib/booking/classes.ts), mixed in srgb as the old rules were. */
+    --tl-focus-ring: color-mix(in srgb, var(--tl-blue) 45%, transparent);
+    --tl-primary-ring: color-mix(in srgb, var(--tl-primary) 45%, transparent);
+    --tl-primary-ring-strong: color-mix(in srgb, var(--tl-primary) 55%, transparent);
+    --tl-primary-tint: color-mix(in srgb, var(--tl-primary) 4%, var(--tl-surface));
+    --tl-primary-tint-strong: color-mix(in srgb, var(--tl-primary) 8%, var(--tl-surface));
+    --tl-primary-disabled: color-mix(in srgb, var(--tl-primary) 38%, var(--tl-surface));
+    --tl-danger-deep: color-mix(in srgb, var(--tl-danger) 80%, var(--tl-text));
+    --tl-danger-ink: color-mix(in srgb, var(--tl-danger) 88%, var(--tl-text));
+    --tl-danger-edge: color-mix(in srgb, var(--tl-danger) 30%, transparent);
+    --tl-locale-icon: color-mix(in srgb, var(--tl-blue) 78%, var(--tl-navy));
+    --tl-locale-menu-border: color-mix(in srgb, var(--tl-blue) 16%, transparent);
+    --tl-locale-code-active: color-mix(in srgb, var(--tl-blue) 72%, var(--tl-navy));
+    --tl-flag-bg: color-mix(in srgb, var(--tl-text-secondary) 16%, var(--tl-surface));
+    --tl-pill-border: color-mix(in srgb, var(--tl-green) 28%, #fff);
+    --tl-day-off: color-mix(in srgb, var(--tl-text-secondary) 55%, #fff);
+    --tl-day-past: color-mix(in srgb, var(--tl-text-secondary) 40%, #fff);
+    --tl-day-beyond-border: color-mix(in srgb, var(--tl-text-secondary) 38%, #fff);
+    --tl-swatch-beyond-border: color-mix(in srgb, var(--tl-text-secondary) 45%, #fff);
+    --tl-day-open: color-mix(in srgb, var(--tl-green) 13%, var(--tl-surface));
+    --tl-day-open-hover: color-mix(in srgb, var(--tl-green) 22%, var(--tl-surface));
+    --tl-day-open-active: color-mix(in srgb, var(--tl-green) 26%, var(--tl-surface));
+    --tl-shadow-input-focus: 0 0 0 3px color-mix(in srgb, var(--tl-primary) 18%, transparent);
+    --tl-shadow-input-danger: 0 0 0 3px color-mix(in srgb, var(--tl-danger) 18%, transparent);
+    --tl-shadow-avatar-ring: inset 0 0 0 1px color-mix(in srgb, var(--tl-text-secondary) 28%, transparent);
+    --tl-shadow-flag: 0 0 0 1px rgb(31 42 55 / 0.12);
+    --tl-shadow-today: inset 0 0 0 1px var(--tl-primary);
+    --tl-shadow-swatch-open: inset 0 0 0 1px color-mix(in srgb, var(--tl-green) 40%, var(--tl-surface));
+    --tl-shadow-locale-menu:
+        0 18px 40px rgb(15 23 42 / 0.12),
+        0 2px 8px rgb(15 23 42 / 0.04);
 }
 
 html[data-portal='booking'][dir='rtl'] {
@@ -77,17 +109,46 @@ html[data-portal='booking'][dir='rtl'] {
     --color-tl-pale-warn: var(--tl-pale-warn);
     --color-tl-page-soft: var(--tl-page-soft);
 
+    --color-tl-focus-ring: var(--tl-focus-ring);
+    --color-tl-primary-ring: var(--tl-primary-ring);
+    --color-tl-primary-ring-strong: var(--tl-primary-ring-strong);
+    --color-tl-primary-tint: var(--tl-primary-tint);
+    --color-tl-primary-tint-strong: var(--tl-primary-tint-strong);
+    --color-tl-primary-disabled: var(--tl-primary-disabled);
+    --color-tl-danger-deep: var(--tl-danger-deep);
+    --color-tl-danger-ink: var(--tl-danger-ink);
+    --color-tl-danger-edge: var(--tl-danger-edge);
+    --color-tl-locale-icon: var(--tl-locale-icon);
+    --color-tl-locale-menu-border: var(--tl-locale-menu-border);
+    --color-tl-locale-code-active: var(--tl-locale-code-active);
+    --color-tl-flag-bg: var(--tl-flag-bg);
+    --color-tl-pill-border: var(--tl-pill-border);
+    --color-tl-day-off: var(--tl-day-off);
+    --color-tl-day-past: var(--tl-day-past);
+    --color-tl-day-beyond-border: var(--tl-day-beyond-border);
+    --color-tl-swatch-beyond-border: var(--tl-swatch-beyond-border);
+    --color-tl-day-open: var(--tl-day-open);
+    --color-tl-day-open-hover: var(--tl-day-open-hover);
+    --color-tl-day-open-active: var(--tl-day-open-active);
+
     --radius-brand-control: var(--tl-radius-control);
     --radius-brand-card: var(--tl-radius-card);
     --shadow-tl-soft: var(--tl-shadow-soft);
+    --shadow-tl-input-focus: var(--tl-shadow-input-focus);
+    --shadow-tl-input-danger: var(--tl-shadow-input-danger);
+    --shadow-tl-avatar-ring: var(--tl-shadow-avatar-ring);
+    --shadow-tl-flag: var(--tl-shadow-flag);
+    --shadow-tl-today: var(--tl-shadow-today);
+    --shadow-tl-swatch-open: var(--tl-shadow-swatch-open);
+    --shadow-tl-locale-menu: var(--tl-shadow-locale-menu);
 }
 
 @layer base {
     html[data-portal='booking'] {
         -webkit-text-size-adjust: 100%;
         overflow-x: clip;
-        /* A focused field scrolls into view above the sticky action bar, not under it. */
-        scroll-padding-block-end: 7rem;
+        /* A focused field or chip scrolls into view above the sticky action bar (note line, button, safe area), not under it. */
+        scroll-padding-block-end: calc(8rem + env(safe-area-inset-bottom));
         -webkit-tap-highlight-color: color-mix(in srgb, var(--tl-blue) 14%, transparent);
     }
 
@@ -112,11 +173,12 @@ html[data-portal='booking'][dir='rtl'] {
         color: var(--tl-surface);
     }
 
-    /* Long words (Arabic, file numbers, emails) wrap instead of pushing the page wider. */
-    [data-portal='booking'] :is(h1, h2, p, dd, label, .tlb-btn, .tlb-choice) {
+    /* Long words (Arabic, file numbers, emails) wrap instead of pushing the page wider (buttons and choice cards: wrap-anywhere). */
+    [data-portal='booking'] :is(h1, h2, p, dd, label) {
         overflow-wrap: anywhere;
     }
 
+    /* Buttons drop their 1px press here too (lib/booking/classes.ts, motion-reduce:active). */
     @media (prefers-reduced-motion: reduce) {
         [data-portal='booking'] *, [data-portal='booking'] *::before, [data-portal='booking'] *::after {
             animation-duration: 0.01ms !important;
@@ -124,13 +186,14 @@ html[data-portal='booking'][dir='rtl'] {
             transition-duration: 0.01ms !important;
             scroll-behavior: auto !important;
         }
-
-        [data-portal='booking'] :is(.tlb-btn, .tlb-choice, .tlb-chip, .tlb-day):active {
-            transform: none !important;
-        }
     }
 }
 
+/*
+ * The booking parts are Tailwind in lib/booking/classes.ts (CSS → Tailwind track, batch 6). What stays here is drawn by
+ * the server's first paint too (app/Domains/Booking/Presentation/BookingDocumentShell.php prints these class names
+ * before React mounts, and BookingLayout uses the same ones so the app replaces it with no shift), plus the keyframes.
+ */
 @layer components {
     /* One content column: 16px gutters on a phone (more where the notch or the home bar needs it in
        landscape), a centred 640px column from tablet up. */
@@ -138,7 +201,6 @@ html[data-portal='booking'][dir='rtl'] {
         padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
     }
 
-    /* ─── Header and footer ─────────────────────────────────────────────── */
     .tl-nav__logo {
         display: inline-flex;
         align-items: center;
@@ -146,159 +208,6 @@ html[data-portal='booking'][dir='rtl'] {
         max-width: min(11rem, 48vw);
         min-height: 44px;
         text-decoration: none;
-    }
-
-    .tl-nav__logo-crop {
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        flex: 0 0 auto;
-        width: 6.5rem;
-        height: 2.45rem;
-        overflow: hidden;
-        direction: ltr;
-    }
-
-    .tl-nav__logo-img {
-        display: block;
-        width: auto;
-        height: 2.3rem;
-        max-width: none;
-        object-fit: contain;
-        transform: scale(2.1);
-        transform-origin: left center;
-    }
-
-    /* The header logo is the white artwork (3034x791), uncropped, 28px tall. */
-    [data-booking-header] .tl-nav__logo-crop {
-        width: auto;
-        height: auto;
-        overflow: visible;
-    }
-
-    [data-booking-header] .tl-nav__logo-img {
-        height: 1.75rem;
-        width: auto;
-        transform: none;
-    }
-
-    .tlb-footer-logo .tl-nav__logo-crop {
-        width: 7.5rem;
-        height: 1.75rem;
-    }
-
-    .tlb-footer-logo .tl-nav__logo-img {
-        height: 1.6rem;
-    }
-
-    /* The public site's language switcher, same values (home.css .tl-nav__locale*). */
-    .tl-nav__locale {
-        position: relative;
-        flex-shrink: 0;
-    }
-
-    .tl-nav__locale.is-open {
-        z-index: 5;
-    }
-
-    .tl-nav__locale-trigger {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        min-height: 2.75rem;
-        padding: 0.35rem 0.8rem 0.35rem 0.75rem;
-        border: 1px solid transparent;
-        border-radius: 999px;
-        background: var(--tl-surface);
-        color: var(--tl-text);
-        font: 700 0.75rem/1 var(--tl-font);
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        cursor: pointer;
-        transition:
-            background-color 160ms ease,
-            box-shadow 160ms ease;
-    }
-
-    /* The same 3px ring as every other control on these pages; white on the gradient band. */
-    .tl-nav__locale-trigger:focus-visible {
-        outline: 3px solid #fff;
-        outline-offset: 2px;
-    }
-
-    .tl-nav__locale-trigger[aria-expanded='true'] {
-        box-shadow: 0 2px 6px rgb(15 23 42 / 0.12);
-    }
-
-    .tl-nav__locale-trigger-icon {
-        width: 1rem;
-        height: 1rem;
-        color: color-mix(in srgb, var(--tl-blue) 78%, var(--tl-navy));
-        flex-shrink: 0;
-    }
-
-    .tl-nav__locale-trigger-code {
-        min-width: 1.35rem;
-        text-align: center;
-    }
-
-    .tl-nav__locale-trigger-chevron {
-        width: 0.85rem;
-        height: 0.85rem;
-        color: var(--tl-muted);
-        flex-shrink: 0;
-        transition: transform 180ms ease;
-    }
-
-    .tl-nav__locale-trigger[aria-expanded='true'] .tl-nav__locale-trigger-chevron {
-        transform: rotate(180deg);
-    }
-
-    .tl-nav__locale-menu[hidden] {
-        display: none !important;
-    }
-
-
-    .tl-nav__locale-menu {
-        position: absolute;
-        top: calc(100% + 0.45rem);
-        inset-inline-end: 0;
-        z-index: 40;
-        display: grid;
-        gap: 0.15rem;
-        min-width: min(11.5rem, calc(100vw - 2rem));
-        padding: 0.35rem;
-        border: 1px solid color-mix(in srgb, var(--tl-blue) 16%, transparent);
-        border-radius: 0.95rem;
-        background: var(--tl-surface);
-        box-shadow:
-            0 18px 40px rgb(15 23 42 / 0.12),
-            0 2px 8px rgb(15 23 42 / 0.04);
-    }
-
-    .tl-nav__locale-option {
-        display: grid;
-        grid-template-columns: 1.1rem minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 0.55rem;
-        min-height: 2.75rem;
-        padding: 0.45rem 0.65rem;
-        border-radius: 0.7rem;
-        color: var(--tl-text);
-        font-size: 0.875rem;
-        font-weight: 500;
-        line-height: 1.2;
-        text-decoration: none;
-        transition:
-            background-color 140ms ease,
-            color 140ms ease;
-    }
-
-    .tl-nav__locale-option:focus-visible {
-        background: var(--tl-pale-blue);
-        color: var(--tl-blue-dark);
-        outline: 2px solid var(--tl-blue);
-        outline-offset: -2px;
     }
 
     .tl-nav__logo:focus-visible {
@@ -311,43 +220,18 @@ html[data-portal='booking'][dir='rtl'] {
         outline-color: #fff;
     }
 
-    .tl-nav__locale-option.is-active {
-        background: color-mix(in srgb, var(--tl-primary) 8%, var(--tl-surface));
-        color: var(--tl-navy);
-        font-weight: 700;
+    /* The header wordmark is inline SVG (no request), 28px tall in white. */
+    .tlb-wordmark {
+        display: block;
+        width: auto;
+        height: 1.75rem;
+        color: #fff;
     }
 
-    .tl-nav__locale-option-indicator {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 1.1rem;
-        height: 1.1rem;
-    }
-
-    .tl-nav__locale-option-check {
-        width: 0.95rem;
-        height: 0.95rem;
-        color: var(--tl-blue);
-    }
-
-    .tl-nav__locale-option-code {
-        color: var(--tl-muted);
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-    }
-
-    .tl-nav__locale-option.is-active .tl-nav__locale-option-code {
-        color: color-mix(in srgb, var(--tl-blue) 72%, var(--tl-navy));
-    }
-
-    /* ─── Cards ─────────────────────────────────────────────────────────── */
-    /* The therapist block is a white card on every width and straddles the header band. The step is a card
-       from tablet up; on a phone it stays flat on white for space. */
+    /* The therapist block is a white card on every width, below the header band (main carries the gap).
+       The step is a card from tablet up; on a phone it stays flat on white for space. */
     .tlb-headcard {
-        margin-block-end: 1rem;
+        margin-block: 0 1rem;
         border: 1px solid var(--tl-border);
         border-radius: var(--tl-radius-card);
         background: var(--tl-surface);
@@ -355,9 +239,45 @@ html[data-portal='booking'][dir='rtl'] {
         padding: 1rem;
     }
 
+    /* The first paint shell (BookingDocumentShell): the same card, empty, held at its final height. */
+    .tlb-headcard--ghost {
+        height: 5.125rem;
+        padding: 0;
+    }
+
+    .tlb-ghost-line {
+        height: 1.25rem;
+        width: 100%;
+        margin-block-end: 0.75rem;
+    }
+
+    .tlb-ghost-line--title {
+        height: 2rem;
+        width: 60%;
+        margin-block-end: 1rem;
+    }
+
+    .tlb-ghost-line--short {
+        width: 40%;
+    }
+
+    .tlb-ghost-pill {
+        display: block;
+        width: 5.25rem;
+        height: 2.75rem;
+        border-radius: 999px;
+        background: var(--tl-surface);
+        opacity: 0.9;
+    }
+
     @media (min-width: 40rem) {
         .tlb-headcard {
             padding: 1.25rem;
+        }
+
+        .tlb-headcard--ghost {
+            height: 6.125rem;
+            padding: 0;
         }
 
         .tlb-card {
@@ -368,811 +288,12 @@ html[data-portal='booking'][dir='rtl'] {
         }
     }
 
-    .tlb-avatar {
-        box-shadow: none;
-    }
-
-    /* A photo is a round avatar even when the picture has its own white or transparent background. */
-    .tlb-avatar--photo {
-        position: relative;
-    }
-
-    .tlb-avatar--photo::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-text-secondary) 28%, transparent);
-    }
-
     /* The header is a plain nav bar in the system gradient: exactly the logo row. */
     .tlb-band {
         background: var(--tl-brand-gradient);
     }
 
-    /* ─── Buttons: the public site's .tl-btn ─────────────────────────────── */
-    .tlb-btn {
-        display: inline-flex;
-        min-height: 48px;
-        cursor: pointer;
-        align-items: center;
-        justify-content: center;
-        gap: 0.5rem;
-        border: 1px solid transparent;
-        border-radius: var(--tl-radius-control);
-        padding: 0 22px;
-        font: 700 1rem/1.2 var(--tl-font);
-        text-align: center;
-        text-decoration: none;
-        transition:
-            transform 150ms var(--tl-ease-out),
-            box-shadow 150ms ease,
-            border-color 150ms ease,
-            background-color 150ms ease,
-            color 150ms ease;
-    }
-
-    .tlb-btn:active {
-        transform: translateY(1px);
-    }
-
-    .tlb-btn--secondary:active {
-        background: var(--tl-page-soft);
-    }
-
-    .tlb-btn:focus-visible {
-        outline: 3px solid color-mix(in srgb, var(--tl-blue) 45%, transparent);
-        outline-offset: 2px;
-    }
-
-    .tlb-btn:is(:disabled, [aria-disabled='true']) {
-        transform: none;
-        box-shadow: none;
-        cursor: not-allowed;
-    }
-
-    /* White on --tl-primary (the dashboard's button blue) is 6.3:1. */
-    .tlb-btn--primary {
-        width: 100%;
-        color: var(--tl-surface);
-        background: var(--tl-primary);
-        box-shadow: var(--tl-shadow-button);
-    }
-
-    .tlb-btn--primary:active {
-        background: var(--tl-primary-hover);
-    }
-
-    /* The step's main action. Phone: a bar stuck to the bottom of the screen above the in-app browser's
-       own bar, full width, with the home-indicator safe area. Tablet and up: an ordinary inline button. */
-    /* The form drops out of the layout so the sticky bar's containing block is the whole step, not the short
-       form: otherwise the bar could not leave the form and would not stay on screen. */
-    .tlb-form {
-        display: contents;
-    }
-
-    .tlb-actionbar {
-        position: sticky;
-        bottom: 0;
-        z-index: 10;
-        margin-block-start: 1.5rem;
-        margin-inline: calc(-1 * max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)));
-        border-block-start: 1px solid var(--tl-border);
-        background: var(--tl-surface);
-        padding: 0.75rem max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)) calc(0.75rem + env(safe-area-inset-bottom));
-    }
-
-    .tlb-actionbar .tlb-btn {
-        width: 100%;
-    }
-
-    @media (min-width: 40rem) {
-        .tlb-actionbar {
-            position: static;
-            margin-inline: 0;
-            border: 0;
-            background: none;
-            padding: 0;
-        }
-
-        .tlb-actionbar .tlb-btn--primary {
-            width: auto;
-        }
-    }
-
-    /* Sending: the label gives way to a spinner and the button takes no second press (booking-public.js). */
-    .tlb-btn[aria-busy='true'] {
-        position: relative;
-        color: transparent !important;
-        pointer-events: none;
-    }
-
-    .tlb-btn[aria-busy='true']::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        width: 1.25rem;
-        height: 1.25rem;
-        margin: auto;
-        border: 2px solid var(--tl-surface);
-        border-inline-end-color: transparent;
-        border-radius: 999px;
-        animation: tlb-spin 0.7s linear infinite;
-    }
-
-    .tlb-btn--secondary[aria-busy='true']::after {
-        border-color: var(--tl-blue);
-        border-inline-end-color: transparent;
-    }
-
-    .tlb-btn--danger-quiet[aria-busy='true']::after {
-        border-color: var(--tl-danger);
-        border-inline-end-color: transparent;
-    }
-
-    @keyframes tlb-spin {
-        to {
-            transform: rotate(360deg);
-        }
-    }
-
-    .tlb-btn--primary:is(:disabled, [aria-disabled='true']) {
-        opacity: 0.45;
-        box-shadow: none;
-    }
-
-    /* A form with the bot check: its button reads "Checking…" with a small spinner until the token is there
-       (partials/turnstile-submit, components/turnstile-scripts). The full colour keeps the label at 5.2:1;
-       the label and the spinner say it is not ready, and a press is held, not lost. */
-    /* No utility classes on the two labels: utilities win over this layer and would undo the hiding. */
-    [data-turnstile-submit] [data-label-checking] {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    [data-turnstile-submit][data-turnstile-state='checking'] [data-label-ready],
-    [data-turnstile-submit]:not([data-turnstile-state='checking']) [data-label-checking] {
-        display: none;
-    }
-
-    .tlb-btn--primary[data-turnstile-state='checking'] {
-        background: var(--tl-primary);
-        opacity: 1;
-        cursor: progress;
-    }
-
-    /* Without JavaScript nothing will ever finish checking: the button keeps its own label. */
-    @media (scripting: none) {
-        [data-turnstile-submit] [data-label-checking] {
-            display: none;
-        }
-
-        [data-turnstile-submit][data-turnstile-state='checking'] [data-label-ready] {
-            display: inline;
-        }
-
-        .tlb-btn--primary[data-turnstile-state='checking'] {
-            cursor: pointer;
-        }
-    }
-
-    .tlb-spinner {
-        display: inline-block;
-        width: 1rem;
-        height: 1rem;
-        flex: none;
-        border: 2px solid currentColor;
-        border-inline-end-color: transparent;
-        border-radius: 999px;
-        animation: tlb-spin 0.7s linear infinite;
-    }
-
-    /* The confirm of a cancel: filled red, the only red button in the flow. */
-    .tlb-btn--danger {
-        background: var(--tl-danger);
-        box-shadow: var(--tl-shadow-button);
-    }
-
-    .tlb-btn--danger:active {
-        background: color-mix(in srgb, var(--tl-danger) 80%, var(--tl-text));
-    }
-
-    /* The way to a cancel: red text on white, quieter than every other button on the page. */
-    .tlb-btn--danger-quiet {
-        border-color: color-mix(in srgb, var(--tl-danger) 30%, transparent);
-        background: var(--tl-surface);
-        color: color-mix(in srgb, var(--tl-danger) 88%, var(--tl-text));
-    }
-
-    .tlb-btn--danger-quiet:active {
-        background: var(--tl-pale-danger);
-    }
-
-    /* Quiet action next to a primary one: white, a grey edge, dark label. */
-    .tlb-btn--secondary {
-        border-color: var(--tl-input-border);
-        background: var(--tl-surface);
-        color: var(--tl-text);
-    }
-
-    @media (min-width: 40rem) {
-        .tlb-btn--primary {
-            width: auto;
-            min-width: 14rem;
-        }
-    }
-
-    /* A text link that is its own tap target: 44px tall. */
-    .tlb-tap {
-        display: inline-flex;
-        min-height: 2.75rem;
-        min-width: 2.75rem;
-        align-items: center;
-    }
-
-    /* The system's button blue: 6.3:1 on white. */
-    .tlb-link {
-        color: var(--tl-primary);
-        text-decoration: underline;
-        text-decoration-thickness: 1px;
-        text-underline-offset: 3px;
-    }
-
-    .tlb-link:focus-visible {
-        border-radius: 0.25rem;
-        outline: 3px solid color-mix(in srgb, var(--tl-blue) 45%, transparent);
-        outline-offset: 2px;
-    }
-
-    /* ─── Fields ────────────────────────────────────────────────────────── */
-    .tlb-label {
-        display: block;
-        margin-block: 1rem 0.375rem;
-        color: var(--tl-text);
-        font-size: 0.875rem;
-        font-weight: 600;
-        line-height: 1.3;
-    }
-
-    .tlb-input {
-        display: block;
-        min-height: 3rem;
-        width: 100%;
-        max-width: 100%;
-        border: 1px solid var(--tl-input-border);
-        transition:
-            border-color 150ms ease,
-            box-shadow 150ms ease;
-        border-radius: var(--tl-radius-control);
-        background: var(--tl-surface);
-        padding: 0.625rem 0.75rem;
-        color: inherit;
-        /* 16px or more: below that iOS Safari zooms the page when a field is focused. */
-        font-size: max(16px, 1rem);
-    }
-
-    .tlb-input:focus-visible,
-    .tlb-otp__box:focus-visible {
-        border-color: var(--tl-primary);
-        outline: 2px solid transparent;
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-primary) 18%, transparent);
-    }
-
-    .tlb-input[aria-invalid='true'],
-    .tlb-otp__box[aria-invalid='true'] {
-        border-color: var(--tl-danger);
-    }
-
-    .tlb-input[aria-invalid='true']:focus-visible,
-    .tlb-otp__box[aria-invalid='true']:focus-visible {
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-danger) 18%, transparent);
-    }
-
-    /* ─── Phone country: a native select under a flag and code face ─────── */
-    .tlb-country__face {
-        display: none;
-    }
-
-    .tlb-country:not([data-enhanced]) .tlb-country__select {
-        max-width: 11rem;
-    }
-
-    .tlb-country[data-enhanced] .tlb-country__face {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        width: auto;
-        padding-inline: 0.75rem 0.5rem;
-        pointer-events: none;
-    }
-
-    /* The select stays the control: it covers the face, invisible, so a tap opens the phone's own list. */
-    .tlb-country[data-enhanced] .tlb-country__select {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        cursor: pointer;
-        opacity: 0;
-    }
-
-    .tlb-country[data-enhanced]:has(.tlb-country__select:focus-visible) .tlb-country__face {
-        border-color: var(--tl-primary);
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-primary) 18%, transparent);
-    }
-
-    /* ─── Notices: the public site's .tl-notice, a danger tint for errors ─ */
-    .tlb-alert {
-        margin-block: 0.75rem;
-        border: 1px solid var(--tl-border);
-        border-inline-start-width: 4px;
-        border-radius: var(--tl-radius-control);
-        padding: 0.75rem 1rem;
-        color: var(--tl-text);
-    }
-
-    .tlb-alert ul {
-        margin: 0;
-        padding-inline-start: 1.125rem;
-        list-style: disc;
-    }
-
-    .tlb-alert--error {
-        border-inline-start-color: var(--tl-danger);
-        background: color-mix(in srgb, var(--tl-danger) 6%, var(--tl-surface));
-    }
-
-    .tlb-alert--warn {
-        border-inline-start-color: var(--tl-warn);
-        background: var(--tl-pale-warn);
-    }
-
-    .tlb-alert--ok {
-        border-inline-start-color: var(--tl-green);
-        background: var(--tl-pale-green);
-    }
-
-    /* ─── Whole-card choice: a radio, a checkbox or a submit button ─────── */
-    .tlb-choice {
-        position: relative;
-        display: flex;
-        cursor: pointer;
-        gap: 0.875rem;
-        border: 1px solid var(--tl-input-border);
-        border-radius: var(--tl-radius-card);
-        background: var(--tl-surface);
-        min-height: 2.75rem;
-        padding: 1rem;
-        color: inherit;
-        text-align: start;
-        transition:
-            transform 150ms var(--tl-ease-out),
-            border-color 150ms ease,
-            background-color 150ms ease,
-            box-shadow 150ms ease;
-    }
-
-    .tlb-choice:active:not(:has(:disabled)) {
-        border-color: var(--tl-primary);
-        background: color-mix(in srgb, var(--tl-primary) 4%, var(--tl-surface));
-    }
-
-    .tlb-choice:focus-within:not(:has(:disabled)) {
-        border-color: var(--tl-primary);
-        background: color-mix(in srgb, var(--tl-primary) 4%, var(--tl-surface));
-        box-shadow: var(--tl-shadow-soft);
-    }
-
-    /* Selected: the primary edge and the 4% tint. */
-    .tlb-choice:has(:checked),
-    .tlb-choice[data-chosen='true'] {
-        border-color: var(--tl-primary);
-        background: color-mix(in srgb, var(--tl-primary) 4%, var(--tl-surface));
-    }
-
-    .tlb-choice:focus-visible,
-    .tlb-choice:has(:focus-visible) {
-        outline: 3px solid color-mix(in srgb, var(--tl-primary) 45%, transparent);
-        outline-offset: 2px;
-    }
-
-    .tlb-choice:has(:disabled) {
-        cursor: not-allowed;
-        opacity: 0.55;
-        box-shadow: none;
-    }
-
-    /* A choice is on its way: the others are dimmed and take no press. */
-    [data-choices][aria-busy='true'] > .tlb-choice:not([data-picked]) {
-        opacity: 0.6;
-        pointer-events: none;
-    }
-
-    .tlb-choice__icon {
-        display: flex;
-        width: 3rem;
-        height: 3rem;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        border-radius: 999px;
-        background: var(--tl-pale-blue);
-        color: var(--tl-primary);
-    }
-
-    .tlb-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
-        border: 1px solid color-mix(in srgb, var(--tl-green) 28%, #fff);
-        border-radius: 999px;
-        background: var(--tl-pale-green);
-        padding: 0.25rem 0.75rem;
-        color: var(--tl-green-dark);
-        font-size: 0.8125rem;
-        font-weight: 600;
-        line-height: 1.3;
-    }
-
-    .tlb-choice > input[type='radio'],
-    .tlb-choice > input[type='checkbox'] {
-        flex: none;
-        width: 1.5rem;
-        height: 1.5rem;
-        margin-block-start: 0;
-        accent-color: var(--tl-blue);
-    }
-
-    /* A card whose button covers it; links inside stay clickable above it. */
-    .tlb-choice__stretch::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-    }
-
-    .tlb-choice__stretch:focus-visible {
-        outline: none;
-    }
-
-    /* ─── Calendar ──────────────────────────────────────────────────────── */
-    .tlb-cal__nav {
-        display: inline-flex;
-        width: 44px;
-        height: 44px;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid var(--tl-input-border);
-        border-radius: 999px;
-        background: var(--tl-surface);
-        color: var(--tl-text);
-        transition:
-            background-color 150ms ease,
-            border-color 150ms ease;
-    }
-
-    .tlb-cal__nav[aria-disabled='true'] {
-        opacity: 0.4;
-        pointer-events: none;
-    }
-
-    .tlb-cal__nav:active {
-        background: var(--tl-page-soft);
-    }
-
-    .tlb-cal__nav:focus-visible {
-        outline: 3px solid color-mix(in srgb, var(--tl-primary) 45%, transparent);
-        outline-offset: 2px;
-    }
-
-    /* Seven columns have to fit 288px (a 320px screen less the gutters), 41px each. Under 360px the table
-       reaches 12px into each gutter instead, 312px: 44.5px a day, the touch target minimum. The 1px
-       transparent border keeps the painted face apart from its neighbour without shrinking the target. */
-    .tlb-cal-grid {
-        width: 100%;
-    }
-
-    @media (max-width: 359.98px) {
-        .tlb-cal-grid {
-            width: calc(100% + 1.5rem);
-            max-width: none;
-            margin-inline: -0.75rem;
-        }
-    }
-
-    .tlb-day {
-        position: relative;
-        display: flex;
-        width: 100%;
-        max-width: 3rem;
-        height: 2.75rem;
-        margin-inline: auto;
-        align-items: center;
-        justify-content: center;
-        border: 0;
-        border-radius: 12px;
-        color: var(--tl-text);
-        font-size: 0.9375rem;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-        text-decoration: none;
-        transition:
-            background-color 150ms ease,
-            color 150ms ease,
-            box-shadow 150ms ease;
-    }
-
-    /* Not bookable: plain, light, nothing to press. */
-    .tlb-day--off {
-        color: color-mix(in srgb, var(--tl-text-secondary) 55%, #fff);
-        font-weight: 400;
-    }
-
-    .tlb-day--open {
-        cursor: pointer;
-    }
-
-    /* Past the booking horizon: lighter than a closed day, with a dashed edge, so "not open yet" never
-       reads as "the clinic is closed". */
-    .tlb-day--beyond {
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-text-secondary) 22%, #fff);
-        color: color-mix(in srgb, var(--tl-text-secondary) 55%, #fff);
-        font-weight: 400;
-    }
-
-    /* The legend's swatches: shapes only, no numbers. */
-    .tlb-swatch {
-        display: inline-block;
-        flex: none;
-        border-radius: 999px;
-    }
-
-    .tlb-swatch--open {
-        width: 0.625rem;
-        height: 0.625rem;
-        background: var(--tl-text);
-    }
-
-    .tlb-swatch--today {
-        width: 0.75rem;
-        height: 0.75rem;
-        box-shadow: inset 0 0 0 1.5px var(--tl-primary);
-    }
-
-    .tlb-swatch--beyond {
-        width: 0.75rem;
-        height: 0.75rem;
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-text-secondary) 40%, #fff);
-    }
-
-    /* Before today: fainter than a future day with no times. */
-    .tlb-day--past {
-        color: color-mix(in srgb, var(--tl-text-secondary) 40%, #fff);
-    }
-
-    .tlb-day--open:active {
-        background: color-mix(in srgb, var(--tl-primary) 16%, var(--tl-surface));
-    }
-
-    .tlb-day--open:focus-visible {
-        outline: 3px solid color-mix(in srgb, var(--tl-primary) 45%, transparent);
-        outline-offset: 2px;
-    }
-
-    /* Today: a 1px primary ring, and a dot under the number. */
-    .tlb-day--today {
-        box-shadow: inset 0 0 0 1px var(--tl-primary);
-    }
-
-    .tlb-day--today::after {
-        content: '';
-        position: absolute;
-        bottom: 0.3125rem;
-        width: 0.25rem;
-        height: 0.25rem;
-        border-radius: 999px;
-        background: currentColor;
-    }
-
-    /* Selected: a solid primary fill and a heavier number, so it reads without the colour. */
-    .tlb-day[aria-current='true'] {
-        background: var(--tl-primary);
-        color: var(--tl-surface);
-        font-weight: 700;
-    }
-
-    /* ─── Type: one heading for every step title ────────────────────────── */
-    .tlb-h1 {
-        margin: 0;
-        font-size: 1.5rem;
-        line-height: 1.25;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-        text-wrap: balance;
-    }
-
-    @media (min-width: 40rem) {
-        .tlb-h1 {
-            font-size: 1.75rem;
-            line-height: 1.2;
-        }
-    }
-
-    /* Arabic is not tracked. */
-    [dir='rtl'] .tlb-h1 {
-        letter-spacing: 0;
-    }
-
-    /* The legend of a part of the day (Morning, Afternoon...): sentence case, as the copy gives it. */
-    .tlb-part {
-        margin: 0 0 0.5rem;
-        padding: 0;
-        color: var(--tl-muted);
-        font-size: 0.875rem;
-        font-weight: 600;
-        line-height: 1.3;
-    }
-
-    /* ─── Summary of the booking (review, done, manage) ─────────────────── */
-    .tlb-summary {
-        width: 100%;
-        margin: 0;
-    }
-
-    .tlb-summary > div {
-        display: grid;
-        grid-template-columns: minmax(4.5rem, 7rem) minmax(0, 1fr);
-        align-items: baseline;
-        gap: 0.75rem;
-        padding-block: 0.875rem;
-        border-block-end: 1px solid var(--tl-border);
-    }
-
-    .tlb-summary > div:first-child {
-        border-block-start: 1px solid var(--tl-border);
-    }
-
-    .tlb-summary dt {
-        color: var(--tl-muted);
-        font-size: 0.8125rem;
-        font-weight: 600;
-        line-height: 1.4;
-    }
-
-    .tlb-summary dd {
-        margin: 0;
-        color: var(--tl-text);
-        font-size: 0.9375rem;
-        font-weight: 600;
-        line-height: 1.45;
-    }
-
-    /* A round status icon: Done, closed and inactive pages. */
-    .tlb-status-icon {
-        display: flex;
-        width: 4rem;
-        height: 4rem;
-        align-items: center;
-        justify-content: center;
-        margin-inline: auto;
-        border-radius: 999px;
-        background: var(--tl-pale-blue);
-        color: var(--tl-primary);
-    }
-
-    .tlb-status-icon--ok {
-        background: var(--tl-pale-green);
-        color: var(--tl-green-dark);
-    }
-
-    /* The private manage link: a quiet panel, no blue fill. */
-    .tlb-panel {
-        border: 1px solid var(--tl-border);
-        border-radius: var(--tl-radius-control);
-        background: var(--tl-page-soft);
-        padding: 1rem;
-    }
-
-    /* The consent row: a bordered box that picks up the primary tint when ticked. */
-    .tlb-choice.tlb-consent {
-        border-radius: var(--tl-radius-control);
-    }
-
-    /* The meta lines under a heading: dot-separated on one line when they fit. */
-    .tlb-meta {
-        display: flex;
-        flex-wrap: wrap;
-        column-gap: 0.5rem;
-        margin: 0 0 1rem;
-        color: var(--tl-muted);
-        font-size: 0.875rem;
-    }
-
-    .tlb-meta > span + span::before {
-        content: '\00b7';
-        margin-inline-end: 0.5rem;
-    }
-
-    /* ─── Time chips: the radio is hidden, the label is the target ─────── */
-    .tlb-chip {
-        position: relative;
-        display: flex;
-        min-height: 3rem;
-        min-width: 0;
-        cursor: pointer;
-        align-items: center;
-        justify-content: center;
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
-        border: 1px solid var(--tl-input-border);
-        border-radius: var(--tl-radius-control);
-        background: var(--tl-surface);
-        color: var(--tl-text);
-        font-size: 0.9375rem;
-        font-weight: 600;
-        transition:
-            background-color 150ms ease,
-            border-color 150ms ease,
-            color 150ms ease;
-    }
-
-    .tlb-chip:active {
-        border-color: var(--tl-primary);
-        background: var(--tl-pale-blue);
-    }
-
-    /* Selected: the solid primary fill and a white label (the radio keeps the semantics). */
-    .tlb-chip:has(:checked) {
-        border-color: var(--tl-primary);
-        background: var(--tl-primary);
-        color: var(--tl-surface);
-        box-shadow: var(--tl-shadow-button);
-    }
-
-    .tlb-chip:has(:focus-visible) {
-        outline: 3px solid color-mix(in srgb, var(--tl-primary) 55%, transparent);
-        outline-offset: 2px;
-    }
-
-    .tlb-chip > input {
-        position: absolute;
-        inset: 0;
-        cursor: pointer;
-        opacity: 0;
-    }
-
-    /* Phone: the bar is not there until a time is picked, and takes no room. From tablet the button is always
-       in place, disabled until a time is picked. */
-    @media (max-width: 39.99rem) {
-        .tlb-times .tlb-continue {
-            display: none;
-        }
-
-        .tlb-times:has(input[name='time']:checked) .tlb-continue {
-            display: block;
-        }
-
-        @supports not selector(:has(*)) {
-            .tlb-times .tlb-continue {
-                display: block;
-            }
-        }
-    }
-
-    /* 3 chips per row on a phone, 4 from tablet. Same width each. */
-    .tlb-chips {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.5rem;
-    }
-
-    @media (min-width: 40rem) {
-        .tlb-chips {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-        }
-    }
-
-    /* While a day's times load: neutral blocks in the shape of the heading and the chips. */
+    /* While a day's times load (and in the first paint): neutral blocks in the shape of the heading and the chips. */
     .tlb-skeleton {
         border-radius: var(--tl-radius-control);
         background: var(--tl-page-soft);
@@ -1185,122 +306,10 @@ html[data-portal='booking'][dir='rtl'] {
         }
     }
 
-    /* ─── Progress and code boxes ───────────────────────────────────────── */
-    /* One 4px segment per step, filled up to the step reached, each in the brand gradient. */
-    .tlb-progress {
-        display: flex;
-        gap: 4px;
-        height: 4px;
-        width: 100%;
-    }
-
-    .tlb-progress > span {
-        flex: 1 1 0;
-        border-radius: 999px;
-        background: var(--tl-border);
-    }
-
-    .tlb-progress > span[data-filled] {
-        background: var(--tl-brand-gradient);
-    }
-
-    /* The bot check never grows past its column; the compact size is chosen below 360px (turnstile.blade.php). */
-    .tlb-turnstile {
-        max-width: 100%;
-        overflow: hidden;
-    }
-
-    .tlb-turnstile iframe {
-        max-width: 100%;
-    }
-
-    .tlb-otp__box {
-        height: 3.5rem;
-        transition:
-            border-color 150ms ease,
-            box-shadow 150ms ease;
-        width: 100%;
-        min-width: 0;
-        border: 1px solid var(--tl-input-border);
-        border-radius: var(--tl-radius-control);
-        background: var(--tl-surface);
-        text-align: center;
-        font-size: 1.5rem;
-        font-weight: 700;
-    }
-
-    /* Done and manage pages: the booking link, selectable when the clipboard is not available. */
-    .tlb-linkfield {
-        width: 100%;
-        min-height: 3rem;
-        border: 1px solid var(--tl-input-border);
-        border-radius: var(--tl-radius-control);
-        background: var(--tl-surface);
-        padding: 0.5rem 0.75rem;
-        font-size: max(16px, 1rem);
-        direction: ltr;
-        text-align: start;
-        -webkit-user-select: all;
-        user-select: all;
-    }
-
-    /* ─── Hover only on devices that have a hover; touch gets the :active states above ─── */
-    @media (hover: hover) {
-        .tl-nav__locale-trigger:hover {
-            box-shadow: 0 2px 6px rgb(15 23 42 / 0.12);
-        }
-
-        .tl-nav__locale-option:hover {
-            background: var(--tl-pale-blue);
-            color: var(--tl-blue-dark);
-            outline: none;
-        }
-
-        .tlb-btn--primary:hover {
-            background: var(--tl-primary-hover);
-            box-shadow: var(--tl-shadow-button-hover);
-        }
-
-        .tlb-btn--primary:is(:disabled, [aria-disabled='true']):hover {
-            box-shadow: none;
-        }
-
-        .tlb-btn--danger:hover {
-            background: color-mix(in srgb, var(--tl-danger) 88%, var(--tl-text));
-            box-shadow: var(--tl-shadow-button-hover);
-        }
-
-        .tlb-btn--danger-quiet:hover {
-            border-color: var(--tl-danger);
-            background: var(--tl-pale-danger);
-        }
-
-        .tlb-btn--secondary:hover {
-            background: var(--tl-page-soft);
-        }
-
-        .tlb-link:hover {
-            color: var(--tl-primary-hover);
-        }
-
-        /* Hover is a step past rest and short of selected: the primary edge and a soft tint, no tick. */
-        .tlb-choice:not(:has(:checked), [data-chosen='true'], :has(:disabled)):hover {
-            border-color: var(--tl-primary);
-            background: color-mix(in srgb, var(--tl-primary) 4%, var(--tl-surface));
-            box-shadow: var(--tl-shadow-soft);
-        }
-
-        .tlb-cal__nav:hover {
-            background: var(--tl-page-soft);
-        }
-
-        .tlb-day--open:not([aria-current='true']):hover {
-            background: var(--tl-pale-blue);
-        }
-
-        .tlb-chip:not(:has(:checked)):hover {
-            border-color: var(--tl-primary);
-            background: var(--tl-pale-blue);
+    /* The busy spinner of a booking button and the "Checking…" spinner. */
+    @keyframes tlb-spin {
+        to {
+            transform: rotate(360deg);
         }
     }
 }

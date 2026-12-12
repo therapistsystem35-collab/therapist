@@ -3,6 +3,7 @@ import { Alert } from '@/components/common/Alert';
 import { OUTLINE_ICONS } from '@/components/common/icons/registry';
 import { Text } from '@/components/common/Text';
 import { Cluster } from '@/components/common/layout/layout';
+import { AdminKitProvider } from '@/lib/kit/adminKit';
 import { t } from '../lib/i18n/t';
 import { useTheme } from '../lib/theme/useTheme';
 import type { ShellData } from '../lib/shell/types';
@@ -13,9 +14,11 @@ import { ShellLink } from './shared/ShellLink';
 /** Admin chrome: no top bar, so pages start at the top. The theme (Colored / White / Dark) is picked on the settings page. */
 export function AdminShell() {
   return (
-    <ShellFrame panel="admin" brand="TheraLink">
-      {(shell) => <AdminChrome shell={shell} />}
-    </ShellFrame>
+    <AdminKitProvider>
+      <ShellFrame panel="admin" brand="TheraLink">
+        {(shell) => <AdminChrome shell={shell} />}
+      </ShellFrame>
+    </AdminKitProvider>
   );
 }
 
@@ -30,7 +33,11 @@ function AdminChrome({ shell }: { shell: ShellData }) {
   );
 }
 
-/** First tab stop: moves focus past the sidebar to the page's `main`. Hidden until a keyboard focuses it (admin.css). */
+/** Off screen until a keyboard focuses it, then the first thing on the page. */
+const SKIP_LINK =
+  'fixed start-2 z-100 rounded-md bg-background px-4 py-2 text-[0.875rem] font-semibold text-foreground shadow-card [inset-block-start:0.5rem] [transform:translateY(-200%)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:[transform:none]';
+
+/** First tab stop: moves focus past the sidebar to the page's `main`. */
 function SkipLink() {
   const skip = (event: MouseEvent<HTMLAnchorElement>) => {
     const main = document.querySelector<HTMLElement>('main');
@@ -43,7 +50,7 @@ function SkipLink() {
   };
 
   return (
-    <a href="#main" data-slot="skip-link" onClick={skip}>
+    <a href="#main" data-slot="skip-link" className={SKIP_LINK} onClick={skip}>
       {t('admin.shell.skip_to_content')}
     </a>
   );

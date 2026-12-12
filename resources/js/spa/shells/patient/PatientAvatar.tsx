@@ -1,13 +1,14 @@
 import { cn } from '@/lib/cn';
+import { avatarClass, avatarFallbackClass } from './classes';
 
 /** Production x-laralcn.avatar: the picture, or the first letter of the name on a muted disc. */
 export function PatientAvatar({ src, name, alt = '', rounded = false }: { src: string | null; name: string; alt?: string; rounded?: boolean }) {
   return (
-    <span className={cn('pshell-avatar', rounded && 'pshell-avatar--rounded')}>
+    <span className={cn(avatarClass, rounded && 'rounded-patient-shell-avatar')}>
       {src ? (
-        <img src={src} alt={alt} />
+        <img src={src} alt={alt} className="size-full aspect-square object-cover" />
       ) : (
-        <span className="pshell-avatar__fallback" aria-hidden="true">
+        <span className={avatarFallbackClass} aria-hidden="true">
           {(Array.from(name)[0] ?? '').toUpperCase()}
         </span>
       )}

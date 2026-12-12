@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronRightIcon, MapPinIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { cn } from '@/lib/cn';
+import { bookingChoiceClass, bookingChoiceStretchClass, bookingPillClass, bookingTapLinkClass } from '@/lib/booking/classes';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, Place, Progress } from '@/lib/booking/types';
 import { BookingProgress } from '../../../shells/booking/BookingHeading';
@@ -44,7 +46,7 @@ export function LocationScreen({ payload }: { payload: BookingPayload }): ReactN
           return (
             <div
               key={location.id}
-              className="tlb-choice flex-col gap-1 p-4 pe-12 sm:py-5 sm:ps-5"
+              className={bookingChoiceClass('flex-col gap-1 p-4 pe-12 sm:py-5 sm:ps-5')}
               data-picked={picked === location.id ? '' : undefined}
               data-chosen={chosen ? 'true' : 'false'}
               data-location-row
@@ -52,7 +54,7 @@ export function LocationScreen({ payload }: { payload: BookingPayload }): ReactN
             >
               <button
                 type="button"
-                className="tlb-choice__stretch cursor-pointer border-0 bg-transparent p-0 text-start text-lg font-bold text-inherit disabled:cursor-not-allowed"
+                className={cn(bookingChoiceStretchClass, 'cursor-pointer border-0 bg-transparent p-0 text-start text-lg font-bold text-inherit disabled:cursor-not-allowed')}
                 disabled={!open}
                 aria-describedby={described}
                 aria-pressed={chosen}
@@ -69,7 +71,7 @@ export function LocationScreen({ payload }: { payload: BookingPayload }): ReactN
                   {location.name}
                   {chosen ? <span className="sr-only">, {t('booking.location.chosen')}</span> : null}
                   {String(props.soonestId) === String(location.id) ? (
-                    <span className="tlb-pill px-2.5 py-0.5 text-xs font-bold" data-soonest>
+                    <span className={cn(bookingPillClass, 'px-2.5 py-0.5 text-xs font-bold')} data-soonest>
                       {t('booking.location.soonest')}
                     </span>
                   ) : null}
@@ -88,7 +90,7 @@ export function LocationScreen({ payload }: { payload: BookingPayload }): ReactN
               </span>
               {directions ? (
                 <a
-                  className="tlb-link tlb-tap relative z-10 -mt-1 -mb-3 w-fit text-sm font-semibold"
+                  className={cn(bookingTapLinkClass, 'relative z-10 -mt-1 -mb-3 w-fit text-sm font-semibold')}
                   href={directions}
                   rel="noopener noreferrer"
                   target="_blank"

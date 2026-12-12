@@ -53,7 +53,7 @@ export function renderBookingScreen(payload: BookingPayload, actions: Partial<Bo
   stubWindow();
 
   return renderToStaticMarkup(
-    <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)}>
+    <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)} numerals="latn">
       <BookingActionsProvider value={{ ...noBookingActions, ...actions }}>
         <BookingScreen payload={payload} />
       </BookingActionsProvider>
@@ -66,7 +66,7 @@ export function renderBookingPage(payload: BookingPayload): string {
   stubWindow();
 
   return renderToStaticMarkup(
-    <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)}>
+    <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)} numerals="latn">
       <BookingActionsProvider value={noBookingActions}>
         <BookingShell payload={payload} busy={false}>
           <BookingScreen payload={payload} />
@@ -97,7 +97,7 @@ export async function mountBookingScreen(payload: BookingPayload, actions: Parti
 
   await act(async () => {
     root.render(
-      <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)}>
+      <I18nProvider locale={payload.locale} dir={payload.dir} catalog={catalog(payload.locale)} numerals="latn">
         <BookingActionsProvider value={{ ...noBookingActions, ...actions }}>
           <BookingScreen payload={payload} />
         </BookingActionsProvider>
@@ -105,13 +105,26 @@ export async function mountBookingScreen(payload: BookingPayload, actions: Parti
     );
   });
 
-  return {
-    root: container,
-    unmount: () => {
-      root.unmount();
-      container.remove();
-    },
+  const unmount = () => {
+    if (!mounted.delete(unmount)) {
+      return;
+    }
+    root.unmount();
+    container.remove();
   };
+  mounted.add(unmount);
+
+  return { root: container, unmount };
+}
+
+/** Screens mounted and not yet unmounted: a test that fails or times out before its own unmount() would leak them into the next test. */
+const mounted = new Set<() => void>();
+
+/** Unmounts every screen a test left mounted. Call it from afterEach. */
+export function unmountAll(): void {
+  for (const unmount of [...mounted]) {
+    unmount();
+  }
 }
 
 // press() and typeInto() are the shared page-test helpers (spa/test/dom.ts); booking tests keep importing them from here.

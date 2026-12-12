@@ -2,11 +2,24 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '@/lib/i18n/t';
 import { CloseGlyph } from '@/components/common/icons/custom/PatientProfileIcons';
+import { profileCancelButtonClass, profileDangerButtonClass } from './profileGuardianClasses';
+import {
+  modalBodyClass,
+  modalBusyClass,
+  modalCloseClass,
+  modalClass,
+  modalFooterClass,
+  modalHeaderClass,
+  modalNameClass,
+  modalOverlayClass,
+  modalSpinnerClass,
+  modalTextClass,
+  modalTitleClass,
+} from './profileModalClasses';
 import { withNodes } from './withNodes';
 
 /**
- * "Transfer portal login?" in the production confirm-modal markup (pt-prof-overlay / pt-prof-modal, as the Filament
- * x-confirm-modal): an alert dialog on the body, focus on Cancel, Tab kept inside, focus returned on close. Esc, the
+ * "Transfer portal login?" in the production confirm-modal markup (as the Filament x-confirm-modal): an alert dialog on the body, focus on Cancel, Tab kept inside, focus returned on close. Esc, the
  * overlay, the close button and Cancel are blocked while busy.
  */
 export function PhoneTransferModal({
@@ -85,46 +98,46 @@ export function PhoneTransferModal({
 
   return createPortal(
     <div
-      className="pt-prof-overlay"
+      className={modalOverlayClass}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           close();
         }
       }}
     >
-      <div ref={dialog} id="phone-transfer-modal" className="pt-prof-modal pt-prof-modal--confirm" role="alertdialog" aria-modal="true" aria-labelledby={titleId}>
-        <div className="pt-prof-modal__header">
-          <h2 id={titleId} className="pt-prof-modal__title">
+      <div ref={dialog} id="phone-transfer-modal" className={modalClass} role="alertdialog" aria-modal="true" aria-labelledby={titleId}>
+        <div className={modalHeaderClass}>
+          <h2 id={titleId} className={modalTitleClass}>
             {t('patient.profile_page.transfer_portal_login')}
           </h2>
-          <button type="button" className="pt-prof-modal__close" disabled={busy} aria-label={t('patient.profile_page.close')} onClick={close}>
+          <button type="button" className={modalCloseClass} disabled={busy} aria-label={t('patient.profile_page.close')} onClick={close}>
             <CloseGlyph />
           </button>
         </div>
-        <div className="pt-prof-confirm-body">
-          <p className="pt-prof-confirm-text">
+        <div className={modalBodyClass}>
+          <p className={modalTextClass}>
             {withNodes(t('patient.profile_page.are_you_sure_you_want_to_add_this_phone', { new: '\u0001new\u0001', old: '\u0001old\u0001' }), {
               new: (
-                <strong className="pt-prof-confirm-name">
+                <strong className={modalNameClass}>
                   <bdi>{newPhone}</bdi>
                 </strong>
               ),
               old: (
-                <strong className="pt-prof-confirm-name">
+                <strong className={modalNameClass}>
                   <bdi>{oldPhone}</bdi>
                 </strong>
               ),
             })}
           </p>
         </div>
-        <div className="pt-prof-footer pt-prof-footer--confirm">
-          <button ref={cancel} type="button" className="pt-prof-btn pt-prof-btn--cancel" disabled={busy} onClick={close}>
+        <div className={modalFooterClass}>
+          <button ref={cancel} type="button" className={profileCancelButtonClass} disabled={busy} onClick={close}>
             {t('patient.profile_page.cancel')}
           </button>
-          <button type="button" className="pt-prof-btn pt-prof-btn--danger" disabled={busy} aria-busy={busy} onClick={onConfirm}>
-            <span className="pt-prof-busy">
-              {busy ? <span className="pt-prof-spinner" aria-hidden="true" /> : null}
-              <span className="pt-prof-busy__label">{busy ? t('patient.profile_page.transferring') : t('patient.profile_page.confirm_transfer')}</span>
+          <button type="button" className={profileDangerButtonClass} disabled={busy} aria-busy={busy} onClick={onConfirm}>
+            <span className={modalBusyClass}>
+              {busy ? <span className={modalSpinnerClass} aria-hidden="true" /> : null}
+              <span>{busy ? t('patient.profile_page.transferring') : t('patient.profile_page.confirm_transfer')}</span>
             </span>
           </button>
         </div>

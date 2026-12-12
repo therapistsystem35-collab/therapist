@@ -27,8 +27,9 @@ use Illuminate\Support\Facades\Mail;
  * What the therapist hears about a booking (spec 5.5, 12.1.3, 12.1.4): an email when
  * `booking_settings.notify_email` is on, and an in-app notification always. System notices use the
  * therapist's own id as sender and recipient (decision 11). Emails are queued Mailables and carry no
- * phone, file number or other identity data. They are built in the application locale: neither `users` nor `therapist_profiles` stores a language
- * preference, so there is nothing per therapist to read (review decision 2). Add a column there and read it in announce().
+ * phone, file number or other identity data. They are built in the therapist's own language: `users.locale`, written when
+ * the therapist switches language in the panel (v1.8). A therapist who never switched has none and the
+ * application locale applies.
  *
  * Failures here never touch the booking: the in-app notice is written first, the email is queued, and
  * a mail outage lands in failed_jobs (edge 30).
@@ -147,7 +148,7 @@ final class BookingTherapistNotifier
 
     /**
      * @param  array<string, string>  $extra  more placeholders for the line
-     * @param  string|null  $pinnedLocale  fixed locale for this notice; null follows the runtime app locale
+     * @param  string|null  $pinnedLocale  fixed locale for this notice; null follows the therapist's language, then the app locale
      */
     private function announce(int $requestId, SystemNotificationType $type, string $kind, bool $email, array $extra = [], ?string $pinnedLocale = null): void
     {
@@ -157,7 +158,7 @@ final class BookingTherapistNotifier
             return;
         }
 
-        $locale = BookingMessageText::normalizeLocale($pinnedLocale ?? config('app.locale'));
+        $locale = BookingMessageText::normalizeLocale($pinnedLocale ?? $request->therapist?->locale ?? config('app.locale'));
         $facts = $this->facts($request, $locale);
         [$name, $date, $time, $location] = $facts;
 

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { documentSheetOpenClass } from './classes';
+
+const sheetOpenClasses = documentSheetOpenClass.split(' ');
 
 /** Production sidebar-provider-data.blade.php: cookie `patient_sidebar_state` (7 days) and localStorage `…_desktop_open`, which wins. */
 const COOKIE = 'patient_sidebar_state';
@@ -95,10 +98,12 @@ export function usePatientSidebar(): PatientSidebar {
         setOpenMobile(false);
       }
     };
-    document.documentElement.classList.add('pshell-sheet-open');
+    document.documentElement.classList.add(...sheetOpenClasses);
+    document.body.classList.add(...sheetOpenClasses);
     window.addEventListener('keydown', onKey);
     return () => {
-      document.documentElement.classList.remove('pshell-sheet-open');
+      document.documentElement.classList.remove(...sheetOpenClasses);
+      document.body.classList.remove(...sheetOpenClasses);
       window.removeEventListener('keydown', onKey);
     };
   }, [openMobile]);

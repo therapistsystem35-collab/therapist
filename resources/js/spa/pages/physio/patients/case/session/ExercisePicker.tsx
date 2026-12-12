@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
+import { CoverImage } from '@/components/common/CoverImage';
 import { ExerciseCoverPlaceholder } from '@/components/common/ExerciseCoverPlaceholder';
 import { Icon, PlusIcon } from '@/components/common/icons';
 import { Select } from '@/components/common/Select';
@@ -16,7 +17,7 @@ const metaOf = (row: PhysioExerciseCard): string => [row.body_area, row.target_m
 
 function ExerciseOptionThumb({ row }: { row: PhysioExerciseCard }) {
   if (row.cover_url) {
-    return <img src={row.cover_url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />;
+    return <CoverImage src={row.cover_url} />;
   }
 
   return <ExerciseCoverPlaceholder />;

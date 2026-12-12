@@ -12,8 +12,9 @@ use App\Domains\Booking\Support\SessionPhone;
  * a process without an HTTP session (the concurrency test workers) can supply one, while normal runs
  * keep the real session. The phone never comes from the submitted form.
  *
- * The phone from the details step. With codes on (spec 7.4) it counts as verified when the same
- * number passed a code in this session.
+ * The phone from the details step. It counts as verified when the same number passed a code in this
+ * session (spec 7.4). That is read whatever booking.otp_enabled says: a verified session only exists after
+ * a code, and direct confirm needs it either way (v1.8).
  */
 final class SessionPhoneResolver
 {
@@ -23,7 +24,7 @@ final class SessionPhoneResolver
     {
         $phone = BookingFlowState::for($therapistId)->phone();
 
-        if ($phone === null || ! (bool) config('booking.otp_enabled')) {
+        if ($phone === null) {
             return $phone;
         }
 

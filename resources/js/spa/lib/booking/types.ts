@@ -46,6 +46,17 @@ export interface Progress {
   step: number;
   total: number;
   back: string;
+  /** The step's name ('time', 'details'...), for "Step 2 of 4: Day and time". */
+  key?: string;
+}
+
+/** The slot picked on the time step, as the details and code screens show it (BookingScreenParts::chosenSlot). */
+export interface ChosenSlot {
+  day: string;
+  time: string;
+  duration: number;
+  location: string | null;
+  changeUrl: string;
 }
 
 export interface Header {
@@ -79,6 +90,9 @@ export interface BookingProps {
   progress?: Progress;
   clinicPhone?: string;
   clinicLinks?: { call: string | null; whatsApp: string | null };
+  /** Closed page: why (the title), and one entry per location when their phones differ. */
+  closedKind?: 'off' | 'unavailable';
+  contacts?: { name: string | null; phone: string; call: string | null; whatsApp: string | null }[];
   /** Field errors flashed by the last failed step. */
   errors?: Record<string, string[]>;
   /** What the patient typed before that failed step. */

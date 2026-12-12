@@ -34,6 +34,8 @@
         var(--brand-rail) 100%
     );
     --tl-panel-sidebar-bg: var(--brand-rail);
+    /* The selected nav row's lift on the colored rail (components/common/layout/sidebarLooks.ts). */
+    --tl-panel-active-row-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
 }
 
 :is([data-portal="physio"], [data-portal="admin"])[data-theme="white"] {
@@ -53,67 +55,20 @@
     --tl-panel-sidebar-bg: var(--dark-rail);
 }
 
-/* Shell: surface fills the frame; sidebar uses its own tokens. */
-:is([data-portal="physio"], [data-portal="admin"]) [data-shell]:not([data-shell-variant="inset"]) {
-    background: var(--background);
-}
-
 /*
- * Inset shell: one full-viewport brand surface behind sidebar + page card.
- * Colored uses the same gradient (direction + stops) the rail always used — painted once here so
- * the sidebar is not a second, narrower gradient that looks detached.
- */
-:is([data-portal="physio"], [data-portal="admin"]) [data-shell][data-shell-variant="inset"] {
-    background-color: var(--sidebar);
-    background-image: none;
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-}
-
-:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-shell][data-shell-variant="inset"] {
-    background-color: var(--brand-rail);
-    background-image: var(--tl-panel-frame-gradient);
-}
-
-/*
+ * The sidebar fill, text and border colours, the colored rail gradient, and the inset shell frame are utilities and the critical
+ * documents/critical/physio-theme.css (components/common/layout/sidebarLooks.ts INSET_FRAME, components/ui/sidebar.tsx). Only the
+ * colored rail's remap of the kit text tokens stays here: it is a variable block, scoped to the painted panel.
+ *
  * [data-sidebar="sidebar"] is the painted panel: the inner div on desktop and the sheet on mobile,
  * which is portaled into <body>, outside [data-shell].
  */
-:is([data-portal="physio"], [data-portal="admin"]) [data-sidebar="sidebar"] {
-    background-color: var(--sidebar);
-    background-image: none;
-    color: var(--sidebar-foreground);
-    border-color: var(--sidebar-border);
-}
-
 :is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-sidebar="sidebar"] {
     /* Remap kit text tokens so kit parts in the header and footer stay readable on the brand fill. */
     --foreground: #ffffff;
     --background: var(--brand-rail);
     --muted-foreground: rgba(255, 255, 255, 0.85);
     --border: rgba(255, 255, 255, 0.18);
-}
-
-/* Classic (non-inset) colored rail + mobile sheet: paint the gradient on the panel itself. */
-:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-shell]:not([data-shell-variant="inset"]) [data-sidebar="sidebar"],
-:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-sidebar="sidebar"][data-mobile="true"] {
-    background-image: var(--tl-panel-frame-gradient);
-}
-
-/* Inset: sidebar is chrome on the shared full-page frame — no second fill. */
-:is([data-portal="physio"], [data-portal="admin"]) [data-shell][data-shell-variant="inset"] [data-sidebar="sidebar"] {
-    background-color: transparent;
-    background-image: none;
-}
-
-/* Selected nav row on the colored rail: the sidebar-primary tokens give the white pill; this lifts it. */
-:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-sidebar="menu-button"][data-active="true"] {
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
-}
-
-/* Admin keeps the semibold selected row; Physio keeps the 500 the nav row already has. */
-[data-portal="admin"][data-theme="colored"] [data-sidebar="menu-button"][data-active="true"] {
-    font-weight: 600;
 }
 
 /*
@@ -125,10 +80,20 @@
 [data-portal="physio"] {
     --signout-bg: var(--background);
     --signout-fg: var(--muted-foreground);
+    /* Case briefs meter (shells/physio/BriefUsageMeter.tsx): plain text on the white and dark rails. */
+    --brief-meter-label: color-mix(in srgb, var(--sidebar-foreground) 72%, transparent);
+    --brief-meter-count: color-mix(in srgb, var(--sidebar-foreground) 72%, transparent);
+    --brief-meter-track: color-mix(in srgb, var(--sidebar-foreground) 16%, transparent);
 }
 
 [data-portal="physio"][data-theme="colored"] {
     --sidebar-accent: color-mix(in srgb, var(--brand-rail) 42%, transparent);
+    /* Case briefs meter (shells/physio/BriefUsageMeter.tsx): a white card on the brand rail. */
+    --brief-meter-card: #ffffff;
+    --brief-meter-label: #64748b;
+    --brief-meter-count: #0f172a;
+    --brief-meter-track: #e5e7eb;
+    --brief-meter-fill: #4caf93;
 }
 
 [data-portal="physio"][data-theme="white"] {
@@ -137,91 +102,6 @@
 }
 
 [data-portal="physio"][data-theme="dark"] {
-    --sidebar-accent: rgba(91, 164, 224, 0.16);
+    --sidebar-accent: color-mix(in srgb, var(--dark-primary-physio) 24%, transparent);
     --sidebar-accent-foreground: #f8fafc;
-}
-
-/* A rule between sidebar groups: group + group. The space and width are zero outside Physio. */
-[data-portal="physio"] [data-sidebar="content"] > * + * {
-    margin-block-start: var(--shell-group-divider-space);
-    padding-block-start: var(--shell-group-divider-space);
-    border-block-start: var(--shell-group-divider-w) solid color-mix(in srgb, var(--sidebar-border) 55%, transparent);
-}
-
-[data-portal="physio"][data-theme="dark"] [data-sidebar="content"] > * + * {
-    border-block-start-color: color-mix(in srgb, var(--sidebar-border) 70%, transparent);
-}
-
-/* Case briefs meter. Colored: a white card on the brand rail. White and dark: plain text on the rail. */
-[data-portal="physio"] [data-brief-usage] {
-    padding: var(--shell-meter-pad);
-    /* Keep a little air above the account / sign-out block in the rail footer. */
-    margin-bottom: 0.5rem;
-}
-
-[data-portal="physio"] [data-brief-usage-label],
-[data-portal="physio"] [data-brief-usage-count] {
-    font-size: var(--shell-meter-font);
-    line-height: 1.2;
-    color: color-mix(in srgb, var(--sidebar-foreground) 72%, transparent);
-}
-
-[data-portal="physio"] [data-brief-usage-count] {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-}
-
-[data-portal="physio"] [data-brief-usage] [role="progressbar"] {
-    height: var(--shell-meter-bar-h);
-    background: color-mix(in srgb, var(--sidebar-foreground) 16%, transparent);
-}
-
-[data-portal="physio"] [data-brief-usage] [data-slot="progress-indicator"] {
-    background: var(--primary);
-}
-
-[data-portal="physio"][data-theme="colored"] [data-brief-usage] {
-    border-radius: var(--shell-meter-radius);
-    background: #ffffff;
-}
-
-[data-portal="physio"][data-theme="colored"] [data-brief-usage-label] {
-    color: #64748b;
-}
-
-[data-portal="physio"][data-theme="colored"] [data-brief-usage-count] {
-    color: #0f172a;
-}
-
-[data-portal="physio"][data-theme="colored"] [data-brief-usage] [role="progressbar"] {
-    background: #e5e7eb;
-}
-
-[data-portal="physio"][data-theme="colored"] [data-brief-usage] [data-slot="progress-indicator"] {
-    background: #4caf93;
-}
-
-/*
- * Admin count badges (contact submissions) on the colored rail: a red pill clashes with the brand
- * gradient, so they are white with the portal accent as text. On the selected row (already a white pill)
- * they flip to an accent fill with white text so they stay visible.
- */
-[data-portal="admin"][data-theme="colored"] [data-sidebar="menu-button"] [data-slot="badge"] {
-    background-color: var(--sidebar-primary);
-    border-color: transparent;
-    color: var(--sidebar-primary-foreground);
-}
-
-[data-portal="admin"][data-theme="colored"] [data-sidebar="menu-button"][data-active="true"] [data-slot="badge"] {
-    background-color: var(--sidebar-primary-foreground);
-    color: var(--sidebar-primary);
-}
-
-:is([data-portal="physio"], [data-portal="admin"]) :is([data-shell-main], [data-shell-header]) {
-    background: var(--background);
-}
-
-/* The page body sits on the shell body color (Admin: the page color, Physio: the production panel grey). */
-:is([data-portal="physio"], [data-portal="admin"]) [data-shell-body] {
-    background: var(--shell-body-bg);
 }

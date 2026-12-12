@@ -11,6 +11,10 @@
 @source not '../../site';
 @source not '../../mail';
 @source not '../../renderer';
+@source not '../components/patient/caseClasses.ts';
+@source not '../components/patient/caseModalClasses.ts';
+@source not '../components/patient/casePainChart.ts';
+@source not '../components/patient/homeClasses.ts';
 
 @theme {
     --text-print-body: 13px;

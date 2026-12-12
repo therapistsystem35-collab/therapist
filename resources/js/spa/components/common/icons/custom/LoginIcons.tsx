@@ -50,12 +50,12 @@ export function LoginEyeOffIcon(props: IconProps) {
   );
 }
 
-/** The ECG trace of production's heartbeat loader (md, on-primary), in the login button. */
+/** The ECG trace of production's heartbeat loader (md, on-primary), in the login button. The keyframes are in pages/auth/login.css. */
 export function LoginHeartbeatIcon(props: IconProps) {
   return (
     <svg viewBox="-16 2 632 56" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false" {...props}>
-      <path className="tl-login__heartbeat-underlay" d="M0 30 H160 L190 30 L215 8 L240 52 L275 2 L310 40 L335 30 H600" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path className="tl-login__heartbeat-trace" pathLength={100} d="M0 30 H160 L190 30 L215 8 L240 52 L275 2 L310 40 L335 30 H600" fill="none" stroke="currentColor" strokeWidth="4.75" strokeLinecap="round" strokeLinejoin="round" />
+      <path className="opacity-35" d="M0 30 H160 L190 30 L215 8 L240 52 L275 2 L310 40 L335 30 H600" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path className="[stroke-dasharray:100] [stroke-dashoffset:100] animate-[tl-login-heartbeat-draw_1.4s_linear_infinite] motion-reduce:animate-none motion-reduce:[stroke-dashoffset:0] motion-reduce:opacity-100" pathLength={100} d="M0 30 H160 L190 30 L215 8 L240 52 L275 2 L310 40 L335 30 H600" fill="none" stroke="currentColor" strokeWidth="4.75" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

@@ -17,7 +17,7 @@ import { Button, ButtonLink } from '@/components/common/Button';
 import { CountLine } from '@/components/common/CountLine';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
-import { Grid, Stack } from '@/components/common/layout/layout';
+import { EndGroup, Grid, Stack } from '@/components/common/layout/layout';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { Separator } from '@/components/common/Separator';
@@ -356,9 +356,9 @@ export function PhysioPatientsPage() {
               {patient.file_no ? `${patient.name} · ${patient.file_no}` : patient.name}
             </ButtonLink>
           ))}
-          <div className="ms-auto" role="group" aria-label={t('physio.patients.caseload_summary')} aria-busy={list.isPending || undefined}>
+          <EndGroup label={t('physio.patients.caseload_summary')} busy={list.isPending}>
             {list.isPending ? null : caseloadSummary}
-          </div>
+          </EndGroup>
         </div>
       ) : !filtersActive ? (
         <div className="flex flex-wrap items-center justify-end" role="group" aria-label={t('physio.patients.caseload_summary')} aria-busy={list.isPending || undefined}>

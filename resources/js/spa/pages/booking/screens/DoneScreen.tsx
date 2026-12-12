@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { CalendarDaysIcon, CircleCheckIcon, ClockIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { cn } from '@/lib/cn';
+import { bookingButtonClass, bookingPanelClass, bookingStatusIconClass } from '@/lib/booking/classes';
 import type { BookingPayload, BookingProps, Summary } from '@/lib/booking/types';
 import { BookingLink } from '../../../shells/BookingLayout';
 import { BOOKING_H1 } from '../../../shells/booking/BookingHeading';
@@ -36,10 +38,10 @@ export function DoneScreen({ payload }: { payload: BookingPayload }): ReactNode 
   return (
     <div className="w-full" data-screen="done">
       <div className="text-center">
-        <span className={'tlb-status-icon' + (confirmed ? ' tlb-status-icon--ok' : '')} aria-hidden="true">
+        <span className={bookingStatusIconClass(confirmed)} aria-hidden="true">
           {confirmed ? <CircleCheckIcon className="size-8" data-icon-confirmed="" /> : <ClockIcon className="size-8" data-icon-pending="" />}
         </span>
-        <h1 className={`mt-5 mb-2 ${BOOKING_H1}`}>{t(confirmed ? 'booking.done.confirmed_title' : 'booking.done.pending_title')}</h1>
+        <h1 className={cn(BOOKING_H1, 'mt-5 mb-2')}>{t(confirmed ? 'booking.done.confirmed_title' : 'booking.done.pending_title')}</h1>
         <p className="mx-auto mt-0 mb-6 max-w-md text-base text-tl-muted">{t(confirmed ? 'booking.done.confirmed_lead' : 'booking.done.pending_lead')}</p>
       </div>
 
@@ -47,7 +49,7 @@ export function DoneScreen({ payload }: { payload: BookingPayload }): ReactNode 
 
       {props.calendarUrls?.google ? (
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <a className="tlb-btn tlb-btn--secondary w-full sm:w-auto" href={props.calendarUrls.google} target="_blank" rel="noopener noreferrer">
+          <a className={bookingButtonClass('secondary', 'w-full sm:w-auto')} href={props.calendarUrls.google} target="_blank" rel="noopener noreferrer">
             <CalendarDaysIcon className="size-5" aria-hidden="true" />
             <span>{t('booking.calendar.google')}</span>
           </a>
@@ -55,10 +57,10 @@ export function DoneScreen({ payload }: { payload: BookingPayload }): ReactNode 
       ) : null}
 
       {props.manageUrl && manage ? (
-        <div className="tlb-panel mt-6" data-manage-box>
+        <div className={cn(bookingPanelClass, 'mt-6')} data-manage-box>
           <p className="mt-0 mb-3 font-semibold">{t('booking.done.save_link')}</p>
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <a className="tlb-btn tlb-btn--primary" href={manage} onClick={inPlace(manage)} data-manage-link>
+            <a className={bookingButtonClass('primary')} href={manage} onClick={inPlace(manage)} data-manage-link>
               {t('booking.done.manage_button')}
             </a>
             <LinkTools url={props.manageUrl} />

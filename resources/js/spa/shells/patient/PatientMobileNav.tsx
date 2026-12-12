@@ -6,6 +6,7 @@ import { ShellLink } from '../shared/ShellLink';
 import { NavGlyph } from './icons';
 import { PatientNotificationCount } from './PatientNotificationCount';
 import { navItems, useNavLabel } from './nav';
+import { mobileNavClass, mobileNavIconClass, mobileNavLinkClass, unreadBadgeMobileNavClass } from './classes';
 
 /** The phone bottom bar: every destination, 3 equal columns (production mobile-nav.blade.php). Home reads "Treatment". */
 export function PatientMobileNav({ shell }: { shell: ShellData }) {
@@ -14,14 +15,14 @@ export function PatientMobileNav({ shell }: { shell: ShellData }) {
   const label = useNavLabel(shell);
 
   return (
-    <nav className="pshell-mobile-nav" data-pt="mobile-nav" aria-label={t('patient.shell.main_navigation')}>
+    <nav className={mobileNavClass} data-pt="mobile-nav" aria-label={t('patient.shell.main_navigation')}>
       {navItems(shell).map((item) => {
         const active = isActivePath(item.active_paths, currentPath);
         return (
-          <ShellLink key={item.url} href={item.url} className="pshell-mobile-nav__link" data-pt="mobile-nav-link" aria-current={active ? 'page' : undefined}>
-            <span className="pshell-mobile-nav__icon">
+          <ShellLink key={item.url} href={item.url} className={mobileNavLinkClass} data-pt="mobile-nav-link" aria-current={active ? 'page' : undefined}>
+            <span className={mobileNavIconClass}>
               <NavGlyph name={item.icon} />
-              {item.badge === 'notifications' ? <PatientNotificationCount initial={shell.badges.notifications} /> : null}
+              {item.badge === 'notifications' ? <PatientNotificationCount initial={shell.badges.notifications} className={unreadBadgeMobileNavClass} /> : null}
             </span>
             <span>{item.url === shell.urls.dashboard ? t('patient.shell.nav_treatment') : label(item)}</span>
           </ShellLink>

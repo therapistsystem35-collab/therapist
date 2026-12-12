@@ -154,4 +154,34 @@ describe('useBookingPayload', () => {
     await run(() => current.actions.go('https://maps.google.com/?q=clinic'));
     expect(assign).toHaveBeenCalledWith('https://maps.google.com/?q=clinic');
   });
+
+  it('offline: a submit offers a retry instead of reloading, and the retry sends it again', async () => {
+    answers({ kind: 'screen', payload: screen('review') }, { kind: 'offline' }, { kind: 'screen', payload: screen('done') });
+    await open('/book/demo/review');
+
+    await run(() => current.actions.submit('/book/demo/review', { consent: '1' }));
+
+    expect(assign).not.toHaveBeenCalled();
+    expect(current.offline).not.toBeNull();
+    expect(current.payload?.screen).toBe('review');
+
+    await run(() => current.offline?.retry());
+
+    expect(bookingRequest).toHaveBeenNthCalledWith(3, 'post', '/book/demo/review', { consent: '1' });
+    expect(current.offline).toBeNull();
+    expect(current.payload?.screen).toBe('done');
+  });
+
+  it('offline: a page that cannot load offers a retry, and the times of a day keep the page', async () => {
+    answers({ kind: 'screen', payload: screen('time') }, { kind: 'offline' }, { kind: 'screen', payload: screen('times', { times: ['10:00'] }) });
+    await open('/book/demo/time');
+
+    await run(() => current.actions.loadTimes('2026-11-09', '2026-11'));
+    expect(assign).not.toHaveBeenCalled();
+    expect(current.offline).not.toBeNull();
+
+    await run(() => current.offline?.retry());
+    expect(current.offline).toBeNull();
+    expect(current.payload?.props).toMatchObject({ times: ['10:00'] });
+  });
 });

@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { cn } from '@/lib/cn';
+import { bookingButtonClass, bookingChipClass, bookingChipInputClass, bookingChipsClass, bookingMetaClass, bookingPartClass } from '@/lib/booking/classes';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, Slot } from '@/lib/booking/types';
 import { BOOKING_H1 } from '../../../shells/booking/BookingHeading';
@@ -35,25 +37,25 @@ export function TakenScreen({ payload }: { payload: BookingPayload }): ReactNode
 
   return (
     <div className="w-full" data-screen="taken">
-      <h1 className={`mt-0 mb-2 ${BOOKING_H1}`}>{t('booking.taken.title')}</h1>
+      <h1 className={cn(BOOKING_H1, 'mt-0 mb-2')}>{t('booking.taken.title')}</h1>
 
       {props.slots.length > 0 ? (
         <>
           <p className="mt-0 mb-2 text-base text-tl-muted">{t('booking.taken.lead')}</p>
-          <p className="tlb-meta mb-6" data-taken-facts>
+          <p className={cn(bookingMetaClass, 'mb-6')} data-taken-facts>
             <span>{t('booking.time.session', { minutes: t('booking.minutes', { count: props.duration }) })}</span>
             <span>{t('booking.zone_hint', { zone: props.zoneLabel })}</span>
           </p>
           {byDay(props.slots).map(([date, slots]) => (
             <fieldset key={date} className="m-0 mt-5 border-0 p-0" data-taken-day={date}>
-              <legend className="tlb-part w-full">{props.slotDays?.[date] ?? date}</legend>
-              <div className="tlb-chips">
+              <legend className={cn(bookingPartClass, 'w-full')}>{props.slotDays?.[date] ?? date}</legend>
+              <div className={bookingChipsClass}>
                 {slots.map((item) => {
                   const value = `${item.date}|${item.start_time}`;
 
                   return (
-                    <label key={value} className="tlb-chip">
-                      <input type="radio" data-slot name="slot" value={value} checked={slot === value} onChange={() => setSlot(value)} />
+                    <label key={value} className={bookingChipClass}>
+                      <input className={bookingChipInputClass} type="radio" data-slot name="slot" value={value} checked={slot === value} onChange={() => setSlot(value)} />
                       <span>{item.label}</span>
                     </label>
                   );
@@ -64,7 +66,7 @@ export function TakenScreen({ payload }: { payload: BookingPayload }): ReactNode
           <BookingActionBar>
             <button
               type="button"
-              className="tlb-btn tlb-btn--primary"
+              className={bookingButtonClass('primary')}
               disabled={slot === ''}
               aria-busy={pending ? 'true' : undefined}
               onClick={() => void submit(`/book/${props.slug}/time`, { slot })}
@@ -82,7 +84,7 @@ export function TakenScreen({ payload }: { payload: BookingPayload }): ReactNode
       )}
 
       <p className="mt-5 mb-0">
-        <a className="tlb-btn tlb-btn--secondary" href={other} onClick={inPlace(other)}>
+        <a className={bookingButtonClass('secondary')} href={other} onClick={inPlace(other)}>
           {t('booking.taken.pick_other_day')}
         </a>
       </p>

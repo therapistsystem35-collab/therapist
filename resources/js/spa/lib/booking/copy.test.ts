@@ -55,7 +55,7 @@ describe('landing', () => {
 
 describe('status screens', () => {
   it('closed and inactive have their own titles', () => {
-    expect(text(recorded('closed'))).toContain('Not accepting online bookings');
+    expect(text(recorded('closed'))).toContain('Online booking is off for now');
     expect(text(recorded('inactive'))).toContain('This link is no longer active');
   });
 
@@ -188,7 +188,7 @@ describe('Arabic', () => {
 
     const taken = text(recorded('taken', 'ar'));
     expect(taken).toContain('تم حجز هذا الوقت للتو');
-    // Numbers in Arabic copy come out as Arabic-Indic digits.
-    expect(taken).toContain('مدة الجلسة: ٦٠ دقيقة');
+    // Western digits across the booking flow (main.tsx sets numerals=latn for the booking portal).
+    expect(taken).toContain('مدة الجلسة: 60 دقيقة');
   });
 });

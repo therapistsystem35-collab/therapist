@@ -50,7 +50,7 @@
     html[data-portal="physio"],
     html[data-portal="admin"],
     body {
-        background-color: var(--background, #ffffff);
+        background-color: var(--background, var(--white));
         color-scheme: light;
     }
 
@@ -60,24 +60,33 @@
         color-scheme: dark;
     }
 
-    /* Shell canvas = surface (header + main column). Never paint the brand gradient here. */
-    [data-shell] {
-        background: var(--background, #ffffff);
-    }
+    /*
+     * The painting rules below sit in the `tl-critical` layer, between Tailwind's `base` and `components`: they still beat the
+     * preflight reset, but a utility on the same element (a panel's frame, a sidebar paint option) can now override them.
+     * The variable blocks above and the html / body rules stay unlayered. The order statement must come before any layered rule.
+     */
+    @layer theme, base, tl-critical, components, utilities;
 
-    /* Only the sidebar takes the theme chrome. [data-sidebar="sidebar"] is the painted panel (desktop inner div, mobile sheet). */
-    [data-sidebar="sidebar"] {
-        background-color: var(--sidebar);
-        background-image: none;
-        color: var(--sidebar-foreground);
-        border-color: var(--sidebar-border);
-    }
+    @layer tl-critical {
+        /* Shell canvas = surface (header + main column). Never paint the brand gradient here. */
+        [data-shell] {
+            background: var(--background, var(--white));
+        }
 
-    html[data-theme='colored'] [data-sidebar="sidebar"] {
-        background-image: var(--tl-panel-frame-gradient);
-    }
+        /* Only the sidebar takes the theme chrome. [data-sidebar="sidebar"] is the painted panel (desktop inner div, mobile sheet). */
+        [data-sidebar="sidebar"] {
+            background-color: var(--sidebar);
+            background-image: none;
+            color: var(--sidebar-foreground);
+            border-color: var(--sidebar-border);
+        }
 
-    [data-shell-main],
-    [data-shell-header] {
-        background: var(--background, #ffffff);
+        html[data-theme='colored'] [data-sidebar="sidebar"] {
+            background-image: var(--tl-panel-frame-gradient);
+        }
+
+        [data-shell-main],
+        [data-shell-header] {
+            background: var(--background, var(--white));
+        }
     }

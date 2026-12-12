@@ -54,6 +54,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    command: redis-server --appendonly yes
     restart: unless-stopped
     volumes:
       - redis_data:/data
@@ -75,7 +76,25 @@ services:
     # Two queue:work processes in this one container — see docker/queue-workers.sh
     # for why a single worker can't safely cover both queues (RedisQueue's
     # retry_after is bound per connection instance, not per queue name).
-    command: bash docker/queue-workers.sh
+    #
+    # The checkout is a bind mount (\\wsl.localhost on Docker Desktop) that can still be empty when the
+    # container starts after a reboot, which crash-looped with "docker/queue-workers.sh: No such file".
+    # So wait (bounded: 120 x 2 s) for the script, log why, and only then start the workers.
+    command:
+      - bash
+      - -c
+      - |
+        n=0
+        until [ -f docker/queue-workers.sh ] && [ -f artisan ]; do
+          n=$$((n + 1))
+          if [ "$$n" -gt "$${QUEUE_WAIT_TRIES:-120}" ]; then
+            echo "queue: docker/queue-workers.sh still missing after $$n tries; exiting so Docker restarts the container" >&2
+            exit 1
+          fi
+          [ "$$((n % 5))" -eq 1 ] && echo "queue: waiting for docker/queue-workers.sh (bind mount not ready), try $$n"
+          sleep 2
+        done
+        exec bash docker/queue-workers.sh
     environment:
       RENDERER_URL: "${RENDERER_URL:-http://renderer:3100}"
     depends_on:

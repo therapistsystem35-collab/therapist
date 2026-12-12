@@ -12,7 +12,7 @@ import './login.css';
 
 /**
  * Login. Served at /login. Posts to Fortify POST /login.
- * Looks like production's login page (public/css/login.css); the styles live in login.css under .tl-login.
+ * Looks like production's login page (public/css/login.css); the look is Tailwind in components/auth, the .tl-login tokens and keyframes are in login.css.
  */
 
 type TurnstileState = 'checking' | 'interactive' | 'ready' | 'failed';

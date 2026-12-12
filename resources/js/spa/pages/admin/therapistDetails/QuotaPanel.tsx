@@ -12,7 +12,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Meter } from '@/components/common/Meter';
 import { Badge } from '@/components/common/Badge';
 import { ErrorState } from '@/components/common/ErrorState';
-import { Stack } from '@/components/common/layout/layout';
+import { SplitPanels, Stack } from '@/components/common/layout/layout';
 import { Text } from '@/components/common/Text';
 import {
   useAddQuotaIncrease,
@@ -67,12 +67,12 @@ export function QuotaPanel({ id, row }: { id: string; row: TherapistDetail }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid items-start gap-4 xl:grid-cols-2">
+      <SplitPanels>
         <Card title={t('admin.therapist_details.storage')} headerActions={<Badge tone={storageTone}>{t(`admin.storage.status_${storage.status}`)}</Badge>} stackHeaderActions>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">
-                <strong className="text-xl font-semibold tabular-nums">{storage.used_percent}%</strong>
+                <Text as="strong" size="xl" tone="inherit" weight="semibold" tabular>{storage.used_percent}%</Text>
                 <Text as="span" tone="muted">{storage.used_label}</Text>
               </div>
               <Meter size="lg" value={storage.used_percent} tone={storageTone} label={t('admin.therapist_details.storage')} valueText={storage.used_label} />
@@ -130,7 +130,7 @@ export function QuotaPanel({ id, row }: { id: string; row: TherapistDetail }) {
             </div>
           )}
         </Card>
-      </div>
+      </SplitPanels>
 
       <Card title={t('admin.therapist_details.quota_increases_title')}>
         <DataTable

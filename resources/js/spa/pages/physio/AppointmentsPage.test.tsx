@@ -82,15 +82,24 @@ async function open(extra: Record<string, unknown> = {}, path = URL) {
   return page;
 }
 
+/** The page opens on the month (44efd506b); these tests are about the week, so they switch to it first. */
+async function openWeek(extra: Record<string, unknown> = {}) {
+  const page = await open(extra);
+  await press(byRole(page.root, 'radio', 'Week'));
+  await waitFor(() => page.root.querySelector('[title="Jun 7 – Jun 13, 2026"]'), 'the week label');
+  await waitFor(() => page.root.querySelector('.fc-event'), 'the calendar event');
+  return page;
+}
+
 describe('physio appointments: calendar feed', () => {
   it('loads the visible range with the active filters', async () => {
     const page = await open();
 
     const request = page.api.last(FEED);
     expect(request?.params).toMatchObject({ status: 'all', location: 'all', source: 'all', patient: '', guest: '' });
-    // Week view asks for the whole week that contains `?date=` (Sun 7 Jun → Sat 13 Jun for 10 Jun 2026).
-    expect(String(request?.params?.start)).toContain('2026-06-07');
-    expect(String(request?.params?.end) >= '2026-06-11').toBe(true);
+    // The page opens on the month, so it asks for the month grid that contains `?date=` (Sun 31 May → Sat 4 Jul for 10 Jun 2026).
+    expect(String(request?.params?.start)).toContain('2026-05-31');
+    expect(String(request?.params?.end) >= '2026-07-01').toBe(true);
     expect(hasText(page.root, 'Ali Haddad')).toBe(true);
   });
 
@@ -104,7 +113,7 @@ describe('physio appointments: calendar feed', () => {
   });
 
   it('tells the server which view was chosen, and moves the calendar to it', async () => {
-    const page = await open();
+    const page = await openWeek();
 
     expect(byRole(page.root, 'radio', 'Week')?.getAttribute('aria-checked')).toBe('true');
 
@@ -196,7 +205,7 @@ describe('physio appointments: header and toolbar', () => {
   });
 
   it('labels the visible period, with the full form as a tooltip', async () => {
-    const page = await open();
+    const page = await openWeek();
 
     await waitFor(() => page.root.querySelector('[title="Jun 7 – Jun 13, 2026"]'), 'the week label');
     expect(hasText(page.root, 'Jun 7 – Jun 13')).toBe(true);
@@ -210,7 +219,7 @@ describe('physio appointments: header and toolbar', () => {
   });
 
   it('moves with Previous and Next, and Today jumps back without changing the view', async () => {
-    const page = await open();
+    const page = await openWeek();
 
     await press(byRole(page.root, 'button', 'Next'));
     await waitFor(() => page.root.querySelector('[title="Jun 14 – Jun 20, 2026"]'), 'the next week');
@@ -463,7 +472,7 @@ describe('physio appointments: small-screen agendas', () => {
 
   it('opens the week as a per-day agenda below 1024, with a day section for every day of the week', async () => {
     restore = mockMedia([BELOW_LG], 800);
-    const page = await open({ events });
+    const page = await openWeek({ events });
 
     const sections = allByRole(page.root, 'region');
     expect(sections.map((section) => nameOf(section)).filter((name) => /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), Jun/.test(name))).toHaveLength(7);
@@ -474,7 +483,7 @@ describe('physio appointments: small-screen agendas', () => {
 
   it('opens the same detail as the calendar chip from an agenda row', async () => {
     restore = mockMedia([BELOW_LG], 800);
-    const page = await open({ events });
+    const page = await openWeek({ events });
 
     await press(byRole(page.root, 'button', '9:00 AM, Ali Haddad, Follow-up, Scheduled'));
 
@@ -484,7 +493,7 @@ describe('physio appointments: small-screen agendas', () => {
 
   it('switches to the week grid and back to the agenda', async () => {
     restore = mockMedia([BELOW_LG], 800);
-    const page = await open({ events });
+    const page = await openWeek({ events });
 
     await press(byRole(page.root, 'radio', 'Week grid'));
     expect(page.root.querySelector('#appointments-calendar')?.hasAttribute('hidden')).toBe(false);

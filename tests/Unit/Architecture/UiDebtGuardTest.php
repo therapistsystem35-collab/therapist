@@ -32,7 +32,6 @@ declare(strict_types=1);
 const UI_DEBT_PARITY_EXEMPT_FILES = [
     // patient parity
     'resources/js/spa/pages/patient/BookAppointmentPage.tsx',
-    'resources/js/spa/pages/patient/CaseDetailPage.tsx',
     'resources/js/spa/pages/patient/HomePage.tsx',
     'resources/js/spa/pages/patient/PatientTrail.test.tsx',
     'resources/js/spa/pages/patient/components/CaseExercisesModal.tsx',
@@ -42,10 +41,6 @@ const UI_DEBT_PARITY_EXEMPT_FILES = [
     'resources/js/spa/components/common/booking-settings/classes.ts',
     'resources/js/spa/pages/physio/DashboardPage.tsx',
     'resources/js/spa/pages/physio/patients/case/session/ExerciseDetailsModal.tsx',
-    'resources/js/spa/pages/physio/settings/CategoriesTab.tsx',
-    'resources/js/spa/pages/physio/settings/LocationFormModal.tsx',
-    'resources/js/spa/pages/physio/settings/PracticeTab.tsx',
-    'resources/js/spa/pages/physio/settings/RemindersPreview.tsx',
 ];
 
 function uiDebtRoot(): string

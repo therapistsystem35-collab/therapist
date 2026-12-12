@@ -73,3 +73,21 @@ it('renders no Blade view for a browser either', function (): void {
     expect($response->getContent())->toContain('id="app-bootstrap"')
         ->and($response->getContent())->not->toContain('booking-public');
 });
+
+it('draws a static header and card and preloads the fonts before the app runs', function (): void {
+    [, , $slug] = publicFlowSetUp();
+
+    $html = $this->get("/book/{$slug}")->assertOk()->getContent();
+
+    expect($html)->toContain('<div id="root"><div class="flex min-h-dvh')
+        ->and($html)->toContain('data-booking-shell')
+        ->and($html)->toContain('tlb-headcard tlb-headcard--ghost')
+        ->and($html)->toContain('<svg class="tlb-wordmark"')
+        ->and($html)->toContain('rel="preload" as="font" type="font/woff2" href="'.asset('fonts/manrope/manrope-latin-wght-normal.woff2').'" crossorigin')
+        ->and($html)->not->toContain('ibm-plex-sans-arabic');
+
+    $arabic = $this->get("/book/{$slug}?lang=ar")->assertOk()->getContent();
+
+    expect($arabic)->toContain('ibm-plex-sans-arabic-arabic-400-normal.woff2')
+        ->and($arabic)->toContain('dir="rtl"');
+});

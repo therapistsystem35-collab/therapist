@@ -161,5 +161,32 @@ describe('FormModal', () => {
       expect(byRole(page.root, 'dialog')?.className).not.toContain('rounded-modal');
     });
   });
+  describe('opt-in class props', () => {
+    const body = () => document.body.innerHTML.replace(/(?:radix-|:r)[\w:-]*/g, 'ID');
+    const withProps = (extra: Record<string, string | undefined>) => (
+      <FormModal title="Edit patient" open onClose={() => undefined} submitLabel="Save" onSubmit={() => undefined} {...extra}>
+        <p>Body</p>
+      </FormModal>
+    );
+
+    it('renders identical DOM when the props are undefined', async () => {
+      const plain = await renderPage(withProps({}), { panel: null });
+      const before = body();
+      plain.unmount();
+
+      const undef = await renderPage(withProps({ contentClassName: undefined, bodyClassName: undefined, footerClassName: undefined, overlayClassName: undefined }), { panel: null });
+      expect(body()).toBe(before);
+      undef.unmount();
+    });
+
+    it('adds the classes on content, body, footer and overlay, merged last', async () => {
+      const page = await renderPage(withProps({ contentClassName: 'rounded-none', bodyClassName: 'pb-0', footerClassName: 'py-4', overlayClassName: 'backdrop-blur-sm' }), { panel: null });
+
+      expect(byRole(page.root, 'dialog')?.className).toMatch(/rounded-none$/);
+      expect(document.querySelector('[data-modal-body]')?.className).toMatch(/pb-0$/);
+      expect(document.querySelector('[data-slot="modal-footer"]')?.className).toMatch(/py-4$/);
+      expect(document.querySelector('[data-slot="dialog-overlay"]')?.className).toMatch(/backdrop-blur-sm$/);
+    });
+  });
 });
 

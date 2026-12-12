@@ -33,6 +33,7 @@ it('formats a phone number in libphonenumber international format', function (st
 it('shows the clinic phone in international format on the closed page as a tel button', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp();
     $therapist->update(['phone' => '+96171123456']);
+    $location->update(['phone' => null]);
     BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
 
     $closed = $this->get("/book/{$slug}")->assertOk();
@@ -114,7 +115,7 @@ it('shows Step N of M, a thin progress bar, a Back link and one primary button o
         ->and(bookingProps($review)['summary']['type'])->toBe('new');
 });
 
-it('counts the location step only with several locations, and the code step only with codes on for a new patient', function (): void {
+it('counts the location step only with several locations, and the code step with codes on for every patient', function (): void {
     [, , $slug] = publicFlowSetUp(capacities: [1, 1]);
     $this->get("/book/{$slug}");
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
@@ -126,7 +127,7 @@ it('counts the location step only with several locations, and the code step only
     expect(bookingStep($this->get("/book/{$otpSlug}/time")))->toBe(['step' => 1, 'total' => 4]);
 
     $this->post("/book/{$otpSlug}/type", ['patient_type' => 'returning']);
-    expect(bookingStep($this->get("/book/{$otpSlug}/time")))->toBe(['step' => 1, 'total' => 3]);
+    expect(bookingStep($this->get("/book/{$otpSlug}/time")))->toBe(['step' => 1, 'total' => 4]);
 });
 
 // ─── Location step ─────────────────────────────────────────────────────────

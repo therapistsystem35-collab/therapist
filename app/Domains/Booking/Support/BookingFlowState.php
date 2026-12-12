@@ -6,6 +6,7 @@ namespace App\Domains\Booking\Support;
 
 use App\Domains\Booking\Enums\BookingPatientType;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
@@ -197,18 +198,23 @@ final class BookingFlowState
         $this->set('utm_captured', true);
     }
 
-    /**
-     * True the first time it is asked in this session: the landing page counts one visit per session.
-     */
-    public function firstVisit(): bool
+    public function src(): string
     {
-        if ($this->get('visit_counted') === true) {
-            return false;
+        return BookingSource::fromQuery($this->get('src'));
+    }
+
+    /**
+     * The source of this visit (v1.8), detected on the first page a session opens (see BookingSource::detect),
+     * like the UTM. A later page with another referrer never changes it.
+     */
+    public function captureSrc(Request $request): void
+    {
+        if ($this->get('src_captured') === true) {
+            return;
         }
 
-        $this->set('visit_counted', true);
-
-        return true;
+        $this->set('src', BookingSource::detect($request));
+        $this->set('src_captured', true);
     }
 
     /**

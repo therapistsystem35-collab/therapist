@@ -31,7 +31,7 @@ it('renders the booking link as a PNG and an SVG QR code', function (): void {
 
 // ─── Link visits and the monthly line ──────────────────────────────────────
 
-it('counts one visit per browser session on the landing page, with no personal data', function (): void {
+it('counts one visitor per month on the landing page, with no personal data', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
 
     $this->get("/book/{$slug}");
@@ -39,11 +39,13 @@ it('counts one visit per browser session on the landing page, with no personal d
     $this->flushSession();
     $this->get("/book/{$slug}");
 
-    $row = DB::table('booking_link_visits')->where('therapist_id', $therapist->id)->sole();
+    // Same IP and user agent each time: one person, however many loads.
+    $row = DB::table('booking_link_visitors')->where('therapist_id', $therapist->id)->sole();
 
-    expect($row->visits)->toBe(2)
-        ->and($row->date)->toBe('2026-11-02')
-        ->and(array_keys((array) $row))->toBe(['id', 'therapist_id', 'date', 'visits']);
+    expect($row->views)->toBe(3)
+        ->and($row->month)->toBe('2026-11-01')
+        ->and($row->src)->toBe('direct')
+        ->and(array_keys((array) $row))->toBe(['id', 'therapist_id', 'month', 'visitor_hash', 'fallback_hash', 'src', 'views', 'first_seen_at', 'last_seen_at']);
 });
 
 // ─── Next available on the landing page ────────────────────────────────────
@@ -74,8 +76,9 @@ it('builds wa.me and tel links from E.164 numbers only, URL encoding and capping
 });
 
 it('shows Call and WhatsApp the clinic wherever the clinic phone shows', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp();
+    [$therapist, [$location], $slug] = publicFlowSetUp();
     $therapist->update(['phone' => '+96171999888']);
+    $location->update(['phone' => null]);
     App\Domains\Booking\Models\BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
 
     expect(bookingProps($this->get("/book/{$slug}"))['clinicLinks'])

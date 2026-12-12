@@ -230,7 +230,7 @@ function DailyBriefing() {
       onClose={closeSheet}
       footer={
         <div className="w-full">
-          <Button type="button" className="w-full" onClick={closeSheet}>{t('physio.shell_global_popups.got_it')}</Button>
+          <Button type="button" faceClassName="w-full" onClick={closeSheet}>{t('physio.shell_global_popups.got_it')}</Button>
         </div>
       }
     >

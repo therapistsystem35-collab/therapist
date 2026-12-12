@@ -24,14 +24,33 @@ return [
     | Phone verification by code (spec 7.4, decision 25)
     |---------------------------------------------------------------------------
     |
-    | Off by default: no code step, no code is sent, and a new patient's
-    | request is saved unverified (it holds no capacity). On: a new patient
-    | proves the phone with a WhatsApp code before review, and that request
-    | holds its place. Returning patients use their file number either way.
+    | On by default (v1.8). Every public patient, new or returning, proves the
+    | phone with a WhatsApp code before review. A new patient's request then
+    | holds its place; a returning patient whose file matched is confirmed
+    | directly. The env key stays so local and staging can switch it off.
+    |
+    | Off: no code step and no code is sent. A new patient's request is saved
+    | unverified (it holds no capacity) and a returning patient's matched
+    | request goes to pending too. Whatever this flag says, a booking is
+    | confirmed directly only when the session phone passed a code or the
+    | booking comes from the patient portal (CreateBookingRequestAction).
     |
     */
 
-    'otp_enabled' => (bool) env('BOOKING_OTP_ENABLED', false),
+    'otp_enabled' => (bool) env('BOOKING_OTP_ENABLED', true),
+
+    /*
+    |---------------------------------------------------------------------------
+    | Response window
+    |---------------------------------------------------------------------------
+    |
+    | Hours a pending request waits for the therapist's answer, the default of a
+    | new booking_settings row (v1.8: 12, was 24). Rows that exist keep the
+    | value they have; the therapist's own number is never rewritten.
+    |
+    */
+
+    'response_window_hours' => 12,
 
     /*
     |---------------------------------------------------------------------------
@@ -91,6 +110,45 @@ return [
     */
 
     'ip_hash_key' => env('BOOKING_IP_HASH_KEY'),
+
+    /*
+    |---------------------------------------------------------------------------
+    | Link statistics
+    |---------------------------------------------------------------------------
+    |
+    | The Booking tab counts people, not page loads: one row per visitor per
+    | practice month. Only HMAC-SHA256 hashes under `salt` are stored, never an
+    | IP, a user agent or the raw visitor id. `salt` is its own secret (env
+    | only); when it is empty nothing is counted and the public page still works.
+    |
+    | `bot_user_agents` are case insensitive regex fragments. WhatsApp and
+    | Instagram are anchored at the start on purpose: their link preview
+    | fetchers begin with that name, while a person in Instagram's in-app
+    | browser has "Instagram 312.0..." late in the string and must count.
+    | `bot_pattern` is the generic crawler and script check.
+    |
+    */
+
+    'stats' => [
+        'salt' => env('BOOKING_STATS_SALT'),
+        'visitor_cookie' => 'tl_bv',
+        'visitor_cookie_days' => 30,
+        'min_visits_for_conversion' => 20,
+        'bot_user_agents' => [
+            '^WhatsApp/',
+            'facebookexternalhit',
+            'Facebot',
+            '^Instagram',
+            'Twitterbot',
+            'Slackbot',
+            'TelegramBot',
+            'Discordbot',
+            'LinkedInBot',
+            'Googlebot',
+            'bingbot',
+        ],
+        'bot_pattern' => '/bot|crawl|spider|slurp|facebookexternalhit|whatsapp\/|preview|headless|lighthouse|pingdom|uptime|monitor|curl\/|wget|python-requests|httpclient|okhttp|go-http-client|java\/|libwww|scrapy|postman/i',
+    ],
 
     /*
     |---------------------------------------------------------------------------
@@ -177,6 +235,12 @@ return [
     | Every per IP limit is generous: in Lebanon many phones share one
     | carrier NAT address, so one IP can be a whole neighbourhood. The per phone limits stay tight and fixed; they are
     | what actually stops one person.
+    |
+    | Why the IP numbers are not smaller (decision of v1.8): mobile networks in
+    | Lebanon put many subscribers behind a few shared IPs. 180 slot listings a
+    | minute, 90 submits an hour and 30 created requests a day per IP keep a
+    | whole neighbourhood booking while the per phone and per code limits below
+    | stop one person. A single digit IP limit would lock out real patients.
     |
     */
 

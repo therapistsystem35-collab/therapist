@@ -5,9 +5,9 @@ import type { ReactNode } from 'react';
  * signed amounts ("+$40.00"), time ranges. `<bdi dir="ltr">` isolates it (unicode-bidi: isolate), so neutral
  * characters such as "+", "-" and spaces stay with the run. Renders the same in an English page.
  */
-export function Ltr({ children, className }: { children: ReactNode; className?: string }) {
+export function Ltr({ children }: { children: ReactNode }) {
   return (
-    <bdi dir="ltr" className={className}>
+    <bdi dir="ltr">
       {children}
     </bdi>
   );

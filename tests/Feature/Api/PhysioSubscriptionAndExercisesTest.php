@@ -302,3 +302,23 @@ it('pins an own exercise and refuses another therapist', function (): void {
 
     expect(Exercise::query()->whereKey($exercise->id)->exists())->toBeTrue();
 });
+
+it('keeps the filtered patient and case tokens in the usage filter options so the selects still match', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+    $patient = User::factory()->patient()->create();
+    $exercise = Exercise::query()->create(['user_id' => $user->id, 'name' => 'Stable', 'is_default' => false, 'is_active' => true]);
+    $injury = Injury::query()->create(['user_id' => $patient->id, 'therapist_id' => $user->id, 'title' => 'Case']);
+    $session = WorkoutSession::query()->create(['injury_id' => $injury->id, 'therapist_id' => $user->id, 'session_date' => '2026-05-01']);
+    SessionExercise::query()->create(['session_id' => $session->id, 'exercise_id' => $exercise->id, 'sets' => 3, 'reps' => 10]);
+    $url = '/api/physio/exercises/'.EncryptedId::encode((int) $exercise->id).'/usage';
+
+    $first = $this->actingAs($user)->getJson($url)->assertOk();
+    $patientToken = (string) $first->json('data.patient_filter_options.0.id');
+    $injuryToken = (string) $first->json('data.injury_filter_options.0.id');
+
+    $this->getJson($url.'?'.http_build_query(['patient_id' => $patientToken, 'injury_id' => $injuryToken]))
+        ->assertOk()
+        ->assertJsonPath('data.patient_filter_options.0.id', $patientToken)
+        ->assertJsonPath('data.injury_filter_options.0.id', $injuryToken);
+});

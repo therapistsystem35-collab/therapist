@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { CalendarDaysIcon, ChevronLeftIcon, CircleCheckIcon, CircleMinusIcon, CircleXIcon, ClockIcon, XIcon, type IconComponent } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
+import { cn } from '@/lib/cn';
+import { bookingAlertClass, bookingButtonClass } from '@/lib/booking/classes';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, Summary } from '@/lib/booking/types';
 import { BookingLink } from '../../../shells/BookingLayout';
-import { BOOKING_H1 } from '../../../shells/booking/BookingHeading';
+import { BOOKING_H1, bookingBackLinkClass } from '../../../shells/booking/BookingHeading';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
 import { LinkTools, PhoneButtons, SummaryList, useInPlace } from './parts';
 import { StatusPage } from './StatusScreen';
@@ -55,12 +57,12 @@ const TONE_ICON: Record<ManageFlags['tone'], IconComponent> = {
   off: CircleMinusIcon,
 };
 
-const NOTICES: Record<string, { key: string; className: string }> = {
-  request: { key: 'notice_request_cancelled', className: 'tlb-alert tlb-alert--ok mt-0' },
-  appointment: { key: 'notice_appointment_cancelled', className: 'tlb-alert tlb-alert--ok mt-0' },
-  appointment_already: { key: 'notice_appointment_already_cancelled', className: 'tlb-alert tlb-alert--ok mt-0' },
-  clinic_cancelled: { key: 'notice_clinic_cancelled', className: 'tlb-alert tlb-alert--warn mt-0' },
-  not_allowed: { key: 'notice_not_allowed', className: 'tlb-alert tlb-alert--warn mt-0' },
+const NOTICES: Record<string, { key: string; tone: 'ok' | 'warn' }> = {
+  request: { key: 'notice_request_cancelled', tone: 'ok' },
+  appointment: { key: 'notice_appointment_cancelled', tone: 'ok' },
+  appointment_already: { key: 'notice_appointment_already_cancelled', tone: 'ok' },
+  clinic_cancelled: { key: 'notice_clinic_cancelled', tone: 'warn' },
+  not_allowed: { key: 'notice_not_allowed', tone: 'warn' },
 };
 
 /** The patient's private booking page: the status in plain words, then what it offers. */
@@ -75,9 +77,9 @@ function Manage({ props }: { props: ManageProps }): ReactNode {
 
   return (
     <div className="w-full" data-screen="manage">
-      <h1 className={`mt-0 mb-6 ${BOOKING_H1}`}>{t('booking.manage.title')}</h1>
+      <h1 className={cn(BOOKING_H1, 'mt-0 mb-6')}>{t('booking.manage.title')}</h1>
       {notice ? (
-        <div className={notice.className} role={props.notice === 'not_allowed' ? 'alert' : 'status'} data-manage-notice={props.notice ?? ''}>
+        <div className={bookingAlertClass(notice.tone, 'mt-0')} role={props.notice === 'not_allowed' ? 'alert' : 'status'} data-manage-notice={props.notice ?? ''}>
           {t(`booking.manage.${notice.key}`)}
         </div>
       ) : null}
@@ -99,7 +101,7 @@ function Manage({ props }: { props: ManageProps }): ReactNode {
 
       {props.calendarUrls?.google ? (
         <div className="mt-5 flex flex-col gap-3 sm:flex-row [&>a]:sm:flex-1" data-action="add-to-calendar">
-          <a className="tlb-btn tlb-btn--secondary w-full sm:w-auto" href={props.calendarUrls.google} target="_blank" rel="noopener noreferrer">
+          <a className={bookingButtonClass('secondary', 'w-full sm:w-auto')} href={props.calendarUrls.google} target="_blank" rel="noopener noreferrer">
             <CalendarDaysIcon className="size-5" aria-hidden="true" />
             <span>{t('booking.calendar.google')}</span>
           </a>
@@ -116,14 +118,14 @@ function Manage({ props }: { props: ManageProps }): ReactNode {
         {flags.cancelRequest || flags.cancelAppointment || flags.insideCutoff ? (
           <div className="mt-3 border-t border-tl-border pt-5">
             {flags.cancelRequest ? (
-              <a className="tlb-btn tlb-btn--danger-quiet w-full" href={cancel('request')} onClick={inPlace(cancel('request'))} data-action="cancel-request">
+              <a className={bookingButtonClass('danger-quiet', 'w-full')} href={cancel('request')} onClick={inPlace(cancel('request'))} data-action="cancel-request">
                 <XIcon className="size-5" aria-hidden="true" />
                 <span>{t('booking.manage.cancel_request')}</span>
               </a>
             ) : null}
             {flags.cancelAppointment ? (
               <a
-                className="tlb-btn tlb-btn--danger-quiet w-full"
+                className={bookingButtonClass('danger-quiet', 'w-full')}
                 href={cancel('appointment')}
                 onClick={inPlace(cancel('appointment'))}
                 data-action="cancel-appointment"
@@ -132,7 +134,7 @@ function Manage({ props }: { props: ManageProps }): ReactNode {
                 <span>{t('booking.manage.cancel_appointment')}</span>
               </a>
             ) : flags.insideCutoff ? (
-              <div className="tlb-alert tlb-alert--warn m-0" data-action="inside-cutoff">
+              <div className={bookingAlertClass('warn', 'm-0')} data-action="inside-cutoff">
                 {t('booking.manage.inside_cutoff', { hours: props.view.cutoffHours })}
               </div>
             ) : null}
@@ -160,17 +162,17 @@ function ManageConfirm({ props }: { props: ManageProps }): ReactNode {
 
   return (
     <div className="contents" data-screen="manage-confirm">
-      <BookingLink href={back} className="tlb-link tlb-tap -ms-2 gap-1 ps-2 pe-3 font-semibold no-underline">
+      <BookingLink href={back} className={bookingBackLinkClass}>
         <ChevronLeftIcon className="size-4 rtl:rotate-180" aria-hidden="true" />
         {t('booking.back')}
       </BookingLink>
-      <h1 className={`mt-5 mb-2 ${BOOKING_H1}`}>{t(`booking.manage.confirm_title_${kind}`)}</h1>
+      <h1 className={cn(BOOKING_H1, 'mt-5 mb-2')}>{t(`booking.manage.confirm_title_${kind}`)}</h1>
       <p className="mt-0 mb-6 text-base text-tl-muted">{t(`booking.manage.confirm_lead_${kind}`)}</p>
       <SummaryList summary={props.summary} />
       <BookingActionBar>
         <button
           type="button"
-          className="tlb-btn tlb-btn--primary tlb-btn--danger"
+          className={bookingButtonClass('danger')}
           aria-busy={pending ? 'true' : undefined}
           onClick={() => void submit(`/booking/${props.token}/cancel/${kind}`, {})}
           data-confirm-cancel
@@ -179,7 +181,7 @@ function ManageConfirm({ props }: { props: ManageProps }): ReactNode {
         </button>
       </BookingActionBar>
       <p className="mt-3 mb-0">
-        <a className="tlb-btn tlb-btn--secondary w-full sm:w-auto" href={back} onClick={inPlace(back)}>
+        <a className={bookingButtonClass('secondary', 'w-full sm:w-auto')} href={back} onClick={inPlace(back)}>
           {t('booking.manage.confirm_no')}
         </a>
       </p>

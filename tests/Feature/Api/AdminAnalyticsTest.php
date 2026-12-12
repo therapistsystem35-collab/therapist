@@ -69,3 +69,18 @@ it('formats the tracking-start days of a section as display dates', function ():
         ->and($payload['whatsapp']['delivery_started_on'])->toBe('Oct 6, 2026')
         ->and($payload['usage']['tracking_started_on'])->toBe('Oct 6, 2026');
 });
+
+it('serves the analytics hour and weekday grids as lists, not key-stripped maps', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+
+    $usage = $this->getJson('/api/admin/analytics/sections/therapist_usage?period=30_days')->assertOk()->json('data');
+    expect($usage['hours'])->toBe(range(0, 23))
+        ->and($usage['by_hour'])->toHaveCount(24)->and(array_is_list($usage['by_hour']))->toBeTrue()
+        ->and($usage['by_day'])->toHaveCount(7)
+        ->and($usage['rows'])->toHaveCount(7)
+        ->and($usage['rows'][0]['cells'])->toHaveCount(24);
+
+    $heatmap = $this->getJson('/api/admin/analytics/sections/sessions_heatmap?period=30_days')->assertOk()->json('data');
+    $cells = $heatmap['heatmap']['rows'][0]['cells'] ?? $heatmap['rows'][0]['cells'] ?? [];
+    expect($cells)->not->toBeEmpty()->and(array_is_list($cells))->toBeTrue();
+});

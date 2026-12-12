@@ -56,4 +56,13 @@ interface IBookingRequestRepository
      * Requests of every status created within [$from, $to): direct confirms and pending requests alike.
      */
     public function countCreatedBetween(int $therapistId, CarbonImmutable $from, CarbonImmutable $to): int;
+
+    /**
+     * Public link requests (never the patient panel) created within [$from, $to) by outcome: bookings are
+     * accepted ones (direct confirms and later cancelled ones included), waiting are pending, declined are
+     * rejected or expired. Void and cancelled by the patient are in none.
+     *
+     * @return array{bookings: int, waiting: int, declined: int}
+     */
+    public function countPublicLinkOutcomesBetween(int $therapistId, CarbonImmutable $from, CarbonImmutable $to): array;
 }

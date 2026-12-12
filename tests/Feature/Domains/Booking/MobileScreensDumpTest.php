@@ -90,11 +90,37 @@ it('dumps every booking page for the mobile screenshots', function (string $lang
     publicFlowNewDetails($slug, 'Rami Khoury', '71 999 888');
     $dump('code', $this->get("/book/{$slug}/code{$q}"));
 
+    // The flood pause: landing with the new patient choice drawn as paused.
+    config()->set('booking.link_pause_at', 3);
+    \App\Domains\Booking\Models\BookingRequest::factory()->count(3)->create([
+        'therapist_id' => $therapist->id, 'therapist_location_id' => $locations[0]->id,
+        'status' => \App\Domains\Booking\Enums\BookingRequestStatus::Pending->value, 'expires_at' => now()->addHours(5), 'date' => '2026-11-20',
+    ]);
+    $dump('landing-paused', $this->get("/book/{$slug}{$q}"));
+    config()->set('booking.link_pause_at', 0);
+
     // Closed, link not active, unknown manage link.
     BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
     $dump('closed', $this->get("/book/{$slug}{$q}"));
+
+    // Booking off: one phone, two locations with different phones, no phone, no hours.
+    $locations[0]->update(['phone' => null]);
+    $locations[1]->update(['phone' => null]);
+    $dump('off', $this->get("/book/{$slug}{$q}"));
+    $locations[0]->update(['phone' => '+96170123456']);
+    $locations[1]->update(['phone' => '+96103555777']);
+    $dump('off-multi', $this->get("/book/{$slug}{$q}"));
+    $locations[0]->update(['phone' => null]);
+    $locations[1]->update(['phone' => null]);
+    $therapist->forceFill(['phone' => null])->save();
+    $dump('off-nophone', $this->get("/book/{$slug}{$q}"));
+    $therapist->forceFill(['phone' => '+96171123456'])->save();
+    BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => true]);
+    \App\Domains\Booking\Models\BookingWorkingHours::query()->delete();
+    $dump('off-nohours', $this->get("/book/{$slug}{$q}"));
+    BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
     $dump('inactive', $this->get("/book/does-not-exist{$q}"));
     $dump('manage-gone', $this->get('/booking/'.str_repeat('z', 48).$q));
 
-    expect(glob("{$root}/*.html"))->toHaveCount(18);
+    expect(glob("{$root}/*.html"))->toHaveCount(23);
 })->with(['en', 'ar'])->skip(fn (): bool => ! getenv('BOOKING_SCREENS_DIR'), 'Set BOOKING_SCREENS_DIR to dump the booking pages for screenshots.');

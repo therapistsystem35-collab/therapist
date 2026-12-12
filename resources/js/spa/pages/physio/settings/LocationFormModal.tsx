@@ -9,9 +9,11 @@ import { ModalFieldGrid, PhysioModalForm } from '@/components/common/modal/Physi
 import { Textarea } from '@/components/common/Textarea';
 import { useLocationPin, type LocationFields, type SettingsLocation } from '../../../lib/api/physio/settings';
 import type { FormModalState } from '@/lib/hooks/useFormModal';
-import { formatTelInputDisplay, type PhoneCountryOption } from '../../../lib/phone';
+import { formatTelInputDisplay } from '../../../lib/phone';
 import { Field } from '@/components/common/Field';
 import { t } from '@/lib/i18n/t';
+import { cn } from '@/lib/cn';
+import { SETTINGS_FIELDS } from './settingsSkin';
 
 type LocationForm = FormModalState<LocationFields, SettingsLocation>;
 
@@ -135,8 +137,8 @@ function LocationFormFields({ form, reminders }: { form: LocationForm; reminders
 
   return (
     <PhysioModalForm id={FORM_ID} pending={form.pending} textarea="short" onSubmit={form.submit}>
-      {/* One section, as production's .appt-location-modal .tm-section: 1.1rem between the blocks. */}
-      <div className="flex flex-col gap-[1.1rem] px-6 pt-5 pb-[1.35rem]">
+      {/* One section, as production's location modal section: 1.1rem between the blocks. */}
+      <div className={cn('flex flex-col gap-[1.1rem] px-6 pt-5 pb-[1.35rem]', SETTINGS_FIELDS)}>
         <ModalFieldGrid>
           <Field id="location-name" label={text('location_name')} required error={errors.name || null}>
             <Input required minLength={2} maxLength={120} placeholder={text('name_placeholder')} value={fields.name} onChange={(event) => form.set({ name: event.target.value })} />
@@ -175,7 +177,7 @@ function LocationFormFields({ form, reminders }: { form: LocationForm; reminders
 }
 
 /** The one modal of Add and Edit location. */
-export function LocationFormModal({ form, reminders, countries }: { form: LocationForm; reminders: boolean; countries: PhoneCountryOption[] }) {
+export function LocationFormModal({ form, reminders }: { form: LocationForm; reminders: boolean }) {
   return (
     <FormModal
       title={text('modal_title')}

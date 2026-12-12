@@ -74,6 +74,7 @@ return [
         'analytics' => 'Analytics',
         'my_income' => 'My Income',
         'subscription' => 'Subscription',
+        'reminders' => 'WhatsApp reminders',
         'notifications' => 'Notifications',
         'settings' => 'Settings',
         'group_clinical' => 'Clinical',

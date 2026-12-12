@@ -74,6 +74,7 @@ return [
         'analytics' => 'التحليلات',
         'my_income' => 'دخلي',
         'subscription' => 'الاشتراك',
+        'reminders' => 'تذكيرات واتساب',
         'notifications' => 'الإشعارات',
         'settings' => 'الإعدادات',
         'group_clinical' => 'السريري',
