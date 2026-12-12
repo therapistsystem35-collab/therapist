@@ -168,16 +168,7 @@ html[data-portal='booking'][dir='rtl'] {
         }
     }
 
-    [data-portal='booking'] ::selection {
-        background: var(--tl-green);
-        color: var(--tl-surface);
-    }
-
-    /* Long words (Arabic, file numbers, emails) wrap instead of pushing the page wider (buttons and choice cards: wrap-anywhere). */
-    [data-portal='booking'] :is(h1, h2, p, dd, label) {
-        overflow-wrap: anywhere;
-    }
-
+    /* Exact-match CSS: a descendant-wide accessibility reset; element utilities cannot cover the same elements and pseudo-elements. */
     /* Buttons drop their 1px press here too (lib/booking/classes.ts, motion-reduce:active). */
     @media (prefers-reduced-motion: reduce) {
         [data-portal='booking'] *, [data-portal='booking'] *::before, [data-portal='booking'] *::after {

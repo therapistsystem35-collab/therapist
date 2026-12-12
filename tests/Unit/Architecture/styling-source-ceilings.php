@@ -72,7 +72,7 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/styles/booking-public.css' => [
-            'styling_rules' => 22,
+            'styling_rules' => 20,
             'hex' => 2,
             'apply' => 0,
         ],
@@ -117,8 +117,8 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/styles/patient/case-detail.css' => [
-            'styling_rules' => 1,
-            'hex' => 1,
+            'styling_rules' => 0,
+            'hex' => 0,
             'apply' => 0,
         ],
         'resources/js/spa/styles/patient/therapist-detail.css' => [

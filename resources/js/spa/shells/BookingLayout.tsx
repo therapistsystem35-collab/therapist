@@ -51,7 +51,7 @@ export function BookingShell({ payload, busy = false, children }: { payload: Boo
   const year = new Date().getFullYear();
 
   return (
-    <div className="flex min-h-dvh w-full flex-col font-sans text-base leading-relaxed text-tl-text antialiased" dir={payload.dir} lang={locale}>
+    <div className="flex min-h-dvh w-full flex-col font-sans text-base leading-relaxed text-tl-text antialiased selection:bg-tl-green selection:text-tl-surface [&_:is(h1,h2,p,dd,label)]:[overflow-wrap:anywhere]" dir={payload.dir} lang={locale}>
       <header className="tlb-band" data-public-nav data-booking-header>
         <div className="tlb-gutter mx-auto flex h-16 max-w-[640px] items-center justify-between gap-3">
           <Logo locale={locale} alt={t('site.nav.logo_alt')} />
