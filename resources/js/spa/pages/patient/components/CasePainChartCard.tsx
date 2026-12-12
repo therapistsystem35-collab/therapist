@@ -4,8 +4,8 @@ import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
 import { useDocumentTheme } from '@/lib/theme/useDocumentTheme';
 import type { PainChartPoint } from '../../../lib/api/patient/cases';
-import { caseChartCanvasClass, caseChartCardClass, caseChartLabelClass, caseChartSubClass } from './caseClasses';
-import { painChartConfig, readChartTheme, type ChartTheme } from './casePainChart';
+import { caseChartCanvasClass, caseChartCardClass, caseChartLabelClass, caseChartSubClass } from '@/components/patient/caseClasses';
+import { painChartConfig, readChartTheme, type ChartTheme } from '@/components/patient/casePainChart';
 
 const emptyTheme: ChartTheme = {
   before: '',

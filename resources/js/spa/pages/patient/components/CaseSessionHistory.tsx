@@ -25,7 +25,7 @@ import {
   caseTdClass,
   caseThClass,
   caseTheadClass,
-} from './caseClasses';
+} from '@/components/patient/caseClasses';
 import { CaseSessionCards } from './CaseSessionCards';
 
 type Props = {

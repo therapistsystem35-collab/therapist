@@ -38,7 +38,7 @@ import {
   caseSummaryItemNextClass,
   caseSummaryLabelClass,
   caseSummaryValueClass,
-} from './components/caseClasses';
+} from '@/components/patient/caseClasses';
 import { padServerDay } from './components/serverDay';
 
 /**

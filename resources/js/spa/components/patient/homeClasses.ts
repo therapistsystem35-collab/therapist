@@ -50,7 +50,7 @@ export const homeAmberBadgeClass =
   'inline-flex items-center gap-[6px] rounded-[999px] py-[4px] px-[12px] text-[0.75rem] font-semibold border border-pt-home-amber-border bg-pt-home-amber-bg text-pt-home-amber-text';
 
 
-/** Guardian banner and care-team notices, above the page column (siblings in Filament's .fi-page-content, gap 2rem). */
+/** Guardian banner and care-team notices, above the page column (siblings in Filament's page content wrapper, gap 2rem). */
 export const homeTopClass =
   'flex flex-col gap-8 mb-8 w-full dark:[&_:is(p,span,button)]:text-white dark:[&_svg]:text-white';
 
@@ -71,7 +71,7 @@ export const homeNoticeMessageClass = 'm-0 text-[0.8125rem] leading-[1.45] text-
 export const homeNoticeDismissClass =
   'shrink-0 border border-[#d1d5db] bg-white text-[#374151] text-[0.75rem] font-semibold rounded-[999px] py-1.5 px-3 cursor-pointer [transition:background_0.15s,border-color_0.15s] hover:bg-[#f9fafb] hover:border-[#cbd5e1] disabled:opacity-60 disabled:cursor-not-allowed';
 
-/** .tm-btn (form-modal.css, with the patient overrides): the shape every face shares. `px` is per face, the primary one is wider. */
+/** The old modal button (form-modal.css, with the patient overrides): the shape every face shares. `px` is per face, the primary one is wider. */
 const tmBtnShape =
   'inline-flex items-center justify-center gap-[0.45rem] h-10 min-h-[48px] py-0 rounded-[0.65rem] text-[0.875rem] font-semibold cursor-pointer w-auto min-w-max whitespace-nowrap no-underline touch-manipulation box-border [transition:background-color_0.15s_ease,color_0.15s_ease,border-color_0.15s_ease] upto-767:w-full upto-767:min-w-0 disabled:opacity-[0.55] disabled:cursor-not-allowed disabled:pointer-events-none dark:text-white';
 
@@ -88,7 +88,7 @@ const tmBtnFaces = {
 /** A button in the page header: never shrinks. */
 export const homeButtonClass = (face: keyof typeof tmBtnFaces) => `${tmBtnShape} shrink-0 ${tmBtnFaces[face]}`;
 
-/** A button in a card's action row: the row's buttons share its width (`.pt-therapist-card-actions .tm-btn`). */
+/** A button in a card's action row: the row's buttons share its width (the old therapist card actions rule). */
 export const homeCardButtonClass = (face: keyof typeof tmBtnFaces) => `${tmBtnShape} flex-1 ${tmBtnFaces[face]}`;
 
 export type HomeCardStatus = 'approved' | 'pending' | 'declined' | 'waiting';

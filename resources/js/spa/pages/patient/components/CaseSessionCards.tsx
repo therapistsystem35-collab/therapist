@@ -11,7 +11,7 @@ import {
   caseSessionCardTitleClass,
   caseSessionCardsClass,
   caseSessionDot,
-} from './caseClasses';
+} from '@/components/patient/caseClasses';
 import type { SessionParts } from './CaseSessionHistory';
 
 type Props = {

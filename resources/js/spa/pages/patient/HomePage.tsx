@@ -36,7 +36,7 @@ import {
   homeStatsClass,
   homeTherapistGridClass,
   homeTopClass,
-} from './components/homeClasses';
+} from '@/components/patient/homeClasses';
 
 /**
  * Patient home ("Your treatment"). Markup follows the production Filament page (utilities in components/homeClasses.ts);

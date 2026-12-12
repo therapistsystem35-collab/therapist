@@ -32,7 +32,7 @@ import {
   caseModalInfoFieldClass,
   caseModalInfoLabelClass,
   caseModalInfoTextClass,
-} from './caseModalClasses';
+} from '@/components/patient/caseModalClasses';
 import { padServerDay } from './serverDay';
 import {
   CalendarDaysOutlineIcon,

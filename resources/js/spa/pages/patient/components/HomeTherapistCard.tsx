@@ -20,7 +20,7 @@ import {
   homeContactListClass,
   homeInactiveBadgeClass,
   homeTagClass,
-} from './homeClasses';
+} from '@/components/patient/homeClasses';
 
 /**
  * One care-team card on the patient home: the therapist, their status, contact details, the access tags and what the patient

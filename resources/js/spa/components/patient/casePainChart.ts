@@ -3,7 +3,7 @@ import { t } from '@/lib/i18n/t';
 import { formatNumber } from '@/lib/format';
 import { formatMonthDay } from '@/lib/dates/format';
 import type { Locale } from '@/lib/i18n/translator';
-import type { PainChartPoint as PainPoint } from '../../../lib/api/patient/cases';
+import type { PainChartPoint as PainPoint } from '../../lib/api/patient/cases';
 
 /** The case page's pain chart (Chart.js): its colours and config, at the production case-detail.blade.php values. */
 

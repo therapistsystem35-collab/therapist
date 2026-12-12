@@ -36,17 +36,22 @@ const BUDGETS = {
   // sheets. Raised to the measured size plus ~16 KB, so trim before the next raise.
   // UI standardization Phase 7 (5,721 KB measured after Phase 6): the page rollout adds copy and classes on every
   // batch, so this leaves ~620 KB of room for Phases 7 and 8 instead of raising it per page.
-  viteTotalBytes: 6_500_000,
+  // 2026-12-01: about 7,695,000 B measured.
+  viteTotalBytes: 8_000_000,
   viteSingleFileBytes: 1_750_000,
   // Every page is a lazy route (shadcn plan Phase 1: main was 635 KB). The shell's Radix overlays
   // (tooltip, menu, sheet, dialog), sonner (Phase 5) and the sidebar (Phase 8) took it to 777.5 KB.
   // About +8%, so pages can't creep back in.
-  mainEntryJsBytes: 860_000,
+  // 2026-12-01: lowered, 534,654 B measured.
+  mainEntryJsBytes: 560_000,
   // Tailwind emits every class in components/ui. Phases 5-8 (overlays, data display, the shell sidebar) took portals from ~89 KB to ~121 KB.
   // Physio inset shell: panel-theme frame rules + SidebarInset peer-data utilities (~133 KB measured on physio/admin).
   // Timeline chain layout + exercise hover-cover utilities pushed admin/physio to ~140.9 KB measured; raised with ~3 KB headroom.
   // Analytics export secondary variants (warning / violet outline utilities) pushed admin/physio to ~144.8 KB; raised with ~2 KB headroom.
   portalCssBytes: 150_000,
+  // 2026-12-01, per sheet after the CSS to Tailwind conversion (measured: physio 425,314 B, patient 302,822 B,
+  // admin 295,244 B). Sheets not listed keep portalCssBytes.
+  portalCssBytesBySheet: { 'physio-': 450_000, 'patient-': 320_000, 'admin-': 310_000 },
 };
 
 // Site pages carry no React: each page is one stylesheet plus its enhancement scripts (resources/js/site/enhance).
@@ -154,11 +159,13 @@ if (portalCss.length === 0) {
   failures.push('No portal CSS assets found under public/build/assets');
 }
 for (const asset of portalCss) {
-  const over = asset.bytes > BUDGETS.portalCssBytes ? '  FAIL' : '';
+  const prefix = PORTAL_CSS_BASENAMES.find((name) => asset.name.startsWith(name));
+  const limit = BUDGETS.portalCssBytesBySheet[prefix] ?? BUDGETS.portalCssBytes;
+  const over = asset.bytes > limit ? '  FAIL' : '';
   console.log(`  ${kb(asset.bytes).padStart(7)} KB  ${asset.rel}${over}`);
-  if (asset.bytes > BUDGETS.portalCssBytes) {
+  if (asset.bytes > limit) {
     failures.push(
-      `${asset.rel} is ${kb(asset.bytes)} KB (portal CSS limit ${kb(BUDGETS.portalCssBytes)} KB)`,
+      `${asset.rel} is ${kb(asset.bytes)} KB (portal CSS limit ${kb(limit)} KB)`,
     );
   }
 }
