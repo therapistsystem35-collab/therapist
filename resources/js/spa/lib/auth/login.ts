@@ -41,7 +41,7 @@ export async function submitLogin(body: {
   'cf-turnstile-response': string;
 }): Promise<LoginSuccess | LoginFailure> {
   try {
-    const response = await client.post<Record<string, unknown>>('/login', body);
+    const response = await postLogin(body);
 
     if (response.data.two_factor === true) {
       return { ok: true, redirect: '/two-factor-challenge' };
@@ -55,9 +55,28 @@ export async function submitLogin(body: {
   }
 }
 
+/** A 419 (stale CSRF token) refreshes the XSRF cookie and retries once, so the user never notices. */
+async function postLogin(body: Record<string, unknown>) {
+  try {
+    return await client.post<Record<string, unknown>>('/login', body);
+  } catch (error) {
+    if (!isAxiosError(error) || error.response?.status !== 419) {
+      throw error;
+    }
+
+    await client.get('/sanctum/csrf-cookie');
+
+    return client.post<Record<string, unknown>>('/login', body);
+  }
+}
+
 function readFailure(error: unknown): Omit<LoginFailure, 'ok'> {
   if (!isAxiosError(error)) {
     return { message: t('kit.lib_auth_login.unable_to_sign_in_please_try_again') };
+  }
+
+  if (error.response?.status === 419) {
+    return { message: t('kit.lib_auth_login.session_expired_refresh') };
   }
 
   const data = error.response?.data;

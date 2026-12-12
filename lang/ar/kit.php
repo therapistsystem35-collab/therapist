@@ -172,6 +172,7 @@ return [
     ],
     'lib_auth_login' => [
         'unable_to_sign_in_please_try_again' => 'تعذّر تسجيل الدخول. يرجى المحاولة مرة أخرى.',
+        'session_expired_refresh' => 'انتهت صلاحية هذه الصفحة. حدّث الصفحة وحاول مرة أخرى.',
     ],
     'lib_realtime_use_realtime' => [
         'new_notification' => 'إشعار جديد',

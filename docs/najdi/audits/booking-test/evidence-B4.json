@@ -1,0 +1,85 @@
+{
+  "providerRequests": [],
+  "consoleErrors": [],
+  "failedRequests": [],
+  "pages": {
+    "B4-countdown": {
+      "url": "http://localhost:8080/book/DMXP-7K2R/code",
+      "lang": "en",
+      "dir": "ltr",
+      "text": "EN\n\nBD\n\nDr. Booking Demo\n\nDemo Clinic Hamra\n\nBack\n\nStep 4 of 5: Code\n\nWed 23 Dec, 1:00 PM\n\n60 min, Demo Clinic Hamra\n\nChange\nEnter the code\n\nIf the number can receive WhatsApp, a code is on its way. It is valid for 5 minutes.\n\nCode sent to ⁦+961 70 ••• 014⁩\nChange number\n\n6 digit code\nVerify and continue\nNew code in 0:58\n\nStill nothing? Call the clinic: +961 1 995 445\n\nTerms\nPrivacy\n\n© 2026\nPowered by",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "width": 1440,
+      "buttons": [
+        {
+          "text": "EN",
+          "disabled": false
+        },
+        {
+          "text": "Verify and continue",
+          "disabled": false
+        }
+      ],
+      "inputs": [
+        {
+          "name": "code",
+          "id": "code",
+          "type": "text",
+          "value": "",
+          "checked": false,
+          "disabled": false
+        }
+      ]
+    },
+    "B4-limit": {
+      "url": "http://localhost:8080/book/DMXP-7K2R/details",
+      "lang": "en",
+      "dir": "ltr",
+      "text": "EN\n\nBD\n\nDr. Booking Demo\n\nDemo Clinic Hamra\n\nBack\n\nStep 3 of 5: Your details\n\nWed 23 Dec, 1:00 PM\n\n60 min, Demo Clinic Hamra\n\nChange\nYour details\n\nThe clinic uses these to contact you and confirm the time.\n\nFull name\n\nBooking for a child? Enter the child's name.\n\nMobile number\n+961\n\nToo many codes asked for. Please try again in about 57 minutes, or call the clinic.\n\nWe'll send a code on WhatsApp.\n\nSend code\nTerms\nPrivacy\n\n© 2026\nPowered by",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "width": 1440,
+      "buttons": [
+        {
+          "text": "EN",
+          "disabled": false
+        },
+        {
+          "text": "+961",
+          "disabled": false
+        },
+        {
+          "text": "Send code",
+          "disabled": false
+        }
+      ],
+      "inputs": [
+        {
+          "name": "full_name",
+          "id": "full_name",
+          "type": "text",
+          "value": "Test Bfour Resend",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "",
+          "id": "phone-local",
+          "type": "tel",
+          "value": "70 000 014",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "phone",
+          "id": "phone",
+          "type": "hidden",
+          "value": "+96170000014",
+          "checked": false,
+          "disabled": false
+        }
+      ]
+    }
+  }
+}

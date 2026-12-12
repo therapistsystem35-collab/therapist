@@ -1,0 +1,94 @@
+{
+  "providerRequests": [],
+  "consoleErrors": [],
+  "failedRequests": [],
+  "pages": {
+    "C1-code": {
+      "url": "http://localhost:8080/book/DMXP-7K2R/code",
+      "lang": "en",
+      "dir": "ltr",
+      "text": "EN\n\nBD\n\nDr. Booking Demo\n\nDemo Clinic Hamra\n\nBack\n\nStep 4 of 5: Code\n\nWed 16 Dec, 11:00 AM\n\n60 min, Demo Clinic Hamra\n\nChange\nEnter the code\n\nIf the number can receive WhatsApp, a code is on its way. It is valid for 5 minutes.\n\nCode sent to ⁦+961 70 ••• 010⁩\nChange number\n\n6 digit code\nVerify and continue\nNew code in 0:58\n\nStill nothing? Call the clinic: +961 1 995 445\n\nTerms\nPrivacy\n\n© 2026\nPowered by",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "width": 1440,
+      "buttons": [
+        {
+          "text": "EN",
+          "disabled": false
+        },
+        {
+          "text": "Verify and continue",
+          "disabled": false
+        }
+      ],
+      "inputs": [
+        {
+          "name": "code",
+          "id": "code",
+          "type": "text",
+          "value": "",
+          "checked": false,
+          "disabled": false
+        }
+      ]
+    },
+    "C1-review": {
+      "url": "http://localhost:8080/book/DMXP-7K2R/review",
+      "lang": "en",
+      "dir": "ltr",
+      "text": "EN\n\nBD\n\nDr. Booking Demo\n\nDemo Clinic Hamra\n\nBack\n\nStep 5 of 5: Review\n\nCheck your booking\nWith\nDr. Booking Demo\nWhen\nWednesday 16 December 2026\n11:00 AM (Beirut time)\nChange\nLength\n60 min\nWhere\nDemo Clinic Hamra\nHamra Street, Beirut\nGet directions\nChange\nPatient\nTest Cone Newpatient\nChange\n\nYou can cancel up to 12 hours before the appointment from your booking link. After that, please call the clinic.\n\nI agree to the cancellation policy and to share these details with the clinic.\nSend request\nTerms\nPrivacy\n\n© 2026\nPowered by",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "width": 1440,
+      "buttons": [
+        {
+          "text": "EN",
+          "disabled": false
+        },
+        {
+          "text": "Send request",
+          "disabled": false
+        }
+      ],
+      "inputs": [
+        {
+          "name": "consent",
+          "id": "consent",
+          "type": "checkbox",
+          "value": "1",
+          "checked": false,
+          "disabled": false
+        }
+      ]
+    },
+    "C1-done": {
+      "url": "http://localhost:8080/book/DMXP-7K2R/done",
+      "lang": "en",
+      "dir": "ltr",
+      "text": "EN\n\nBD\n\nDr. Booking Demo\n\nRequest sent\n\nThe clinic will contact you to confirm the time.\n\nWith\nDr. Booking Demo\nWhen\nWednesday 16 December 2026\n11:00 AM (Beirut time)\nLength\n60 min\nWhere\nDemo Clinic Hamra\nHamra Street, Beirut\nGet directions\n\nSave this link to check or cancel your booking.\n\nManage your booking\nCopy link\n\nWe do not send this link by message. Keep it private.\n\nCall the clinic\n+961 1 995 445\nWhatsApp the clinic\n\nMake another booking\n\nTerms\nPrivacy\n\n© 2026\nPowered by",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "width": 1440,
+      "buttons": [
+        {
+          "text": "EN",
+          "disabled": false
+        },
+        {
+          "text": "Copy link",
+          "disabled": false
+        }
+      ],
+      "inputs": [
+        {
+          "name": "",
+          "id": "booking-link-field",
+          "type": "text",
+          "value": "http://localhost:8080/booking/3OONXylq_F2jdTbKC6VUn7O2XfljbNFgqrOP4nXFjYfnDXkx",
+          "checked": false,
+          "disabled": false
+        }
+      ]
+    }
+  }
+}

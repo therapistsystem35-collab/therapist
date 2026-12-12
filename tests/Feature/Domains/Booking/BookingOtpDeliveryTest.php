@@ -2,14 +2,21 @@
 
 declare(strict_types=1);
 
-use App\Domains\Automation\Support\WhatsAppParameterRedactor;
 use App\Domains\Automation\Enums\WhatsAppSendClass;
+use App\Domains\Automation\AutomationServiceProvider;
+use App\Domains\Automation\Channels\GuardedMessageChannel;
+use App\Domains\Automation\Channels\LogMessageChannel;
+use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Support\WhatsAppParameterRedactor;
 use App\Domains\Booking\Actions\VerifyBookingOtpAction;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
 require_once __DIR__.'/Support/OtpTestHelpers.php';
@@ -20,6 +27,76 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
     app()->detectEnvironment(fn () => 'testing');
+});
+
+function otpMessagesLogFile(): string
+{
+    $path = storage_path('logs/test-messages-'.uniqid().'.log');
+    config()->set('logging.channels.messages', ['driver' => 'single', 'path' => $path, 'level' => 'info']);
+    Log::forgetChannel('messages');
+
+    return $path;
+}
+
+// ─── 7.5 Channel ───────────────────────────────────────────────────────────
+
+it('binds the log channel for MESSAGE_CHANNEL=log and keeps guarded Meta delivery otherwise', function (): void {
+    (new AutomationServiceProvider(app()))->register();
+
+    config()->set('services.message_channel', 'log');
+    expect(app(IMessageChannel::class))->toBeInstanceOf(LogMessageChannel::class);
+
+    config()->set('services.message_channel', 'whatsapp');
+    expect(app(IMessageChannel::class))->toBeInstanceOf(GuardedMessageChannel::class);
+});
+
+it('refuses to boot with the log channel in production', function (): void {
+    config()->set('services.message_channel', 'log');
+    app()->detectEnvironment(fn () => 'production');
+
+    expect(fn () => (new AutomationServiceProvider(app()))->boot())
+        ->toThrow(RuntimeException::class, 'MESSAGE_CHANNEL=log is not allowed in production');
+
+    config()->set('services.message_channel', 'log');
+    app()->detectEnvironment(fn () => 'staging');
+    (new AutomationServiceProvider(app()))->boot();
+});
+
+it('logs messages with only the last 3 digits of the recipient and no variables', function (): void {
+    $path = otpMessagesLogFile();
+
+    (new LogMessageChannel)->send(new MessageData(
+        to: 'whatsapp:+96171123456',
+        body: '',
+        template: WhatsAppTemplateMessage::verificationCode('482913'),
+    ));
+
+    $written = (string) file_get_contents($path);
+    @unlink($path);
+
+    expect($written)->toContain('********456')
+        ->toContain('verification_code')
+        ->toContain(WhatsAppParameterRedactor::MASK)
+        ->not->toContain('482913')
+        ->not->toContain('71123456')
+        ->and(LogMessageChannel::maskRecipient('whatsapp:+96171123456'))->toBe('********456')
+        ->and(LogMessageChannel::maskRecipient('12'))->toBe('**');
+});
+
+it('never writes variables from the log channel in production', function (): void {
+    $path = otpMessagesLogFile();
+    app()->detectEnvironment(fn () => 'production');
+
+    (new LogMessageChannel)->send(new MessageData(
+        to: 'whatsapp:+96171123456',
+        body: '',
+        template: WhatsAppTemplateMessage::verificationCode('482913'),
+    ));
+
+    $written = (string) file_get_contents($path);
+    @unlink($path);
+
+    expect($written)->toContain(WhatsAppParameterRedactor::MASK)->not->toContain('482913');
 });
 
 // ─── 7.6 The code stays secret ─────────────────────────────────────────────

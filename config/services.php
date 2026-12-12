@@ -43,6 +43,12 @@ return [
     ],
 
     /*
+    | "whatsapp" uses the existing guarded Meta delivery path. "log" writes
+    | messages to the dedicated messages log and is refused in production.
+    */
+    'message_channel' => env('MESSAGE_CHANNEL', 'whatsapp'),
+
+    /*
     | Comma separated numbers whatsapp:test-template may send to outside local and testing. Empty
     | (the default) means staging and production refuse every number.
     */

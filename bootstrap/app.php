@@ -115,7 +115,16 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
 
-        // HTML error pages are React : ErrorPageResponder swaps Laravel's page for errors.{code}
+        // JSON/XHR callers never see Laravel's raw "CSRF token mismatch." text.
+        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => __('errors.pages.page_expired.message')], 419);
+            }
+
+            return null;
+        });
+
+        // HTML error pages are React :ErrorPageResponder swaps Laravel's page for errors.{code}
         // or the prerendered 5xx page. Auth middleware throws before the response unwinds to
         // PreventSensitiveResponseCaching, so it runs here too.
         $exceptions->respond(function (Response $response, \Throwable $exception, Request $request): Response {

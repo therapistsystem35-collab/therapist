@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Automation;
 
 use App\Domains\Automation\Channels\GuardedMessageChannel;
+use App\Domains\Automation\Channels\LogMessageChannel;
 use App\Domains\Automation\Channels\MetaWhatsAppChannel;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
@@ -19,17 +20,24 @@ final class AutomationServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Every send goes through the shared budget (GuardedMessageChannel) into the Meta Cloud API.
-        $this->app->bind(IMessageChannel::class, fn (Application $app): IMessageChannel => new GuardedMessageChannel(
-            $app->make(MetaWhatsAppChannel::class),
-            $app->make(WhatsAppSendBudget::class),
-            $app->make(WhatsAppRecipientHash::class),
-        ));
+        // MESSAGE_CHANNEL=log records messages without contacting Meta. Unset/default behavior
+        // remains the guarded Meta Cloud API path.
+        $this->app->bind(IMessageChannel::class, fn (Application $app): IMessageChannel => self::usesLogChannel()
+            ? $app->make(LogMessageChannel::class)
+            : new GuardedMessageChannel(
+                $app->make(MetaWhatsAppChannel::class),
+                $app->make(WhatsAppSendBudget::class),
+                $app->make(WhatsAppRecipientHash::class),
+            ));
         $this->app->bind(IOutboundMessageRepository::class, OutboundMessageRepository::class);
     }
 
     public function boot(): void
     {
+        if (self::usesLogChannel() && $this->app->isProduction()) {
+            throw new RuntimeException('MESSAGE_CHANNEL=log is not allowed in production: patients would never receive their messages. Set MESSAGE_CHANNEL=whatsapp.');
+        }
+
         if (! $this->app->isProduction()) {
             return;
         }
@@ -48,5 +56,10 @@ final class AutomationServiceProvider extends ServiceProvider
         if ($missing !== []) {
             throw new RuntimeException('WhatsApp needs '.implode(', ', $missing).' in production.');
         }
+    }
+
+    private static function usesLogChannel(): bool
+    {
+        return config('services.message_channel') === 'log';
     }
 }

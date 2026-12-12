@@ -240,6 +240,7 @@
 @source not '../lib/rum.ts';
 @source not '../lib/uiPrefs';
 @source not '../pages/auth';
+@source not '../pages/booking/screens/parts.tsx';
 @source not '../pages/public';
 @source not '../pages/shared/NotificationsPage.tsx';
 @source not '../shells/AdminShell.tsx';

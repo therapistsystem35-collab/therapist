@@ -87,6 +87,16 @@ return [
             'tap' => [\App\Core\Logging\TapRedactingLogChannel::class],
         ],
 
+        // MESSAGE_CHANNEL=log output. Kept separate from laravel.log and redacted by
+        // LogMessageChannel before it reaches this file.
+        'messages' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/messages.log'),
+            'level' => 'info',
+            'days' => env('LOG_MESSAGES_DAYS', 7),
+            'replace_placeholders' => true,
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

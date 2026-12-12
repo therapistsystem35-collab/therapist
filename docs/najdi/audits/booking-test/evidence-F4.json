@@ -1,0 +1,23 @@
+{
+  "providerRequests": [],
+  "consoleErrors": [],
+  "failedRequests": [],
+  "pages": {
+    "F4-manage-after-move-to-past": {
+      "url": "http://localhost:8080/booking/a_5tVfpkVxKPOF02yhw5f6gxdNiezbD6eE5pd5MJ5gGzpdZu",
+      "lang": "en",
+      "dir": "ltr",
+      "text": "EN\n\nBD\n\nDr. Booking Demo\n\nYour booking\n\nThis appointment is completed\n\nThe clinic marked this visit as done. You can book another time below.\n\nWith\nDr. Booking Demo\nWhen\nThursday 10 December 2026\n2:00 PM (Beirut time)\nLength\n45 min\nWhere\nDemo Clinic Verdun\nVerdun Street, Beirut\nGet directions\nCall the clinic\n+961 1 969 965\nWhatsApp the clinic\n\nBook another time\n\nTerms\nPrivacy\n\n© 2026\nPowered by",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "width": 1440,
+      "buttons": [
+        {
+          "text": "EN",
+          "disabled": false
+        }
+      ],
+      "inputs": []
+    }
+  }
+}

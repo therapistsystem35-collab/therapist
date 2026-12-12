@@ -83,3 +83,12 @@ docs/najdi/audits/landing-pages-react-screens/
 *.sql
 *.sql.gz
 *.dump
+
+# graphify
+graphify-out/
+
+# audit screenshots (temporary verification images, never commit)
+docs/najdi/audits/**/*.png
+docs/najdi/audits/**/*.jpg
+docs/najdi/audits/**/*.jpeg
+docs/najdi/audits/**/*.webp

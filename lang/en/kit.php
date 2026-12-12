@@ -172,6 +172,7 @@ return [
     ],
     'lib_auth_login' => [
         'unable_to_sign_in_please_try_again' => 'Unable to sign in. Please try again.',
+        'session_expired_refresh' => 'This page expired. Refresh the page and try again.',
     ],
     'lib_realtime_use_realtime' => [
         'new_notification' => 'New notification',

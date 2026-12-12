@@ -93,7 +93,7 @@ page_out=$({ grep -R -H -a -o -P "${code_includes[@]}" -e "$page_re" resources/j
 if [[ -z "$page_out" ]]; then
     page_prefixes=0
 else
-    page_prefixes=$(printf '%s\n' "$page_out" | grep -v -E '^pt-([0-9]+(\.[0-9]+)?|px)$' | wc -l | tr -d ' ')
+    page_prefixes=$(printf '%s\n' "$page_out" | { grep -v -E '^pt-([0-9]+(\.[0-9]+)?|px)$' || true; } | wc -l | tr -d ' ')
 fi
 
 filament_imports=0

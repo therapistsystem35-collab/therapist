@@ -18,6 +18,7 @@
 @source not '../../../../docs';
 @source not '../../../../tests';
 @source not '../components/auth';
+@source not '../components/booking';
 @source not '../components/common/appointments';
 @source not '../components/common/booking-settings';
 @source not '../components/common/canvas/calendar';

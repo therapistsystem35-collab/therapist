@@ -19,6 +19,7 @@
 @source not '../../../../docs';
 @source not '../../../../tests';
 @source not '../components/auth';
+@source not '../components/booking';
 @source not '../components/common/icons/custom';
 @source not '../components/patient';
 @source not '../lib/api/patient';
