@@ -19,6 +19,8 @@ interface IconButtonBase {
 interface IconButtonBusy {
   /** The glyph becomes a spinner and the button is disabled while its action loads. Default false. */
   busy?: boolean;
+  /** It changes data: disabled once the account is read only. */
+  writes?: boolean;
 }
 
 const HIT_AREA: Record<'sm' | 'md', string> = {

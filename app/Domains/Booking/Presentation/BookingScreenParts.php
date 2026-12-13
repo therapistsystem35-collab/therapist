@@ -89,7 +89,7 @@ final class BookingScreenParts
     public function progress(BookingFlowContext $flow, string $step): array
     {
         $multiple = $this->pages->offeredCount($flow->therapistId) > 1;
-        $code = (bool) config('booking.otp_enabled');
+        $code = (bool) config('booking.otp_enabled') && $flow->state->patientType() !== BookingPatientType::Returning;
 
         $steps = [...($multiple ? ['location'] : []), 'time', 'details', ...($code ? ['code'] : []), 'review'];
 
@@ -98,7 +98,8 @@ final class BookingScreenParts
             'time' => $multiple ? 'location' : 'landing',
             'details' => 'time',
             'code' => 'details',
-            default => $code ? 'code' : 'details',
+            // Back from review goes to the details: a verified visitor is sent straight past the code screen.
+            default => 'details',
         };
 
         return [

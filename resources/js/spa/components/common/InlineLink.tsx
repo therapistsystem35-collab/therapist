@@ -22,6 +22,7 @@ export function InlineLink({
   touchTarget = false,
   title,
   dir,
+  newTab = false,
   children,
 }: {
   href: string;
@@ -31,12 +32,14 @@ export function InlineLink({
   /** A 44px tall tap target below 768px. */
   touchTarget?: boolean;
   title?: string;
+  /** Open in a new tab (an outside service such as WhatsApp). */
+  newTab?: boolean;
   children?: ReactNode;
 }) {
   const tooltip = title ?? (truncate && typeof children === 'string' ? children : undefined);
 
   return (
-    <a className={cn(VARIANT[variant], touchTarget && 'max-md:inline-flex max-md:min-h-11 max-md:items-center', truncate && 'inline-block max-w-full truncate align-bottom')} href={href} title={tooltip} dir={dir}>
+    <a className={cn(VARIANT[variant], touchTarget && 'max-md:inline-flex max-md:min-h-11 max-md:items-center', truncate && 'inline-block max-w-full truncate align-bottom')} href={href} title={tooltip} dir={dir} target={newTab ? '_blank' : undefined} rel={newTab ? 'noopener noreferrer' : undefined}>
       {children}
     </a>
   );

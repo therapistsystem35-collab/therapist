@@ -64,11 +64,14 @@ final class LocationSettingsRepository
             ->keyBy('therapist_location_id');
     }
 
-    public function upsert(int $therapistUserId, int $locationId, bool $offered, int $capacity): BookingLocationSettings
+    /**
+     * @param  array<string, int|null>  $overrides  the location's own values; a key left out keeps what is saved
+     */
+    public function upsert(int $therapistUserId, int $locationId, bool $offered, int $capacity, array $overrides = []): BookingLocationSettings
     {
         return BookingLocationSettings::query()->updateOrCreate(
             ['therapist_id' => $therapistUserId, 'therapist_location_id' => $locationId],
-            ['offered' => $offered, 'capacity' => $capacity],
+            [...$overrides, 'offered' => $offered, 'capacity' => $capacity],
         );
     }
 

@@ -58,7 +58,7 @@ export function PhysioTemplateCard({ template, onAction }: { template: PhysioTem
   return (
     <li data-part="card" data-tpl-card data-inactive={template.is_active ? undefined : ''} className={cardClass}>
       <div data-part="accent" aria-hidden="true" className={accentClass} />
-      <Button
+      <Button writes
         type="button"
         variant="outlined"
         size="record"
@@ -107,7 +107,7 @@ export function PhysioTemplateCard({ template, onAction }: { template: PhysioTem
             <Button type="button" variant="tinted" size="section" data-tpl-more-actions icon={<Icon icon={EllipsisIcon} />} faceClassName={moreTriggerClass}>{t('physio.templates.more_actions')}</Button>
           )}
         >
-          <DropdownMenuItem tone={template.action === 'Delete' ? 'danger' : 'default'} icon={actionIcon(template.action)} onSelect={() => onAction(template)}>
+          <DropdownMenuItem writes tone={template.action === 'Delete' ? 'danger' : 'default'} icon={actionIcon(template.action)} onSelect={() => onAction(template)}>
             {label}
           </DropdownMenuItem>
         </DropdownMenu>

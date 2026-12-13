@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Models;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Booking\Enums\BookingForWhom;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestSource;
 use App\Domains\Booking\Enums\BookingRequestStatus;
@@ -66,6 +67,8 @@ class BookingRequest extends Model
         'holder_changed_at',
         'locale',
         'full_name',
+        'booking_for',
+        'booker_name',
         'utm',
         'src',
         'visitor_hash',
@@ -79,6 +82,11 @@ class BookingRequest extends Model
         'purged_at',
         'ip_hash',
         'nudged_at',
+        'patient_known_state',
+        'patient_notice_token',
+        'therapist_known_state',
+        'therapist_notice_token',
+        'patient_change_count',
     ];
 
     protected function casts(): array
@@ -98,6 +106,8 @@ class BookingRequest extends Model
             'purged_at' => 'datetime',
             // Encrypted at rest (spec 15.4.4). Eloquent-only writes.
             'phone_e164' => 'encrypted',
+            'booking_for' => BookingForWhom::class,
+            'booker_name' => 'encrypted',
             'full_name' => 'encrypted',
             'utm' => 'array',
         ];

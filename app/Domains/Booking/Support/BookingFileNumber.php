@@ -23,7 +23,7 @@ final class BookingFileNumber
      */
     public static function forms(string $input): array
     {
-        $typed = mb_strtoupper(trim((string) preg_replace('/\s+/u', ' ', $input)));
+        $typed = mb_strtoupper(trim((string) preg_replace('/\s+/u', ' ', BookingDigits::toAscii($input))));
 
         if ($typed === '' || mb_strlen($typed) > self::MAX_LENGTH) {
             return [];

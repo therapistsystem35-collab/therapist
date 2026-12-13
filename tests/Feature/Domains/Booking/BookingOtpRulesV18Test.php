@@ -10,7 +10,6 @@ use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestSource;
-use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use App\Domains\Booking\Models\BookingOtp;
 use App\Domains\Booking\Models\BookingRequest;
@@ -54,52 +53,16 @@ function v18Review(string $slug): Illuminate\Testing\TestResponse
     return test()->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '']);
 }
 
-it('with codes on, refuses a public returning patient whose phone did not pass a code', function (): void {
+it('confirms a public returning patient directly with no code, whatever the code switch says', function (bool $otp): void {
     [$therapist, [$location]] = createRequestSetUp();
-    config()->set('booking.otp_enabled', true);
+    config()->set('booking.otp_enabled', $otp);
     $patient = createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456');
 
-    expect(v18Returning($therapist, $location, $patient, ['verified' => false])->status)->toBe(R::NOT_VERIFIED)
-        ->and(BookingRequest::query()->count())->toBe(0)
-        ->and(AppointmentSchedule::query()->count())->toBe(0);
-});
-
-it('with codes on, confirms a public returning patient directly once the phone passed a code', function (): void {
-    [$therapist, [$location]] = createRequestSetUp();
-    config()->set('booking.otp_enabled', true);
-    $patient = createRequestPatient($therapist, '71 123 456');
-    createRequestPhone($therapist, '71 123 456', otpVerified: true);
-
-    expect(v18Returning($therapist, $location, $patient)->status)->toBe(R::CONFIRMED)
-        ->and(AppointmentSchedule::query()->sole()->patient_id)->toBe($patient->id);
-});
-
-it('with codes off, sends a public returning patient without a verified phone to pending, never confirmed', function (): void {
-    [$therapist, [$location]] = createRequestSetUp();
-    config()->set('booking.otp_enabled', false);
-    $patient = createRequestPatient($therapist, '71 123 456');
-    createRequestPhone($therapist, '71 123 456');
-
-    $result = v18Returning($therapist, $location, $patient, ['verified' => false]);
-    $request = BookingRequest::query()->sole();
-
-    expect($result->status)->toBe(R::PENDING)
-        ->and($request->status)->toBe(BookingRequestStatus::Pending)
-        ->and($request->confirmed_directly)->toBeFalse()
-        ->and($request->patient_id)->toBe($patient->id)
-        ->and($request->phone_verified)->toBeFalse()
-        ->and(AppointmentSchedule::query()->count())->toBe(0);
-});
-
-it('with codes off, still confirms a returning patient directly when the session phone is verified', function (): void {
-    [$therapist, [$location]] = createRequestSetUp();
-    config()->set('booking.otp_enabled', false);
-    $patient = createRequestPatient($therapist, '71 123 456');
-    createRequestPhone($therapist, '71 123 456', otpVerified: true);
-
-    expect(v18Returning($therapist, $location, $patient)->status)->toBe(R::CONFIRMED);
-});
+    expect(v18Returning($therapist, $location, $patient, ['verified' => false])->status)->toBe(R::CONFIRMED)
+        ->and(AppointmentSchedule::query()->sole()->patient_id)->toBe($patient->id)
+        ->and(BookingRequest::query()->sole()->confirmed_directly)->toBeTrue();
+})->with([true, false]);
 
 it('confirms a patient portal booking directly in both flag states, with no code', function (bool $otp): void {
     [$therapist, [$location]] = createRequestSetUp();
@@ -133,43 +96,19 @@ it('with codes on, refuses a new patient whose phone did not pass a code and hol
         ->and(BookingRequest::query()->sole()->phone_verified)->toBeTrue();
 });
 
-it('with codes on, takes a returning patient through details, a code and then a direct confirm', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp(otp: true);
-    $patient = createRequestPatient($therapist, '71 123 456');
-    publicFlowPickSlot($slug, 'returning');
-
-    publicFlowReturningVerified($slug, $patient->file_no);
-    Queue::assertPushed(SendBookingOtpJob::class, 1);
-    v18Review($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
-
-    expect(BookingRequest::query()->sole()->confirmed_directly)->toBeTrue();
-});
-
-it('with codes on, never confirms a returning patient who skips the code step', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp(otp: true);
+it('takes a returning patient through details and review to a direct confirm, sending no code', function (bool $otp): void {
+    [$therapist, , $slug] = publicFlowSetUp(otp: $otp);
     $patient = createRequestPatient($therapist, '71 123 456');
     publicFlowPickSlot($slug, 'returning');
     Queue::fake([SendBookingOtpJob::class]);
 
-    publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.code', ['slug' => $slug]));
-    v18Review($slug)->assertRedirect(route('booking.public.code', ['slug' => $slug]));
-
-    expect(BookingRequest::query()->count())->toBe(0)->and(AppointmentSchedule::query()->count())->toBe(0);
-});
-
-it('with codes off, sends a returning patient through the public flow to pending', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp();
-    $patient = createRequestPatient($therapist, '71 123 456');
-    publicFlowPickSlot($slug, 'returning');
-
-    publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    publicFlowReturningVerified($slug, $patient->file_no);
+    Queue::assertNotPushed(SendBookingOtpJob::class);
     v18Review($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
-    $request = BookingRequest::query()->sole();
-    expect($request->status)->toBe(BookingRequestStatus::Pending)
-        ->and($request->patient_id)->toBe($patient->id)
-        ->and(AppointmentSchedule::query()->count())->toBe(0);
-});
+    expect(BookingRequest::query()->sole()->confirmed_directly)->toBeTrue()
+        ->and(AppointmentSchedule::query()->sole()->patient_id)->toBe($patient->id);
+})->with([true, false]);
 
 it('reads the verified session phone whatever the flag says', function (bool $otp): void {
     [$therapist] = createRequestSetUp();

@@ -1,3 +1,4 @@
+import { useReadOnly } from '@/lib/auth/readOnly';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/common/Alert';
@@ -99,7 +100,9 @@ export function TemplateEditorPage() {
 
   const save = useSaveTemplateEditor();
   const errors = save.fieldErrors;
-  const readOnly = source?.read_only ?? true;
+  // A template that cannot be edited and an account that is read only lock the editor the same way.
+  const accountLocked = useReadOnly();
+  const readOnly = (source?.read_only ?? true) || accountLocked;
   const status = source?.status ?? 'draft';
   const published = status === 'published';
 
@@ -214,7 +217,7 @@ export function TemplateEditorPage() {
   const actions = readOnly ? null : (
     <>
       {source.can_save_draft ? (
-        <Button
+        <Button writes
           variant="secondary"
           disabled={save.isPending}
           busy={save.isPending && save.variables?.publication === 'draft'}
@@ -224,7 +227,7 @@ export function TemplateEditorPage() {
           {published ? t('physio.template_editor_page.move_to_draft') : t('physio.template_editor_page.save_draft')}
         </Button>
       ) : null}
-      <Button
+      <Button writes
         variant="primary"
         disabled={save.isPending || (published && !dirty)}
         busy={save.isPending && save.variables?.publication === 'published'}
@@ -328,7 +331,7 @@ export function TemplateEditorPage() {
             {readOnly ? <Badge>{t('physio.template_editor_page.read_only_badge')}</Badge> : null}
           </>
         )}
-        subtitle={readOnly ? t('physio.template_editor_page.read_only_note') : dirty ? t('physio.template_editor_page.unsaved') : t('physio.template_editor_page.saved_shortcut')}
+        subtitle={accountLocked ? t('physio.shell_physio_shell.read_only_reason') : readOnly ? t('physio.template_editor_page.read_only_note') : dirty ? t('physio.template_editor_page.unsaved') : t('physio.template_editor_page.saved_shortcut')}
         actions={actions}
       />
       {formError !== undefined ? <Alert tone="danger">{formError}</Alert> : null}

@@ -1,3 +1,4 @@
+import { useWriteLock } from '@/lib/auth/readOnly';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -23,7 +24,7 @@ function hasContent(node: ReactNode): boolean {
  */
 export function CaseEditButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
-    <Button variant="ghost" size="record" type="button" aria-label={label} icon={<Icon icon={PencilIcon} />} onClick={onClick}>
+    <Button writes variant="ghost" size="record" type="button" aria-label={label} icon={<Icon icon={PencilIcon} />} onClick={onClick}>
       {children}
     </Button>
   );
@@ -87,11 +88,14 @@ export function CaseEmptyLine({
   action,
   actionLabel,
   onAction,
+  writes = true,
 }: {
   children: ReactNode;
   action?: ReactNode;
   actionLabel?: string;
   onAction?: () => void;
+  /** The action adds or edits (the default); false for one that only goes somewhere. */
+  writes?: boolean;
 }) {
   const hasAction = hasContent(action) && onAction !== undefined;
 
@@ -99,7 +103,7 @@ export function CaseEmptyLine({
     <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-normal text-muted-foreground">
       <span className="min-w-0">{children}</span>
       {hasAction ? (
-        <CaseLinkButton label={actionLabel} onClick={onAction}>
+        <CaseLinkButton writes={writes} label={actionLabel} onClick={onAction}>
           {action}
         </CaseLinkButton>
       ) : null}
@@ -194,7 +198,7 @@ export function CaseMissingLine({
     <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1">
       <Badge tone="warning" appearance="record" dot>{children}</Badge>
       {hasAction ? (
-        <CaseLinkButton label={actionLabel} onClick={onAction}>
+        <CaseLinkButton writes label={actionLabel} onClick={onAction}>
           {action}
         </CaseLinkButton>
       ) : null}
@@ -219,13 +223,16 @@ export function CaseTodoList({ children }: { children?: ReactNode }) {
 }
 
 /** One item of a `CaseTodoList`: a full-width action row (clipboard, label, chevron that mirrors in RTL). */
-export function CaseTodoItem({ onClick, children }: { onClick: () => void; children?: ReactNode }) {
+export function CaseTodoItem({ onClick, children, writes = false }: { onClick: () => void; children?: ReactNode; writes?: boolean }) {
+  const lock = useWriteLock(writes);
+
   return (
     <li>
       <button
         type="button"
         onClick={onClick}
-        className="-mx-2 flex min-h-9 w-[calc(100%+1rem)] cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent px-2 py-2 text-start hover:bg-band focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-lg:min-h-11"
+        {...lock}
+        className="disabled:cursor-not-allowed disabled:opacity-55 -mx-2 flex min-h-9 w-[calc(100%+1rem)] cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent px-2 py-2 text-start hover:bg-band focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-lg:min-h-11"
       >
         <span className="inline-flex shrink-0 text-primary"><Icon icon={ClipboardListIcon} /></span>
         <span className="min-w-0 flex-1 text-start text-sm font-medium text-primary [overflow-wrap:anywhere]">{children}</span>
@@ -250,13 +257,16 @@ export function CaseFileName({ name }: { name: string }) {
  * target below 1024px. `label` is its accessible name when the visible text alone is too short; it should start with
  * the visible text.
  */
-export function CaseLinkButton({ label, onClick, children }: { label?: string; onClick: () => void; children: ReactNode }) {
+export function CaseLinkButton({ label, onClick, children, writes = false }: { label?: string; onClick: () => void; children: ReactNode; writes?: boolean }) {
+  const lock = useWriteLock(writes);
+
   return (
     <button
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="inline-flex cursor-pointer items-center border-0 bg-transparent p-0 text-start text-sm font-medium text-primary underline-offset-2 [overflow-wrap:anywhere] hover:underline focus-visible:shadow-focus max-lg:min-h-11 max-lg:min-w-11"
+      {...lock}
+      className="disabled:cursor-not-allowed disabled:opacity-55 inline-flex cursor-pointer items-center border-0 bg-transparent p-0 text-start text-sm font-medium text-primary underline-offset-2 [overflow-wrap:anywhere] hover:underline focus-visible:shadow-focus max-lg:min-h-11 max-lg:min-w-11"
     >
       {children}
     </button>

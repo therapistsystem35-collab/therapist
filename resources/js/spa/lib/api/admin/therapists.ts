@@ -23,17 +23,19 @@ export type TherapistRow = {
   email: string;
   subscription: { label: string; variant: 'success' | 'danger' | 'neutral' };
   is_active: boolean;
+  /** `days`: time left, grace days left, or days since the end when read only. */
+  plan_state?: { state: 'active' | 'expiring' | 'grace' | 'read_only' | 'cancelled' | 'none'; days: number | null };
 };
 
 export type TherapistList = {
   data: TherapistRow[];
   meta: NumberedPageMeta;
-  stats: { total: number; active: number; expiring_soon: number };
+  stats: { total: number; active: number; expiring_soon: number; states?: Record<string, number> };
   plans: NamedOption[];
   phone_countries: PhoneCountryOption[];
 };
 
-export type TherapistFilters = { search: string; status: string; planId: string; ending: string; page: number };
+export type TherapistFilters = { search: string; status: string; planId: string; ending: string; page: number; planState?: string };
 
 /** An active plan in the create and assign-plan pickers. */
 export type PlanOption = {
@@ -122,6 +124,8 @@ export type SubscriptionHistoryRow = {
 /** ValidityDayRowFormatter::formatRow; `notes` is `{text, title}`. */
 export type ValidityDayRow = { id: string; days: string; notes: { text: string; title: string }; created_at: string };
 
+export type EndDateChangeRow = { changed_at: string | null; old_ends_at: string | null; new_ends_at: string | null; reason: string; by: string | null; reference: string | null };
+
 export type TherapistSubscriptions = {
   plan: string;
   status: string;
@@ -130,6 +134,7 @@ export type TherapistSubscriptions = {
   ends_at_human: string;
   days_remaining: number | null;
   ends_state: string;
+  end_date_changes?: EndDateChangeRow[];
   history: { data: SubscriptionHistoryRow[]; meta: NumberedPageMeta };
   validity_days: { data: ValidityDayRow[]; meta: NumberedPageMeta };
 };
@@ -174,6 +179,7 @@ export function useTherapists(filters: TherapistFilters) {
         status: filters.status,
         plan_id: filters.planId || undefined,
         ending_within: filters.ending,
+        plan_state: filters.planState && filters.planState !== 'all' ? filters.planState : undefined,
       },
     })).data,
     placeholderData: keepPreviousData,
@@ -321,6 +327,7 @@ export type AssignPlanFields = {
   include_discount: string;
   extra_days: string;
   extra_days_notes: string;
+  keep_remaining_days?: string;
 };
 
 export function useAssignTherapistPlan(id: string) {

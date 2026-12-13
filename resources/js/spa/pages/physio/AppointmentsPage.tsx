@@ -1,8 +1,16 @@
+import { useReadOnly } from '@/lib/auth/readOnly';
+import { Separator } from '@/components/common/Separator';
+import { RequestContact } from '@/components/common/appointments/RequestContact';
+import { RecentlyBooked } from '@/components/common/appointments/RecentlyBooked';
+import { UntoldPatients } from '@/components/common/appointments/UntoldPatients';
+import { Text } from '@/components/common/Text';
+import { axiosFieldErrors } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Textarea } from '@/components/common/Textarea';
 import { FilterBar } from '@/components/common/FilterBar';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { Select } from '@/components/common/Select';
+import { Checkbox } from '@/components/common/Checkbox';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
 import { Field } from '@/components/common/Field';
@@ -24,7 +32,6 @@ import { Cluster, Stack } from '@/components/common/layout/layout';
 import {
   fetchCalendarFeed,
   useAcceptBookingRequest,
-  useBlockRequestNumber,
   useBookingRequests,
   useCalendarPatientSearch,
   useCreateCalendarAppointment,
@@ -91,6 +98,7 @@ export function AppointmentsPage(): ReactNode {
   const frameRef = useRef<HTMLDivElement | null>(null);
   const filters = useRef<CalendarFilters>({ status: 'all', location: 'all', source: 'all', patient: '', guest: '' });
   const { data: me } = useMe();
+  const readOnly = useReadOnly();
   useCalendarFrameSize(frameRef, calendarRef);
   const confirmCapacity = useRef(false);
   const [filter, setFilter] = useState<CalendarFilters>(filters.current);
@@ -112,6 +120,7 @@ export function AppointmentsPage(): ReactNode {
   const [rejecting, setRejecting] = useState<string[]>([]);
   const [reason, setReason] = useState('time_unavailable');
   const [reasonText, setReasonText] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
   // `?book=yyyy-MM-dd` opens the new-appointment form once the feed (and its defaults) is in.
   const bookParam = params.get('book');
   const bookedFromUrl = useRef(false);
@@ -175,7 +184,6 @@ export function AppointmentsPage(): ReactNode {
   const move = useMoveCalendarAppointment();
   const remove = useDeleteCalendarAppointment();
   const resetStrikes = useResetRequestStrikes();
-  const blockNumber = useBlockRequestNumber();
   const acceptRequest = useAcceptBookingRequest();
   const reject = useRejectBookingRequests();
   const rememberView = useRememberCalendarView();
@@ -202,10 +210,20 @@ export function AppointmentsPage(): ReactNode {
     onSaved: refetch,
   });
   const accepting = useFormModal(acceptRequest, {
-    empty: () => ({ choice: '' }),
-    variables: (fields, row: BookingRequestRow | null) => ({ id: row?.id ?? '', choice: fields.choice, full_name: row?.accept.name ?? '' }),
+    empty: () => ({ choice: '', full_name: '', relationship: '', relationship_note: '', guardian_name: '' }),
+    variables: (fields, row: BookingRequestRow | null) => ({ id: row?.id ?? '', ...fields }),
     onSaved: refetch,
   });
+  const openAccept = (row: BookingRequestRow): void => accepting.openWith(
+    { choice: '', full_name: row.accept.name, relationship: '', relationship_note: '', guardian_name: row.accept.guardianName },
+    row,
+  );
+  const acceptChoice = accepting.target?.accept.choices.find((item) => item.value === accepting.fields.choice) ?? null;
+  const acceptError = axiosFieldErrors(acceptRequest.error).request;
+  const waiting = requests.data?.rows ?? [];
+  // Only rows still waiting count as ticked: one answered elsewhere drops out by itself.
+  const ticked = waiting.filter((row) => selected.includes(row.id)).map((row) => row.id);
+  const tick = (id: string, on: boolean): void => setSelected(on ? [...ticked, id] : ticked.filter((other) => other !== id));
 
   const capacityFor: 'booking' | 'move' | null = booking.open && booking.errors.confirm_capacity
     ? 'booking'
@@ -235,6 +253,8 @@ export function AppointmentsPage(): ReactNode {
   };
 
   const openBooking = (date: string): void => {
+    // Clicking an empty slot books too, so the guard sits here and not only on the buttons.
+    if (readOnly) return;
     confirmCapacity.current = false;
     booking.openWith(blankBooking(date, meta?.default_location_id ?? ''));
   };
@@ -297,10 +317,13 @@ export function AppointmentsPage(): ReactNode {
     <Page fill>
       <AppointmentsHeader stats={meta?.stats ?? null} />
 
+      <UntoldPatients rows={requests.data?.untold ?? []} />
+
       <CalendarFrame
         fill
         toolbar={(
           <AppointmentsToolbar
+            requests={meta?.booking_enabled === true ? { waiting: requests.data?.rows.length ?? 0, onOpen: () => setSheetOpen(true) } : undefined}
             onAdd={() => openBooking(anchorDate())}
             onExport={() => exportPdf.mutate()}
             exporting={exportPdf.isPending}
@@ -415,6 +438,9 @@ export function AppointmentsPage(): ReactNode {
           <Calendar
             ref={calendarRef}
             fill={!belowLg}
+            editable={!readOnly}
+            eventStartEditable={!readOnly}
+            eventDurationEditable={!readOnly}
             onlineLabel={t('physio.appointments_page.online_booked')}
             initialView={VIEWS[view]}
             initialDate={params.get('date') ?? undefined}
@@ -493,41 +519,58 @@ export function AppointmentsPage(): ReactNode {
       {sheetOpen ? (
         <Drawer title={t('physio.appointments_page.booking_requests')} open={sheetOpen} onClose={() => setSheetOpen(false)}>
           <Stack gap="3">
+            {waiting.length > 1 ? (
+              <Cluster>
+                <Checkbox id="requests-all" label={t('physio.appointments_page.select_all')} checked={ticked.length === waiting.length} onCheckedChange={(on) => setSelected(on ? waiting.map((row) => row.id) : [])} />
+                {ticked.length > 0 ? <Button writes variant="danger" size="sm" type="button" onClick={() => setRejecting(ticked)}>{t('physio.appointments_page.reject_selected', { count: ticked.length })}</Button> : null}
+              </Cluster>
+            ) : null}
             {requests.isError && requests.data === undefined ? (
               <ErrorState size="compact" onRetry={() => void requests.refetch()} retrying={requests.isFetching} />
             ) : (requests.data?.rows.length ?? 0) === 0 ? (
               <EmptyState size="compact" title={t('physio.appointments_page.no_requests_waiting')} description={t('physio.appointments_page.new_online_booking_requests_show_up_here')} icon={InboxIcon} />
-            ) : requests.data?.rows.map((row) => (
+            ) : requests.data?.rows.map((row, index) => (
               <div key={row.id} className="flex flex-col gap-2">
-                <p>{row.name}</p>
+                {index > 0 ? <Separator /> : null}
+                {waiting.length > 1
+                  ? <Checkbox id={`request-${row.id}`} label={row.name} checked={ticked.includes(row.id)} onCheckedChange={(on) => tick(row.id, on)} />
+                  : <p>{row.name}</p>}
                 <p>{row.typeLabel} · {row.dateLabel} · {row.timeLabel} · {row.durationLabel}</p>
                 {row.locationName ? <p>{row.locationName}</p> : null}
                 {row.conflictText ? <p>{row.conflictText}</p> : null}
+                {row.blockedText ? <p role="alert">{row.blockedText}</p> : null}
+                {row.forText ? <p data-booking-for>{row.forText}</p> : null}
+                {row.limitWarning ? <p data-limit-warning>{row.limitWarning}</p> : null}
                 <Cluster>
                   <p>{t('physio.appointment_status.missed_bookings')}: {row.strikesLabel}</p>
-                  {row.strikes > 0 ? <Button variant="secondary" size="sm" type="button" disabled={resetStrikes.isPending} onClick={() => resetStrikes.mutate(row.id)}>{t('physio.appointment_status.reset')}</Button> : null}
+                  {row.strikes > 0 ? <Button writes variant="secondary" size="sm" type="button" disabled={resetStrikes.isPending} onClick={() => resetStrikes.mutate(row.id)}>{t('physio.appointment_status.reset')}</Button> : null}
                 </Cluster>
                 <p>{row.timeLeft}</p>
+                <RequestContact
+                  phone={row.phone}
+                  whatsAppUrl={row.whatsAppUrl}
+                  callUrl={row.callUrl}
+                  whatsAppLabel={t('physio.appointments_page.whatsapp')}
+                  callLabel={t('physio.appointments_page.call')}
+                />
+                {row.ownerPatientName ? <p data-owner-file>{t('physio.appointments_page.number_on_file', { name: row.ownerPatientName })}</p> : null}
                 <div className="flex flex-wrap items-center gap-2">
                   {row.canAccept ? (
-                    <Button
+                    <Button writes
                       variant="primary"
                       type="button"
                       disabled={acceptRequest.isPending}
                       onClick={() => (row.needsChoice
-                        ? accepting.openWith({ choice: '' }, row)
+                        ? openAccept(row)
                         : acceptRequest.mutate({ id: row.id, choice: '', full_name: row.accept.name }, { onSuccess: refetch }))}
                     >{t('physio.appointments_page.accept')}</Button>
                   ) : null}
-                  <Button variant="danger" type="button" onClick={() => setRejecting([row.id])}>{t('physio.appointments_page.reject')}</Button>
-                  {row.blocked ? (
-                    <p>{t('physio.appointments_page.number_blocked_note')}</p>
-                  ) : (
-                    <Button variant="secondary" size="sm" type="button" disabled={blockNumber.isPending} onClick={() => blockNumber.mutate(row.id)}>{t('physio.appointments_page.block_number')}</Button>
-                  )}
+                  {row.canAccept && row.canChoose ? <Button writes variant="secondary" type="button" onClick={() => openAccept(row)}>{t('physio.appointments_page.more_options')}</Button> : null}
+                  <Button writes variant="danger" type="button" onClick={() => setRejecting([row.id])}>{t('physio.appointments_page.reject')}</Button>
                 </div>
               </div>
             ))}
+            <RecentlyBooked title={t('physio.appointments_page.recently_booked')} rows={requests.data?.recent ?? []} />
           </Stack>
         </Drawer>
       ) : null}
@@ -551,11 +594,38 @@ export function AppointmentsPage(): ReactNode {
             >{item.label}</Button>
           ))}
         </Cluster>
+        {acceptChoice ? <Text>{acceptChoice.hint}</Text> : null}
+        {acceptChoice?.needsName ? (
+          <Field id="accept-name" label={t('physio.appointments_page.patient_name')} required>
+            <Input id="accept-name" value={accepting.fields.full_name} maxLength={150} onChange={(event) => accepting.set({ full_name: event.target.value })} />
+          </Field>
+        ) : null}
+        {acceptChoice?.needsGuardianName ? (
+          <Field id="accept-guardian" label={t('physio.appointments_page.guardian_name')} required>
+            <Input id="accept-guardian" value={accepting.fields.guardian_name} maxLength={150} onChange={(event) => accepting.set({ guardian_name: event.target.value })} />
+          </Field>
+        ) : null}
+        {acceptChoice?.needsRelationship ? (
+          <>
+            <Field id="accept-relationship" label={t('physio.appointments_page.relationship')} required>
+              <Select id="accept-relationship" value={accepting.fields.relationship} onChange={(event) => accepting.set({ relationship: event.target.value })}>
+                <option value="">{t('physio.appointments_page.relationship_pick')}</option>
+                {(accepting.target?.accept.relationships ?? []).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+              </Select>
+            </Field>
+            <Field id="accept-note" label={t('physio.appointments_page.relationship_note')}>
+              <Input id="accept-note" value={accepting.fields.relationship_note} maxLength={100} onChange={(event) => accepting.set({ relationship_note: event.target.value })} />
+            </Field>
+          </>
+        ) : null}
+        {acceptError ? <Text role="alert" tone="danger" weight="semibold">{acceptError}</Text> : null}
       </FormModal>
 
-      <ConfirmModal
+      <ConfirmModal writes
         title={t('physio.appointments_page.reject_request')}
-        subtitle={t('physio.appointments_page.the_patient_is_not_notified_from_this_step')}
+        subtitle={(requests.data?.rows ?? []).some((row) => row.messagesPatient)
+          ? t('physio.appointments_page.the_patient_is_sent_the_reason_on_whatsapp')
+          : t('physio.appointments_page.the_patient_is_not_notified_from_this_step')}
         dialogId="brs-reject"
         open={rejecting.length > 0}
         locked={reject.isPending}
@@ -563,6 +633,7 @@ export function AppointmentsPage(): ReactNode {
         onConfirm={() => reject.mutate({ ids: rejecting, reason, text: reasonText }, {
           onSuccess: () => {
             setRejecting([]);
+            setSelected([]);
             setReasonText('');
             refetch();
           },
@@ -581,7 +652,7 @@ export function AppointmentsPage(): ReactNode {
         {reason === 'other' ? <Textarea aria-label={t('physio.appointments_page.other_reason')} placeholder={t('physio.appointments_page.other_reason_placeholder')} maxLength={200} value={reasonText} onChange={(event) => setReasonText(event.target.value)} /> : null}
       </ConfirmModal>
 
-      <ConfirmModal
+      <ConfirmModal writes
         title={t('physio.appointments_page.save_this_time')}
         subtitle={t('physio.appointments_page.this_time_is_over_the_clinic_booking_capacity')}
         dialogId="appointment-capacity"
@@ -592,7 +663,7 @@ export function AppointmentsPage(): ReactNode {
         onConfirm={confirmOverCapacity}
       />
 
-      <ConfirmModal
+      <ConfirmModal writes
         title={t('physio.appointments_page.delete_appointment')}
         subtitle={t('physio.appointments_page.this_action_cannot_be_undone')}
         dialogId="appointment-delete"

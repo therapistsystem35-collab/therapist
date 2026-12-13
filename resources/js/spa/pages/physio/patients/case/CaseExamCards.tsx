@@ -45,7 +45,7 @@ export function InspectionCard({
           title={text('exam_not_assigned')}
           description={text('exam_assign_inspection_hint')}
           action={closed ? undefined : (
-            <Button variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAssign}>{text('assign_template')}</Button>
+            <Button writes variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAssign}>{text('assign_template')}</Button>
           )}
         />
       ) : hasText ? (
@@ -64,7 +64,7 @@ export function InspectionCard({
           icon={ClipboardListIcon}
           title={text(entry.filled ? 'exam_filled_open_to_view' : 'exam_awaiting_fill')}
           action={closed || entry.filled ? undefined : (
-            <Button variant="primary" size="record" type="button" onClick={() => onFill(entry)}>{text('fill')}</Button>
+            <Button writes variant="primary" size="record" type="button" onClick={() => onFill(entry)}>{text('fill')}</Button>
           )}
         />
       )}
@@ -104,7 +104,7 @@ export function RomCard({
           title={text('exam_not_assigned')}
           description={text('exam_assign_rom_hint')}
           action={closed ? undefined : (
-            <Button variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAssign}>{text('assign_template')}</Button>
+            <Button writes variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAssign}>{text('assign_template')}</Button>
           )}
         />
       ) : (
@@ -121,7 +121,7 @@ export function RomCard({
             valueText={text(recorded ? 'rom_recorded' : 'rom_not_recorded')}
           />
           {!recorded && !closed ? (
-            <Button variant="primary" size="record" type="button" onClick={() => onFill(entry)}>{text('fill')}</Button>
+            <Button writes variant="primary" size="record" type="button" onClick={() => onFill(entry)}>{text('fill')}</Button>
           ) : null}
         </div>
       )}
@@ -144,7 +144,7 @@ function ExamActions({
 }) {
   if (entry === undefined) {
     return closed ? null : (
-      <Button variant="tinted" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAssign}>{text('assign_template')}</Button>
+      <Button writes variant="tinted" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAssign}>{text('assign_template')}</Button>
     );
   }
   if (entry.filled) {
@@ -154,6 +154,6 @@ function ExamActions({
   }
   if (closed) return null;
   return (
-    <Button variant="tinted" size="record" type="button" onClick={() => onFill(entry)}>{text('fill')}</Button>
+    <Button writes variant="tinted" size="record" type="button" onClick={() => onFill(entry)}>{text('fill')}</Button>
   );
 }

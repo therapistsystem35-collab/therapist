@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Requests\NotificationInboxRules;
 use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\Shared\Notifications\NotificationDetailResource;
@@ -81,6 +82,10 @@ final class MeNotificationsController
     public function destroy(Request $request, NotificationService $notifications): JsonResponse
     {
         $user = $this->user($request);
+
+        // A read only therapist reads and marks their inbox, but deletes nothing.
+        abort_if($user->isTherapist() && TherapistSubscriptionGuard::isLockedOut($user), 403, TherapistSubscriptionGuard::blockedMessage());
+
         $selection = $this->selection($request);
 
         try {

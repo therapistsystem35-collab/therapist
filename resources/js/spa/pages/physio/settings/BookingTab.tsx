@@ -1,3 +1,4 @@
+import { WriteArea } from '@/lib/auth/readOnly';
 import { useEffect, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { BookingSaveBar } from '@/components/common/booking-settings/BookingSaveBar';
@@ -65,11 +66,14 @@ export function BookingPanel() {
   return (
     <div className="@container flex min-w-0 flex-col gap-4">
       <StatusCard server={server} draft={draft} dirty={dirty} onEnabled={(enabled) => form({ enabled })} />
-      <WhereWhenCard draft={draft} timezone={settings.data?.timezone} onEdit={edit} />
-      <SessionCard draft={draft} onForm={form} />
-      <TimeOffCard blocks={server.blocks} locations={draft.locations} />
-      <BlockedNumbersCard numbers={server.blocked_numbers ?? []} />
-      <MoreOptionsCard draft={draft} server={server} onForm={form} onEdit={edit} />
+      {/* Each card on its own: the status card's link actions (copy, share, QR) stay usable. */}
+      <WriteArea>
+        <WhereWhenCard draft={draft} timezone={settings.data?.timezone} onEdit={edit} />
+        <SessionCard draft={draft} onForm={form} />
+        <TimeOffCard blocks={server.blocks} locations={draft.locations} />
+        <BlockedNumbersCard numbers={server.blocked_numbers ?? []} />
+        <MoreOptionsCard draft={draft} server={server} onForm={form} onEdit={edit} />
+      </WriteArea>
       {dirty ? (
         <BookingSaveBar
           id="booking-savebar"

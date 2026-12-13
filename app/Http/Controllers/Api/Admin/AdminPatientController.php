@@ -21,19 +21,21 @@ use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\DTO\Patient\CheckPatientPhoneDuplicateData;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
 use App\Domains\Patients\Enums\PatientPhoneDuplicateAudience;
+use App\Domains\Patients\Exceptions\GuardianPhoneRefusedException;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Requests\AdminPatientIdentityRules;
 use App\Domains\Patients\Requests\AdminPatientRules;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
-use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
+use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Domains\Users\Support\NameCasing;
@@ -182,12 +184,17 @@ final class AdminPatientController
                 guardianLastName: $validated['guardian_last_name'] ?? null,
                 guardianPhone: $phones->format((string) ($validated['guardian_phone'] ?? '')),
                 guardianRelationship: $validated['guardian_relationship'] ?? null,
+                guardianConfirmed: $request->boolean('guardian_confirmed'),
                 password: $validated['password'] ?? null,
                 isClinicPatient: $clinic,
                 isPrivatePatient: $private,
             ));
         } catch (PatientPracticeSettingRequiredException|PatientContactRequiredException|PatientLimitExceededException $exception) {
             throw ValidationException::withMessages(['phone' => $exception->getMessage()]);
+        } catch (GuardianPhoneRefusedException $exception) {
+            throw ValidationException::withMessages([
+                $exception->confirmable ? 'guardian_confirmed' : 'guardian_phone' => $exception->getMessage(),
+            ]);
         }
 
         $created = $this->records->latestRecordIdForUser((int) $user->id);
@@ -372,6 +379,8 @@ final class AdminPatientController
 
     public function destroyGuardian(string $patient, string $guardian, RemoveGuardianRelationshipAction $action): JsonResponse
     {
+        abort_unless(GuardianPatient::query()->where('patient_id', EncryptedId::decode($patient))->whereKey(EncryptedId::decode($guardian))->exists(), 404);
+
         $record = $this->patient($patient);
         Gate::authorize('update', $record);
         $action->execute(new RemoveGuardianRelationshipData(

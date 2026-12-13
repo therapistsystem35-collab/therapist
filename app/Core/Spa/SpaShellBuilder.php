@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Core\Spa;
 
 use App\Domains\Notifications\Services\NotificationService;
-use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
+use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Domains\Subscriptions\Enums\PhysioPlanFeature;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
@@ -139,14 +139,9 @@ final class SpaShellBuilder
      */
     private function navigation(string $panelId, User $user, string $dashboardPath): array
     {
-        $locked = $panelId === 'physio' && TherapistSubscriptionGuard::isLockedOut($user);
         $grouped = [];
 
         foreach ($this->items($panelId) as $item) {
-            if ($locked && $item['hide_when_locked']) {
-                continue;
-            }
-
             $grouped[$item['group']][] = $item;
         }
 
@@ -284,6 +279,7 @@ final class SpaShellBuilder
             $this->item('People', 'Therapists', $base.'/therapists', 'heroicon-o-user-group', 10),
             $this->item('People', 'Patients', $base.'/patients', 'heroicon-o-heart', 11),
             $this->item('People', 'Leads', $base.'/leads', 'heroicon-o-phone-arrow-up-right', 12),
+            $this->item('People', 'Blocked numbers', $base.'/blocked-numbers', 'heroicon-o-no-symbol', 13),
             $this->item('Library', 'Templates', $base.'/templates', 'heroicon-o-clipboard-document-check', 12),
             $this->item('Library', 'Exercises', $base.'/exercises', 'heroicon-o-rectangle-stack', 13),
             $this->item('Library', 'Library import', $base.'/exercise-library-import', 'heroicon-o-arrow-down-tray', 14),

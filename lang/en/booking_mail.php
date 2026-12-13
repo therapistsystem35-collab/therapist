@@ -19,6 +19,11 @@ return [
         'line' => ':patient wants to book an appointment on :date at :time at :location. Contact them to confirm, then accept or reject the request.',
         'button' => 'Review the request',
     ],
+    'changed' => [
+        'subject' => ':patient moved the appointment to :date at :time',
+        'line' => ':patient moved the appointment to :date at :time at :location.',
+        'button' => 'Open your calendar',
+    ],
     'cancelled' => [
         'subject' => ':patient cancelled the appointment on :date at :time',
         'line' => ':patient cancelled the appointment on :date at :time at :location.',
@@ -53,4 +58,8 @@ return [
     // Fallbacks when a request has no name to show.
     'a_patient' => 'A patient',
     'the_patient' => 'the patient',
+    'message_failed' => [
+        'subject' => 'A booking message was not delivered',
+        'line' => 'We could not deliver a WhatsApp message to :name about their booking. Please contact them.',
+    ],
 ];

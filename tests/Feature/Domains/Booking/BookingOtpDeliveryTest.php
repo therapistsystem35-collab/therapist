@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Domains\Automation\Enums\WhatsAppSendClass;
 use App\Domains\Automation\AutomationServiceProvider;
 use App\Domains\Automation\Channels\GuardedMessageChannel;
 use App\Domains\Automation\Channels\LogMessageChannel;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
+use App\Domains\Automation\Enums\WhatsAppSendClass;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Support\WhatsAppParameterRedactor;
 use App\Domains\Booking\Actions\VerifyBookingOtpAction;

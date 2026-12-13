@@ -1,0 +1,15 @@
+{
+    "template": "subscription-receipt",
+    "locale": "ar",
+    "props": {
+        "receiptNumber": "INV-2026-000042",
+        "therapistName": "Rana Khoury",
+        "planName": "Starter",
+        "months": "شهر واحد",
+        "amount": "20.00 USD",
+        "paidOn": "15 أكتوبر 2026",
+        "reference": "tl_example",
+        "oldEndDate": "—",
+        "newEndDate": "—"
+    }
+}

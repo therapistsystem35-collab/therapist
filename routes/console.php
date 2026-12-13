@@ -65,17 +65,18 @@ Schedule::command('theralink:reconcile-stuck-admin-exports')
     ->name('reconcile-stuck-admin-exports')
     ->withoutOverlapping();
 
-// Grant 3-day subscription grace and renewal notice when expiry is today or tomorrow.
-Schedule::command('theralink:grant-subscription-expiry-grace')
-    ->dailyAt('06:00')
-    ->withoutOverlapping()
-    ->onOneServer();
-
 // Send in-app notifications for subscription expiry at 7d, 1d, and past-due.
 Schedule::command('theralink:check-subscription-expiry')->dailyAt('08:00');
 
 // Process AI and other therapist add-on renewals, expiry, and 1-day reminders.
 Schedule::command('theralink:process-addon-expiry')->dailyAt('07:00');
+
+// Re-check unconfirmed Whish subscription payments, so a lost callback cannot leave a paid plan inactive.
+Schedule::command('theralink:reconcile-whish-payments')
+    ->everyTenMinutes()
+    ->name('reconcile-whish-payments')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Queue therapist WhatsApp alerts for subscriptions expiring in less than 24 hours.
 Schedule::command('theralink:send-subscription-expiry-whatsapp')

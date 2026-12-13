@@ -58,6 +58,7 @@ final class BookingSettingsResource extends JsonResource
                 'cancel_cutoff_hours' => $settings->cancel_cutoff_hours,
                 'max_upcoming_per_phone' => $settings->max_upcoming_per_phone,
                 'notify_email' => (bool) $settings->notify_email,
+                'max_patient_changes' => (int) ($settings->max_patient_changes ?? 2),
             ],
             'link' => $tab['link'],
             'locations' => array_map(

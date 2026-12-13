@@ -102,7 +102,7 @@ it('allows grace-window therapists to use the dashboard without redirect', funct
     Carbon::setTestNow();
 });
 
-it('redirects locked-out therapists from the dashboard to subscription without logging them out', function (): void {
+it('lets a therapist past the grace view the dashboard but not write, without logging them out', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');
 
     $therapist = User::factory()->therapist()->create([
@@ -119,9 +119,10 @@ it('redirects locked-out therapists from the dashboard to subscription without l
 
     $this->actingAs($therapist);
 
-    $this->get('/physio-dashboard')
-        ->assertRedirect(TherapistSubscriptionGuard::subscriptionPath())
-        ->assertSessionHas('error', TherapistSubscriptionGuard::blockedMessage());
+    $this->get('/physio-dashboard')->assertOk();
+    $this->postJson('/api/physio/exercises', [])
+        ->assertForbidden()
+        ->assertJson(['message' => TherapistSubscriptionGuard::blockedMessage()]);
 
     $this->assertAuthenticatedAs($therapist);
 
@@ -144,7 +145,8 @@ it('returns 403 json for locked-out therapists on physio api routes', function (
 
     $this->actingAs($therapist);
 
-    $this->getJson(route('api.physio.exercises.index'))
+    $this->getJson(route('api.physio.exercises.index'))->assertOk();
+    $this->postJson('/api/physio/exercises', [])
         ->assertForbidden()
         ->assertJson([
             'message' => TherapistSubscriptionGuard::blockedMessage(),

@@ -8,11 +8,13 @@ use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\AcceptBookingRequestResult as R;
 use App\Domains\Booking\DTO\BookingAcceptOptions as Options;
 use App\Domains\Booking\Enums\BookingAcceptResolution as Choice;
+use App\Domains\Booking\Enums\BookingForWhom;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Booking\Support\BookingText;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
+use App\Domains\Patients\Exceptions\GuardianPhoneRefusedException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Requests\StorePhysioPatientRules;
 use App\Domains\Patients\Services\PatientService;
@@ -107,11 +109,20 @@ final class BookingPatientResolver
             $unresolvable = true;
         }
 
-        // 4.3 No owner: name and phone only, nothing to choose.
+        // 4.3 No owner. A booking for someone else is never turned into an account on the booker's number
+        // without the therapist saying so. A "me" booking is one click, with "as a dependent" still possible.
         if ($owner === null) {
-            return $unresolvable
-                ? new Options(Options::NEW_FILE_ONLY, [Choice::CreateNew], unresolvable: true, createNewNeedsName: true)
-                : new Options(Options::READY, [Choice::Auto]);
+            if ($unresolvable) {
+                return new Options(Options::NEW_FILE_ONLY, [Choice::CreateNew], unresolvable: true, createNewNeedsName: true);
+            }
+
+            if ($request->patient_id !== null) {
+                return new Options(Options::READY, [Choice::Auto]);
+            }
+
+            return $this->forSomeoneElse($request)
+                ? new Options(Options::SOMEONE_ELSE, [Choice::CreateDependent, Choice::CreateNew], createNewNeedsName: true)
+                : new Options(Options::READY, [Choice::Auto, Choice::CreateDependent]);
         }
 
         // A therapist or admin account is never linked or made a guardian.
@@ -124,13 +135,18 @@ final class BookingPatientResolver
         $files = $this->matcher->reachableFiles($therapistId, $phone->comparable, (int) config('booking.accept_files_listed'));
 
         if ($files !== []) {
+            $ownerIsPatientHere = in_array(true, array_column($files, 'own'), true);
+
+            // A guardian who is not a patient here yet can get a file of their own. CreateNew saves no
+            // phone: one account per adult number.
             return new Options(
                 Options::FILES,
-                [Choice::BookFile, Choice::CreateDependent],
+                [Choice::BookFile, Choice::CreateDependent, ...($ownerIsPatientHere ? [] : [Choice::LinkExisting]), Choice::CreateNew],
                 files: $files,
-                ownerIsPatientHere: in_array(true, array_column($files, 'own'), true),
+                ownerIsPatientHere: $ownerIsPatientHere,
                 unresolvable: $unresolvable,
                 phoneHasOwner: true,
+                createNewNeedsName: true,
             );
         }
 
@@ -141,7 +157,12 @@ final class BookingPatientResolver
             return new Options(Options::REMOVED_FILE, [Choice::RestoreFile, Choice::CreateNew], removedFile: $removed, unresolvable: $unresolvable, phoneHasOwner: true);
         }
 
-        return new Options(Options::ACCOUNT, [Choice::LinkExisting, Choice::CreateDependent], unresolvable: $unresolvable, phoneHasOwner: true);
+        return new Options(Options::ACCOUNT, [Choice::LinkExisting, Choice::CreateDependent, Choice::CreateNew], unresolvable: $unresolvable, phoneHasOwner: true, createNewNeedsName: true);
+    }
+
+    private function forSomeoneElse(BookingRequest $request): bool
+    {
+        return $request->booking_for !== null && $request->booking_for !== BookingForWhom::Me;
     }
 
     private function bookFile(Options $options, ?int $patientId): int|R
@@ -190,7 +211,7 @@ final class BookingPatientResolver
         ), null, requireContact: $phone !== null);
     }
 
-    private function createDependent(int $therapistId, BookingRequest $request, AcceptBookingRequestData $data, User $owner): int|R
+    private function createDependent(int $therapistId, BookingRequest $request, AcceptBookingRequestData $data, ?User $owner): int|R
     {
         $name = $this->name($request, $data);
 
@@ -211,7 +232,22 @@ final class BookingPatientResolver
             return new R(R::INVALID_INPUT, __('booking.accept.error_note', ['max' => $max]));
         }
 
-        // No phone of their own: the guardian mechanism links the owner (found by phone) as guardian.
+        // The guardian: the account that owns the phone, else the person who booked, created as a guardian
+        // only account on it. The patient never gets the number.
+        if ($owner !== null) {
+            $guardian = [(string) $owner->first_name, (string) $owner->last_name, (string) $owner->phone];
+        } else {
+            $typed = trim((string) $data->guardianName) !== '' ? (string) $data->guardianName : (string) $request->booker_name;
+            $parts = preg_split('/\s+/u', trim($typed), 2, PREG_SPLIT_NO_EMPTY) ?: [];
+
+            if (count($parts) < 2 && trim($typed) === '') {
+                return new R(R::INVALID_INPUT, __('booking.accept.error_guardian_name'));
+            }
+
+            $guardian = [$parts[0], $parts[1] ?? $parts[0], (string) $request->phone_e164];
+        }
+
+        // No phone of their own: the guardian mechanism links the guardian (found by phone).
         // The note rides on the relationship, the one place the profile shows it: "other (aunt)".
         return $this->create($therapistId, new CreatePatientData(
             therapistUserId: $therapistId,
@@ -221,10 +257,12 @@ final class BookingPatientResolver
             dateOfBirth: '',
             gender: '',
             phone: null,
-            guardianFirstName: (string) $owner->first_name,
-            guardianLastName: (string) $owner->last_name,
-            guardianPhone: (string) $owner->phone,
+            guardianFirstName: $guardian[0],
+            guardianLastName: $guardian[1],
+            guardianPhone: $guardian[2],
             guardianRelationship: $note !== '' ? $relationship.' ('.$note.')' : $relationship,
+            // The requester proved this number with the code, so it cannot be a mistyped one.
+            guardianConfirmed: true,
         ), null);
     }
 
@@ -253,6 +291,8 @@ final class BookingPatientResolver
             );
         } catch (PatientLimitExceededException) {
             return new R(R::PLAN_LIMIT, __('booking.accept.error_plan_limit'));
+        } catch (GuardianPhoneRefusedException $exception) {
+            return new R(R::INVALID_INPUT, $exception->getMessage());
         }
 
         return (int) $patient->id;

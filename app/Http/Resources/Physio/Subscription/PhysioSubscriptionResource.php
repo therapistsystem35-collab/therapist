@@ -36,6 +36,7 @@ final class PhysioSubscriptionResource extends JsonResource
         private readonly int $maximumYearlySaving,
         private readonly string $contactUrl,
         private readonly ?array $whishFlash,
+        private readonly string $checkoutMode,
     ) {
         parent::__construct($account);
     }
@@ -58,6 +59,7 @@ final class PhysioSubscriptionResource extends JsonResource
             'maximum_yearly_saving' => $this->maximumYearlySaving,
             'contact_url' => $this->contactUrl,
             'whish_flash' => $this->whishFlash,
+            'checkout_mode' => $this->checkoutMode,
         ];
     }
 

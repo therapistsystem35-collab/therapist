@@ -143,7 +143,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
       title={panelText('exercises')}
       action={closed && total === 0 ? undefined : (
         <>
-          {closed ? null : <Button variant="tinted" size="record" icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{panelText('add_exercise')}</Button>}
+          {closed ? null : <Button writes variant="tinted" size="record" icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{panelText('add_exercise')}</Button>}
           {total > 0 ? (
             <Button variant="ghost" size="record" trailing icon={<Icon icon={DownloadIcon} />} busy={programExport.isPending} busyLabel={panelText('preparing')} onClick={download}>
               {panelText('download_pdf')}
@@ -180,7 +180,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                     <RecordTableCell label={panelText('col_notes')} hideBelow={FOLD_WEIGHT_NOTES}>{notesField()}</RecordTableCell>
                     <RecordTableCell label={panelText('col_actions')}>
                       <RecordTableActions>
-                        <RecordTableButton tone="primary" busy={update.isPending} busyLabel={panelText('saving')} onClick={save}>{panelText('save')}</RecordTableButton>
+                        <RecordTableButton writes tone="primary" busy={update.isPending} busyLabel={panelText('saving')} onClick={save}>{panelText('save')}</RecordTableButton>
                         <RecordTableButton tone="ghost" disabled={update.isPending} onClick={() => setEditing(null)}>{panelText('cancel')}</RecordTableButton>
                       </RecordTableActions>
                     </RecordTableCell>
@@ -220,7 +220,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                     <RecordTableCell label="" span={COLUMNS - 1} tone="danger">{panelText('remove_question', { name: row.name })}</RecordTableCell>
                     <RecordTableCell label={panelText('col_actions')}>
                       <RecordTableActions>
-                        <RecordTableButton tone="danger" busy={remove.isPending} busyLabel={panelText('removing')} onClick={() => remove.mutate(row.id, { onSuccess: () => setRemoving(null) })}>{panelText('remove')}</RecordTableButton>
+                        <RecordTableButton writes tone="danger" busy={remove.isPending} busyLabel={panelText('removing')} onClick={() => remove.mutate(row.id, { onSuccess: () => setRemoving(null) })}>{panelText('remove')}</RecordTableButton>
                         <RecordTableButton tone="ghost" disabled={remove.isPending} onClick={() => setRemoving(null)}>{panelText('cancel')}</RecordTableButton>
                       </RecordTableActions>
                     </RecordTableCell>
@@ -257,8 +257,8 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                       <RecordTableButton tone="secondary" label={`${panelText('view')} ${row.name}`} onClick={() => setViewing(row)}>{panelText('view')}</RecordTableButton>
                       {closed ? null : (
                         <>
-                          <RecordTableButton tone="secondary" label={`${panelText('edit')} ${row.name}`} onClick={() => startEdit(row)}>{panelText('edit')}</RecordTableButton>
-                          <RecordTableButton tone="ghost-danger" label={`${panelText('remove')} ${row.name}`} onClick={() => { setEditing(null); setRemoving(row.id); }}>{panelText('remove')}</RecordTableButton>
+                          <RecordTableButton writes tone="secondary" label={`${panelText('edit')} ${row.name}`} onClick={() => startEdit(row)}>{panelText('edit')}</RecordTableButton>
+                          <RecordTableButton writes tone="ghost-danger" label={`${panelText('remove')} ${row.name}`} onClick={() => { setEditing(null); setRemoving(row.id); }}>{panelText('remove')}</RecordTableButton>
                         </>
                       )}
                     </RecordTableActions>

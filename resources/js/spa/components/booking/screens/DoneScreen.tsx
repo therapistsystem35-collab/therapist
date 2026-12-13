@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { SavedBookingDialog } from '@/components/common/SavedBookingDialog';
 import { CalendarDaysIcon, CircleCheckIcon, ClockIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { cn } from '@/lib/cn';
@@ -14,6 +15,8 @@ export interface DoneProps extends BookingProps {
   summary: Summary;
   manageUrl: string | null;
   calendarUrls: { google: string } | null;
+  /** WhatsApp with the booking typed, for a booking confirmed at once (a returning patient). */
+  saveUrl: string | null;
 }
 
 /** The path of a full app URL (the manage link is printed whole, but opened in place). */
@@ -34,6 +37,7 @@ export function DoneScreen({ payload }: { payload: BookingPayload }): ReactNode 
   const props = payload.props as DoneProps;
   const confirmed = props.result?.status === 'confirmed';
   const manage = props.manageUrl ? pathOf(props.manageUrl) : null;
+  const [popup, setPopup] = useState(true);
 
   return (
     <div className="w-full" data-screen="done">
@@ -46,6 +50,25 @@ export function DoneScreen({ payload }: { payload: BookingPayload }): ReactNode 
       </div>
 
       <SummaryList summary={props.summary} />
+
+      {props.saveUrl && props.manageUrl ? (
+        <SavedBookingDialog
+          open={popup}
+          onClose={() => setPopup(false)}
+          when={`${props.summary.date?.day_with_year ?? ''} · ${props.summary.timeLabel ?? ''}`}
+          location={props.summary.location?.name ?? ''}
+          url={props.manageUrl}
+          whatsAppUrl={props.saveUrl}
+          labels={{
+            title: t('booking.done.popup_title'),
+            hint: t('booking.done.save_link'),
+            copy: t('booking.done.copy_link'),
+            copied: t('booking.done.copied'),
+            whatsApp: t('booking.done.save_whatsapp'),
+            done: t('booking.done.popup_close'),
+          }}
+        />
+      ) : null}
 
       {props.calendarUrls?.google ? (
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">

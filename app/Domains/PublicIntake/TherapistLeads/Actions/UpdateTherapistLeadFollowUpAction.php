@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\PublicIntake\TherapistLeads\Actions;
 
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
-use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
+use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadDate;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 

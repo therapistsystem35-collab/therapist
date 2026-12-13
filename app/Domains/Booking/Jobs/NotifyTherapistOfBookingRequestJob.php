@@ -17,8 +17,9 @@ use Throwable;
  * Queued so the "Request sent" answer costs the same whether a request was created or not: a submit that
  * must look sent but created nothing (a duplicate or a limit on an unproven phone, spec 15.4 item 1) does
  * no notice work, and a real one now does none in the response either. The page language of the submit is
- * carried along, so the notice reads as it did when it was written in the request. A notice that cannot be
- * sent never breaks anything (edge 30): the failure is reported, and the queued email keeps its own retries.
+ * carried along, so the notice reads as it did when it was written in the request. The same job carries the
+ * other notices about what a patient did. A notice that fails is tried again, then reported; it never breaks
+ * a booking (edge 30), and the queued email keeps its own retries.
  */
 final class NotifyTherapistOfBookingRequestJob implements ShouldQueue
 {
@@ -26,14 +27,24 @@ final class NotifyTherapistOfBookingRequestJob implements ShouldQueue
     use InteractsWithQueue;
     use Queueable;
 
-    public int $tries = 1;
+    public int $tries = 3;
 
     public int $timeout = 30;
 
     public function __construct(
         public readonly int $bookingRequestId,
         public readonly string $locale,
+        /** The notice, as a BookingNotificationService method. */
+        public readonly string $notice = 'requestCreated',
     ) {}
+
+    /**
+     * @return list<int>
+     */
+    public function backoff(): array
+    {
+        return [30, 120];
+    }
 
     public function handle(BookingNotificationService $notifications): void
     {
@@ -41,11 +52,14 @@ final class NotifyTherapistOfBookingRequestJob implements ShouldQueue
         app()->setLocale($this->locale);
 
         try {
-            $notifications->requestCreated($this->bookingRequestId);
-        } catch (Throwable $e) {
-            report($e);
+            $notifications->{$this->notice}($this->bookingRequestId);
         } finally {
             app()->setLocale($previous);
         }
+    }
+
+    public function failed(Throwable $failure): void
+    {
+        report($failure);
     }
 }

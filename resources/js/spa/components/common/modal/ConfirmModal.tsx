@@ -27,8 +27,12 @@ export interface ConfirmModalProps {
   onConfirm?: () => void;
   confirmLabel?: ReactNode;
   cancelLabel?: ReactNode;
+  /** A notice with a single button: no Cancel, and Confirm takes the focus. Esc, the overlay and × still close. */
+  hideCancel?: boolean;
   busyLabel?: ReactNode;
   confirmDisabled?: boolean;
+  /** Confirming changes data: the button is disabled once the account is read only. */
+  writes?: boolean;
   locked?: boolean;
   busy?: boolean;
   variant?: ConfirmModalVariant;
@@ -53,6 +57,11 @@ export interface ConfirmModalProps {
   overlayClassName?: string;
 }
 
+function focusConfirm(event: Event) {
+  event.preventDefault();
+  (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-confirm]')?.focus();
+}
+
 /**
  * Confirm dialog on the Radix alert dialog (focus starts on Cancel, Esc closes, focus returns to the trigger).
  * Esc, an overlay click, ×, and Cancel all close it; `locked` and `busy` block every one of them.
@@ -68,8 +77,10 @@ export function ConfirmModal({
   onConfirm,
   confirmLabel,
   cancelLabel,
+  hideCancel = false,
   busyLabel,
   confirmDisabled = false,
+  writes = false,
   locked = false,
   busy = false,
   variant = 'confirm',
@@ -119,6 +130,8 @@ export function ConfirmModal({
         onOverlayClick={requestClose}
         overlayClassName={overlayClassName}
         onCloseAutoFocus={returnFocus}
+        // Radix focuses Cancel on open; without one, Confirm takes it.
+        {...(hideCancel ? { onOpenAutoFocus: focusConfirm } : {})}
         {...(hasSubtitle ? {} : { 'aria-describedby': undefined })}
         className={cn('flex max-h-[90vh] flex-col gap-0 overflow-hidden rounded-lg bg-background p-0 shadow-overlay sm:max-w-lg', contentClassName)}
       >
@@ -157,9 +170,9 @@ export function ConfirmModal({
           </div>
         )}
         <div data-slot="modal-footer" className={cn('flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-5 py-4', admin && ADMIN_MODAL_FOOTER)}>
-          <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
+          {hideCancel ? null : <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>}
           {onConfirm && (
-            <Button variant={confirmVariant} busy={pending} busyLabel={busyLabel} disabled={confirmDisabled || typedMissing} onClick={onConfirm}>
+            <Button writes={writes} variant={confirmVariant} busy={pending} busyLabel={busyLabel} disabled={confirmDisabled || typedMissing} data-confirm onClick={onConfirm}>
               {confirmLabel}
             </Button>
           )}

@@ -1,3 +1,4 @@
+import { useWriteLock } from '@/lib/auth/readOnly';
 import type { ReactNode } from 'react';
 import { ChevronRightIcon, Icon } from '@/components/common/icons';
 import { cn } from '@/lib/cn';
@@ -44,7 +45,9 @@ export function BoxRow({
   to,
   tone = 'neutral',
   chevron = false,
+  writes = false,
 }: {
+  writes?: boolean;
   children?: ReactNode;
   trailing?: ReactNode;
   leading?: ReactNode;
@@ -53,6 +56,7 @@ export function BoxRow({
   tone?: BoxRowTone;
   chevron?: boolean;
 }) {
+  const lock = useWriteLock(writes);
   const body = (
     <>
       {leading !== undefined && leading !== null ? <span className="flex shrink-0">{leading}</span> : null}
@@ -66,6 +70,11 @@ export function BoxRow({
     </>
   );
   const rowClass = cn('flex justify-between text-sm text-foreground', VARIANT_CLASS[variant]);
+
+  // A shortcut to a create screen reads as a plain, dimmed row with the reason once read only.
+  if (lock.disabled) {
+    return <li className={cn(rowClass, 'min-h-11 cursor-not-allowed font-semibold opacity-55')} title={lock.title} aria-disabled="true">{body}</li>;
+  }
 
   if (to !== undefined) {
     return (

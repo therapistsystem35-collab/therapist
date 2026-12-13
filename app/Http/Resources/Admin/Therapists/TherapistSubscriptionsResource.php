@@ -28,6 +28,8 @@ final class TherapistSubscriptionsResource extends JsonResource
         TherapistAdminDetailData $detail,
         private readonly LengthAwarePaginator $history,
         private readonly LengthAwarePaginator $validityDays,
+        /** @var list<array<string, mixed>> */
+        private readonly array $endDateChanges = [],
     ) {
         parent::__construct($detail);
     }
@@ -48,6 +50,7 @@ final class TherapistSubscriptionsResource extends JsonResource
             'ends_at_human' => $detail->subscriptionEndsAtHuman,
             'days_remaining' => $detail->subscriptionDaysRemaining,
             'ends_state' => $detail->subscriptionEndsState,
+            'end_date_changes' => $this->endDateChanges,
             'history' => [
                 'data' => array_map(
                     fn ($row): array => self::publicRow(SubscriptionTableRowFormatter::formatHistoryRow($row)),
@@ -75,7 +78,7 @@ final class TherapistSubscriptionsResource extends JsonResource
             $row['id'] = EncryptedId::encode((int) $row['id']);
         }
 
-        unset($row['sort_at']);
+        unset($row['sort_at'], $row['receipt_payment_id']);
 
         return $row;
     }

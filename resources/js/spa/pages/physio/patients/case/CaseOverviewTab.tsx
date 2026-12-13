@@ -124,7 +124,7 @@ export function CaseOverviewTab({
           </CaseTodoItem>
         ) : null}
         {data.diagnose ? null : (
-          <CaseTodoItem onClick={onEditSummary}>{text('add_diagnosis')}</CaseTodoItem>
+          <CaseTodoItem writes onClick={onEditSummary}>{text('add_diagnosis')}</CaseTodoItem>
         )}
       </CaseTodoList>
     </Card>
@@ -153,7 +153,7 @@ export function CaseOverviewTab({
           icon={CalendarDaysIcon}
           title={text('no_sessions_yet')}
           action={closed ? undefined : (
-            <Button variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
+            <Button writes variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
           )}
         />
       ) : (

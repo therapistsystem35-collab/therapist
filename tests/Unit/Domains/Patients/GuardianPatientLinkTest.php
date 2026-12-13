@@ -61,6 +61,7 @@ describe('therapist path — guardian find-or-create + link', function (): void 
                 'guardianFirstName' => 'Typed',
                 'guardianLastName' => 'Mismatch',
                 'guardianPhone' => '+96178222222',
+                'guardianConfirmed' => true,
                 'guardianRelationship' => 'father',
             ])),
         );
@@ -98,6 +99,7 @@ describe('therapist path — guardian find-or-create + link', function (): void 
         $child = app(PatientService::class)->createForTherapist(
             therapistCreatePatientData((int) $therapistB->user_id, guardianPatientData((int) $therapistB->user_id, [
                 'guardianPhone' => '+96178333333',
+                'guardianConfirmed' => true,
                 'guardianRelationship' => 'legal guardian',
             ])),
             therapistId: (int) $therapistB->user_id,
@@ -155,6 +157,7 @@ describe('admin path — guardian find-or-create + link', function (): void {
                 'guardianFirstName' => 'Different',
                 'guardianLastName' => 'Input',
                 'guardianPhone' => '+96178555555',
+                'guardianConfirmed' => true,
             ])),
         );
 
@@ -193,6 +196,7 @@ describe('admin path — guardian find-or-create + link', function (): void {
         app(AdminCreatePatientAction::class)->execute(
             adminCreatePatientData((int) $therapistB->id, guardianPatientData((int) $therapistB->id, [
                 'guardianPhone' => '+96178666666',
+                'guardianConfirmed' => true,
             ])),
         );
 
@@ -258,8 +262,9 @@ describe('admin path — guardian find-or-create + link', function (): void {
                 string $firstName,
                 string $lastName,
                 string $phone,
+                bool $confirmed = false,
             ) use ($inner, $holder): \App\Domains\Patients\DTO\GuardianResolutionData {
-                $holder->resolution = $inner->resolveOrCreateGuardian($firstName, $lastName, $phone);
+                $holder->resolution = $inner->resolveOrCreateGuardian($firstName, $lastName, $phone, $confirmed);
 
                 return $holder->resolution;
             });
@@ -277,6 +282,7 @@ describe('admin path — guardian find-or-create + link', function (): void {
                 'guardianFirstName' => 'WrongFirst',
                 'guardianLastName' => 'WrongLast',
                 'guardianPhone' => '+96178999992',
+                'guardianConfirmed' => true,
             ])),
         );
 
@@ -329,10 +335,17 @@ describe('GuardianService::linkGuardianToPatient() idempotency', function (): vo
             'Wrong',
             'Name',
             '+96178888888',
+            confirmed: true,
         );
 
         expect($resolution->wasExisting)->toBeTrue()
             ->and($resolution->userId)->toBe($existingGuardian->id)
             ->and($resolution->existingFullName)->toBe('Nadia Jean Sleiman');
     });
+
+    it('refuses another person\'s number until the guardian is confirmed', function (): void {
+        User::factory()->patient()->create(['first_name' => 'Nadia', 'last_name' => 'Sleiman', 'phone' => '+96178888877']);
+
+        app(GuardianService::class)->resolveOrCreateGuardian('Wrong', 'Name', '+96178888877');
+    })->throws(App\Domains\Patients\Exceptions\GuardianPhoneRefusedException::class);
 });

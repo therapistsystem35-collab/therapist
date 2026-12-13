@@ -35,6 +35,12 @@ final class BookingConfigGuard
 
     public static function check(Application $app): void
     {
+        // The test code would let anyone book any phone: it never runs in production, booking on or off.
+        if ($app->environment('production') && (bool) config('booking.test_otp')
+            && ! ($app->runningInConsole() && $app->runningConsoleCommand(self::DEPLOY_COMMANDS))) {
+            throw new RuntimeException('BOOKING_TEST_OTP=true is a local testing switch and is refused in production. Remove it from the env, then run php artisan config:cache.');
+        }
+
         if (! $app->environment('production') || ! (bool) config('booking.enabled')) {
             return;
         }

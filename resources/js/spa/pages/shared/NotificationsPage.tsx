@@ -387,7 +387,7 @@ export function NotificationsPage() {
               {hasSelection ? (
                 <>
                   <Badge tone="neutral">{selectAll ? c('all_value_selected', { value: inbox?.meta.total ?? 0 }) : c('value_selected', { value: selected.length })}</Badge>
-                  <Button variant="danger-outline" type="button" onClick={() => setDeleteOpen(true)}>{c('delete')}</Button>
+                  <Button writes variant="danger-outline" type="button" onClick={() => setDeleteOpen(true)}>{c('delete')}</Button>
                   <Button variant="ghost" type="button" onClick={clearSelection}>{c('cancel')}</Button>
                 </>
               ) : null}
@@ -401,7 +401,7 @@ export function NotificationsPage() {
             {hasSelection ? (
               <>
                 <Badge tone="neutral">{selectAll ? c('all_value_selected', { value: inbox?.meta.total ?? 0 }) : c('value_selected', { value: selected.length })}</Badge>
-                <Button variant="danger" size="record" faceClassName={COMPACT} type="button" onClick={() => setDeleteOpen(true)}>{c('delete')}</Button>
+                <Button writes variant="danger" size="record" faceClassName={COMPACT} type="button" onClick={() => setDeleteOpen(true)}>{c('delete')}</Button>
                 <Button variant="ghost" size="record" faceClassName={COMPACT} type="button" onClick={clearSelection}>{c('cancel')}</Button>
               </>
             ) : null}
@@ -494,7 +494,7 @@ export function NotificationsPage() {
         <p>{c('this_will_mark_all')}<strong>{inbox?.globalUnread ?? 0}</strong>{c('unread_notification_s_as_read_this_cannot_be')}</p>
       </ConfirmModal>
 
-      <ConfirmModal
+      <ConfirmModal writes
         title={c('delete_notifications')}
         subtitle={c('this_action_cannot_be_undone')}
         dialogId="notifications-bulk-delete"

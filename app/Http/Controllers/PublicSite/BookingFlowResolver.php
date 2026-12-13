@@ -11,6 +11,7 @@ use App\Domains\Booking\DTO\BookingLinkResolution;
 use App\Domains\Booking\Enums\BookingScreen;
 use App\Domains\Booking\Presentation\Screens\BareScreen;
 use App\Domains\Booking\Presentation\Screens\ClosedScreen;
+use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Booking\Services\BookingPageStatusService;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingFlowState;
@@ -32,6 +33,7 @@ final class BookingFlowResolver
         private readonly BookingPageStatusService $status,
         private readonly ClosedScreen $closed,
         private readonly BareScreen $bare,
+        private readonly LocationSettingsRepository $locations,
     ) {}
 
     /**
@@ -61,13 +63,16 @@ final class BookingFlowResolver
             $state->captureSrc($request);
         }
 
+        $location = $this->pages->offeredLocation($therapistId, $state->locationId());
+
         return new BookingFlowContext(
             slug: $slug,
             therapistId: $therapistId,
             therapist: $link->therapist,
-            settings: $link->settings,
+            // The chosen location's own session lengths, notice and daily limit, where it has them.
+            settings: $location === null ? $link->settings : $link->settings->at($this->locations->settingsByLocation($therapistId)->get($location->id)),
             state: $state,
-            location: $this->pages->offeredLocation($therapistId, $state->locationId()),
+            location: $location,
             zone: $this->clock->practiceZone($therapistId),
         );
     }

@@ -10,6 +10,7 @@ use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Events\TherapistPlanChanged;
+use App\Domains\Subscriptions\History\EndDateChangeReason;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
@@ -129,9 +130,8 @@ class TherapistSubscriptionAssignmentService
             SubscriptionPlanUsageGuard::AUDIENCE_ADMIN,
         );
 
-        // Assigning a plan resets the window: the new end date is measured from now
-        // plus the selected duration, ignoring any remaining time on the old subscription.
-        $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
+        // Assigning a plan starts today. The admin may keep the days left, which adds to the end date instead.
+        $newEndsAt = null;
 
         $profileLimits = $this->planUsageGuard->profileLimitsFromPlan($plan, $data->therapistUserId);
 
@@ -147,7 +147,11 @@ class TherapistSubscriptionAssignmentService
             default => null,
         };
 
-        $subscription = DB::transaction(function () use ($profile, $data, $newEndsAt, $totalPrice, $profileLimits, $storedDuration, $planSnapshot, $discountSnapshot, $discount): Subscription {
+        $subscription = DB::transaction(function () use ($profile, $data, $daysToAdd, &$newEndsAt, $totalPrice, $profileLimits, $storedDuration, $planSnapshot, $discountSnapshot, $discount): Subscription {
+            $endsAt = $this->therapistRepository->lockForUpdate($profile)->subscription_ends_at;
+            $newEndsAt = $data->keepRemainingDays
+                ? SubscriptionDurationCalculator::extendFromCurrent($endsAt, $daysToAdd)
+                : SubscriptionDurationCalculator::fromNow($daysToAdd);
             $this->subscriptionRepository->cancelActiveRowsForTherapist($data->therapistUserId);
 
             $subscription = $this->subscriptionRepository->create([
@@ -161,13 +165,14 @@ class TherapistSubscriptionAssignmentService
                 'status' => SubscriptionStatus::Active,
             ]);
 
-            $this->paymentGateway->charge($subscription, $totalPrice);
+            // An admin grant is free: the row records the plan, no money.
+            $this->paymentGateway->charge($subscription, 0.0);
 
-            $this->therapistRepository->update($profile, [
+            EndDateChangeReason::because(EndDateChangeReason::ADMIN_PLAN, fn () => $this->therapistRepository->update($profile, [
                 'subscription_ends_at' => $newEndsAt,
                 'max_patients' => $profileLimits['max_patients'],
                 'max_storage' => $profileLimits['max_storage'],
-            ]);
+            ]));
 
             Event::dispatch(new TherapistPlanChanged($data->therapistUserId));
 
@@ -202,17 +207,21 @@ class TherapistSubscriptionAssignmentService
             throw new DomainException('Therapist account mismatch.');
         }
 
-        // Manual extensions add the requested days on top of the current end date
-        // (resetting to "now" first when the existing window has already lapsed).
-        $fromDate = SubscriptionDurationCalculator::extensionBase($profile->subscription_ends_at);
-        $newEndsAt = $fromDate->copy()->addDays($data->days);
+        $fromDate = $newEndsAt = null;
 
-        // Days that lift a hard lockout give back what the plan grants (reminders among them).
-        $liftsLockout = $profile->user instanceof User
-            && TherapistSubscriptionGuard::isLockedOut($profile->user)
-            && $newEndsAt->isFuture();
+        $subscription = DB::transaction(function () use ($profile, $data, &$fromDate, &$newEndsAt): Subscription {
+            $this->therapistRepository->lockForUpdate($profile);
 
-        $subscription = DB::transaction(function () use ($profile, $data, $fromDate, $newEndsAt, $liftsLockout): Subscription {
+            // Manual extensions add the requested days on top of the current end date
+            // (resetting to "now" first when the existing window has already lapsed).
+            $fromDate = SubscriptionDurationCalculator::extensionBase($profile->subscription_ends_at);
+            $newEndsAt = $fromDate->copy()->addDays($data->days);
+
+            // Days that lift a hard lockout give back what the plan grants (reminders among them).
+            $liftsLockout = $profile->user instanceof User
+                && TherapistSubscriptionGuard::isLockedOut($profile->user->setRelation('therapistProfile', $profile))
+                && $newEndsAt->isFuture();
+
             $subscription = $this->subscriptionRepository->create([
                 'therapist_id' => $data->therapistUserId,
                 'plan_id' => null,
@@ -239,9 +248,9 @@ class TherapistSubscriptionAssignmentService
                 'source' => $data->source,
             ]);
 
-            $this->therapistRepository->update($profile, [
+            EndDateChangeReason::because(EndDateChangeReason::ADMIN_DAYS, fn () => $this->therapistRepository->update($profile, [
                 'subscription_ends_at' => $newEndsAt,
-            ]);
+            ]));
 
             if ($liftsLockout) {
                 Event::dispatch(new TherapistPlanChanged($data->therapistUserId));

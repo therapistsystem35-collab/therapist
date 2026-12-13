@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Presenters;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Support\Localization\PublicTranslator;
 use Illuminate\Support\Carbon;
 use Throwable;
@@ -17,15 +19,31 @@ final class TherapistPlanChoicesPresenter
 {
     /**
      * @param  list<array<string, mixed>>  $plans  SubscriptionPlanPreviewService plans
+     * @param  int|null  $currentPlanId  plan of the latest plan subscription
      * @return list<array<string, mixed>>
      */
-    public function plans(array $plans): array
+    public function plans(array $plans, ?int $currentPlanId = null, ?Carbon $currentEndsAt = null): array
     {
-        return array_map(function (array $plan): array {
+        return array_map(function (array $plan) use ($currentPlanId, $currentEndsAt): array {
             $name = (string) $plan['name'];
             $isStarter = strcasecmp($name, 'Starter') === 0;
             $isBasic = strcasecmp($name, 'Basic') === 0;
+            // Sent as a flag: encrypted ids differ on every encode, so the page cannot compare them.
+            $plan['is_current'] = (int) $plan['id'] === $currentPlanId;
             $plan['id'] = EncryptedId::encode((int) $plan['id']);
+            // The exact end date a payment confirmed now would give, by billing period in months.
+            $newEndsAt = [];
+            foreach ([1, 12] as $months) {
+                $days = SubscriptionDurationCalculator::daysFromMonths($months);
+                $newEndsAt[$months] = ($plan['is_current']
+                    ? SubscriptionDurationCalculator::renewal($currentEndsAt, $days)
+                    : SubscriptionDurationCalculator::fromNow($days))->toIso8601String();
+            }
+            // An object, or the JSON resource renumbers the keys 1 and 12 into a list.
+            $plan['new_ends_at'] = (object) $newEndsAt;
+            // True before the end date and during the grace: the period is added to the old end date.
+            $plan['adds_to_current_end'] = $plan['is_current'] && $currentEndsAt !== null
+                && now()->lte($currentEndsAt->copy()->addDays(TherapistSubscriptionGuard::POST_EXPIRY_GRACE_DAYS));
             $plan['tier'] = $isStarter ? 'starter' : ($isBasic ? 'basic' : 'other');
             $features = [[
                 'text' => PublicTranslator::trans('marketing.features.plan_limits', [
@@ -105,7 +123,9 @@ final class TherapistPlanChoicesPresenter
             }
         }
 
-        unset($row['sort_at']);
+        $receipt = $row['receipt_payment_id'] ?? null;
+        unset($row['sort_at'], $row['receipt_payment_id']);
+        $row['receipt_url'] = $receipt === null ? null : '/api/physio/subscription/payments/'.EncryptedId::encode((int) $receipt).'/receipt';
         $row['id'] = EncryptedId::encode((int) $row['id']);
         $row['date_label'] = $created?->format('M j, Y');
         $row['time_label'] = $created?->format('g:i A');

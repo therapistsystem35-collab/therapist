@@ -3,6 +3,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { Select } from '@/components/common/Select';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
+import { SavedBookingDialog } from '@/components/common/SavedBookingDialog';
 import { Alert } from '@/components/common/Alert';
 import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
@@ -20,6 +21,7 @@ import {
   useCancelBooking,
   useMyBookings,
   type BookingOutcome,
+  type BookingResult,
   type BookingRow,
 } from '../../lib/api/patient/booking';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -77,6 +79,7 @@ export function BookAppointmentPage() {
   const [consent, setConsent] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState('');
   const [outcome, setOutcome] = useState<BookingOutcome | null>(null);
+  const [saved, setSaved] = useState<BookingResult['saved']>(null);
   const [cancelTarget, setCancelTarget] = useState<{ row: BookingRow; appointment: boolean } | null>(null);
   const book = useBookAppointment();
   const cancel = useCancelBooking();
@@ -120,6 +123,7 @@ export function BookAppointmentPage() {
       {
         onSuccess: (result) => {
           setOutcome({ status: result.status, message: result.message });
+          setSaved(result.saved ?? null);
           if (result.clearConsent) {
             setTime(null);
             setConsent(false);
@@ -311,9 +315,9 @@ export function BookAppointmentPage() {
                 title={row.when ?? row.statusText}
                 meta={
                   <>
-                    {row.forName ? `${fill(copy.forName, { name: row.forName })} · ` : null}
-                    {row.meta}
-                    {row.insideCutoff ? ` · ${copy.startsSoon}` : null}
+                    {[row.forName ? fill(copy.forName, { name: row.forName }) : null, row.meta.replace(/^· /, ''), row.insideCutoff ? copy.startsSoon : null]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </>
                 }
                 trailing={
@@ -335,6 +339,18 @@ export function BookAppointmentPage() {
             ))}
           </List>
         </Card>
+      ) : null}
+
+      {copy && saved ? (
+        <SavedBookingDialog
+          open
+          onClose={() => setSaved(null)}
+          when={saved.when}
+          location={saved.location}
+          url={saved.url}
+          whatsAppUrl={saved.whatsAppUrl}
+          labels={{ title: copy.savedTitle, hint: copy.savedLink, copy: copy.savedCopy, copied: copy.savedCopied, whatsApp: copy.savedWhatsApp, done: copy.savedDone }}
+        />
       ) : null}
 
       <ConfirmModal

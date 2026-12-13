@@ -52,6 +52,8 @@ export function screenTitle(payload: BookingPayload, { t }: Translator): string 
       return t('booking.manage.title');
     case 'manage-confirm':
       return t(`booking.manage.confirm_title_${String(props.kind ?? 'request')}`);
+    case 'manage-change':
+      return t('booking.manage.change_title');
     case 'manage-gone':
       return t('booking.manage.gone_title');
     case 'manage-limited':
@@ -62,17 +64,17 @@ export function screenTitle(payload: BookingPayload, { t }: Translator): string 
 }
 
 /** No answer came (offline): one inline card with Retry; the screen under it stays as it was. */
-export function OfflineCard({ retry }: { retry: () => void }): ReactNode {
-  return <BookingOfflineNotice retry={retry} />;
+export function OfflineCard({ retry, server }: { retry: () => void; server?: boolean }): ReactNode {
+  return <BookingOfflineNotice retry={retry} server={server} />;
 }
 
 /** One booking screen in the booking page chrome. */
-export function BookingScreen({ payload, offline = null }: { payload: BookingPayload; offline?: { retry: () => void } | null }): ReactNode {
+export function BookingScreen({ payload, offline = null }: { payload: BookingPayload; offline?: { retry: () => void; server?: boolean } | null }): ReactNode {
   const { pending } = useBookingActions();
 
   return (
     <BookingShell payload={payload} busy={pending}>
-      {offline ? <OfflineCard retry={offline.retry} /> : null}
+      {offline ? <OfflineCard retry={offline.retry} server={offline.server} /> : null}
       <ScreenBody payload={payload} />
     </BookingShell>
   );
@@ -99,6 +101,7 @@ function ScreenBody({ payload }: { payload: BookingPayload }): ReactNode {
       return <TakenScreen payload={payload} />;
     case 'manage':
     case 'manage-confirm':
+    case 'manage-change':
     case 'manage-gone':
     case 'manage-limited':
       return <ManageScreen payload={payload} />;

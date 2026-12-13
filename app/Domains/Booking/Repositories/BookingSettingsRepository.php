@@ -33,6 +33,7 @@ final class BookingSettingsRepository
             'strike_limit' => 2,
             'max_upcoming_per_phone' => 2,
             'notify_email' => true,
+            'max_patient_changes' => 2,
         ];
     }
 

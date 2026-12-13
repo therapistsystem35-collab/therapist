@@ -294,7 +294,7 @@ it('dispatches the status changed event after commit for every status write', fu
 
 // ─── The strike limit blocks online booking (spec 14.3, edge 22) ───────────
 
-it('blocks the phone for this therapist at the strike limit end to end, pending and direct, and only for them', function (): void {
+it('never blocks for missed appointments, however many, pending or direct', function (): void {
     [$therapist, [$location]] = acceptSetUp(['strike_limit' => 2], [3]);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 2)->setTime(10, 0));
 
@@ -310,18 +310,13 @@ it('blocks the phone for this therapist at the strike limit end to end, pending 
     $patient = App\Domains\Patients\Models\Patient::query()->where('therapist_id', $therapist->id)->first();
     createRequestPhone($therapist, '71 123 456');
     $direct = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null, 'date' => '2026-11-06']);
+    createRequestPhone($therapist, '71 123 456');
     $pending = createRequestSubmit($therapist, $location, ['date' => '2026-11-06', 'startTime' => '12:00']);
 
-    expect($direct->status)->toBe(R::BLOCKED)->and($pending->status)->toBe(R::BLOCKED);
-
-    // Another therapist is unaffected.
-    [$other, , [$otherLocation]] = availabilityScenario();
-    availabilityHours($other, $otherLocation, [0, 1, 2, 3, 4, 5, 6], '08:00', '20:00');
-    createRequestPhone($other, '71 123 456');
-    expect(createRequestSubmit($other, $otherLocation, ['date' => '2026-11-06'])->status)->toBe(R::PENDING);
+    expect($direct->status)->toBe(R::CONFIRMED)->and($pending->status)->toBe(R::PENDING);
 });
 
-it('sends the code to a phone at the strike limit and tells the strike only after the code is proved', function (): void {
+it('treats a phone at the old strike limit like any other after its code', function (): void {
     [$therapist, [$location]] = acceptSetUp(['strike_limit' => 1]);
     otpSetUp();
     $phone = app(BookingPhoneService::class)->parse('71 123 456');
@@ -331,7 +326,7 @@ it('sends the code to a phone at the strike limit and tells the strike only afte
     $code = otpSendAndCapture($therapist->id, '71 123 456', '203.0.113.5');
 
     expect(app(App\Domains\Booking\Actions\VerifyBookingOtpAction::class)->execute($therapist->id, '71 123 456', $code)->refusal)
-        ->toBe(R::BLOCKED);
+        ->toBeNull();
 });
 
 it('never affects manual booking by the therapist (spec 14.6)', function (): void {
@@ -352,7 +347,7 @@ it('never affects manual booking by the therapist (spec 14.6)', function (): voi
 
 // ─── Reset ─────────────────────────────────────────────────────────────────
 
-it('resets the strikes of one phone, so it can book again, and audits it', function (): void {
+it('resets the missed count of one phone and audits it', function (): void {
     [$therapist, [$location]] = acceptSetUp(['strike_limit' => 1]);
     $hash = app(BookingPhoneService::class)->parse('71 123 456')->hash;
     $otherHash = app(BookingPhoneService::class)->parse('71 999 999')->hash;
@@ -361,16 +356,11 @@ it('resets the strikes of one phone, so it can book again, and audits it', funct
     BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $hash, 'appointment_schedule_id' => $a->id, 'created_at' => now()]);
     BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $otherHash, 'appointment_schedule_id' => $b->id, 'created_at' => now()]);
 
-    createRequestPhone($therapist, '71 123 456');
-    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::BLOCKED);
-
     $patient = createRequestPatient($therapist, '71 123 456');
     $removed = app(ResetStrikesAction::class)->execute(patientId: $patient->id);
 
-    createRequestPhone($therapist, '71 123 456');
     expect($removed)->toBe(1)
-        ->and(BookingStrike::query()->count())->toBe(1)
-        ->and(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
+        ->and(BookingStrike::query()->count())->toBe(1);
 
     $log = AuditLog::query()->where('action', 'booking_strike.reset')->sole();
     expect($log->actor_type)->toBe(AuditActorType::Therapist)->and($log->user_id)->toBe($therapist->id)

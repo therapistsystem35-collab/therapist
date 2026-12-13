@@ -299,47 +299,20 @@ it('with codes on, takes a new patient through the code and saves a verified pen
     expect(BookingRequest::query()->sole()->phone_verified)->toBeTrue();
 });
 
-it('with codes on, sends a returning patient a code too and confirms directly only after it', function (): void {
+it('confirms a returning patient directly and sends no code, even with codes on', function (): void {
     [$therapist, , $slug] = publicFlowSetUp(otp: true);
     $patient = createRequestPatient($therapist, '71 123 456');
     fileFlowToDetails($slug);
 
+    Queue::fake([SendBookingOtpJob::class]);
     publicFlowReturningVerified($slug, $patient->file_no);
-    Queue::assertPushed(SendBookingOtpJob::class, 1);
+    Queue::assertNotPushed(SendBookingOtpJob::class);
     fileFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
     $request = BookingRequest::query()->sole();
     expect($request->status)->toBe(BookingRequestStatus::Accepted)
         ->and($request->confirmed_directly)->toBeTrue()
         ->and(AppointmentSchedule::query()->sole()->patient_id)->toBe($patient->id);
-});
-
-it('with codes on, keeps a returning patient away from the review until the code is proved', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp(otp: true);
-    $patient = createRequestPatient($therapist, '71 123 456');
-    fileFlowToDetails($slug);
-    Queue::fake([SendBookingOtpJob::class]);
-
-    publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.code', ['slug' => $slug]));
-    $this->get("/book/{$slug}/review")->assertRedirect(route('booking.public.code', ['slug' => $slug]));
-
-    expect(BookingRequest::query()->count())->toBe(0)->and(AppointmentSchedule::query()->count())->toBe(0);
-});
-
-it('with codes off, sends a returning patient whose file matched to the therapist as pending, never confirmed', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp();
-    $patient = createRequestPatient($therapist, '71 123 456');
-    fileFlowToDetails($slug);
-
-    publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
-    fileFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
-
-    $request = BookingRequest::query()->sole();
-    expect($request->status)->toBe(BookingRequestStatus::Pending)
-        ->and($request->confirmed_directly)->toBeFalse()
-        ->and($request->patient_id)->toBe($patient->id)
-        ->and($request->phone_verified)->toBeFalse()
-        ->and(AppointmentSchedule::query()->count())->toBe(0);
 });
 
 // ─── The therapist reaches the patient from the pending sheet (spec 10.7) ──

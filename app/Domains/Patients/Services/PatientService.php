@@ -762,6 +762,7 @@ class PatientService
             trim((string) $data->guardianFirstName),
             trim((string) $data->guardianLastName),
             trim((string) $data->guardianPhone),
+            $data->guardianConfirmed,
         );
 
         $link = $this->guardianService->linkGuardianToPatient(

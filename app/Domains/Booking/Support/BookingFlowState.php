@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Support;
 
+use App\Domains\Booking\Enums\BookingForWhom;
 use App\Domains\Booking\Enums\BookingPatientType;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
@@ -41,7 +42,7 @@ final class BookingFlowState
     public function setPatientType(BookingPatientType $type): void
     {
         if ($this->patientType() !== $type) {
-            $this->forget(['date', 'time', 'idempotency_key', 'file_number', 'patient_id', 'full_name']);
+            $this->forget(['date', 'time', 'idempotency_key', 'file_number', 'patient_id', 'full_name', 'booking_for', 'booker_name']);
         }
 
         $this->set('patient_type', $type->value);
@@ -166,6 +167,24 @@ final class BookingFlowState
         $this->set('full_name', $fullName);
     }
 
+    public function bookingFor(): BookingForWhom
+    {
+        return BookingForWhom::tryFrom((string) $this->get('booking_for')) ?? BookingForWhom::Me;
+    }
+
+    public function bookerName(): ?string
+    {
+        $name = $this->get('booker_name');
+
+        return is_string($name) && $name !== '' && $this->bookingFor() !== BookingForWhom::Me ? $name : null;
+    }
+
+    public function setForWhom(BookingForWhom $for, ?string $bookerName): void
+    {
+        $this->set('booking_for', $for->value);
+        $this->set('booker_name', $for === BookingForWhom::Me ? null : $bookerName);
+    }
+
     public function utm(): ?array
     {
         $utm = $this->get('utm');
@@ -280,7 +299,7 @@ final class BookingFlowState
      */
     public function resetBooking(): void
     {
-        $this->forget(['patient_type', 'location_id', 'date', 'time', 'patient_id', 'file_number', 'full_name', 'idempotency_key', 'screen']);
+        $this->forget(['patient_type', 'location_id', 'date', 'time', 'patient_id', 'file_number', 'full_name', 'booking_for', 'booker_name', 'idempotency_key', 'screen']);
     }
 
     private function get(string $key): mixed

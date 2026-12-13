@@ -6,14 +6,16 @@ namespace App\Domains\Booking\Actions;
 
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Appointments\Support\CalendarRealtime;
 use App\Domains\Booking\DTO\RejectBookingRequestData;
 use App\Domains\Booking\DTO\RejectBookingRequestResult;
+use App\Domains\Booking\Enums\BookingPatientMessage;
 use App\Domains\Booking\Enums\BookingRejectReason;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Services\BookingLockService;
+use App\Domains\Booking\Services\BookingPatientMessages;
 use App\Domains\Booking\Services\BookingRequestExpiry;
-use App\Domains\Appointments\Support\CalendarRealtime;
 use App\Domains\Booking\Support\BookingText;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
 use Carbon\CarbonImmutable;
@@ -37,6 +39,7 @@ final class RejectBookingRequestAction
         private readonly IBookingRequestRepository $requests,
         private readonly BookingRequestExpiry $expiry,
         private readonly AuditLogService $audit,
+        private readonly BookingPatientMessages $messages,
     ) {}
 
     public function execute(RejectBookingRequestData $data): RejectBookingRequestResult
@@ -91,6 +94,8 @@ final class RejectBookingRequestAction
                     entityId: (int) $request->id,
                     actorType: AuditActorType::Therapist,
                 );
+
+                $this->messages->send(BookingPatientMessage::Rejected, (int) $request->id);
 
                 return 'rejected';
             });

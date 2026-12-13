@@ -31,7 +31,7 @@ class SubscriptionRepository
     private function queryForTherapist(int $therapistUserId, array $filters): Builder
     {
         $query = Subscription::query()
-            ->with(['plan:id,name'])
+            ->with(['plan:id,name', 'payments'])
             ->where('therapist_id', $therapistUserId);
 
         $order = (string) ($filters['order'] ?? 'newest');

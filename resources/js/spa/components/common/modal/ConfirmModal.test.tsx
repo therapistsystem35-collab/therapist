@@ -33,6 +33,15 @@ describe('ConfirmModal', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('can drop Cancel for a one-button notice, focusing Confirm', async () => {
+    const { page, onClose, dialog } = await confirm({ hideCancel: true, confirmLabel: 'Got it' });
+
+    expect(byRole(page.root, 'button', 'Cancel')).toBeNull();
+    expect(document.activeElement).toBe(byRole(page.root, 'button', 'Got it'));
+    await key(dialog(), 'Escape');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('closes from Cancel, the close button and Escape', async () => {
     const { page, onClose, dialog } = await confirm();
 

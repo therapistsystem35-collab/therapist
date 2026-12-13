@@ -19,6 +19,7 @@ use App\Domains\Appointments\Requests\PhysioAppointmentRules;
 use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Support\AppointmentBookingComposer;
+use App\Domains\Booking\Services\BookingUntoldPatients;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
 use App\Domains\Booking\Actions\RejectBookingRequestAction;
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
@@ -206,7 +207,15 @@ final class PhysioCalendarController
 
     public function requests(): JsonResponse
     {
-        return (new BookingRequestSheetResource($this->requests->rows((int) auth()->id())))->response();
+        $therapistId = (int) auth()->id();
+
+        return (new BookingRequestSheetResource($this->requests->rows($therapistId), $this->requests->recentlyBooked($therapistId), app(BookingUntoldPatients::class)->rows($therapistId)))->response();
+    }
+
+    /** "Message on WhatsApp" was pressed for a returning patient: they are no longer "not told". */
+    public function patientTold(string $bookingRequest, BookingUntoldPatients $untold): JsonResponse
+    {
+        return MutationResultResource::of(['told' => $untold->markTold((int) auth()->id(), EncryptedId::decode($bookingRequest))]);
     }
 
     /** A request that was not accepted (handled, expired, slot full, …) is a 422 on `request` with the reason. */
@@ -233,6 +242,7 @@ final class PhysioCalendarController
             fullName: filled($validated['full_name'] ?? null) ? trim((string) $validated['full_name']) : null,
             patientId: $fileId,
             relationshipNote: $validated['relationship_note'] ?? null,
+            guardianName: $validated['guardian_name'] ?? null,
         ));
         GetTherapistAppointmentStatsAction::forgetCache((int) auth()->id());
 

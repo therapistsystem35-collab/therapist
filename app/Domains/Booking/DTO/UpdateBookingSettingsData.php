@@ -24,6 +24,8 @@ final readonly class UpdateBookingSettingsData
         public int $cancelCutoffHours,
         public int $maxUpcomingBookings,
         public bool $notifyEmail = true,
+        /** Null leaves the stored limit as it is. */
+        public ?int $maxPatientChanges = null,
     ) {}
 
     /**
@@ -43,6 +45,7 @@ final readonly class UpdateBookingSettingsData
             'cancel_cutoff_hours' => $this->cancelCutoffHours,
             'max_upcoming_per_phone' => $this->maxUpcomingBookings,
             'notify_email' => $this->notifyEmail,
+            ...($this->maxPatientChanges !== null ? ['max_patient_changes' => $this->maxPatientChanges] : []),
         ];
     }
 }

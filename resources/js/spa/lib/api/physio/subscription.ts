@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
@@ -10,7 +11,8 @@ import type { NumberedPageMeta, Option } from '../types';
  * (/api/physio/subscription*; PhysioSubscriptionController). Resources in
  * app/Http/Resources/Physio/Subscription. Checkout and cancel refresh the whole area.
  *
- * A refused checkout or cancel (purchases off, renewal locked, …) fails with the reason.
+ * A refused checkout or cancel (purchases off, renewal locked, …) fails with the reason. A checkout
+ * refused because another payment is open also carries the link to continue it.
  */
 
 /** A discount as the plan period and the plan card carry it (SubscriptionPlanPreviewService). */
@@ -44,6 +46,12 @@ export type SubscriptionPlan = {
   max_storage_mb: number;
   max_storage_label: string;
   is_active: boolean;
+  /** The therapist's own plan. Ids are encrypted afresh on every read, so they cannot be compared. */
+  is_current: boolean;
+  /** The exact end date a payment confirmed now would give, keyed by billing period in months. */
+  new_ends_at: Record<string, string>;
+  /** The period is added to the old end date (before it, or in the grace). */
+  adds_to_current_end: boolean;
   periods: Record<string, PlanPeriod>;
   active_discount: (PlanPeriodDiscount & { periods: number[]; periods_label: string }) | null;
   features: { text: string; tone: 'ok' | 'unavailable' | 'highlight' }[];
@@ -71,6 +79,8 @@ export type SubscriptionAccount = {
   can_cancel_subscription: boolean;
   is_cancelled_grace_period: boolean;
   cancellation_grace_ends_at_label: string;
+  /** "Jul 17, 2026" while the running plan locks renewal, else null. */
+  renewal_opens_at_label: string | null;
   current_plan_id: string | null;
   current_plan_name: string | null;
   current_plan: SubscriptionCurrentPlan | null;
@@ -97,7 +107,10 @@ export type SubscriptionOverview = {
   plans: SubscriptionPlan[];
   maximum_yearly_saving: number;
   contact_url: string;
+  /** The result of a Whish payment, sent once. */
   whish_flash: { type: string; message: string } | null;
+  /** `contact`: online payment is not available, so nothing may start a checkout. */
+  checkout_mode: 'whish' | 'demo' | 'contact';
 };
 
 export type SubscriptionHistoryRow = {
@@ -117,6 +130,8 @@ export type SubscriptionHistoryRow = {
   created_at: string;
   date_label: string | null;
   time_label: string | null;
+  /** The PDF receipt of a confirmed payment. */
+  receipt_url?: string | null;
 };
 
 /** SubscriptionHistoryResource. */
@@ -127,7 +142,8 @@ export type SubscriptionHistoryFilters = { page: number; order: string; date: st
 export type ThankYou = { planName: string; periodLabel: string; totalLabel: string; endsAtLabel: string };
 
 const BASE = '/physio/subscription';
-const refreshArea = [queryKeys.physio.subscriptionRoot] as const;
+// `me` carries the read-only flag, so a renewal gives full access back at once.
+const refreshArea = [queryKeys.physio.subscriptionRoot, queryKeys.me] as const;
 
 export function useSubscriptionOverview() {
   return useQuery({
@@ -143,6 +159,21 @@ export function useSubscriptionHistory({ page, order, date, recordType }: Subscr
     queryFn: async () => (await api.get<{ data: SubscriptionHistory }>(`${BASE}/history`, { params: { page, order, date, record_type: recordType } })).data.data,
     placeholderData: keepPreviousData,
   });
+}
+
+export type PaymentInProgress = { message: string; collectUrl: string };
+
+/** True when the server refused the checkout itself (422), as opposed to a failed request. */
+export function isRefusal(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 422;
+}
+
+/** The open payment a refused checkout points to (PaymentInProgressResource), null for any other failure. */
+export function paymentInProgress(error: unknown): PaymentInProgress | null {
+  if (!isAxiosError(error)) return null;
+  const body = error.response?.data as { message?: string; data?: { payment_in_progress?: { collect_url?: string } } } | undefined;
+  const collectUrl = body?.data?.payment_in_progress?.collect_url;
+  return collectUrl ? { message: body?.message ?? '', collectUrl } : null;
 }
 
 /**

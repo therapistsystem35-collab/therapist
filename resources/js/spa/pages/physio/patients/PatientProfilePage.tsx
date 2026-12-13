@@ -1,3 +1,4 @@
+import { useReadOnly } from '@/lib/auth/readOnly';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';
@@ -58,6 +59,7 @@ import { Ltr, ltrText } from '@/components/common/Ltr';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 import { Page } from '@/components/common/layout/Page';
 import { BookingStrikesCard } from './BookingStrikesCard';
+import { GuardiansCard } from './GuardiansCard';
 import { useCaseSuggestions } from '@/lib/api/physio/cases';
 import { PatientRecordNav } from './PatientRecordNav';
 import { DatePicker } from '@/components/common/DatePicker';
@@ -197,6 +199,7 @@ export function PatientProfilePage() {
   const editAction = (row: ProfileCase) => (row.closed ? undefined : {
     label: t('physio.patients_patient_profile_page.edit_case'),
     icon: <Icon icon={PencilIcon} />,
+    writes: true,
     onSelect: () => editCase.openWith(caseFields(row), row),
   });
   const caseActions = (row: ProfileCase) => (
@@ -245,20 +248,20 @@ export function PatientProfilePage() {
       <DropdownMenuItem onSelect={() => setDocsOpen(true)} icon={<Icon icon={FolderIcon} />}>{t('physio.patients_patient_profile_page.global_documents')}</DropdownMenuItem>
       <DropdownMenuItem onSelect={() => setExportOpen(true)} icon={<Icon icon={DownloadIcon} />}>{t('physio.patients_patient_profile_page.export_record')}</DropdownMenuItem>
       {data.reminders_enabled ? (
-        <DropdownMenuItem onSelect={() => { setRemindersNext(false); setRemindersOpen(true); }} icon={<Icon icon={BellOffIcon} />}>{t('physio.patients_patient_profile_page.turn_off_appointment_reminders')}</DropdownMenuItem>
+        <DropdownMenuItem writes onSelect={() => { setRemindersNext(false); setRemindersOpen(true); }} icon={<Icon icon={BellOffIcon} />}>{t('physio.patients_patient_profile_page.turn_off_appointment_reminders')}</DropdownMenuItem>
       ) : data.reminders_locked_by ? (
         <DropdownMenuItem disabled icon={<Icon icon={BellOffIcon} />}>{t('physio.patients_patient_profile_page.turned_off_by')}{data.reminders_locked_by}
         </DropdownMenuItem>
       ) : (
-        <DropdownMenuItem onSelect={() => { setRemindersNext(true); setRemindersOpen(true); }} icon={<Icon icon={BellIcon} />}>{t('physio.patients_patient_profile_page.turn_on_appointment_reminders')}</DropdownMenuItem>
+        <DropdownMenuItem writes onSelect={() => { setRemindersNext(true); setRemindersOpen(true); }} icon={<Icon icon={BellIcon} />}>{t('physio.patients_patient_profile_page.turn_on_appointment_reminders')}</DropdownMenuItem>
       )}
       {data.activation.can_send || data.activation.can_resend ? (
-        <DropdownMenuItem onSelect={() => setActivationOpen(true)} icon={<Icon icon={SendIcon} />}>
+        <DropdownMenuItem writes onSelect={() => setActivationOpen(true)} icon={<Icon icon={SendIcon} />}>
           {data.activation.can_resend ? t('physio.patients_patient_profile_page.resend_activation_link') : t('physio.patients_patient_profile_page.send_activation_link')}
         </DropdownMenuItem>
       ) : null}
       {data.can_remove ? (
-        <DropdownMenuItem tone="danger" onSelect={() => { setDeleteText(''); setDeleteOpen(true); }} icon={<Icon icon={UnlinkIcon} />}>{t('physio.patients_patient_profile_page.remove_from_list')}</DropdownMenuItem>
+        <DropdownMenuItem writes tone="danger" onSelect={() => { setDeleteText(''); setDeleteOpen(true); }} icon={<Icon icon={UnlinkIcon} />}>{t('physio.patients_patient_profile_page.remove_from_list')}</DropdownMenuItem>
       ) : null}
     </DropdownMenu>
   );
@@ -275,7 +278,7 @@ export function PatientProfilePage() {
           badges={!data.reminders_enabled ? <Badge tone="warning">{t('physio.patients_patient_profile_page.reminders_off')}</Badge> : undefined}
           actions={(
             <>
-              <Button variant="tinted" size="record" type="button" onClick={() => setBookingOpen(true)} icon={<Icon icon={CalendarDaysIcon} />}>{t('physio.patients_patient_profile_page.schedule')}</Button>
+              <Button writes variant="tinted" size="record" type="button" onClick={() => setBookingOpen(true)} icon={<Icon icon={CalendarDaysIcon} />}>{t('physio.patients_patient_profile_page.schedule')}</Button>
               {moreActions}
             </>
           )}
@@ -284,6 +287,8 @@ export function PatientProfilePage() {
         <PatientInfoCard data={data} patientId={patientId} active={active} onCases={scrollToCases} onBook={() => setBookingOpen(true)} />
 
         <BookingStrikesCard patientId={patientId} />
+
+        <GuardiansCard patientId={patientId} />
 
         <SectionCard
           anchorId="section-cases"
@@ -301,7 +306,7 @@ export function PatientProfilePage() {
             />
           )}
           toolbarEnd={(
-            <Button variant="primary" size="record" type="button" onClick={() => setNewCaseOpen(true)} icon={<Icon icon={PlusIcon} />}>{t('physio.patients_patient_profile_page.new_case')}</Button>
+            <Button writes variant="primary" size="record" type="button" onClick={() => setNewCaseOpen(true)} icon={<Icon icon={PlusIcon} />}>{t('physio.patients_patient_profile_page.new_case')}</Button>
           )}
         >
           <DataTable
@@ -359,11 +364,11 @@ export function PatientProfilePage() {
       <NewCaseModal patientId={patientId} areas={data.body_areas} open={newCaseOpen} onClose={() => setNewCaseOpen(false)} />
       <CaseFormModal title={t('physio.patients_patient_profile_page.edit_case')} form={editCase} areas={data.body_areas} />
 
-      <ConfirmModal title={remindersNext ? t('physio.patients_patient_profile_page.turn_reminders_on') : t('physio.patients_patient_profile_page.turn_reminders_off')} dialogId="reminders" open={remindersOpen} locked={reminders.isPending} onClose={() => setRemindersOpen(false)} onConfirm={() => reminders.mutate(remindersNext, { onSuccess: () => setRemindersOpen(false) })} confirmLabel={t('physio.patients_patient_profile_page.confirm')} busy={reminders.isPending} busyLabel={t('physio.patients_patient_profile_page.saving')} confirmDisabled={reminders.isPending}>
+      <ConfirmModal writes title={remindersNext ? t('physio.patients_patient_profile_page.turn_reminders_on') : t('physio.patients_patient_profile_page.turn_reminders_off')} dialogId="reminders" open={remindersOpen} locked={reminders.isPending} onClose={() => setRemindersOpen(false)} onConfirm={() => reminders.mutate(remindersNext, { onSuccess: () => setRemindersOpen(false) })} confirmLabel={t('physio.patients_patient_profile_page.confirm')} busy={reminders.isPending} busyLabel={t('physio.patients_patient_profile_page.saving')} confirmDisabled={reminders.isPending}>
         <p>{remindersNext ? t('physio.patients_patient_profile_page.upcoming_appointments_can_send_reminders_again') : t('physio.patients_patient_profile_page.scheduled_reminders_for_upcoming_appointments_will_be_cancelled')}</p>
       </ConfirmModal>
 
-      <ConfirmModal title={t('physio.patients_patient_profile_page.remove_from_your_list')} dialogId="delete-patient" variant="alert" open={deleteOpen} locked={unlink.isPending} onClose={() => setDeleteOpen(false)} onConfirm={removePatient} confirmLabel={t('physio.patients_patient_profile_page.remove')} busy={unlink.isPending} busyLabel={t('physio.patients_patient_profile_page.removing')} confirmDisabled={deleteText.trim().toUpperCase() !== 'DELETE' || unlink.isPending}>
+      <ConfirmModal writes title={t('physio.patients_patient_profile_page.remove_from_your_list')} dialogId="delete-patient" variant="alert" open={deleteOpen} locked={unlink.isPending} onClose={() => setDeleteOpen(false)} onConfirm={removePatient} confirmLabel={t('physio.patients_patient_profile_page.remove')} busy={unlink.isPending} busyLabel={t('physio.patients_patient_profile_page.removing')} confirmDisabled={deleteText.trim().toUpperCase() !== 'DELETE' || unlink.isPending}>
         <p>{t('physio.patients_patient_profile_page.type_delete_to_remove')}<bdi dir="auto">{data.name}</bdi>{t('physio.patients_patient_profile_page.from_your_list')}</p>
         <Input aria-label={t('physio.patients_patient_profile_page.type_delete')} placeholder={t('physio.patients_patient_profile_page.delete_word')} value={deleteText} onChange={(event) => setDeleteText(event.target.value)} />
       </ConfirmModal>
@@ -372,7 +377,7 @@ export function PatientProfilePage() {
         <BulletList items={blocked} />
       </ConfirmModal>
 
-      <ConfirmModal title={data.activation.can_resend ? t('physio.patients_patient_profile_page.resend_activation_link_2') : t('physio.patients_patient_profile_page.send_activation_link_2')} dialogId="activation" open={activationOpen} locked={activation.isPending} onClose={() => setActivationOpen(false)} onConfirm={() => activation.mutate(undefined, { onSuccess: () => setActivationOpen(false) })} confirmLabel={t('physio.patients_patient_profile_page.send')} busy={activation.isPending} busyLabel={t('physio.patients_patient_profile_page.sending')} confirmDisabled={activation.isPending}>
+      <ConfirmModal writes title={data.activation.can_resend ? t('physio.patients_patient_profile_page.resend_activation_link_2') : t('physio.patients_patient_profile_page.send_activation_link_2')} dialogId="activation" open={activationOpen} locked={activation.isPending} onClose={() => setActivationOpen(false)} onConfirm={() => activation.mutate(undefined, { onSuccess: () => setActivationOpen(false) })} confirmLabel={t('physio.patients_patient_profile_page.send')} busy={activation.isPending} busyLabel={t('physio.patients_patient_profile_page.sending')} confirmDisabled={activation.isPending}>
         <p>{t('physio.patients_patient_profile_page.activation_message_goes_to', { target: data.activation.phone ? ltrText(data.activation.phone) : t('physio.patients_patient_profile_page.the_phone_on_file') })}</p>
       </ConfirmModal>
 
@@ -405,6 +410,7 @@ function PatientInfoCard({ data, patientId, active, onCases, onBook }: {
   onBook: () => void;
 }) {
   const { locale } = useLocale();
+  const readOnly = useReadOnly();
   const isMobile = useIsMobile();
   const id = encodeURIComponent(patientId);
   const tel = data.phone ? data.phone.trim().replace(/\s+/g, '') : '';
@@ -456,7 +462,7 @@ function PatientInfoCard({ data, patientId, active, onCases, onBook }: {
           {nextLabel !== null ? (
             <InfoChip label={t('physio.patients_patient_profile_page.next_visit')} value={nextLabel} to={data.links.appointments} />
           ) : (
-            <InfoChip label={t('physio.patients_patient_profile_page.next_visit')} value={t('physio.patients_patient_profile_page.book_now')} onClick={onBook} />
+            <InfoChip label={t('physio.patients_patient_profile_page.next_visit')} value={t('physio.patients_patient_profile_page.book_now')} onClick={readOnly ? undefined : onBook} />
           )}
           <FolderTile
             to={`/physio-dashboard/patients/subjective-info?patient_id=${id}`}

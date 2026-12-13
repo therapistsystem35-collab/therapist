@@ -54,6 +54,7 @@
             "manageUrl": "https://theralink.test/booking/{token}",
             "calendarUrls": null,
             "clinicPhone": "+961 1 345 678",
+            "saveUrl": null,
             "therapistName": "Dr. Margarete Carter",
             "header": {
                 "mode": "none",

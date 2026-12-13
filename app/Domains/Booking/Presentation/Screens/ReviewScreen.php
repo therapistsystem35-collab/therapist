@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Presentation\Screens;
 
 use App\Domains\Booking\DTO\BookingFlowContext;
+use App\Domains\Booking\Enums\BookingForWhom;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Presentation\BookingHeaderData;
 use App\Domains\Booking\Presentation\BookingScreenParts;
@@ -54,6 +55,8 @@ final class ReviewScreen
                 // A returning patient only ever sees the file's name masked (spec 7.2 step 4 item 3).
                 'patient' => $state->patientId() !== null ? $this->matcher->maskedName((int) $state->patientId()) : $state->fullName(),
                 'type' => $type->value,
+                'bookingFor' => $type === BookingPatientType::New && $state->bookingFor() !== BookingForWhom::Me ? $state->bookingFor()->label() : null,
+                'bookerName' => $type === BookingPatientType::New ? $state->bookerName() : null,
                 ...($time !== '' ? ['timeLabel' => BookingPatientDate::time($time)] : []),
             ],
             // "Change" next to a row goes back to the step that owns it; picking again comes back here.

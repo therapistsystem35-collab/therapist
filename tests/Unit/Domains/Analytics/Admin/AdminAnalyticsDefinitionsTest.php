@@ -18,7 +18,7 @@ function aaRoster(): array
     return collect(app(AdminTherapistAnalyticsRepository::class)->roster($period))->keyBy('user_id')->all();
 }
 
-it('subscribed means an enabled account with an unexpired active subscription', function (): void {
+it('subscribed means an enabled account with paid-up time left, cancelled or not', function (): void {
     [$ok] = aaTherapist();
     [$expired] = aaTherapist(['ends' => now()->subMinute()]);
     [$disabled] = aaTherapist(['user' => ['is_active' => false]]);
@@ -32,7 +32,8 @@ it('subscribed means an enabled account with an unexpired active subscription', 
     expect($roster[$ok->id]['subscribed'])->toBeTrue()
         ->and($roster[$expired->id]['subscribed'])->toBeFalse()
         ->and($roster[$disabled->id]['subscribed'])->toBeFalse()
-        ->and($roster[$cancelled->id]['subscribed'])->toBeFalse()
+        // A cancelled plan keeps access until its end date, so it still counts.
+        ->and($roster[$cancelled->id]['subscribed'])->toBeTrue()
         ->and($roster[$none->id]['subscribed'])->toBeFalse()
         ->and($roster)->not->toHaveKey($deleted->id);
 });

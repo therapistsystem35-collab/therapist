@@ -42,6 +42,7 @@ class BookingSettings extends Model
         'strike_limit',
         'max_upcoming_per_phone',
         'notify_email',
+        'max_patient_changes',
     ];
 
     protected function casts(): array
@@ -49,6 +50,7 @@ class BookingSettings extends Model
         return [
             'enabled' => 'boolean',
             'notify_email' => 'boolean',
+            'max_patient_changes' => 'integer',
             'new_duration_min' => 'integer',
             'returning_duration_min' => 'integer',
             'buffer_min' => 'integer',
@@ -61,6 +63,20 @@ class BookingSettings extends Model
             'strike_limit' => 'integer',
             'max_upcoming_per_phone' => 'integer',
         ];
+    }
+
+    /**
+     * The settings as they apply at one location: its own session lengths, notice and daily limit where
+     * it has them. A copy for reading; it is never saved.
+     */
+    public function at(?BookingLocationSettings $location): self
+    {
+        $own = $location === null ? [] : array_filter(
+            $location->only(BookingLocationSettings::OVERRIDES),
+            static fn (mixed $value): bool => $value !== null,
+        );
+
+        return $own === [] ? $this : (clone $this)->forceFill($own);
     }
 
     public function therapist(): BelongsTo

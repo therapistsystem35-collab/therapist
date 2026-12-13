@@ -62,9 +62,9 @@ final class AdminTherapistFactsRepository
         $in30 = $this->literal($asOf->addDays(Rules::EXPIRING_DAYS));
         $graceStart = $this->literal($asOf->subDays(Rules::GRACE_DAYS));
         $ends = 'therapist_profiles.subscription_ends_at';
-        $status = Rules::ACTIVE_SUBSCRIPTION_STATUS;
 
-        $subscribed = "(users.is_active AND es.status = '{$status}' AND {$ends} > {$now})";
+        // The end date decides: a cancelled plan stays subscribed until it.
+        $subscribed = "(users.is_active AND es.therapist_id IS NOT NULL AND {$ends} > {$now})";
         $trial = '(sp.is_free_trial IS TRUE)';
         $autoGrace = '(es.is_grace IS TRUE)';
 

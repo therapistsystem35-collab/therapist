@@ -30,11 +30,18 @@ class BookingLocationSettings extends Model
 
     public const int MAX_CAPACITY = 10;
 
+    /** A location's own values. Null: the clinic-wide setting applies. */
+    public const array OVERRIDES = ['new_duration_min', 'returning_duration_min', 'min_notice_hours', 'daily_cap'];
+
     protected $fillable = [
         'therapist_id',
         'therapist_location_id',
         'offered',
         'capacity',
+        'new_duration_min',
+        'returning_duration_min',
+        'min_notice_hours',
+        'daily_cap',
     ];
 
     protected function casts(): array
@@ -42,6 +49,10 @@ class BookingLocationSettings extends Model
         return [
             'offered' => 'boolean',
             'capacity' => 'integer',
+            'new_duration_min' => 'integer',
+            'returning_duration_min' => 'integer',
+            'min_notice_hours' => 'integer',
+            'daily_cap' => 'integer',
         ];
     }
 

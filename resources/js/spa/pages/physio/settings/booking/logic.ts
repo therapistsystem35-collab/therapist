@@ -24,6 +24,8 @@ export const CANCEL_HOURS = [0, 2, 6, 12, 24, 48, 72];
 export const BUFFER_MINUTES = [0, 5, 10, 15, 30, 45, 60];
 export const CAPACITIES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
+export const DAILY_CAPS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30];
+
 export const MAX_RANGES_PER_DAY = 6;
 const STEP = 15;
 const LAST_MINUTE = 23 * 60 + 45;
@@ -380,6 +382,10 @@ export function snapshot(draft: BookingDraft): string {
             index,
             location.offered,
             Number(location.capacity),
+            location.new_duration_min ?? null,
+            location.returning_duration_min ?? null,
+            location.min_notice_hours ?? null,
+            location.daily_cap ?? null,
         ]),
         normalHours(draft),
     ]);

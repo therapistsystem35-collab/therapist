@@ -39,10 +39,10 @@ export function ExerciseSelectBar({
       className="sticky bottom-4 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 shadow-card"
     >
       <Text tone="muted">{t('physio.exercises.n_selected', { count })}</Text>
-      {canActivate ? <Button variant="secondary" touch disabled={busy} onClick={onActivate}>{t('physio.exercises.activate')}</Button> : null}
-      {canDeactivate ? <Button variant="danger" touch disabled={busy} onClick={onDeactivate}>{t('physio.exercises.deactivate')}</Button> : null}
-      <Button variant="danger" touch onClick={onDeactivateAll}>{t('physio.exercise_visibility.deactivate_all')}</Button>
-      {showActivateAll ? <Button variant="secondary" touch onClick={onActivateAll}>{t('physio.exercise_visibility.activate_all')}</Button> : null}
+      {canActivate ? <Button writes variant="secondary" touch disabled={busy} onClick={onActivate}>{t('physio.exercises.activate')}</Button> : null}
+      {canDeactivate ? <Button writes variant="danger" touch disabled={busy} onClick={onDeactivate}>{t('physio.exercises.deactivate')}</Button> : null}
+      <Button writes variant="danger" touch onClick={onDeactivateAll}>{t('physio.exercise_visibility.deactivate_all')}</Button>
+      {showActivateAll ? <Button writes variant="secondary" touch onClick={onActivateAll}>{t('physio.exercise_visibility.activate_all')}</Button> : null}
       <Button variant="ghost" touch onClick={onCancel}>{t('kit.cancel')}</Button>
     </div>
   );

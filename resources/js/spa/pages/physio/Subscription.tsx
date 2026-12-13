@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/common/Alert';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
+import { Button, ButtonAnchor } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { DescriptionList } from '@/components/common/DescriptionList';
@@ -26,12 +26,16 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import {
+  isRefusal,
+  paymentInProgress,
   useCancelSubscription,
   useSubscribeToPlan,
   useSubscriptionHistory,
   useSubscriptionOverview,
+  type PaymentInProgress,
   type PlanPeriod as Period,
   type SubscriptionHistoryRow,
+  type SubscriptionOverview,
   type SubscriptionPlan as Plan,
   type ThankYou,
 } from '@/lib/api/physio/subscription';
@@ -68,11 +72,11 @@ function discountPill(period: Period | null, locale: Locale): string {
   return [discount.label || '', expiry].filter(Boolean).join(' ');
 }
 
-/** Today plus `months` 30-day months, as the confirm modal has always promised it (browser clock). */
-function newAccessEnds(months: number, locale: Locale): string {
-  const end = new Date();
-  end.setDate(end.getDate() + months * 30);
-  const ymd = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+const isAhead = (iso: string | null): boolean => iso !== null && Date.parse(iso) > Date.now();
+
+/** The day of an ISO date in the zone it was written in (the server's). */
+function isoDay(iso: string | undefined, locale: Locale): string {
+  const ymd = (iso ?? '').slice(0, 10);
   return formatDay(ymd, locale) ?? ymd;
 }
 
@@ -104,7 +108,9 @@ export function SubscriptionPage() {
   const setTab = (id: TabId) => setParams((current) => { const next = new URLSearchParams(current); next.set('tab', id); return next; }, { replace: true });
   const [months, setMonths] = useState(1);
   const [plansOpen, setPlansOpen] = useState(false);
-  const [pending, setPending] = useState<Plan | null>(null);
+  const [pending, setPending] = useState<{ plan: Plan; months: number } | null>(null);
+  const [openPayment, setOpenPayment] = useState<PaymentInProgress | null>(null);
+  const [flash, setFlash] = useState<SubscriptionOverview['whish_flash']>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [thankYou, setThankYou] = useState<ThankYou | null>(null);
   const [order, setOrder] = useState('newest');
@@ -120,6 +126,9 @@ export function SubscriptionPage() {
   const subscribe = useSubscribeToPlan();
   const cancel = useCancelSubscription();
 
+  // The server sends the Whish result once: keep it when a later read of the account answers null.
+  if (data?.whish_flash && data.whish_flash !== flash) setFlash(data.whish_flash);
+
   const current = data?.account.current_plan ?? null;
   const days = data?.account.days_remaining ?? null;
   const termDays = Math.max(1, (current?.duration_months ?? 0) * 30);
@@ -130,6 +139,21 @@ export function SubscriptionPage() {
   const meter = (used: number, percent: number | null) => (used > 0 && percent !== null ? Math.max(2, percent) : (percent ?? 0));
 
   const statusTone = (variant: string): BadgeTone => (variant === 'success' || variant === 'danger' || variant === 'info' ? variant : 'neutral');
+  const contactOnly = data?.checkout_mode === 'contact';
+  const contactAction = data ? <ButtonAnchor href={data.contact_url}>{t('physio.subscription.contact_us')}</ButtonAnchor> : null;
+  const ownPlan = data?.plans.find((plan) => plan.is_current) ?? null;
+  // Renew keeps the running billing period, or takes the first one the plan still offers.
+  const renewMonths = ownPlan ? [current?.duration_months ?? 1, ...(data?.periods ?? [])].find((value) => periodOf(ownPlan, value)?.available) : undefined;
+  const opensAt = data?.account.renewal_opens_at_label;
+  const opensOn = data?.subscribe_locked && !contactOnly && opensAt ? t('physio.subscription.renewal_opens_on', { date: formatServerDay(opensAt, locale) }) : null;
+  const startCheckout = (plan: Plan, period: number) => {
+    setOpenPayment(null);
+    setPlansOpen(false);
+    setPending({ plan, months: period });
+  };
+  const renewAction = contactOnly ? contactAction : ownPlan && renewMonths !== undefined ? (
+    <Button touch variant="primary" type="button" disabled={data?.subscribe_locked} onClick={() => startCheckout(ownPlan, renewMonths)}>{t('physio.subscription.renew')}</Button>
+  ) : null;
   const accountStatus = data?.account.is_cancelled_grace_period ? t('physio.subscription.status_cancelled') : data?.account.has_active_subscription ? t('physio.subscription.status_current_plan') : t('physio.subscription.status_expired');
   const planCell = (row: SubscriptionHistoryRow) => <span title={row.plan_name.title || undefined}>{row.record_type === 'validity_days' ? t('physio.subscription.bonus_days') : row.plan_name.text}</span>;
   const discountCell = (row: SubscriptionHistoryRow) => <span title={row.discount.title || undefined}>{row.discount.text}</span>;
@@ -142,6 +166,8 @@ export function SubscriptionPage() {
   ) : '—');
   const actionsCell = (row: SubscriptionHistoryRow) => (row.record_type === 'validity_days' && row.has_notes ? (
     <Button touch variant="ghost" size="sm" type="button" aria-label={t('physio.subscription.view_bonus_days_note')} onClick={() => setNote(row.notes_full)}>{t('kit.view')}</Button>
+  ) : row.receipt_url ? (
+    <ButtonAnchor variant="ghost" size="sm" href={row.receipt_url} download>{t('physio.subscription.receipt')}</ButtonAnchor>
   ) : null);
   const historyColumns: DataTableColumn<SubscriptionHistoryRow>[] = [
     { key: 'plan', header: t('physio.subscription.plan'), render: planCell },
@@ -199,8 +225,18 @@ export function SubscriptionPage() {
           </>
         )}
       />
-      {data?.whish_flash ? (
-        <Alert tone={data.whish_flash.type === 'error' ? 'danger' : 'success'}>{data.whish_flash.message}</Alert>
+      {flash ? (
+        <Alert tone={flash.type === 'error' ? 'danger' : 'success'}>{flash.message}</Alert>
+      ) : null}
+      {openPayment ? (
+        <Alert tone="warning">
+          <Stack gap="2">
+            <span>{openPayment.message}</span>
+            <div>
+              <ButtonAnchor href={openPayment.collectUrl}>{t('physio.subscription.continue_payment')}</ButtonAnchor>
+            </div>
+          </Stack>
+        </Alert>
       ) : null}
 
       <div dir={dir}>
@@ -222,16 +258,24 @@ export function SubscriptionPage() {
                 ]}
                 meterValue={data.account.has_active_subscription && days !== null ? termUsed : undefined}
                 meterLabel={data.account.has_active_subscription && days !== null ? t('physio.subscription.subscription_term_used') : undefined}
-                alert={data.account.is_cancelled_grace_period ? (
-                  <Alert tone="warning">{t('physio.subscription.your_plan_was_cancelled_access_continues')}</Alert>
+                alert={data.account.is_cancelled_grace_period || opensOn ? (
+                  <Stack gap="2">
+                    {data.account.is_cancelled_grace_period ? <Alert tone="warning">{t('physio.subscription.your_plan_was_cancelled_access_continues')}</Alert> : null}
+                    {opensOn ? <Alert tone="neutral">{opensOn}</Alert> : null}
+                  </Stack>
                 ) : undefined}
-                actions={data.account.can_cancel_subscription ? (
-                  <DropdownMenu
-                    label={t('physio.subscription.manage_subscription')}
-                    trigger={<Button touch variant="secondary" type="button" icon={<ChevronDownIcon aria-hidden="true" />}>{t('physio.subscription.manage')}</Button>}
-                  >
-                    <DropdownMenuItem tone="danger" onSelect={() => setCancelOpen(true)}>{t('physio.subscription.cancel_subscription')}</DropdownMenuItem>
-                  </DropdownMenu>
+                actions={renewAction || data.account.can_cancel_subscription ? (
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    {renewAction}
+                    {data.account.can_cancel_subscription ? (
+                      <DropdownMenu
+                        label={t('physio.subscription.manage_subscription')}
+                        trigger={<Button touch variant="secondary" type="button" icon={<ChevronDownIcon aria-hidden="true" />}>{t('physio.subscription.manage')}</Button>}
+                      >
+                        <DropdownMenuItem tone="danger" onSelect={() => setCancelOpen(true)}>{t('physio.subscription.cancel_subscription')}</DropdownMenuItem>
+                      </DropdownMenu>
+                    ) : null}
+                  </div>
                 ) : undefined}
               />
             ) : (
@@ -239,7 +283,7 @@ export function SubscriptionPage() {
                 title={t('physio.subscription.no_active_plan')}
                 description={data.plans_purchase_enabled ? t('physio.subscription.choose_a_plan_to_unlock_full_account_access') : t('physio.subscription.plan_changes_are_unavailable_right_now_please_check')}
                 icon={LayersIcon}
-                action={data.plans_purchase_enabled ? <Button touch variant="primary" type="button" onClick={() => setPlansOpen(true)}>{t('physio.subscription.choose_a_plan')}</Button> : undefined}
+                action={contactOnly ? contactAction : data.plans_purchase_enabled ? <Button touch variant="primary" type="button" onClick={() => setPlansOpen(true)}>{t('physio.subscription.choose_a_plan')}</Button> : undefined}
               />
             )}
 
@@ -337,15 +381,10 @@ export function SubscriptionPage() {
       </div>
 
       <FormModal title={t('physio.subscription.change_plan')} subtitle={t('physio.subscription.choose_a_billing_period_then_select_a_plan')} dialogId="change-plan" size="lg" open={plansOpen} onClose={() => setPlansOpen(false)}>
-        {data?.subscribe_locked ? (
-          <Alert tone="warning" title={t('physio.subscription.renewal_locked')}>
-            <Stack gap="2">
-              <span>{data.subscribe_locked_message}</span>
-              <div>
-                <Button touch variant="secondary" type="button" onClick={() => { setPlansOpen(false); setCancelOpen(true); }}>{t('physio.subscription.cancel_subscription_to_change_plan')}</Button>
-              </div>
-            </Stack>
-          </Alert>
+        {contactOnly ? (
+          <Alert tone="neutral">{t('physio.subscription.online_payment_unavailable')}</Alert>
+        ) : data?.subscribe_locked ? (
+          <Alert tone="warning" title={t('physio.subscription.renewal_locked')}>{opensOn ?? data.subscribe_locked_message}</Alert>
         ) : null}
         <SegmentedControl
           label={t('physio.subscription.billing_period')}
@@ -362,12 +401,11 @@ export function SubscriptionPage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-live="polite">
             {data?.plans.map((plan) => {
               const period = periodOf(plan, months);
-              const currentPlan = data.account.current_plan_id === plan.id;
               return (
                 <PricingCard
                   key={plan.id}
                   name={plan.name}
-                  current={currentPlan}
+                  current={plan.is_current}
                   badge={plan.tier === 'basic' ? t('physio.subscription.recommended') : undefined}
                   price={period?.available ? (
                     <>
@@ -382,9 +420,9 @@ export function SubscriptionPage() {
                     </>
                   ) : <span>{t('physio.subscription.plan_not_available_for_period', { period: periodLabel(months) })}</span>}
                   features={plan.features.map((feature) => ({ label: feature.text, included: feature.tone !== 'unavailable' }))}
-                  action={period?.available ? (
-                    <Button touch variant={currentPlan ? 'secondary' : 'primary'} type="button" disabled={data.subscribe_locked || currentPlan} onClick={() => { if (!data.subscribe_locked && !currentPlan) { setPlansOpen(false); setPending(plan); } }}>
-                      {currentPlan ? t('physio.subscription.your_current_plan_2') : t('physio.subscription.switch_to_name', { name: plan.name })}
+                  action={contactOnly ? contactAction : period?.available ? (
+                    <Button touch variant="primary" type="button" disabled={data.subscribe_locked} onClick={() => startCheckout(plan, months)}>
+                      {plan.is_current ? t('physio.subscription.renew') : t('physio.subscription.switch_to_name', { name: plan.name })}
                     </Button>
                   ) : undefined}
                 />
@@ -407,33 +445,24 @@ export function SubscriptionPage() {
         cancelLabel={t('physio.subscription.cancel')}
         onSubmit={() => {
           if (pending) {
-            subscribe.mutate({ plan: pending, months }, { onSuccess: (thanks) => { setPending(null); setThankYou(thanks); } });
+            subscribe.mutate(pending, {
+              onSuccess: (thanks) => { setPending(null); setThankYou(thanks); },
+              onError: (error) => {
+                if (!isRefusal(error)) return;
+                setPending(null);
+                const open = paymentInProgress(error);
+                if (open) setOpenPayment(open);
+                else void account.refetch();
+              },
+            });
           }
         }}
         onClose={() => { if (!subscribe.isPending) setPending(null); }}
       >
         {pending && data ? (
           <>
-            <Summary plan={pending} months={months} />
-            <Alert tone="neutral" title={t('physio.subscription.before_you_confirm')}>
-              <ul className="flex flex-col gap-1">
-                {data.account.has_active_subscription ? (
-                  <>
-                    <li>{t('physio.subscription.your_current_plan')}<strong>{data.account.current_plan_name ?? t('physio.subscription.your_current_plan_3')}</strong>{t('physio.subscription.will_be')}<strong>{t('physio.subscription.cancelled_immediately')}</strong>{t('physio.subscription.when_you_confirm')}</li>
-                    <li>{t('physio.subscription.any_remaining_time_on_your_current')}<strong>{t('physio.subscription.will_not_carry_over')}</strong>.</li>
-                    <li>{t('physio.subscription.your_new')}<strong>{pending.name}</strong>{t('physio.subscription.plan_starts_today_access_continues_until')}<strong>{newAccessEnds(months, locale)}</strong>.</li>
-                    <li>{t('physio.subscription.patient_and_storage_limits_will_update_to')}</li>
-                  </>
-                ) : (
-                  <>
-                    <li>{t('physio.subscription.your_new_plan_starts_today_and_runs_for')}<strong>{periodLabel(months)}</strong>.</li>
-                    <li>{t('physio.subscription.access_continues_until')}<strong>{newAccessEnds(months, locale)}</strong>.</li>
-                    <li>{t('physio.subscription.your_patient_and_storage_limits_will_be_set')}</li>
-                  </>
-                )}
-                <li>{t('physio.subscription.demo_checkout_completes_instantly_no_card')}</li>
-              </ul>
-            </Alert>
+            <Summary plan={pending.plan} months={pending.months} />
+            <ConfirmNotes plan={pending.plan} months={pending.months} data={data} />
           </>
         ) : null}
       </FormModal>
@@ -454,8 +483,8 @@ export function SubscriptionPage() {
       >
         <Alert tone="danger" title={t('physio.subscription.what_happens_when_you_cancel')}>
           <ul className="flex flex-col gap-1">
-            <li>{t('physio.subscription.you_will_lose_any_remaining_days_from_your')}</li>
-            <li>{t('physio.subscription.your_access_will_continue_for')}<strong>{formatServerDay(data?.account.cancellation_grace_ends_at_label, locale)}</strong>{t('physio.subscription.n7_days_from_today_so_you_can_renew_or_choose')}</li>
+            <li>{t('physio.subscription.access_continues_until')}<strong>{formatServerDay(data?.account.cancellation_grace_ends_at_label, locale)}</strong>.</li>
+            <li>{t('physio.subscription.no_days_added_or_removed')}</li>
             <li>{t('physio.subscription.this_action_cannot_be_undone')}</li>
           </ul>
         </Alert>
@@ -473,7 +502,7 @@ export function SubscriptionPage() {
                 ...(thankYou.endsAtLabel ? [{ label: t('physio.subscription.access_until'), value: formatServerDay(thankYou.endsAtLabel, locale) }] : []),
               ]}
             />
-            <Text tone="muted" size="sm">{t('physio.subscription.demo_checkout_completed_instantly_a_real')}</Text>
+            {data?.checkout_mode === 'demo' ? <Text tone="muted" size="sm">{t('physio.subscription.demo_checkout_completed_instantly_a_real')}</Text> : null}
           </Stack>
         ) : null}
       </ConfirmModal>
@@ -482,6 +511,38 @@ export function SubscriptionPage() {
         <Text preWrap>{note}</Text>
       </ConfirmModal>
     </Page>
+  );
+}
+
+/** What buying `plan` does to the access window: the same plan adds to it, another one restarts it today. */
+function ConfirmNotes({ plan, months, data }: { plan: Plan; months: number; data: SubscriptionOverview }) {
+  const { locale } = useLocale();
+  const { subscription_ends_at: endsAt, days_remaining: daysRemaining } = data.account;
+  // Time left is read from the end date: a cancelled account can report no active subscription and still have days.
+  const hasTimeLeft = isAhead(endsAt);
+  const extend = plan.adds_to_current_end;
+  const days = daysRemaining ?? 0;
+
+  return (
+    <>
+      {hasTimeLeft && !plan.is_current ? (
+        <Alert tone="danger" title={t('physio.subscription.you_will_lose_your_remaining_days')}>
+          {tChoice('physio.subscription.remaining_days_will_be_lost', days, { count: formatNumber(days) })}
+        </Alert>
+      ) : null}
+      <Alert tone="neutral" title={t('physio.subscription.before_you_confirm')}>
+        <ul className="flex flex-col gap-1">
+          {extend ? (
+            <li>{t('physio.subscription.new_period_added_after_current_end')}</li>
+          ) : (
+            <li>{t('physio.subscription.your_new_plan_starts_today_and_runs_for')}<strong>{periodLabel(months)}</strong>.</li>
+          )}
+          <li>{t('physio.subscription.access_continues_until')}<strong>{isoDay(plan.new_ends_at[String(months)], locale)}</strong>.</li>
+          <li>{hasTimeLeft ? t('physio.subscription.patient_and_storage_limits_will_update_to') : t('physio.subscription.your_patient_and_storage_limits_will_be_set')}</li>
+          <li>{data.checkout_mode === 'demo' ? t('physio.subscription.demo_checkout_completes_instantly_no_card') : t('physio.subscription.you_will_be_taken_to_whish')}</li>
+        </ul>
+      </Alert>
+    </>
   );
 }
 

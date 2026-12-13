@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Repositories;
 
 use App\Core\Support\NameSearchService;
+use App\Domains\Subscriptions\Support\SubscriptionPlanState;
 use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -77,7 +78,8 @@ class TherapistRepository
 
                 $query->whereNotNull('subscription_ends_at')
                     ->whereBetween('subscription_ends_at', [$from, $to]);
-            });
+            })
+            ->when($dto->planState !== null, fn ($query) => SubscriptionPlanState::filter($query, $dto->planState));
 
         if ($dto->search !== null && $dto->search !== '') {
             $term = $dto->search;
@@ -161,6 +163,18 @@ class TherapistRepository
         return $user->therapistProfile()->create($profileData);
     }
 
+    /**
+     * Locks the profile row and re-reads it into `$profile`. Everything that moves the end date calls
+     * this first, inside its transaction, so two writers cannot both work from the same old date.
+     */
+    public function lockForUpdate(TherapistProfile $profile): TherapistProfile
+    {
+        $current = TherapistProfile::query()->lockForUpdate()->findOrFail($profile->getKey());
+        $profile->setRawAttributes($current->getAttributes(), true);
+
+        return $profile;
+    }
+
     public function update(TherapistProfile $profile, array $data): TherapistProfile
     {
         $profile->update($data);
@@ -222,6 +236,9 @@ class TherapistRepository
             'total' => $total,
             'active' => $active,
             'expiring_soon' => $expiringSoon,
+            'states' => collect(SubscriptionPlanState::FILTERABLE)->mapWithKeys(static fn (string $state): array => [
+                $state => SubscriptionPlanState::filter(TherapistProfile::query()->withLinkedUser(), $state)->count(),
+            ])->all(),
         ];
     }
 

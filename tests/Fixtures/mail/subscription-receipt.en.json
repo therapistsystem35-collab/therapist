@@ -1,0 +1,18 @@
+{
+    "subject": "Payment received: your TheraLink receipt",
+    "from": [
+        "\"TheraLink\" <hello@theralink.test>"
+    ],
+    "reply_to": [],
+    "to": [
+        "recipient@theralink.test"
+    ],
+    "cc": [],
+    "bcc": [],
+    "attachments": [
+        "receipt-INV-2026-000042.pdf (application/pdf)"
+    ],
+    "text": "Payment received",
+    "html_text": "Payment received",
+    "links": []
+}

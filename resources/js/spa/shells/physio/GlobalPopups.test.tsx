@@ -45,22 +45,44 @@ describe('GlobalPopups', () => {
     const gift = await waitFor(() => byRole(page.root, 'alertdialog'));
     expect(hasText(gift, 'You got a free month!')).toBe(true);
 
-    await press(byRole(gift, 'button', 'Confirm'));
+    expect(byRole(gift, 'button', 'Cancel')).toBeNull();
+    expect(document.activeElement).toBe(byRole(gift, 'button', 'Got it'));
+    await press(byRole(gift, 'button', 'Got it'));
     expect(page.api.calls('POST /physio/popups/referral-gift/dismiss')).toHaveLength(1);
 
     const expiry = await waitFor(() => (hasText(page.root, 'Plan expired') ? byRole(page.root, 'alertdialog') : null), 'the expiry notice');
-    expect(hasText(expiry, 'Resubscribe within 3 days to avoid losing access')).toBe(true);
+    expect(hasText(expiry, 'Renew within 3 days to keep adding and changing records.')).toBe(true);
   });
 
   it('dismisses the expiry notice and goes to the subscription page', async () => {
     const page = await open({ referral_gift: false, expiry_notice: { show_plan_grace: true, plan_grace_days_remaining: 1, subscription_path: '/physio-dashboard/subscription' }, daily_briefing_seen_today: true });
     const expiry = await waitFor(() => byRole(page.root, 'alertdialog'));
-    expect(hasText(expiry, 'Resubscribe within 1 day')).toBe(true);
+    expect(hasText(expiry, 'Renew within 1 day')).toBe(true);
 
-    await press(byRole(expiry, 'button', 'Confirm'));
+    expect(byRole(expiry, 'button', 'Cancel')).toBeNull();
+    expect(byRole(expiry, 'button', 'Confirm')).toBeNull();
+    await press(byRole(expiry, 'button', 'Renew now'));
 
     expect(page.api.calls('POST /physio/popups/expiry-notice/dismiss')).toHaveLength(1);
     expect(page.location().pathname).toBe('/physio-dashboard/subscription');
+  });
+
+  it('says today on the last day of grace, never "within 0 days"', async () => {
+    const page = await open({ referral_gift: false, expiry_notice: { show_plan_grace: true, plan_grace_days_remaining: 0, subscription_path: '/physio-dashboard/subscription' }, daily_briefing_seen_today: true });
+    const expiry = await waitFor(() => byRole(page.root, 'alertdialog'));
+
+    expect(hasText(expiry, 'Your plan has expired. Renew today to keep adding and changing records.')).toBe(true);
+    expect(hasText(expiry, '0 days')).toBe(false);
+  });
+
+  it('dismisses the expiry notice and stays on the page', async () => {
+    const page = await open({ referral_gift: false, expiry_notice: { show_plan_grace: true, plan_grace_days_remaining: 1, subscription_path: '/physio-dashboard/subscription' }, daily_briefing_seen_today: true });
+    const expiry = await waitFor(() => byRole(page.root, 'alertdialog'));
+
+    await press(byRole(expiry, 'button', 'Dismiss'));
+
+    expect(page.api.calls('POST /physio/popups/expiry-notice/dismiss')).toHaveLength(1);
+    expect(page.location().pathname).toBe('/physio-dashboard');
   });
 
   it('does not open the briefing by itself on portal entry', async () => {
@@ -113,7 +135,9 @@ describe('GlobalPopups', () => {
       },
     });
     const expiry = await waitFor(() => byRole(page.root, 'alertdialog'));
-    expect(hasText(expiry, 'جدّد اشتراكك خلال يومين لتجنب فقدان الوصول')).toBe(true);
+    expect(hasText(expiry, 'جدّد اشتراكك خلال يومين لتتمكن من مواصلة إضافة السجلات وتعديلها')).toBe(true);
+    expect(byRole(expiry, 'button', 'تجاهل')).not.toBeNull();
+    expect(byRole(expiry, 'button', 'جدّد الآن')).not.toBeNull();
     await press(byRole(expiry, 'button'));
 
     await act(async () => openDailyBriefing());

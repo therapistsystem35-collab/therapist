@@ -100,7 +100,7 @@ export function PhysioTemplates() {
             </div>
           )}
           <div data-part="create" className={createClass}>
-            <ButtonLink to={TEMPLATE_EDITOR} size="section" icon={<Icon icon={PlusIcon} />} faceClassName={createButtonClass}>{t('physio.templates.create_template')}</ButtonLink>
+            <ButtonLink writes to={TEMPLATE_EDITOR} size="section" icon={<Icon icon={PlusIcon} />} faceClassName={createButtonClass}>{t('physio.templates.create_template')}</ButtonLink>
           </div>
         </div>
         {failed ? <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} /> : null}
@@ -125,6 +125,7 @@ export function PhysioTemplates() {
       <ConfirmModal
         title={copy?.heading ?? t('physio.templates.template_action')}
         dialogId="form-action-dialog"
+        writes
         contentClassName={formActionDialogClass}
         overlayClassName={formActionOverlayClass}
         open={pending !== null}

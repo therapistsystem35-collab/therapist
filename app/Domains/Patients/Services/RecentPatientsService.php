@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\Patient\RecentPatientData;
-use App\Domains\Patients\Repositories\RecentPatientsRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\RecentPatientsRepository;
 use Illuminate\Contracts\Session\Session;
 
 /**

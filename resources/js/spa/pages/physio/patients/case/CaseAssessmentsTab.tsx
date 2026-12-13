@@ -35,7 +35,7 @@ export function CaseAssessmentsTab({
 }) {
   const closed = data.closed;
   const assignButton = (variant: 'primary' | 'tinted') => closed ? null : (
-    <Button variant={variant} size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAssign}>{text('assign_template')}</Button>
+    <Button writes variant={variant} size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAssign}>{text('assign_template')}</Button>
   );
 
   const templates = data.assessments.length === 0 ? (

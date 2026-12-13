@@ -19,9 +19,9 @@ use App\Core\Health\Listeners\CheckRendererHealth;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\Listeners\ApplyPatientReminderPreferenceListener;
 use App\Domains\Appointments\Listeners\ApplyReminderMessageStatusListener;
-use App\Domains\Appointments\Listeners\ReconcileRemindersOnPlanChangedListener;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimezoneChangedListener;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimingChangedListener;
+use App\Domains\Appointments\Listeners\ReconcileRemindersOnPlanChangedListener;
 use App\Domains\Appointments\Listeners\RecordFailedReminderDeliveryListener;
 use App\Domains\Appointments\Listeners\RecordReminderButtonReplyListener;
 use App\Domains\Appointments\Listeners\RecordReminderMessageAcceptedListener;
@@ -46,9 +46,9 @@ use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
 use App\Domains\Subscriptions\Events\TherapistPlanChanged;
-use App\Domains\Subscriptions\Listeners\QueuePlanTherapistsChangedOnAutomationEditListener;
 use App\Domains\Subscriptions\Listeners\BustAdminBillingCacheListener;
 use App\Domains\Subscriptions\Listeners\BustPlanFeaturesCacheListener;
+use App\Domains\Subscriptions\Listeners\QueuePlanTherapistsChangedOnAutomationEditListener;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Events\TherapistReminderTimingChanged;
 use App\Domains\Therapists\Events\TherapistTimezoneChanged;
@@ -119,6 +119,9 @@ class AppServiceProvider extends ServiceProvider
     {
         app(\App\Core\Bootstrap\AssertProductionInfraConfiguration::class)($this->app);
 
+        \App\Domains\Therapists\Models\TherapistProfile::observe(
+            \App\Domains\Subscriptions\History\EndDateHistoryObserver::class,
+        );
         \App\Domains\Users\Models\User::observe(
             \App\Domains\Users\Observers\UserObserver::class,
         );

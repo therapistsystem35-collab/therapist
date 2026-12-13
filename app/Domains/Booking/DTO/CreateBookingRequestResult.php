@@ -31,6 +31,9 @@ final readonly class CreateBookingRequestResult
 
     public const string SLOT_UNAVAILABLE = 'slot_unavailable';
 
+    /** The patient already has an appointment that overlaps this time. Only said after the patient is proven. */
+    public const string PATIENT_BUSY = 'patient_busy';
+
     public const string CLOSED = 'closed';
 
     public const string BLOCKED = 'blocked';

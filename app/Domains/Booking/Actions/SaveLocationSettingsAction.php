@@ -26,8 +26,16 @@ final class SaveLocationSettingsAction
         private readonly AuditLogService $audit,
     ) {}
 
+    /** Allowed range of each of a location's own values, and the step it moves in. */
+    private const array OVERRIDE_RULES = [
+        'new_duration_min' => [15, 180, 5],
+        'returning_duration_min' => [15, 180, 5],
+        'min_notice_hours' => [0, 72, 1],
+        'daily_cap' => [1, 100, 1],
+    ];
+
     /**
-     * @param  list<array{location_id: mixed, offered: mixed, capacity: mixed}>  $rows
+     * @param  list<array<string, mixed>>  $rows  location_id, offered, capacity and, optionally, the location's own values
      */
     public function execute(array $rows): void
     {
@@ -49,7 +57,33 @@ final class SaveLocationSettingsAction
                 ]);
             }
 
+            $overrides = [];
+
+            foreach (self::OVERRIDE_RULES as $key => [$min, $max, $step]) {
+                if (! array_key_exists($key, $row)) {
+                    continue;
+                }
+
+                $value = $row[$key];
+
+                if ($value === null || $value === '') {
+                    $overrides[$key] = null;
+
+                    continue;
+                }
+
+                if (! (is_int($value) || (is_string($value) && ctype_digit($value)))
+                    || (int) $value < $min || (int) $value > $max || (int) $value % $step !== 0) {
+                    throw ValidationException::withMessages([
+                        'locations' => __('booking.settings.errors.location_'.$key, ['location' => $location->name]),
+                    ]);
+                }
+
+                $overrides[$key] = (int) $value;
+            }
+
             $clean[$location->id] = [
+                'overrides' => $overrides,
                 'name' => $location->name,
                 'offered' => filter_var($row['offered'] ?? false, FILTER_VALIDATE_BOOLEAN),
                 'capacity' => (int) $capacity,
@@ -66,14 +100,25 @@ final class SaveLocationSettingsAction
             foreach ($clean as $locationId => $row) {
                 $before = $existing->get($locationId);
 
-                if ($before !== null && $before->offered === $row['offered'] && $before->capacity === $row['capacity']) {
+                $changed = array_filter(
+                    $row['overrides'],
+                    static fn (?int $value, string $key): bool => $before?->getAttribute($key) !== $value,
+                    ARRAY_FILTER_USE_BOTH,
+                );
+
+                if ($before !== null && $before->offered === $row['offered'] && $before->capacity === $row['capacity'] && $changed === []) {
                     continue;
                 }
 
-                $this->locations->upsert($therapist->id, $locationId, $row['offered'], $row['capacity']);
+                $this->locations->upsert($therapist->id, $locationId, $row['offered'], $row['capacity'], $row['overrides']);
 
-                $old[$row['name']] = $before === null ? 'not set' : ($before->offered ? 'offered, ' : 'not offered, ').$before->capacity.' at a time';
-                $new[$row['name']] = ($row['offered'] ? 'offered, ' : 'not offered, ').$row['capacity'].' at a time';
+                $own = static fn (array $values): string => implode('', array_map(
+                    static fn (string $key, ?int $value): string => ', '.str_replace('_', ' ', $key).': '.($value ?? 'clinic setting'),
+                    array_keys($values),
+                    $values,
+                ));
+                $old[$row['name']] = $before === null ? 'not set' : ($before->offered ? 'offered, ' : 'not offered, ').$before->capacity.' at a time'.$own(array_intersect_key($before->only(BookingLocationSettings::OVERRIDES), $changed));
+                $new[$row['name']] = ($row['offered'] ? 'offered, ' : 'not offered, ').$row['capacity'].' at a time'.$own($changed);
             }
 
             if ($new === []) {

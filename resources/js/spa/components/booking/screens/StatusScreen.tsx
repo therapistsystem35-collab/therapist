@@ -116,7 +116,7 @@ function noticeIcon(kind: string): StatusIcon {
 
 /** Closed, inactive and the notices (closed, inactive and notice views). */
 export function StatusScreen({ payload }: { payload: BookingPayload }): ReactNode {
-  const { t } = useT();
+  const { t, tChoice } = useT();
   const props = payload.props;
 
   if (payload.screen === 'closed') {
@@ -131,7 +131,7 @@ export function StatusScreen({ payload }: { payload: BookingPayload }): ReactNod
       <StatusPage
         icon={noticeIcon(kind)}
         title={t(`booking.notice.${kind}_title`)}
-        lead={t(`booking.notice.${kind}_lead`, replace)}
+        lead={(kind === 'upcoming_limit' ? tChoice(`booking.notice.${kind}_lead`, Number(replace.count ?? 1), replace) : t(`booking.notice.${kind}_lead`, replace))}
         props={props}
         back={{ href: `/book/${String(props.slug ?? '')}`, label: t('booking.notice.back_to_start') }}
       />

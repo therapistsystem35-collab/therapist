@@ -1,4 +1,6 @@
+import { GuardianConfirm } from '@/components/common/GuardianConfirm';
 import { useMemo, useState } from 'react';
+import { useReadOnly } from '@/lib/auth/readOnly';
 import { PinIcon, PinSolidIcon, PlusIcon, UsersIcon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Field } from '@/components/common/Field';
@@ -69,6 +71,8 @@ function plainOptions(options: [string, string][]): FilterOption[] {
 const RELATIONSHIPS: [string, string][] = [
   ['mother', 'relationship_mother'],
   ['father', 'relationship_father'],
+  ['son', 'relationship_son'],
+  ['daughter', 'relationship_daughter'],
   ['legal guardian', 'relationship_legal_guardian'],
   ['grandparent', 'relationship_grandparent'],
   ['sibling', 'relationship_sibling'],
@@ -91,6 +95,7 @@ function portalTone(variant: string): BadgeTone {
 const profileUrl = (patientId: string) => `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patientId)}`;
 
 export function PhysioPatientsPage() {
+  const readOnly = useReadOnly();
   usePageMeta({ title: t('physio.patients.patients'), breadcrumbs: [{ url: null, label: t('physio.patients.patients') }] });
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -206,7 +211,7 @@ export function PhysioPatientsPage() {
     const pinDisabled = !row.is_pinned && pinnedCount >= pinLimit;
     const pinLabel = t(row.is_pinned ? 'physio.patients.unpin_name' : 'physio.patients.pin_name', { name: row.name });
     return (
-      <Button
+      <Button writes
         variant="ghost"
         size="sm"
         iconOnly
@@ -339,7 +344,7 @@ export function PhysioPatientsPage() {
         onClear={clear}
         busy={list.isFetching}
         actions={(
-          <Button
+          <Button writes
             variant="primary"
             type="button"
             icon={<PlusIcon aria-hidden="true" />}
@@ -407,7 +412,7 @@ export function PhysioPatientsPage() {
           },
         } : undefined}
         rowProps={(row) => {
-          const draggable = list.data?.pin_sort === true && row.is_pinned;
+          const draggable = !readOnly && list.data?.pin_sort === true && row.is_pinned;
           return {
             role: 'link',
             'aria-label': t('physio.patients.view_details_for_name', { name: row.name }),
@@ -453,7 +458,7 @@ export function PhysioPatientsPage() {
               >{t('physio.patients.search_again')}</Button>
             )}
             {searchState !== 'notfound' ? (
-              <Button
+              <Button writes
                 variant="secondary"
                 type="button"
                 disabled={busy}
@@ -462,7 +467,7 @@ export function PhysioPatientsPage() {
                 busyLabel={t('physio.patients.creating')}
               >{t('physio.patients.create_patient')}</Button>
             ) : (
-              <Button
+              <Button writes
                 variant="primary"
                 type="button"
                 disabled={busy}
@@ -606,6 +611,9 @@ export function PhysioPatientsPage() {
                     ))}
                   </Select>
                 </Field>
+                {errors.addForm_guardianConfirmed || form.addForm_guardianConfirmed ? (
+                  <GuardianConfirm error={errors.addForm_guardianConfirmed} checked={form.addForm_guardianConfirmed === true} label={t('physio.guardians.confirm')} onChange={(confirmed) => setForm({ ...form, addForm_guardianConfirmed: confirmed })} />
+                ) : null}
               </FormSection>
             ) : null}
 
@@ -623,7 +631,7 @@ export function PhysioPatientsPage() {
                       trailing={hit.already_mine ? (
                         <Text as="span">{t('physio.patients.already_on_your_list')}</Text>
                       ) : (
-                        <Button
+                        <Button writes
                           variant="primary"
                           size="sm"
                           type="button"

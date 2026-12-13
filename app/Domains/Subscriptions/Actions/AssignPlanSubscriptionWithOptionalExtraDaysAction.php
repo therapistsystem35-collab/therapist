@@ -53,6 +53,7 @@ final class AssignPlanSubscriptionWithOptionalExtraDaysAction
             discountId: $terms->discountId,
             customDurationMonths: $terms->customDurationMonths,
             customDiscountPercent: $terms->customDiscountPercent,
+            keepRemainingDays: (bool) ($form['keep_remaining_days'] ?? false),
         );
 
         try {

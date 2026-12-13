@@ -31,6 +31,8 @@ return [
     'offline' => [
         'title' => 'No connection',
         'lead' => 'Check your internet and try again.',
+        'server_title' => 'Something went wrong',
+        'server_lead' => 'The problem is on our side. Your details are still here. Please try again.',
         'retry' => 'Retry',
     ],
     'back' => 'Back',
@@ -106,6 +108,9 @@ return [
     ],
 
     'details' => [
+        'for_label' => 'Who is this appointment for?',
+        'booker_label' => 'Your name',
+        'patient_name_label' => 'Patient\'s full name',
         'title_returning' => 'Find your file',
         'lead_returning' => 'Enter your mobile number and your patient file number.',
         'title_new' => 'Your details',
@@ -140,6 +145,8 @@ return [
     ],
 
     'review' => [
+        'for' => 'For',
+        'booked_by' => 'Booked by',
         'title' => 'Check your booking',
         'when' => 'When',
         'duration' => 'Length',
@@ -170,8 +177,18 @@ return [
         'share' => 'Share link',
         'copy_hint' => 'Press and hold to copy',
         'link_field' => 'Your booking link',
-        'manage_note' => 'We do not send this link by message. Keep it private.',
+        'manage_note' => 'Keep this link private.',
         'another' => 'Make another booking',
+        'popup_title' => 'Your appointment is booked',
+        'save_whatsapp' => 'Save to my WhatsApp',
+        'popup_close' => 'Done',
+    ],
+
+    // "Save to my WhatsApp" and the therapist's own "Message on WhatsApp"; TheraLink sends neither.
+    'share' => [
+        'save' => 'My appointment: :date, :time, :location. Change or cancel it here: :url',
+        'changed' => 'Hello :name, your appointment with :therapist has moved to :date at :time, :location.',
+        'cancelled' => 'Hello :name, your appointment with :therapist on :date at :time has been cancelled.',
     ],
 
     'calendar' => [
@@ -209,7 +226,7 @@ return [
         'pending_limit_title' => 'You already have a request waiting',
         'pending_limit_lead' => 'The clinic will contact you to confirm it. To change it, cancel it from its booking link or call the clinic.',
         'upcoming_limit_title' => 'Booking limit reached',
-        'upcoming_limit_lead' => 'You already have :count upcoming bookings with :therapist. To book another, cancel one from its booking link or call the clinic.',
+        'upcoming_limit_lead' => '{1} You already have :count upcoming booking with :therapist. To book another, cancel it from its booking link or call the clinic.|[2,*] You already have :count upcoming bookings with :therapist. To book another, cancel one from its booking link or call the clinic.',
         'link_paused_title' => 'Not accepting new requests right now',
         'link_paused_lead' => 'The clinic has many requests waiting. Please try again later or call the clinic.',
         'rate_limited_title' => 'Too many attempts',
@@ -220,6 +237,8 @@ return [
     ],
 
     'errors' => [
+        'booker_name' => 'Enter your own full name, 2 to 100 letters.',
+        'patient_busy' => 'You already have an appointment at that time. Please pick another time.',
         'pick_type' => 'Please choose new or returning patient.',
         'location_unavailable' => 'That location is not available. Please pick one from the list.',
         'slot_gone' => 'That time is no longer available. Please pick another.',
@@ -228,8 +247,9 @@ return [
         'phone_invalid' => 'That does not look like a valid mobile number. Please check the number and the country code.',
         'phone_country' => 'Online booking accepts numbers from supported countries only. Please call the clinic.',
         'phone_not_mobile' => 'Please use a mobile number that has WhatsApp.',
-        'otp_rate_limited' => 'Too many codes asked for. Please try again in about :minutes minutes, or call the clinic.',
-        'code_wrong' => 'That code is not right. Please check the WhatsApp message and type it again. :left tries left.',
+        'otp_rate_limited' => '{1} Too many codes asked for. Please try again in about :minutes minute, or call the clinic.|[2,*] Too many codes asked for. Please try again in about :minutes minutes, or call the clinic.',
+        'otp_cooldown' => '{1} A code was just sent. Please wait :seconds second before asking for another.|[2,*] A code was just sent. Please wait :seconds seconds before asking for another.',
+        'code_wrong' => '{1} That code is not right. Please check the WhatsApp message and type it again. :left try left.|[2,*] That code is not right. Please check the WhatsApp message and type it again. :left tries left.',
         'code_locked' => 'Too many wrong tries. Please ask for a new code.',
         'code_expired' => 'That code has expired. Please ask for a new code.',
         'verify_again' => 'Please enter your details again to continue.',
@@ -238,6 +258,20 @@ return [
         'consent' => 'Please agree to the cancellation policy to continue.',
     ],
     'manage' => [
+        'change_limit' => 'Please contact the clinic.',
+        'change' => 'Change time',
+        'change_title' => 'Change your appointment time',
+        'change_lead' => 'Your current time stays booked until you confirm a new one.',
+        'change_location' => 'Location',
+        'change_day' => 'Day',
+        'change_time' => 'New time',
+        'change_confirm' => 'Change to this time',
+        'change_none' => 'No other times are open right now. Please contact the clinic.',
+        'notice_changed' => 'Your appointment time has changed. The clinic has been told.',
+        'notice_unchanged' => 'That is already your booked time.',
+        'notice_change_slot_taken' => 'That time was just taken. Your appointment is unchanged. Pick another time.',
+        'notice_change_patient_busy' => 'You already have an appointment at that time. Your appointment is unchanged.',
+        'notice_change_not_allowed' => 'This can no longer be changed here. Please contact the clinic.',
         'title' => 'Your booking',
         'status_pending' => 'Waiting for the clinic',
         'lead_pending' => 'Request sent. The clinic will contact you to confirm.',
@@ -315,6 +349,10 @@ return [
     ],
     // Therapist side: the accept dialog on the pending sheet (spec 11.1 step 4).
     'accept' => [
+        'choice_auto' => 'Add as a new patient',
+        'choice_auto_hint' => 'A new account and file with this phone number.',
+        'guardian_booker' => 'the person who booked',
+        'error_guardian_name' => 'Enter the guardian\'s name.',
         'title' => 'Add :name as a patient',
         'lead_files' => 'This number belongs to your patient :names. TheraLink never creates a second account for one number.',
         'lead_account' => 'This number already has a TheraLink account. TheraLink never creates a second account for one number.',
@@ -364,6 +402,7 @@ return [
     ],
     // Therapist side: online booking on the Physio calendar (spec 10.10, 10.11).
     'physio_calendar' => [
+        'blocked_title' => ':name (blocked number)',
         'online_badge' => 'Online booked',
         'request_title' => ':name (request)',
         'request_patient' => 'Patient',
@@ -379,6 +418,11 @@ return [
     ],
     // Therapist side: the pending sheet on the Appointments page (spec 10).
     'sheet' => [
+        'for_whom' => 'Patient says it is for: :who. Booked by: :booker',
+        'over_limit' => '{1} This number already has :count upcoming online booking (limit :limit). You can still accept.|[2,*] This number already has :count upcoming online bookings (limit :limit). You can still accept.',
+        'error_busy' => 'This patient already has an appointment at this time.',
+        'error_blocked' => 'This number is blocked. You can only reject this request.',
+        'blocked_text' => 'This number is blocked by the administrator. You can only reject this request.',
         'button' => 'Booking requests',
         'button_waiting' => 'Booking requests, :count waiting',
         'title' => 'Booking requests',
@@ -451,6 +495,7 @@ return [
         'error_handled' => 'This request was already handled.',
         'error_expired' => 'This request has expired.',
         'error_full' => 'This time is now full.',
+        'error_location_closed' => 'This location is no longer offered for online booking. Switch it back on, or reject the request.',
         'error_unresolvable' => 'This patient file is no longer available. Reject the request or create a new file.',
         'booked' => 'Appointment booked.',
         // The therapist title in the WhatsApp text, in the patient's language.
@@ -581,7 +626,7 @@ return [
         'preview_appointments' => 'You already have appointments in this time.',
         'preview_appointments_hint' => 'They stay as they are. Contact these patients yourself if you need to move them.',
         'preview_requests' => 'These booking requests are still waiting for you.',
-        'preview_requests_hint' => 'You can keep them waiting and answer each one from your Appointments page, or reject them all now. The patients are not messaged. They will see the status on their booking link.',
+        'preview_requests_hint' => 'You can keep them waiting and answer each one from your Appointments page, or reject them all now. They will see the status on their booking link.',
         'preview_item' => ':patient, :date at :time',
         'go_back' => 'Go back',
         'reject_all' => 'Reject all',
@@ -629,6 +674,7 @@ return [
         // Sunday first, as `booking_working_hours.weekday` counts them.
         'days' => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
         'errors' => [
+            'changes' => 'Changes a patient can make must be 0 to 10.',
             'fix_red' => 'Fix the times marked in red, then save again.',
             'max_ranges' => ':day: at most :max time ranges per day. Remove one or widen an existing range.',
             'no_room' => ':day: there is no time left after the last range. Shorten a range or remove one first.',
@@ -636,6 +682,10 @@ return [
             'range_order' => 'The end time must be after the start time. Change the end time, or remove this range.',
             'range_overlap' => 'This range overlaps another one. Change a time, or remove one of them.',
             'unknown_weekday' => 'Unknown weekday. Refresh the page and try again.',
+            'location_new_duration_min' => ':location: the new patient session length must be 15 to 180 minutes, in steps of 5.',
+            'location_returning_duration_min' => ':location: the returning patient session length must be 15 to 180 minutes, in steps of 5.',
+            'location_min_notice_hours' => ':location: the minimum notice must be 0 to 72 hours.',
+            'location_daily_cap' => ':location: the daily limit must be 1 to 100, or left empty for no limit of its own.',
             'hours_steps' => ':day: enter both times in 15 minute steps, for example 09:00 and 13:00.',
             'hours_order' => ':day: the start time must be before the end time. Change :start to :end.',
             'hours_max' => ':day: at most :max time ranges per day. Merge some of them.',
@@ -669,5 +719,34 @@ return [
             'block_gone' => 'That block no longer exists. Refresh the page to see your current blocks.',
             'location_unavailable' => 'That location is not available. Refresh the page and pick one of your current locations.',
         ],
+    ],
+    'blocked' => [
+        'invalid_phone' => 'Enter a valid phone number, with its country code if it is not Lebanese.',
+        'reason_required' => 'Enter the reason, up to 500 characters.',
+        'unknown_therapist' => 'Pick a therapist from the list.',
+        'therapist_note' => 'To block a number, contact your administrator.',
+    ],
+    'for_whom' => [
+        'me' => 'Me',
+        'child' => 'My child',
+        'parent' => 'My parent',
+        'other' => 'Someone else',
+    ],
+    'relationships' => [
+        'mother' => 'Mother',
+        'father' => 'Father',
+        'son' => 'Son',
+        'daughter' => 'Daughter',
+        'legal_guardian' => 'Legal guardian',
+        'grandparent' => 'Grandparent',
+        'sibling' => 'Sibling',
+        'other' => 'Other',
+    ],
+    'guardians' => [
+        'confirm_other' => 'This number belongs to an account saved under a different name. Tick the box only if that person is the guardian, or check the number.',
+        'not_allowed' => 'This number cannot be used for a guardian.',
+        'own_number' => 'This is the patient\'s own number.',
+        'added' => 'Guardian added.',
+        'removed' => 'Guardian removed.',
     ],
 ];

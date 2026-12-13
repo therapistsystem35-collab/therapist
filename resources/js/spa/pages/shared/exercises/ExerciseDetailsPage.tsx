@@ -188,12 +188,12 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
           actions={(
             <div className="flex flex-wrap items-center gap-2">
               {canEdit ? (
-                <Button variant="secondary" type="button" icon={<Icon icon={SquarePenIcon} />} onClick={openEdit}>
+                <Button writes variant="secondary" type="button" icon={<Icon icon={SquarePenIcon} />} onClick={openEdit}>
                   {admin ? t('admin.exercise_details.edit') : t('physio.exercise_details.edit')}
                 </Button>
               ) : null}
               {admin || data.can_delete ? (
-                <Button
+                <Button writes
                   variant={deleteVariant}
                   type="button"
                   icon={<Icon icon={Trash2Icon} />}
@@ -410,7 +410,7 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
           <ExerciseFormFields panel={panel} idPrefix="details-edit" mode="edit" fields={edit.fields} target={edit.target} errors={edit.errors} onChange={edit.set} />
         ) : null}
       </FormModal>
-      <ConfirmModal
+      <ConfirmModal writes
         title={admin ? t('admin.exercise_details.delete_exercise') : t('physio.exercise_details.delete_exercise')}
         subtitle={admin ? t('admin.exercise_details.delete_subtitle') : t('physio.exercise_details.remove_name_from_your_library', { name: data.name })}
         dialogId={admin ? 'delete-movement' : 'delete-exercise'}

@@ -100,7 +100,9 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
             return;
         }
 
-        $name = trim((string) ($request->full_name ?? ''));
+        // The name the therapist saved on the file, not the one typed on the public page.
+        $name = trim((string) $appointment->patient?->user?->fullName());
+        $name = $name !== '' ? $name : trim((string) ($request->full_name ?? ''));
         $location = $appointment->therapistLocation ?? $request->therapistLocation;
         $message = $builder->build($appointment, $location, $name !== '' ? $name : 'Patient', WhatsAppTemplate::BookingConfirmed);
 

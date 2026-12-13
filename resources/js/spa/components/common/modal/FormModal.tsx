@@ -334,6 +334,7 @@ export function FormModal({
                     {cancelLabel}
                   </SoftButton>
                   <SoftButton
+                    writes
                     tone="primary"
                     size="modal"
                     busy={pending}
@@ -349,11 +350,11 @@ export function FormModal({
                     {cancelLabel}
                   </Button>
                   {formId !== undefined ? (
-                    <Button variant="primary" type="submit" form={formId} busy={pending} busyLabel={busyLabel}>
+                    <Button writes variant="primary" type="submit" form={formId} busy={pending} busyLabel={busyLabel}>
                       {submitLabel}
                     </Button>
                   ) : (
-                    <Button variant="primary" busy={pending} busyLabel={busyLabel} onClick={onSubmit}>
+                    <Button writes variant="primary" busy={pending} busyLabel={busyLabel} onClick={onSubmit}>
                       {submitLabel}
                     </Button>
                   )}

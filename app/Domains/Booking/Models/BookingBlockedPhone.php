@@ -9,8 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One phone a therapist blocked from online booking (v1.8), keyed on the same `phone_hash` as strikes.
- * Only the hash is stored, plus the last three digits as a label for the Booking tab list.
+ * One phone blocked from online booking, keyed on the same `phone_hash` as strikes. Only the platform
+ * admin adds or removes rows. `therapist_id` null blocks the number for every therapist. `phone` is the
+ * number, encrypted at rest, for the admin page; older rows keep only `phone_hint`.
  */
 class BookingBlockedPhone extends Model
 {
@@ -22,6 +23,9 @@ class BookingBlockedPhone extends Model
         'therapist_id',
         'phone_hash',
         'phone_hint',
+        'phone',
+        'reason',
+        'blocked_by',
         'created_at',
     ];
 
@@ -29,11 +33,17 @@ class BookingBlockedPhone extends Model
     {
         return [
             'created_at' => 'datetime',
+            'phone' => 'encrypted',
         ];
     }
 
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
+    }
+
+    public function blocker(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'blocked_by');
     }
 }

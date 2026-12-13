@@ -49,5 +49,6 @@ describe('router', () => {
     expect(matchRoutes(router.routes, '/book/clinic-a')?.at(-1)?.params).toMatchObject({ slug: 'clinic-a' });
     expect(leaf('/book/clinic-a/time')?.path).toBe('/book/:slug/:step?');
     expect(leaf('/booking/t1/cancel/appointment')?.path).toBe('/booking/:token/cancel/:kind');
+    expect(leaf('/booking/t1/change')?.path).toBe('/booking/:token/change');
   });
 });

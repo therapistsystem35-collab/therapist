@@ -15,6 +15,7 @@ use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\DTO\SlotData;
 use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult as Verify;
+use App\Domains\Booking\Enums\BookingForWhom;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingScreen;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
@@ -34,6 +35,7 @@ use App\Domains\Booking\Services\BookingFlowSteps;
 use App\Domains\Booking\Services\BookingLinkPause;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Services\BookingVisitCounter;
+use App\Domains\Booking\Support\BookingPatientName;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Therapists\Models\TherapistLocation;
@@ -70,6 +72,7 @@ use Throwable;
  *   FILE_NOT_FOUND    back to details with the neutral no match message (counts as a failed match)
  *   SLOT_UNAVAILABLE  "This time was just taken" with the nearest free times as buttons (that day either
  *                     side first, then the next days), the session length and the zone
+ *   PATIENT_BUSY      back to the time step: the patient already has an appointment then
  *   CLOSED            "not accepting online bookings" with the clinic phone
  *   BLOCKED           one generic message with the clinic phone, no reason
  *   NOT_VERIFIED      back to the details step
@@ -315,6 +318,8 @@ final class BookingPublicController
             phone: $this->withCountryCode($typed, (string) $request->input('country', '')),
             fileNumber: $type === BookingPatientType::Returning ? (string) $request->input('file_number') : null,
             fullName: $type === BookingPatientType::New ? (string) $request->input('full_name') : null,
+            bookingFor: $type === BookingPatientType::New ? (string) $request->input('booking_for', 'me') : null,
+            bookerName: $type === BookingPatientType::New ? (string) $request->input('booker_name') : null,
             turnstileToken: (string) $request->input('cf-turnstile-response', ''),
             honeypot: $this->honeypot($request),
             ip: $request->ip(),
@@ -327,7 +332,19 @@ final class BookingPublicController
         }
 
         $back = $this->to('details', $flow);
-        $input = ['phone' => $typed, 'full_name' => (string) $request->input('full_name')];
+        $input = [
+            'phone' => $typed,
+            'full_name' => (string) $request->input('full_name'),
+            'booking_for' => (string) $request->input('booking_for'),
+            'booker_name' => (string) $request->input('booker_name'),
+        ];
+
+        if ($type === BookingPatientType::New && in_array($result->status, [Details::ACCEPTED, Details::CODE_SENT], true)) {
+            $state->setForWhom(
+                BookingForWhom::tryFrom((string) $request->input('booking_for')) ?? BookingForWhom::Me,
+                BookingPatientName::clean((string) $request->input('booker_name')),
+            );
+        }
 
         switch ($result->status) {
             case Details::MATCHED:
@@ -358,6 +375,9 @@ final class BookingPublicController
             case Details::INVALID_FILE_NUMBER:
                 return $back->withInput($input)->withErrors(['file_number' => __('booking.errors.file_number')]);
 
+            case Details::INVALID_BOOKER:
+                return $back->withInput($input)->withErrors(['booker_name' => __('booking.errors.booker_name')]);
+
             case Details::INVALID_NAME:
                 return $back->withInput($input)->withErrors(['full_name' => __('booking.errors.name')]);
 
@@ -365,7 +385,7 @@ final class BookingPublicController
                 return $back->withInput($input)->withErrors(['turnstile' => __('booking.errors.turnstile')]);
 
             case Details::RATE_LIMITED:
-                return $back->withInput($input)->withErrors(['phone' => __('booking.errors.otp_rate_limited', ['minutes' => max(1, (int) ceil($result->retryAfterSeconds / 60))])]);
+                return $back->withInput($input)->withErrors(['phone' => $this->codeWaitMessage((int) $result->retryAfterSeconds)]);
 
             case Details::PENDING_LIMIT:
             case Details::UPCOMING_LIMIT:
@@ -451,7 +471,7 @@ final class BookingPublicController
 
         return match ($result->status) {
             Verify::VERIFIED => $this->resume($flow),
-            Verify::WRONG_CODE => $this->to('code', $flow)->withErrors(['code' => __('booking.errors.code_wrong', ['left' => $result->attemptsLeft])]),
+            Verify::WRONG_CODE => $this->to('code', $flow)->withErrors(['code' => trans_choice('booking.errors.code_wrong', (int) $result->attemptsLeft, ['left' => $result->attemptsLeft])]),
             Verify::LOCKED => $this->to('details', $flow)->withErrors(['code' => __('booking.errors.code_locked')]),
             default => $this->to('details', $flow)->withErrors(['code' => __('booking.errors.code_expired')]),
         };
@@ -501,6 +521,8 @@ final class BookingPublicController
             visitorHash: $this->visitorIdentity->forSubmit($request, $flow->therapistId),
             fileNumber: $type === BookingPatientType::Returning ? $state->fileNumber() : null,
             locale: PublicLocale::normalize(app()->getLocale()),
+            bookingFor: $type === BookingPatientType::New ? $state->bookingFor()->value : null,
+            bookerName: $type === BookingPatientType::New ? $state->bookerName() : null,
         ));
 
         switch ($result->status) {
@@ -541,6 +563,11 @@ final class BookingPublicController
 
                 return $this->to('details', $flow)
                     ->with('booking_details', BookingRateLimits::fileMatchIpLocked(BookingRateLimits::ipHash($request->ip())) ? Details::LOCKED : Details::NO_MATCH);
+
+            case R::PATIENT_BUSY:
+                $state->clearSlot();
+
+                return $this->to('time', $flow)->with('booking_notice', __('booking.errors.patient_busy'));
 
             case R::SLOT_UNAVAILABLE:
                 $state->clearSlot();
@@ -758,5 +785,17 @@ final class BookingPublicController
     private function page(BookingScreen $screen, array $props, int $status = 200): Response|JsonResponse
     {
         return BookingPageResponse::make($screen, $props, $status);
+    }
+
+    /** The short wait between two codes reads as that, not as "too many codes". */
+    private function codeWaitMessage(int $seconds): string
+    {
+        if ($seconds <= BookingRateLimits::cooldownSeconds()) {
+            return trans_choice('booking.errors.otp_cooldown', max(1, $seconds), ['seconds' => max(1, $seconds)]);
+        }
+
+        $minutes = max(1, (int) ceil($seconds / 60));
+
+        return trans_choice('booking.errors.otp_rate_limited', $minutes, ['minutes' => $minutes]);
     }
 }

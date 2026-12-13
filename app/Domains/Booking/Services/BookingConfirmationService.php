@@ -13,6 +13,8 @@ use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Services\AppointmentService;
+use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Support\BookingKnownState;
 use App\Domains\Booking\DTO\BookingConfirmationInput;
 use App\Domains\Booking\DTO\BookingConfirmationResult;
 use App\Domains\Booking\DTO\SlotQueryData;
@@ -54,6 +56,7 @@ final class BookingConfirmationService
         private readonly AppointmentClock $clock,
         private readonly PhoneE164Normalizer $normalizer,
         private readonly AuditLogService $audit,
+        private readonly BookingPatientOverlap $overlap,
     ) {}
 
     /**
@@ -79,6 +82,10 @@ final class BookingConfirmationService
         // Step 4.1: still reachable from the phone right now.
         if (! $this->matcher->isCandidate($input->therapistId, $this->normalizer->comparable($input->phoneE164), $input->patientId)) {
             return new BookingConfirmationResult(BookingConfirmationResult::PATIENT_UNRESOLVABLE);
+        }
+
+        if ($this->overlap->has($input->therapistId, $input->patientId, $input->date, $input->startTime, $input->durationMin)) {
+            return new BookingConfirmationResult(BookingConfirmationResult::PATIENT_BUSY);
         }
 
         // Step 5: the normal appointment path. AppointmentService aborts with 403 for a
@@ -121,6 +128,7 @@ final class BookingConfirmationService
             'appointment_schedule_id' => $appointment->id,
             'ip_hash' => $input->ipHash,
         ]);
+        $this->remember($request, $appointment);
 
         // Step 8. No phone, file number or name in the payload (spec 21.3). The method says how the
         // patient proved the file.
@@ -180,6 +188,10 @@ final class BookingConfirmationService
             return new BookingConfirmationResult(BookingConfirmationResult::SLOT_FULL, $request);
         }
 
+        if ($this->overlap->has($input->therapistId, $input->patientId, $input->date, $input->startTime, $input->durationMin)) {
+            return new BookingConfirmationResult(BookingConfirmationResult::PATIENT_BUSY, $request);
+        }
+
         $appointment = $this->createAppointment($input);
 
         if ($appointment === null) {
@@ -194,6 +206,7 @@ final class BookingConfirmationService
             'decided_at' => now(),
         ]);
         $this->requests->save($request);
+        $this->remember($request, $appointment);
 
         // The therapist's choice is recorded with the accept (restore, new file, link, dependent, book a
         // file, or auto when there was nothing to choose). Ids and the choice only, never a name or phone.
@@ -218,6 +231,13 @@ final class BookingConfirmationService
         );
 
         return new BookingConfirmationResult(BookingConfirmationResult::CONFIRMED, $request, $appointment);
+    }
+
+    /** Both sides start out knowing the booked time. */
+    private function remember(BookingRequest $request, AppointmentSchedule $appointment): void
+    {
+        $state = BookingKnownState::of($appointment);
+        $request->forceFill(['patient_known_state' => $state, 'therapist_known_state' => $state])->save();
     }
 
     /**

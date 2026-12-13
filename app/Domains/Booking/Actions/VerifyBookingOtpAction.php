@@ -10,15 +10,15 @@ use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPhoneLimits;
-use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Booking\Services\BookingPhoneStanding;
 
 /**
  * "Verify" on the public booking page. On success the phone is remembered in
  * the session for this therapist (BookingOtpService::verifiedPhone()).
  *
  * The code proved the number, so this is the first moment its own answers can be
- * told without telling a stranger (spec 15.4 item 1.4): the strike limit, then the
+ * told without telling a stranger (spec 15.4 item 1.4): the blocklist, then the
  * pending and upcoming limits. The submit checks them again under the lock.
  */
 final class VerifyBookingOtpAction
@@ -50,7 +50,7 @@ final class VerifyBookingOtpAction
             return $result;
         }
 
-        $refusal = $this->standing->refused($therapistId, $parsed->hash, (int) $settings->strike_limit)
+        $refusal = $this->standing->refused($therapistId, $parsed->hash)
             ? CreateBookingRequestResult::BLOCKED
             : $this->limits->reached($therapistId, $parsed->hash, (int) $settings->max_upcoming_per_phone, $direct);
 

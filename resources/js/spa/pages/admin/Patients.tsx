@@ -1,3 +1,4 @@
+import { GuardianConfirm } from '@/components/common/GuardianConfirm';
 import { useState, type ReactNode } from 'react';
 import { Text } from '@/components/common/Text';
 import { useNavigate } from 'react-router-dom';
@@ -76,6 +77,7 @@ type AddPatientFields = {
   guardian_last_name: string;
   guardian_phone: string;
   guardian_relationship: string;
+  guardian_confirmed: boolean;
   existing_user_id: string;
   lookup: 'idle' | AdminPatientSearchResult['state'];
   matches: AdminPatientSearchResult['results'];
@@ -104,6 +106,7 @@ const blankAddPatient = (): AddPatientFields => ({
   guardian_last_name: '',
   guardian_phone: '',
   guardian_relationship: '',
+  guardian_confirmed: false,
   existing_user_id: '',
   lookup: 'idle',
   matches: [],
@@ -129,6 +132,7 @@ const toCreatePatient = (fields: AddPatientFields): CreateAdminPatientFields => 
     guardian_last_name: guardian ? fields.guardian_last_name : '',
     guardian_phone: guardian ? fields.guardian_phone : '',
     guardian_relationship: guardian ? fields.guardian_relationship : '',
+    guardian_confirmed: guardian && fields.guardian_confirmed,
     direct_create: fields.lookup === 'idle',
   };
 };
@@ -136,6 +140,8 @@ const toCreatePatient = (fields: AddPatientFields): CreateAdminPatientFields => 
 const relationshipLabel = (value: string): string => ({
   mother: t('admin.patients.relationship_mother'),
   father: t('admin.patients.relationship_father'),
+  son: t('admin.patients.relationship_son'),
+  daughter: t('admin.patients.relationship_daughter'),
   'legal guardian': t('admin.patients.relationship_legal_guardian'),
   grandparent: t('admin.patients.relationship_grandparent'),
   sibling: t('admin.patients.relationship_sibling'),
@@ -576,6 +582,11 @@ function AddPatientModal({ form, phoneCountries }: { form: FormModalState<AddPat
                   {GUARDIAN_RELATIONSHIPS.map((value) => <option key={value} value={value}>{relationshipLabel(value)}</option>)}
                 </Select>
               </Field>
+              {errors.guardian_confirmed || fields.guardian_confirmed ? (
+                <Field full>
+                  <GuardianConfirm error={errors.guardian_confirmed} checked={fields.guardian_confirmed} label={t('admin.patients.guardian_confirm')} onChange={(guardian_confirmed) => set({ guardian_confirmed })} />
+                </Field>
+              ) : null}
             </FormSection>
           ) : null}
         </div>

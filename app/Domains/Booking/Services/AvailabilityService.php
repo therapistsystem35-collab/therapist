@@ -61,13 +61,13 @@ final class AvailabilityService implements IAvailabilityService
         return $this->evaluate($query, $start)->slots !== [];
     }
 
-    public function availableDates(int $therapistId, int $locationId, BookingPatientType $patientType, string $fromDate, string $toDate): array
+    public function availableDates(int $therapistId, int $locationId, BookingPatientType $patientType, string $fromDate, string $toDate, ?int $excludeAppointmentId = null): array
     {
         if (! $this->isDate($fromDate) || ! $this->isDate($toDate)) {
             return [];
         }
 
-        $context = $this->load($therapistId, $locationId, $patientType, $fromDate, $toDate, null);
+        $context = $this->load($therapistId, $locationId, $patientType, $fromDate, $toDate, null, excludeAppointmentId: $excludeAppointmentId);
 
         if (is_string($context)) {
             return [];
@@ -141,6 +141,7 @@ final class AvailabilityService implements IAvailabilityService
             '9999-12-31',
             $query->excludeBookingRequestId,
             durationMin: $query->durationMin,
+            excludeAppointmentId: $query->excludeAppointmentId,
         );
 
         if (is_string($context)) {
@@ -199,6 +200,7 @@ final class AvailabilityService implements IAvailabilityService
             $query->excludeBookingRequestId,
             $query->isRecheck,
             $query->durationMin,
+            $query->excludeAppointmentId,
         );
 
         if (is_string($context)) {
@@ -213,7 +215,7 @@ final class AvailabilityService implements IAvailabilityService
      * @param  int|null  $durationMin  the session length to test; null takes the setting for the patient type
      * @return AvailabilityContext|string the context, or the reason the range is closed
      */
-    private function load(int $therapistId, int $locationId, BookingPatientType $patientType, string $fromDate, string $toDate, ?int $excludeRequestId, bool $isRecheck = false, ?int $durationMin = null): AvailabilityContext|string
+    private function load(int $therapistId, int $locationId, BookingPatientType $patientType, string $fromDate, string $toDate, ?int $excludeRequestId, bool $isRecheck = false, ?int $durationMin = null, ?int $excludeAppointmentId = null): AvailabilityContext|string
     {
         if (! (bool) config('booking.enabled')) {
             return D::CLOSED_FEATURE_OFF;
@@ -231,7 +233,7 @@ final class AvailabilityService implements IAvailabilityService
 
         $therapist = User::query()->find($therapistId);
 
-        if ($therapist === null) {
+        if ($therapist === null || ! $therapist->is_active) {
             return D::CLOSED_BOOKING_OFF;
         }
 
@@ -247,6 +249,10 @@ final class AvailabilityService implements IAvailabilityService
         if ($location === null || $locationSettings === null || ! $locationSettings->offered) {
             return D::CLOSED_LOCATION;
         }
+
+        // A location with its own daily limit counts only its own bookings against it.
+        $ownCap = $locationSettings->daily_cap !== null;
+        $settings = $settings->at($locationSettings);
 
         $zone = $this->clock->practiceZone($therapistId);
         $now = CarbonImmutable::now($zone);
@@ -285,6 +291,10 @@ final class AvailabilityService implements IAvailabilityService
 
         foreach ($this->occupancy->occupyingAppointmentsBetween($therapistId, $loadFrom, $loadTo) as $appointment) {
             /** @var AppointmentSchedule $appointment */
+            if ($excludeAppointmentId !== null && (int) $appointment->id === $excludeAppointmentId) {
+                continue;
+            }
+
             $interval = [
                 'start' => $this->clock->startAt($appointment, $zone)->getTimestamp(),
                 'end' => $this->clock->endAt($appointment, $zone)->getTimestamp() + $bufferSeconds,
@@ -299,7 +309,7 @@ final class AvailabilityService implements IAvailabilityService
                 $elsewhere[] = $interval;
             }
 
-            if ($appointment->source === AppointmentSource::OnlineBooking) {
+            if ($appointment->source === AppointmentSource::OnlineBooking && (! $ownCap || $atThisLocation)) {
                 $date = $appointment->date->toDateString();
                 $dailyOnline[$date] = ($dailyOnline[$date] ?? 0) + 1;
             }
@@ -322,7 +332,9 @@ final class AvailabilityService implements IAvailabilityService
                 $elsewhere[] = $interval;
             }
 
-            $dailyOnline[$date] = ($dailyOnline[$date] ?? 0) + 1;
+            if (! $ownCap || (int) $hold->therapist_location_id === $locationId) {
+                $dailyOnline[$date] = ($dailyOnline[$date] ?? 0) + 1;
+            }
         }
 
         $blocks = $this->occupancy->blocksBetween($therapistId, $locationId, $from, $to)

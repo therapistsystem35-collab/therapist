@@ -101,7 +101,7 @@ final class PatientBookingController
             locale: PublicLocale::normalize(app()->getLocale()),
         ), $viewer);
 
-        return MutationResultResource::of(BookingPortalCopy::outcome($result));
+        return MutationResultResource::of([...BookingPortalCopy::outcome($result), 'saved' => BookingPortalCopy::saved($result)]);
     }
 
     public function mine(BookingPortalService $portal): JsonResponse

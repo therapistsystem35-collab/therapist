@@ -13,6 +13,7 @@ use App\Domains\Booking\DTO\BookingConfirmationResult;
 use App\Domains\Booking\DTO\CreateBookingRequestData;
 use App\Domains\Booking\DTO\CreateBookingRequestResult;
 use App\Domains\Booking\DTO\SlotQueryData;
+use App\Domains\Booking\Enums\BookingForWhom;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestSource;
 use App\Domains\Booking\Enums\BookingRequestStatus;
@@ -67,7 +68,8 @@ use Throwable;
  * create nothing (spec 15.4 item 1). The upcoming limit sounds like a blocked number.
  *
  * Routes: a returning patient whose phone and file number match a file of this therapist is
- * confirmed directly if the slot has room; no match creates nothing and counts as a failed match.
+ * confirmed directly, with no code, if the slot has room and the patient has no overlapping
+ * appointment; no match creates nothing and counts as a failed match.
  * A new patient gets a pending request, which holds a place only when its phone passed a code.
  * Nothing is sent to the patient.
  */
@@ -247,8 +249,9 @@ final class CreateBookingRequestAction
             return new CreateBookingRequestResult(CreateBookingRequestResult::NOT_VERIFIED);
         }
 
-        // With codes on, every public phone, new or returning, must have passed one (spec 7.4, v1.8).
-        if (! $portal && (bool) config('booking.otp_enabled') && ! $session->otpVerified) {
+        // With codes on, a new patient's phone must have passed one. A returning patient proves the file
+        // with the phone and file number instead and needs no code.
+        if (! $portal && $data->patientType === BookingPatientType::New && (bool) config('booking.otp_enabled') && ! $session->otpVerified) {
             return new CreateBookingRequestResult(CreateBookingRequestResult::NOT_VERIFIED);
         }
 
@@ -288,9 +291,9 @@ final class CreateBookingRequestAction
         }
 
         // After the file match, so on the returning path a blocked message is only shown after a match. An
-        // unproven new patient phone still hears it while codes are off (spec 15.4 item 1.4). The strike
-        // limit and the therapist's blocklist (v1.8) read the same: one generic answer.
-        if ($this->standing->refused($therapistId, $phone->hash, (int) $settings->strike_limit)) {
+        // unproven new patient phone still hears it while codes are off (spec 15.4 item 1.4). Only the
+        // admin's blocklist closes a number; missed visits never do.
+        if ($this->standing->refused($therapistId, $phone->hash)) {
             return new CreateBookingRequestResult(CreateBookingRequestResult::BLOCKED);
         }
 
@@ -319,15 +322,15 @@ final class CreateBookingRequestAction
     ): CreateBookingRequestResult {
         $therapistId = $data->therapistId;
         $portal = $data->source === BookingRequestSource::PatientPortal;
-        // v1.8, whatever booking.otp_enabled says: a booking is confirmed directly only when the phone
-        // passed a code in this session or it comes from the patient portal (the viewer is signed in). A
-        // public returning booking without a verified phone waits for the therapist as a pending request.
-        $direct = $patientId !== null && ($portal || $session->otpVerified);
+        // A matched returning patient (phone and file number, or a signed in portal viewer) is confirmed
+        // directly. A new patient always waits for the therapist.
+        $direct = $patientId !== null;
         $unproven = $this->unproven($direct, $portal, $session, $patientId !== null);
 
         // Worked out for every path that gets this far, the disguised answers included.
         $uuid = (string) Str::uuid();
         $token = $this->tokens->forRequest($uuid);
+        $settings = $settings->at($this->locations->settingsByLocation($therapistId)->get($data->therapistLocationId));
         $duration = $data->patientType === BookingPatientType::Returning
             ? (int) $settings->returning_duration_min
             : (int) $settings->new_duration_min;
@@ -385,6 +388,7 @@ final class CreateBookingRequestAction
             return match ($result->status) {
                 BookingConfirmationResult::CONFIRMED => $this->confirmed($result, $token),
                 BookingConfirmationResult::SLOT_FULL => $this->slotUnavailable($data),
+                BookingConfirmationResult::PATIENT_BUSY => new CreateBookingRequestResult(CreateBookingRequestResult::PATIENT_BUSY),
                 // The file went between the match and the appointment (spec 11.2.4): nothing is created.
                 default => $this->fileNotFound($therapistId, $phone, $ipHash, $portal),
             };
@@ -509,6 +513,10 @@ final class CreateBookingRequestAction
             'phone_verified' => $phoneVerified,
             'locale' => $data->locale,
             'full_name' => $fullName,
+            'booking_for' => $data->patientType === BookingPatientType::New ? BookingForWhom::tryFrom((string) $data->bookingFor)?->value : null,
+            'booker_name' => $data->patientType === BookingPatientType::New && $data->bookingFor !== BookingForWhom::Me->value
+                ? BookingPatientName::clean($data->bookerName)
+                : null,
             'utm' => $data->utm,
             'src' => $data->src,
             'visitor_hash' => $data->visitorHash,

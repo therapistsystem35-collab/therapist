@@ -6,10 +6,13 @@ namespace App\Http\Controllers\PublicSite;
 
 use App\Domains\Booking\Actions\CancelAppointmentByPatientAction;
 use App\Domains\Booking\Actions\CancelBookingRequestByPatientAction;
+use App\Domains\Booking\Actions\ChangeAppointmentByPatientAction;
 use App\Domains\Booking\DTO\ManageCancelResult;
+use App\Domains\Booking\DTO\ManageChangeResult;
 use App\Domains\Booking\DTO\ManageLinkView;
 use App\Domains\Booking\Enums\BookingScreen;
 use App\Domains\Booking\Presentation\Screens\BareScreen;
+use App\Domains\Booking\Presentation\Screens\ManageChangeScreen;
 use App\Domains\Booking\Presentation\Screens\ManageScreen;
 use App\Domains\Booking\Services\BookingManageLinkService;
 use App\Domains\Booking\Support\BookingRateLimits;
@@ -33,6 +36,8 @@ final class BookingManageController
         private readonly CancelAppointmentByPatientAction $cancelAppointment,
         private readonly ManageScreen $manage,
         private readonly BareScreen $bare,
+        private readonly ChangeAppointmentByPatientAction $changeAppointment,
+        private readonly ManageChangeScreen $changeScreen,
     ) {}
 
     public function show(Request $request, string $token): Response|JsonResponse
@@ -112,6 +117,64 @@ final class BookingManageController
             $result->wasAlreadyCancelled => 'appointment_already',
             default => 'appointment',
         };
+    }
+
+    /**
+     * Pick a new time (decision 10).
+     */
+    public function change(Request $request, string $token): Response|JsonResponse|RedirectResponse
+    {
+        if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
+            return $this->limited();
+        }
+
+        $view = $this->links->viewFor($token);
+
+        if ($view->state === ManageLinkView::GONE) {
+            return $this->gone();
+        }
+
+        if (! $this->changeAppointment->allowed($view)) {
+            return redirect()->route('booking.manage.show', ['token' => $token]);
+        }
+
+        $location = $request->query('location');
+        $date = $request->query('date');
+
+        return $this->page(BookingScreen::ManageChange, $this->changeScreen->present(
+            $view,
+            $token,
+            $this->notice(),
+            is_numeric($location) ? (int) $location : null,
+            is_string($date) ? $date : null,
+        ));
+    }
+
+    public function applyChange(Request $request, string $token): Response|JsonResponse|RedirectResponse
+    {
+        if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
+            return $this->limited();
+        }
+
+        $input = static fn (string $key): string => is_scalar($value = $request->input($key)) ? (string) $value : '';
+        $result = $this->changeAppointment->execute($token, (int) $input('location'), $input('date'), $input('time'));
+
+        if ($result->status === ManageChangeResult::GONE) {
+            return $this->gone();
+        }
+
+        // A time that could not be taken goes back to the picker; the old time is still booked.
+        $retry = in_array($result->status, [ManageChangeResult::SLOT_TAKEN, ManageChangeResult::PATIENT_BUSY], true);
+
+        return redirect()
+            ->route($retry ? 'booking.manage.change' : 'booking.manage.show', ['token' => $token])
+            ->with('manage_notice', match ($result->status) {
+                ManageChangeResult::CHANGED => 'changed',
+                ManageChangeResult::UNCHANGED => 'unchanged',
+                ManageChangeResult::SLOT_TAKEN => 'change_slot_taken',
+                ManageChangeResult::PATIENT_BUSY => 'change_patient_busy',
+                default => 'change_not_allowed',
+            });
     }
 
     /**

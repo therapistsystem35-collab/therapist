@@ -6,6 +6,7 @@ use App\Core\Export\ExportBinary;
 use App\Core\Render\Interface\IRenderer;
 use App\Core\Render\Testing\FakeRenderer;
 use App\Domains\Booking\Mail\BookingCancelledByPatientMail;
+use App\Domains\Booking\Mail\BookingChangedByPatientMail;
 use App\Domains\Booking\Mail\BookingConfirmedMail;
 use App\Domains\Booking\Mail\BookingRequestMail;
 use App\Domains\PatientPortal\Mail\PatientCaseReportMail;
@@ -13,6 +14,10 @@ use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
 use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionData;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
 use App\Domains\PublicIntake\Submissions\Mail\ContactFormReceived;
+use App\Domains\Subscriptions\Mail\SubscriptionReceiptMail;
+use App\Domains\Subscriptions\Models\Payment;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Users\Models\User;
 use App\Notifications\Auth\AccountLockedNotification;
 use App\Notifications\Auth\ResetPasswordNotification;
 use Carbon\CarbonImmutable;
@@ -62,13 +67,35 @@ if (! function_exists('mailContractCases')) {
             ));
         };
 
+        $receipt = static fn (string $locale): Closure => static function () use ($locale): void {
+            $therapist = User::factory()->therapist()->create(['first_name' => 'Rana', 'last_name' => 'Khoury']);
+            $subscription = Subscription::factory()->create([
+                'therapist_id' => $therapist->id,
+                'duration' => 1,
+                'plan_json' => ['name' => 'Starter'],
+            ]);
+            $payment = Payment::factory()->create([
+                'subscription_id' => $subscription->id,
+                'amount' => 20,
+                'currency' => 'USD',
+                'invoice_number' => 'INV-2026-000042',
+                'transaction_id' => 'tl_example',
+                'paid_at' => '2026-10-15 09:00:00',
+            ]);
+            Mail::to(MAIL_CONTRACT_RECIPIENT)->sendNow(new SubscriptionReceiptMail((int) $payment->id, $locale));
+        };
+
         return [
+            'subscription-receipt.en' => $receipt('en'),
+            'subscription-receipt.ar' => $receipt('ar'),
             'booking-request.en' => $booking(BookingRequestMail::class, 'en'),
             'booking-request.ar' => $booking(BookingRequestMail::class, 'ar'),
             'booking-confirmed.en' => $booking(BookingConfirmedMail::class, 'en'),
             'booking-confirmed.ar' => $booking(BookingConfirmedMail::class, 'ar'),
             'booking-cancelled-by-patient.en' => $booking(BookingCancelledByPatientMail::class, 'en'),
             'booking-cancelled-by-patient.ar' => $booking(BookingCancelledByPatientMail::class, 'ar'),
+            'booking-changed-by-patient.en' => $booking(BookingChangedByPatientMail::class, 'en'),
+            'booking-changed-by-patient.ar' => $booking(BookingChangedByPatientMail::class, 'ar'),
             'contact-form-received' => static function (): void {
                 Mail::to(MAIL_CONTRACT_RECIPIENT)->send(new ContactFormReceived(new ContactSubmissionData(
                     name: 'Lina Saad',
@@ -114,7 +141,9 @@ if (! function_exists('mailContractCases')) {
             'booking-request' => BookingRequestMail::class,
             'booking-confirmed' => BookingConfirmedMail::class,
             'booking-cancelled-by-patient' => BookingCancelledByPatientMail::class,
+            'booking-changed-by-patient' => BookingChangedByPatientMail::class,
             'contact-form-received' => ContactFormReceived::class,
+            'subscription-receipt' => SubscriptionReceiptMail::class,
             'patient-case-report' => PatientCaseReportMail::class,
             'monthly-neglected-cases-report' => MonthlyNeglectedCasesReportMail::class,
             'reset-password-notification' => 'App\Notifications\Auth\Mail\ResetPasswordCodeMail',

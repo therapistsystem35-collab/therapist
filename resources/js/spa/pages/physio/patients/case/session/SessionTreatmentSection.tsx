@@ -57,7 +57,7 @@ export function SessionTreatmentSection({ patientId, caseId, session, closed }: 
           <FormFieldError field={FIELD_ID} error={save.fieldErrors.sessionTreatmentDraft} />
           <TreatmentEditorFooter>
             <Button variant="ghost" size="record" disabled={save.isPending} onClick={cancel}>{panelText('cancel')}</Button>
-            <Button variant="primary" size="record" busy={save.isPending} busyLabel={panelText('saving')} onClick={submit}>{panelText('save_treatment')}</Button>
+            <Button writes variant="primary" size="record" busy={save.isPending} busyLabel={panelText('saving')} onClick={submit}>{panelText('save_treatment')}</Button>
           </TreatmentEditorFooter>
         </TreatmentBody>
       ) : treatment !== null ? (

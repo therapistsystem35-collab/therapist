@@ -172,6 +172,17 @@ describe('useBookingPayload', () => {
     expect(current.payload?.screen).toBe('done');
   });
 
+  it('server error: a submit keeps the screen and offers a retry instead of reloading', async () => {
+    answers({ kind: 'screen', payload: screen('review') }, { kind: 'server_error' });
+    await open('/book/demo/review');
+
+    await run(() => current.actions.submit('/book/demo/review', { consent: '1' }));
+
+    expect(assign).not.toHaveBeenCalled();
+    expect(current.offline?.server).toBe(true);
+    expect(current.payload?.screen).toBe('review');
+  });
+
   it('offline: a page that cannot load offers a retry, and the times of a day keep the page', async () => {
     answers({ kind: 'screen', payload: screen('time') }, { kind: 'offline' }, { kind: 'screen', payload: screen('times', { times: ['10:00'] }) });
     await open('/book/demo/time');

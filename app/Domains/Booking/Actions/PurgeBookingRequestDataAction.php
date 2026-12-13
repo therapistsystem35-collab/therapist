@@ -51,7 +51,7 @@ final class PurgeBookingRequestDataAction
                 }
 
                 $request->timestamps = false;
-                $request->forceFill(['full_name' => null, 'phone_e164' => null, 'purged_at' => $request->purged_at ?? $now->setTimezone((string) config('app.timezone'))]);
+                $request->forceFill(['full_name' => null, 'booker_name' => null, 'phone_e164' => null, 'purged_at' => $request->purged_at ?? $now->setTimezone((string) config('app.timezone'))]);
                 $this->requests->save($request);
 
                 $this->audit->log(

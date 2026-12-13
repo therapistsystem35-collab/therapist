@@ -1,3 +1,4 @@
+import { useWriteLock } from '@/lib/auth/readOnly';
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/cn';
@@ -38,6 +39,8 @@ export type SoftButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'cla
   icon?: ReactNode;
   busy?: boolean;
   busyLabel?: ReactNode;
+  /** It changes data: disabled, with the reason, once the account is read only. */
+  writes?: boolean;
   /** React 19 passes `ref` as a prop: a Radix trigger (tooltip, popover) can wrap this button. */
   ref?: Ref<HTMLButtonElement>;
   /** Also 44px tall below 1024px (the income statement's header buttons); by default only below 768px. */
@@ -53,18 +56,21 @@ export function SoftButton({
   type = 'button',
   disabled = false,
   touch = false,
+  writes = false,
   children,
   ...rest
 }: SoftButtonProps) {
+  const lock = useWriteLock(writes, disabled || busy, rest.title);
+
   return (
     <button
       type={type}
       data-slot="soft-button"
       data-tone={tone}
-      disabled={disabled || busy}
       aria-busy={busy ? 'true' : undefined}
       className={cn(COMMON, SIZE[size], TONE[tone], size === 'modal' && tone === 'primary' && 'px-5', touch && 'max-lg:min-h-11')}
       {...rest}
+      {...lock}
     >
       {busy ? <Spinner role="presentation" aria-label={undefined} aria-hidden="true" /> : icon}
       {busy && busyLabel !== undefined ? busyLabel : children}

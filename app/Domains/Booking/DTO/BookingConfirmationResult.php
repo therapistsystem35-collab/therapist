@@ -20,6 +20,9 @@ final readonly class BookingConfirmationResult
     /** Update path only: the locked request is not pending any more. */
     public const string NOT_PENDING = 'not_pending';
 
+    /** The patient already has an appointment that overlaps this time. */
+    public const string PATIENT_BUSY = 'patient_busy';
+
     public function __construct(
         public string $status,
         public ?BookingRequest $request = null,

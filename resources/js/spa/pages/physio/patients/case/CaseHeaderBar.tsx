@@ -91,23 +91,23 @@ export function CaseHeaderBar({
         <Button variant="outlined" size="record" type="button" iconOnly aria-label={text('more_case_actions')} icon={<Icon icon={EllipsisIcon} />}>{text('more')}</Button>
       )}
     >
-      {!wide && data.brief_enabled ? <DropdownMenuItem icon={<Icon icon={SparklesIcon} />} onSelect={onBrief}>{text('case_brief')}</DropdownMenuItem> : null}
-      {closed ? null : <DropdownMenuItem icon={<Icon icon={UploadIcon} />} onSelect={onUpload}>{text('upload_document')}</DropdownMenuItem>}
+      {!wide && data.brief_enabled ? <DropdownMenuItem writes icon={<Icon icon={SparklesIcon} />} onSelect={onBrief}>{text('case_brief')}</DropdownMenuItem> : null}
+      {closed ? null : <DropdownMenuItem writes icon={<Icon icon={UploadIcon} />} onSelect={onUpload}>{text('upload_document')}</DropdownMenuItem>}
       <DropdownMenuItem icon={<Icon icon={DownloadIcon} />} disabled={exporting} onSelect={onExport}>
         {exporting ? t('physio.case_export.queuing') : t('physio.case_export.export_case')}
       </DropdownMenuItem>
-      {closed ? null : <DropdownMenuItem icon={<Icon icon={FileTextIcon} />} onSelect={onDischarge}>{text('discharge_summary')}</DropdownMenuItem>}
+      {closed ? null : <DropdownMenuItem writes icon={<Icon icon={FileTextIcon} />} onSelect={onDischarge}>{text('discharge_summary')}</DropdownMenuItem>}
       <DropdownMenuSeparator />
-      {closed ? null : <DropdownMenuItem icon={<Icon icon={PencilIcon} />} onSelect={onEdit}>{text('edit_case_details')}</DropdownMenuItem>}
+      {closed ? null : <DropdownMenuItem writes icon={<Icon icon={PencilIcon} />} onSelect={onEdit}>{text('edit_case_details')}</DropdownMenuItem>}
       {closed ? (
-        <DropdownMenuItem icon={<Icon icon={ArchiveRestoreIcon} />} disabled={reopening} onSelect={onReopen}>{text('reopen_case')}</DropdownMenuItem>
+        <DropdownMenuItem writes icon={<Icon icon={ArchiveRestoreIcon} />} disabled={reopening} onSelect={onReopen}>{text('reopen_case')}</DropdownMenuItem>
       ) : (
-        <DropdownMenuItem icon={<Icon icon={ArchiveIcon} />} onSelect={onClose}>{text('close_case')}</DropdownMenuItem>
+        <DropdownMenuItem writes icon={<Icon icon={ArchiveIcon} />} onSelect={onClose}>{text('close_case')}</DropdownMenuItem>
       )}
       {closed ? null : (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem tone="danger" icon={<Icon icon={Trash2Icon} />} onSelect={onDelete}>{text('delete_case')}</DropdownMenuItem>
+          <DropdownMenuItem writes tone="danger" icon={<Icon icon={Trash2Icon} />} onSelect={onDelete}>{text('delete_case')}</DropdownMenuItem>
         </>
       )}
     </DropdownMenu>
@@ -117,10 +117,10 @@ export function CaseHeaderBar({
   const actions: ReactNode = (
     <>
       {wide && data.brief_enabled ? (
-        <SoftButton tone="info" icon={<Icon icon={SparklesIcon} />} onClick={onBrief}>{text('case_brief')}</SoftButton>
+        <SoftButton writes tone="info" icon={<Icon icon={SparklesIcon} />} onClick={onBrief}>{text('case_brief')}</SoftButton>
       ) : null}
       {closed ? null : (
-        <Button variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
+        <Button writes variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
       )}
       {menu}
     </>

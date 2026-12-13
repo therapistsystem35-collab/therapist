@@ -15,7 +15,6 @@ use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
-use App\Domains\Therapists\Support\ClinicLocationLinkResolver;
 use Carbon\Carbon;
 
 /**

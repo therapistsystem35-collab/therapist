@@ -11,6 +11,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentCalendarQueryService;
 use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Repositories\BlockedPhoneRepository;
 use App\Domains\Booking\Services\BookingRequestSheetService;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -29,6 +30,7 @@ final class AppointmentCalendarFeed
         private readonly AppointmentCalendarQueryService $calendar,
         private readonly BookingRequestSheetService $requests,
         private readonly AppointmentClock $clock,
+        private readonly BlockedPhoneRepository $blockedPhones,
     ) {}
 
     /**
@@ -52,7 +54,7 @@ final class AppointmentCalendarFeed
         }
 
         $practiceTimezone = $this->clock->practiceZone($therapistId);
-        $appointments = $this->calendar
+        $found = $this->calendar
             ->forRange(new TherapistCalendarRangeQueryData(
                 therapistId: $therapistId,
                 start: $start,
@@ -62,8 +64,10 @@ final class AppointmentCalendarFeed
                 locationType: $locationFilter !== 'all' ? $locationFilter : null,
                 guestName: $guestName,
                 source: $sourceFilter === 'online' ? AppointmentSource::OnlineBooking->value : null,
-            ))
-            ->map(fn (AppointmentSchedule $appt): array => $this->event($appt, $practiceTimezone))
+            ));
+        $blocked = array_flip($this->blockedPhones->blockedAppointmentIds($therapistId, $found->pluck('id')->all()));
+        $appointments = $found
+            ->map(fn (AppointmentSchedule $appt): array => $this->event($appt, $practiceTimezone, isset($blocked[$appt->id])))
             ->values()
             ->all();
 
@@ -127,7 +131,7 @@ final class AppointmentCalendarFeed
     /**
      * @return array<string, mixed>
      */
-    private function event(AppointmentSchedule $appt, string $practiceTimezone): array
+    private function event(AppointmentSchedule $appt, string $practiceTimezone, bool $blockedNumber): array
     {
         $startWall = CarbonImmutable::parse($this->clock->displayStartAt($appt)->format('Y-m-d H:i:s'), 'UTC');
         $durationMinutes = max(1, (int) $appt->duration);
@@ -137,6 +141,7 @@ final class AppointmentCalendarFeed
         $displayName = filled($appt->guest_patient_name)
             ? trim((string) $appt->guest_patient_name)
             : $this->name($appt->patient?->user);
+        $title = $displayName !== '' ? $displayName : '—';
         $online = $appt->source === AppointmentSource::OnlineBooking;
         // FullCalendar 7: `className` (space-separated), not v6 `classNames` array.
         $className = implode(' ', array_values(array_filter([
@@ -150,7 +155,7 @@ final class AppointmentCalendarFeed
         ])));
 
         return [
-            'title' => $displayName !== '' ? $displayName : '—',
+            'title' => $blockedNumber ? __('booking.physio_calendar.blocked_title', ['name' => $title]) : $title,
             'start' => $startWall->format(self::WALL_FORMAT),
             'end' => $displayEnd->format(self::WALL_FORMAT),
             'editable' => true,
@@ -164,6 +169,7 @@ final class AppointmentCalendarFeed
                 'appointment_id' => (int) $appt->id,
                 'is_guest' => $appt->patient_id === null,
                 'online_booked' => $online,
+                'blocked_number' => $blockedNumber,
                 'injury_id' => $appt->injury_id !== null ? (int) $appt->injury_id : null,
                 'duration_minutes' => $durationMinutes,
                 'continues_next_day' => $endAt->gt($dayEnd),

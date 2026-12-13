@@ -46,7 +46,7 @@ export function settingsPayload(extra: Partial<SettingsPayload> = {}): SettingsP
 
 export function bookingSettings(extra: Partial<BookingSettingsPayload> = {}): BookingSettingsPayload {
   return {
-    form: { enabled: true, new_duration_min: 60, returning_duration_min: 45, buffer_min: 10, min_notice_hours: 12, horizon_days: 30, cancel_cutoff_hours: 24, max_upcoming_per_phone: 2, notify_email: true },
+    form: { enabled: true, new_duration_min: 60, returning_duration_min: 45, buffer_min: 10, min_notice_hours: 12, horizon_days: 30, cancel_cutoff_hours: 24, max_upcoming_per_phone: 2, notify_email: true, max_patient_changes: 2 },
     link: { url: 'https://theralink.test/book/maya', display: 'theralink.test/book/maya' },
     locations: [{ id: 'loc1', name: 'Hamra Clinic', address: 'Hamra Street', offered: true, capacity: 1 }],
     hours: { loc1: { '1': [{ start: '10:00', end: '14:00' }] } },

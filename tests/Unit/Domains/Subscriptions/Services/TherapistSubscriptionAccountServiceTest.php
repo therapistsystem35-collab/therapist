@@ -45,6 +45,8 @@ it('reports active subscription when subscription_ends_at is in the future', fun
         ->and($context['current_plan']['max_patients'])->toBe(100)
         ->and($context['days_remaining'])->toBe(20)
         ->and($context['can_cancel_subscription'])->toBeTrue()
+        ->and($context['cancellation_grace_ends_at_label'])->toBe(now()->addDays(20)->format('M j, Y'))
+        ->and($context['renewal_opens_at_label'])->toBe(now()->addDays(13)->format('M j, Y'))
         ->and($context['is_cancelled_grace_period'])->toBeFalse();
 });
 
@@ -169,5 +171,6 @@ it('reports cancelled grace period when latest plan subscription is cancelled bu
     expect($context['has_active_subscription'])->toBeTrue()
         ->and($context['can_cancel_subscription'])->toBeFalse()
         ->and($context['is_cancelled_grace_period'])->toBeTrue()
+        ->and($context['cancellation_grace_ends_at_label'])->toBe(now()->addDays(5)->format('M j, Y'))
         ->and($context['current_plan']['status_label'])->toBe('Cancelled');
 });

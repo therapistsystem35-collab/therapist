@@ -1,3 +1,4 @@
+import { toAsciiDigits } from '@/lib/booking/digits';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useBookingActions } from '@/lib/booking/BookingActions';
@@ -107,7 +108,7 @@ export function CodeScreen({ payload }: { payload: BookingPayload }): ReactNode 
           dir="ltr"
           value={code}
           onChange={(event) => {
-            const digits = event.target.value.replace(/\D/g, '').slice(0, 6);
+            const digits = toAsciiDigits(event.target.value).replace(/\D/g, '').slice(0, 6);
             setCode(digits);
             if (digits.length < 6) {
               autoSent.current = null;

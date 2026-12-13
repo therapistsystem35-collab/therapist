@@ -253,7 +253,7 @@ export function PhysioExercisesPage() {
         subtitle={t('physio.exercises.manage_your_exercise_library_and_assign_to_patients')}
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" touch icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('physio.exercises.new_exercise')}</Button>
+            <Button writes variant="primary" touch icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('physio.exercises.new_exercise')}</Button>
             <DropdownMenu
               align="end"
               trigger={(
@@ -346,7 +346,7 @@ export function PhysioExercisesPage() {
             />
           </>
         )}
-        actions={!selecting ? <Button variant="secondary" touch onClick={() => setSelecting(true)}>{t('physio.exercises.select')}</Button> : undefined}
+        actions={!selecting ? <Button writes variant="secondary" touch onClick={() => setSelecting(true)}>{t('physio.exercises.select')}</Button> : undefined}
       />
 
       <div className="flex w-full min-w-0 flex-col gap-4">
@@ -390,7 +390,7 @@ export function PhysioExercisesPage() {
             title={narrowed ? t('physio.exercises.no_exercises_match') : t('physio.exercises.no_exercises_yet')}
             action={narrowed
               ? <Button variant="secondary" onClick={clearAll}>{t('physio.exercises.clear_filters')}</Button>
-              : <Button variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('physio.exercises.new_exercise')}</Button>}
+              : <Button writes variant="primary" icon={<Icon icon={PlusIcon} />} onClick={openCreate}>{t('physio.exercises.new_exercise')}</Button>}
           />
         ) : null}
 

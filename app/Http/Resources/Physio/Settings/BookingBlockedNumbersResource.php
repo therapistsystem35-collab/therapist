@@ -6,38 +6,18 @@ namespace App\Http\Resources\Physio\Settings;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Booking\Models\BookingBlockedPhone;
-use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 
 /**
- * The blocked numbers of the Booking tab: `{blocked_numbers}`. Also the answer of unblocking one. A row is
- * an encrypted id, the last three digits of the number and the day it was blocked. Never the number.
+ * The read only blocked numbers of the Booking tab: the therapist's own rows and the ones that block
+ * everyone. A row is an encrypted id, the last three digits of the number, the day it was blocked and
+ * whether it covers every therapist. Never the number, never who blocked it.
  */
-final class BookingBlockedNumbersResource extends JsonResource
+final class BookingBlockedNumbersResource
 {
     /**
      * @param  Collection<int, BookingBlockedPhone>  $rows
-     */
-    public function __construct(Collection $rows)
-    {
-        parent::__construct($rows);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(Request $request): array
-    {
-        /** @var Collection<int, BookingBlockedPhone> $rows */
-        $rows = $this->resource;
-
-        return ['blocked_numbers' => self::rows($rows)];
-    }
-
-    /**
-     * @param  Collection<int, BookingBlockedPhone>  $rows
-     * @return list<array{id: string, hint: string, blocked_on: string}>
+     * @return list<array{id: string, hint: string, blocked_on: string, everyone: bool}>
      */
     public static function rows(Collection $rows): array
     {
@@ -45,6 +25,7 @@ final class BookingBlockedNumbersResource extends JsonResource
             'id' => EncryptedId::encode((int) $row->id),
             'hint' => (string) ($row->phone_hint ?? ''),
             'blocked_on' => $row->created_at?->toDateString() ?? '',
+            'everyone' => $row->therapist_id === null,
         ])->values()->all();
     }
 }

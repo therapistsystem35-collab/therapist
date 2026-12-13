@@ -12,6 +12,7 @@ use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Subscriptions\Events\TherapistPlanChanged;
+use App\Domains\Subscriptions\History\EndDateChangeReason;
 use App\Domains\Therapists\Actions\ApplyTherapistSubscriptionChangesAction;
 use App\Domains\Therapists\Actions\CreateTherapistWithSubscriptionAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
@@ -115,12 +116,23 @@ class TherapistService
             $profile->user->update($userUpdates);
         }
 
-        $subscriptionChanges = $this->applyTherapistSubscriptionChangesAction->execute($profile, $dto);
+        // Locked before the new end date is worked out, so a payment landing now is not overwritten.
+        [$subscriptionChanges, $updated] = DB::transaction(function () use ($profile, $dto): array {
+            $this->therapistRepository->lockForUpdate($profile);
+            $subscriptionChanges = $this->applyTherapistSubscriptionChangesAction->execute($profile, $dto);
 
-        $updated = $this->therapistRepository->update(
-            $profile,
-            array_merge($dto->toArray(), $subscriptionChanges->profileUpdates),
-        );
+            $updated = EndDateChangeReason::because(
+                isset($subscriptionChanges->profileUpdates['subscription_ends_at'])
+                    ? EndDateChangeReason::ADMIN_PLAN
+                    : EndDateChangeReason::UNSPECIFIED,
+                fn () => $this->therapistRepository->update(
+                    $profile,
+                    array_merge($dto->toArray(), $subscriptionChanges->profileUpdates),
+                ),
+            );
+
+            return [$subscriptionChanges, $updated];
+        });
 
         // After the end date is saved too: the reminder reconcile reads plan and lockout together.
         if ($subscriptionChanges->entitlementChanged) {

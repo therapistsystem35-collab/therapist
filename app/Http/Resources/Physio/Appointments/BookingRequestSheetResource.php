@@ -17,8 +17,10 @@ final class BookingRequestSheetResource extends JsonResource
 {
     /**
      * @param  list<array<string, mixed>>  $rows  BookingRequestSheetService::rows()
+     * @param  list<array<string, mixed>>  $recent  BookingRequestSheetService::recentlyBooked()
+     * @param  list<array<string, mixed>>  $untold  BookingUntoldPatients::rows()
      */
-    public function __construct(array $rows)
+    public function __construct(array $rows, private readonly array $recent = [], private readonly array $untold = [])
     {
         parent::__construct($rows);
     }
@@ -33,6 +35,8 @@ final class BookingRequestSheetResource extends JsonResource
 
         return [
             'rows' => array_map(self::row(...), $rows),
+            'recent' => $this->recent,
+            'untold' => array_map(static fn (array $row): array => ['id' => EncryptedId::encode((int) $row['id'])] + $row, $this->untold),
             'reasons' => array_map(static fn (BookingRejectReason $reason): array => [
                 'value' => $reason->value,
                 'label' => $reason->label(),

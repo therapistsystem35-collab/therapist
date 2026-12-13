@@ -11,6 +11,7 @@ use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Events\AppointmentPatientChanged;
+use App\Domains\Appointments\Events\AppointmentRescheduled;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
@@ -145,7 +146,7 @@ final class AppointmentService
     // of status, because clinical history corrections are part of normal
     // record-keeping.
 
-    public function update(UpdateAppointmentData $data, int $therapistId): AppointmentSchedule
+    public function update(UpdateAppointmentData $data, int $therapistId, bool $byPatient = false): AppointmentSchedule
     {
         AppointmentFieldGuard::assertValidForUpdate($data);
 
@@ -161,6 +162,7 @@ final class AppointmentService
         $originalReminderSentAt = $appointment->reminder_sent_at;
         $originalLocationType = $appointment->location_type;
         $originalPatientId = $appointment->patient_id !== null ? (int) $appointment->patient_id : null;
+        $originalLocationId = $appointment->therapist_location_id !== null ? (int) $appointment->therapist_location_id : null;
         $originalGuestName = filled($appointment->guest_patient_name)
             ? trim((string) $appointment->guest_patient_name)
             : null;
@@ -228,8 +230,9 @@ final class AppointmentService
             );
         }
 
-        if ($originalDate !== $updated->date->format('Y-m-d')
-            || $originalTime !== $this->auditTimeValue($updated)) {
+        // A patient's own change is audited by its caller, under the patient and not the therapist.
+        if (! $byPatient && ($originalDate !== $updated->date->format('Y-m-d')
+            || $originalTime !== $this->auditTimeValue($updated))) {
             $this->auditLogService->log(
                 'appointment.datetime.changed',
                 $updated,
@@ -278,6 +281,19 @@ final class AppointmentService
             if ($updated->patient_id === null && $updated->status === AppointmentStatus::Scheduled) {
                 $this->reminderService->invalidate($updated->id);
             }
+        }
+
+        $movedPlace = $originalLocationId !== ($updated->therapist_location_id !== null ? (int) $updated->therapist_location_id : null);
+
+        // A patient's own change has its own event: this one is the therapist moving it.
+        if (! $byPatient && ($movedPlace || $originalStart !== $this->scheduleStartKey($updated)) && $updated->status === AppointmentStatus::Scheduled) {
+            DB::afterCommit(function () use ($updated, $therapistId): void {
+                try {
+                    AppointmentRescheduled::dispatch((int) $updated->id, $therapistId);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
         }
 
         if ($patientChanged) {

@@ -23,6 +23,7 @@ final class SubscriptionAssignmentRules
             self::key($prefix, 'custom_discount_percent') => ['nullable', 'numeric', 'min:0', 'max:100'],
             self::key($prefix, 'include_discount') => ['nullable', 'in:0,1'],
             self::key($prefix, 'discount_id') => ['nullable', 'integer', 'exists:discount_subscription_plans,id'],
+            self::key($prefix, 'keep_remaining_days') => ['nullable', 'in:0,1'],
             self::key($prefix, 'extra_days') => ['nullable', 'integer', 'min:1', 'max:1000'],
             self::key($prefix, 'extra_days_notes') => ['nullable', 'string', 'max:500'],
         ];

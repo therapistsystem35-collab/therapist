@@ -7,6 +7,8 @@ export type BookingAnswer =
   | { kind: 'redirect'; to: string; external: boolean }
   | { kind: 'invalid'; errors: Record<string, string[]> }
   | { kind: 'failed' }
+  /** The server answered with its own error (5xx): the screen and what was typed stay, with a retry. */
+  | { kind: 'server_error' }
   /** No answer at all: the phone is offline or the server cannot be reached. */
   | { kind: 'offline' };
 
@@ -33,7 +35,7 @@ export function toAnswer(status: number, data: unknown): BookingAnswer {
     return { kind: 'invalid', errors: body.errors as Record<string, string[]> };
   }
 
-  return { kind: 'failed' };
+  return status >= 500 ? { kind: 'server_error' } : { kind: 'failed' };
 }
 
 export async function bookingRequest(method: 'get' | 'post', url: string, body?: Record<string, unknown>): Promise<BookingAnswer> {

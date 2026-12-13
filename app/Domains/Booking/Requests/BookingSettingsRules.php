@@ -26,6 +26,7 @@ final class BookingSettingsRules
             'form.cancel_cutoff_hours' => ['required', 'integer'],
             'form.max_upcoming_per_phone' => ['required', 'integer'],
             'form.notify_email' => ['required', 'boolean'],
+            'form.max_patient_changes' => ['sometimes', 'required', 'integer'],
             'locations' => ['present', 'array'],
             'hours' => ['present', 'array'],
         ];

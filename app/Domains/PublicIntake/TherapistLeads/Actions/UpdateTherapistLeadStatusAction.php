@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\PublicIntake\TherapistLeads\Actions;
 
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadStatus;
-use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
+use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 

@@ -10,12 +10,12 @@ use App\Domains\Booking\Actions\CreateBookingBlockAction;
 use App\Domains\Booking\Actions\DeleteBookingBlockAction;
 use App\Domains\Booking\Actions\MigrateBookingSlugToCodeAction;
 use App\Domains\Booking\Actions\ResetBookingLinkAction;
-use App\Domains\Booking\Actions\UnblockBookingPhoneAction;
 use App\Domains\Booking\Actions\SaveLocationSettingsAction;
 use App\Domains\Booking\Actions\SaveWorkingHoursAction;
 use App\Domains\Booking\Actions\UpdateBookingSettingsAction;
 use App\Domains\Booking\DTO\CreateBookingBlockData;
 use App\Domains\Booking\DTO\UpdateBookingSettingsData;
+use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Presentation\BookingSettingsTab;
 use App\Domains\Booking\Requests\BookingSettingsRules;
 use App\Domains\Booking\Services\BookingBlockImpactService;
@@ -24,7 +24,6 @@ use App\Domains\Booking\Support\BookingLinkBuilder;
 use App\Domains\Booking\Support\BookingQrCode;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Settings\BookingBlockedNumbersResource;
 use App\Http\Resources\Physio\Settings\BookingBlockImpactResource;
 use App\Http\Resources\Physio\Settings\BookingBlocksResource;
 use App\Http\Resources\Physio\Settings\BookingSettingsResource;
@@ -68,6 +67,8 @@ final class PhysioBookingSettingsController
                 'location_id' => EncryptedId::decode((string) ($row['id'] ?? '')),
                 'offered' => (bool) ($row['offered'] ?? false),
                 'capacity' => $row['capacity'] ?? null,
+                // Sent by the tab for every location; a value left out keeps what is saved.
+                ...array_intersect_key($row, array_flip(BookingLocationSettings::OVERRIDES)),
             ], $payload['locations']));
 
             foreach ($payload['hours'] as $encodedId => $ranges) {
@@ -85,6 +86,7 @@ final class PhysioBookingSettingsController
                 cancelCutoffHours: (int) $form['cancel_cutoff_hours'],
                 maxUpcomingBookings: (int) $form['max_upcoming_per_phone'],
                 notifyEmail: (bool) $form['notify_email'],
+                maxPatientChanges: isset($form['max_patient_changes']) ? (int) $form['max_patient_changes'] : null,
             ));
         });
 
@@ -129,15 +131,6 @@ final class PhysioBookingSettingsController
         $action->execute(EncryptedId::decode($block));
 
         return (new BookingBlocksResource($this->tab->blocks($user)))->response();
-    }
-
-    /** Removes a number from the therapist's blocklist and answers the list that is left: `{blocked_numbers}`. */
-    public function unblockNumber(string $blockedNumber, UnblockBookingPhoneAction $action): JsonResponse
-    {
-        $user = PhysioRecords::therapist(requireActive: true);
-        $action->execute(EncryptedId::decode($blockedNumber));
-
-        return (new BookingBlockedNumbersResource($this->tab->blockedNumbers($user)))->response();
     }
 
     public function qr(Request $request, BookingSetupService $setup, BookingLinkBuilder $links): StreamedResponse

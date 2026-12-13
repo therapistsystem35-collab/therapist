@@ -4,12 +4,12 @@ import { MailLayout } from './MailLayout';
 import { MailButton, MailDetails, MailText } from './parts';
 
 /**
- * The therapist's booking emails (App\Domains\Booking\Mail\Booking{Request,Confirmed,CancelledByPatient}Mail,
+ * The therapist's booking emails (App\Domains\Booking\Mail\Booking{Request,Confirmed,CancelledByPatient,ChangedByPatient}Mail,
  * spec 12.1). Patient name, date, time, length, location, new or returning, and one button. Never a phone,
  * file number or other identity data. Dates, times and the length come formatted in the mail's language.
  */
 export const bookingTherapistSchema = z.object({
-  kind: z.enum(['request', 'confirmed', 'cancelled']),
+  kind: z.enum(['request', 'confirmed', 'cancelled', 'changed']),
   therapistName: z.string().min(1),
   patientName: z.string().min(1),
   dateLabel: z.string().min(1),

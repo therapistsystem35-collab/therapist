@@ -47,7 +47,9 @@
                 "cancelAppointment": false,
                 "insideCutoff": false,
                 "bookAgain": false,
-                "addToCalendar": false
+                "addToCalendar": false,
+                "change": false,
+                "changeLimit": false
             },
             "therapist": {
                 "id": "{id}",

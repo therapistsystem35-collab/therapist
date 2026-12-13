@@ -1,3 +1,4 @@
+import { useReadOnly } from '@/lib/auth/readOnly';
 import { useEffect, useId, useState } from 'react';
 import { ChevronDownIcon, Icon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
@@ -84,6 +85,8 @@ const TRIGGER_WRAP =
 function PhysioThemeSelector() {
   const { theme, setTheme } = useTheme('physio');
   const save = useSavePhysioPanelTheme();
+  // Theme is how the screen looks: it still switches when read only, it just is not saved.
+  const readOnly = useReadOnly();
   const labelId = useId();
   const triggerId = useId();
 
@@ -94,6 +97,7 @@ function PhysioThemeSelector() {
     }
     writeDataTheme(value);
     setTheme(value);
+    if (readOnly) return;
     save.mutateAsync(value).catch(() => {
       writeDataTheme(previous);
       setTheme(previous);

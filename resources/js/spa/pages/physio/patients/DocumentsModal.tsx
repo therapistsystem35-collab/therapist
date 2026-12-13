@@ -278,7 +278,7 @@ export function DocumentsModal({
                     {t('physio.patients_patient_profile_page.download')}
                   </Button>
                   {selected.file.can_delete ? (
-                    <Button
+                    <Button writes
                       variant="danger"
                       type="button"
                       disabled={remove.isPending}
@@ -320,7 +320,7 @@ export function DocumentsModal({
         />
       </FormModal>
 
-      <ConfirmModal
+      <ConfirmModal writes
         title={t('physio.patients_patient_profile_page.delete_file')}
         dialogId="global-documents-delete"
         open={deleting !== null}

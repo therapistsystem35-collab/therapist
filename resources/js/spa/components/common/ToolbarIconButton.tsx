@@ -3,6 +3,7 @@ import { Button as UiButton } from '@/components/ui/button';
 import { Icon } from '@/components/common/icons';
 import type { IconComponent } from '@/components/common/icons/registry';
 import { Tooltip } from '@/components/common/Tooltip';
+import { useWriteLock } from '@/lib/auth/readOnly';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/cn';
 
@@ -45,6 +46,9 @@ export function ToolbarIconButton({
   mobileOrder,
   look = 'default',
   ref,
+  writes = false,
+  disabled = false,
+  title,
   ...rest
 }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style' | 'children' | 'aria-label'> & {
   label: string;
@@ -57,7 +61,11 @@ export function ToolbarIconButton({
   mobileOrder?: keyof typeof MOBILE_ORDER;
   look?: ToolbarIconLook;
   ref?: Ref<HTMLButtonElement>;
+  /** It changes data: disabled once the account is read only. */
+  writes?: boolean;
 }) {
+  const lock = useWriteLock(writes, disabled, title);
+
   return (
     <Tooltip label={label}>
       <UiButton
@@ -69,6 +77,7 @@ export function ToolbarIconButton({
         data-active={active ? 'true' : undefined}
         className={cn('relative size-8 shrink-0', LOOK[look], 'shadow-none', look === 'notif' ? NOTIF_STATE : DEFAULT_STATE, 'max-lg:size-11', mobileOrder !== undefined && MOBILE_ORDER[mobileOrder])}
         {...rest}
+        {...lock}
       >
         <Icon icon={icon} mirrored={mirrored} />
         {count > 0 && look === 'notif' ? (

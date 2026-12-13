@@ -115,6 +115,14 @@ describe('admin therapists: list', () => {
     await actFilter(page, { plan: 'p1', ending: 'week' }, { plan_id: 'p1', ending_within: 'week', status: 'suspended', page: 1 });
   });
 
+  it('shows the plan state with the time left, and filters by it', async () => {
+    const page = await open([{ ...therapist('t1', 'Dr. Rana Aoun'), plan_state: { state: 'grace' as const, days: 2 } }]);
+
+    expect(hasText(page.root, 'Grace days left: 2')).toBe(true);
+    await choose(selects(page)[3], 'read_only');
+    await waitFor(() => page.api.last(LIST)?.params?.plan_state === 'read_only', 'the filtered request');
+  });
+
   it('shows the empty copy, and a retryable error when the list fails', async () => {
     const none = await open([]);
     expect(hasText(none.root, 'No therapists found')).toBe(true);

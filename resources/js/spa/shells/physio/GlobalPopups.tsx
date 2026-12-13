@@ -72,6 +72,8 @@ export function GlobalPopups() {
         dialogId="physio-referral-gift"
         variant="celebration"
         onConfirm={closeGift}
+        confirmLabel={t('physio.shell_global_popups.got_it')}
+        hideCancel
       >
         <p>{t('physio.shell_global_popups.n1_month_extended_free_from_the_theralink')}</p>
       </ConfirmModal>
@@ -84,9 +86,11 @@ export function GlobalPopups() {
         dialogId="physio-expiry-notice"
         variant="alert"
         onConfirm={goToSubscription}
+        cancelLabel={t('physio.shell_global_popups.dismiss')}
+        confirmLabel={t('physio.shell_global_popups.renew_now')}
       >
         {data?.expiry_notice?.show_plan_grace ? (
-          <p><ExpirySentence days={days} /></p>
+          <p>{days > 0 ? <ExpirySentence days={days} /> : t('physio.shell_global_popups.plan_expired_today')}</p>
         ) : null}
       </ConfirmModal>
 

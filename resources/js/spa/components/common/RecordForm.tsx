@@ -142,7 +142,7 @@ export function RecordSaveBar({
           {discardLabel ?? t('kit.cancel')}
         </Button>
       ) : null}
-      <Button variant="primary" type="submit" form={formId} busy={busy} busyLabel={busyLabel} disabled={!dirty}>
+      <Button writes variant="primary" type="submit" form={formId} busy={busy} busyLabel={busyLabel} disabled={!dirty}>
         {saveLabel}
       </Button>
     </section>

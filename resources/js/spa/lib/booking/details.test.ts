@@ -38,6 +38,8 @@ describe('details screen', () => {
     await press(root.querySelector('[data-turnstile-submit]'));
 
     expect(submit).toHaveBeenCalledWith('/book/{slug}/details', {
+      booking_for: 'me',
+      booker_name: '',
       full_name: 'Sara Aoun',
       phone: '+96171765432',
       country: 'LB',

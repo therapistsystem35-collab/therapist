@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Support;
 
+use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Whish\Services\WhishSubscriptionFulfillmentService;
 use Illuminate\Support\Str;
 
 final class SubscriptionTableRowFormatter
@@ -48,6 +50,10 @@ final class SubscriptionTableRowFormatter
             'notes_full' => '',
             'has_notes' => false,
             'created_at' => self::formatCreatedAt($subscription),
+            'receipt_payment_id' => $subscription->payments
+                ->first(static fn ($payment): bool => $payment->status === PaymentStatus::Paid
+                    && $payment->payment_provider === WhishSubscriptionFulfillmentService::PROVIDER)
+                ?->id,
         ];
     }
 

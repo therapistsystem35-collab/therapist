@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { CircleAlertIcon, ClipboardCopyIcon, MessagesSquareIcon, PhoneIcon, RefreshCwIcon, Share2Icon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { spaConfig } from '@/lib/spaConfig';
@@ -163,6 +163,15 @@ export function turnstileOn(): boolean {
   const config = spaConfig();
 
   return config.turnstileEnabled !== false && (config.turnstileSiteKey ?? '') !== '';
+}
+
+/** The hidden field no person fills; a bot that fills every input gives itself away (partials/turnstile). */
+export function BotTrap({ inputRef }: { inputRef: Ref<HTMLInputElement> }): ReactNode {
+  return (
+    <div className="sr-only" aria-hidden="true">
+      <input ref={inputRef} type="text" name="website" defaultValue="" tabIndex={-1} autoComplete="off" />
+    </div>
+  );
 }
 
 /** The bot check of a form (partials/turnstile): the widget, the server's error, and a real failure. */
@@ -351,6 +360,12 @@ export function SummaryList({
   }
   if (summary.patient) {
     rows.push(actionRow(t('booking.review.who'), summary.patient, change('patient', t('booking.review.who')), 'who'));
+  }
+  if (summary.bookingFor) {
+    rows.push(row(t('booking.review.for'), summary.bookingFor, 'for'));
+    if (summary.bookerName) {
+      rows.push(row(t('booking.review.booked_by'), summary.bookerName, 'booked-by'));
+    }
   }
   if (summary.type && showType) {
     rows.push(row(t('booking.review.type'), t(summary.type === 'returning' ? 'booking.review.type_returning' : 'booking.review.type_new'), 'type'));

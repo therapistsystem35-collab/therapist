@@ -11,6 +11,7 @@ use App\Domains\Subscriptions\DTO\TherapistSubscribeResult;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Events\TherapistPlanChanged;
+use App\Domains\Subscriptions\History\EndDateChangeReason;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
@@ -26,6 +27,7 @@ use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
 use App\Domains\Subscriptions\Whish\WhishPayClient;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use DomainException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
@@ -42,6 +44,16 @@ final class TherapistSelfSubscriptionService
         private readonly WhishPayClient $whishPayClient,
         private readonly WhishCheckoutService $whishCheckoutService,
     ) {}
+
+    /** How a self-service checkout is paid: `demo` grants for free and never happens in production. */
+    public function checkoutMode(): string
+    {
+        if ($this->whishPayClient->isConfigured()) {
+            return 'whish';
+        }
+
+        return app()->isProduction() ? 'contact' : 'demo';
+    }
 
     public function subscribe(SubscribeTherapistPlanData $data): TherapistSubscribeResult
     {
@@ -72,6 +84,12 @@ final class TherapistSelfSubscriptionService
             $discount,
         );
 
+        if ($this->checkoutMode() === 'whish') {
+            return $this->checkoutViaWhish($data, $plan, $discount, $totalPrice);
+        }
+
+        $this->assertDemoCheckoutAllowed();
+
         $this->paymentMutationDedupGuard->guard(
             mutationType: 'subscription-self-pay',
             actorId: $data->therapistUserId,
@@ -79,7 +97,39 @@ final class TherapistSelfSubscriptionService
             amount: $totalPrice,
         );
 
-        if ($this->whishPayClient->isConfigured()) {
+        return $this->subscribeViaDemoPayment($data, $plan, $discount, $totalPrice);
+    }
+
+    /** One open link per therapist: the lock covers the check of open links and the creation of the new one. */
+    private function checkoutViaWhish(
+        SubscribeTherapistPlanData $data,
+        SubscriptionPlan $plan,
+        ?DiscountSubscriptionPlan $discount,
+        float $totalPrice,
+    ): TherapistSubscribeResult {
+        $lock = Cache::lock('whish-subscription-checkout:'.$data->therapistUserId, 120);
+
+        if (! $lock->get()) {
+            throw new DomainException(__('subscription.checkout_busy'));
+        }
+
+        try {
+            $reusable = $this->whishCheckoutService->reusableCollectUrl(
+                $data->therapistUserId,
+                $data->planId,
+                $data->durationMonths,
+                $totalPrice,
+            );
+
+            if ($reusable !== null) {
+                return new TherapistSubscribeResult(
+                    redirectToWhish: true,
+                    collectUrl: $reusable,
+                    externalId: null,
+                    subscription: null,
+                );
+            }
+
             $checkout = $this->whishCheckoutService->startCheckout(new StartWhishCheckoutData(
                 purpose: WhishPaymentPurpose::Subscription->value,
                 amount: $totalPrice,
@@ -96,6 +146,7 @@ final class TherapistSelfSubscriptionService
                     'plan_id' => $data->planId,
                     'duration_months' => $data->durationMonths,
                     'discount_id' => $discount?->id,
+                    'expected_amount' => $totalPrice,
                 ],
             ));
 
@@ -105,9 +156,16 @@ final class TherapistSelfSubscriptionService
                 externalId: $checkout->intent->external_id,
                 subscription: null,
             );
+        } finally {
+            $lock->release();
         }
+    }
 
-        return $this->subscribeViaDemoPayment($data, $plan, $discount, $totalPrice);
+    private function assertDemoCheckoutAllowed(): void
+    {
+        if (app()->isProduction()) {
+            throw new DomainException(__('subscription.checkout_contact_us'));
+        }
     }
 
     public function subscribeViaDemoPayment(
@@ -116,6 +174,8 @@ final class TherapistSelfSubscriptionService
         ?DiscountSubscriptionPlan $discount = null,
         ?float $totalPrice = null,
     ): TherapistSubscribeResult {
+        $this->assertDemoCheckoutAllowed();
+
         $plan ??= SubscriptionPlan::query()->find($data->planId);
         $this->assertPlanAvailableForSelfServiceCheckout($plan);
 
@@ -127,10 +187,20 @@ final class TherapistSelfSubscriptionService
 
         $profile = $this->therapistRepository->findById($data->therapistProfileId);
         $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($data->durationMonths);
-        $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
         $profileLimits = $this->planUsageGuard->profileLimitsFromPlan($plan, $data->therapistUserId);
 
-        $subscription = DB::transaction(function () use ($profile, $plan, $discount, $data, $newEndsAt, $totalPrice, $profileLimits): Subscription {
+        $newEndsAt = null;
+
+        $subscription = DB::transaction(function () use ($profile, $plan, $discount, $data, $daysToAdd, &$newEndsAt, $totalPrice, $profileLimits): Subscription {
+            // Locked so that two purchases cannot both extend from the same end date.
+            $endsAt = $this->therapistRepository->lockForUpdate($profile)->subscription_ends_at;
+            $latestPlanId = $this->subscriptionRepository->findLatestPlanSubscriptionForTherapist($data->therapistUserId)?->plan_id;
+
+            // Renewing the same plan keeps the time left; another plan starts now.
+            $newEndsAt = (int) $latestPlanId === $data->planId
+                ? SubscriptionDurationCalculator::renewal($endsAt, $daysToAdd)
+                : SubscriptionDurationCalculator::fromNow($daysToAdd);
+
             $this->subscriptionRepository->cancelActiveRowsForTherapist($data->therapistUserId);
 
             $subscription = $this->subscriptionRepository->create([
@@ -146,11 +216,11 @@ final class TherapistSelfSubscriptionService
 
             $this->paymentGateway->charge($subscription, $totalPrice);
 
-            $this->therapistRepository->update($profile, [
+            EndDateChangeReason::because(EndDateChangeReason::DEMO_PAYMENT, fn () => $this->therapistRepository->update($profile, [
                 'subscription_ends_at' => $newEndsAt,
                 'max_patients' => $profileLimits['max_patients'],
                 'max_storage' => $profileLimits['max_storage'],
-            ]);
+            ]));
 
             Event::dispatch(new TherapistPlanChanged($data->therapistUserId));
 

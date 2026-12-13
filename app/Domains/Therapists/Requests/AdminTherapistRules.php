@@ -21,6 +21,7 @@ final class AdminTherapistRules
             'status' => ['sometimes', 'string', 'in:all,active,suspended'],
             'plan_id' => ['sometimes', 'nullable', 'string'],
             'ending_within' => ['sometimes', 'string', 'in:all,today,week,month'],
+            'plan_state' => ['sometimes', 'string', 'in:all,active,expiring,grace,read_only,cancelled'],
         ];
     }
 

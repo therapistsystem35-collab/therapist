@@ -228,20 +228,6 @@ it('rejects a session whose stored hash does not match its phone', function (): 
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::NOT_VERIFIED);
 });
 
-it('answers BLOCKED at the strike limit', function (): void {
-    [$therapist, [$location]] = createRequestSetUp(['strike_limit' => 2]);
-    $phone = createRequestPhone($therapist);
-
-    foreach ([1, 2] as $i) {
-        $appointment = availabilityAppointment($therapist, $location, '2026-10-0'.$i, '10:00');
-        BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $phone->hash, 'appointment_schedule_id' => $appointment->id]);
-    }
-    $struck = createRequestSubmit($therapist, $location);
-
-    expect($struck->status)->toBe(R::BLOCKED)
-        ->and(BookingRequest::query()->count())->toBe(0);
-});
-
 it('does not block a phone below the strike limit', function (): void {
     [$therapist, [$location]] = createRequestSetUp(['strike_limit' => 2]);
     $phone = createRequestPhone($therapist);

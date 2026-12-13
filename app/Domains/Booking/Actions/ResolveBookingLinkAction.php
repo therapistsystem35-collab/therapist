@@ -8,6 +8,7 @@ use App\Domains\Booking\DTO\BookingLinkResolution;
 use App\Domains\Booking\Models\BookingSlugHistory;
 use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Repositories\BookingSlugRepository;
+use App\Domains\Booking\Services\BookingExpiryWatchdog;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Users\Models\User;
 
@@ -23,10 +24,13 @@ final class ResolveBookingLinkAction
         private readonly BookingSettingsRepository $settings,
         private readonly BookingSlugRepository $slugs,
         private readonly BookingOpenGate $gate,
+        private readonly BookingExpiryWatchdog $watchdog,
     ) {}
 
     public function execute(string $slug): BookingLinkResolution
     {
+        $this->watchdog->check();
+
         $live = $this->settings->findBySlug($slug);
 
         if ($live !== null) {

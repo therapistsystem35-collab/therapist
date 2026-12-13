@@ -54,6 +54,28 @@ return [
 
     /*
     |---------------------------------------------------------------------------
+    | Test code (local and testing only)
+    |---------------------------------------------------------------------------
+    |
+    | With BOOKING_TEST_OTP=true every booking code is 123456 and nothing is
+    | sent. It works only when APP_ENV is local or testing (BookingOtpService);
+    | production refuses to boot with the flag on (BookingConfigGuard).
+    |
+    */
+
+    'test_otp' => (bool) env('BOOKING_TEST_OTP', false),
+
+    // WhatsApp updates to the patient (accepted, rejected, expired, changed, cancelled). Turn on only
+    // after the booking_* templates are approved in WhatsApp Manager (docs/whatsapp-booking-templates.md).
+    'patient_updates' => (bool) env('BOOKING_PATIENT_UPDATES', false),
+
+    // A changed or cancelled notice waits this long and sends only the final state; inside the urgent
+    // hours before the appointment it goes at once.
+    'notice_delay_minutes' => 5,
+    'notice_urgent_hours' => 2,
+
+    /*
+    |---------------------------------------------------------------------------
     | Allowed country codes
     |---------------------------------------------------------------------------
     |

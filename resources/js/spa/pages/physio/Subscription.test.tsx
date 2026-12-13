@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bodyOf, reply, type Handler, type RecordedRequest } from '@/test/api';
-import { byLabel, byRole, choose, hasText, key, press, waitFor } from '@/test/dom';
+import { bodyOf, invalid, reply, type Handler, type RecordedRequest } from '@/test/api';
+import { allByRole, byLabel, byRole, choose, hasText, key, press, waitFor, waitForGone } from '@/test/dom';
 import { mockMedia } from '@/test/media';
 import { renderPage } from '@/test/renderPage';
 import type { PlanPeriod, SubscriptionHistoryRow, SubscriptionOverview, SubscriptionPlan } from '../../lib/api/physio/subscription';
@@ -38,13 +39,17 @@ const plan = (id: string, name: string, extra: Partial<SubscriptionPlan> = {}): 
   max_storage_mb: 10240,
   max_storage_label: '10 GB',
   is_active: true,
+  is_current: false,
+  adds_to_current_end: false,
+  // The server computes these; the page only shows them.
+  new_ends_at: { '1': '2027-01-19T10:00:00+02:00', '12': '2027-12-15T10:00:00+02:00' },
   periods: { '1': period(1, '$30', '$30'), '12': period(12, '$300', '$25') },
   active_discount: null,
   features: [{ text: 'Unlimited exercises', tone: 'ok' }],
   ...extra,
 });
 
-const starter = plan('pl1', 'Starter', { tier: 'starter' });
+const starter = plan('pl1', 'Starter', { tier: 'starter', is_current: true, adds_to_current_end: true });
 const pro = plan('pl2', 'Pro', { tier: 'basic', periods: { '1': period(1, '$50', '$50'), '12': period(12, '', '', { available: false }) } });
 
 function overview(extra: Partial<SubscriptionOverview> = {}, account: Partial<SubscriptionOverview['account']> = {}): { data: SubscriptionOverview } {
@@ -60,8 +65,9 @@ function overview(extra: Partial<SubscriptionOverview> = {}, account: Partial<Su
         days_remaining: 24,
         can_cancel_subscription: true,
         is_cancelled_grace_period: false,
-        cancellation_grace_ends_at_label: 'Nov 14, 2026',
-        current_plan_id: 'pl1',
+        cancellation_grace_ends_at_label: 'Dec 1, 2026',
+        renewal_opens_at_label: null,
+        current_plan_id: 'pl1-other-encryption',
         current_plan_name: 'Starter',
         current_plan: {
           plan_name: 'Starter',
@@ -93,6 +99,7 @@ function overview(extra: Partial<SubscriptionOverview> = {}, account: Partial<Su
       maximum_yearly_saving: 17,
       contact_url: '/en/contact',
       whish_flash: null,
+      checkout_mode: 'demo',
       ...extra,
     },
   };
@@ -139,6 +146,7 @@ const badgeVariant = (root: HTMLElement, text: string) =>
 let restoreMedia: (() => void) | null = null;
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   restoreMedia?.();
   restoreMedia = null;
 });
@@ -177,17 +185,18 @@ describe('SubscriptionPage: plan', () => {
   });
 
   it('subscribes to another plan for the chosen period and shows the thank-you', async () => {
-    const page = await loaded({ [`POST ${BASE}`]: { data: { thank_you: { planName: 'Pro', periodLabel: '1 month', totalLabel: '$50', endsAtLabel: 'Dec 7, 2026' } } } });
+    freeze();
+    const page = await loaded({ [`GET ${BASE}`]: overview({}, ENDING), [`POST ${BASE}`]: { data: { thank_you: { planName: 'Pro', periodLabel: '1 month', totalLabel: '$50', endsAtLabel: 'Dec 7, 2026' } } } });
     const plans = await openPlans(page.root);
 
-    expect(byRole(plans, 'button', 'Your current plan')?.hasAttribute('disabled')).toBe(true);
+    expect(byRole(plans, 'button', 'Switch to Starter')).toBeNull();
     await press(byRole(plans, 'radio', 'Yearly · save 17%'));
     expect(hasText(plans, 'This plan is not available for 12 months.')).toBe(true);
     await press(byRole(plans, 'radio', 'Monthly'));
     await press(byRole(plans, 'button', 'Switch to Pro'));
 
     const confirm = await waitFor(() => byRole(page.root, 'dialog', /Confirm subscription/), 'the checkout');
-    expect(hasText(confirm, 'Starter) will be cancelled immediately')).toBe(true);
+    expect(hasText(confirm, 'The 7 remaining days on your current plan will be lost. The new plan starts today.')).toBe(true);
     await press(byRole(confirm, 'button', 'Confirm & subscribe'));
 
     await waitFor(() => page.api.calls(`POST ${BASE}`).length === 1);
@@ -209,28 +218,6 @@ describe('SubscriptionPage: plan', () => {
     await waitFor(() => assign.mock.calls.length === 1);
     expect(assign).toHaveBeenCalledWith('https://whish.test/pay/abc');
     expect(hasText(page.root, 'Thank you!')).toBe(false);
-  });
-
-  it('locks renewal while the plan runs, and points to cancelling', async () => {
-    const page = await loaded({ [`GET ${BASE}`]: overview({ subscribe_locked: true, subscribe_locked_message: 'Your plan renews on Dec 1.' }) });
-    const plans = await openPlans(page.root);
-
-    expect(hasText(plans, 'Your plan renews on Dec 1.')).toBe(true);
-    expect(byRole(plans, 'button', 'Switch to Pro')?.hasAttribute('disabled')).toBe(true);
-    await press(byRole(plans, 'button', 'Cancel subscription to change plan'));
-    await waitFor(() => byRole(page.root, 'alertdialog'), 'the cancel confirmation');
-  });
-
-  it('cancels from the Manage menu after confirming', async () => {
-    const page = await loaded({ [`POST ${BASE}/cancel`]: { data: { ends_at_label: 'Nov 14, 2026' } } });
-
-    await key(byRole(page.root, 'button', 'Manage'), 'Enter');
-    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Cancel subscription')));
-    const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
-    expect(hasText(dialog, 'Your access will continue for Nov 14, 2026')).toBe(true);
-    await press(byRole(dialog, 'button', 'Confirm cancellation'));
-
-    await waitFor(() => page.api.calls(`POST ${BASE}/cancel`).length === 1);
   });
 
   it('reads the time left as N days, 1 day or ends today', async () => {
@@ -278,7 +265,7 @@ describe('SubscriptionPage: plan', () => {
     expect(hasText(plans, 'Not offered')).toBe(true);
     expect(hasText(plans, 'This plan is not available for 12 months.')).toBe(true);
     expect(byRole(plans, 'button', 'Switch to Pro')).toBeNull();
-    expect(byRole(plans, 'button', 'Your current plan')).not.toBeNull();
+    expect(byRole(plans, 'button', 'Renew')).not.toBeNull();
   });
 
   it('shows a busy skeleton, not an empty tab, while the account loads', async () => {
@@ -302,6 +289,228 @@ describe('SubscriptionPage: plan', () => {
   });
 });
 
+/** Sunday 13 December 2026, 09:00 UTC. Only the clock is faked: the page's timers stay real. */
+const NOW = new Date('2026-12-13T09:00:00Z');
+const freeze = () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+};
+
+/** A paid plan that ends in a week, so renewal is open. */
+const ENDING = { subscription_ends_at: '2026-12-20T10:00:00+02:00', subscription_ends_at_label: 'Dec 20, 2026', cancellation_grace_ends_at_label: 'Dec 20, 2026', days_remaining: 7 };
+
+const dialogNamed = (root: HTMLElement, name: RegExp) => waitFor(() => byRole(root, 'dialog', name), String(name));
+
+async function confirmFor(page: Awaited<ReturnType<typeof loaded>>, button: string) {
+  const plans = await openPlans(page.root);
+  await press(byRole(plans, 'button', button));
+  return dialogNamed(page.root, /Confirm subscription/);
+}
+
+describe('SubscriptionPage: renew', () => {
+  it('renews the current plan from the banner for its own billing period', async () => {
+    freeze();
+    const page = await loaded({ [`GET ${BASE}`]: overview({}, ENDING), [`POST ${BASE}`]: { data: { thank_you: { planName: 'Starter', periodLabel: '1 month', totalLabel: '$30', endsAtLabel: 'Jan 19, 2027' } } } });
+
+    await press(byRole(page.root, 'button', 'Renew'));
+    const confirm = await dialogNamed(page.root, /Confirm subscription/);
+
+    expect(hasText(confirm, 'The new period is added after your current end date.')).toBe(true);
+    expect(hasText(confirm, 'Access continues until Jan 19, 2027.')).toBe(true);
+    expect(hasText(confirm, 'will be lost')).toBe(false);
+    await press(byRole(confirm, 'button', 'Confirm & subscribe'));
+    await waitFor(() => page.api.calls(`POST ${BASE}`).length === 1);
+    expect(bodyOf(page.api.last(`POST ${BASE}`))).toEqual({ plan_id: 'pl1', duration_months: 1 });
+  });
+
+  it('renews from the current plan card for the chosen period, never offering to switch to it', async () => {
+    freeze();
+    const page = await loaded({ [`GET ${BASE}`]: overview({}, ENDING) });
+    const plans = await openPlans(page.root);
+
+    expect(byRole(plans, 'button', 'Switch to Starter')).toBeNull();
+    await press(byRole(plans, 'radio', 'Yearly · save 17%'));
+    await press(byRole(plans, 'button', 'Renew'));
+    const confirm = await dialogNamed(page.root, /Confirm subscription/);
+
+    expect(hasText(confirm, 'Access continues until Dec 15, 2027.')).toBe(true);
+  });
+
+  it('counts the new end date in the server time zone', async () => {
+    freeze();
+    const page = await loaded({ [`GET ${BASE}`]: overview({}, { ...ENDING, subscription_ends_at: '2026-12-20T00:30:00+02:00' }) });
+
+    await press(byRole(page.root, 'button', 'Renew'));
+
+    expect(hasText(await dialogNamed(page.root, /Confirm subscription/), 'Access continues until Jan 19, 2027.')).toBe(true);
+  });
+
+  it('says a renewal in the grace is added to the old end date', async () => {
+    freeze();
+    const page = await loaded({ [`GET ${BASE}`]: overview({ plans: [{ ...starter, new_ends_at: { '1': '2027-01-11T11:00:00+02:00' } }, pro] }, { has_active_subscription: false, days_remaining: null, subscription_ends_at: '2026-12-12T10:00:00+02:00' }) });
+
+    await press(byRole(page.root, 'button', 'Renew'));
+    const confirm = await dialogNamed(page.root, /Confirm subscription/);
+
+    expect(hasText(confirm, 'The new period is added after your current end date.')).toBe(true);
+    expect(hasText(confirm, 'starts today')).toBe(false);
+    expect(hasText(confirm, 'Access continues until Jan 11, 2027.')).toBe(true);
+  });
+
+  it('starts from today when the current plan has already ended', async () => {
+    freeze();
+    const page = await loaded({ [`GET ${BASE}`]: overview({ plans: [{ ...starter, adds_to_current_end: false, new_ends_at: { '1': '2027-01-12T11:00:00+02:00', '12': '2027-12-08T11:00:00+02:00' } }, pro] }, { has_active_subscription: false, days_remaining: null, subscription_ends_at: '2026-12-01T10:00:00+02:00' }) });
+
+    await press(byRole(page.root, 'button', 'Renew'));
+    const confirm = await dialogNamed(page.root, /Confirm subscription/);
+
+    expect(hasText(confirm, 'Your new plan starts today and runs for 1 month.')).toBe(true);
+    expect(hasText(confirm, 'Access continues until Jan 12, 2027.')).toBe(true);
+    expect(hasText(confirm, 'added after your current end date')).toBe(false);
+  });
+
+  it('warns that another plan loses the remaining days and starts today', async () => {
+    freeze();
+    const page = await loaded({ [`GET ${BASE}`]: overview({ plans: [starter, { ...pro, new_ends_at: { '1': '2027-01-12T11:00:00+02:00', '12': '2027-12-08T11:00:00+02:00' } }] }, ENDING) });
+    const confirm = await confirmFor(page, 'Switch to Pro');
+
+    expect(hasText(confirm, 'The 7 remaining days on your current plan will be lost. The new plan starts today.')).toBe(true);
+    expect(hasText(confirm, 'Access continues until Jan 12, 2027.')).toBe(true);
+  });
+
+  it.each([
+    ['cancelled, with access reported as inactive', { has_active_subscription: false, is_cancelled_grace_period: true, days_remaining: 1 }, 'The 1 remaining day on your current plan will be lost.'],
+    ['on a free trial', { current_plan_id: 'trial', days_remaining: 9 }, 'The 9 remaining days on your current plan will be lost.'],
+    ['ending later today', { days_remaining: 0, subscription_ends_at: '2026-12-13T23:00:00+02:00' }, 'The time left today on your current plan will be lost.'],
+  ])('warns about the remaining time when %s', async (_state, account, warning) => {
+    freeze();
+    const page = await loaded({ [`GET ${BASE}`]: overview({ plans: [{ ...starter, is_current: false }, pro] }, { ...ENDING, ...account }) });
+
+    expect(byRole(page.root, 'button', 'Renew')).toBeNull();
+    expect(hasText(await confirmFor(page, 'Switch to Pro'), warning)).toBe(true);
+  });
+
+  it('gives no warning about lost days once the plan has ended', async () => {
+    freeze();
+    const page = await loaded({ [`GET ${BASE}`]: overview({}, { has_active_subscription: false, days_remaining: null, subscription_ends_at: '2026-12-01T10:00:00+02:00' }) });
+
+    expect(hasText(await confirmFor(page, 'Switch to Pro'), 'will be lost')).toBe(false);
+  });
+
+  it('disables Renew while renewal is locked and says when it opens', async () => {
+    const page = await loaded({ [`GET ${BASE}`]: overview({ subscribe_locked: true, subscribe_locked_message: 'Locked.' }, { renewal_opens_at_label: 'Jul 17, 2026' }) });
+
+    expect(hasText(page.root, 'Renewal opens on Jul 17, 2026.')).toBe(true);
+    expect(byRole(page.root, 'button', 'Renew')?.hasAttribute('disabled')).toBe(true);
+    const plans = await openPlans(page.root);
+    expect(hasText(plans, 'Renewal opens on Jul 17, 2026.')).toBe(true);
+    expect(byRole(plans, 'button', 'Renew')?.hasAttribute('disabled')).toBe(true);
+    expect(byRole(plans, 'button', 'Switch to Pro')?.hasAttribute('disabled')).toBe(true);
+    expect(byRole(plans, 'button', /Cancel subscription/)).toBeNull();
+  });
+
+  it('shows no Renew button when the current plan is not offered', async () => {
+    const page = await loaded({ [`GET ${BASE}`]: overview({ plans: [pro] }) });
+
+    expect(byRole(page.root, 'button', 'Renew')).toBeNull();
+    expect(byRole(await openPlans(page.root), 'button', 'Renew')).toBeNull();
+  });
+
+  it('words the warning and the lock in Arabic', async () => {
+    freeze();
+    const page = await renderPage(<SubscriptionPage />, { path: '/physio-dashboard/subscription', locale: 'ar', numerals: 'latn', routes: { [`GET ${BASE}`]: overview({ subscribe_locked: true }, { ...ENDING, renewal_opens_at_label: 'Jul 17, 2026' }) } });
+
+    await waitFor(() => hasText(page.root, 'يُفتح التجديد في 17 يوليو 2026.'), 'the lock notice');
+    expect(byRole(page.root, 'button', 'تجديد')).not.toBeNull();
+  });
+});
+
+describe('SubscriptionPage: cancel', () => {
+  it('cancels from the Manage menu, keeping access to the current end date', async () => {
+    const page = await loaded({ [`POST ${BASE}/cancel`]: { data: { ends_at_label: 'Dec 1, 2026' } } });
+
+    await key(byRole(page.root, 'button', 'Manage'), 'Enter');
+    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Cancel subscription')));
+    const dialog = await waitFor(() => byRole(page.root, 'alertdialog'));
+    expect(hasText(dialog, 'Access continues until Dec 1, 2026.')).toBe(true);
+    expect(hasText(dialog, 'No days are added or removed.')).toBe(true);
+    expect(hasText(dialog, '7 days')).toBe(false);
+    expect(hasText(dialog, /\blose\b/)).toBe(false);
+    await press(byRole(dialog, 'button', 'Confirm cancellation'));
+
+    await waitFor(() => page.api.calls(`POST ${BASE}/cancel`).length === 1);
+  });
+});
+
+describe('SubscriptionPage: checkout mode', () => {
+  it('words the demo checkout only for demo', async () => {
+    const demo = await loaded();
+    expect(hasText(await confirmFor(demo, 'Switch to Pro'), 'Demo checkout completes instantly')).toBe(true);
+    demo.unmount();
+
+    const whish = await loaded({ [`GET ${BASE}`]: overview({ checkout_mode: 'whish' }) });
+    const confirm = await confirmFor(whish, 'Switch to Pro');
+    expect(hasText(confirm, 'You will be taken to Whish to pay.')).toBe(true);
+    expect(hasText(confirm, 'Demo checkout')).toBe(false);
+    expect(hasText(confirm, 'no card')).toBe(false);
+  });
+
+  it('only offers to contact us when online payment is not available', async () => {
+    const page = await loaded({ [`GET ${BASE}`]: overview({ checkout_mode: 'contact' }) });
+
+    expect(byRole(page.root, 'link', 'Contact us')?.getAttribute('href')).toBe('/en/contact');
+    expect(byRole(page.root, 'button', 'Renew')).toBeNull();
+    const plans = await openPlans(page.root);
+    expect(hasText(plans, 'Online payment is not available right now.')).toBe(true);
+    expect(allByRole(plans, 'link', 'Contact us')).toHaveLength(2);
+    expect(byRole(plans, 'button', /^(Renew|Switch to .*)$/)).toBeNull();
+  });
+
+  it('sends an account without a plan to contact us as well', async () => {
+    const page = await loaded({ [`GET ${BASE}`]: overview({ checkout_mode: 'contact' }, { has_active_subscription: false, current_plan: null, current_plan_id: null, days_remaining: null }) });
+
+    expect(byRole(page.root, 'link', 'Contact us')?.getAttribute('href')).toBe('/en/contact');
+    expect(byRole(page.root, 'button', 'Choose a plan')).toBeNull();
+  });
+});
+
+describe('SubscriptionPage: refused checkout', () => {
+  it('offers to continue a payment that is already open', async () => {
+    const message = 'You have a payment in progress. Continue that payment, or try again in an hour.';
+    const page = await loaded({ [`POST ${BASE}`]: reply(422, { message, errors: { subscription: [message] }, data: { payment_in_progress: { collect_url: 'https://whish.test/pay/open' } } }) });
+    const confirm = await confirmFor(page, 'Switch to Pro');
+
+    await press(byRole(confirm, 'button', 'Confirm & subscribe'));
+
+    const link = await waitFor(() => byRole(page.root, 'link', 'Continue payment'), 'the continue link');
+    expect(link.getAttribute('href')).toBe('https://whish.test/pay/open');
+    expect(byRole(page.root, 'alert', /You have a payment in progress\./)).not.toBeNull();
+    await waitForGone(() => byRole(page.root, 'dialog', /Confirm subscription/));
+  });
+
+  it('reloads the account after any other refusal', async () => {
+    const page = await loaded({ [`POST ${BASE}`]: invalid({ subscription: ['Plan changes are unavailable right now.'] }) });
+    const confirm = await confirmFor(page, 'Switch to Pro');
+    const before = page.api.calls(`GET ${BASE}`).length;
+
+    await press(byRole(confirm, 'button', 'Confirm & subscribe'));
+
+    await waitFor(() => page.api.calls(`GET ${BASE}`).length > before, 'the reload');
+    await waitForGone(() => byRole(page.root, 'dialog', /Confirm subscription/));
+    expect(byRole(page.root, 'link', 'Continue payment')).toBeNull();
+  });
+
+  it('keeps the Whish result on screen when the account is read again', async () => {
+    const page = await loaded({ [`GET ${BASE}`]: overview({ whish_flash: { type: 'error', message: 'Payment failed.' } }) });
+    page.api.on(`GET ${BASE}`, overview({}, { days_remaining: 23 }));
+
+    await act(async () => { await page.client.invalidateQueries(); });
+
+    await waitFor(() => hasText(page.root, '23 days left'));
+    expect(byRole(page.root, 'alert', /Payment failed\./)).not.toBeNull();
+  });
+});
+
 describe('SubscriptionPage: history', () => {
   it('shows each history row as a labelled card below 1024px, with the note button', async () => {
     restoreMedia = mockMedia(['(max-width: 1023px)'], 800);
@@ -314,6 +523,14 @@ describe('SubscriptionPage: history', () => {
     expect(hasText(card as HTMLElement, 'Nov 3, 2026')).toBe(true);
     await press(byRole(card as HTMLElement, 'button', 'View bonus days note'));
     expect(hasText(await waitFor(() => byRole(page.root, 'alertdialog')), 'Thanks for the referral.')).toBe(true);
+  });
+
+  it('links the receipt of a paid row, and nothing on a row without one', async () => {
+    const page = await renderPage(<SubscriptionPage />, { path: '/physio-dashboard/subscription?tab=history', routes: { [`GET ${BASE}`]: overview(), [`GET ${BASE}/history`]: history([historyRow('paid', { receipt_url: '/api/physio/subscription/payments/x/receipt' }), historyRow('free', { receipt_url: null })]) } });
+    await waitFor(() => hasText(page.root, 'Receipt'), 'the receipt link');
+    const links = [...page.root.querySelectorAll<HTMLAnchorElement>('a[download]')];
+    expect(links.length).toBeGreaterThan(0);
+    expect(new Set(links.map((link) => link.getAttribute('href')))).toEqual(new Set(['/api/physio/subscription/payments/x/receipt']));
   });
 
   it('writes the history status from its variant, and falls back to the server label for an unknown one', async () => {

@@ -340,8 +340,7 @@ it('has no patient booking templates left in the config', function (): void {
 
     expect($services)->not->toContain('BOOKING_ACCEPTED_TEMPLATE')->not->toContain('BOOKING_REQUEST_RECEIVED_TEMPLATE')->not->toContain('BOOKING_REJECTED_TEMPLATE')
         ->and($env)->not->toContain('BOOKING_ACCEPTED_TEMPLATE')
-        ->and(class_exists('App\\Domains\\Booking\\Services\\BookingPatientMessageService'))->toBeFalse()
-        ->and(class_exists('App\\Domains\\Booking\\Jobs\\SendBookingPatientMessageJob'))->toBeFalse()
+        ->and(config('booking.patient_updates'))->toBeFalse()
         ->and(method_exists(App\Domains\Appointments\Services\AppointmentReminderService::class, 'sendNowAndMarkSent'))->toBeFalse()
         ->and(method_exists(App\Domains\Appointments\Services\AppointmentReminderService::class, 'reminderSendTime'))->toBeFalse();
 });

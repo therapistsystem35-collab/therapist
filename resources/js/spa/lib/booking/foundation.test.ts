@@ -14,7 +14,7 @@ describe('booking answers', () => {
     expect(toAnswer(200, { redirect: 'https://maps.example', external: true })).toEqual({ kind: 'redirect', to: 'https://maps.example', external: true });
     expect(toAnswer(422, { message: 'x', errors: { consent: ['Tick the box.'] } })).toEqual({ kind: 'invalid', errors: { consent: ['Tick the box.'] } });
     expect(toAnswer(419, { message: 'CSRF token mismatch.' })).toEqual({ kind: 'failed' });
-    expect(toAnswer(500, '<html>')).toEqual({ kind: 'failed' });
+    expect(toAnswer(500, '<html>')).toEqual({ kind: 'server_error' });
   });
 
   it('keeps booking and manage URLs in place, nothing else', () => {

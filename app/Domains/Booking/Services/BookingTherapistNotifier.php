@@ -8,10 +8,12 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\LevantineArabicDate;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Mail\BookingCancelledByPatientMail;
+use App\Domains\Booking\Mail\BookingChangedByPatientMail;
 use App\Domains\Booking\Mail\BookingConfirmedMail;
 use App\Domains\Booking\Mail\BookingRequestMail;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Repositories\BookingSettingsRepository;
+use App\Domains\Booking\Support\BookingKnownState;
 use App\Domains\Booking\Support\BookingMessageText;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
@@ -54,7 +56,35 @@ final class BookingTherapistNotifier
 
     public function appointmentCancelledByPatient(int $requestId): void
     {
-        $this->announce($requestId, SystemNotificationType::BOOKING_CANCELLED, 'cancelled', true);
+        $this->announce($requestId, SystemNotificationType::BOOKING_CANCELLED, 'cancelled', false);
+    }
+
+    public function appointmentChangedByPatient(int $requestId): void
+    {
+        $this->announce($requestId, SystemNotificationType::BOOKING_CONFIRMED, 'changed', false);
+    }
+
+    /**
+     * The one email after a patient's changes and cancel (in-app was written at once). Only the latest
+     * token acts, and a state the therapist already knows sends nothing.
+     */
+    public function emailFinalChange(int $requestId, string $token): void
+    {
+        $request = $this->requests->findById($requestId);
+
+        if ($request === null || $request->therapist_notice_token !== $token) {
+            return;
+        }
+
+        $current = BookingKnownState::of($this->appointmentOf($request));
+        $news = $current !== null && $current !== $request->therapist_known_state;
+
+        if ($news) {
+            $locale = BookingMessageText::normalizeLocale($request->therapist?->locale ?? config('app.locale'));
+            $this->email($request, $current === BookingKnownState::CANCELLED ? 'cancelled' : 'changed', $locale, $this->facts($request, $locale));
+        }
+
+        $request->forceFill(['therapist_notice_token' => null] + ($news ? ['therapist_known_state' => $current] : []))->save();
     }
 
     /**
@@ -108,6 +138,28 @@ final class BookingTherapistNotifier
             SystemNotificationType::BOOKING_CONFIRMATION_FAILED,
             __('booking_mail.confirmation_failed.subject', [], $locale),
             __('booking_mail.confirmation_failed.line', ['name' => $this->firstName($request, $locale)], $locale),
+            $request,
+        );
+    }
+
+    /**
+     * A WhatsApp about this booking did not reach the patient. In-app only, so the therapist calls them.
+     */
+    public function patientMessageNotDelivered(int $requestId): void
+    {
+        $request = $this->requests->findById($requestId);
+
+        if ($request === null) {
+            return;
+        }
+
+        $locale = BookingMessageText::normalizeLocale(config('app.locale'));
+
+        $this->notify(
+            (int) $request->therapist_id,
+            SystemNotificationType::BOOKING_CONFIRMATION_FAILED,
+            __('booking_mail.message_failed.subject', [], $locale),
+            __('booking_mail.message_failed.line', ['name' => $this->firstName($request, $locale)], $locale),
             $request,
         );
     }
@@ -188,6 +240,7 @@ final class BookingTherapistNotifier
         $mail = match ($kind) {
             'request' => BookingRequestMail::class,
             'cancelled' => BookingCancelledByPatientMail::class,
+            'changed' => BookingChangedByPatientMail::class,
             default => BookingConfirmedMail::class,
         };
 

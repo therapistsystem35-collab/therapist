@@ -1,6 +1,7 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 import { Button as UiButton, buttonVariants } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { useWriteLock } from '@/lib/auth/readOnly';
 import { cn } from '@/lib/cn';
 import { PanelLink } from '@/lib/navigation/PanelLink';
 import { useT } from '@/lib/i18n/I18nProvider';
@@ -97,6 +98,8 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | '
   hitArea?: keyof typeof HIT_AREA_CLASS;
   /** Extra classes on the button face, merged last (they win over the variant). Opt-in; unset adds nothing. */
   faceClassName?: string;
+  /** It adds, edits, deletes, uploads or saves: disabled, with the reason, once the account is read only. */
+  writes?: boolean;
 };
 
 export function Button({
@@ -112,21 +115,23 @@ export function Button({
   trailing = false,
   hitArea,
   faceClassName,
+  writes = false,
   children,
   ...rest
 }: ButtonProps) {
   const { t } = useT();
   busyLabel ??= t('kit.loading_ellipsis');
+  const lock = useWriteLock(writes, disabled || busy, rest.title);
 
   return (
     <UiButton
       type={type}
       variant={VARIANT[variant]}
       size={uiSize(size, iconOnly)}
-      disabled={disabled || busy}
       aria-busy={busy ? 'true' : undefined}
       className={cn(iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), touch && TOUCH_CLASS, trailing && variant === 'ghost' && size === 'record' && TRAILING_CLASS, hitArea && HIT_AREA_CLASS[hitArea], faceClassName) || undefined}
       {...rest}
+      {...lock}
     >
       {busy ? <Spinner role="presentation" aria-label={undefined} aria-hidden="true" /> : icon}
       {iconOnly ? <span className="sr-only">{busy ? busyLabel : children}</span> : busy ? busyLabel : children}
@@ -151,6 +156,8 @@ type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className'
   icon?: ReactNode;
   /** Extra classes on the link face, merged last (the icon button's hit area). Opt-in; unset adds nothing. */
   faceClassName?: string;
+  /** It opens a create screen: a disabled button, with the reason, once the account is read only. */
+  writes?: boolean;
 };
 
 type ButtonAnchorProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'style' | 'href'> & {
@@ -176,8 +183,13 @@ export function ButtonAnchor({ href, variant = 'primary', size = 'md', icon, chi
 }
 
 /** A panel link that looks like Button (create, view). */
-export function ButtonLink({ to, variant = 'primary', size = 'md', iconOnly = false, icon, faceClassName, children, ...rest }: ButtonLinkProps) {
+export function ButtonLink({ to, variant = 'primary', size = 'md', iconOnly = false, icon, faceClassName, writes = false, children, ...rest }: ButtonLinkProps) {
   const admin = useAdminKit();
+  const lock = useWriteLock(writes);
+
+  if (lock.disabled) {
+    return <Button writes variant={variant} size={size} iconOnly={iconOnly} icon={icon} faceClassName={faceClassName}>{children}</Button>;
+  }
 
   return (
     <PanelLink

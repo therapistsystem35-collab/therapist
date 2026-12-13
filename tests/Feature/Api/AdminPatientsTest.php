@@ -197,7 +197,6 @@ it('refuses a patient detail, its deletion summary and the search to a therapist
     $this->actingAs($therapist)->patchJson('/api/admin/patients/'.$id.'/active', ['is_active' => false])->assertForbidden();
 });
 
-
 it('prints the patient detail the way the Filament page does: years, "M d, Y" dates and every therapist relationship', function (): void {
     $admin = User::factory()->admin()->create();
     $patient = Patient::factory()->create();

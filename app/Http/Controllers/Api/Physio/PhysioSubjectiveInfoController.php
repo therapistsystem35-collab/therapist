@@ -11,11 +11,11 @@ use App\Domains\Patients\Actions\Patient\SavePatientPortalIdentityWithHandoffAct
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
+use App\Domains\Patients\Enums\PatientIdentityLockReason;
 use App\Domains\Patients\Enums\PortalIdentitySaveMode;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
-use App\Domains\Patients\Enums\PatientIdentityLockReason;
 use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Services\RecentPatientsService;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;

@@ -26,7 +26,7 @@ export function SessionTemplatesSection({ patientId, caseId, session, closed }: 
   return (
     <SessionSection
       title={title}
-      action={closed ? undefined : <Button variant="tinted" size="record" icon={<Icon icon={PlusIcon} />} onClick={() => setAssignOpen(true)}>{panelText('assign_template')}</Button>}
+      action={closed ? undefined : <Button writes variant="tinted" size="record" icon={<Icon icon={PlusIcon} />} onClick={() => setAssignOpen(true)}>{panelText('assign_template')}</Button>}
     >
       {rows.length === 0 ? (
         <CaseEmptyLine>{panelText('empty_templates')}</CaseEmptyLine>
@@ -54,7 +54,7 @@ export function SessionTemplatesSection({ patientId, caseId, session, closed }: 
         />
       ) : null}
       <TemplateFillModal patientId={patientId} caseId={caseId} sessionId={session.id} closed={closed} target={target} onClose={() => setTarget(null)} />
-      <ConfirmModal
+      <ConfirmModal writes
         title={panelText('remove_template_title')}
         subtitle={panelText('remove_template_subtitle')}
         dialogId="remove-entry"

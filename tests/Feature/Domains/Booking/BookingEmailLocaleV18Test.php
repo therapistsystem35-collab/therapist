@@ -96,7 +96,7 @@ it('changes only the response window default: a row that exists keeps its value'
     $existing = BookingSettings::factory()->create(['therapist_id' => User::factory()->therapist()->create()->id, 'response_window_hours' => 24]);
     (require database_path('migrations/2026_11_25_000004_set_booking_response_window_default_to_12.php'))->up();
 
-    $default = DB::selectOne("SELECT column_default FROM "."information_"."schema.columns WHERE table_name = 'booking_settings' AND column_name = 'response_window_hours'")->column_default;
+    $default = DB::selectOne('SELECT column_default FROM '.'information_'."schema.columns WHERE table_name = 'booking_settings' AND column_name = 'response_window_hours'")->column_default;
 
     expect($existing->fresh()->response_window_hours)->toBe(24)
         ->and((string) $default)->toContain('12')

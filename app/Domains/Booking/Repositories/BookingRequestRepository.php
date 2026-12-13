@@ -112,10 +112,20 @@ final class BookingRequestRepository implements IBookingRequestRepository
             ->groupBy('status')
             ->pluck('total', 'status');
 
+        // Past its expiry but not yet swept is no longer waiting.
+        $lapsed = BookingRequest::query()
+            ->where('therapist_id', $therapistId)
+            ->where('source', BookingRequestSource::PublicLink->value)
+            ->where('status', BookingRequestStatus::Pending->value)
+            ->where('created_at', '>=', $from->setTimezone($zone))
+            ->where('created_at', '<', $to->setTimezone($zone))
+            ->where('expires_at', '<=', CarbonImmutable::now()->setTimezone($zone))
+            ->count();
+
         return [
             'bookings' => (int) ($rows[BookingRequestStatus::Accepted->value] ?? 0),
-            'waiting' => (int) ($rows[BookingRequestStatus::Pending->value] ?? 0),
-            'declined' => (int) ($rows[BookingRequestStatus::Rejected->value] ?? 0) + (int) ($rows[BookingRequestStatus::Expired->value] ?? 0),
+            'waiting' => (int) ($rows[BookingRequestStatus::Pending->value] ?? 0) - $lapsed,
+            'declined' => (int) ($rows[BookingRequestStatus::Rejected->value] ?? 0) + (int) ($rows[BookingRequestStatus::Expired->value] ?? 0) + $lapsed,
         ];
     }
 

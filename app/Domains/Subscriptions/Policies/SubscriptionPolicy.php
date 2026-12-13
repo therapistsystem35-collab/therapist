@@ -15,7 +15,7 @@ class SubscriptionPolicy
     ) {}
 
     /**
-     * Renewal stays closed only while a paid plan is still running.
+     * Renewal stays closed only while a paid plan has more than the renewal window left.
      */
     public function subscribe(User $user): bool
     {

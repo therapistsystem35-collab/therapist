@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Support;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentClock;
 
 /**
  * "Upcoming": still Scheduled and starting after now, both read as wall clocks in the

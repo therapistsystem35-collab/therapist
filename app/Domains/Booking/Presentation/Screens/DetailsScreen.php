@@ -44,6 +44,8 @@ final class DetailsScreen
             'countries' => $this->pages->phoneCountries(),
             'phoneNational' => BookingPhoneFormatter::national((string) $flow->state->phone()?->e164),
             'fullName' => $flow->state->fullName(),
+            'bookingFor' => $flow->state->bookingFor()->value,
+            'bookerName' => $flow->state->bookerName(),
             // The neutral answer and the lock (spec 7.2 step 4 items 4 and 5). A locked IP shows it at once.
             'noMatch' => $outcome === BookingDetailsResult::NO_MATCH,
             'locked' => $returning && ($outcome === BookingDetailsResult::LOCKED || $ipLocked),

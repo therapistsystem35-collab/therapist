@@ -21,6 +21,7 @@ final class BookingRequestDecisionRules
             'relationship' => ['nullable', 'string', 'max:100'],
             'relationship_note' => ['nullable', 'string', 'max:100'],
             'full_name' => ['nullable', 'string', 'max:150'],
+            'guardian_name' => ['nullable', 'string', 'max:150'],
         ];
     }
 

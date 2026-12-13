@@ -47,5 +47,9 @@ final readonly class CreateBookingRequestData
         public ?string $src = null,
         /** HMAC of the visitor who sent a public link request. Null from the portal. */
         public ?string $visitorHash = null,
+        /** New patients: who the appointment is for. A hint for the therapist. */
+        public ?string $bookingFor = null,
+        /** The name of the person booking, when it is for someone else. */
+        public ?string $bookerName = null,
     ) {}
 }

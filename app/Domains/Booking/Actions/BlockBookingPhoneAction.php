@@ -6,81 +6,87 @@ namespace App\Domains\Booking\Actions;
 
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Booking\Interface\IBookingRequestRepository;
+use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
+use App\Domains\Booking\Models\BookingBlockedPhone;
 use App\Domains\Booking\Repositories\BlockedPhoneRepository;
 use App\Domains\Booking\Services\BookingLockService;
-use App\Domains\Booking\Support\ResolvesBookingTherapist;
+use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Booking\Support\BookingText;
+use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
- * "Block this number" on a row of the pending sheet (v1.8). Puts the request's phone on the signed in
- * therapist's own blocklist: from then on that number gets the same generic blocked message as a number
- * at the strike limit, and cannot book online with this therapist. Manual booking is never affected.
- *
- * The phone is read here, under the therapist lock, from a request that must be this therapist's;
- * anything else blocks nothing, the same as a missing record. Idempotent. The audit row names the
- * request, never the phone (spec 21.1, 21.3).
- *
- * The request itself stays pending: the therapist rejects or lets it expire as they choose.
+ * The platform admin blocks a number from online booking, for one therapist or for all of them.
+ * Manual booking by a therapist is never affected, and booked appointments stay. A waiting request from
+ * the number can only be rejected (AcceptBookingRequestAction). Idempotent per scope. The audit row
+ * names the admin and the row, never the number.
  */
 final class BlockBookingPhoneAction
 {
-    use ResolvesBookingTherapist;
+    public const int REASON_MAX = 500;
 
     public function __construct(
         private readonly BlockedPhoneRepository $blocked,
+        private readonly BookingPhoneService $phones,
         private readonly BookingLockService $lock,
-        private readonly IBookingRequestRepository $requests,
         private readonly AuditLogService $audit,
     ) {}
 
     /**
-     * @return bool true when the number is on the list after the call and was not before
+     * @param  int|null  $therapistId  null blocks every therapist
+     * @return array{0: BookingBlockedPhone, 1: bool} the row and whether it was added now
      */
-    public function execute(int $bookingRequestId): bool
+    public function execute(User $admin, string $phone, ?int $therapistId, string $reason): array
     {
-        $therapistId = (int) $this->therapist()->id;
+        abort_unless($admin->isAdmin(), 403);
 
-        return DB::transaction(function () use ($therapistId, $bookingRequestId): bool {
-            // Submit reads the blocklist under this lock, so a block never lands halfway through one.
-            $this->lock->acquireForTherapist($therapistId);
+        try {
+            $parsed = $this->phones->parse($phone, checkCountry: false);
+        } catch (InvalidBookingPhoneException) {
+            throw ValidationException::withMessages(['phone' => [__('booking.blocked.invalid_phone')]]);
+        }
 
-            $request = $this->requests->findById($bookingRequestId);
+        $reason = BookingText::line($reason);
 
-            if ($request === null || (int) $request->therapist_id !== $therapistId || (string) $request->phone_hash === '') {
-                return false;
+        if ($reason === '' || mb_strlen($reason) > self::REASON_MAX) {
+            throw ValidationException::withMessages(['reason' => [__('booking.blocked.reason_required')]]);
+        }
+
+        if ($therapistId !== null && User::query()->find($therapistId)?->isTherapist() !== true) {
+            throw ValidationException::withMessages(['therapist_id' => [__('booking.blocked.unknown_therapist')]]);
+        }
+
+        return DB::transaction(function () use ($admin, $parsed, $therapistId, $reason): array {
+            // A submit reads the blocklist under the therapist lock, so a block never lands halfway through
+            // one. A block for everyone takes no single lock: the submit re-reads it inside its transaction.
+            if ($therapistId !== null) {
+                $this->lock->acquireForTherapist($therapistId);
             }
 
-            $added = $this->blocked->add(
+            [$row, $added] = $this->blocked->add(
                 $therapistId,
-                (string) $request->phone_hash,
-                $this->hint((string) $request->phone_e164),
+                $parsed->hash,
+                substr(preg_replace('/\D+/', '', $parsed->e164) ?? '', -3),
+                $parsed->e164,
+                $reason,
+                (int) $admin->id,
                 CarbonImmutable::now(),
             );
 
             if ($added) {
                 $this->audit->log(
                     action: 'booking_blocklist.added',
-                    actorId: $therapistId,
-                    newValues: ['source' => 'pending_sheet'],
-                    entityType: 'booking_request',
-                    entityId: $bookingRequestId,
-                    actorType: AuditActorType::Therapist,
+                    actorId: (int) $admin->id,
+                    newValues: ['source' => 'admin', 'scope' => $therapistId === null ? 'all' : 'therapist', 'therapist_id' => $therapistId],
+                    entityType: 'booking_blocked_phone',
+                    entityId: (int) $row->id,
+                    actorType: AuditActorType::Admin,
                 );
             }
 
-            return $added;
+            return [$row, $added];
         });
-    }
-
-    /**
-     * The last three digits, enough to tell two rows of the list apart.
-     */
-    private function hint(string $e164): ?string
-    {
-        $digits = preg_replace('/\D+/', '', $e164) ?? '';
-
-        return strlen($digits) >= 3 ? substr($digits, -3) : null;
     }
 }

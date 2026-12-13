@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domains\Automation\Clients\MetaGraphWhatsAppClient;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
-use App\Domains\Automation\Clients\MetaGraphWhatsAppClient;
 use App\Domains\Automation\Support\WhatsAppTemplateCopy;
 use Illuminate\Console\Command;
 

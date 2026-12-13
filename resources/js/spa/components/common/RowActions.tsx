@@ -49,7 +49,7 @@ export function RowActions({ label, primary, secondary, variant = 'ghost', items
     }
 
     return (
-      <DropdownMenuItem key={item.label} icon={item.icon} tone={item.tone === 'view' ? undefined : item.tone} disabled={item.disabled} title={item.title} onSelect={item.onSelect}>
+      <DropdownMenuItem key={item.label} icon={item.icon} tone={item.tone === 'view' ? undefined : item.tone} disabled={item.disabled} title={item.title} writes={item.writes} onSelect={item.onSelect}>
         {item.label}
       </DropdownMenuItem>
     );
@@ -104,7 +104,7 @@ function InlineAction({ action, row, admin, size, hitArea }: { action: RowAction
     return action.to !== undefined ? (
       <IconButtonLink to={action.to} label={name} icon={action.icon} />
     ) : (
-      <IconButton label={name} icon={action.icon} disabled={action.disabled} onClick={action.onSelect} />
+      <IconButton label={name} icon={action.icon} disabled={action.disabled} writes={action.writes} onClick={action.onSelect} />
     );
   }
 
@@ -113,7 +113,7 @@ function InlineAction({ action, row, admin, size, hitArea }: { action: RowAction
       {name}
     </ButtonLink>
   ) : (
-    <Button variant="ghost" size={size} iconOnly={iconOnly} faceClassName={hitArea} icon={action.icon} disabled={action.disabled} title={action.title} onClick={action.onSelect}>
+    <Button variant="ghost" size={size} iconOnly={iconOnly} faceClassName={hitArea} icon={action.icon} disabled={action.disabled} title={action.title} writes={action.writes} onClick={action.onSelect}>
       {name}
     </Button>
   );

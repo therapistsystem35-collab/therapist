@@ -12,6 +12,7 @@ import {
     appointmentsScheduleFixture,
     appointmentsScheduleSchema,
 } from '@print/AppointmentsScheduleReport';
+import { PaymentReceipt, paymentReceiptFixture, paymentReceiptSchema } from '@print/PaymentReceipt';
 import { defineEntry, type Registry } from './types';
 
 /** PDF templates. The name is the export's (tests/Fixtures/pdf/{name}.json). */
@@ -63,6 +64,12 @@ export const registry: Registry = {
         schema: exerciseProgramSchema,
         fixture: exerciseProgramFixture,
         pdf: exerciseProgramPdf,
+    }),
+    'payment-receipt': defineEntry({
+        component: PaymentReceipt,
+        schema: paymentReceiptSchema,
+        fixture: paymentReceiptFixture,
+        pdf: () => reportPdf(),
     }),
     'patient-record': defineEntry({
         component: PatientRecord,

@@ -34,6 +34,16 @@ enum WhatsAppTemplate
     /** Same params and buttons as AppointmentReminder. New online booking patients only. */
     case BookingConfirmed;
 
+    /** Online booking updates to the patient (BookingPatientMessage). Sent only once approved in Meta. */
+    case BookingAccepted;
+
+    case BookingRejected;
+
+
+    case BookingChanged;
+
+    case BookingCancelled;
+
     /** The language every approved template exists in. */
     public const string LANGUAGE = 'en';
 
@@ -59,6 +69,11 @@ enum WhatsAppTemplate
             self::AccountLocked => [0 => self::BUTTON_HOST.'/forgot-password'],
             self::AccountActivation => [0 => self::BUTTON_HOST.'/activate/{{1}}'],
             self::VerificationCode => [],
+            self::BookingAccepted, self::BookingChanged => [
+                0 => self::BUTTON_HOST.'/map/{{1}}',
+                1 => self::BUTTON_HOST.'/booking/{{1}}',
+            ],
+            self::BookingRejected, self::BookingCancelled => [0 => self::BUTTON_HOST.'/booking/{{1}}'],
         };
     }
 
@@ -74,6 +89,10 @@ enum WhatsAppTemplate
             self::AccountActivation => 'account_activation',
             self::VerificationCode => 'verification_code',
             self::BookingConfirmed => 'booking_confirmed',
+            self::BookingAccepted => 'booking_accepted',
+            self::BookingRejected => 'booking_rejected',
+            self::BookingChanged => 'booking_changed',
+            self::BookingCancelled => 'booking_cancelled',
         };
     }
 }

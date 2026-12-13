@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Physio;
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Booking\Actions\BlockBookingPhoneAction;
 use App\Domains\Booking\Actions\ResetStrikesAction;
 use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Services\BookingPhoneService;
@@ -56,17 +55,6 @@ final class PhysioBookingStrikesController
         PhysioRecords::therapist();
 
         return $this->result($this->reset->execute(bookingRequestId: EncryptedId::decode($bookingRequest)));
-    }
-
-    /**
-     * "Block this number" on a pending row (v1.8): puts the request's phone on this therapist's blocklist. Answers
-     * `{blocked}`: true when it was added now, false when it was already there or the request is not theirs.
-     */
-    public function blockForRequest(string $bookingRequest, BlockBookingPhoneAction $block): JsonResponse
-    {
-        PhysioRecords::therapist();
-
-        return MutationResultResource::of(['blocked' => $block->execute(EncryptedId::decode($bookingRequest))]);
     }
 
     private function result(int $removed): JsonResponse

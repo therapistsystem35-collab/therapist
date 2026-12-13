@@ -69,7 +69,6 @@ final class WhishCallbackController extends Controller
             ->to('/physio-dashboard/subscription')
             ->with('whish_flash', [
                 'type' => 'success',
-                'message' => 'Payment received. Your plan will activate once Whish confirms (usually a few seconds). Refresh if it is not active yet.',
                 'external_id' => $externalId,
             ]);
     }
@@ -95,7 +94,6 @@ final class WhishCallbackController extends Controller
             ->to('/physio-dashboard/subscription')
             ->with('whish_flash', [
                 'type' => 'error',
-                'message' => 'Payment was not completed. You can try again from the subscription page.',
                 'external_id' => $externalId,
             ]);
     }

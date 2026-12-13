@@ -34,10 +34,12 @@ final readonly class SlotQueryData
          * never sizes the slot differently from the appointment the accept books.
          */
         public ?int $durationMin = null,
+        /** An appointment being moved by its patient does not stand in its own way, nor count against the daily limit. */
+        public ?int $excludeAppointmentId = null,
     ) {}
 
     public function withDate(string $date): self
     {
-        return new self($this->therapistId, $this->therapistLocationId, $date, $this->patientType, $this->excludeBookingRequestId, $this->isRecheck, $this->durationMin);
+        return new self($this->therapistId, $this->therapistLocationId, $date, $this->patientType, $this->excludeBookingRequestId, $this->isRecheck, $this->durationMin, $this->excludeAppointmentId);
     }
 }

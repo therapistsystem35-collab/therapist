@@ -87,7 +87,7 @@ export function AttentionTable({ rows, labels, footnote }: { rows: AttentionRow[
                     <span className={row.openCases === 0 ? 'text-muted-foreground' : undefined}>{row.openText}</span>
                   </TableCell>
                   <TableCell className={`${CELL} text-end`}>
-                    <SoftButton tone="neutral" size="compact" aria-label={row.bookLabel} onClick={row.onBook}>
+                    <SoftButton writes tone="neutral" size="compact" aria-label={row.bookLabel} onClick={row.onBook}>
                       {labels.book}
                     </SoftButton>
                   </TableCell>

@@ -18,7 +18,7 @@ export function BookingStrikesCard({ patientId }: { patientId: string }) {
     <SectionCard
       eyebrow={t('physio.booking_strikes.title')}
       badge={count > 0 ? (
-        <Button variant="secondary" type="button" disabled={reset.isPending} busy={reset.isPending} busyLabel={t('physio.booking_strikes.resetting')} onClick={() => reset.mutate()}>{t('physio.booking_strikes.reset')}</Button>
+        <Button writes variant="secondary" type="button" disabled={reset.isPending} busy={reset.isPending} busyLabel={t('physio.booking_strikes.resetting')} onClick={() => reset.mutate()}>{t('physio.booking_strikes.reset')}</Button>
       ) : undefined}
     >
       <Text>{count > 0 ? tChoice('physio.booking_strikes.some', count, { count }) : t('physio.booking_strikes.none')}</Text>

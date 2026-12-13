@@ -10,6 +10,7 @@ use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;
 use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
 use App\Domains\Subscriptions\Models\Subscription as SubscriptionModel;
 use App\Domains\Subscriptions\Presenters\TherapistPlanChoicesPresenter;
+use App\Domains\Subscriptions\Presenters\WhishReturnMessage;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Requests\PhysioSubscriptionRules;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
@@ -18,11 +19,13 @@ use App\Domains\Subscriptions\Services\TherapistSelfSubscriptionService;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionAccountService;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionCancellationService;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionHistoryService;
+use App\Domains\Subscriptions\Whish\Exceptions\PaymentInProgressException;
 use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Repositories\QuotaLimitRepository;
 use App\Domains\Therapists\Services\TherapistUsageService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\Physio\Subscription\PaymentInProgressResource;
 use App\Http\Resources\Physio\Subscription\PhysioSubscriptionResource;
 use App\Http\Resources\Physio\Subscription\SubscriptionCheckoutResource;
 use App\Http\Resources\Physio\Subscription\SubscriptionHistoryResource;
@@ -34,7 +37,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Physio subscription page. Checkout answers `{data: {redirect}}` when Whish takes over, else the
- * thank-you sheet; a refused checkout or cancel is a 422 on `subscription`.
+ * thank-you sheet; a refused checkout or cancel is a 422 on `subscription`. While another payment is
+ * open that 422 also carries `data.payment_in_progress.collect_url`.
  */
 final class PhysioSubscriptionController
 {
@@ -47,6 +51,8 @@ final class PhysioSubscriptionController
         SubscriptionRenewalGate $renewalGate,
         QuotaLimitRepository $quotaLimitRepository,
         TherapistPlanChoicesPresenter $choices,
+        TherapistSelfSubscriptionService $selfService,
+        WhishReturnMessage $returnMessage,
     ): JsonResponse {
         $user = PhysioRecords::therapist(requireActive: true);
         $account = $accountService->buildAccountContext($user);
@@ -54,9 +60,11 @@ final class PhysioSubscriptionController
         $trends = $usageService->trendsForTherapist((int) $user->id, 30);
         $purchaseEnabled = $adminSettingService->isPlansPurchaseEnabled();
         $preview = $previewService->buildPreviewPayload(activeOnly: true, excludeZeroPrice: true);
-        $plans = $purchaseEnabled ? $choices->plans($preview['plans']) : [];
+        $plans = $purchaseEnabled ? $choices->plans($preview['plans'], $account['current_plan_id'], $user->therapistProfile?->subscription_ends_at) : [];
 
-        $flash = $request->hasSession() ? $request->session()->pull('whish_flash') : null;
+        $flash = $request->hasSession()
+            ? $request->session()->pull(WhishReturnMessage::SESSION_KEY) ?? $request->session()->pull('whish_flash')
+            : null;
 
         return (new PhysioSubscriptionResource(
             purchaseEnabled: $purchaseEnabled,
@@ -72,10 +80,8 @@ final class PhysioSubscriptionController
             contactUrl: route('contact.show', [
                 'locale' => in_array(app()->getLocale(), ['en', 'ar'], true) ? app()->getLocale() : 'en',
             ]),
-            whishFlash: is_array($flash) && filled($flash['message'] ?? null) ? [
-                'type' => (string) ($flash['type'] ?? 'info'),
-                'message' => (string) $flash['message'],
-            ] : null,
+            whishFlash: $returnMessage->present($flash, (int) $user->id),
+            checkoutMode: $selfService->checkoutMode(),
         ))->response();
     }
 
@@ -107,13 +113,14 @@ final class PhysioSubscriptionController
     public function store(Request $request, TherapistSelfSubscriptionService $action, SubscriptionRenewalGate $renewalGate, AdminSettingService $settings): JsonResponse
     {
         $user = PhysioRecords::therapist(requireActive: true);
+        // Before the policy, which would answer a locked therapist with a bare 403.
+        if ($renewalGate->isLocked($user)) {
+            throw ValidationException::withMessages(['subscription' => $renewalGate->lockedMessage($user)]);
+        }
         Gate::authorize('subscribe', SubscriptionModel::class);
 
         if (! $settings->isPlansPurchaseEnabled()) {
             throw ValidationException::withMessages(['subscription' => 'Plan changes are unavailable right now.']);
-        }
-        if ($renewalGate->isLocked($user)) {
-            throw ValidationException::withMessages(['subscription' => $renewalGate->lockedMessage($user)]);
         }
 
         $profile = $user->therapistProfile;
@@ -130,6 +137,8 @@ final class PhysioSubscriptionController
                 planId: EncryptedId::decode((string) $validated['plan_id']),
                 durationMonths: (int) $validated['duration_months'],
             ));
+        } catch (PaymentInProgressException $exception) {
+            return (new PaymentInProgressResource($exception))->response()->setStatusCode(422);
         } catch (DomainException $exception) {
             throw ValidationException::withMessages(['subscription' => $exception->getMessage()]);
         }
@@ -154,17 +163,17 @@ final class PhysioSubscriptionController
         $user = PhysioRecords::therapist(requireActive: true);
         $subscription = $subscriptions->findLatestCancellablePlanSubscriptionForTherapist((int) $user->id);
         if ($subscription === null) {
-            throw ValidationException::withMessages(['subscription' => 'No active plan subscription was found.']);
+            throw ValidationException::withMessages(['subscription' => __('subscription.no_active_subscription')]);
         }
 
         Gate::authorize('cancel', $subscription);
 
         try {
-            $newEndsAt = $action->cancelForTherapist(new CancelTherapistSubscriptionData((int) $user->id));
+            $endsAt = $action->cancelForTherapist(new CancelTherapistSubscriptionData((int) $user->id));
         } catch (DomainException $exception) {
             throw ValidationException::withMessages(['subscription' => $exception->getMessage()]);
         }
 
-        return MutationResultResource::of(['ends_at_label' => $newEndsAt->format('M j, Y')]);
+        return MutationResultResource::of(['ends_at_label' => (string) $endsAt?->format('M j, Y')]);
     }
 }

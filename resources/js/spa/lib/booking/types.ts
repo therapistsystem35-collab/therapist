@@ -17,6 +17,7 @@ export type BookingScreenName =
   | 'notice'
   | 'manage'
   | 'manage-confirm'
+  | 'manage-change'
   | 'manage-gone'
   | 'manage-limited';
 
@@ -79,6 +80,9 @@ export interface Summary {
   directions?: string | null;
   patient?: string | null;
   type?: 'new' | 'returning' | null;
+  /** Set only when the booking is for someone other than the person typing. */
+  bookingFor?: string | null;
+  bookerName?: string | null;
 }
 
 /** Keys every screen may carry; each screen reads its own on top (see the screens). */

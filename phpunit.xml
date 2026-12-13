@@ -48,6 +48,10 @@
         <env name="THERALINK_ADMIN_PATIENT_SEARCH_RATE_LIMIT" value="10" force="true"/>
         <env name="THERALINK_API_RATE_LIMIT_CAP" value="10" force="true"/>
         <env name="TURNSTILE_ENABLED" value="true" force="true"/>
+        <!-- A developer .env used for manual testing must not change what the tests see. -->
+        <env name="BOOKING_TEST_OTP" value="false" force="true"/>
+        <env name="BOOKING_PATIENT_UPDATES" value="false" force="true"/>
+        <env name="BOOKING_ALLOWED_COUNTRIES" value="*" force="true"/>
         <env name="RENDERER_FAKE" value="true"/>
     </php>
 </phpunit>

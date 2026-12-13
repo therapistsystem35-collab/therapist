@@ -1,3 +1,4 @@
+import { useWriteLock } from '@/lib/auth/readOnly';
 import { cn } from '@/lib/cn';
 import { PanelLink } from '@/lib/navigation/PanelLink';
 import type { RowAction } from './rowActionTypes';
@@ -16,6 +17,7 @@ const OUTLINED_TONE = {
 /** One record-page outlined square: a panel link with `to`, else a button. Its name is "<action>: <row>". */
 export function OutlinedAction({ action, row, separator, large }: { action: RowAction; row: string; separator: string; large: boolean }) {
   const name = `${action.label}${separator}${row}`;
+  const lock = useWriteLock(action.writes === true, action.disabled, action.title);
   const className = cn(OUTLINED, large && 'max-lg:size-12', OUTLINED_TONE[action.tone ?? 'default']);
 
   if (action.to !== undefined) {
@@ -27,7 +29,7 @@ export function OutlinedAction({ action, row, separator, large }: { action: RowA
   }
 
   return (
-    <button type="button" aria-label={name} title={action.title} data-slot="row-action" disabled={action.disabled} onClick={action.onSelect} className={className}>
+    <button type="button" aria-label={name} data-slot="row-action" {...lock} onClick={action.onSelect} className={className}>
       {action.icon}
     </button>
   );

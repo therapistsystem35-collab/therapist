@@ -66,6 +66,8 @@ export type AddPatientFields = {
   addForm_guardianLastName: string;
   addForm_guardianPhone: string;
   addForm_guardianRelationship: string;
+  /** Ticked after the server says the guardian number belongs to someone with another name. */
+  addForm_guardianConfirmed?: boolean;
 };
 
 const BASE = '/physio/patients';

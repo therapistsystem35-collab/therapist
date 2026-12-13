@@ -84,7 +84,9 @@ final class UpdateBookingSettingsAction
             'cancel_cutoff_hours' => ['required', 'integer', 'between:0,72'],
             'max_upcoming_per_phone' => ['required', 'integer', 'between:1,10'],
             'notify_email' => ['boolean'],
+            'max_patient_changes' => ['sometimes', 'integer', 'between:0,10'],
         ], [
+            'max_patient_changes.*' => __('booking.settings.errors.changes'),
             'new_duration_min.*' => __('booking.settings.errors.new_duration'),
             'returning_duration_min.*' => __('booking.settings.errors.returning_duration'),
             'buffer_min.*' => __('booking.settings.errors.buffer'),

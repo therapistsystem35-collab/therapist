@@ -55,7 +55,9 @@ final class AdminSubscriptionPlanController
                     'has_any' => $plans->listAll(null)->isNotEmpty(),
                     'feature_catalog' => PlanFeatureCatalogPayload::build(),
                 ],
-                'addons' => AddonCatalogResource::collection($addons->listAll())->resolve($request),
+                'addons' => config('subscriptions.addons_purchasable')
+                    ? AddonCatalogResource::collection($addons->listAll())->resolve($request)
+                    : [],
             ])
             ->response();
     }

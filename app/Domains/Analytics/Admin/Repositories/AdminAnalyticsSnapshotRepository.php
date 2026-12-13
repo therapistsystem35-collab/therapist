@@ -137,6 +137,7 @@ final class AdminAnalyticsSnapshotRepository
             ->join('subscriptions', 'subscriptions.id', '=', 'payments.subscription_id')
             ->whereIn('subscriptions.therapist_id', $ids)
             ->where('payments.status', 'paid')
+            ->where(static fn ($query) => $query->whereNull('payments.payment_provider')->orWhere('payments.payment_provider', '!=', 'demo'))
             ->where('payments.paid_at', '>=', $from)
             ->where('payments.paid_at', '<', $to)
             ->groupBy('subscriptions.therapist_id', 'payments.currency')

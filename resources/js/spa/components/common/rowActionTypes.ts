@@ -14,6 +14,8 @@ export interface RowAction {
   disabled?: boolean;
   /** Why it is disabled, or what it does. */
   title?: string;
+  /** It changes data: disabled once the account is read only. */
+  writes?: boolean;
 }
 
 export interface RowActionsProps {

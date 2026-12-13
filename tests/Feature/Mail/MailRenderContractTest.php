@@ -73,12 +73,14 @@ test('every mailable and mail notification has a fixture case', function (): voi
     expect($classes)->toBe([
         'AccountLockedMail',
         'BookingCancelledByPatientMail',
+        'BookingChangedByPatientMail',
         'BookingConfirmedMail',
         'BookingRequestMail',
         'ContactFormReceived',
         'MonthlyNeglectedCasesReportMail',
         'PatientCaseReportMail',
         'ResetPasswordCodeMail',
+        'SubscriptionReceiptMail',
     ]);
 });
 

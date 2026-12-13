@@ -19,6 +19,8 @@ import {
     BUFFER_MINUTES,
     CANCEL_HOURS,
     CAPACITIES,
+    DAILY_CAPS,
+    DURATION_PRESETS,
     HORIZON_DAYS,
     NOTICE_HOURS,
     serverLocationAt,
@@ -87,6 +89,42 @@ export function MoreOptionsCard({
         />
     );
     const offered = draft.locations.filter((location) => location.offered);
+    /** A location's own value, or the clinic-wide one (null). */
+    const own = (
+        location: (typeof offered)[number],
+        key:
+            | "new_duration_min"
+            | "returning_duration_min"
+            | "min_notice_hours"
+            | "daily_cap",
+        label: string,
+        emptyLabel: string,
+        base: number[],
+        describe: (count: number) => string,
+    ) => {
+        const value = location[key] ?? null;
+
+        return (
+            <BookingSelect
+                id={`booking-${key}-${location.id}`}
+                label={label}
+                infoLabel={info(label)}
+                value={value === null ? "" : String(value)}
+                choices={[
+                    { value: "", label: emptyLabel },
+                    ...choices(base, describe, ...(value === null ? [] : [value])),
+                ]}
+                onChange={(next) =>
+                    onEdit((current) => ({
+                        ...current,
+                        locations: setLocation(current.locations, location.id, {
+                            [key]: next === "" ? null : Number(next),
+                        }),
+                    }))
+                }
+            />
+        );
+    };
     const capacity = (
         location: (typeof offered)[number],
         label: string,
@@ -179,6 +217,16 @@ export function MoreOptionsCard({
                             onForm({ max_upcoming_per_phone: value })
                         }
                     />
+                    <BookingNumber
+                        id="booking-max_patient_changes"
+                        label={t("physio.settings_booking_tab.changes_label")}
+                        hint={t("physio.settings_booking_tab.changes_hint")}
+                        infoLabel={info(t("physio.settings_booking_tab.changes_label"))}
+                        min={0}
+                        max={10}
+                        value={draft.form.max_patient_changes}
+                        onChange={(value) => onForm({ max_patient_changes: value })}
+                    />
                     {offered.length > 1 ? (
                         <BookingGroup
                             label={t(
@@ -206,6 +254,26 @@ export function MoreOptionsCard({
                     )}
                 </BookingFields>
             </BookingSubsection>
+            {offered.length > 0 ? (
+                <BookingSubsection
+                    title={t("physio.settings_booking_tab.per_location_title")}
+                    help={t("physio.settings_booking_tab.per_location_help")}
+                >
+                    {offered.map((location) => (
+                        <BookingGroup
+                            key={location.id}
+                            label={location.name}
+                            infoLabel={info(location.name)}
+                            hint={t("physio.settings_booking_tab.per_location_hint")}
+                        >
+                            {own(location, "new_duration_min", t("physio.settings_booking_tab.location_new_length"), t("physio.settings_booking_tab.same_as_clinic"), DURATION_PRESETS, minutes)}
+                            {own(location, "returning_duration_min", t("physio.settings_booking_tab.location_returning_length"), t("physio.settings_booking_tab.same_as_clinic"), DURATION_PRESETS, minutes)}
+                            {own(location, "min_notice_hours", t("physio.settings_booking_tab.notice_label"), t("physio.settings_booking_tab.same_as_clinic"), NOTICE_HOURS, hours)}
+                            {own(location, "daily_cap", t("physio.settings_booking_tab.daily_cap_label"), t("physio.settings_booking_tab.daily_cap_none"), DAILY_CAPS, plain)}
+                        </BookingGroup>
+                    ))}
+                </BookingSubsection>
+            ) : null}
             <BookingSubsection
                 title={t("physio.settings_booking_tab.emails_title")}
                 help={t("physio.settings_booking_tab.emails_help")}

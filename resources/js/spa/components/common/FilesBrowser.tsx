@@ -1,3 +1,4 @@
+import { useWriteLock } from '@/lib/auth/readOnly';
 import { useRef, type ReactNode } from 'react';
 import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
@@ -298,6 +299,7 @@ export function FilesUploadBar({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const formatCount = useCount();
+  const locked = useWriteLock(true).disabled;
   const percent = Math.max(0, Math.min(100, Math.round(progress)));
 
   return (
@@ -326,14 +328,14 @@ export function FilesUploadBar({
           tabIndex={-1}
           aria-hidden="true"
           className="sr-only"
-          disabled={busy}
+          disabled={busy || locked}
           onChange={(event) => {
             const files = Array.from(event.target.files ?? []);
             event.target.value = '';
             onFiles(files);
           }}
         />
-        <Button type="button" variant="primary" busy={busy} busyLabel={busyLabel} onClick={() => input.current?.click()}>
+        <Button writes type="button" variant="primary" busy={busy} busyLabel={busyLabel} onClick={() => input.current?.click()}>
           {buttonLabel}
         </Button>
         <output className="ms-auto text-[12.5px] text-muted-foreground">{status}</output>

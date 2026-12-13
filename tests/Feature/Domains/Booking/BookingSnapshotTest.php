@@ -86,13 +86,7 @@ function bookingSnapshotScreens(string $lang): array
     $take('details-returning', $test->getJson("/book/{$slug}/details{$q}"));
     publicFlowReturningDetails($slug, 'WRONG-1', '71 765 432');
     $take('details-nomatch', $test->getJson("/book/{$slug}/details{$q}"));
-    // v1.8: the matched patient proves the phone with a code before a direct confirm. Codes go on only for
-    // this step, so the details screens recorded above keep their shape; the code screen is recorded below.
-    config()->set('booking.otp_enabled', true);
-    Queue::fake([SendBookingOtpJob::class]);
     publicFlowReturningDetails($slug, $patient->file_no, '71 765 432');
-    $test->post("/book/{$slug}/code", ['code' => Queue::pushed(SendBookingOtpJob::class)->last()->code]);
-    config()->set('booking.otp_enabled', false);
     $test->post("/book/{$slug}/review", $review);
     $confirmed = $tokenFrom($take('done-confirmed', $test->getJson("/book/{$slug}/done{$q}")));
     $take('manage-confirmed', $test->getJson("/booking/{$confirmed}{$q}"));

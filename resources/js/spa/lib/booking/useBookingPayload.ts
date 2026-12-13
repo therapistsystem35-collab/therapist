@@ -26,14 +26,14 @@ function takeEmbedded(): BookingPayload | null {
  * answer comes at all (offline), `offline` carries a retry for the screen to show a "No connection" card;
  * nothing reloads the page.
  */
-export function useBookingPayload(): { payload: BookingPayload | null; actions: BookingActions; offline: { retry: () => void } | null } {
+export function useBookingPayload(): { payload: BookingPayload | null; actions: BookingActions; offline: { retry: () => void; server?: boolean } | null } {
   const location = useLocation();
   const navigate = useNavigate();
   const url = location.pathname + location.search;
   const [payload, setPayload] = useState<BookingPayload | null>(takeEmbedded);
   const [pending, setPending] = useState(false);
   const [timesLoading, setTimesLoading] = useState(false);
-  const [offline, setOffline] = useState<{ retry: () => void } | null>(null);
+  const [offline, setOffline] = useState<{ retry: () => void; server?: boolean } | null>(null);
   const submitRef = useRef<((target: string, body: Record<string, unknown>) => Promise<void>) | null>(null);
   const shownKey = useRef<string | null>(payload ? location.key : null);
 
@@ -50,8 +50,8 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
 
   const apply = useCallback(
     (answer: BookingAnswer, fallbackUrl: string, retry: () => void) => {
-      if (answer.kind === 'offline') {
-        setOffline({ retry });
+      if (answer.kind === 'offline' || answer.kind === 'server_error') {
+        setOffline({ retry, server: answer.kind === 'server_error' });
         return;
       }
 
@@ -126,8 +126,8 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
       const answer = await bookingRequest('get', `/book/${slug}/times?date=${encodeURIComponent(date)}`);
       setTimesLoading(false);
 
-      if (answer.kind === 'offline') {
-        setOffline({ retry: () => void loadTimes(date, month) });
+      if (answer.kind === 'offline' || answer.kind === 'server_error') {
+        setOffline({ retry: () => void loadTimes(date, month), server: answer.kind === 'server_error' });
         return;
       }
 

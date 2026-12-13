@@ -149,10 +149,12 @@ it('answers 401 JSON (not a redirect) for an inactive patient on /api', function
         ->assertJsonPath('message', 'Your account is inactive. Please contact your therapist.');
 });
 
-it('blocks a locked-out physio on /api/physio with 403 JSON but keeps /api/me', function (): void {
+it('lets a read only physio read but not write on /api/physio, and keeps /api/me', function (): void {
     $physio = spaPhysio(['subscription_ends_at' => now()->subDays(30)]);
 
-    $this->actingAs($physio)->getJson('/api/physio/notifications/unread-count')
+    $this->actingAs($physio)->getJson('/api/physio/notifications/unread-count')->assertOk();
+
+    $this->actingAs($physio)->postJson('/api/physio/patients', [])
         ->assertForbidden()
         ->assertJsonStructure(['message']);
 

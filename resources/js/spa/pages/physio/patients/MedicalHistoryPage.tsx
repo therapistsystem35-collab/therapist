@@ -603,8 +603,8 @@ function RecordSection<Row extends { id: string }>({
       <RowActions
         variant="outlined"
         label={spec.name(row)}
-        primary={{ label: tr('edit'), icon: <Icon icon={PencilIcon} />, tone: 'view', title: tr('edit'), onSelect: () => startEdit(row) }}
-        secondary={{ label: tr('delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: tr('delete'), onSelect: () => startDelete(row) }}
+        primary={{ writes: true, label: tr('edit'), icon: <Icon icon={PencilIcon} />, tone: 'view', title: tr('edit'), onSelect: () => startEdit(row) }}
+        secondary={{ writes: true, label: tr('delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: tr('delete'), onSelect: () => startDelete(row) }}
       />
     ) : (
       <RecordTableActions>
@@ -617,7 +617,7 @@ function RecordSection<Row extends { id: string }>({
     <RecordTableCard
       title={spec.title}
       action={blocked ? null : (
-        <Button variant="primary" size="section" type="button" onClick={startAdd}>+ {spec.addLabel}</Button>
+        <Button writes variant="primary" size="section" type="button" onClick={startAdd}>+ {spec.addLabel}</Button>
       )}
       footer={blocked ? null : <RecordTableQuickAdd label={spec.addLabel} onClick={startAdd} />}
       pagination={lastPage > 1 ? <Pagination page={page} lastPage={lastPage} total={rows.length} perPage={PAGE_SIZE} onPage={setPage} label={spec.pagerLabel} /> : null}
@@ -784,7 +784,7 @@ function DocumentsSection({
       flush
       title={tr('documents')}
       action={blocked ? null : (
-        <Button variant="primary" size="section" type="button" onClick={openUpload}>+ {hp('upload_document')}</Button>
+        <Button writes variant="primary" size="section" type="button" onClick={openUpload}>+ {hp('upload_document')}</Button>
       )}
       pagination={lastPage > 1 ? <Pagination page={page} lastPage={lastPage} total={rows.length} perPage={PAGE_SIZE} onPage={setPage} label={hp('documents_label')} /> : null}
     >
@@ -912,8 +912,8 @@ function DocumentsSection({
                       disabled: download.isPending && download.variables === row.id,
                       onSelect: () => download.mutate(row.id, { onSuccess: (url) => window.open(url, '_blank', 'noopener') }),
                     }}
-                    secondary={{ label: tr('edit'), icon: <Icon icon={PencilIcon} />, tone: 'view', title: tr('edit'), onSelect: () => startEdit(row) }}
-                    more={[{ label: tr('delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: tr('delete'), onSelect: () => startDelete(row) }]}
+                    secondary={{ writes: true, label: tr('edit'), icon: <Icon icon={PencilIcon} />, tone: 'view', title: tr('edit'), onSelect: () => startEdit(row) }}
+                    more={[{ writes: true, label: tr('delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: tr('delete'), onSelect: () => startDelete(row) }]}
                   />
                 </RecordTableCell>
               </RecordTableRow>

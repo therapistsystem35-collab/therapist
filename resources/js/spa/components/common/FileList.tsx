@@ -42,9 +42,9 @@ export function FileList({ files, removeLabel }: { files: FileListItem[]; remove
             {file.meta !== undefined && file.meta !== null && file.meta !== '' ? <p className="truncate text-sm text-muted-foreground">{file.meta}</p> : null}
           </div>
           {file.onRemove !== undefined && removeLabel !== undefined ? (
-            <IconButton label={removeLabel(file.name)} icon={<XIcon aria-hidden="true" />} onClick={file.onRemove} />
+            <IconButton label={removeLabel(file.name)} icon={<XIcon aria-hidden="true" />} onClick={file.onRemove} writes />
           ) : file.onRemove !== undefined ? (
-            <Button variant="ghost" iconOnly onClick={file.onRemove} icon={<XIcon aria-hidden="true" />}>
+            <Button writes variant="ghost" iconOnly onClick={file.onRemove} icon={<XIcon aria-hidden="true" />}>
               {t('kit.file_list.remove_name', { name: file.name })}
             </Button>
           ) : null}

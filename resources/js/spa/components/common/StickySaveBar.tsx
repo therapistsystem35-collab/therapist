@@ -44,6 +44,7 @@ export function StickySaveBar({ dirty, busy = false, saveLabel, cancelLabel, bus
       ) : null}
       {actions}
       <Button
+        writes
         variant="primary"
         type={formId !== undefined ? 'submit' : 'button'}
         form={formId}

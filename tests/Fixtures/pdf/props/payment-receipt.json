@@ -1,0 +1,16 @@
+{
+    "template": "payment-receipt",
+    "locale": "en",
+    "props": {
+        "logo": "data:sha1:15c76fff9ecf9032f90780a809022456b4a270e6",
+        "receiptNumber": "INV-2026-000042",
+        "therapistName": "Maya Haddad",
+        "planName": "Starter",
+        "months": "1 month",
+        "amount": "20.00 USD",
+        "paidOn": "Oct 15, 2026",
+        "reference": "tl_example",
+        "oldEndDate": "—",
+        "newEndDate": "—"
+    }
+}

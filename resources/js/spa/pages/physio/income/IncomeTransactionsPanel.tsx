@@ -65,8 +65,8 @@ export function IncomeTransactionsPanel({ statement, loading, refetching, pageNu
       label={row.description}
       variant="outlined"
       largeTouch
-      primary={{ label: t('physio.income_statement_page.edit_transaction_aria'), icon: <Icon icon={PencilIcon} />, onSelect: () => openEdit(row) }}
-      secondary={{ label: t('physio.income_statement_page.delete_transaction_aria'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setDeleting(row) }}
+      primary={{ label: t('physio.income_statement_page.edit_transaction_aria'), icon: <Icon icon={PencilIcon} />, onSelect: () => openEdit(row), writes: true }}
+      secondary={{ label: t('physio.income_statement_page.delete_transaction_aria'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setDeleting(row), writes: true }}
     />
   );
 
@@ -164,7 +164,7 @@ export function IncomeTransactionsPanel({ statement, loading, refetching, pageNu
         </Grid>
       </FormModal>
 
-      <ConfirmModal
+      <ConfirmModal writes
         title={t('physio.income_statement_page.delete_transaction')}
         dialogId="delete-income-transaction-modal"
         open={deleting !== null}

@@ -6,18 +6,19 @@ namespace App\Http\Controllers\Spa;
 
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Auth\Services\LoginAttemptService;
-use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Core\Render\Support\LocaleDirection;
 use App\Core\Spa\DTO\SpaDocumentData;
 use App\Core\Spa\PortalTheme;
 use App\Core\Spa\SpaDocument;
-use App\Domains\Booking\Presentation\BookingDocumentShell;
 use App\Core\Spa\SpaHost;
-use App\Support\Localization\PublicLocale;
 use App\Core\Support\EncryptedId;
+use App\Domains\Booking\Presentation\BookingDocumentShell;
 use App\Domains\PatientPortal\Enums\ActivationTokenStatus;
 use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Domains\Settings\Services\MaintenanceModeService;
+use App\Domains\Subscriptions\Presenters\WhishReturnMessage;
 use App\Domains\Users\Models\User;
+use App\Support\Localization\PublicLocale;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -73,6 +74,14 @@ final class SpaController
     private function cutoverLegacyRedirect(Request $request): ?RedirectResponse
     {
         $path = trim($request->path(), '/');
+
+        if ($path === 'physio-dashboard/subscription') {
+            $flash = $request->session()->get('whish_flash');
+
+            if (is_array($flash)) {
+                $request->session()->put(WhishReturnMessage::SESSION_KEY, $flash);
+            }
+        }
 
         if ($path === 'admin-dashboard/whish-pay') {
             $flash = $request->session()->get('whish_flash');

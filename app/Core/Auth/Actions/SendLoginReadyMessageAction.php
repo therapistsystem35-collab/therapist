@@ -6,6 +6,7 @@ namespace App\Core\Auth\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
+use App\Domains\Automation\Channels\QueueingMessageChannel;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\DTO\WhatsAppQueuedAudit;
@@ -13,7 +14,6 @@ use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Enums\WhatsAppSendOutcome;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
-use App\Domains\Automation\Channels\QueueingMessageChannel;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;

@@ -66,6 +66,10 @@ final class BookingSettingsTab
                     'address' => (string) ($location->address ?? ''),
                     'offered' => (bool) ($offers->get($location->id)?->offered ?? false),
                     'capacity' => (int) ($offers->get($location->id)?->capacity ?? 1),
+                    'new_duration_min' => $offers->get($location->id)?->new_duration_min,
+                    'returning_duration_min' => $offers->get($location->id)?->returning_duration_min,
+                    'min_notice_hours' => $offers->get($location->id)?->min_notice_hours,
+                    'daily_cap' => $offers->get($location->id)?->daily_cap,
                 ])
                 ->values()
                 ->all(),

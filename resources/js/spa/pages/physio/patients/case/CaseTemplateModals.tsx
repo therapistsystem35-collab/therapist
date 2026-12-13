@@ -149,7 +149,7 @@ export function TemplateEntryModal({ patientId, caseId, target, onClose }: {
       locked={save.isPending}
       dirty={dirty}
       footer={canEdit ? (
-        <SoftButton tone="primary" size="modal" busy={save.isPending} busyLabel={text('saving')} onClick={submit}>{text('save_answers')}</SoftButton>
+        <SoftButton writes tone="primary" size="modal" busy={save.isPending} busyLabel={text('saving')} onClick={submit}>{text('save_answers')}</SoftButton>
       ) : undefined}
       footerCancel={canEdit}
     >
@@ -177,7 +177,7 @@ export function RemoveTemplateModal({ patientId, caseId, entry, onClose }: {
   const [before, after] = text('remove_template_lead', { name: '\u0000' }).split('\u0000');
 
   return (
-    <ConfirmModal
+    <ConfirmModal writes
       title={text('remove_template_title')}
       subtitle={text('remove_template_subtitle')}
       dialogId="remove-assignment"

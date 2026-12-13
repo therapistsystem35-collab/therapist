@@ -10,9 +10,7 @@ use Illuminate\Support\ServiceProvider;
 
 final class TherapistsServiceProvider extends ServiceProvider
 {
-    public function register(): void
-    {
-    }
+    public function register(): void {}
 
     public function boot(ActivityEntityResolverRegistry $registry, TherapistActivityEntityResolver $resolver): void
     {

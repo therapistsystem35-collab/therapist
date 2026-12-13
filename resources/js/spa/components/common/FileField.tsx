@@ -1,3 +1,4 @@
+import { useWriteLock } from '@/lib/auth/readOnly';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
@@ -52,6 +53,8 @@ export function FileField({
   const inputRef = useRef<HTMLInputElement>(null);
   const [names, setNames] = useState<string[]>([]);
   buttonLabel ??= t('kit.choose_file');
+  // Every file field uploads, so it locks by itself.
+  disabled = useWriteLock(true, disabled).disabled;
   busyLabel ??= t('kit.uploading');
 
   const input = (

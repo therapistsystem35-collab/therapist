@@ -7,6 +7,11 @@ namespace App\Domains\Booking\Presentation;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\DTO\ManageCancelResult;
 use App\Domains\Booking\DTO\ManageLinkView;
+use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Support\BookingPatientDate;
+use App\Domains\Booking\Support\BookingShareLink;
+use App\Domains\Therapists\Models\TherapistLocation;
+use Carbon\CarbonImmutable;
 
 /**
  * The patient portal "Book appointment" copy (booking_portal lang): page labels, the booking outcome,
@@ -25,6 +30,7 @@ final class BookingPortalCopy
             R::REPLAYED => ['status' => 'ok', 'message' => __('booking_portal.outcome.replayed')],
             R::SLOT_UNAVAILABLE => ['status' => 'warn', 'message' => __('booking_portal.outcome.slot_unavailable')],
             R::BLOCKED => ['status' => 'error', 'message' => __('booking_portal.outcome.blocked')],
+            R::PATIENT_BUSY => ['status' => 'warn', 'message' => __('booking_portal.outcome.patient_busy')],
             R::PENDING_LIMIT => ['status' => 'warn', 'message' => __('booking_portal.outcome.pending_limit')],
             R::UPCOMING_LIMIT => ['status' => 'warn', 'message' => __('booking_portal.outcome.upcoming_limit')],
             R::RATE_LIMITED => ['status' => 'warn', 'message' => __('booking_portal.outcome.rate_limited')],
@@ -37,6 +43,32 @@ final class BookingPortalCopy
             'message' => (string) $outcome['message'],
             'clearTime' => $result->created() || $result->status === R::REPLAYED || $result->status === R::SLOT_UNAVAILABLE,
             'clearConsent' => $result->created() || $result->status === R::REPLAYED,
+        ];
+    }
+
+    /**
+     * What the success popup shows for a booking that was just confirmed, with its private link.
+     *
+     * @return array{when: string, location: string, url: string, whatsAppUrl: string}|null
+     */
+    public static function saved(R $result): ?array
+    {
+        $request = $result->request;
+
+        if ($request === null || $result->plainToken === null || $request->status !== BookingRequestStatus::Accepted) {
+            return null;
+        }
+
+        $date = CarbonImmutable::parse($request->date->toDateString());
+        $time = substr((string) $request->start_time, 0, 5);
+        $location = (string) TherapistLocation::withTrashed()->find($request->therapist_location_id)?->name;
+        $url = route('booking.manage.show', ['token' => $result->plainToken]);
+
+        return [
+            'when' => BookingPatientDate::shortDay($date).' '.$date->format('Y').', '.BookingPatientDate::time($time),
+            'location' => $location,
+            'url' => $url,
+            'whatsAppUrl' => BookingShareLink::save($date, $time, $location, $url),
         ];
     }
 
@@ -101,6 +133,12 @@ final class BookingPortalCopy
             'cancelRequestConfirm' => __('booking_portal.cancel_request_confirm'),
             'cancelAppointment' => __('booking_portal.cancel_appointment'),
             'cancelAppointmentConfirm' => __('booking_portal.cancel_appointment_confirm'),
+            'savedTitle' => __('booking_portal.saved_title'),
+            'savedLink' => __('booking.done.save_link'),
+            'savedCopy' => __('booking.done.copy_link'),
+            'savedCopied' => __('booking.done.copied'),
+            'savedWhatsApp' => __('booking.done.save_whatsapp'),
+            'savedDone' => __('booking.done.popup_close'),
         ];
     }
 }

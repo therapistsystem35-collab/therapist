@@ -77,7 +77,7 @@ export type CalendarView = 'day' | 'week' | 'month';
 
 export type CalendarSearchHit = { key: string; kind: 'patient' | 'guest'; id: string; name: string; phone: string | null };
 
-export type BookingRequestChoice = { value: string; label: string; hint: string; needsName: boolean; needsRelationship: boolean };
+export type BookingRequestChoice = { value: string; label: string; hint: string; needsName: boolean; needsRelationship: boolean; needsGuardianName: boolean };
 
 export type BookingRequestRow = {
   id: string;
@@ -88,17 +88,39 @@ export type BookingRequestRow = {
   durationLabel: string;
   locationName: string;
   phone: string;
+  whatsAppUrl: string | null;
+  callUrl: string | null;
+  ownerPatientName: string | null;
   conflictText: string | null;
   blocked: boolean;
   strikes: number;
   strikesLabel: string;
   canAccept: boolean;
   needsChoice: boolean;
+  /** One-click accept works, and the dialog offers another way (add as a dependent). */
+  canChoose: boolean;
+  /** Who the patient said the booking is for, when it is not for themself. */
+  forText: string | null;
+  limitWarning: string | null;
+  blockedText: string | null;
   timeLeft: string;
-  accept: { lead: string; choices: BookingRequestChoice[]; name: string };
+  accept: { lead: string; choices: BookingRequestChoice[]; name: string; guardianName: string; relationships: Option[] };
+  messagesPatient: boolean;
 };
 
-export type BookingRequestSheet = { rows: BookingRequestRow[]; reasons: Option[] };
+export type RecentBooking = { name: string; returning: boolean; typeLabel: string; dateLabel: string; timeLabel: string; locationName: string };
+
+/** A returning patient whose appointment moved or was cancelled and who has not been messaged. */
+export type UntoldPatient = {
+  id: string;
+  name: string;
+  kind: 'changed' | 'cancelled';
+  dateLabel: string;
+  timeLabel: string;
+  locationName: string;
+  whatsAppUrl: string | null;
+};
+export type BookingRequestSheet = { rows: BookingRequestRow[]; recent?: RecentBooking[]; untold?: UntoldPatient[]; reasons: Option[] };
 
 /** The calendar booking modal; the field names are the 422 keys. */
 export type CalendarBookingFields = {
@@ -303,20 +325,18 @@ export function useResetRequestStrikes() {
   });
 }
 
-/** "Block this number": puts a request's phone on the therapist's blocklist (PhysioBookingStrikesController). */
-export function useBlockRequestNumber() {
-  return useApiMutation({
-    mutationFn: async (id: string) => (await api.post<{ data: { blocked: boolean } }>(`${requestUrl(id)}/block-number`)).data,
-    invalidates: [...refreshArea, queryKeys.physio.settingsRoot],
-    success: t('physio.appointments_page.toasts.number_blocked'),
-    failure: t('physio.appointments_page.toasts.could_not_block_number'),
-  });
-}
+export type AcceptRequestFields = {
+  choice: string;
+  full_name: string;
+  relationship?: string;
+  relationship_note?: string;
+  guardian_name?: string;
+};
 
 /** A request that cannot be accepted (handled, expired, slot full, …) fails with the reason on `request`. */
 export function useAcceptBookingRequest() {
   return useApiMutation({
-    mutationFn: async ({ id, ...fields }: { id: string; choice: string; full_name: string }) =>
+    mutationFn: async ({ id, ...fields }: { id: string } & AcceptRequestFields) =>
       (await api.post<{ data: { result: string } }>(`${requestUrl(id)}/accept`, fields)).data,
     invalidates: refreshArea,
     success: t('physio.appointments_page.toasts.request_accepted'),
@@ -350,5 +370,15 @@ export function useDeletePatientAppointment(patientId: string) {
     invalidates: [...refreshArea, queryKeys.physio.patientRoot(patientId)],
     success: t('physio.appointments_page.toasts.appointment_deleted'),
     failure: t('physio.appointments_page.toasts.could_not_delete'),
+  });
+}
+
+/** "Message on WhatsApp" was pressed: the patient is no longer "not told". */
+export function useMarkPatientTold() {
+  return useApiMutation({
+    mutationFn: async (id: string) => (await api.post<{ data: { told: boolean } }>(apiUrl(REQUESTS, id, 'told'))).data.data,
+    invalidates: refreshArea,
+    success: null,
+    failure: t('physio.appointments_page.toasts.could_not_save'),
   });
 }

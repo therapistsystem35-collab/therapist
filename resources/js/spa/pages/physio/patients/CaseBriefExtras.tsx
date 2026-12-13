@@ -86,7 +86,7 @@ export function BriefHistory({ patientId, caseId, items }: { patientId: string; 
           <Cluster>
             <Button variant="secondary" size="sm" type="button" onClick={() => setOpenId(null)}>{t('physio.case_brief_history.back')}</Button>
             {entry.data?.can_delete ? (
-              <Button variant="danger" size="sm" type="button" onClick={() => setRemoving(openId)}>{t('physio.case_brief_history.remove')}</Button>
+              <Button writes variant="danger" size="sm" type="button" onClick={() => setRemoving(openId)}>{t('physio.case_brief_history.remove')}</Button>
             ) : null}
           </Cluster>
           {entry.data ? (
@@ -112,7 +112,7 @@ export function BriefHistory({ patientId, caseId, items }: { patientId: string; 
                 <Cluster>
                   <Button variant="secondary" size="sm" type="button" onClick={() => setOpenId(item.id)}>{t('physio.case_brief_history.open')}</Button>
                   {item.canDelete ? (
-                    <Button variant="secondary" size="sm" type="button" onClick={() => setRemoving(item.id)}>{t('physio.case_brief_history.remove')}</Button>
+                    <Button writes variant="secondary" size="sm" type="button" onClick={() => setRemoving(item.id)}>{t('physio.case_brief_history.remove')}</Button>
                   ) : null}
                 </Cluster>
               )}
@@ -120,7 +120,7 @@ export function BriefHistory({ patientId, caseId, items }: { patientId: string; 
           ))}
         </>
       )}
-      <ConfirmModal
+      <ConfirmModal writes
         title={t('physio.case_brief_history.remove_title')}
         dialogId="case-brief-history-remove"
         open={removing !== null}

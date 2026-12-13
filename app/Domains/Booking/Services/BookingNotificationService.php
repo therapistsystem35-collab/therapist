@@ -6,9 +6,8 @@ namespace App\Domains\Booking\Services;
 
 /**
  * The one place that turns a booking event into notices (spec 12, 17). Called from the listeners in
- * BookingNotificationSubscriber, which run after commit. Only the therapist hears anything: an in-app
- * notice always and an email when notify_email is on. TheraLink sends the patient nothing about a
- * booking; the done screen and the manage link show the status.
+ * BookingNotificationSubscriber, which run after commit. These are the therapist's notices: in-app
+ * always and an email when notify_email is on. The patient's WhatsApp messages are BookingPatientMessages.
  *
  *   request created        therapist: in-app, email if on.
  *   confirmed directly     therapist: in-app, email if on.
@@ -41,6 +40,11 @@ final class BookingNotificationService
     public function appointmentCancelledByPatient(int $requestId): void
     {
         $this->therapist->appointmentCancelledByPatient($requestId);
+    }
+
+    public function appointmentChangedByPatient(int $requestId): void
+    {
+        $this->therapist->appointmentChangedByPatient($requestId);
     }
 
     public function requestCancelledByPatient(int $requestId): void

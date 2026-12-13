@@ -15,7 +15,9 @@ import { ThemeSelector } from './shared/ThemeSelector';
 import { BriefUsageMeter } from './physio/BriefUsageMeter';
 import { LocaleToggle } from './physio/LocaleToggle';
 import { GlobalPopups, openDailyBriefing } from './physio/GlobalPopups';
+import { ReadOnlyBanner } from './physio/ReadOnlyBanner';
 import { t } from '@/lib/i18n/t';
+import { ReadOnlyProvider } from '@/lib/auth/readOnly';
 
 /** Production Daily briefing button: --shell-icon-btn square, --shell-icon-btn-glyph sparkles, desktop only (from 1024px). */
 const BRIEFING_BUTTON = 'flex max-lg:hidden [&>button]:size-(--shell-icon-btn) [&>button]:rounded-(--shell-icon-btn-radius) [&>button_svg]:size-(--shell-icon-btn-glyph)!';
@@ -43,34 +45,37 @@ function PhysioChrome({ shell: apiShell }: { shell: ShellData }) {
   useEffect(() => bindFirstLetterCapitalize(), []);
 
   return (
-    <PlanLockProvider>
-      <AppShell
-        shell={shell}
-        width={fullBleed ? 'full' : 'wide'}
-        showSearch
-        header={compactHeader ? 'compact' : 'full'}
-        variant="inset"
-        theme={theme}
-        patientFlow={patientFlow}
-        fill={pathMatches('/physio-dashboard/appointments', path)}
-        sidebarExtra={<BriefUsageMeter />}
-        mobile="more"
-        mobilePrimary={['/physio-dashboard', '/physio-dashboard/patients', '/physio-dashboard/appointments']}
-        homeLabel={t('physio.shell_physio_shell.home')}
-        sidebarToggle="sidebar"
-        tabletCollapsed
-        headerEnd={
-          <>
-            <div className={BRIEFING_BUTTON}>
-              <Button variant="ghost" size="sm" iconOnly aria-label={t('physio.shell_physio_shell.daily_briefing')} title={t('physio.shell_physio_shell.daily_briefing')} onClick={openDailyBriefing} icon={<Icon icon={SparklesIcon} />}>{t('physio.shell_physio_shell.daily_briefing')}</Button>
-            </div>
-            {/* Language slot (--shell-topbar-slot, 32px): the language switch sits here, before the theme select. */}
-            <LocaleToggle />
-          </>
-        }
-        themeControl={<ThemeSelector panel="physio" />}
-      />
-      <GlobalPopups />
-    </PlanLockProvider>
+    <ReadOnlyProvider>
+      <PlanLockProvider>
+        <AppShell
+          shell={shell}
+          width={fullBleed ? 'full' : 'wide'}
+          showSearch
+          header={compactHeader ? 'compact' : 'full'}
+          variant="inset"
+          theme={theme}
+          patientFlow={patientFlow}
+          fill={pathMatches('/physio-dashboard/appointments', path)}
+          sidebarExtra={<BriefUsageMeter />}
+          mobile="more"
+          mobilePrimary={['/physio-dashboard', '/physio-dashboard/patients', '/physio-dashboard/appointments']}
+          homeLabel={t('physio.shell_physio_shell.home')}
+          sidebarToggle="sidebar"
+          tabletCollapsed
+          headerEnd={
+            <>
+              <div className={BRIEFING_BUTTON}>
+                <Button writes variant="ghost" size="sm" iconOnly aria-label={t('physio.shell_physio_shell.daily_briefing')} title={t('physio.shell_physio_shell.daily_briefing')} onClick={openDailyBriefing} icon={<Icon icon={SparklesIcon} />}>{t('physio.shell_physio_shell.daily_briefing')}</Button>
+              </div>
+              {/* Language slot (--shell-topbar-slot, 32px): the language switch sits here, before the theme select. */}
+              <LocaleToggle />
+            </>
+          }
+          themeControl={<ThemeSelector panel="physio" />}
+          notice={<ReadOnlyBanner />}
+        />
+        <GlobalPopups />
+      </PlanLockProvider>
+    </ReadOnlyProvider>
   );
 }

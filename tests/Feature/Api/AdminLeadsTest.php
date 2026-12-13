@@ -175,7 +175,6 @@ it('lists leads imported with a google maps source', function (): void {
         ->assertJsonPath('data.rows.0.source_label', 'Google Maps');
 });
 
-
 function leadRow(array $attributes = []): TherapistLead
 {
     return TherapistLead::query()->create(array_merge([

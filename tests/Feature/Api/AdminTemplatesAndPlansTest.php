@@ -137,6 +137,7 @@ it('lists subscription plans for an admin and hides numeric ids', function (): v
 });
 
 it('answers the subscription plan list in the shape the page reads', function (): void {
+    config(['subscriptions.addons_purchasable' => true]);
     $admin = User::factory()->admin()->create();
     SubscriptionPlan::factory()->create(['name' => 'Clinic', 'price' => 49, 'max_storage_mb' => 1536]);
     AddonCatalog::query()->create(['addon_key' => 'shape_test_addon', 'name' => 'Shape add-on', 'price' => 9.5, 'is_active' => true]);
@@ -233,4 +234,13 @@ it('redirects the template and plan pages to the react preview', function (): vo
     $this->actingAs($admin)
         ->get('/admin-dashboard/subscription-plans/view-mode')
         ->assertOk()->assertSee('id="root"', false);
+});
+
+it('hides the add-ons until they can be bought', function (): void {
+    App\Domains\Subscriptions\Addons\Models\AddonCatalog::query()->create(['name' => 'AI chat', 'addon_key' => 'hidden_addon', 'price' => 5, 'is_active' => true]);
+
+    $this->actingAs(App\Domains\Users\Models\User::factory()->admin()->create())
+        ->getJson('/api/admin/subscription-plans')
+        ->assertOk()
+        ->assertJsonPath('addons', []);
 });

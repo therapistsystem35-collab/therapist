@@ -20,6 +20,8 @@
 @source not '../../../../docs';
 @source not '../../../../tests';
 @source not '../components/booking';
+@source not '../components/common/GuardianConfirm.tsx';
+@source not '../components/common/SavedBookingDialog.tsx';
 @source not '../components/common/admin';
 @source not '../components/common/appointments';
 @source not '../components/common/booking-settings';

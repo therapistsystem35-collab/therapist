@@ -1,3 +1,4 @@
+import { WriteArea } from "@/lib/auth/readOnly";
 import { useSearchParams } from "react-router-dom";
 import { BookingCard } from "@/components/common/booking-settings/BookingCard";
 import { BookingMasterSwitch } from "@/components/common/booking-settings/BookingControls";
@@ -195,7 +196,8 @@ export function StatusCard({
             id="booking-status"
             title={t("physio.settings_booking_tab.heading")}
             headerActions={
-                <BookingMasterSwitch
+                <WriteArea reason={false}>
+                    <BookingMasterSwitch
                     id="booking-enabled"
                     label={t("physio.settings_booking_tab.enabled_label")}
                     hint={t("physio.settings_booking_tab.enabled_info")}
@@ -207,6 +209,7 @@ export function StatusCard({
                     disabled={locked}
                     onChange={onEnabled}
                 />
+                </WriteArea>
             }
         >
             {dirty ? (

@@ -1,3 +1,4 @@
+import { useWriteLock } from '@/lib/auth/readOnly';
 import { PlusIcon, Icon } from '@/components/common/icons';
 import { Button as UiButton } from '@/components/ui/button';
 import { t, tChoice } from '@/lib/i18n/t';
@@ -39,6 +40,7 @@ export function MonthAgenda({ days, items, selectedDay, today, onSelect, onOpen,
   onAdd: () => void;
   onlineLabel: string;
 }) {
+  const addLock = useWriteLock(true);
   const leading = new Date(`${days[0]}T00:00:00Z`).getUTCDay();
   const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(agendaLocale(), { timeZone: 'UTC', weekday: 'short' }).format(new Date(Date.UTC(2026, 0, 4 + index))));
   const rows = itemsOn(items, selectedDay);
@@ -61,7 +63,7 @@ export function MonthAgenda({ days, items, selectedDay, today, onSelect, onOpen,
             {dayHeading(selectedDay)}
             <span className="ms-2 text-xs font-normal text-muted-foreground">{tChoice('physio.appointments_page.appointment_count', rows.length)}</span>
           </h3>
-          <UiButton type="button" variant="outline" className="h-11 shrink-0 rounded-lg px-3 text-[13px] font-medium" onClick={onAdd}>
+          <UiButton type="button" variant="outline" className="h-11 shrink-0 rounded-lg px-3 text-[13px] font-medium" onClick={onAdd} {...addLock}>
             <Icon icon={PlusIcon} />
             {t('physio.appointments_page.add_appointment')}
           </UiButton>

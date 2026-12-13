@@ -340,7 +340,7 @@ it('asks for a choice when the phone owner account was made after the request wa
         ->and(Patient::query()->sole()->user_id)->toBe($owner->id);
 });
 
-it('books the child file or a new dependent when the owner is only a guardian here, and never links the guardian', function (): void {
+it('books the child file or a new dependent when the owner is only a guardian here, and offers the guardian as patient only by choice', function (): void {
     [$therapist, [$location]] = acceptSetUp(capacities: [3]);
     $guardian = User::factory()->patient()->create(['first_name' => 'Nada', 'last_name' => 'Fares', 'phone' => '+96171123456']);
     $child = Patient::factory()->create(['user_id' => User::factory()->patient()->create(['first_name' => 'Lina', 'last_name' => 'Fares', 'phone' => null])->id, 'therapist_id' => $therapist->id]);
@@ -350,10 +350,10 @@ it('books the child file or a new dependent when the owner is only a guardian he
 
     $options = app(App\Domains\Booking\Services\BookingPatientResolver::class)->options($request);
 
-    expect($options->choices)->toBe([Choice::BookFile, Choice::CreateDependent])
+    expect($options->choices)->toBe([Choice::BookFile, Choice::CreateDependent, Choice::LinkExisting, Choice::CreateNew])
         ->and(array_column($options->files, 'id'))->toBe([$child->id])
         ->and($options->ownerIsPatientHere)->toBeFalse()
-        ->and(accept($request, Choice::LinkExisting)->status)->toBe(R::CHOICE_REQUIRED)
+        ->and(accept($request)->status)->toBe(R::CHOICE_REQUIRED)
         ->and(app(AcceptBookingRequestAction::class)->execute(new AcceptBookingRequestData($request->id, Choice::BookFile, patientId: $stranger->id))->status)->toBe(R::CHOICE_REQUIRED)
         ->and(Patient::query()->where('user_id', $guardian->id)->exists())->toBeFalse();
 
@@ -711,3 +711,17 @@ it('records the therapist choice on the accept audit, and no name or phone', fun
     'create new' => [Choice::CreateNew],
     'book file' => [Choice::BookFile],
 ]);
+
+it('F04 lets a parent who is only a guardian book for themself and get their own file', function (): void {
+    [$therapist, [$location]] = acceptSetUp(capacities: [3]);
+    $guardian = User::factory()->patient()->create(['first_name' => 'Nada', 'last_name' => 'Fares', 'phone' => '+96171123456']);
+    $child = Patient::factory()->create(['user_id' => User::factory()->patient()->create(['phone' => null])->id, 'therapist_id' => $therapist->id]);
+    GuardianPatient::factory()->create(['guardian_user_id' => $guardian->id, 'patient_id' => $child->id, 'relationship' => 'mother']);
+    $request = acceptPending($therapist, $location, '71 123 456', 'Nada Fares');
+
+    expect(accept($request, Choice::LinkExisting)->status)->toBe(R::ACCEPTED)
+        ->and(Patient::query()->where('user_id', $guardian->id)->count())->toBe(1)
+        ->and(AppointmentSchedule::query()->sole()->patient_id)->toBe(Patient::query()->where('user_id', $guardian->id)->value('id'))
+        ->and(User::query()->where('phone', '+96171123456')->count())->toBe(1)
+        ->and(GuardianPatient::query()->active()->where('patient_id', $child->id)->count())->toBe(1);
+});

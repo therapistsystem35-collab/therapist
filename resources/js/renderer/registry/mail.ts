@@ -3,6 +3,7 @@ import { ContactReceivedMail, contactReceivedFixture, contactReceivedSchema } fr
 import { NeglectedReportMail, neglectedReportFixture, neglectedReportSchema } from '@mail/NeglectedReportMail';
 import { CaseReportMail, caseReportFixture, caseReportSchema } from '@mail/CaseReportMail';
 import { AccountLockedMail, ResetCodeMail, accountLockedFixture, accountLockedSchema, resetCodeFixture, resetCodeSchema } from '@mail/AuthMails';
+import { SubscriptionReceiptMail, subscriptionReceiptFixture, subscriptionReceiptSchema } from '@mail/SubscriptionReceiptMail';
 import { mailTranslator } from '@mail/translate';
 import { defineEntry, type Registry } from './types';
 
@@ -31,6 +32,12 @@ export const registry: Registry = {
         schema: caseReportSchema,
         fixture: caseReportFixture,
         subject: (_props, locale) => mailTranslator(locale).t('mail.case_report.subject'),
+    }),
+    'subscription-receipt': defineEntry({
+        component: SubscriptionReceiptMail,
+        schema: subscriptionReceiptSchema,
+        fixture: subscriptionReceiptFixture,
+        subject: (_props, locale) => mailTranslator(locale).t('mail.subscription_receipt.title'),
     }),
     'reset-code': defineEntry({
         component: ResetCodeMail,

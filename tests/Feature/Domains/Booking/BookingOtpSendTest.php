@@ -106,29 +106,17 @@ it('refuses an invalid phone with its reason', function (string $phone, string $
     ['12', 'invalid'],
 ]);
 
-it('sends a code to a phone at the strike limit like any other, and tells the strike only once the code is proved (B2)', function (): void {
+it('sends a code to a phone with many missed appointments like any other and refuses nothing', function (): void {
     $therapist = otpTherapist(['strike_limit' => 2]);
-    $other = otpTherapist();
-    $hash = otpHashOf('71 123 456');
-    BookingStrike::factory()->count(2)->create(['therapist_id' => $therapist->id, 'phone_hash' => $hash]);
+    BookingStrike::factory()->count(2)->create(['therapist_id' => $therapist->id, 'phone_hash' => otpHashOf('71 123 456')]);
 
-    // Before proof the struck phone hears what any phone hears, and a code really goes out.
     $code = otpSendAndCapture($therapist->id, '71 123 456');
     Queue::assertPushed(SendBookingOtpJob::class, 1);
-    expect(BookingOtp::query()->where('therapist_id', $therapist->id)->count())->toBe(1);
 
-    $wrong = app(App\Domains\Booking\Actions\VerifyBookingOtpAction::class)->execute($therapist->id, '71 123 456', $code === '111111' ? '222222' : '111111');
     $right = app(App\Domains\Booking\Actions\VerifyBookingOtpAction::class)->execute($therapist->id, '71 123 456', $code);
 
-    expect($wrong->status)->toBe(App\Domains\Booking\DTO\VerifyBookingOtpResult::WRONG_CODE)
-        ->and($wrong->refusal)->toBeNull()
-        ->and($right->status)->toBe(App\Domains\Booking\DTO\VerifyBookingOtpResult::VERIFIED)
-        ->and($right->refusal)->toBe(App\Domains\Booking\DTO\CreateBookingRequestResult::BLOCKED);
-
-    // Another therapist's strikes count for nothing here (after the per phone cooldown).
-    $this->travel(61)->seconds();
-    $elsewhere = otpSendAndCapture($other->id, '71 123 456', '198.51.100.9');
-    expect(app(App\Domains\Booking\Actions\VerifyBookingOtpAction::class)->execute($other->id, '71 123 456', $elsewhere)->refusal)->toBeNull();
+    expect($right->status)->toBe(App\Domains\Booking\DTO\VerifyBookingOtpResult::VERIFIED)
+        ->and($right->refusal)->toBeNull();
 });
 
 it('returns unavailable when booking is closed', function (Closure $close): void {

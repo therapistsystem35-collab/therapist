@@ -22,6 +22,7 @@ return [
     'consent' => 'I agree to the clinic\'s cancellation policy and to share these details with the clinic.',
     'confirm' => 'Confirm booking',
     'outcome' => [
+        'patient_busy' => 'There is already an appointment at that time. Please pick another time.',
         'confirmed' => 'Your appointment is confirmed. It is in the list below.',
         'pending' => 'Request sent. The clinic will contact you to confirm.',
         'replayed' => 'This booking was already sent.',
@@ -49,6 +50,7 @@ return [
     'cancel_request' => 'Cancel request',
     'cancel_request_confirm' => 'Cancel this request?',
     'cancel_appointment' => 'Cancel appointment',
+    'saved_title' => 'Your appointment is booked',
     'cancel_appointment_confirm' => 'Cancel this appointment? The clinic is told right away.',
     'cancelled' => 'Cancelled',
     'cannot_cancel' => 'This can no longer be cancelled here. Please contact the clinic.',

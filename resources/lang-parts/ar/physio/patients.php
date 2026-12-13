@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 return [
     'patients' => [
+        'relationship_son' => 'ابن',
+        'relationship_daughter' => 'ابنة',
         'pin' => 'تثبيت',
         'patients' => 'المرضى',
         'add_patient' => 'إضافة مريض',
@@ -357,5 +359,23 @@ return [
         'could_not_upload' => 'تعذّر رفع المستند.',
         'could_not_open_document' => 'تعذّر فتح المستند.',
         'could_not_resend' => 'تعذّر إرسال طلب الوصول.',
+    ],
+    'guardians' => [
+        'title' => 'أولياء الأمر',
+        'add' => 'إضافة ولي أمر',
+        'none' => 'لا يوجد ولي أمر على هذا الملف.',
+        'remove' => 'إزالة',
+        'remove_title' => 'إزالة ولي الأمر',
+        'remove_lead' => 'لن يتمكن :name من رؤية هذا المريض أو استلام رسائله.',
+        'save' => 'حفظ',
+        'saving' => 'جارٍ الحفظ…',
+        'cancel' => 'إلغاء',
+        'first_name' => 'الاسم الأول',
+        'last_name' => 'اسم العائلة',
+        'phone' => 'رقم الهاتف المحمول',
+        'confirm' => 'نعم، هذا الشخص هو ولي الأمر',
+        'added' => 'تمت إضافة ولي الأمر',
+        'removed' => 'تمت إزالة ولي الأمر',
+        'could_not_save' => 'تعذّر الحفظ',
     ],
 ];

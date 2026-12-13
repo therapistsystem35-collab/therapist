@@ -68,7 +68,7 @@ export function CaseSessionsTab({
           title={text('no_sessions_yet')}
           description={text('add_the_first_session')}
           action={data.closed ? undefined : (
-            <Button variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
+            <Button writes variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
           )}
         />
       </Card>

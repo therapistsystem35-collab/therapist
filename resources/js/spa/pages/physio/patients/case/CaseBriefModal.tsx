@@ -49,7 +49,7 @@ export function CaseBriefModal({ patientId, caseId, usage, open, onClose }: {
       locked={startBrief.isPending}
       onClose={onClose}
       footer={briefTab === 'brief' ? (
-        <Button variant="primary" type="button" disabled={startBrief.isPending || brief.data?.can_generate === false} onClick={() => startBrief.mutate()} busy={startBrief.isPending} busyLabel={labels.busy}>{labels.idle}</Button>
+        <Button writes variant="primary" type="button" disabled={startBrief.isPending || brief.data?.can_generate === false} onClick={() => startBrief.mutate()} busy={startBrief.isPending} busyLabel={labels.busy}>{labels.idle}</Button>
       ) : undefined}
     >
       <div className="flex flex-col gap-4">

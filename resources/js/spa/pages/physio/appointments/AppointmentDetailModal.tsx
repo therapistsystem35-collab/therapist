@@ -165,7 +165,7 @@ export function AppointmentDetailModal({ detail, variant, onClose, onDelete, del
               </PanelLink>
             </DropdownMenuLinkItem>
           ) : null}
-          <DropdownMenuItem tone="danger" icon={<Icon icon={Trash2Icon} />} disabled={busy} onSelect={() => onDelete(detail)}>
+          <DropdownMenuItem writes tone="danger" icon={<Icon icon={Trash2Icon} />} disabled={busy} onSelect={() => onDelete(detail)}>
             {t('physio.appointment_detail.delete')}
           </DropdownMenuItem>
         </ModalKebabMenu>
@@ -182,7 +182,7 @@ export function AppointmentDetailModal({ detail, variant, onClose, onDelete, del
               const action = ACTION[choice];
 
               return (
-                <SoftButton
+                <SoftButton writes
                   key={choice}
                   tone={action.tone}
                   size="action"

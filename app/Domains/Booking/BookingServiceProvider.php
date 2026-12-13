@@ -15,6 +15,7 @@ use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Interface\Services\IBookingLinkStatsService;
 use App\Domains\Booking\Interface\Services\IBookingVisitorIdentity;
 use App\Domains\Booking\Listeners\BookingNotificationSubscriber;
+use App\Domains\Booking\Listeners\NotifyBookingPatientOfChangeListener;
 use App\Domains\Booking\Listeners\RecordFailedBookingConfirmationListener;
 use App\Domains\Booking\Listeners\RemoveBookingStrikeOnDeleteListener;
 use App\Domains\Booking\Listeners\SyncBookingHolderListener;
@@ -73,6 +74,9 @@ final class BookingServiceProvider extends ServiceProvider
 
         // Booking events to the therapist's email and in-app notices (spec 12).
         Event::subscribe(BookingNotificationSubscriber::class);
+
+        // A therapist's move, cancel or delete of an online booking, told to the patient.
+        Event::subscribe(NotifyBookingPatientOfChangeListener::class);
 
         // No-show strikes follow appointment status changes (spec 14.2).
         Event::listen(AppointmentStatusChanged::class, SyncBookingStrikeListener::class);

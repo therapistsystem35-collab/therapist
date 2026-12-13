@@ -17,6 +17,7 @@ final class TherapistSubscriptionAccountService
 {
     public function __construct(
         private readonly SubscriptionRepository $subscriptionRepository,
+        private readonly SubscriptionRenewalGate $renewalGate,
     ) {}
 
     public function buildAccountContext(User $therapistUser): array
@@ -37,12 +38,6 @@ final class TherapistSubscriptionAccountService
         $canCancelSubscription = $hasActiveSubscription
             && $this->subscriptionRepository->findLatestCancellablePlanSubscriptionForTherapist((int) $therapistUser->id) !== null;
 
-        $cancellationGraceEndsAtLabel = $isCancelledGracePeriod && $endsAt !== null
-            ? $endsAt->format('M j, Y')
-            : now()
-                ->addDays(TherapistSubscriptionCancellationService::CANCELLATION_GRACE_DAYS)
-                ->format('M j, Y');
-
         $currentPlan = $latestSubscription !== null
             ? $this->formatCurrentPlan($latestSubscription, $hasActiveSubscription, $isCancelledGracePeriod)
             : null;
@@ -54,7 +49,9 @@ final class TherapistSubscriptionAccountService
             'days_remaining' => $this->resolveDaysRemaining($endsAt),
             'can_cancel_subscription' => $canCancelSubscription,
             'is_cancelled_grace_period' => $isCancelledGracePeriod,
-            'cancellation_grace_ends_at_label' => $cancellationGraceEndsAtLabel,
+            // The page reads this as the date access lasts to after a cancel: the end date itself.
+            'cancellation_grace_ends_at_label' => (string) $endsAt?->format('M j, Y'),
+            'renewal_opens_at_label' => $this->renewalGate->renewalOpensAt($therapistUser)?->format('M j, Y'),
             'current_plan_id' => $latestPlanSubscription?->plan_id !== null
                 ? (int) $latestPlanSubscription->plan_id
                 : null,

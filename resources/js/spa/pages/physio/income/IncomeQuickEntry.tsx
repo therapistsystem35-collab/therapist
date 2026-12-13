@@ -54,7 +54,7 @@ export function IncomeQuickEntry({ currency, onSaved }: { currency: string; onSa
               {t('physio.income_statement_page.categories')}
             </SoftButton>
             <Viewport only="narrow">
-              <SoftButton tone="info" size="section" touch icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>
+              <SoftButton writes tone="info" size="section" touch icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>
                 {t('physio.income_statement_page.add_transaction')}
               </SoftButton>
             </Viewport>
@@ -65,7 +65,7 @@ export function IncomeQuickEntry({ currency, onSaved }: { currency: string; onSa
           <form onSubmit={saveQuick}>
               <InlineFormRow
                 action={(
-                  <SoftButton tone="info" type="submit" busy={quickSave.isPending} busyLabel={t('physio.income_statement_page.saving')}>
+                  <SoftButton writes tone="info" type="submit" busy={quickSave.isPending} busyLabel={t('physio.income_statement_page.saving')}>
                     {t('physio.income_statement_page.save')}
                   </SoftButton>
                 )}

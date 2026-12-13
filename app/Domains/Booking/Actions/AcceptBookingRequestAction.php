@@ -10,15 +10,19 @@ use App\Domains\Booking\DTO\AcceptBookingRequestResult as R;
 use App\Domains\Booking\DTO\BookingConfirmationInput;
 use App\Domains\Booking\DTO\BookingConfirmationResult;
 use App\Domains\Booking\DTO\SlotQueryData;
+use App\Domains\Booking\Enums\BookingPatientMessage;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Exceptions\BookingAcceptStopped;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Jobs\SendBookingConfirmedWhatsAppJob;
+use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Booking\Services\BookingConfirmationService;
 use App\Domains\Booking\Services\BookingLockService;
+use App\Domains\Booking\Services\BookingPatientMessages;
 use App\Domains\Booking\Services\BookingPatientResolver;
+use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\BookingRequestExpiry;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
 use Carbon\CarbonImmutable;
@@ -44,6 +48,9 @@ final class AcceptBookingRequestAction
         private readonly BookingConfirmationService $confirmation,
         private readonly IAvailabilityService $availability,
         private readonly BookingRequestExpiry $expiry,
+        private readonly BookingPhoneStanding $standing,
+        private readonly BookingPatientMessages $messages,
+        private readonly LocationSettingsRepository $locationSettings,
     ) {}
 
     public function execute(AcceptBookingRequestData $data): R
@@ -73,6 +80,11 @@ final class AcceptBookingRequestAction
                     return new R(R::EXPIRED, __('booking.sheet.error_expired'), $request);
                 }
 
+                // A blocked number's waiting request can only be rejected.
+                if ($this->standing->refused((int) $therapist->id, (string) $request->phone_hash)) {
+                    return new R(R::BLOCKED, __('booking.sheet.error_blocked'), $request);
+                }
+
                 // Step 3 before any patient file exists, so a full slot never creates one and never
                 // fires the patient events. The confirm step checks it again. Sized with the length
                 // snapshotted on the request, the one the appointment is booked with (spec 6.2.3).
@@ -87,7 +99,10 @@ final class AcceptBookingRequestAction
                 );
 
                 if (! $this->availability->isSlotAvailable($slot, substr((string) $request->start_time, 0, 5))) {
-                    return new R(R::SLOT_FULL, __('booking.sheet.error_full'), $request);
+                    // "Full" would be the wrong reason for a location that was switched off or removed.
+                    $offered = (bool) $this->locationSettings->settingsByLocation((int) $therapist->id)->get((int) $request->therapist_location_id)?->offered;
+
+                    return new R(R::SLOT_FULL, __($offered ? 'booking.sheet.error_full' : 'booking.sheet.error_location_closed'), $request);
                 }
 
                 // Steps 4.1 to 4.5. A stop here has created nothing, a later stop rolls the file back.
@@ -122,6 +137,7 @@ final class AcceptBookingRequestAction
                 return match ($confirmed->status) {
                     BookingConfirmationResult::CONFIRMED => $this->accepted($confirmed),
                     BookingConfirmationResult::SLOT_FULL => throw new BookingAcceptStopped(new R(R::SLOT_FULL, __('booking.sheet.error_full'), $confirmed->request)),
+                    BookingConfirmationResult::PATIENT_BUSY => throw new BookingAcceptStopped(new R(R::PATIENT_BUSY, __('booking.sheet.error_busy'), $confirmed->request)),
                     BookingConfirmationResult::NOT_PENDING => throw new BookingAcceptStopped(new R(R::ALREADY_HANDLED, __('booking.sheet.error_handled'), $confirmed->request)),
                     default => throw new BookingAcceptStopped(new R(R::PATIENT_UNRESOLVABLE, __('booking.sheet.error_unresolvable'), $confirmed->request)),
                 };
@@ -138,7 +154,11 @@ final class AcceptBookingRequestAction
         // rolled back accept sends nothing. Returning patients get nothing from booking.
         // AppointmentService::create() armed the normal reminder for both.
         if ($confirmed->request?->patient_type === BookingPatientType::New && $confirmed->appointment !== null) {
-            SendBookingConfirmedWhatsAppJob::dispatch((int) $confirmed->request->id, (int) $confirmed->appointment->id)->afterCommit();
+            if (BookingPatientMessages::enabled()) {
+                $this->messages->send(BookingPatientMessage::Accepted, (int) $confirmed->request->id, $confirmed->appointment);
+            } else {
+                SendBookingConfirmedWhatsAppJob::dispatch((int) $confirmed->request->id, (int) $confirmed->appointment->id)->afterCommit();
+            }
         }
 
         return new R(R::ACCEPTED, __('booking.sheet.booked'), $confirmed->request, $confirmed->appointment);

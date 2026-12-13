@@ -1,3 +1,4 @@
+import { useWriteLock } from '@/lib/auth/readOnly';
 import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Table as TablePrimitive, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Spinner } from '@/components/ui/spinner';
@@ -446,7 +447,9 @@ export function RecordTableButton({
   label,
   onClick,
   children,
+  writes = false,
 }: {
+  writes?: boolean;
   tone?: keyof typeof BUTTON_TONE;
   busy?: boolean;
   busyLabel?: ReactNode;
@@ -456,12 +459,14 @@ export function RecordTableButton({
   onClick?: () => void;
   children: ReactNode;
 }) {
+  const lock = useWriteLock(writes, disabled || busy);
+
   return (
     <button
       type="button"
       aria-label={label}
       onClick={onClick}
-      disabled={disabled || busy}
+      {...lock}
       aria-busy={busy || undefined}
       className={cn(
         'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-sm border-0 min-h-7 px-3 py-[5px] text-xs leading-none font-medium whitespace-nowrap transition-[background-color,color] duration-150 ease-[ease] outline-none focus-visible:shadow-focus disabled:pointer-events-none disabled:opacity-55 max-lg:min-h-11 max-lg:min-w-11 max-lg:whitespace-normal',

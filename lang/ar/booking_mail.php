@@ -19,6 +19,11 @@ return [
         'line' => 'يريد :patient حجز موعد يوم :date الساعة :time في :location. تواصل معه لتأكيد الموعد، ثم اقبل الطلب أو ارفضه.',
         'button' => 'راجع الطلب',
     ],
+    'changed' => [
+        'subject' => 'غيّر :patient الموعد إلى يوم :date الساعة :time',
+        'line' => 'غيّر :patient الموعد إلى يوم :date الساعة :time في :location.',
+        'button' => 'افتح التقويم',
+    ],
     'cancelled' => [
         'subject' => 'ألغى :patient الموعد يوم :date الساعة :time',
         'line' => 'ألغى :patient الموعد يوم :date الساعة :time في :location.',
@@ -46,4 +51,8 @@ return [
     ],
     'a_patient' => 'مريض',
     'the_patient' => 'المريض',
+    'message_failed' => [
+        'subject' => 'تعذّر إيصال رسالة حجز',
+        'line' => 'تعذّر إيصال رسالة واتساب إلى :name بخصوص الحجز. يرجى التواصل معه.',
+    ],
 ];

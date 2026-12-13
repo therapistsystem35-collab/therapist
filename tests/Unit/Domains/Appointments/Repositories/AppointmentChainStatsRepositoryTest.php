@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Appointments\DTO\AppointmentChainStatsData;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
-use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\AppointmentUpcomingRule;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;

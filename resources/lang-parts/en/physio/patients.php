@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 return [
     'patients' => [
+        'relationship_son' => 'Son',
+        'relationship_daughter' => 'Daughter',
         'pin' => 'Pin',
         'patients' => 'Patients',
         'add_patient' => 'Add patient',
@@ -357,5 +359,23 @@ return [
         'could_not_upload' => 'Could not upload the document.',
         'could_not_open_document' => 'Could not open the document.',
         'could_not_resend' => 'Could not send the access request.',
+    ],
+    'guardians' => [
+        'title' => 'Guardians',
+        'add' => 'Add guardian',
+        'none' => 'No guardian on this file.',
+        'remove' => 'Remove',
+        'remove_title' => 'Remove guardian',
+        'remove_lead' => ':name will no longer see this patient or get their messages.',
+        'save' => 'Save',
+        'saving' => 'Saving…',
+        'cancel' => 'Cancel',
+        'first_name' => 'First name',
+        'last_name' => 'Last name',
+        'phone' => 'Mobile number',
+        'confirm' => 'Yes, that person is the guardian',
+        'added' => 'Guardian added',
+        'removed' => 'Guardian removed',
+        'could_not_save' => 'Could not save',
     ],
 ];

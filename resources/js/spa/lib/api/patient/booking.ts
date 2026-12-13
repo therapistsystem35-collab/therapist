@@ -39,6 +39,12 @@ export type BookingCopy = {
   cancelRequestConfirm: string;
   cancelAppointment: string;
   cancelAppointmentConfirm: string;
+  savedTitle: string;
+  savedLink: string;
+  savedCopy: string;
+  savedCopied: string;
+  savedWhatsApp: string;
+  savedDone: string;
 };
 
 export type BookingPatientChoice = NamedOption & { fileNo: string; label: string };
@@ -50,7 +56,12 @@ export type BookingDay = { date: string; label: string };
 export type BookingSlots = { zone: string; duration: number; slots: { start: string; label: string }[] };
 export type BookingOutcome = { status: 'ok' | 'warn' | 'error'; message: string };
 /** What the page clears after a booking attempt. */
-export type BookingResult = BookingOutcome & { clearTime: boolean; clearConsent: boolean };
+export type BookingResult = BookingOutcome & {
+  clearTime: boolean;
+  clearConsent: boolean;
+  /** Set for a confirmed booking: the success popup. */
+  saved?: { when: string; location: string; url: string; whatsAppUrl: string } | null;
+};
 /** A row of BookingRowsResource. */
 export type BookingRow = {
   requestId: string;

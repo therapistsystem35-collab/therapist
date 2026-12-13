@@ -8,6 +8,7 @@ use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use App\Domains\Booking\Repositories\BookingOtpRepository;
+use App\Domains\Booking\Support\BookingDigits;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\SessionPhone;
@@ -27,9 +28,12 @@ final class BookingOtpService
 {
     public const string SESSION_PREFIX = 'booking.verified.';
 
+    public const string TEST_CODE = '123456';
+
     public function __construct(
         private readonly BookingOpenGate $gate,
         private readonly BookingOtpRepository $otps,
+        private readonly BookingPhoneStanding $standing,
     ) {}
 
     /**
@@ -38,13 +42,9 @@ final class BookingOtpService
      * language), rate limits, invalidate, create, dispatch. Shared by
      * SubmitBookingDetailsAction and the booking:test-otp command.
      *
-     * Strikes are not looked at here. Nothing is answered about a phone before its
-     * code is proved (spec 15.4 item 1.4), so a struck phone gets a code like any
-     * other, through the same limits, and hears the strike answer only after it
-     * verified (VerifyBookingOtpAction). Sending, rather than answering "sent"
-     * without a code, keeps one path for every phone (the same work and timing) and
-     * lets the real owner learn the answer; it adds no pumping room, since every
-     * send still counts toward the per phone and per IP limits.
+     * Nothing is answered about a phone before its code is proved (spec 15.4 item
+     * 1.4). A blocked number is answered "sent" like any other but gets no code, so
+     * it can never book; the send still counts toward the per phone and IP limits.
      */
     public function issue(int $therapistId, BookingPhone $phone, string $ipHash): SendBookingOtpResult
     {
@@ -62,10 +62,13 @@ final class BookingOtpService
 
         BookingRateLimits::hitOtp($phone->hash, $ipHash);
 
-        $code = (string) random_int(100000, 999999);
+        // A blocked number is never sent a code. Everything else (the row, wrong and expired answers,
+        // limits) is the same as for any number, so nothing says who is blocked.
+        $blocked = $this->standing->refused($therapistId, $phone->hash);
+        $code = (! $blocked ? $this->testCode() : null) ?? (string) random_int(100000, 999999);
         $now = CarbonImmutable::now();
 
-        DB::transaction(function () use ($therapistId, $phone, $code, $now): void {
+        DB::transaction(function () use ($therapistId, $phone, $code, $now, $blocked): void {
             $this->otps->invalidateActive($therapistId, $phone->hash, $now);
             $this->otps->create(
                 $therapistId,
@@ -75,7 +78,10 @@ final class BookingOtpService
                 $now,
             );
 
-            SendBookingOtpJob::dispatch($phone->e164, $code)->afterCommit();
+            // The test code is a constant the tester already knows: nothing is sent.
+            if (! $blocked && $this->testCode() === null) {
+                SendBookingOtpJob::dispatch($phone->e164, $code)->afterCommit();
+            }
         });
 
         return SendBookingOtpResult::sent();
@@ -83,7 +89,7 @@ final class BookingOtpService
 
     public function verify(int $therapistId, BookingPhone $phone, string $code): VerifyBookingOtpResult
     {
-        $code = trim($code);
+        $code = BookingDigits::toAscii(trim($code));
 
         $result = DB::transaction(function () use ($therapistId, $phone, $code): VerifyBookingOtpResult {
             $now = CarbonImmutable::now();
@@ -168,6 +174,14 @@ final class BookingOtpService
     private function sessionKey(int $therapistId): string
     {
         return self::SESSION_PREFIX.$therapistId;
+    }
+
+    /**
+     * The fixed code of BOOKING_TEST_OTP, or null. Both gates must hold: the flag and a local or testing env.
+     */
+    private function testCode(): ?string
+    {
+        return (bool) config('booking.test_otp') && app()->environment(['local', 'testing']) ? self::TEST_CODE : null;
     }
 
     private function ttlMinutes(): int

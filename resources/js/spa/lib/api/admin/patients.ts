@@ -71,6 +71,7 @@ export type CreateAdminPatientFields = {
   guardian_last_name: string;
   guardian_phone: string;
   guardian_relationship: string;
+  guardian_confirmed?: boolean;
   /** The "+ Create patient" path that skips the search: the server then checks the phone against the chosen therapist. */
   direct_create: boolean;
 };
@@ -87,7 +88,7 @@ export type AdminUnlinkResult = { unlinked: true } | { unlinked: false; reasons:
 export type AdminGuardianFields = { first_name: string; last_name: string; phone: string; relationship: string };
 
 /** The only `relationship` values the server accepts (StorePhysioPatientRules::GUARDIAN_RELATIONSHIPS, compared trimmed and lowercased). */
-export const GUARDIAN_RELATIONSHIPS: readonly string[] = ['mother', 'father', 'legal guardian', 'grandparent', 'sibling', 'other'];
+export const GUARDIAN_RELATIONSHIPS: readonly string[] = ['mother', 'father', 'son', 'daughter', 'legal guardian', 'grandparent', 'sibling', 'other'];
 
 export type AdminGuardian = {
   id: string;

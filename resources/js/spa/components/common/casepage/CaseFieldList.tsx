@@ -86,7 +86,7 @@ export function CaseFieldEmpty({
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="min-w-0">{children}</span>
         {action && onAction ? (
-          <CaseLinkButton label={actionLabel} onClick={onAction}>
+          <CaseLinkButton writes label={actionLabel} onClick={onAction}>
             {action}
           </CaseLinkButton>
         ) : null}

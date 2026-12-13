@@ -45,7 +45,7 @@ it('lets a phone use public OTP, details, submit and patient portal booking norm
         ->and(AppointmentSchedule::query()->count())->toBe(1);
 });
 
-it('still returns BLOCKED when a phone reaches the strike limit', function (): void {
+it('does not block a phone at the old strike limit', function (): void {
     [$therapist, [$location]] = createRequestSetUp(['strike_limit' => 1]);
     $phone = createRequestPhone($therapist);
     $appointment = availabilityAppointment($therapist, $location, '2026-10-01', '10:00');
@@ -56,5 +56,5 @@ it('still returns BLOCKED when a phone reaches the strike limit', function (): v
         'created_at' => now(),
     ]);
 
-    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::BLOCKED);
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
 });

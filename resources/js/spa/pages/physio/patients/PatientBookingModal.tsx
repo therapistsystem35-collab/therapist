@@ -145,7 +145,7 @@ export function PatientBookingModal({ patientId, open, onClose }: PatientBooking
           <SoftButton tone="neutral" size="modal" disabled={pending} onClick={discard}>
             {t('physio.patients_appointments_chain_page.cancel')}
           </SoftButton>
-          <SoftButton tone="primary" size="modal" type="submit" form={FORM_ID} busy={pending} busyLabel={t('physio.patients_appointments_chain_page.saving')}>
+          <SoftButton writes tone="primary" size="modal" type="submit" form={FORM_ID} busy={pending} busyLabel={t('physio.patients_appointments_chain_page.saving')}>
             {t('physio.patients_appointments_chain_page.save_appointment')}
           </SoftButton>
         </>

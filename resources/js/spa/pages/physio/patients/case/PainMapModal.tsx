@@ -31,9 +31,9 @@ export function PainMapModal({ data, painMap }: { data: CaseDetail; painMap: For
         <SoftButton tone="neutral" size="modal" onClick={painMap.close}>{t('kit.close')}</SoftButton>
       ) : (
         <>
-          <SoftButton tone="neutral" size="modal" disabled={pending} onClick={() => painMap.set({ points: points.slice(0, -1) })}>{text('undo')}</SoftButton>
-          <SoftButton tone="neutral" size="modal" disabled={pending} onClick={() => painMap.set({ points: [] })}>{text('clear_all')}</SoftButton>
-          <SoftButton tone="primary" size="modal" busy={pending} busyLabel={text('saving')} onClick={painMap.submit}>{text('save')}</SoftButton>
+          <SoftButton writes tone="neutral" size="modal" disabled={pending} onClick={() => painMap.set({ points: points.slice(0, -1) })}>{text('undo')}</SoftButton>
+          <SoftButton writes tone="neutral" size="modal" disabled={pending} onClick={() => painMap.set({ points: [] })}>{text('clear_all')}</SoftButton>
+          <SoftButton writes tone="primary" size="modal" busy={pending} busyLabel={text('saving')} onClick={painMap.submit}>{text('save')}</SoftButton>
         </>
       )}
       {...painMap.modal}

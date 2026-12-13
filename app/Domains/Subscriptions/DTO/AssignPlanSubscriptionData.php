@@ -15,5 +15,6 @@ readonly class AssignPlanSubscriptionData
         public ?int $discountId = null,
         public ?int $customDurationMonths = null,
         public ?float $customDiscountPercent = null,
+        public bool $keepRemainingDays = false,
     ) {}
 }

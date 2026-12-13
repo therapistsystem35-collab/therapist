@@ -172,3 +172,50 @@ it('records create payment errors on the intent', function (): void {
         ->and($intent->status)->toBe(WhishPaymentIntentStatus::Error)
         ->and($intent->last_error)->toContain('400');
 });
+
+it('adds a paid Whish period to the end date for the same plan and restarts for another', function (bool $samePlan, string $expectedEndsAt): void {
+    $this->travelTo('2026-07-04 12:00:00');
+
+    $user = User::factory()->therapist()->create();
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => '2026-07-09 12:00:00',
+    ]);
+    $plan = SubscriptionPlan::factory()->create(['price' => 15.0, 'is_active' => true, 'has_1_month' => true]);
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $samePlan ? $plan->id : SubscriptionPlan::factory()->create()->id,
+    ]);
+
+    $intent = WhishPaymentIntent::query()->create([
+        'external_id' => 'tl_sub_extend',
+        'purpose' => WhishPaymentPurpose::Subscription,
+        'amount' => 15.0,
+        'currency' => 'USD',
+        'status' => WhishPaymentIntentStatus::Pending,
+        'collect_url' => 'https://whish.money/pay/x',
+        'initiated_by_user_id' => $user->id,
+        'context' => [
+            'therapist_profile_id' => (int) $profile->id,
+            'therapist_user_id' => (int) $user->id,
+            'plan_id' => (int) $plan->id,
+            'duration_months' => 1,
+        ],
+        'event_log' => [],
+    ]);
+
+    Http::fake([
+        'https://whish.test/itel-service/api/payment/collect/status' => Http::response([
+            'status' => true,
+            'code' => null,
+            'data' => ['collectStatus' => 'success', 'payerPhoneNumber' => '96170123456'],
+        ], 200),
+    ]);
+
+    app(WhishCheckoutService::class)->handleSuccessCallback($intent->external_id);
+    app(WhishCheckoutService::class)->handleSuccessCallback($intent->external_id);
+
+    expect($profile->refresh()->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt);
+})->with([
+    'same plan' => [true, '2026-08-08 12:00:00'],
+    'different plan' => [false, '2026-08-03 12:00:00'],
+]);

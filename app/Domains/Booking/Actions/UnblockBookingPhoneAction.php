@@ -7,49 +7,43 @@ namespace App\Domains\Booking\Actions;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Repositories\BlockedPhoneRepository;
-use App\Domains\Booking\Services\BookingLockService;
-use App\Domains\Booking\Support\ResolvesBookingTherapist;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * "Unblock" on the blocked numbers list of the Booking tab (v1.8). Only a row of the signed in
- * therapist's own list is removed; another therapist's id looks the same as a missing one.
+ * The platform admin lifts one block. Therapists cannot.
  */
 final class UnblockBookingPhoneAction
 {
-    use ResolvesBookingTherapist;
-
     public function __construct(
         private readonly BlockedPhoneRepository $blocked,
-        private readonly BookingLockService $lock,
         private readonly AuditLogService $audit,
     ) {}
 
     /**
      * @return bool true when a row was removed
      */
-    public function execute(int $blockedPhoneId): bool
+    public function execute(User $admin, int $blockedPhoneId): bool
     {
-        $therapistId = (int) $this->therapist()->id;
+        abort_unless($admin->isAdmin(), 403);
 
-        return DB::transaction(function () use ($therapistId, $blockedPhoneId): bool {
-            $this->lock->acquireForTherapist($therapistId);
-
-            $row = $this->blocked->findOwned($therapistId, $blockedPhoneId);
+        return DB::transaction(function () use ($admin, $blockedPhoneId): bool {
+            $row = $this->blocked->find($blockedPhoneId);
 
             if ($row === null) {
                 return false;
             }
 
+            $therapistId = $row->therapist_id !== null ? (int) $row->therapist_id : null;
             $this->blocked->remove($row);
 
             $this->audit->log(
                 action: 'booking_blocklist.removed',
-                actorId: $therapistId,
-                newValues: ['source' => 'blocked_numbers'],
+                actorId: (int) $admin->id,
+                newValues: ['source' => 'admin', 'scope' => $therapistId === null ? 'all' : 'therapist', 'therapist_id' => $therapistId],
                 entityType: 'booking_blocked_phone',
                 entityId: $blockedPhoneId,
-                actorType: AuditActorType::Therapist,
+                actorType: AuditActorType::Admin,
             );
 
             return true;

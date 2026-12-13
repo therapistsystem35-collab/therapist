@@ -36,6 +36,8 @@ final readonly class BookingDetailsResult
 
     public const string INVALID_NAME = 'invalid_name';
 
+    public const string INVALID_BOOKER = 'invalid_booker';
+
     public const string TURNSTILE_FAILED = 'turnstile_failed';
 
     /** Codes on: too many codes asked for. */

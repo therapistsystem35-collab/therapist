@@ -79,6 +79,7 @@ const routes: RouteObject[] = [
       },
     },
     { path: '/e/:token', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/public/ExerciseSharePage'), 'ExerciseSharePage') },
+    { path: '/booking/:token/change', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/booking/BookingManage'), 'BookingManage') },
     { path: '/booking/:token/cancel/:kind', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/booking/BookingManage'), 'BookingManage') },
     { path: '/booking/:token', HydrateFallback: BlankFallback, lazy: page(() => import('./pages/booking/BookingManage'), 'BookingManage') },
     {
@@ -113,6 +114,7 @@ const routes: RouteObject[] = [
             { path: 'storage', lazy: page(() => import('./pages/admin/Storage'), 'StoragePage') },
             { path: 'system-activity', lazy: page(() => import('./pages/admin/SystemActivity'), 'SystemActivityPage') },
             { path: 'system-errors', lazy: page(() => import('./pages/admin/SystemErrors'), 'SystemErrorsPage') },
+            { path: 'blocked-numbers', lazy: page(() => import('./pages/admin/BlockedNumbers'), 'BlockedNumbersPage') },
             { path: 'whatsapp-messages', lazy: page(() => import('./pages/admin/WhatsAppMessages'), 'WhatsAppMessagesPage') },
             { path: 'settings', lazy: page(() => import('./pages/admin/SystemSettings'), 'SystemSettingsPage') },
             { path: 'seeds', lazy: page(() => import('./pages/admin/Seeds'), 'SeedsPage') },

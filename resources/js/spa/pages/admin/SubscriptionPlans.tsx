@@ -2,7 +2,7 @@ import { cn } from '@/lib/cn';
 import { useState } from 'react';
 import { Stack } from '@/components/common/layout/layout';
 import { Text } from '@/components/common/Text';
-import { EyeIcon, FunnelIcon, Icon, LayersIcon, PlusIcon, SparklesIcon, SquarePenIcon } from '@/components/common/icons';
+import { EyeIcon, FunnelIcon, Icon, LayersIcon, PlusIcon, SquarePenIcon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { Field } from '@/components/common/Field';
@@ -161,14 +161,12 @@ export function SubscriptionPlansPage() {
                 </div>
               ) : null}
 
+              {data.addons.length > 0 ? (
               <div className="flex flex-col gap-4">
                 <Stack gap="2">
                   <h2>{t('admin.subscription_plans.add_ons')}</h2>
                   <Text>{t('admin.subscription_plans.optional_products_billed_separately_from')}</Text>
                 </Stack>
-                {data.addons.length === 0 ? (
-                  <EmptyState appearance="admin" size="compact" icon={SparklesIcon} title={t('admin.subscription_plans.no_add_ons_configured')} description={t('admin.subscription_plans.seed_the_add_on_catalog_to_manage_pricing')} />
-                ) : (
                   <div className={cn('grid gap-4', cardGridClass(data.addons.length))}>
                     {data.addons.map((item) => (
                       <PricingCard
@@ -188,8 +186,8 @@ export function SubscriptionPlansPage() {
                       />
                     ))}
                   </div>
-                )}
               </div>
+              ) : null}
 
               {rows.length > 0 ? (
                 <div className="flex flex-col gap-4">

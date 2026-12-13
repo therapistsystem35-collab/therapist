@@ -111,7 +111,9 @@ export function localDisplayMaxLength(iso: string, option: PhoneCountryOption | 
 
 export function clampLocalDigits(digits: string, iso: string, option: PhoneCountryOption | null): string {
   const max = localMaxLength(iso, option);
-  return digits.length > max ? digits.slice(0, max) : digits;
+  // "071 123 456": the trunk 0 before a full Lebanese mobile must not push its last digit out.
+  const trimmed = iso === 'LB' && digits.length > max && digits.startsWith('0') ? digits.slice(1) : digits;
+  return trimmed.length > max ? trimmed.slice(0, max) : trimmed;
 }
 
 export function e164For(option: PhoneCountryOption | null, local: string, iso: string): string {
@@ -175,6 +177,38 @@ export function splitPhone(value: string | null | undefined, options: PhoneCount
     return { iso, local };
   }
   return { iso: DEFAULT_PHONE_ISO, local: '' };
+}
+
+/** Typed or pasted with a country code ("+961 …", "00961 …"). */
+export function looksInternational(typed: string): boolean {
+  return /^\s*\(?\s*(\+|00)/.test(typed);
+}
+
+/** "+…" with digits only, from either way of writing a country code. */
+export function internationalE164(typed: string): string {
+  const digits = typed.replace(/\D/g, '');
+
+  return `+${/^\s*\(?\s*00/.test(typed) ? digits.slice(2) : digits}`;
+}
+
+/**
+ * The country and national digits of a number written with its country code, once enough of it is there and
+ * the country is offered; else null. Lebanon is also read without the "+" ("961 71 123 456").
+ */
+export function splitInternational(typed: string, options: PhoneCountryOption[], currentIso: string): PhoneSplit | null {
+  const digits = typed.replace(/\D/g, '');
+  const bare961 = currentIso === DEFAULT_PHONE_ISO && /^961\d{7,8}$/.test(digits);
+  if (!looksInternational(typed) && !bare961) {
+    return null;
+  }
+  const full = bare961 ? digits : internationalE164(typed).slice(1);
+  const match = [...options].sort((a, b) => b.dial.length - a.dial.length).find((option) => full.startsWith(option.dial));
+  if (!match || full.length - match.dial.length < 6) {
+    return null;
+  }
+  const national = full.slice(match.dial.length);
+
+  return { iso: match.iso, local: clampLocalDigits(national, match.iso, match) };
 }
 
 export function optionMatchesQuery(

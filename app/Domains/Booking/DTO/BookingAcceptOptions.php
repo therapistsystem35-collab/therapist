@@ -34,6 +34,9 @@ final readonly class BookingAcceptOptions
     public const string NEW_FILE_ONLY = 'new_file_only';
 
     /** The phone on the request no longer parses (for example the country list changed). Reject only. */
+    /** The patient said the appointment is for someone else, on a phone with no account yet. */
+    public const string SOMEONE_ELSE = 'someone_else';
+
     public const string INVALID_PHONE = 'invalid_phone';
 
     /**

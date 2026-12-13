@@ -21,21 +21,23 @@ import {
   useTherapistFormOptions,
   useTherapistSubscriptions,
   type SubscriptionHistoryRow,
-  type TherapistDetail,
+  type EndDateChangeRow, type TherapistDetail,
   type ValidityDayRow,
 } from '../../../lib/api/admin/therapists';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { FilterBar } from '@/components/common/FilterBar';
 import { ListRow } from '@/components/common/List';
 import { t } from '@/lib/i18n/t';
+import { Alert } from '@/components/common/Alert';
+import { Checkbox } from '@/components/common/Checkbox';
 import { TherapistPlanFields, planTermsPayload, type PlanTermsValues } from '../TherapistPlanFields';
 import { NotesField } from './NotesField';
 import { dateTimeOf, dayOf, endsBadgeLabel, endsTone, isBlank, joinMeta, subTone, textOf, valueOrDash, type FormParts } from './shared';
 
-type PlanFields = PlanTermsValues & { extra_days: string; extra_days_notes: string };
+type PlanFields = PlanTermsValues & { extra_days: string; extra_days_notes: string; keep_remaining_days: string };
 type DaysFields = { days: string; notes: string };
 type GiftFields = { notes: string };
-const blankPlan = (): PlanFields => ({ plan_id: '', duration_months: '', custom_discount_percent: '0', include_discount: '0', extra_days: '', extra_days_notes: '' });
+const blankPlan = (): PlanFields => ({ plan_id: '', duration_months: '', custom_discount_percent: '0', include_discount: '0', extra_days: '', extra_days_notes: '', keep_remaining_days: '0' });
 const blankDays = (): DaysFields => ({ days: '', notes: '' });
 const blankGift = (): GiftFields => ({ notes: '' });
 
@@ -52,6 +54,7 @@ export function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetai
       ...planTermsPayload(fields),
       extra_days: fields.extra_days,
       extra_days_notes: fields.extra_days_notes,
+      ...(fields.keep_remaining_days === '1' ? { keep_remaining_days: '1' } : {}),
     }),
   });
   const days = useFormModal(useAddTherapistDays(id), { empty: blankDays, variables: (fields) => fields });
@@ -82,6 +85,14 @@ export function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetai
 
   const ends = row.subscription_ends_state;
   const tone = endsTone(ends);
+  const changeColumns: DataTableColumn<EndDateChangeRow>[] = [
+    { key: 'changed', header: t('admin.therapist_details.changed_at'), render: (item) => valueOrDash(item.changed_at) },
+    { key: 'old', header: t('admin.therapist_details.old_end_date'), render: (item) => valueOrDash(item.old_ends_at) },
+    { key: 'new', header: t('admin.therapist_details.new_end_date'), render: (item) => valueOrDash(item.new_ends_at) },
+    { key: 'reason', header: t('admin.therapist_details.change_reason'), render: changeReason },
+    { key: 'by', header: t('admin.therapist_details.changed_by'), render: (item) => valueOrDash(item.by ?? '') },
+    { key: 'reference', header: t('admin.therapist_details.payment_reference'), render: (item) => valueOrDash(item.reference ?? '') },
+  ];
   const endsBadge = endsBadgeLabel(ends, row.subscription_days_remaining);
 
   return (
@@ -197,11 +208,36 @@ export function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetai
         </div>
       </Card>
 
-      <PlanModal form={plan} />
+      <Card title={t('admin.therapist_details.end_date_history')} subtitle={t('admin.therapist_details.end_date_history_description')}>
+        <DataTable
+          columns={changeColumns}
+          rows={query.data?.end_date_changes ?? []}
+          rowKey={(item) => `${item.changed_at}-${item.new_ends_at}-${item.reason}`}
+          loading={query.isPending}
+          mobile={(item) => <ListRow title={changeDates(item)} meta={changeMeta(item)} />}
+          empty={<EmptyState size="compact" title={t('admin.therapist_details.no_end_date_changes')} />}
+        />
+      </Card>
+
+      <PlanModal form={plan} daysLeft={ends === 'expired' || ends === 'none' ? 0 : row.subscription_days_remaining ?? 0} />
       <DaysModal form={days} />
       <GiftModal form={gift} />
     </div>
   );
+}
+
+function changeReason(item: EndDateChangeRow): string {
+  return t(`admin.therapist_details.reason_${item.reason}`);
+}
+
+function changeDates(item: EndDateChangeRow): string {
+  return [item.old_ends_at, item.new_ends_at].map((date) => valueOrDash(date)).join(' → ');
+}
+
+function changeMeta(item: EndDateChangeRow): string {
+  const parts = [changeReason(item), item.by, item.reference, item.changed_at];
+
+  return joinMeta(parts.filter((part): part is string => Boolean(part)));
 }
 
 /** The phone row's meta: every column the table has, except the plan and the status. */
@@ -223,7 +259,7 @@ function statusTone(variant: unknown): 'success' | 'danger' | 'info' | 'neutral'
   return variant === 'danger' || variant === 'gray' ? 'danger' : 'neutral';
 }
 
-function PlanModal({ form }: { form: FormParts<PlanFields> }) {
+function PlanModal({ form, daysLeft }: { form: FormParts<PlanFields>; daysLeft: number }) {
   const { fields, set, errors } = form;
   const options = useTherapistFormOptions(form.open);
 
@@ -248,6 +284,16 @@ function PlanModal({ form }: { form: FormParts<PlanFields> }) {
           onRetry={() => void options.refetch()}
           retrying={options.isFetching}
         />
+        {daysLeft > 0 ? (
+          <Alert tone="warning" title={t('admin.therapist_details.days_will_be_lost', { count: daysLeft })}>
+            <Checkbox
+              id="assign-keep-days"
+              label={t('admin.therapist_details.keep_remaining_days', { count: daysLeft })}
+              checked={fields.keep_remaining_days === '1'}
+              onCheckedChange={(checked) => set({ keep_remaining_days: checked ? '1' : '0' })}
+            />
+          </Alert>
+        ) : null}
         <FormSection title={t('admin.therapist_details.extra_days')} description={t('admin.therapist_details.optionally_extend_access_further_after_the_plan_duration_is_applied')} columns={2}>
           <Field id="assign-extra" label={t('admin.therapist_details.extra_days')} optional hint={t('admin.therapist_details.adds_days_on_top_of_the_plan_duration_leave_blank')} error={errors.extra_days}>
             <Input type="number" min={1} max={1000} step={1} invalid={errors.extra_days !== undefined} placeholder={t('admin.therapist_details.days_placeholder')} value={fields.extra_days} onChange={(event) => set({ extra_days: event.target.value })} />

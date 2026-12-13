@@ -73,6 +73,7 @@ export const ADMIN_NAV_LABEL_KEYS: readonly string[] = [
   'contact-submissions',
   'system-activity',
   'whatsapp-messages',
+  'blocked-numbers',
 ];
 
 /** The label an admin nav item shows: the sentence-case one for a known route, else the server's label. */

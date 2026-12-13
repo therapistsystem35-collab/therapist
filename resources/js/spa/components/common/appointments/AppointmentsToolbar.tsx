@@ -1,7 +1,9 @@
+import { useWriteLock } from '@/lib/auth/readOnly';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
 import { Ltr } from '@/components/common/Ltr';
-import { FileTextIcon, InfoIcon, Icon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, SearchIcon, XIcon } from '@/components/common/icons';
+import { Badge } from '@/components/common/Badge';
+import { FileTextIcon, InboxIcon, InfoIcon, Icon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, SearchIcon, XIcon } from '@/components/common/icons';
 import { Popover } from '@/components/common/Popover';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ToolbarIconButton, ToolbarSpinner } from '@/components/common/ToolbarIconButton';
@@ -100,6 +102,7 @@ export function AppointmentsToolbar({
   onAdd,
   onExport,
   exporting = false,
+  requests,
   search,
   filters,
   legend,
@@ -115,6 +118,8 @@ export function AppointmentsToolbar({
   /** Queues a PDF of the visible day, week or month. */
   onExport?: () => void;
   exporting?: boolean;
+  /** Online booking requests; absent while online booking is off. */
+  requests?: { waiting: number; onOpen: () => void };
   search: PatientSearch;
   /** The FilterBar (its trigger is the square filter button). */
   filters: ReactNode;
@@ -128,12 +133,14 @@ export function AppointmentsToolbar({
   view: CalendarView;
   onView: (view: CalendarView) => void;
 }) {
+  const addLock = useWriteLock(true);
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2 max-md:w-full">
           <div className="max-md:flex-1 max-md:[&>button]:w-full">
-            <UiButton type="button" className={`${TOOLBAR_BUTTON} h-9 gap-1.5 px-4 has-[>svg]:px-4`} onClick={onAdd}>
+            <UiButton type="button" className={`${TOOLBAR_BUTTON} h-9 gap-1.5 px-4 has-[>svg]:px-4`} onClick={onAdd} {...addLock}>
               <Icon icon={PlusIcon} />
               {t('physio.appointments_page.add_appointment')}
             </UiButton>
@@ -148,6 +155,19 @@ export function AppointmentsToolbar({
             >
               <Icon icon={FileTextIcon} />
               {exporting ? t('physio.appointments_page.exporting_pdf') : t('physio.appointments_page.export_pdf')}
+            </UiButton>
+          ) : null}
+          {requests !== undefined ? (
+            <UiButton
+              type="button"
+              variant="outline"
+              className={`${TOOLBAR_BUTTON} h-9 gap-1.5 px-3 has-[>svg]:px-3`}
+              aria-label={requests.waiting > 0 ? t('physio.appointments_page.booking_requests_waiting', { count: requests.waiting }) : t('physio.appointments_page.booking_requests')}
+              onClick={requests.onOpen}
+            >
+              <Icon icon={InboxIcon} />
+              {t('physio.appointments_page.booking_requests')}
+              {requests.waiting > 0 ? <Badge tone="danger">{requests.waiting}</Badge> : null}
             </UiButton>
           ) : null}
           <PatientSearchControl search={search} />

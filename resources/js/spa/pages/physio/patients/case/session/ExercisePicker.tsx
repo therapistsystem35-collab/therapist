@@ -65,7 +65,7 @@ export function ExercisePicker({
     return (list.data?.pages ?? []).flatMap((page) => page.data).filter((row) => !seen.has(row.id) && seen.add(row.id));
   }, [list.data]);
   const createButton = onCreate ? (
-    <Button variant="tinted" size="record" icon={<Icon icon={PlusIcon} />} disabled={createDisabled} onClick={onCreate}>
+    <Button writes variant="tinted" size="record" icon={<Icon icon={PlusIcon} />} disabled={createDisabled} onClick={onCreate}>
       {panelText('create_exercise')}
     </Button>
   ) : undefined;

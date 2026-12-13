@@ -87,9 +87,21 @@ export type BookingSettingsForm = {
   cancel_cutoff_hours: number;
   max_upcoming_per_phone: number;
   notify_email: boolean;
+  max_patient_changes: number;
 };
 
-export type BookingLocation = { id: string; name: string; address: string; offered: boolean; capacity: number };
+export type BookingLocation = {
+  id: string;
+  name: string;
+  address: string;
+  offered: boolean;
+  capacity: number;
+  /** The location's own values; null or absent means the clinic-wide setting. */
+  new_duration_min?: number | null;
+  returning_duration_min?: number | null;
+  min_notice_hours?: number | null;
+  daily_cap?: number | null;
+};
 
 export type BookingHourRange = { start: string; end: string };
 
@@ -118,8 +130,8 @@ export type BookingMonthStats = { visits: number; bookings: number; waiting: num
 /** BookingPageStatusData. `paused`: the link takes no new requests while many are waiting. */
 export type BookingPageStatus = { state: string; tone: 'success' | 'warning' | 'danger'; text: string; link_label: string | null; month_line: string; month: BookingMonthStats; paused: boolean };
 
-/** A number the therapist blocked from online booking: the last three digits and the day it was blocked. Never the number. */
-export type BookingBlockedNumber = { id: string; hint: string; blocked_on: string };
+/** A number the administrator blocked from online booking: the last three digits and the day. `everyone`: blocked for every clinic. Never the number. */
+export type BookingBlockedNumber = { id: string; hint: string; blocked_on: string; everyone?: boolean };
 
 /** A time-off block; also the body of its preview and of "Reject all". */
 export type BookingBlockFields = { kind: string; start_date: string; end_date: string; start_time: string; end_time: string; location_id: string; label: string };
@@ -420,16 +432,6 @@ export function useAddBlockAndRejectRequests() {
     onError: (error) => {
       if (!isSessionError(error)) toast({ title: t('physio.booking_block.nothing_saved'), body: t('physio.booking_block.nothing_saved_body'), status: 'danger' });
     },
-  });
-}
-
-/** "Unblock" on the blocked numbers list (PhysioBookingSettingsController::unblockNumber). */
-export function useUnblockBookingNumber() {
-  return useApiMutation({
-    mutationFn: async (id: string) => (await api.delete<{ data: { blocked_numbers: BookingBlockedNumber[] } }>(apiUrl(`${BOOKING}/blocked-numbers`, id))).data,
-    invalidates: refreshArea,
-    success: t('physio.settings_booking_tab.number_unblocked'),
-    failure: t('physio.settings_booking_tab.could_not_unblock_number'),
   });
 }
 

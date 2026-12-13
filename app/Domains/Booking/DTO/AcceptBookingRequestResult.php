@@ -38,6 +38,12 @@ final readonly class AcceptBookingRequestResult
     /** The therapist's input is not usable (missing relationship or name). */
     public const string INVALID_INPUT = 'invalid_input';
 
+    /** The admin blocked the number: the request can only be rejected. */
+    public const string BLOCKED = 'blocked';
+
+    /** The patient already has an appointment that overlaps this time. */
+    public const string PATIENT_BUSY = 'patient_busy';
+
     public function __construct(
         public string $status,
         public string $message = '',

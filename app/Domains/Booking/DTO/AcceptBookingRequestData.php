@@ -19,5 +19,7 @@ final readonly class AcceptBookingRequestData
         public ?int $patientId = null,
         /** Optional short note on the relationship, for example "aunt" with Other. */
         public ?string $relationshipNote = null,
+        /** CreateDependent on a phone with no account yet: the guardian's name, else the booker's name. */
+        public ?string $guardianName = null,
     ) {}
 }

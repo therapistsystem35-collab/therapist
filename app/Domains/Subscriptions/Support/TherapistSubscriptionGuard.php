@@ -88,7 +88,7 @@ final class TherapistSubscriptionGuard
 
     public static function blockedMessage(): string
     {
-        return 'Your subscription has expired. Choose a plan to restore access.';
+        return __('subscription.read_only');
     }
 
     public static function subscriptionPath(): string
@@ -97,49 +97,25 @@ final class TherapistSubscriptionGuard
     }
 
     /**
-     * Routes a hard-locked therapist may still hit (renew, account settings, sign out).
+     * The therapist writes that still work once the account is read only: renew, password, sign out,
+     * downloads of their own data, and requests that only read or remember what is on screen.
      */
-    public static function isAllowlistedWhenLockedOut(Request $request): bool
+    private const string WRITABLE_WHEN_READ_ONLY = '#^(api/physio/(subscription(/cancel)?|settings/password|popups/[^/]+/dismiss|patients/search|exercises/active/(filter|preview)|calendar/view|ui-prefs/period|notifications/[^/]+/export-download)|physio-dashboard/(logout|exports/.+))$#';
+
+    /**
+     * After the grace a therapist can still view everything; only the writes above get through.
+     * Paths outside the therapist panel are not this guard's business.
+     */
+    public static function allowsWhileReadOnly(Request $request): bool
     {
         $path = trim($request->path(), '/');
 
-        if ($path === 'physio-dashboard/logout' || str_starts_with($path, 'physio-dashboard/logout/')) {
+        if ($request->isMethodSafe()
+            || (! str_starts_with($path, 'api/physio') && ! str_starts_with($path, 'physio-dashboard'))) {
             return true;
         }
 
-        if ($path === 'physio-dashboard/subscription' || str_starts_with($path, 'physio-dashboard/subscription/')) {
-            return true;
-        }
-
-        if ($path === 'physio-dashboard/settings' || str_starts_with($path, 'physio-dashboard/settings/')) {
-            return true;
-        }
-
-        // The React pages call these while a locked therapist is on subscription or settings.
-        // Daily briefing, theme save, badge refresh and export download stay blocked.
-        $spaAllowed = [
-            'api/physio/subscription',
-            'api/physio/settings',
-            'api/physio/shell',
-            'api/physio/brief-usage',
-            'api/physio/popups',
-        ];
-
-        foreach ($spaAllowed as $allowed) {
-            if ($path === $allowed || str_starts_with($path, $allowed.'/')) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * @deprecated Use isAllowlistedWhenLockedOut — kept for callers not yet migrated.
-     */
-    public static function isAllowlistedWhenExpired(Request $request): bool
-    {
-        return self::isAllowlistedWhenLockedOut($request);
+        return preg_match(self::WRITABLE_WHEN_READ_ONLY, $path) === 1;
     }
 
     private static function resolveSubscriptionEndsAt(User $user): ?Carbon

@@ -358,6 +358,7 @@ describe('Activation link — phone-less child with guardian-only', function ():
 
         $data = therapistCreatePatientData((int) $therapistUser->id, guardianPatientData((int) $therapistUser->id, [
             'guardianPhone' => '+96178777777',
+            'guardianConfirmed' => true,
         ]));
 
         $patient = app(PatientService::class)->createForTherapist($data, (int) $profile->user_id);

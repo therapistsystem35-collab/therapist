@@ -268,7 +268,7 @@ function DashboardHero({ greeting, data }: { greeting: ReactNode; data: PhysioDa
           <ButtonLink to={APPOINTMENTS} icon={<CalendarDaysIcon aria-hidden="true" />}>
             {t('physio.dashboard_page.view_today_s_schedule')}
           </ButtonLink>
-          <ButtonLink to={APPOINTMENTS} variant="secondary" icon={<PlusIcon aria-hidden="true" />}>
+          <ButtonLink writes to={APPOINTMENTS} variant="secondary" icon={<PlusIcon aria-hidden="true" />}>
             {t('physio.dashboard_page.schedule_appointment')}
           </ButtonLink>
         </nav>
@@ -376,10 +376,10 @@ export function PhysioDashboardPage() {
             <Card divided={false} title={t('physio.dashboard_page.quick_actions')} subtitle={t('physio.dashboard_page.jump_to_common_tasks')}>
               <nav aria-label={t('physio.dashboard_page.quick_actions')}>
                 <BoxList>
-                  <BoxRow variant="muted" to={PATIENTS} tone="accent" chevron leading={<IconTile variant="outline"><UserPlusIcon /></IconTile>}>
+                  <BoxRow writes variant="muted" to={PATIENTS} tone="accent" chevron leading={<IconTile variant="outline"><UserPlusIcon /></IconTile>}>
                     {t('physio.dashboard_page.add_patient')}
                   </BoxRow>
-                  <BoxRow variant="muted" to={APPOINTMENTS} chevron leading={<IconTile variant="outline"><CalendarIcon /></IconTile>}>
+                  <BoxRow writes variant="muted" to={APPOINTMENTS} chevron leading={<IconTile variant="outline"><CalendarIcon /></IconTile>}>
                     {t('physio.dashboard_page.schedule_appointment')}
                   </BoxRow>
                   <BoxRow variant="muted" to={NOTIFICATIONS} chevron leading={<IconTile variant="outline"><BellIcon /></IconTile>}>
@@ -405,7 +405,7 @@ export function PhysioDashboardPage() {
                   description={t('physio.dashboard_page.add_your_first_patient_to_get_started')}
                   size="compact"
                   icon={UsersIcon}
-                  action={<ButtonLink to={PATIENTS} size="sm">{t('physio.dashboard_page.add_your_first_patient')}</ButtonLink>}
+                  action={<ButtonLink writes to={PATIENTS} size="sm">{t('physio.dashboard_page.add_your_first_patient')}</ButtonLink>}
                 />
               ) : (
                 <BoxList label={t('physio.dashboard_page.recent_patients')}>

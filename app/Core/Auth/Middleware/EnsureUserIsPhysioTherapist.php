@@ -50,7 +50,7 @@ class EnsureUserIsPhysioTherapist
         }
 
         if (TherapistSubscriptionGuard::isLockedOut($user)) {
-            if (TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($request)) {
+            if (TherapistSubscriptionGuard::allowsWhileReadOnly($request)) {
                 return $next($request);
             }
 

@@ -22,7 +22,7 @@ export function ExerciseBulkModal({
   const activate = isActive === true;
 
   return (
-    <ConfirmModal
+    <ConfirmModal writes
       title={t(activate ? 'physio.exercise_visibility.activate_title' : 'physio.exercise_visibility.deactivate_title')}
       dialogId="library-bulk-confirm"
       open={isActive !== null}

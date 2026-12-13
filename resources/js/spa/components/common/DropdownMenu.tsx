@@ -1,4 +1,5 @@
 import { createContext, useContext, useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { useWriteLock } from '@/lib/auth/readOnly';
 import { cn } from '@/lib/cn';
 import { CheckIcon, Icon } from './icons';
 import {
@@ -80,6 +81,7 @@ export function DropdownMenuItem({
   tone = 'default',
   disabled = false,
   title,
+  writes = false,
   onSelect,
   children,
 }: {
@@ -87,17 +89,19 @@ export function DropdownMenuItem({
   tone?: 'default' | 'danger';
   disabled?: boolean;
   title?: string;
+  /** It changes data: disabled once the account is read only. */
+  writes?: boolean;
   onSelect?: () => void;
   children: ReactNode;
 }) {
+  const lock = useWriteLock(writes, disabled, title);
   const physio = useContext(AppearanceContext) === 'physio';
   const trigger = useContext(TriggerContext);
 
   return (
     <MenuItem
       variant={tone === 'danger' ? 'destructive' : 'default'}
-      disabled={disabled}
-      title={title}
+      {...lock}
       onSelect={() => {
         trigger?.current?.focus();
         onSelect?.();

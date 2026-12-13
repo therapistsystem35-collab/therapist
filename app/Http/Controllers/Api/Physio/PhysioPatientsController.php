@@ -19,6 +19,7 @@ use App\Domains\Patients\DTO\Patient\PinPatientData;
 use App\Domains\Patients\DTO\Patient\ReorderPinnedPatientsData;
 use App\Domains\Patients\DTO\Patient\UnpinPatientData;
 use App\Domains\Patients\Enums\PatientPhoneDuplicateAudience;
+use App\Domains\Patients\Exceptions\GuardianPhoneRefusedException;
 use App\Domains\Patients\Exceptions\InvalidPinnedPatientOrderException;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
@@ -249,9 +250,14 @@ final class PhysioPatientsController
                 guardianRelationship: $hasGuardian ? BlankToNull::string($validated['addForm_guardianRelationship'] ?? null) : null,
                 isClinicPatient: $clinic,
                 isPrivatePatient: $private,
+                guardianConfirmed: $request->boolean('addForm_guardianConfirmed'),
             ), (int) $user->id, $linkingUserId);
         } catch (PatientPracticeSettingRequiredException $exception) {
             throw ValidationException::withMessages(['addForm_isClinicPatient' => $exception->getMessage()]);
+        } catch (GuardianPhoneRefusedException $exception) {
+            throw ValidationException::withMessages([
+                $exception->confirmable ? 'addForm_guardianConfirmed' : 'addForm_guardianPhone' => $exception->getMessage(),
+            ]);
         } catch (PatientContactRequiredException) {
             throw ValidationException::withMessages([
                 'addForm_phone' => 'Add the patient\'s phone number, or check Guardian and fill in their contact details.',

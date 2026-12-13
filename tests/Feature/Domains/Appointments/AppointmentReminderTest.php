@@ -936,3 +936,20 @@ it('puts Dr. before the name in reminder variable four, and a custom name still 
     $profile->forceFill(['reminder_display_name' => 'Maya Physio Clinic'])->save();
     expect(App\Domains\Therapists\Presenters\TherapistProfilePresenter::reminderDisplayName($profile->fresh(), $therapist))->toBe('Maya Physio Clinic');
 });
+
+it('keeps the appointment when its reminder cannot be sent, and fails the job (booking spec case 29)', function (): void {
+    [$therapist] = reminderTherapist();
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId]);
+    $this->channel->failuresRemaining = 10;
+
+    $job = (new SendAppointmentReminderJob($appointment->id, $jobId))->withFakeQueueInteractions();
+    $job->tries = 1; // the last try
+    $job->handle(app(AppointmentReminderService::class));
+
+    $job->assertFailed();
+    expect($appointment->fresh()->status)->toBe($appointment->status)
+        ->and($appointment->fresh()->reminder_sent_at)->toBeNull()
+        ->and($this->channel->messages)->toBe([]);
+});

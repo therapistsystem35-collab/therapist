@@ -25,6 +25,8 @@ final class StorePhysioPatientRules
     public const GUARDIAN_RELATIONSHIPS = [
         'mother',
         'father',
+        'son',
+        'daughter',
         'legal guardian',
         'grandparent',
         'sibling',

@@ -33,7 +33,7 @@ const copy: BookingCopy = {
   cancelRequest: 'Cancel request',
   cancelRequestConfirm: 'Cancel this request?',
   cancelAppointment: 'Cancel appointment',
-  cancelAppointmentConfirm: 'Cancel this appointment?',
+  cancelAppointmentConfirm: 'Cancel this appointment?', savedTitle: 'Your appointment is booked', savedLink: 'Save this link', savedCopy: 'Copy link', savedCopied: 'Link copied', savedWhatsApp: 'Save to my WhatsApp', savedDone: 'Done',
 };
 
 const maya: BookingTherapistOption = { id: 't1', name: 'Dr. Maya Saab', patients: [{ id: 'p1', name: 'Rana', label: 'Rana Haddad', fileNo: 'F-102' }], locations: [{ id: 'loc1', name: 'Hamra Clinic' }] };

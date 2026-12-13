@@ -8,6 +8,7 @@ use App\Domains\Booking\DTO\BookingFlowContext;
 use App\Domains\Booking\Presentation\BookingHeaderData;
 use App\Domains\Booking\Presentation\BookingScreenParts;
 use App\Domains\Booking\Support\BookingPatientDate;
+use App\Domains\Booking\Support\BookingShareLink;
 use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Booking\Support\BookingZoneLabel;
 use Carbon\CarbonImmutable;
@@ -57,6 +58,10 @@ final class DoneScreen
                 'google' => route('booking.manage.calendar', ['token' => $token]),
             ] : null,
             'clinicPhone' => $clinicPhone,
+            // Only a returning patient is confirmed at once: the popup that replaces the WhatsApp.
+            'saveUrl' => $token !== '' && ($result['status'] ?? '') === 'confirmed' ? BookingShareLink::save(
+                CarbonImmutable::parse((string) $result['date']), $time, $locationName, route('booking.manage.show', ['token' => $token]),
+            ) : null,
             ...BookingScreenParts::closing($flow->therapist, $this->headers->none($flow->therapist), $clinicPhone),
         ];
     }

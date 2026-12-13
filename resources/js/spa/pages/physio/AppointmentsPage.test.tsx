@@ -458,6 +458,16 @@ describe('physio appointments: booking requests', () => {
     await waitFor(() => page.api.last('POST /physio/booking-requests/:id/reset-strikes'));
     expect(page.api.last('POST /physio/booking-requests/:id/reset-strikes')?.url).toBe('/physio/booking-requests/r1/reset-strikes');
   });
+
+  it('opens the drawer from the toolbar button, which counts what is waiting', async () => {
+    const page = await renderPage(<AppointmentsPage />, {
+      path: URL,
+      routes: { [FEED]: feed(), 'GET /physio/booking-requests': requestSheet([row()]) },
+    });
+    const button = await waitFor(() => byRole(page.root, 'button', 'Booking requests, 1 waiting'), 'the requests button');
+    await press(button);
+    await waitFor(() => byRole(page.root, 'dialog', 'Booking requests'), 'the requests drawer');
+  });
 });
 
 describe('physio appointments: small-screen agendas', () => {

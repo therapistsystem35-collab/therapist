@@ -43,17 +43,17 @@ export function SessionHeading({
 
   const actions = closed ? null : (
     <>
-      <Button variant="outlined" size="record" iconOnly aria-label={panelText('edit_session')} icon={<Icon icon={PencilIcon} />} onClick={onEdit}>
+      <Button writes variant="outlined" size="record" iconOnly aria-label={panelText('edit_session')} icon={<Icon icon={PencilIcon} />} onClick={onEdit}>
         {panelText('edit_session')}
       </Button>
       {phone ? (
-        <Button variant="outlined" size="record" iconOnly aria-label={panelText('add_payment')} icon={<Icon icon={PlusIcon} />} onClick={onAddPayment}>
+        <Button writes variant="outlined" size="record" iconOnly aria-label={panelText('add_payment')} icon={<Icon icon={PlusIcon} />} onClick={onAddPayment}>
           {panelText('add_payment')}
         </Button>
       ) : (
-        <Button variant="outlined" size="record" icon={<Icon icon={PlusIcon} />} onClick={onAddPayment}>{panelText('add_payment')}</Button>
+        <Button writes variant="outlined" size="record" icon={<Icon icon={PlusIcon} />} onClick={onAddPayment}>{panelText('add_payment')}</Button>
       )}
-      <Button variant="outlined" size="record" iconOnly aria-label={panelText('delete_session')} icon={<Icon icon={Trash2Icon} />} onClick={onDelete}>
+      <Button writes variant="outlined" size="record" iconOnly aria-label={panelText('delete_session')} icon={<Icon icon={Trash2Icon} />} onClick={onDelete}>
         {panelText('delete_session')}
       </Button>
     </>

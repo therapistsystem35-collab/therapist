@@ -96,7 +96,7 @@ final class BookingPortalService
      * that patient's, with its date, time and place. `patientName` is the patient the appointment is for, so
      * a guardian can tell a dependent's booking from their own; null for a request without an appointment.
      *
-     * @return list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string}>
+     * @return list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string, readOnly: bool}>
      */
     public function requestsFor(User $viewer, int $limit = 30): array
     {
@@ -122,7 +122,12 @@ final class BookingPortalService
 
             $patient = $holds && $view->appointment?->patient_id !== null ? $patients->get((int) $view->appointment->patient_id) : null;
 
-            $rows[] = ['request' => $request, 'view' => $view, 'patientName' => $patient !== null ? trim((string) $patient->user?->fullName()) : null];
+            $rows[] = [
+                'request' => $request,
+                'view' => $view,
+                'patientName' => $patient !== null ? trim((string) $patient->user?->fullName()) : null,
+                'readOnly' => $this->gate->readOnly((int) $request->therapist_id),
+            ];
         }
 
         return $rows;

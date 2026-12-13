@@ -11,6 +11,7 @@ use App\Domains\Notifications\Events\System\TherapistCreationPostCommitFailed;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Events\TherapistPlanChanged;
+use App\Domains\Subscriptions\History\EndDateChangeReason;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -114,7 +115,10 @@ final class CreateTherapistWithSubscriptionAction
                 $profileData['max_storage'] = (int) $plan->max_storage_mb;
             }
 
-            $profile = $this->therapistRepository->create($user, $profileData);
+            $profile = EndDateChangeReason::because(
+                EndDateChangeReason::ADMIN_NEW_THERAPIST,
+                fn () => $this->therapistRepository->create($user, $profileData),
+            );
 
             // Re-validate the discount server-side: only an active, non-expired
             // discount that belongs to the chosen plan may be applied.
@@ -170,7 +174,8 @@ final class CreateTherapistWithSubscriptionAction
                 'status' => SubscriptionStatus::Active,
             ]);
 
-            $this->paymentGateway->charge($subscription, $totalPrice);
+            // An admin grant is free: the row records the plan, no money.
+            $this->paymentGateway->charge($subscription, 0.0);
 
             event(new TherapistPlanChanged((int) $user->id));
 

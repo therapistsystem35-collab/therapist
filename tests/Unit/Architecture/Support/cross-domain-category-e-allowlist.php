@@ -41,6 +41,7 @@ return [
     // booking T7: accept creates the patients row through the normal patient service (spec 11.1 step 4).
     'Booking|App\\Domains\\Patients\\Services\\PatientService|Booking/Services/BookingPatientResolver.php',
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Services/BookingCapacityProbeService.php',
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Services/BookingChangeNotices.php',
     // booking T9: the manage link reads the practice clock and the patient cancel runs the appointment cancel path.
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Services/BookingManageLinkService.php',
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentService|Booking/Actions/CancelAppointmentByPatientAction.php',
@@ -104,6 +105,8 @@ return [
     'Subscriptions|App\\Domains\\Storage\\Repositories\\FileUsageRepository|Subscriptions/Support/SubscriptionPlanUsageGuard.php',
     'Subscriptions|App\\Domains\\Therapists\\Repositories\\QuotaLimitRepository|Subscriptions/Support/SubscriptionPlanUsageGuard.php',
     'Subscriptions|App\\Domains\\Therapists\\Repositories\\TherapistRepository|Subscriptions/Actions/GrantReferralGiftToTherapistAction.php',
+    // Locks the profile while it moves a subscription end date.
+    'Subscriptions|App\\Domains\\Therapists\\Repositories\\TherapistRepository|Subscriptions/Services/SubscriptionExpiryService.php',
     'Subscriptions|App\\Domains\\Therapists\\Repositories\\TherapistRepository|Subscriptions/Services/TherapistSelfSubscriptionService.php',
     'Subscriptions|App\\Domains\\Therapists\\Repositories\\TherapistRepository|Subscriptions/Services/TherapistSubscriptionAssignmentService.php',
     'Subscriptions|App\\Domains\\Therapists\\Repositories\\TherapistRepository|Subscriptions/Services/TherapistSubscriptionCancellationService.php',
@@ -128,4 +131,10 @@ return [
     'Therapists|App\\Domains\\Subscriptions\\Interface\\Gateways\\ISubscriptionPaymentGateway|Therapists/Actions/ApplyTherapistSubscriptionChangesAction.php',
     'Therapists|App\\Domains\\Subscriptions\\Repositories\\DiscountSubscriptionPlanRepository|Therapists/Actions/CreateTherapistWithSubscriptionAction.php',
     'Therapists|App\\Domains\\Subscriptions\\Repositories\\SubscriptionRepository|Therapists/Actions/ApplyTherapistSubscriptionChangesAction.php',
+    // Online booking A to Z: patient change, patient messages and the requests drawer use the same
+    // Appointments services the other Booking entries above already call.
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Listeners/NotifyBookingPatientOfChangeListener.php',
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Services/BookingRequestSheetService.php',
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentLinkCodeService|Booking/Services/BookingPatientMessageBuilder.php',
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentService|Booking/Actions/ChangeAppointmentByPatientAction.php',
 ];

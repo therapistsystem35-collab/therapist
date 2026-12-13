@@ -81,6 +81,7 @@ class AdminCreatePatientAction
             guardianPhone: $data->guardianPhone,
             guardianRelationship: $data->guardianRelationship,
             password: $data->password,
+            guardianConfirmed: $data->guardianConfirmed,
             isClinicPatient: $data->isClinicPatient,
             isPrivatePatient: $data->isPrivatePatient,
         );
@@ -411,6 +412,7 @@ class AdminCreatePatientAction
             trim((string) $data->guardianFirstName),
             trim((string) $data->guardianLastName),
             trim((string) $data->guardianPhone),
+            $data->guardianConfirmed,
         );
 
         $link = $this->guardianService->linkGuardianToPatient(

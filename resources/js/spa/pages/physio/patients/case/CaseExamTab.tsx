@@ -48,7 +48,7 @@ export function CaseExamTab({
             onView={onView}
           />
           <Card spacing="relaxed" divided={false}>
-            <CaseEmptyLine action={text('all_assessments')} actionLabel={text('all_assessments')} onAction={onGoAssessments}>
+            <CaseEmptyLine writes={false} action={text('all_assessments')} actionLabel={text('all_assessments')} onAction={onGoAssessments}>
               {text('exam_other_templates_hint')}
             </CaseEmptyLine>
           </Card>

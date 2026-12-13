@@ -22,6 +22,7 @@ use App\Domains\Subscriptions\Support\SelectedPlanTermsResolver;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
+use App\Domains\Subscriptions\Support\SubscriptionPlanState;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
@@ -76,6 +77,7 @@ final class AdminTherapistController
             status: in_array($status, ['active', 'suspended'], true) ? $status : null,
             planId: $planId,
             endingWithin: in_array($ending, ['today', 'week', 'month'], true) ? $ending : null,
+            planState: in_array($validated['plan_state'] ?? null, SubscriptionPlanState::FILTERABLE, true) ? $validated['plan_state'] : null,
         ), (int) ($validated['page'] ?? 1));
 
         $rows = collect($page->items())->filter(static fn (TherapistProfile $profile): bool => $profile->user !== null)->values();

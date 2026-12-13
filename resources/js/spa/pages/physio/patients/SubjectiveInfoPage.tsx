@@ -302,7 +302,7 @@ export function SubjectiveInfoPage(): ReactNode {
                       {t('physio.reports_access.label', { status: access ? t(`physio.patients_subjective_info_page.${access.key}`) : data.reports_access.label })}
                     </StatePill>
                     {data.reports_access.can_resend ? (
-                      <Button variant="secondary" size="sm" type="button" disabled={resendAccess.isPending} busy={resendAccess.isPending} icon={<Icon icon={SendIcon} />} onClick={() => resendAccess.mutate()}>{t('physio.reports_access.resend')}</Button>
+                      <Button writes variant="secondary" size="sm" type="button" disabled={resendAccess.isPending} busy={resendAccess.isPending} icon={<Icon icon={SendIcon} />} onClick={() => resendAccess.mutate()}>{t('physio.reports_access.resend')}</Button>
                     ) : null}
                   </RecordHeadBadges>
                 )}
@@ -443,7 +443,7 @@ export function SubjectiveInfoPage(): ReactNode {
         confirmLabel={t('kit.discard')}
         cancelLabel={t('kit.keep_editing')}
         variant="danger"
-        extra={<Button variant="primary" busy={save.isPending} busyLabel={t('physio.patients_subjective_info_page.saving')} onClick={() => send(false, leave)}>{t('kit.sticky_save_bar.save')}</Button>}
+        extra={<Button writes variant="primary" busy={save.isPending} busyLabel={t('physio.patients_subjective_info_page.saving')} onClick={() => send(false, leave)}>{t('kit.sticky_save_bar.save')}</Button>}
       >
         <Text>{t('physio.patients_subjective_info_page.leave_body')}</Text>
       </ConfirmModal>

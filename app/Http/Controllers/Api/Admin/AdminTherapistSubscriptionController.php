@@ -10,6 +10,7 @@ use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysData;
 use App\Domains\Subscriptions\DTO\GrantReferralGiftData;
 use App\Domains\Subscriptions\Enums\AddValidityDaySource;
+use App\Domains\Subscriptions\History\EndDateChange;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Repositories\AddValidityDayRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
@@ -49,7 +50,7 @@ final class AdminTherapistSubscriptionController
 
         $days = $validityDays->paginateForTherapist((int) $profile->user_id, 10, (int) ($validated['validity_page'] ?? 1));
 
-        return (new TherapistSubscriptionsResource($detail, $history, $days))->response();
+        return (new TherapistSubscriptionsResource($detail, $history, $days, EndDateChange::recentFor((int) $profile->user_id)))->response();
     }
 
     public function store(

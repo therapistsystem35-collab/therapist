@@ -12,6 +12,7 @@ use App\Domains\Booking\Events\BookingRequestCancelledByPatient;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingManageLinkService;
+use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingRequestExpiry;
 use App\Domains\Booking\Support\BookingRateLimits;
@@ -34,6 +35,7 @@ final class CancelBookingRequestByPatientAction
         private readonly BookingPhoneService $phones,
         private readonly BookingRequestExpiry $expiry,
         private readonly AuditLogService $audit,
+        private readonly BookingOpenGate $gate,
     ) {}
 
     public function execute(string $token): ManageCancelResult
@@ -56,6 +58,10 @@ final class CancelBookingRequestByPatientAction
 
         if ($request === null || ! $this->phones->ownsRequest($viewer, $request)) {
             return new ManageCancelResult(ManageCancelResult::GONE);
+        }
+
+        if ($this->gate->readOnly((int) $request->therapist_id)) {
+            return new ManageCancelResult(ManageCancelResult::NOT_ALLOWED);
         }
 
         return $this->cancel($requestId, (int) $request->therapist_id, $viewer);

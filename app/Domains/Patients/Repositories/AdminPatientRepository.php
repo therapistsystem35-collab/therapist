@@ -119,6 +119,7 @@ class AdminPatientRepository
     public function listGuardianLinks(int $patientId): Collection
     {
         return GuardianPatient::query()
+            ->active()
             ->where('patient_id', $patientId)
             ->with('guardianUser')
             ->get();

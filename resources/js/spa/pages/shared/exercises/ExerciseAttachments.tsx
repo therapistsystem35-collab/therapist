@@ -47,7 +47,7 @@ export function ExerciseAttachments({
         title={t('portal.pages_shared_exercises_exercise_attachments.title')}
         subtitle={t('portal.pages_shared_exercises_exercise_attachments.subtitle', { max: MAX_ATTACHMENTS })}
         actions={canEdit && documents.length < MAX_ATTACHMENTS ? (
-          <Button type="button" variant="secondary" onClick={() => upload.openWith()}>{t('portal.pages_shared_exercises_exercise_attachments.upload')}</Button>
+          <Button writes type="button" variant="secondary" onClick={() => upload.openWith()}>{t('portal.pages_shared_exercises_exercise_attachments.upload')}</Button>
         ) : undefined}
       >
         {documents.length === 0 ? (
@@ -93,7 +93,7 @@ export function ExerciseAttachments({
         </Field>
       </FormModal>
 
-      <ConfirmModal
+      <ConfirmModal writes
         title={t('portal.pages_shared_exercises_exercise_attachments.remove_title')}
         dialogId={`${panel}-attachment-delete`}
         open={removing !== null}

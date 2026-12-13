@@ -1,20 +1,12 @@
+import { toAsciiDigits } from '@/lib/booking/digits';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CircleAlertIcon, MessagesSquareIcon } from '@/components/common/icons';
 import { BookingCountryButton } from '@/components/common/BookingCountryButton';
 import { cn } from '@/lib/cn';
-import { bookingAlertClass, bookingButtonClass, bookingFormClass, bookingInputClass, bookingLabelClass } from '@/lib/booking/classes';
+import { bookingAlertClass, bookingButtonClass, bookingChoiceClass, bookingChoiceInputClass, bookingFormClass, bookingInputClass, bookingLabelClass } from '@/lib/booking/classes';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useTurnstile } from '@/lib/auth/useTurnstile';
-import {
-  clampLocalDigits,
-  e164For,
-  formatLocalGrouped,
-  lebanonLocalIsComplete,
-  localDisplayMaxLength,
-  padLebanonLocalDisplay,
-  splitPhone,
-  type PhoneCountryOption,
-} from '@/lib/phone';
+import { clampLocalDigits, e164For, formatLocalGrouped, lebanonLocalIsComplete, padLebanonLocalDisplay, splitPhone, type PhoneCountryOption, internationalE164, looksInternational, splitInternational } from '@/lib/phone';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, ChosenSlot, Progress } from '@/lib/booking/types';
 import { LOCALE_SWITCH_EVENT } from '@/shells/BookingLayout';
@@ -22,7 +14,7 @@ import { BookingProgress } from '../../../shells/booking/BookingHeading';
 import { BookingCountryPicker } from '../../../shells/booking/BookingCountryPicker';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
 import { BookingSummaryBar } from '../../../shells/booking/BookingSummaryBar';
-import { BookingFieldError, bookingTurnstileLook, ClinicNumberLine, ErrorSummary, fieldError, TurnstileBox, TurnstileSubmit, turnstileOn } from './parts';
+import { BookingFieldError, BotTrap, bookingTurnstileLook, ClinicNumberLine, ErrorSummary, fieldError, TurnstileBox, TurnstileSubmit, turnstileOn } from './parts';
 
 export interface Country {
   code: string;
@@ -41,6 +33,9 @@ export interface DetailsProps extends BookingProps {
   countries: Country[];
   phoneNational: string | null;
   fullName: string | null;
+  /** The answer to "Who is this appointment for?": a hint for the therapist. */
+  bookingFor?: string | null;
+  bookerName?: string | null;
   noMatch: boolean;
   locked: boolean;
   otp: boolean;
@@ -49,7 +44,11 @@ export interface DetailsProps extends BookingProps {
 /** The form a file number takes on the clinic's cards: the same in both languages. */
 const FILE_NUMBER_EXAMPLE = 'P-0042';
 
+const FOR_WHOM = ['me', 'child', 'parent', 'other'] as const;
+
 interface Answers {
+  booking_for: string;
+  booker_name: string;
   full_name: string;
   phone: string;
   file_number: string;
@@ -90,6 +89,9 @@ function countryOf(e164: string, options: PhoneCountryOption[]): string {
 
   return match?.iso ?? options[0]?.iso ?? '';
 }
+
+/** Room for a pasted "+961 (71) 123-456"; the digits themselves are cut to the country's length. */
+const PHONE_TYPED_MAX = 24;
 
 /** The searchable list (flags, search, Lebanon pinned) is fetched only when the patient opens it. */
 const FlagSearchableSelect = lazy(() => import('@/components/common/FlagSearchableSelect').then((module) => ({ default: module.FlagSearchableSelect })));
@@ -155,7 +157,7 @@ function BookingPhoneField({
     onChange(e164);
   };
 
-  const e164 = e164For(selected, local, iso);
+  const e164 = looksInternational(local) ? internationalE164(local) : e164For(selected, local, iso);
   const describe = [describedBy, localError ? 'phone-local-error' : ''].filter(Boolean).join(' ');
 
   return (
@@ -196,18 +198,42 @@ function BookingPhoneField({
           placeholder={placeholder}
           dir="ltr"
           value={local}
-          maxLength={localDisplayMaxLength(iso, selected)}
+          maxLength={PHONE_TYPED_MAX}
           aria-describedby={describe || undefined}
           aria-invalid={invalid || localError ? 'true' : undefined}
           aria-required="true"
           onChange={(event) => {
-            const digits = clampLocalDigits(event.target.value.replace(/\D/g, ''), iso, selected);
+            const typed = toAsciiDigits(event.target.value);
+            const international = splitInternational(typed, options, iso);
+            if (international) {
+              const formatted = formatLocalGrouped(international.iso, international.local);
+              setIso(international.iso);
+              setLocal(formatted);
+              setLocalError('');
+              emit(international.iso, formatted);
+
+              return;
+            }
+            if (looksInternational(typed)) {
+              // Still being typed, or a country that is not offered: kept as written so the server can answer.
+              const raw = internationalE164(typed);
+              setLocal(typed);
+              setLocalError('');
+              lastEmitted.current = raw;
+              onChange(raw);
+
+              return;
+            }
+            const digits = clampLocalDigits(typed.replace(/\D/g, ''), iso, selected);
             const formatted = formatLocalGrouped(iso, digits);
             setLocal(formatted);
             setLocalError('');
             emit(iso, formatted);
           }}
           onBlur={() => {
+            if (looksInternational(local)) {
+              return;
+            }
             let digits = local.replace(/\D/g, '');
             if (iso === 'LB') {
               digits = clampLocalDigits(padLebanonLocalDisplay(digits), iso, selected);
@@ -246,6 +272,8 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
     const persisted = typeof window === 'undefined' ? {} : takePersisted();
 
     return {
+      booking_for: persisted.booking_for ?? props.old?.booking_for ?? props.bookingFor ?? 'me',
+      booker_name: persisted.booker_name ?? props.old?.booker_name ?? props.bookerName ?? '',
       full_name: persisted.full_name ?? props.old?.full_name ?? props.fullName ?? '',
       phone: persisted.phone ?? initialPhone(props, options),
       file_number: persisted.file_number ?? '',
@@ -255,6 +283,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
   answersRef.current = answers;
   const fileNumber = useRef<HTMLInputElement>(null);
   const { token, failed } = useTurnstile('details-turnstile', bookingTurnstileLook());
+  const trap = useRef<HTMLInputElement>(null);
   const set = (key: keyof Answers) => (value: string) => setAnswers((current) => ({ ...current, [key]: value }));
   const country = options.find((option) => option.iso === countryOf(answers.phone, options));
 
@@ -281,22 +310,26 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
 
   const send = () => {
     void submit(`/book/${props.slug}/details`, {
-      ...(returning ? { file_number: answers.file_number } : { full_name: answers.full_name }),
+      ...(returning
+        ? { file_number: answers.file_number }
+        : { full_name: answers.full_name, booking_for: answers.booking_for, booker_name: answers.booking_for === 'me' ? '' : answers.booker_name }),
       phone: answers.phone,
       country: countryOf(answers.phone, options),
       'cf-turnstile-response': token,
-      website: '',
+      website: trap.current?.value ?? '',
     });
   };
 
   const nameError = fieldError(props, 'full_name');
   const phoneError = fieldError(props, 'phone');
   const fileError = fieldError(props, 'file_number');
+  const bookerError = fieldError(props, 'booker_name');
+  const forSomeoneElse = answers.booking_for !== 'me';
   const describe = (name: string, hint: string | null, error: string | null) => [hint, error ? `${name}-error` : null].filter(Boolean).join(' ') || undefined;
 
   // Keys drawn under their field; the summary lists the rest.
   const formShown = !(returning && (noMatch || locked));
-  const detailsInline = formShown ? [returning ? 'file_number' : 'full_name', 'phone', ...(turnstileOn() ? ['turnstile'] : [])] : [];
+  const detailsInline = formShown ? [returning ? 'file_number' : 'full_name', 'phone', ...(!returning && forSomeoneElse ? ['booker_name'] : []), ...(turnstileOn() ? ['turnstile'] : [])] : [];
 
   return (
     <div className="w-full" data-screen="details">
@@ -353,15 +386,33 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
         >
           {!returning ? (
             <>
-              <label className={cn(bookingLabelClass, 'mt-0')} htmlFor="full_name">
-                {t('booking.details.name_label')}
+              <fieldset className="m-0 min-w-0 border-0 p-0" data-booking-for>
+                <legend className={cn(bookingLabelClass, 'mt-0 p-0')}>{t('booking.details.for_label')}</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {FOR_WHOM.map((value) => (
+                    <label key={value} className={bookingChoiceClass('rounded-brand-control mt-0 items-center gap-2 p-3')}>
+                      <input
+                        className={bookingChoiceInputClass}
+                        type="radio"
+                        name="booking_for"
+                        value={value}
+                        checked={answers.booking_for === value}
+                        onChange={() => set('booking_for')(value)}
+                      />
+                      <span>{t(`booking.for_whom.${value}`)}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <label className={bookingLabelClass} htmlFor="full_name">
+                {t(forSomeoneElse ? 'booking.details.patient_name_label' : 'booking.details.name_label')}
               </label>
               <input
                 className={bookingInputClass}
                 id="full_name"
                 name="full_name"
                 type="text"
-                autoComplete="name"
+                autoComplete={forSomeoneElse ? 'off' : 'name'}
                 autoCapitalize="words"
                 enterKeyHint="next"
                 maxLength={100}
@@ -375,6 +426,29 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
                 {t('booking.details.name_hint')}
               </p>
               <BookingFieldError name="full_name" error={nameError} />
+              {forSomeoneElse ? (
+                <>
+                  <label className={bookingLabelClass} htmlFor="booker_name">
+                    {t('booking.details.booker_label')}
+                  </label>
+                  <input
+                    className={bookingInputClass}
+                    id="booker_name"
+                    name="booker_name"
+                    type="text"
+                    autoComplete="name"
+                    autoCapitalize="words"
+                    enterKeyHint="next"
+                    maxLength={100}
+                    value={answers.booker_name}
+                    onChange={(event) => set('booker_name')(event.target.value)}
+                    aria-describedby={describe('booker_name', null, bookerError)}
+                    aria-invalid={bookerError ? 'true' : undefined}
+                    required
+                  />
+                  <BookingFieldError name="booker_name" error={bookerError} />
+                </>
+              ) : null}
             </>
           ) : null}
 
@@ -431,6 +505,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
             </p>
           ) : null}
 
+          <BotTrap inputRef={trap} />
           <div className="mt-4">
             <TurnstileBox id="details-turnstile" failed={failed} error={fieldError(props, 'turnstile')} />
           </div>

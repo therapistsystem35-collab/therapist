@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CalendarDaysIcon, ChevronLeftIcon, CircleCheckIcon, CircleMinusIcon, CircleXIcon, ClockIcon, XIcon, type IconComponent } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { cn } from '@/lib/cn';
-import { bookingAlertClass, bookingButtonClass } from '@/lib/booking/classes';
+import { bookingAlertClass, bookingButtonClass, bookingChipClass, bookingChipInputClass, bookingChipsClass, bookingPartClass } from '@/lib/booking/classes';
 import { useBookingActions } from '@/lib/booking/BookingActions';
-import type { BookingPayload, BookingProps, Summary } from '@/lib/booking/types';
+import type { BookingPayload, BookingProps, DayLabel, Slot, Summary } from '@/lib/booking/types';
 import { BookingLink } from '@/shells/BookingLayout';
 import { BOOKING_H1, bookingBackLinkClass } from '../../../shells/booking/BookingHeading';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
@@ -21,6 +21,9 @@ export interface ManageFlags {
   insideCutoff: boolean;
   bookAgain: boolean;
   addToCalendar: boolean;
+  change: boolean;
+  /** The patient used their changes: the clinic has to do the next one. */
+  changeLimit?: boolean;
 }
 
 export interface ManageProps extends BookingProps {
@@ -34,6 +37,12 @@ export interface ManageProps extends BookingProps {
   calendarUrls: { google: string } | null;
   notice: string | null;
   kind?: 'request' | 'appointment';
+  /** Change screen only. */
+  locations?: { id: number; name: string; address: string }[];
+  locationId?: number | null;
+  days?: DayLabel[];
+  selectedDate?: string | null;
+  slots?: Slot[];
 }
 
 const TONE_BOX: Record<ManageFlags['tone'], string> = {
@@ -63,6 +72,11 @@ const NOTICES: Record<string, { key: string; tone: 'ok' | 'warn' }> = {
   appointment_already: { key: 'notice_appointment_already_cancelled', tone: 'ok' },
   clinic_cancelled: { key: 'notice_clinic_cancelled', tone: 'warn' },
   not_allowed: { key: 'notice_not_allowed', tone: 'warn' },
+  changed: { key: 'notice_changed', tone: 'ok' },
+  unchanged: { key: 'notice_unchanged', tone: 'ok' },
+  change_slot_taken: { key: 'notice_change_slot_taken', tone: 'warn' },
+  change_patient_busy: { key: 'notice_change_patient_busy', tone: 'warn' },
+  change_not_allowed: { key: 'notice_change_not_allowed', tone: 'warn' },
 };
 
 /** The patient's private booking page: the status in plain words, then what it offers. */
@@ -113,6 +127,17 @@ function Manage({ props }: { props: ManageProps }): ReactNode {
         {flags.keepLink ? (
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap [&>button]:sm:flex-1" data-keep-link>
             <LinkTools url={props.manageUrl} />
+          </div>
+        ) : null}
+        {flags.change ? (
+          <a className={bookingButtonClass('secondary', 'w-full')} href={`/booking/${props.token}/change`} onClick={inPlace(`/booking/${props.token}/change`)} data-action="change-appointment">
+            <CalendarDaysIcon className="size-5" aria-hidden="true" />
+            <span>{t('booking.manage.change')}</span>
+          </a>
+        ) : null}
+        {flags.changeLimit ? (
+          <div className={bookingAlertClass('warn', 'm-0')} role="status" data-action="change-limit">
+            {t('booking.manage.change_limit')}
           </div>
         ) : null}
         {flags.cancelRequest || flags.cancelAppointment || flags.insideCutoff ? (
@@ -189,7 +214,82 @@ function ManageConfirm({ props }: { props: ManageProps }): ReactNode {
   );
 }
 
-/** The four manage screens: the page, the cancel confirmation, a dead link, too many tries. */
+/** A new place, day and time for the booked appointment. The old one stays until this is confirmed. */
+function ManageChange({ props }: { props: ManageProps }): ReactNode {
+  const { t } = useT();
+  const { submit, pending, go } = useBookingActions();
+  const back = `/booking/${props.token}`;
+  const slots = props.slots ?? [];
+  const locations = props.locations ?? [];
+  const [time, setTime] = useState('');
+  const [shown, setShown] = useState(`${props.locationId}|${props.selectedDate}`);
+  const notice = props.notice ? NOTICES[props.notice] : undefined;
+
+  if (shown !== `${props.locationId}|${props.selectedDate}`) {
+    setShown(`${props.locationId}|${props.selectedDate}`);
+    setTime('');
+  }
+
+  const select = 'mt-1 w-full rounded-brand-card border border-tl-border bg-tl-surface p-3 text-base';
+
+  return (
+    <div className="contents" data-screen="manage-change">
+      <BookingLink href={back} className={bookingBackLinkClass}>
+        <ChevronLeftIcon className="size-4 rtl:rotate-180" aria-hidden="true" />
+        {t('booking.back')}
+      </BookingLink>
+      <h1 className={cn(BOOKING_H1, 'mt-5 mb-2')}>{t('booking.manage.change_title')}</h1>
+      <p className="mt-0 mb-6 text-base text-tl-muted">{t('booking.manage.change_lead')}</p>
+      {notice ? <div className={bookingAlertClass(notice.tone, 'mt-0')} role="alert">{t(`booking.manage.${notice.key}`)}</div> : null}
+      <SummaryList summary={props.summary} />
+      {locations.length > 1 ? (
+        <label className="mt-5 block font-semibold">
+          {t('booking.manage.change_location')}
+          <select className={select} value={props.locationId ?? ''} disabled={pending} onChange={(event) => go(`${back}/change?location=${event.target.value}`)} data-change-location>
+            {locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
+          </select>
+        </label>
+      ) : null}
+      {(props.days ?? []).length === 0 ? (
+        <div className={bookingAlertClass('warn')} role="status">{t('booking.manage.change_none')}</div>
+      ) : (
+        <>
+          <label className="mt-5 block font-semibold">
+            {t('booking.manage.change_day')}
+            <select className={select} value={props.selectedDate ?? ''} disabled={pending} onChange={(event) => go(`${back}/change?location=${props.locationId}&date=${event.target.value}`)} data-change-day>
+              {(props.days ?? []).map((day) => <option key={day.date} value={day.date}>{day.day_with_year}</option>)}
+            </select>
+          </label>
+          <fieldset className="m-0 mt-5 border-0 p-0">
+            <legend className={cn(bookingPartClass, 'w-full')}>{t('booking.manage.change_time')}</legend>
+            <div className={bookingChipsClass}>
+              {slots.map((slot) => (
+                <label key={slot.start_time} className={bookingChipClass}>
+                  <input className={bookingChipInputClass} type="radio" name="time" value={slot.start_time} checked={time === slot.start_time} onChange={() => setTime(slot.start_time)} />
+                  <span>{slot.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <BookingActionBar>
+            <button
+              type="button"
+              className={bookingButtonClass('primary')}
+              disabled={time === '' || pending}
+              aria-busy={pending ? 'true' : undefined}
+              onClick={() => void submit(`${back}/change`, { location: props.locationId, date: props.selectedDate, time })}
+              data-confirm-change
+            >
+              {t('booking.manage.change_confirm')}
+            </button>
+          </BookingActionBar>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The five manage screens: the page, the cancel confirmation, the change picker, a dead link, too many tries. */
 export function ManageScreen({ payload }: { payload: BookingPayload }): ReactNode {
   const { t } = useT();
   const props = payload.props as ManageProps;
@@ -197,6 +297,8 @@ export function ManageScreen({ payload }: { payload: BookingPayload }): ReactNod
   switch (payload.screen) {
     case 'manage-confirm':
       return <ManageConfirm props={props} />;
+    case 'manage-change':
+      return <ManageChange props={props} />;
     case 'manage-gone':
       return <StatusPage icon="link" title={t('booking.manage.gone_title')} lead={t('booking.manage.gone_lead')} />;
     case 'manage-limited':

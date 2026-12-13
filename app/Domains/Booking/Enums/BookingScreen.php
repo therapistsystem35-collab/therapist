@@ -23,6 +23,7 @@ enum BookingScreen: string
     case Notice = 'notice';
     case Manage = 'manage';
     case ManageConfirm = 'manage-confirm';
+    case ManageChange = 'manage-change';
     case ManageGone = 'manage-gone';
     case ManageLimited = 'manage-limited';
 }

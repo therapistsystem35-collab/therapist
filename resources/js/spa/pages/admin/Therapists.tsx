@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Text } from '@/components/common/Text';
+import { useT } from '@/lib/i18n/I18nProvider';
 import { useNavigate } from 'react-router-dom';
 import { BanIcon, CheckIcon, CircleCheckIcon, ClipboardIcon, ClockIcon, EyeIcon, Icon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -36,12 +37,34 @@ function SubscriptionPill({ subscription }: { subscription: TherapistRow['subscr
   return resolveStatus(subscription.label) !== null ? <StatusBadge status={subscription.label} /> : <Badge tone={statusTone(subscription.variant)}>{subscription.label}</Badge>;
 }
 
+const PLAN_STATES = ['active', 'expiring', 'grace', 'read_only', 'cancelled'] as const;
+
+const PLAN_STATE_TONE = { active: 'success', expiring: 'warning', grace: 'warning', read_only: 'danger', cancelled: 'neutral' } as const;
+
+/** Where the plan stands and the time left, under the plan name. */
+function PlanState({ planState }: { planState: TherapistRow['plan_state'] }) {
+  const t = useT().t;
+
+  if (!planState || planState.state === 'none') {
+    return null;
+  }
+
+  const time = planState.state === 'grace' ? 'grace_days_left' : planState.state === 'read_only' ? 'days_since_end' : 'days_left';
+
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <Badge tone={PLAN_STATE_TONE[planState.state]}>{t(`admin.therapists.state_${planState.state}`)}</Badge>
+      <Text as="span" tone="muted" size="label">{t(`admin.therapists.${time}`, { count: planState.days ?? 0 })}</Text>
+    </span>
+  );
+}
+
 const accountStatus = (row: TherapistRow) => (row.is_active ? 'active' : 'suspended');
 
 /** How long "Copied" shows after the copy button is pressed. */
 const COPIED_MS = 2000;
 
-const EMPTY: TherapistFilters = { search: '', status: 'all', planId: '', ending: 'all', page: 1 };
+const EMPTY: TherapistFilters = { search: '', status: 'all', planId: '', ending: 'all', page: 1, planState: 'all' };
 
 export function TherapistsPage() {
   usePageMeta({ title: t('admin.therapists.therapists'), breadcrumbs: [{ url: null, label: t('admin.therapists.therapists') }] });
@@ -53,7 +76,7 @@ export function TherapistsPage() {
   const [copied, setCopied] = useState('');
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   const [pendingAccount, setPendingAccount] = useState<{ id: string; name: string; suspend: boolean } | null>(null);
-  const activeCount = [applied.search.trim() !== '', applied.status !== 'all', applied.planId !== '', applied.ending !== 'all'].filter(Boolean).length;
+  const activeCount = [applied.search.trim() !== '', applied.status !== 'all', applied.planId !== '', applied.ending !== 'all', (applied.planState ?? 'all') !== 'all'].filter(Boolean).length;
   const filtered = activeCount > 0;
 
   const list = useTherapists({ ...applied, search: applied.search.trim() });
@@ -126,7 +149,12 @@ export function TherapistsPage() {
     {
       key: 'subscription',
       header: t('admin.therapists.subscription'),
-      render: (row) => <SubscriptionPill subscription={row.subscription} />,
+      render: (row) => (
+        <span className="flex flex-col items-start gap-1">
+          <SubscriptionPill subscription={row.subscription} />
+          <PlanState planState={row.plan_state} />
+        </span>
+      ),
     },
     {
       key: 'is_active',
@@ -192,6 +220,15 @@ export function TherapistsPage() {
               ]}
               onChange={(value) => change({ ending: value })}
             />
+            <FilterSelect
+              label={t('admin.therapists.filter_plan_state')}
+              value={applied.planState ?? 'all'}
+              options={[
+                { value: 'all', label: t('admin.therapists.all_plan_states') },
+                ...PLAN_STATES.map((state) => ({ value: state, label: `${t(`admin.therapists.state_${state}`)} (${formatCount(list.data?.stats.states?.[state] ?? 0)})` })),
+              ]}
+              onChange={(value) => change({ planState: value })}
+            />
           </>
         }
         active={filtered}
@@ -215,7 +252,7 @@ export function TherapistsPage() {
             title={row.name}
             meta={(
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">{row.type}<SubscriptionPill subscription={row.subscription} /></span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">{row.type}<SubscriptionPill subscription={row.subscription} /><PlanState planState={row.plan_state} /></span>
                 <Text as="span" tone="inherit" truncate><Ltr>{row.email}</Ltr></Text>
                 <Text as="span" tone="inherit"><Ltr>{row.phone_display}</Ltr></Text>
               </span>

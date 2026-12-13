@@ -8,13 +8,14 @@ use App\Core\Security\Actions\VerifyTurnstileTokenAction;
 use App\Domains\Booking\DTO\BookingDetailsData;
 use App\Domains\Booking\DTO\BookingDetailsResult as R;
 use App\Domains\Booking\DTO\SendBookingOtpResult;
+use App\Domains\Booking\Enums\BookingForWhom;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPhoneLimits;
-use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\ReturningPatientMatcher;
 use App\Domains\Booking\Support\BookingFileNumber;
 use App\Domains\Booking\Support\BookingPatientName;
@@ -29,8 +30,8 @@ use Illuminate\Validation\ValidationException;
  *   Returning: the file match (spec 7.2 step 4 items 2 to 5). Every miss is one answer, NO_MATCH,
  *   and counts toward the hour lock: 5 per phone hash per therapist, 10 per IP. The strike limit is
  *   checked only after a match, so it never tells a stranger that a phone exists.
- *   New: the full name. With codes on (spec 7.4) a WhatsApp code is sent through BookingOtpService. Since v1.8
- *   a matched returning patient gets a code too; the booking is confirmed directly only after it.
+ *   A match needs no code: the booking is confirmed directly at submit.
+ *   New: the full name. With codes on (spec 7.4) a WhatsApp code is sent through BookingOtpService.
  *
  * The per phone limits (BookingPhoneLimits) and the strike limit are told here only once the phone is
  * proven, after a file match. A new patient's number is proven by nothing with codes off (the submit
@@ -95,26 +96,20 @@ final class SubmitBookingDetailsAction
                 return $limit;
             }
 
-            // v1.8: with codes on, a matched returning patient proves the phone with a code too, and only
-            // then is the booking confirmed directly. With codes off nothing proves it and the submit
-            // sends the request to the therapist as pending.
-            if (! (bool) config('booking.otp_enabled')) {
-                return $matched;
-            }
-
-            $sent = $this->otps->issue($data->therapistId, $phone, $ipHash);
-
-            return match ($sent->status) {
-                SendBookingOtpResult::SENT => new R(R::CODE_SENT, phone: $phone, patientId: $matched->patientId, fileNumber: $matched->fileNumber),
-                SendBookingOtpResult::RATE_LIMITED => new R(R::RATE_LIMITED, phone: $phone, retryAfterSeconds: $sent->retryAfterSeconds),
-                default => new R(R::CLOSED),
-            };
+            // Phone and file number are the proof: no code, the review comes next.
+            return $matched;
         }
 
         $name = BookingPatientName::clean($data->fullName);
 
         if ($name === null) {
             return new R(R::INVALID_NAME, phone: $phone);
+        }
+
+        $for = BookingForWhom::tryFrom((string) $data->bookingFor) ?? BookingForWhom::Me;
+
+        if ($for !== BookingForWhom::Me && BookingPatientName::clean($data->bookerName) === null) {
+            return new R(R::INVALID_BOOKER, phone: $phone);
         }
 
         // No limit or strike answer here: nothing has proven this phone yet. With codes off the submit
@@ -162,7 +157,7 @@ final class SubmitBookingDetailsAction
         }
 
         // The strike limit and the therapist's blocklist answer alike, only after a match.
-        if ($this->standing->refused($data->therapistId, $phone->hash, $strikeLimit)) {
+        if ($this->standing->refused($data->therapistId, $phone->hash)) {
             return new R(R::BLOCKED);
         }
 

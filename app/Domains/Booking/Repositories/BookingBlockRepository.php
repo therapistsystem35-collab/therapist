@@ -9,6 +9,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingRequest;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 final class BookingBlockRepository
@@ -81,6 +82,8 @@ final class BookingBlockRepository
         return BookingRequest::query()
             ->where('therapist_id', $therapistUserId)
             ->where('status', BookingRequestStatus::Pending->value)
+            // Expired but not yet swept: nothing left to warn about or to reject.
+            ->where('expires_at', '>', CarbonImmutable::now()->setTimezone((string) config('app.timezone')))
             ->whereDate('date', '>=', $startDate)
             ->whereDate('date', '<=', $endDate)
             ->when($locationId !== null, fn ($q) => $q->where('therapist_location_id', $locationId))

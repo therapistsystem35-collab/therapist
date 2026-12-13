@@ -31,7 +31,7 @@ export function DeleteSessionModal({
   }
 
   return (
-    <ConfirmModal
+    <ConfirmModal writes
       title={panelText('delete_title')}
       subtitle={panelText('delete_subtitle')}
       dialogId="delete-session"

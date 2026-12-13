@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, useRef } from 'react';
 import { InfoIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { bookingChoiceClass, bookingChoiceInputClass, bookingFormClass } from '@/lib/booking/classes';
@@ -7,7 +7,7 @@ import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, Progress, Summary } from '@/lib/booking/types';
 import { BookingProgress } from '@/shells/booking/BookingHeading';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
-import { BookingFieldError, bookingTurnstileLook, ErrorSummary, fieldError, SummaryList, TurnstileBox, TurnstileSubmit, turnstileOn } from './parts';
+import { BookingFieldError, bookingTurnstileLook, BotTrap, ErrorSummary, fieldError, SummaryList, TurnstileBox, TurnstileSubmit, turnstileOn } from './parts';
 
 export interface ReviewProps extends BookingProps {
   slug: string;
@@ -26,6 +26,7 @@ export function ReviewScreen({ payload }: { payload: BookingPayload }): ReactNod
   const [consent, setConsent] = useState(false);
   const [unticked, setUnticked] = useState(false);
   const { token, failed } = useTurnstile('review-turnstile', bookingTurnstileLook());
+  const trap = useRef<HTMLInputElement>(null);
   const consentError = unticked ? t('booking.errors.consent') : fieldError(props, 'consent');
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export function ReviewScreen({ payload }: { payload: BookingPayload }): ReactNod
       idempotency_key: props.idempotencyKey,
       consent: '1',
       'cf-turnstile-response': token,
-      website: '',
+      website: trap.current?.value ?? '',
     });
   };
 
@@ -87,6 +88,7 @@ export function ReviewScreen({ payload }: { payload: BookingPayload }): ReactNod
           <span>{t('booking.review.consent')}</span>
         </label>
         <BookingFieldError name="consent" error={consentError} />
+        <BotTrap inputRef={trap} />
         <div className="mt-4">
           <TurnstileBox id="review-turnstile" failed={failed} error={fieldError(props, 'turnstile')} />
         </div>

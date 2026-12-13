@@ -1,3 +1,4 @@
+import { useWriteLock } from '@/lib/auth/readOnly';
 import { useState, type ReactNode } from 'react';
 import { SoftButton } from '@/components/common/SoftButton';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
@@ -49,6 +50,7 @@ export function CategoriesPanel() {
     setNewType(type);
     form.openWith();
   };
+  const writeLock = useWriteLock(true);
   const actionsFor = (row: SettingsCategory) => row.isSystem ? <span className="text-xs font-medium text-muted-foreground">{t('physio.settings_categories_tab.locked')}</span> : (
     <div className="flex justify-end gap-[6px]">
       <button
@@ -57,6 +59,7 @@ export function CategoriesPanel() {
         title={t('physio.settings_categories_tab.edit')}
         aria-label={t('physio.settings_categories_tab.edit_category')}
         onClick={() => form.openWith({ name: row.name }, row)}
+        {...writeLock}
       >
         <Icon icon={PencilIcon} />
       </button>
@@ -65,8 +68,8 @@ export function CategoriesPanel() {
         className={`${ICON_BTN} border-[#fecaca] text-[#dc2626] hover:border-[#fca5a5] hover:bg-[#fef2f2] hover:text-[#b91c1c] dark:border-border dark:text-destructive`}
         title={row.transactionCount > 0 ? t('physio.settings_categories_tab.cannot_delete') : t('physio.settings_categories_tab.delete_2')}
         aria-label={t('physio.settings_categories_tab.delete_category')}
-        disabled={row.transactionCount > 0}
         onClick={() => setPendingDelete(row)}
+        {...(writeLock.disabled ? writeLock : { disabled: row.transactionCount > 0 })}
       >
         <Icon icon={Trash2Icon} />
       </button>
@@ -96,7 +99,7 @@ export function CategoriesPanel() {
                 </Field>
               )}
             </Popover>
-            <SoftButton tone="info" size="compact" icon={<Icon icon={PlusIcon} />} onClick={openAdd}>
+            <SoftButton writes tone="info" size="compact" icon={<Icon icon={PlusIcon} />} onClick={openAdd}>
               {t('physio.settings_categories_tab.add_category')}
             </SoftButton>
         </div>
@@ -165,7 +168,7 @@ export function CategoriesPanel() {
           <Input id="category-name" required maxLength={100} placeholder={t('physio.settings_categories_tab.name_placeholder')} value={form.fields.name} onChange={(event) => form.set({ name: event.target.value })} />
         </Field>
       </FormModal>
-      <ConfirmModal
+      <ConfirmModal writes
         title={t('physio.settings_categories_tab.delete_title')}
         variant="alert"
         dialogId="category-delete"

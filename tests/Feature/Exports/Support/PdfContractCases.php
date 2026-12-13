@@ -19,6 +19,8 @@ use App\Domains\Patients\Actions\ExportCaseReportAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Subscriptions\Models\Payment;
+use App\Domains\Subscriptions\Services\PaymentReceiptService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -202,6 +204,27 @@ if (! function_exists('pdfContractSeed')) {
                 ),
                 ['Income Statement', 'Maya Haddad', 'Clinic rent', 'EXPENSE BREAKDOWN', '$4,200.00'],
                 ['إيجار المعدات'],
+            ],
+            'payment-receipt' => [
+                static function (array $seed): string {
+                    $subscription = Subscription::factory()->create([
+                        'therapist_id' => $seed['therapist']->id,
+                        'duration' => 1,
+                        'plan_json' => ['name' => 'Starter'],
+                    ]);
+                    $payment = Payment::factory()->create([
+                        'subscription_id' => $subscription->id,
+                        'amount' => 20,
+                        'currency' => 'USD',
+                        'invoice_number' => 'INV-2026-000042',
+                        'transaction_id' => 'tl_example',
+                        'paid_at' => '2026-10-15 09:00:00',
+                    ]);
+
+                    return app(PaymentReceiptService::class)->pdf($payment, 'en');
+                },
+                ['Payment receipt', 'INV-2026-000042', 'Starter', '20.00 USD', 'tl_example'],
+                [],
             ],
             'case-report' => [
                 static fn (array $seed): string => app(ExportCaseReportAction::class)

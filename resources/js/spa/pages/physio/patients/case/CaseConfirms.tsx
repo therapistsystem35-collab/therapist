@@ -18,7 +18,7 @@ export function CaseConfirms({ open, onClose, deleteText, onDeleteText, deleting
   const [before, after] = text('delete_case_body', { word: '\u0000' }).split('\u0000');
 
   return (
-    <ConfirmModal
+    <ConfirmModal writes
       title={text('delete_case')}
       subtitle={text('delete_case_subtitle')}
       open={open}

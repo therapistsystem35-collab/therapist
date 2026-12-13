@@ -11,7 +11,7 @@ use App\Domains\Users\Models\User;
 
 /**
  * Whether a therapist's link accepts anything right now: feature flag on,
- * booking enabled, subscription not locked out (spec 6.1.1, 15.3.4). The
+ * booking enabled, account active, subscription not locked out (spec 6.1.1, 15.3.4). The
  * post expiry grace window still counts as open.
  */
 final class BookingOpenGate
@@ -21,6 +21,14 @@ final class BookingOpenGate
     /**
      * The settings when open, null when closed. Read only: never creates a row.
      */
+    /** A locked out subscription: the therapist's account is read only, so the portal changes nothing. */
+    public function readOnly(int $therapistId): bool
+    {
+        $therapist = User::query()->find($therapistId);
+
+        return $therapist === null || TherapistSubscriptionGuard::isLockedOut($therapist);
+    }
+
     public function openSettingsFor(int $therapistId): ?BookingSettings
     {
         if (! (bool) config('booking.enabled')) {
@@ -35,7 +43,8 @@ final class BookingOpenGate
 
         $therapist = User::query()->find($therapistId);
 
-        if ($therapist === null || TherapistSubscriptionGuard::isLockedOut($therapist)) {
+        // A deactivated account takes no bookings, like a locked out subscription.
+        if ($therapist === null || ! $therapist->is_active || TherapistSubscriptionGuard::isLockedOut($therapist)) {
             return null;
         }
 

@@ -50,11 +50,12 @@ final class BookingFlowSteps
     }
 
     /**
-     * Codes are asked for from every public patient, new or returning, with booking.otp_enabled on (spec 7.4, v1.8).
+     * Codes are asked for from a new patient with booking.otp_enabled on. A returning patient matched the
+     * phone and file number instead.
      */
     private function needsCode(BookingFlowContext $flow): bool
     {
-        if (! (bool) config('booking.otp_enabled')) {
+        if (! (bool) config('booking.otp_enabled') || $flow->state->patientType() === BookingPatientType::Returning) {
             return false;
         }
 

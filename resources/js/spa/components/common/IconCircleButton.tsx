@@ -1,3 +1,4 @@
+import { useWriteLock } from '@/lib/auth/readOnly';
 import { cn } from '@/lib/cn';
 import type { IconComponent } from './icons';
 
@@ -12,6 +13,7 @@ export function IconCircleButton({
   disabled = false,
   tone = 'default',
   pressed,
+  writes = false,
 }: {
   label: string;
   icon: IconComponent;
@@ -19,14 +21,16 @@ export function IconCircleButton({
   disabled?: boolean;
   tone?: 'default' | 'danger';
   pressed?: boolean;
+  writes?: boolean;
 }) {
+  const lock = useWriteLock(writes, disabled, label);
+
   return (
     <button
       type="button"
       aria-label={label}
-      title={label}
       aria-pressed={pressed}
-      disabled={disabled}
+      {...lock}
       onClick={onClick}
       className={cn(
         'inline-flex size-7 shrink-0 items-center justify-center rounded-sm border border-control-quiet-border bg-background text-control-quiet-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-55',

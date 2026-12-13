@@ -56,7 +56,7 @@ function PinButton({ row, handlers }: { row: PhysioExerciseCard; handlers: Exerc
 
   return (
     <Tooltip label={label}>
-      <Button
+      <Button writes
         variant="ghost"
         size="record"
         iconOnly
@@ -94,7 +94,7 @@ export function ExerciseActions({ row, handlers, layout }: { row: PhysioExercise
       </Tooltip>
       {row.can_edit ? (
         <Tooltip label={editLabel}>
-          <Button
+          <Button writes
             variant="ghost"
             size="record"
             iconOnly
@@ -109,13 +109,13 @@ export function ExerciseActions({ row, handlers, layout }: { row: PhysioExercise
       ) : null}
       {layout === 'table' && row.can_pin ? <PinButton row={row} handlers={handlers} /> : null}
       {row.can_toggle_active && layout === 'card' ? (
-        <Button variant="outlined" size="record" disabled={handlers.toggleBusy} title={toggleTitle} aria-label={toggleName} onClick={() => handlers.onToggleActive(row)}>
+        <Button writes variant="outlined" size="record" disabled={handlers.toggleBusy} title={toggleTitle} aria-label={toggleName} onClick={() => handlers.onToggleActive(row)}>
           {toggleLabel}
         </Button>
       ) : null}
       {row.can_toggle_active && layout === 'table' ? (
         <Tooltip label={toggleLabel}>
-          <Button
+          <Button writes
             variant="ghost"
             size="record"
             iconOnly

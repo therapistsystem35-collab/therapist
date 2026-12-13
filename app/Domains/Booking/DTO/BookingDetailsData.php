@@ -24,5 +24,9 @@ final readonly class BookingDetailsData
         /** The hidden "website" field. Anything in it means a bot. */
         public ?string $honeypot,
         public ?string $ip,
+        /** New patients: me, child, parent or other. Anything else counts as me. */
+        public ?string $bookingFor = null,
+        /** The name of the person booking, when the appointment is for someone else. */
+        public ?string $bookerName = null,
     ) {}
 }

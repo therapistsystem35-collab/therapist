@@ -15,12 +15,12 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * "Your bookings", newest first. `forName` is set only when the appointment is for someone other than the viewer.
  *
- * @property list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string}> $resource
+ * @property list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string, readOnly: bool}> $resource
  */
 final class BookingRowsResource extends JsonResource
 {
     /**
-     * @param  list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string}>  $rows
+     * @param  list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string, readOnly: bool}>  $rows
      */
     public function __construct(array $rows, private readonly string $viewerName)
     {
@@ -50,8 +50,8 @@ final class BookingRowsResource extends JsonResource
                     'state' => $view->state,
                     'statusText' => BookingPortalCopy::statusText($view->state),
                     'insideCutoff' => $view->insideCutoff,
-                    'canCancelRequest' => $view->canCancelRequest,
-                    'canCancelAppointment' => $view->canCancelAppointment,
+                    'canCancelRequest' => $view->canCancelRequest && ! $row['readOnly'],
+                    'canCancelAppointment' => $view->canCancelAppointment && ! $row['readOnly'],
                 ];
             }, $this->resource),
         ];

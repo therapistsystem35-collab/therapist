@@ -41,10 +41,10 @@ final class BookingPhoneService
     /**
      * @throws InvalidBookingPhoneException
      */
-    public function parse(string $raw, string $defaultRegion = 'LB'): BookingPhone
+    public function parse(string $raw, string $defaultRegion = 'LB', bool $checkCountry = true): BookingPhone
     {
         try {
-            return $this->parseWithLibphonenumber($raw, $defaultRegion);
+            return $this->parseWithLibphonenumber($raw, $defaultRegion, $checkCountry);
         } catch (InvalidBookingPhoneException $e) {
             if ($e->reason === InvalidBookingPhoneException::COUNTRY_NOT_ALLOWED) {
                 throw $e;
@@ -70,7 +70,7 @@ final class BookingPhoneService
     /**
      * @throws InvalidBookingPhoneException
      */
-    private function parseWithLibphonenumber(string $raw, string $defaultRegion): BookingPhone
+    private function parseWithLibphonenumber(string $raw, string $defaultRegion, bool $checkCountry): BookingPhone
     {
         $util = PhoneNumberUtil::getInstance();
 
@@ -86,7 +86,7 @@ final class BookingPhoneService
 
         $region = (string) $util->getRegionCodeForNumber($number);
 
-        if (! $this->isAllowedRegion($region)) {
+        if ($checkCountry && ! $this->isAllowedRegion($region)) {
             throw new InvalidBookingPhoneException(InvalidBookingPhoneException::COUNTRY_NOT_ALLOWED);
         }
 

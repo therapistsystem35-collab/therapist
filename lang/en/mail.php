@@ -21,6 +21,12 @@ return [
         'locked' => 'For your protection, sign-in has been temporarily locked.',
         'advice' => 'If this was you, wait a few minutes and try again. If not, contact your administrator.',
     ],
+    'subscription_receipt' => [
+        'title' => 'Payment received',
+        'greeting' => 'Hello :name,',
+        'line' => 'We received your payment. Your plan now runs until :date.',
+        'attached' => 'Your receipt is attached as a PDF.',
+    ],
     'case_report' => [
         'subject' => 'Your TheraLink case report',
         'title' => 'Your TheraLink case report',

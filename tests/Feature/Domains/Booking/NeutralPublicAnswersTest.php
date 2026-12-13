@@ -238,19 +238,18 @@ it('tells a struck new patient the link is paused, like everyone else, during a 
     expect($paused->status)->toBe(R::LINK_PAUSED)->and($other->status)->toBe(R::LINK_PAUSED);
 });
 
-it('with codes on, sends a struck phone its code, and tells the strike only after the code is proved', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp(['strike_limit' => 1], otp: true);
-    BookingStrike::factory()->create(['therapist_id' => $therapist->id, 'phone_hash' => app(BookingPhoneService::class)->parse('71 123 456')->hash]);
+it('with codes on, answers a blocked phone like any other but sends it no code', function (): void {
+    [$therapist, , $slug] = publicFlowSetUp(otp: true);
+    App\Domains\Booking\Models\BookingBlockedPhone::query()->create([
+        'therapist_id' => $therapist->id, 'phone_hash' => app(BookingPhoneService::class)->parse('71 123 456')->hash,
+        'phone_hint' => '456', 'created_at' => now(),
+    ]);
     Queue::fake([SendBookingOtpJob::class]);
 
     publicFlowPickSlot($slug);
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.code', ['slug' => $slug]));
-    Queue::assertPushed(SendBookingOtpJob::class, 1);
-    $code = Queue::pushed(SendBookingOtpJob::class)->last()->code;
-
-    $this->post("/book/{$slug}/code", ['code' => $code === '111111' ? '222222' : '111111'])
-        ->assertRedirect(route('booking.public.code', ['slug' => $slug]));
-    assertBookingNotice($this->post("/book/{$slug}/code", ['code' => $code])->assertOk(), 'blocked');
+    Queue::assertNotPushed(SendBookingOtpJob::class);
+    $this->post("/book/{$slug}/code", ['code' => '123456'])->assertRedirect(route('booking.public.code', ['slug' => $slug]));
 });
 
 it('with codes on, tells a request already waiting only after the code is proved', function (): void {

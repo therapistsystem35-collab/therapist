@@ -1,4 +1,5 @@
 import type { FormEvent, ReactNode } from 'react';
+import { ReadOnlyReason, useReadOnly } from '@/lib/auth/readOnly';
 import { cn } from '@/lib/cn';
 import { ModalDraftRestored } from './ModalDraftRestored';
 
@@ -36,6 +37,8 @@ export function PhysioModalForm({
   textarea?: keyof typeof TEXTAREA;
   children?: ReactNode;
 }) {
+  const readOnly = useReadOnly();
+
   return (
     <form
       id={id}
@@ -47,7 +50,8 @@ export function PhysioModalForm({
       }}
     >
       {restoredNote !== undefined ? <ModalDraftRestored>{restoredNote}</ModalDraftRestored> : null}
-      <fieldset disabled={pending} className="m-0 min-w-0 border-0 p-0 pb-6">
+      <ReadOnlyReason />
+      <fieldset disabled={pending || readOnly} className="m-0 min-w-0 border-0 p-0 pb-6">
         {children}
       </fieldset>
     </form>

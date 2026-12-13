@@ -34,7 +34,7 @@ interface IAvailabilityService
      *
      * @return list<string>
      */
-    public function availableDates(int $therapistId, int $locationId, BookingPatientType $patientType, string $fromDate, string $toDate): array;
+    public function availableDates(int $therapistId, int $locationId, BookingPatientType $patientType, string $fromDate, string $toDate, ?int $excludeAppointmentId = null): array;
 
     /**
      * The first slot from today to the end of the horizon for each type, at that type's own session

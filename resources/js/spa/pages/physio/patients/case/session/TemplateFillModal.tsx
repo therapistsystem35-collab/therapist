@@ -54,7 +54,7 @@ export function TemplateFillModal({ patientId, caseId, sessionId, closed, target
       footer={readOnly ? (
         <SoftButton tone="neutral" size="modal" onClick={close}>{panelText('close')}</SoftButton>
       ) : (
-        <SoftButton tone="primary" size="modal" type="submit" form={FORM_ID} busy={fill.isPending} busyLabel={panelText('saving')} disabled={data === undefined}>{panelText('save_answers')}</SoftButton>
+        <SoftButton writes tone="primary" size="modal" type="submit" form={FORM_ID} busy={fill.isPending} busyLabel={panelText('saving')} disabled={data === undefined}>{panelText('save_answers')}</SoftButton>
       )}
       footerCancel={!readOnly}
     >

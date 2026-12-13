@@ -1,3 +1,4 @@
+import { WriteArea } from '@/lib/auth/readOnly';
 import { useSearchParams } from 'react-router-dom';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
 import { Stack } from '@/components/common/layout/layout';
@@ -92,20 +93,23 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
       <div className={cn('min-w-0 w-full', active !== 'booking' && SETTINGS_SKIN)} data-tab={active} data-settings-skin={active === 'booking' ? undefined : ''}>
         {active === 'security' && (
           <Stack gap="3">
+            {/* The password stays changeable when read only. */}
             <PasswordForm />
-            <DevicesPanel devices={payload.devices} />
+            <WriteArea><DevicesPanel devices={payload.devices} /></WriteArea>
           </Stack>
         )}
-        {active === 'reminders' && payload.reminders && <RemindersForm reminders={payload.reminders} therapistName={`${payload.profile.first_name} ${payload.profile.last_name}`.trim()} />}
+        {active === 'reminders' && payload.reminders && <WriteArea><RemindersForm reminders={payload.reminders} therapistName={`${payload.profile.first_name} ${payload.profile.last_name}`.trim()} /></WriteArea>}
         {active === 'practice' && (
-          <Stack gap="3">
-            <LocationsPanel locations={payload.locations} reminders={payload.reminders_enabled} />
-            <PracticeForm payload={payload} />
-          </Stack>
+          <WriteArea>
+            <Stack gap="3">
+              <LocationsPanel locations={payload.locations} reminders={payload.reminders_enabled} />
+              <PracticeForm payload={payload} />
+            </Stack>
+          </WriteArea>
         )}
         {active === 'booking' && payload.booking_enabled && <BookingPanel />}
-        {active === 'profile' && <ProfileForm payload={payload} />}
-        {active === 'exercises' && <LibraryPanel enabled={payload.library_enabled} />}
+        {active === 'profile' && <WriteArea><ProfileForm payload={payload} /></WriteArea>}
+        {active === 'exercises' && <WriteArea><LibraryPanel enabled={payload.library_enabled} /></WriteArea>}
         {active === 'categories' && <CategoriesPanel />}
       </div>
     </SectionNavLayout>

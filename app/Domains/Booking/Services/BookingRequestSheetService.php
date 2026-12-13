@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Support\LevantineArabicDate;
 use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
 use App\Domains\Booking\DTO\BookingAcceptOptions;
 use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\Enums\BookingAcceptResolution;
+use App\Domains\Booking\Enums\BookingForWhom;
 use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Repositories\BlockedPhoneRepository;
+use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Booking\Support\BookingContactLinks;
 use App\Domains\Booking\Support\BookingMessageText;
@@ -43,6 +49,10 @@ final class BookingRequestSheetService
         private readonly BookingPatientResolver $patients,
         private readonly WhatsAppVariableSanitizer $sanitizer,
         private readonly BlockedPhoneRepository $blockedPhones,
+        private readonly BookingSettingsRepository $settings,
+        private readonly IBookingRequestRepository $requests,
+        private readonly AppointmentClock $clock,
+        private readonly BookingExpiryWatchdog $watchdog,
     ) {}
 
     /**
@@ -74,6 +84,8 @@ final class BookingRequestSheetService
      */
     public function pendingIds(int $therapistId): array
     {
+        $this->watchdog->check();
+
         return BookingRequest::query()
             ->where('therapist_id', $therapistId)
             ->pending()
@@ -94,6 +106,46 @@ final class BookingRequestSheetService
 
         return $pending
             ->map(fn (BookingRequest $request): array => $this->row($request, $now, $this->sameTimeCount($request, $pending)))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Online bookings confirmed in the last seven days, newest first, whether the therapist accepted them
+     * (new patient) or the system did (returning patient). The day and time are the appointment's own, so a
+     * later move is shown; a cancelled or deleted appointment drops out.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function recentlyBooked(int $therapistId): array
+    {
+        $arabic = app()->getLocale() === 'ar';
+
+        return BookingRequest::query()
+            ->where('therapist_id', $therapistId)
+            ->where('status', BookingRequestStatus::Accepted)
+            ->where('decided_at', '>=', CarbonImmutable::now()->subDays(7)->setTimezone((string) config('app.timezone')))
+            ->whereHas('appointmentSchedule', fn ($query) => $query->where('status', '!=', AppointmentStatus::Cancelled))
+            ->with(['appointmentSchedule.patient.user', 'appointmentSchedule.therapistLocation'])
+            ->orderByDesc('decided_at')
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get()
+            ->map(function (BookingRequest $request) use ($arabic): array {
+                $appointment = $request->appointmentSchedule;
+                $start = CarbonImmutable::parse($appointment->date->toDateString().' '.$appointment->time);
+                $name = trim((string) $appointment->patient?->fullName());
+                $returning = $request->patient_type === BookingPatientType::Returning;
+
+                return [
+                    'name' => $name !== '' ? $name : __('booking.physio_calendar.request_patient'),
+                    'returning' => $returning,
+                    'typeLabel' => $returning ? __('booking.sheet.type_returning') : __('booking.sheet.type_new'),
+                    'dateLabel' => $arabic ? BookingPatientDate::day($start, 'ar') : $start->format('D, M j'),
+                    'timeLabel' => $arabic ? LevantineArabicDate::time($start) : $start->format('g:i A'),
+                    'locationName' => (string) ($appointment->therapistLocation?->name ?? ''),
+                ];
+            })
             ->values()
             ->all();
     }
@@ -168,6 +220,7 @@ final class BookingRequestSheetService
     private function row(BookingRequest $request, CarbonImmutable $now, int $sameTime): array
     {
         $conflict = $this->conflictFor($request);
+        $blocked = $this->blockedPhones->isBlocked((int) $request->therapist_id, (string) $request->phone_hash);
         $start = CarbonImmutable::parse($request->date->toDateString().' '.substr((string) $request->start_time, 0, 5));
         $patient = $request->patient;
         $name = $patient !== null ? trim((string) $patient->user?->fullName()) : trim((string) $request->full_name);
@@ -208,7 +261,8 @@ final class BookingRequestSheetService
             'callUrl' => BookingContactLinks::tel($request->phone_e164),
             'sameTime' => $sameTime,
             'sameTimeText' => $sameTime > 0 ? trans_choice('booking.sheet.same_time', $sameTime, ['count' => $sameTime]) : null,
-            'blocked' => $this->blockedPhones->isBlocked((int) $request->therapist_id, (string) $request->phone_hash),
+            'blocked' => $blocked,
+            'blockedText' => $blocked ? __('booking.sheet.blocked_text') : null,
             'strikes' => $strikes,
             'strikesLabel' => $strikes > 0 ? trans_choice('booking.sheet.strikes_count', $strikes, ['count' => $strikes]) : __('booking.sheet.strikes_none'),
             'timeLeft' => $minutesLeft >= 60
@@ -221,7 +275,7 @@ final class BookingRequestSheetService
                 self::CONFLICT_SLOT => __('booking.sheet.conflict_slot'),
                 default => null,
             },
-            'canAccept' => $conflict === null,
+            'canAccept' => $conflict === null && ! $blocked,
             // Only ever this therapist's own patients' names: the owner's own file, or a dependent's the
             // phone reaches. Null when the phone reaches no file here.
             'ownerPatientName' => $fileNames !== [] ? implode(', ', $fileNames) : null,
@@ -229,9 +283,17 @@ final class BookingRequestSheetService
             'ownerHasAccount' => $options->phoneHasOwner,
             // Anything but a plain new patient or a reachable returning file opens the dialog (spec 11.1 step 4).
             'needsChoice' => ! in_array($options->situation, [BookingAcceptOptions::READY, BookingAcceptOptions::INVALID_PHONE], true),
+            // "Me" bookings accept in one click; this opens the dialog to add the patient as a dependent instead.
+            'canChoose' => $options->situation === BookingAcceptOptions::READY && count($options->choices) > 1,
+            'forText' => $request->booking_for !== null && $request->booking_for !== BookingForWhom::Me
+                ? __('booking.sheet.for_whom', ['who' => $request->booking_for->label(), 'booker' => (string) $request->booker_name])
+                : null,
+            'limitWarning' => $this->limitWarning($request),
             'unresolvable' => $options->unresolvable && $options->situation !== BookingAcceptOptions::REMOVED_FILE,
             'removedFile' => $options->situation === BookingAcceptOptions::REMOVED_FILE,
             'accept' => $this->acceptDialog($request, $options),
+            // Whether a reject or accept sends the patient a WhatsApp, so the dialog can say so truthfully.
+            'messagesPatient' => BookingPatientMessages::enabled(),
         ];
     }
 
@@ -265,11 +327,13 @@ final class BookingRequestSheetService
             }
 
             $choice = match ($resolution) {
+                BookingAcceptResolution::Auto => $this->choice($resolution->value, __('booking.accept.choice_auto'), __('booking.accept.choice_auto_hint'), needsName: $request->patient_id === null),
                 BookingAcceptResolution::LinkExisting => $this->choice($resolution->value, __('booking.accept.choice_link_existing'), __('booking.accept.choice_link_existing_hint')),
-                BookingAcceptResolution::CreateDependent => $this->choice($resolution->value, __('booking.accept.choice_create_dependent'), __('booking.accept.choice_create_dependent_hint', ['guardian' => $guardian]), needsName: true, needsRelationship: true),
+                BookingAcceptResolution::CreateDependent => $this->choice($resolution->value, __('booking.accept.choice_create_dependent'), __('booking.accept.choice_create_dependent_hint', ['guardian' => $options->phoneHasOwner ? $guardian : ((string) $request->booker_name !== '' ? (string) $request->booker_name : __('booking.accept.guardian_booker'))]), needsName: true, needsRelationship: true, needsGuardianName: ! $options->phoneHasOwner),
                 BookingAcceptResolution::RestoreFile => $this->choice($resolution->value, __('booking.accept.choice_restore_file'), __('booking.accept.choice_restore_file_hint', ['name' => $removedName])),
                 BookingAcceptResolution::CreateNew => $this->choice($resolution->value, __('booking.accept.choice_create_new'), match (true) {
                     $removed !== null => __('booking.accept.choice_create_new_removed_hint', ['name' => $removedName]),
+                    $options->phoneHasOwner => __('booking.accept.choice_create_new_no_phone_hint'),
                     $options->situation === BookingAcceptOptions::STAFF_ACCOUNT => __('booking.accept.choice_create_new_no_phone_hint'),
                     default => __('booking.accept.choice_create_new_phone_hint'),
                 }, needsName: $options->createNewNeedsName),
@@ -296,6 +360,11 @@ final class BookingRequestSheetService
             'choices' => $choices,
             // The requester's typed name, offered for a person this accept creates. A returning request has none.
             'name' => trim((string) $request->full_name),
+            'guardianName' => trim((string) $request->booker_name),
+            'relationships' => array_map(
+                static fn (string $value): array => ['value' => $value, 'label' => __('booking.relationships.'.str_replace(' ', '_', $value))],
+                BookingPatientResolver::RELATIONSHIPS,
+            ),
         ];
     }
 
@@ -304,9 +373,23 @@ final class BookingRequestSheetService
      *
      * @return array{value: string, label: string, hint: string, needsName: bool, needsRelationship: bool}
      */
-    private function choice(string $value, string $label, string $hint, bool $needsName = false, bool $needsRelationship = false): array
+    private function choice(string $value, string $label, string $hint, bool $needsName = false, bool $needsRelationship = false, bool $needsGuardianName = false): array
     {
-        return ['value' => $value, 'label' => $label, 'hint' => $hint, 'needsName' => $needsName, 'needsRelationship' => $needsRelationship];
+        return ['value' => $value, 'label' => $label, 'hint' => $hint, 'needsName' => $needsName, 'needsRelationship' => $needsRelationship, 'needsGuardianName' => $needsGuardianName];
+    }
+
+    /**
+     * Accepting above the patient's booking limit is allowed, so the therapist is only warned.
+     */
+    private function limitWarning(BookingRequest $request): ?string
+    {
+        $therapistId = (int) $request->therapist_id;
+        $limit = (int) ($this->settings->findForTherapist($therapistId)?->max_upcoming_per_phone ?? 0);
+        $upcoming = $this->requests->countUpcomingOnlineForPhone($therapistId, (string) $request->phone_hash, $this->clock->nowFor($therapistId));
+
+        return $limit > 0 && $upcoming >= $limit
+            ? trans_choice('booking.sheet.over_limit', $upcoming, ['count' => $upcoming, 'limit' => $limit])
+            : null;
     }
 
     /**

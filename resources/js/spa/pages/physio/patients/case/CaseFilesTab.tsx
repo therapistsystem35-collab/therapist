@@ -53,7 +53,7 @@ export function CaseFilesTab({
   const remove = useDeleteCaseDocument(patientId, caseId);
   const [deleting, setDeleting] = useState<CaseDocument | null>(null);
   const uploadButton = (variant: 'primary' | 'tinted') => closed ? null : (
-    <Button variant={variant} size="record" type="button" icon={<Icon icon={UploadIcon} />} onClick={onUpload}>{text('upload_document')}</Button>
+    <Button writes variant={variant} size="record" type="button" icon={<Icon icon={UploadIcon} />} onClick={onUpload}>{text('upload_document')}</Button>
   );
   const list = documents.data?.documents ?? [];
 
@@ -113,7 +113,7 @@ export function CaseFilesTab({
                   {docText('download')}
                 </Button>
                 {closed ? null : (
-                  <Button
+                  <Button writes
                     variant="outlined"
                     size="record"
                     iconOnly
@@ -138,7 +138,7 @@ export function CaseFilesTab({
         {body}
       </Card>
 
-      <ConfirmModal
+      <ConfirmModal writes
         title={docText('delete_document')}
         dialogId="case-document-delete"
         open={deleting !== null}

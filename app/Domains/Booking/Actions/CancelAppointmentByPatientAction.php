@@ -15,6 +15,7 @@ use App\Domains\Booking\Events\AppointmentCancelledByPatient;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingManageLinkService;
+use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingPortalService;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
@@ -38,6 +39,7 @@ final class CancelAppointmentByPatientAction
         private readonly BookingPortalService $portal,
         private readonly AppointmentService $appointments,
         private readonly AuditLogService $audit,
+        private readonly BookingOpenGate $gate,
     ) {}
 
     public function execute(string $token): ManageCancelResult
@@ -63,6 +65,10 @@ final class CancelAppointmentByPatientAction
 
         if ($request === null || $appointment === null || ! $this->portal->holdsAppointment($viewer, $appointment)) {
             return new ManageCancelResult(ManageCancelResult::GONE);
+        }
+
+        if ($this->gate->readOnly((int) $request->therapist_id)) {
+            return new ManageCancelResult(ManageCancelResult::NOT_ALLOWED);
         }
 
         return $this->cancel($requestId, (int) $request->therapist_id, $viewer);

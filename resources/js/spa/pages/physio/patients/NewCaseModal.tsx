@@ -133,7 +133,7 @@ export function NewCaseModal({ patientId, areas, open, onClose }: NewCaseModalPr
           <SoftButton tone="neutral" size="modal" disabled={pending} onClick={discard}>
             {t('kit.cancel')}
           </SoftButton>
-          <SoftButton tone="primary" size="modal" type="submit" form={FORM_ID} busy={pending} busyLabel={text('creating')}>
+          <SoftButton writes tone="primary" size="modal" type="submit" form={FORM_ID} busy={pending} busyLabel={text('creating')}>
             {text('create_case')}
           </SoftButton>
         </>

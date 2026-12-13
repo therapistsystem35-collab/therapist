@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Presentation\Screens;
 
+use App\Domains\Booking\Actions\ChangeAppointmentByPatientAction;
 use App\Domains\Booking\DTO\ManageLinkView;
 use App\Domains\Booking\Presentation\BookingHeaderData;
 use App\Domains\Booking\Presentation\BookingScreenParts;
@@ -25,6 +26,7 @@ final class ManageScreen
         private readonly BookingManageLinkService $links,
         private readonly BookingPublicPageService $pages,
         private readonly BookingHeaderData $headers,
+        private readonly ChangeAppointmentByPatientAction $change,
     ) {}
 
     /**
@@ -66,6 +68,8 @@ final class ManageScreen
                 'insideCutoff' => $screen->insideCutoff,
                 'bookAgain' => $screen->bookAgain,
                 'addToCalendar' => $screen->addToCalendar,
+                'change' => $this->change->allowed($view),
+                'changeLimit' => $this->change->limitReached($view),
             ],
             'therapist' => $therapist !== null ? BookingScreenParts::displayTherapist($therapist) : null,
             'headerMode' => $headerMode,
