@@ -184,6 +184,22 @@ describe('physio patients list', () => {
     expect(byRole(page.root, 'button', 'Clear filters')).toBeNull();
   });
 
+  it('removes phone display separators from the list query while keeping the entered search visible', async () => {
+    const page = await renderPage(<PhysioPatientsPage />, {
+      path: URL,
+      routes: { [LIST]: list([row('p1', 'Sarah Gg Demo', { phone: '+961 70 000 222' })]) },
+    });
+    await waitFor(() => hasText(page.root, 'Sarah Gg Demo'));
+
+    const search = byRole(page.root, 'textbox', 'Name, phone, or email…') as HTMLInputElement;
+    await typeInto(search, ' 000 222 ');
+    await waitFor(() => page.api.last(LIST)?.params?.q === '000222', 'the normalized phone search');
+
+    expect(page.api.last(LIST)?.params?.q).toBe('000222');
+    expect((byRole(page.root, 'textbox', 'Name, phone, or email…') as HTMLInputElement).value).toBe(' 000 222 ');
+    expect(hasText(page.root, 'Search: 000 222')).toBe(true);
+  });
+
   it('has no Apply button, and no Clear button while nothing is filtered', async () => {
     const page = await renderPage(<PhysioPatientsPage />, { path: URL, routes: { [LIST]: list([row('p1', 'Ali Haddad')]) } });
     await waitFor(() => hasText(page.root, 'Ali Haddad'));

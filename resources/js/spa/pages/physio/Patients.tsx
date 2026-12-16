@@ -70,6 +70,14 @@ function plainOptions(options: [string, string][]): FilterOption[] {
   return options.map(([value, label]) => ({ value, label }));
 }
 
+/** The patient directory stores phone numbers without display separators. Keep the entered text in the UI, but search using its comparable form. */
+function patientListSearch(value: string): string {
+  const term = value.trim();
+  return /^[+\d\s().-]+$/.test(term) && /\d/.test(term)
+    ? term.replace(/[\s().-]/g, '')
+    : term;
+}
+
 /** Stored value sent to the API (English) and the label key shown. */
 const RELATIONSHIPS: [string, string][] = [
   ['mother', 'relationship_mother'],
@@ -114,7 +122,7 @@ export function PhysioPatientsPage() {
   const [hits, setHits] = useState<PatientSearchHit[]>([]);
 
   const recent = useRecentPatients();
-  const list = usePhysioPatients({ ...applied, q: applied.q.trim() === '*' ? '' : applied.q.trim() }, cursor);
+  const list = usePhysioPatients({ ...applied, q: applied.q.trim() === '*' ? '' : patientListSearch(applied.q) }, cursor);
   const pin = useTogglePatientPin();
   const reorder = useReorderPinnedPatients();
   const search = useSearchPatients();
@@ -392,9 +400,15 @@ export function PhysioPatientsPage() {
             width="md"
             trigger={<Button touch variant="secondary" icon={<><ClockIcon aria-hidden="true" /><ChevronDownIcon aria-hidden="true" /></>}>{t('physio.patients.recently_opened')}</Button>}
           >
-            <div className="grid gap-1">
+            <div className="grid divide-y divide-border/80">
               {(recent.data ?? []).map((patient) => (
-                <ButtonLink key={patient.id} to={profileUrl(patient.id)} variant="ghost" size="md">
+                <ButtonLink
+                  key={patient.id}
+                  to={profileUrl(patient.id)}
+                  variant="ghost"
+                  size="md"
+                  faceClassName="min-h-11 w-full min-w-0 justify-start rounded-none px-3 py-3 text-start whitespace-normal hover:bg-muted/70"
+                >
                   {patient.file_no ? `${patient.name} · ${patient.file_no}` : patient.name}
                 </ButtonLink>
               ))}
