@@ -14,6 +14,7 @@ use App\Domains\Templates\Presenters\TemplateEditorPresenter;
 use App\Domains\Templates\Requests\PreviewTemplateRules;
 use App\Domains\Templates\Requests\SaveCustomTemplateRules;
 use App\Domains\Templates\Services\TemplateService;
+use App\Domains\Templates\Support\TemplateBuilderFields;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Resources\Physio\Templates\TemplateEditorResource;
 use App\Http\Resources\Physio\Templates\TemplatePreviewResource;
@@ -96,7 +97,7 @@ final class PhysioTemplateEditorController
             SaveCustomTemplateRules::messages(),
         );
 
-        $fields = $this->templates->normalizeCustomTemplateFields($request->input('newTemplate_fields', []));
+        $fields = TemplateBuilderFields::normalize($request->input('newTemplate_fields', []));
         $description = BlankToNull::string($validated['newTemplate_desc'] ?? null);
 
         try {

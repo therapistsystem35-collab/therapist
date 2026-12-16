@@ -19,7 +19,7 @@ final class AdminTemplateOptionsResource extends JsonResource
 {
     /**
      * @param  list<array{user_id: int|string, label: string}>  $therapists  TherapistUserSelectRepository::activeTherapistsForAdminSelectOrderedByLabel()
-     * @param  array<string, mixed>  $emptyField  TemplateService::emptyBuilderFieldRow()
+     * @param  array<string, mixed>  $emptyField  TemplateBuilderFields::emptyRow()
      */
     public function __construct(array $therapists, private readonly array $emptyField)
     {

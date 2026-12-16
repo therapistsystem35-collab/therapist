@@ -10,6 +10,7 @@ use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Requests\AdminTemplateRules;
 use App\Domains\Templates\Services\TemplateService;
+use App\Domains\Templates\Support\TemplateBuilderFields;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Domains\Users\Models\User;
 use App\Http\Resources\Admin\Templates\AdminTemplateCardResource;
@@ -43,7 +44,7 @@ final class AdminTemplateController
 
         return (new AdminTemplateOptionsResource(
             $this->therapists->activeTherapistsForAdminSelectOrderedByLabel(),
-            $this->templates->emptyBuilderFieldRow(),
+            TemplateBuilderFields::emptyRow(),
         ))->response();
     }
 
@@ -62,7 +63,7 @@ final class AdminTemplateController
             appliesToCase: (bool) $validated['applies_to_case'],
             appliesToSession: (bool) $validated['applies_to_session'],
             isDefault: $isAdminOwner,
-            fields: $rows === [] ? [] : $this->templates->normalizeCustomTemplateFields($rows),
+            fields: $rows === [] ? [] : TemplateBuilderFields::normalize($rows),
         ));
 
         return MutationResultResource::created((int) $created->id);

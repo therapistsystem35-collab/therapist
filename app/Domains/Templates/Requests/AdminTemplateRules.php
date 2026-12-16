@@ -28,7 +28,7 @@ final class AdminTemplateRules
             'applies_to_session' => ['boolean'],
             'fields' => ['nullable', 'array', 'max:'.PreviewTemplateRules::MAX_FIELDS],
             'fields.*' => ['array'],
-            // Length limits stay in TemplateService::normalizeCustomTemplateFields; these only keep nested arrays out of its string casts.
+            // Length limits stay in TemplateBuilderFields::normalize(); these only keep nested arrays out of its string casts.
             // Every key the service reads is listed so validated() keeps it.
             'fields.*.type' => ['nullable', 'string'],
             'fields.*.required' => ['nullable'],

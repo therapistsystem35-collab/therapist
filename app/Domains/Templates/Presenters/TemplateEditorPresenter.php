@@ -11,6 +11,7 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
+use App\Domains\Templates\Support\TemplateBuilderFields;
 
 /**
  * The physio template editor (F20): the builder rows of a template (or one empty row for a new one),
@@ -31,8 +32,8 @@ final class TemplateEditorPresenter
     {
         $readOnly = $template !== null && ! $this->templates->canEditCustomTemplateMetadata($template, $therapistId);
         $fields = $template !== null
-            ? $this->templates->builderFieldRowsFromTemplate($template)
-            : [$this->templates->emptyBuilderFieldRow()];
+            ? TemplateBuilderFields::rowsFromTemplate($template)
+            : [TemplateBuilderFields::emptyRow()];
         $status = $template?->status instanceof TemplatePublicationStatus
             ? $template->status->value
             : TemplatePublicationStatus::Draft->value;
@@ -55,7 +56,7 @@ final class TemplateEditorPresenter
             'newTemplate_allowsRepeat' => (bool) ($template->allows_repeat ?? true),
             'newTemplate_fields' => $fields,
             'locked_field_ids' => $template !== null ? $this->templates->answeredFieldIds($template) : [],
-            'empty_field' => $this->templates->emptyBuilderFieldRow(),
+            'empty_field' => TemplateBuilderFields::emptyRow(),
             'type_options' => collect(TemplateFieldType::creatable())
                 ->reject(static fn (TemplateFieldType $type): bool => $type === TemplateFieldType::Section)
                 ->map(static fn (TemplateFieldType $type): array => [

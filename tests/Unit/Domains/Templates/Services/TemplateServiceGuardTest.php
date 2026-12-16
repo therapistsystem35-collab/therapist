@@ -10,6 +10,7 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Repositories\TemplateRepository;
 use App\Domains\Templates\Services\TemplateService;
+use App\Domains\Templates\Support\TemplateBuilderFields;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -392,7 +393,7 @@ it('rejects grid as a field type through domain normalization since it is seed-d
         'scale_step' => 1,
     ]];
 
-    expect(fn () => app(TemplateService::class)->normalizeCustomTemplateFields($fields))
+    expect(fn () => TemplateBuilderFields::normalize($fields))
         ->toThrow(ValidationException::class);
 });
 
@@ -407,7 +408,7 @@ it('rejects a select option that exceeds the maximum length', function (): void 
         'scale_step' => 1,
     ]];
 
-    expect(fn () => app(TemplateService::class)->normalizeCustomTemplateFields($fields))
+    expect(fn () => TemplateBuilderFields::normalize($fields))
         ->toThrow(ValidationException::class);
 });
 
@@ -423,7 +424,7 @@ it('reports every incomplete question instead of stopping at the first', functio
     ];
 
     try {
-        app(TemplateService::class)->normalizeCustomTemplateFields([
+        TemplateBuilderFields::normalize([
             $blank('section'),
             [
                 'label' => 'Pain',

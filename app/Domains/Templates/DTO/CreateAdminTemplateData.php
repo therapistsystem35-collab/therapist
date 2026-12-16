@@ -8,7 +8,7 @@ readonly class CreateAdminTemplateData
 {
     /**
      * @param  array<int, array<string, mixed>>  $fields  Normalized field rows (see
-     *                                                    TemplateService::normalizeCustomTemplateFields()).
+     *                                                    TemplateBuilderFields::normalize()).
      *                                                    Empty by default — Admin's create flow keeps field
      *                                                    building optional so metadata-only templates remain
      *                                                    supported exactly as before Task 6.
