@@ -94,6 +94,11 @@ return [
     ],
     'home_page' => [
         'care_team_notices' => 'إشعارات فريق الرعاية',
+        'booking_code' => 'رمز الحجز',
+        'booking_code_for' => 'رمز الحجز لـ :name',
+        'booking_code_hint' => 'للحجز أونلاين، أدخل رقم هاتفك وهذا الرمز في صفحة حجز العيادة.',
+        'copy_booking_code' => 'نسخ رمز الحجز',
+        'booking_code_copied' => 'تم نسخ رمز الحجز',
         'dismiss_notice' => 'إخفاء الإشعار',
         'got_it' => 'حسناً',
         'your_treatment' => 'علاجك',

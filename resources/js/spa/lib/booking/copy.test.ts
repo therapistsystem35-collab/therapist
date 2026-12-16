@@ -115,7 +115,7 @@ describe('details', () => {
     const miss = text(recorded('details-nomatch'));
 
     expect(miss).toContain("We couldn't find a file with these details.");
-    expect(miss).toContain('Please check both numbers and try again, or continue as a new patient.');
+    expect(miss).toContain('Please check your mobile number and booking code and try again, or continue as a new patient.');
     expect(miss).toContain('Try again');
     expect(miss).toContain('Continue as a new patient');
   });

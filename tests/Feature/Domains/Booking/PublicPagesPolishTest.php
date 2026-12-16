@@ -26,7 +26,7 @@ it('names the returning button Confirm booking while it waits', function (): voi
     [$therapist, , $slug] = publicFlowSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
     publicFlowPickSlot($slug, 'returning');
-    publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    publicFlowReturningDetails($slug, (string) $patient->booking_code)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
     // A returning summary makes the button "Confirm booking": resources/js/spa/lib/booking/review.test.ts.
     expect(bookingProps($this->get("/book/{$slug}/review"))['summary']['type'])->toBe('returning');
@@ -179,7 +179,7 @@ it('gives every public error a next step', function (string $key): void {
 })->with([
     'errors.pick_type', 'errors.location_unavailable', 'errors.slot_gone', 'errors.slot_gone_new', 'errors.turnstile',
     'errors.phone_invalid', 'errors.phone_country', 'errors.phone_not_mobile', 'errors.otp_rate_limited', 'errors.code_wrong',
-    'errors.code_locked', 'errors.code_expired', 'errors.verify_again', 'errors.file_number', 'errors.name', 'errors.consent',
+    'errors.code_locked', 'errors.code_expired', 'errors.verify_again', 'errors.booking_code', 'errors.name', 'errors.consent',
     'time.no_slots', 'time.no_slots_month', 'time.no_days_next', 'taken.none', 'details.locked', 'details.no_match_next',
     'notice.closed_lead', 'notice.blocked_lead', 'notice.pending_limit_lead', 'notice.upcoming_limit_lead', 'notice.link_paused_lead',
     'notice.rate_limited_lead', 'notice.rate_limited_slots_lead', 'inactive.next', 'closed.lead', 'manage.gone_lead',

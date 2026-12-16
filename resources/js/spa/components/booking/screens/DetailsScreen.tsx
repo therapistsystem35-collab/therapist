@@ -14,7 +14,7 @@ import { BookingProgress } from '../../../shells/booking/BookingHeading';
 import { BookingCountryPicker } from '../../../shells/booking/BookingCountryPicker';
 import { BookingActionBar } from '../../../shells/booking/BookingActionBar';
 import { BookingSummaryBar } from '../../../shells/booking/BookingSummaryBar';
-import { BookingFieldError, BotTrap, bookingTurnstileLook, ClinicNumberLine, ErrorSummary, fieldError, TurnstileBox, TurnstileSubmit, turnstileOn } from './parts';
+import { BookingFieldError, BotTrap, bookingTurnstileLook, ErrorSummary, fieldError, TurnstileBox, TurnstileSubmit, turnstileOn } from './parts';
 
 export interface Country {
   code: string;
@@ -41,8 +41,8 @@ export interface DetailsProps extends BookingProps {
   otp: boolean;
 }
 
-/** The form a file number takes on the clinic's cards: the same in both languages. */
-const FILE_NUMBER_EXAMPLE = 'P-0042';
+/** The shape of a booking code (HUS-90): the same in both languages. */
+const BOOKING_CODE_EXAMPLE = 'A7K4M9QD';
 
 const FOR_WHOM = ['me', 'child', 'parent', 'other'] as const;
 
@@ -51,7 +51,7 @@ interface Answers {
   booker_name: string;
   full_name: string;
   phone: string;
-  file_number: string;
+  booking_code: string;
 }
 
 /** Where typed answers wait while the page reloads in the other language (never kept longer). */
@@ -256,7 +256,7 @@ function BookingPhoneField({
   );
 }
 
-/** Your details: name and phone, or file number and phone for a returning patient. */
+/** Your details: name and phone, or booking code and phone for a returning patient. */
 export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNode {
   const { t } = useT();
   const { submit, pending } = useBookingActions();
@@ -276,12 +276,12 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
       booker_name: persisted.booker_name ?? props.old?.booker_name ?? props.bookerName ?? '',
       full_name: persisted.full_name ?? props.old?.full_name ?? props.fullName ?? '',
       phone: persisted.phone ?? initialPhone(props, options),
-      file_number: persisted.file_number ?? '',
+      booking_code: persisted.booking_code ?? '',
     };
   });
   const answersRef = useRef(answers);
   answersRef.current = answers;
-  const fileNumber = useRef<HTMLInputElement>(null);
+  const bookingCode = useRef<HTMLInputElement>(null);
   const { token, failed } = useTurnstile('details-turnstile', bookingTurnstileLook());
   const trap = useRef<HTMLInputElement>(null);
   const set = (key: keyof Answers) => (value: string) => setAnswers((current) => ({ ...current, [key]: value }));
@@ -311,7 +311,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
   const send = () => {
     void submit(`/book/${props.slug}/details`, {
       ...(returning
-        ? { file_number: answers.file_number }
+        ? { booking_code: answers.booking_code }
         : { full_name: answers.full_name, booking_for: answers.booking_for, booker_name: answers.booking_for === 'me' ? '' : answers.booker_name }),
       phone: answers.phone,
       country: countryOf(answers.phone, options),
@@ -322,14 +322,14 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
 
   const nameError = fieldError(props, 'full_name');
   const phoneError = fieldError(props, 'phone');
-  const fileError = fieldError(props, 'file_number');
+  const codeError = fieldError(props, 'booking_code');
   const bookerError = fieldError(props, 'booker_name');
   const forSomeoneElse = answers.booking_for !== 'me';
   const describe = (name: string, hint: string | null, error: string | null) => [hint, error ? `${name}-error` : null].filter(Boolean).join(' ') || undefined;
 
   // Keys drawn under their field; the summary lists the rest.
   const formShown = !(returning && (noMatch || locked));
-  const detailsInline = formShown ? [returning ? 'file_number' : 'full_name', 'phone', ...(!returning && forSomeoneElse ? ['booker_name'] : []), ...(turnstileOn() ? ['turnstile'] : [])] : [];
+  const detailsInline = formShown ? [returning ? 'booking_code' : 'full_name', 'phone', ...(!returning && forSomeoneElse ? ['booker_name'] : []), ...(turnstileOn() ? ['turnstile'] : [])] : [];
 
   return (
     <div className="w-full" data-screen="details">
@@ -351,11 +351,11 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
             {!locked ? (
               <a
                 className={bookingButtonClass('secondary', 'w-full sm:w-auto')}
-                href="#file_number"
+                href="#booking_code"
                 onClick={(event) => {
                   event.preventDefault();
-                  set('file_number')('');
-                  fileNumber.current?.focus();
+                  set('booking_code')('');
+                  bookingCode.current?.focus();
                 }}
                 data-try-again
               >
@@ -469,14 +469,14 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
 
           {returning ? (
             <>
-              <label className={bookingLabelClass} htmlFor="file_number">
-                {t('booking.details.file_label')}
+              <label className={bookingLabelClass} htmlFor="booking_code">
+                {t('booking.details.booking_code_label')}
               </label>
               <input
-                ref={fileNumber}
+                ref={bookingCode}
                 className={bookingInputClass}
-                id="file_number"
-                name="file_number"
+                id="booking_code"
+                name="booking_code"
                 type="text"
                 inputMode="text"
                 autoComplete="off"
@@ -484,19 +484,19 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
                 autoCorrect="off"
                 spellCheck={false}
                 enterKeyHint="done"
-                maxLength={100}
+                maxLength={40}
                 dir="ltr"
-                placeholder={FILE_NUMBER_EXAMPLE}
-                value={answers.file_number}
-                onChange={(event) => set('file_number')(event.target.value)}
-                aria-describedby={describe('file_number', 'file_number-hint', fileError)}
-                aria-invalid={fileError ? 'true' : undefined}
+                placeholder={BOOKING_CODE_EXAMPLE}
+                value={answers.booking_code}
+                onChange={(event) => set('booking_code')(event.target.value)}
+                aria-describedby={describe('booking_code', 'booking_code-hint', codeError)}
+                aria-invalid={codeError ? 'true' : undefined}
                 required
               />
-              <p className="mt-2 mb-0 text-[0.8125rem] text-tl-muted" id="file_number-hint">
-                {t('booking.details.file_hint')}
+              <p className="mt-2 mb-0 text-[0.8125rem] text-tl-muted" id="booking_code-hint">
+                {t('booking.details.booking_code_hint')}
               </p>
-              <BookingFieldError name="file_number" error={fileError} />
+              <BookingFieldError name="booking_code" error={codeError} />
             </>
           ) : otp ? (
             <p className="mt-2 mb-0 flex items-center gap-1.5 text-[0.8125rem] text-tl-muted" id="phone-hint">
@@ -515,7 +515,6 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
         </form>
       ) : null}
 
-      {returning ? <ClinicNumberLine props={props} lead={t('booking.details.no_file')} className="mt-6 mb-0 text-sm text-tl-muted" /> : null}
     </div>
   );
 }

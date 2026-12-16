@@ -398,7 +398,7 @@ it('accepts a returning fallback request on the existing file without creating a
     [$therapist, [$location]] = acceptSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456');
-    $created = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null]);
+    $created = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null]);
     // A direct confirm happened. Make a request that went pending instead by deleting then restoring.
     expect($created->status)->toBe('confirmed');
 

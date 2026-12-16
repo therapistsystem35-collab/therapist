@@ -102,7 +102,16 @@ export type AdminGuardian = {
   edit: AdminGuardianFields;
 };
 
-export type AdminPatientTherapist = { id: string | null; name: string; type: string | null; plan: string | null; file_no: string; first_visit: string | null };
+export type AdminPatientTherapist = {
+  id: string | null;
+  name: string;
+  type: string | null;
+  plan: string | null;
+  file_no: string;
+  /** HUS-90: the booking code of this therapist file. Admin and patient only. */
+  booking_code: string | null;
+  first_visit: string | null;
+};
 
 export type AdminPatientPortal = {
   badge: 'active' | 'awaiting_first_login' | 'activation_pending' | 'not_activated';

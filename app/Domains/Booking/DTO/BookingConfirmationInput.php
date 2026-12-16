@@ -44,7 +44,7 @@ final readonly class BookingConfirmationInput
         /** The uuid the manage token was derived from. Generated here when absent. */
         public ?string $requestUuid = null,
         public string $locale = 'en',
-        /** Direct confirm: how the patient proved the file, for the audit (file_number, otp or portal). */
+        /** Direct confirm: how the patient proved the file, for the audit (booking_code, otp or portal). */
         public ?string $verificationMethod = null,
         /** Therapist accept: how the therapist chose to add the patient, for the audit. Auto when there was nothing to choose. */
         public ?BookingAcceptResolution $acceptResolution = null,

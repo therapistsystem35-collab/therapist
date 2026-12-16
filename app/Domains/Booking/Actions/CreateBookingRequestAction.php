@@ -36,7 +36,7 @@ use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\BookingTokenService;
 use App\Domains\Booking\Services\ReturningPatientMatcher;
 use App\Domains\Booking\Services\SessionPhoneResolver;
-use App\Domains\Booking\Support\BookingFileNumber;
+use App\Domains\Booking\Support\BookingCodeInput;
 use App\Domains\Booking\Support\BookingPatientName;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Booking\Support\BookingRateLimits;
@@ -250,7 +250,7 @@ final class CreateBookingRequestAction
         }
 
         // With codes on, a new patient's phone must have passed one. A returning patient proves the file
-        // with the phone and file number instead and needs no code.
+        // with the phone and booking code instead and needs no WhatsApp code.
         if (! $portal && $data->patientType === BookingPatientType::New && (bool) config('booking.otp_enabled') && ! $session->otpVerified) {
             return new CreateBookingRequestResult(CreateBookingRequestResult::NOT_VERIFIED);
         }
@@ -262,7 +262,7 @@ final class CreateBookingRequestAction
             // blocked message is only ever shown to someone who matched a file.
             $patientId = $portal
                 ? ($this->matcher->isCandidate($therapistId, $phone->comparable, (int) $data->patientId) ? (int) $data->patientId : null)
-                : $this->matchFile($therapistId, $phone, (string) $data->fileNumber, $ipHash);
+                : $this->matchCode($therapistId, $phone, (string) $data->bookingCode, $ipHash);
 
             if ($patientId === null) {
                 return $this->fileNotFound($therapistId, $phone, $ipHash, $portal);
@@ -382,7 +382,7 @@ final class CreateBookingRequestAction
                 visitorHash: $data->visitorHash,
                 requestUuid: $uuid,
                 locale: $data->locale,
-                verificationMethod: $portal ? 'portal' : 'file_number',
+                verificationMethod: $portal ? 'portal' : 'booking_code',
             ));
 
             return match ($result->status) {
@@ -398,15 +398,16 @@ final class CreateBookingRequestAction
     }
 
     /**
-     * The public file match, refused outright while the file number option is locked (spec 7.2 step 4.5).
+     * The public file match by booking code, refused outright while the returning option is locked (spec 7.2
+     * step 4.5).
      */
-    private function matchFile(int $therapistId, BookingPhone $phone, string $fileNumber, string $ipHash): ?int
+    private function matchCode(int $therapistId, BookingPhone $phone, string $bookingCode, string $ipHash): ?int
     {
         if (BookingRateLimits::fileMatchLocked($therapistId, $phone->hash, $ipHash)) {
             return null;
         }
 
-        return $this->matcher->matchFile($therapistId, $phone->comparable, $fileNumber);
+        return $this->matcher->matchCode($therapistId, $phone->comparable, $bookingCode);
     }
 
     /**
@@ -625,11 +626,11 @@ final class CreateBookingRequestAction
                 $errors['patient_id'] = ['Pick the patient to book for.'];
             }
 
-            if (! $portal && BookingFileNumber::forms((string) $data->fileNumber) === []) {
-                $errors['file_number'] = ['Enter your patient file number.'];
+            if (! $portal && BookingCodeInput::normalize((string) $data->bookingCode) === '') {
+                $errors['booking_code'] = ['Enter your booking code.'];
             }
         } else {
-            if ($data->patientId !== null || $data->fileNumber !== null) {
+            if ($data->patientId !== null || $data->bookingCode !== null) {
                 $errors['patient_id'] = ['A new patient does not pick an existing file.'];
             }
 

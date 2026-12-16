@@ -24,7 +24,7 @@ function directConfirm(User $therapist, $location, Patient $patient, array $over
 {
     return createRequestSubmit($therapist, $location, array_merge([
         'patientType' => BookingPatientType::Returning,
-        'fileNumber' => $patient->file_no,
+        'bookingCode' => $patient->booking_code,
         'fullName' => null,
     ], $overrides));
 }
@@ -93,9 +93,10 @@ it('records the system, not the therapist, as the actor of a direct confirm', fu
         ->and($confirmed->entity_type)->toBe('booking_request')
         ->and($confirmed->new_values['appointment_schedule_id'])->toBe($appointment->id)
         ->and($confirmed->new_values['consent'])->toBeTrue()
-        ->and($confirmed->new_values['verification'])->toBe('file_number')
+        ->and($confirmed->new_values['verification'])->toBe('booking_code')
         ->and(json_encode($confirmed->new_values))->not->toContain('+961')
-        ->and(json_encode($confirmed->new_values))->not->toContain((string) Patient::query()->sole()->file_no);
+        ->and(json_encode($confirmed->new_values))->not->toContain((string) Patient::query()->sole()->file_no)
+        ->and(json_encode($confirmed->new_values))->not->toContain((string) Patient::query()->sole()->booking_code);
 });
 
 it('confirms a guardian linked dependent for the phone owner', function (): void {

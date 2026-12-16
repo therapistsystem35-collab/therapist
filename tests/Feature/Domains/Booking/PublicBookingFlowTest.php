@@ -387,7 +387,7 @@ it('confirms a returning patient by phone and file number and shows "Your appoin
     $patient = createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
     publicFlowPickSlot($slug, 'returning', '2026-11-04', '10:00');
     config()->set('booking.otp_enabled', true);
-    publicFlowReturningVerified($slug, $patient->file_no);
+    publicFlowReturningVerified($slug, (string) $patient->booking_code);
 
     $review = assertBookingScreen($this->get("/book/{$slug}/review"), 'review', 'Ah***d N.');
     assertBookingScreenLacks($review, 'Ahmad Nasser');
@@ -434,7 +434,7 @@ it('rebuilds the done screen with the same manage link when a second submit reac
         config()->set('booking.otp_enabled', true);
         $patient = createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
         publicFlowPickSlot($slug, 'returning');
-        publicFlowReturningVerified($slug, $patient->file_no);
+        publicFlowReturningVerified($slug, (string) $patient->booking_code);
     } else {
         publicFlowToReview($slug);
     }

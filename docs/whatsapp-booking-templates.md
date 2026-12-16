@@ -24,23 +24,21 @@ Therapist: {{4}}
 Clinic: {{5}}
 Address: {{6}}
 
-Your file number: {{7}}
-Use it with your phone number to book next time.
+To book next time, find your booking code in your patient portal.
 
 ———
 
-مرحباً {{8}}،
+مرحباً {{7}}،
 
 تم تأكيد موعدك.
 
-التاريخ: {{9}}
-الوقت: {{10}}
-المعالج: {{11}}
-العيادة: {{12}}
-العنوان: {{13}}
+التاريخ: {{8}}
+الوقت: {{9}}
+المعالج: {{10}}
+العيادة: {{11}}
+العنوان: {{12}}
 
-رقم ملفك: {{14}}
-استخدمه مع رقم هاتفك للحجز في المرة القادمة.
+للحجز في المرة القادمة، تجد رمز الحجز في بوابة المريض.
 
 TheraLink
 ```
@@ -50,7 +48,9 @@ Buttons:
 1. `Directions · الاتجاهات` → `https://theralink.cloud/map/{{1}}`
 2. `Manage booking · إدارة` → `https://theralink.cloud/booking/{{1}}`
 
-Sample values: Rami Khoury, Nov 4, 2026, 10:00 AM, Dr. Lara Haddad, Hamra Clinic, Hamra Street, Beirut, P-0042 / رامي خوري, 4 تشرين الثاني 2026, 10:00 صباحاً, Dr. Lara Haddad, عيادة الحمرا, شارع الحمرا، بيروت, P-0042
+Sample values: Rami Khoury, Nov 4, 2026, 10:00 AM, Dr. Lara Haddad, Hamra Clinic, Hamra Street, Beirut / رامي خوري, 4 تشرين الثاني 2026, 10:00 صباحاً, Dr. Lara Haddad, عيادة الحمرا, شارع الحمرا، بيروت
+
+No file number and no booking code (HUS-90): no message carries either. If an older version of this template with 14 variables was already submitted, submit this 12 variable version as a new version before turning `BOOKING_PATIENT_UPDATES` on.
 
 ## `booking_changed`
 

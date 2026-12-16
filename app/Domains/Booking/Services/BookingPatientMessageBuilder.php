@@ -22,7 +22,8 @@ use Carbon\CarbonImmutable;
 /**
  * The five booking templates. Like the reminder, each has an English half and an Arabic half, so one
  * approved template reads in the patient's language. Body order per half: name, date, time, therapist,
- * then place and address (accepted, changed), file number (accepted) or reason (rejected). Buttons: the map (accepted, changed)
+ * then place and address (accepted, changed) or reason (rejected). Never the file number or the booking code
+ * (HUS-90): the patient finds the code in the portal. Buttons: the map (accepted, changed)
  * and the patient's manage link (all). No medical or intake data.
  */
 final class BookingPatientMessageBuilder
@@ -57,14 +58,6 @@ final class BookingPatientMessageBuilder
             array_push($arabic, (string) $location?->name, (string) $location?->address);
             array_push($fallbacksEn, 'Clinic', 'Clinic location');
             array_push($fallbacksAr, 'العيادة', 'موقع العيادة');
-        }
-
-        // With the file number the patient books as returning next time.
-        if ($kind === BookingPatientMessage::Accepted) {
-            $patient = $appointment?->patient_id !== null ? $appointment->patient()->withTrashed()->first() : $request->patient;
-            $english[] = $arabic[] = (string) $patient?->file_no;
-            $fallbacksEn[] = 'Ask the clinic';
-            $fallbacksAr[] = 'اسأل العيادة';
         }
 
         if ($kind === BookingPatientMessage::Rejected) {

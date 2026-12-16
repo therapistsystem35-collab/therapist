@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Booking\Support\BookingFileNumber;
+use App\Domains\Booking\Support\BookingCodeInput;
 use App\Domains\Booking\Support\BookingNameMasker;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -12,8 +12,8 @@ use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Which patient files of one therapist a phone may book for (spec 7.2 step 4, 11.1 step 4.1). Pure
- * read. Patients of other therapists are never matched.
+ * Which patient files of one therapist a phone may book for (spec 7.2 step 4, 11.1 step 4.1), by phone and
+ * booking code. Pure read. Patients of other therapists are never matched.
  *
  * Reads Patient and GuardianPatient directly, the same way BookingPhoneService::findPhoneOwner()
  * reads User. Patients of other therapists are never returned or counted (edges 44, 49). Guardian
@@ -23,36 +23,33 @@ use Illuminate\Database\Eloquent\Builder;
 final class ReturningPatientMatcher
 {
     /**
-     * The file match (spec 7.2 step 4 item 2): the one patients row with this file number that belongs
-     * to this therapist, is not soft deleted, and is reachable from the phone (the phone owner's own
-     * row, or a dependent through an active guardian link). Null for every other case, for the same
-     * cost, so neither the answer nor its timing says which part was wrong.
+     * The file match (spec 7.2 step 4 item 2, HUS-90): the one patients row with this booking code that
+     * belongs to this therapist, is not soft deleted, and is reachable from the phone (the phone owner's own
+     * row, or a dependent through an active guardian link). The file number is never read. Null for every
+     * other case, for the same cost, so neither the answer nor its timing says which part was wrong.
      */
-    public function matchFile(int $therapistId, string $comparablePhone, string $fileNumber): ?int
+    public function matchCode(int $therapistId, string $comparablePhone, string $bookingCode): ?int
     {
         // The same three queries run for every input, found or not, so a miss of any kind costs
         // the same (spec 7.2 step 4 item 4).
-        $forms = BookingFileNumber::forms($fileNumber);
+        $code = BookingCodeInput::normalize($bookingCode);
         $ownerId = (int) ($this->owner($comparablePhone)?->id ?? 0);
 
-        $files = Patient::query()
+        // (therapist_id, booking_code) is unique: at most one row.
+        $file = Patient::query()
             ->where('therapist_id', $therapistId)
-            ->whereRaw('upper(file_no) in ('.implode(', ', array_fill(0, max(1, count($forms)), '?')).')', $forms !== [] ? $forms : [''])
-            ->get(['id', 'user_id']);
+            ->where('booking_code', $code !== '' ? $code : '-')
+            ->first(['id', 'user_id']);
 
         $guarded = GuardianPatient::query()
             ->active()
             ->where('guardian_user_id', $ownerId)
-            ->whereIn('patient_id', $files->isNotEmpty() ? $files->pluck('id')->all() : [0])
-            ->pluck('patient_id')
-            ->map(fn ($id): int => (int) $id)
-            ->all();
+            ->where('patient_id', (int) ($file?->id ?? 0))
+            ->exists();
 
-        $matches = $files->filter(fn (Patient $patient): bool => $ownerId > 0
-            && ((int) $patient->user_id === $ownerId || in_array((int) $patient->id, $guarded, true)));
+        $reachable = $file !== null && $ownerId > 0 && ((int) $file->user_id === $ownerId || $guarded);
 
-        // Two rows that differ only in letter case can never both be one patient's file: no match.
-        return $matches->count() === 1 ? (int) $matches->first()->id : null;
+        return $reachable ? (int) $file->id : null;
     }
 
     /**

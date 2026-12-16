@@ -14,8 +14,8 @@ use Illuminate\Support\ViewErrorBag;
  */
 final class BookingScreenData
 {
-    /** Typed answers sent back after a failed step (never the bot check or the honeypot). */
-    private const array OLD_INPUT = ['full_name', 'phone', 'country', 'file_number'];
+    /** Typed answers sent back after a failed step (never the bot check, the honeypot or the booking code). */
+    private const array OLD_INPUT = ['full_name', 'phone', 'country'];
 
     /**
      * @param  array<string, mixed>  $props  plain JSON values

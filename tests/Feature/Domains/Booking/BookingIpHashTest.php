@@ -51,7 +51,7 @@ it('stores the HMAC on a pending request and on a direct confirm', function (): 
     createRequestPhone($therapist, '71 777 888');
     $direct = createRequestSubmit($therapist, $location, [
         'ip' => '203.0.113.78', 'patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning,
-        'fileNumber' => $patient->file_no, 'fullName' => null, 'startTime' => '14:00',
+        'bookingCode' => $patient->booking_code, 'fullName' => null, 'startTime' => '14:00',
     ]);
 
     expect($pending->status)->toBe(R::PENDING)

@@ -17,7 +17,7 @@ use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\ReturningPatientMatcher;
-use App\Domains\Booking\Support\BookingFileNumber;
+use App\Domains\Booking\Support\BookingCodeInput;
 use App\Domains\Booking\Support\BookingPatientName;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Booking\Support\BookingRateLimits;
@@ -27,7 +27,8 @@ use Illuminate\Validation\ValidationException;
  * "Continue" on the details step of the public flow (spec 7.2 step 4). Order: honeypot, Turnstile,
  * the open gate, the phone (libphonenumber and the country allowlist). Then:
  *
- *   Returning: the file match (spec 7.2 step 4 items 2 to 5). Every miss is one answer, NO_MATCH,
+ *   Returning: the file match by phone and booking code (spec 7.2 step 4 items 2 to 5, HUS-90; the file
+ *   number is not accepted). Every miss is one answer, NO_MATCH,
  *   and counts toward the hour lock: 5 per phone hash per therapist, 10 per IP. The strike limit is
  *   checked only after a match, so it never tells a stranger that a phone exists.
  *   A match needs no code: the booking is confirmed directly at submit.
@@ -84,7 +85,7 @@ final class SubmitBookingDetailsAction
         }
 
         if ($returning) {
-            $matched = $this->matchFile($data, $phone, $ipHash, (int) $settings->strike_limit);
+            $matched = $this->matchCode($data, $phone, $ipHash);
 
             if ($matched->status !== R::MATCHED) {
                 return $matched;
@@ -96,7 +97,7 @@ final class SubmitBookingDetailsAction
                 return $limit;
             }
 
-            // Phone and file number are the proof: no code, the review comes next.
+            // Phone and booking code are the proof: no WhatsApp code, the review comes next.
             return $matched;
         }
 
@@ -115,7 +116,9 @@ final class SubmitBookingDetailsAction
         // No limit or strike answer here: nothing has proven this phone yet. With codes off the submit
         // answers them under the lock, where they give nothing away (spec 15.4 item 1). With codes on every
         // phone gets a code, and the code step answers them once it is proved.
-        if (! (bool) config('booking.otp_enabled')) {
+        // A phone this visit already proved (Back from the review, a name fixed) gets no second code: the
+        // review comes next and the submit still answers blocks and limits under the lock (HUS-170).
+        if (! (bool) config('booking.otp_enabled') || $this->otps->verifiedPhone($data->therapistId)?->phoneHash === $phone->hash) {
             return new R(R::ACCEPTED, phone: $phone, fullName: $name);
         }
 
@@ -135,20 +138,20 @@ final class SubmitBookingDetailsAction
         return $limit !== null ? new R($limit, phone: $phone) : null;
     }
 
-    private function matchFile(BookingDetailsData $data, BookingPhone $phone, string $ipHash, int $strikeLimit): R
+    private function matchCode(BookingDetailsData $data, BookingPhone $phone, string $ipHash): R
     {
-        $fileNumber = trim((string) $data->fileNumber);
+        $code = BookingCodeInput::normalize((string) $data->bookingCode);
 
         // An empty or overlong field is a typing error, not a guess: it does not count.
-        if (BookingFileNumber::forms($fileNumber) === []) {
-            return new R(R::INVALID_FILE_NUMBER, phone: $phone);
+        if ($code === '') {
+            return new R(R::INVALID_BOOKING_CODE, phone: $phone);
         }
 
         if (BookingRateLimits::fileMatchLocked($data->therapistId, $phone->hash, $ipHash)) {
             return new R(R::LOCKED, phone: $phone);
         }
 
-        $patientId = $this->matcher->matchFile($data->therapistId, $phone->comparable, $fileNumber);
+        $patientId = $this->matcher->matchCode($data->therapistId, $phone->comparable, $code);
 
         if ($patientId === null) {
             BookingRateLimits::hitFileMatchFailure($data->therapistId, $phone->hash, $ipHash);
@@ -161,6 +164,6 @@ final class SubmitBookingDetailsAction
             return new R(R::BLOCKED);
         }
 
-        return new R(R::MATCHED, phone: $phone, patientId: $patientId, fileNumber: $fileNumber);
+        return new R(R::MATCHED, phone: $phone, patientId: $patientId, bookingCode: $code);
     }
 }

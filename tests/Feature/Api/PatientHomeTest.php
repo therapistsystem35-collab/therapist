@@ -202,3 +202,39 @@ describe('patient home API', function (): void {
         expect($other->fresh()->care_team_notice_dismissed_at)->toBeNull();
     });
 });
+
+it('shows the patient their own booking code on each care team card, and nothing else carries it (HUS-90)', function (): void {
+    ['patientUser' => $patientUser, 'patient' => $patient] = patientHomeContext();
+
+    $response = $this->actingAs($patientUser)->getJson('/api/patient/home')->assertOk();
+
+    expect($response->json('data.relationships.0.bookingCode'))->toBe($patient->booking_code)
+        ->and($response->json('data.relationships.0.bookingFor'))->toBeNull()
+        ->and(substr_count((string) $response->getContent(), (string) $patient->booking_code))->toBe(1);
+});
+
+it('shows a guardian the booking code of each dependent, named, next to their own (HUS-90)', function (): void {
+    ['patientUser' => $guardianUser, 'patient' => $own, 'therapistUser' => $therapist] = patientHomeContext();
+    $childUser = User::factory()->patient()->create(['first_name' => 'Lina', 'last_name' => 'Patient', 'phone' => null]);
+    $child = Patient::factory()->create([
+        'user_id' => $childUser->id,
+        'therapist_id' => $therapist->id,
+        'reports_access_status' => PatientReportsAccessStatus::Approved,
+    ]);
+    App\Domains\Patients\Models\GuardianPatient::factory()->create([
+        'guardian_user_id' => $guardianUser->id,
+        'patient_id' => $child->id,
+        'relationship' => 'mother',
+    ]);
+
+    $rows = collect($this->actingAs($guardianUser)->getJson('/api/patient/home')->assertOk()->json('data.relationships'))
+        ->keyBy(fn (array $row): int => EncryptedId::decode($row['encryptedId']));
+
+    expect($rows[(int) $own->id]['bookingCode'])->toBe($own->booking_code)
+        ->and($rows[(int) $own->id]['bookingFor'])->toBeNull()
+        ->and($rows[(int) $child->id]['bookingCode'])->toBe($child->booking_code)
+        ->and($rows[(int) $child->id]['bookingFor'])->toBe('Lina');
+
+    // The therapist never reaches the portal home.
+    $this->actingAs($therapist)->getJson('/api/patient/home')->assertForbidden();
+});

@@ -42,7 +42,7 @@ final class BookingFlowState
     public function setPatientType(BookingPatientType $type): void
     {
         if ($this->patientType() !== $type) {
-            $this->forget(['date', 'time', 'idempotency_key', 'file_number', 'patient_id', 'full_name', 'booking_for', 'booker_name']);
+            $this->forget(['date', 'time', 'idempotency_key', 'booking_code', 'patient_id', 'full_name', 'booking_for', 'booker_name']);
         }
 
         $this->set('patient_type', $type->value);
@@ -54,7 +54,7 @@ final class BookingFlowState
      */
     public function continueAsNew(): void
     {
-        $this->forget(['file_number', 'patient_id', 'idempotency_key']);
+        $this->forget(['booking_code', 'patient_id', 'idempotency_key']);
         $this->set('patient_type', BookingPatientType::New->value);
     }
 
@@ -121,7 +121,7 @@ final class BookingFlowState
     public function setPhone(BookingPhone $phone): void
     {
         if ($this->phone()?->phoneHash !== $phone->hash) {
-            $this->forget(['file_number', 'patient_id', 'idempotency_key']);
+            $this->forget(['booking_code', 'patient_id', 'idempotency_key']);
         }
 
         $this->set('phone', ['e164' => $phone->e164, 'hash' => $phone->hash]);
@@ -135,24 +135,25 @@ final class BookingFlowState
     }
 
     /**
-     * The normalized file number of a returning patient whose file matched (spec 7.2 step 4).
+     * The normalized booking code of a returning patient whose file matched (spec 7.2 step 4, HUS-90). Kept
+     * in the server side session only, for the re-match at submit; never in a URL, a log or a page.
      */
-    public function fileNumber(): ?string
+    public function bookingCode(): ?string
     {
-        $number = $this->get('file_number');
+        $code = $this->get('booking_code');
 
-        return is_string($number) && $number !== '' ? $number : null;
+        return is_string($code) && $code !== '' ? $code : null;
     }
 
-    public function setFileMatch(int $patientId, string $fileNumber): void
+    public function setFileMatch(int $patientId, string $bookingCode): void
     {
         $this->set('patient_id', $patientId);
-        $this->set('file_number', $fileNumber);
+        $this->set('booking_code', $bookingCode);
     }
 
     public function clearFileMatch(): void
     {
-        $this->forget(['patient_id', 'file_number', 'idempotency_key']);
+        $this->forget(['patient_id', 'booking_code', 'idempotency_key']);
     }
 
     public function fullName(): ?string
@@ -299,7 +300,7 @@ final class BookingFlowState
      */
     public function resetBooking(): void
     {
-        $this->forget(['patient_type', 'location_id', 'date', 'time', 'patient_id', 'file_number', 'full_name', 'booking_for', 'booker_name', 'idempotency_key', 'screen']);
+        $this->forget(['patient_type', 'location_id', 'date', 'time', 'patient_id', 'booking_code', 'full_name', 'booking_for', 'booker_name', 'idempotency_key', 'screen']);
     }
 
     private function get(string $key): mixed

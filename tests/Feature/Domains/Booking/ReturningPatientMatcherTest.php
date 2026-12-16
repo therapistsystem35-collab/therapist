@@ -16,30 +16,32 @@ beforeEach(function (): void {
     [$this->therapist] = availabilityScenario();
 });
 
-// ─── File match (spec 7.2 step 4) ──────────────────────────────────────────
+// ─── Code match (spec 7.2 step 4, HUS-90) ──────────────────────────────────
 
-it('matches the phone owner own file and a guardian linked dependent by file number', function (): void {
+it('matches the phone owner own file and a guardian linked dependent by booking code', function (): void {
     $parent = createRequestPatient($this->therapist, '71 123 456', 'Ahmad', 'Nasser');
     $child = createRequestDependent($this->therapist, $parent, 'Lina', 'Nasser');
 
-    expect($this->matcher->matchFile($this->therapist->id, '71123456', $parent->file_no))->toBe($parent->id)
-        ->and($this->matcher->matchFile($this->therapist->id, '71123456', $child->file_no))->toBe($child->id);
+    expect($this->matcher->matchCode($this->therapist->id, '71123456', (string) $parent->booking_code))->toBe($parent->id)
+        ->and($this->matcher->matchCode($this->therapist->id, '71123456', (string) $child->booking_code))->toBe($child->id);
 });
 
-it('trims, ignores letter case and makes the P- prefix optional', function (string $typed): void {
+it('trims, ignores letter case, spaces and dashes, and reads Arabic digits', function (string $typed): void {
     $patient = createRequestPatient($this->therapist, '71 123 456');
-    $patient->forceFill(['file_no' => 'P-0042'])->save();
+    $patient->forceFill(['booking_code' => 'A7K4M9QD'])->save();
 
-    expect($this->matcher->matchFile($this->therapist->id, '71123456', $typed))->toBe($patient->id);
-})->with(['P-0042', '  p-0042 ', '42', '0042', 'P42', 'p 42', 'P-42']);
+    expect($this->matcher->matchCode($this->therapist->id, '71123456', $typed))->toBe($patient->id);
+})->with(['A7K4M9QD', '  a7k4m9qd ', 'A7K4 M9QD', 'a7k4-m9qd', 'A٧K٤M٩QD']);
 
-it('matches a file number the therapist typed in another shape exactly, ignoring case', function (): void {
+it('never matches the file number, a part of the code or a longer string', function (): void {
     $patient = createRequestPatient($this->therapist, '71 123 456');
-    $patient->forceFill(['file_no' => 'DEMO-A007'])->save();
+    $patient->forceFill(['file_no' => 'P-0042', 'booking_code' => 'A7K4M9QD'])->save();
 
-    expect($this->matcher->matchFile($this->therapist->id, '71123456', 'demo-a007'))->toBe($patient->id)
-        ->and($this->matcher->matchFile($this->therapist->id, '71123456', 'A007'))->toBeNull()
-        ->and($this->matcher->matchFile($this->therapist->id, '71123456', '7'))->toBeNull();
+    expect($this->matcher->matchCode($this->therapist->id, '71123456', 'P-0042'))->toBeNull()
+        ->and($this->matcher->matchCode($this->therapist->id, '71123456', '42'))->toBeNull()
+        ->and($this->matcher->matchCode($this->therapist->id, '71123456', 'A7K4M9'))->toBeNull()
+        ->and($this->matcher->matchCode($this->therapist->id, '71123456', 'A7K4M9QDX'))->toBeNull()
+        ->and($this->matcher->matchCode($this->therapist->id, '71123456', '%'))->toBeNull();
 });
 
 it('returns null for every reason a file does not match (edges 44, 48, 49)', function (string $case): void {
@@ -52,21 +54,22 @@ it('returns null for every reason a file does not match (edges 44, 48, 49)', fun
     $child = createRequestDependent($this->therapist, $mine);
     GuardianPatient::query()->update(['revoked_at' => now()]);
 
-    [$phone, $file] = match ($case) {
-        'wrong file number' => ['71123456', 'P-99999999'],
-        'unknown phone' => ['71999999', $mine->file_no],
-        'empty phone' => ['', $mine->file_no],
-        'empty file number' => ['71123456', ''],
-        'another therapist file' => ['71222222', $foreign->file_no],
-        'file not reachable from the phone' => ['71123456', $stranger->file_no],
-        'soft deleted file' => ['71333333', $deleted->file_no],
-        'revoked guardian link' => ['71123456', $child->file_no],
+    [$phone, $code] = match ($case) {
+        'wrong code' => ['71123456', 'AAAA9999'],
+        'the file number' => ['71123456', $mine->file_no],
+        'unknown phone' => ['71999999', (string) $mine->booking_code],
+        'empty phone' => ['', (string) $mine->booking_code],
+        'empty code' => ['71123456', ''],
+        'another therapist file' => ['71222222', (string) $foreign->booking_code],
+        'file not reachable from the phone' => ['71123456', (string) $stranger->booking_code],
+        'soft deleted file' => ['71333333', (string) $deleted->booking_code],
+        'revoked guardian link' => ['71123456', (string) $child->booking_code],
     };
 
-    expect($this->matcher->matchFile($this->therapist->id, $phone, $file))->toBeNull();
-})->with(['wrong file number', 'unknown phone', 'empty phone', 'empty file number', 'another therapist file', 'file not reachable from the phone', 'soft deleted file', 'revoked guardian link']);
+    expect($this->matcher->matchCode($this->therapist->id, $phone, $code))->toBeNull();
+})->with(['wrong code', 'the file number', 'unknown phone', 'empty phone', 'empty code', 'another therapist file', 'file not reachable from the phone', 'soft deleted file', 'revoked guardian link']);
 
-it('runs the same three queries whether the file matches or not', function (): void {
+it('runs the same three queries whether the code matches or not', function (): void {
     $patient = createRequestPatient($this->therapist, '71 123 456');
     $count = function (Closure $match): int {
         Illuminate\Support\Facades\DB::flushQueryLog();
@@ -76,12 +79,12 @@ it('runs the same three queries whether the file matches or not', function (): v
         return count(Illuminate\Support\Facades\DB::getQueryLog());
     };
 
-    $hit = $count(fn () => $this->matcher->matchFile($this->therapist->id, '71123456', $patient->file_no));
-    $wrongNumber = $count(fn () => $this->matcher->matchFile($this->therapist->id, '71123456', 'P-1'));
-    $unknownPhone = $count(fn () => $this->matcher->matchFile($this->therapist->id, '71999999', $patient->file_no));
-    $nothing = $count(fn () => $this->matcher->matchFile($this->therapist->id, '', ''));
+    $hit = $count(fn () => $this->matcher->matchCode($this->therapist->id, '71123456', (string) $patient->booking_code));
+    $wrongCode = $count(fn () => $this->matcher->matchCode($this->therapist->id, '71123456', 'AAAA9999'));
+    $unknownPhone = $count(fn () => $this->matcher->matchCode($this->therapist->id, '71999999', (string) $patient->booking_code));
+    $nothing = $count(fn () => $this->matcher->matchCode($this->therapist->id, '', ''));
 
-    expect([$hit, $wrongNumber, $unknownPhone, $nothing])->toBe([3, 3, 3, 3]);
+    expect([$hit, $wrongCode, $unknownPhone, $nothing])->toBe([3, 3, 3, 3]);
 });
 
 // ─── Re-check at confirm and accept ────────────────────────────────────────
@@ -117,7 +120,7 @@ it('is a pure read and writes nothing', function (): void {
     createRequestDependent($this->therapist, $parent);
     $before = [Patient::query()->withTrashed()->count(), User::query()->count(), GuardianPatient::query()->count()];
 
-    $this->matcher->matchFile($this->therapist->id, '71123456', $parent->file_no);
+    $this->matcher->matchCode($this->therapist->id, '71123456', (string) $parent->booking_code);
     $this->matcher->isCandidate($this->therapist->id, '71123456', $parent->id);
 
     expect([Patient::query()->withTrashed()->count(), User::query()->count(), GuardianPatient::query()->count()])->toBe($before);

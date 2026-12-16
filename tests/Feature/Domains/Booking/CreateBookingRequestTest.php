@@ -395,10 +395,10 @@ it('refuses invalid input and creates nothing', function (array $overrides, stri
     'bad date' => [['date' => '2026-13-45'], 'date'],
     'bad time' => [['startTime' => '10:61'], 'start_time'],
     'short idempotency key' => [['idempotencyKey' => 'x'], 'idempotency_key'],
-    'returning without a file number' => [['patientType' => BookingPatientType::Returning, 'fileNumber' => null], 'file_number'],
-    'returning with a blank file number' => [['patientType' => BookingPatientType::Returning, 'fileNumber' => '   '], 'file_number'],
+    'returning without a booking code' => [['patientType' => BookingPatientType::Returning, 'bookingCode' => null], 'booking_code'],
+    'returning with a blank booking code' => [['patientType' => BookingPatientType::Returning, 'bookingCode' => '   '], 'booking_code'],
     'new with a patient id' => [['patientType' => BookingPatientType::New, 'patientId' => 5], 'patient_id'],
-    'new with a file number' => [['patientType' => BookingPatientType::New, 'fileNumber' => 'P-0001'], 'patient_id'],
+    'new with a booking code' => [['patientType' => BookingPatientType::New, 'bookingCode' => 'A7K4M9QD'], 'patient_id'],
 ]);
 
 it('accepts Arabic names and collapses extra spaces', function (): void {

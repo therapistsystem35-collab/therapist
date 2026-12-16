@@ -43,7 +43,7 @@ function guardianBooks($therapist, $location, Patient $child, string $phone, str
 {
     createRequestPhone($therapist, $phone);
 
-    return createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $child->file_no, 'fullName' => null, 'startTime' => $time])->status;
+    return createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $child->booking_code, 'fullName' => null, 'startTime' => $time])->status;
 }
 
 it('F07 a child can have two guardians and each can book', function (): void {

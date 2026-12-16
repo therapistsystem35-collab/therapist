@@ -56,7 +56,7 @@ if (! function_exists('otpSend')) {
             therapistId: $therapistId,
             patientType: BookingPatientType::New,
             phone: $phone,
-            fileNumber: null,
+            bookingCode: null,
             fullName: 'Rami Khoury',
             turnstileToken: $token,
             honeypot: $honeypot,

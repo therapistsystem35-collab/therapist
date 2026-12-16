@@ -25,6 +25,10 @@ export type HomeRelationship = {
   countdownValue: number | null;
   countdownUnit: 'minute' | 'hour' | 'day' | null;
   expired: boolean;
+  /** HUS-90: typed with the phone on the therapist's public booking page. Null until the file has one. */
+  bookingCode: string | null;
+  /** A ward's first name on a guardian's card, null on the viewer's own file. */
+  bookingFor: string | null;
 };
 
 export type HomeNotice = { patientId: string; title: string; message: string };

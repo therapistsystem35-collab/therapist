@@ -38,7 +38,7 @@ function v18Returning(User $therapist, $location, $patient, array $overrides = [
 {
     return createRequestSubmit($therapist, $location, array_merge([
         'patientType' => BookingPatientType::Returning,
-        'fileNumber' => $patient->file_no,
+        'bookingCode' => $patient->booking_code,
         'fullName' => null,
     ], $overrides));
 }
@@ -102,7 +102,7 @@ it('takes a returning patient through details and review to a direct confirm, se
     publicFlowPickSlot($slug, 'returning');
     Queue::fake([SendBookingOtpJob::class]);
 
-    publicFlowReturningVerified($slug, $patient->file_no);
+    publicFlowReturningVerified($slug, (string) $patient->booking_code);
     Queue::assertNotPushed(SendBookingOtpJob::class);
     v18Review($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 

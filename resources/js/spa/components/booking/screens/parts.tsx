@@ -110,7 +110,7 @@ export function ClinicNumberLine({ props, lead, className }: { props: BookingPro
   );
 }
 
-const FIELD_KEYS = ['full_name', 'phone', 'file_number', 'code', 'consent'];
+const FIELD_KEYS = ['full_name', 'phone', 'booking_code', 'code', 'consent'];
 
 /** The errors of the last failed step that the screen does not show under a field (`inline`), each a link to its field when it is on the page (partials/errors). */
 export function ErrorSummary({ props, inline = [] }: { props: BookingProps; inline?: readonly string[] }): ReactNode {

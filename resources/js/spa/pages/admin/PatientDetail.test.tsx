@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { invalid, reply } from '@/test/api';
 import { allByRole, byLabel, byRole, choose, hasText, key, press, typeInto, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
@@ -39,7 +39,7 @@ function detail(extra: Record<string, unknown> = {}) {
       discipline: 'Physiotherapy',
       therapist: { id: 'T1', name: 'Maya Saab' },
       account: { account_type: 'Patient', created_by: 'Maya Saab' },
-      therapists: [{ id: 'T1', name: 'Maya Saab', type: 'Physiotherapy', plan: 'Pro', file_no: 'F-1001', first_visit: 'Jan 05, 2026' }],
+      therapists: [{ id: 'T1', name: 'Maya Saab', type: 'Physiotherapy', plan: 'Pro', file_no: 'F-1001', booking_code: 'A7K4M9QD', first_visit: 'Jan 05, 2026' }],
       portal: { badge: 'active', can_send: false, phone: '+96170111222', recipient_label: 'Patient', uses_guardian_phone: false, has_prior_send: false, last_sent: null, guardian: null },
       edit: { first_name: 'Ali', last_name: 'Haddad', middle_name: '', date_of_birth: '1990-04-02', gender: 'male', email: 'ali@example.test', phone: '+96170111222', nationality: 'Lebanese', blood_type: 'O+', address: 'Hamra, Beirut' },
       guardians: [{ id: 'g1', name: 'Rima Haddad', phone_display: '+961 3 000 000', email: 'rima@example.test', relationship: 'mother', active_patient_count: 2, has_claimed_account: true, edit: { first_name: 'Rima', last_name: 'Haddad', phone: '+9613000000', relationship: 'mother' } }],
@@ -112,8 +112,8 @@ describe('admin patient detail: loading', () => {
 
   it('lists every therapist relationship with the plan, file no and first visit, and links them in a new tab', async () => {
     const linked = await open({ therapists: [
-      { id: 'T1', name: 'Maya Saab', type: 'Physiotherapy', plan: 'Pro', file_no: 'F-1001', first_visit: 'Jan 05, 2026' },
-      { id: null, name: 'Omar Khalil', type: null, plan: null, file_no: 'F-77', first_visit: null },
+      { id: 'T1', name: 'Maya Saab', type: 'Physiotherapy', plan: 'Pro', file_no: 'F-1001', booking_code: 'A7K4M9QD', first_visit: 'Jan 05, 2026' },
+      { id: null, name: 'Omar Khalil', type: null, plan: null, file_no: 'F-77', booking_code: null, first_visit: null },
     ] });
     expect(hasText(linked.root, 'Dr. Maya Saab')).toBe(true);
     expect(hasText(linked.root, 'Dr. Omar Khalil')).toBe(true);
@@ -303,5 +303,20 @@ describe('admin patient detail: frame', () => {
     expect(page.root.querySelector('textarea[placeholder="Town · District · Street · Building · Floor"]')).not.toBeNull();
     expect(allByRole(page.root, 'button', 'Show password')).toHaveLength(2);
     expect(byRole(page.root, 'button', 'Save')).not.toBeNull();
+  });
+
+  it('shows each therapist file booking code with a copy button (HUS-90)', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(window.navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const page = await open({ therapists: [
+      { id: 'T1', name: 'Maya Saab', type: 'Physiotherapy', plan: 'Pro', file_no: 'F-1001', booking_code: 'A7K4M9QD', first_visit: 'Jan 05, 2026' },
+      { id: null, name: 'Omar Khalil', type: null, plan: null, file_no: 'F-77', booking_code: null, first_visit: null },
+    ] });
+
+    expect(hasText(page.root, 'Booking code')).toBe(true);
+    expect(hasText(page.root, 'A7K4M9QD')).toBe(true);
+    expect(allByRole(page.root, 'button', 'Copy booking code')).toHaveLength(1);
+    await press(byRole(page.root, 'button', 'Copy booking code'));
+    expect(writeText).toHaveBeenCalledWith('A7K4M9QD');
   });
 });

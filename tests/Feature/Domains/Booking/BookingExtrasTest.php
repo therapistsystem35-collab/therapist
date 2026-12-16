@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Booking\Support\BookingCalendarEvent;
 use App\Domains\Booking\Support\BookingContactLinks;
-use App\Domains\Booking\Support\BookingFileNumber;
+use App\Domains\Booking\Support\BookingCodeInput;
 use App\Domains\Booking\Support\BookingQrCode;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -99,18 +99,17 @@ it('writes a Google Calendar link with UTC times and encoded text', function ():
         ->toContain('location=Hamra%20Street%205%2C%20Beirut');
 });
 
-// ─── File number input ─────────────────────────────────────────────────────
+// ─── Booking code input (HUS-90) ───────────────────────────────────────────
 
-it('reads a typed file number in every accepted shape', function (string $typed, array $forms): void {
-    expect(BookingFileNumber::forms($typed))->toBe($forms);
+it('reads a typed booking code in every accepted shape', function (string $typed, string $code): void {
+    expect(BookingCodeInput::normalize($typed))->toBe($code);
 })->with([
-    'generated' => ['P-0042', ['P-0042']],
-    'lower case and spaces' => ['  p-0042 ', ['P-0042']],
-    'digits only' => ['42', ['42', 'P-0042']],
-    'leading zeros' => ['0042', ['0042', 'P-0042']],
-    'no dash' => ['P42', ['P42', 'P-0042']],
-    'long number' => ['P-12345678', ['P-12345678']],
-    'therapist shape' => ['demo-a007', ['DEMO-A007']],
-    'empty' => ['   ', []],
-    'too long' => [str_repeat('x', 101), []],
+    'as stored' => ['A7K4M9QD', 'A7K4M9QD'],
+    'lower case and spaces' => ['  a7k4m9qd ', 'A7K4M9QD'],
+    'in groups' => ['A7K4 M9QD', 'A7K4M9QD'],
+    'with a dash' => ['a7k4-m9qd', 'A7K4M9QD'],
+    'Arabic digits' => ['A٧K٤M٩QD', 'A7K4M9QD'],
+    'a file number is kept as typed, and matches no code' => ['P-0042', 'P0042'],
+    'empty' => ['   ', ''],
+    'too long' => [str_repeat('x', 101), ''],
 ]);

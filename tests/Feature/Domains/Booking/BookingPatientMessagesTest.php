@@ -79,6 +79,13 @@ it('M01 accepted: one message with the day, time, therapist, place, map and mana
     expect($message->to)->toBe('+96171123456')
         ->and($body)->toContain('Rami Khoury', 'Nov 4, 2026', '10:00 AM', $location->name, preg_replace('/\s+/', ' ', (string) $location->address))
         ->and($message->template->buttonParameters)->toHaveCount(2);
+
+    // HUS-90: no file number and no booking code in the message, in either half or a button.
+    $patient = $request->refresh()->patient()->withTrashed()->first() ?? App\Domains\Patients\Models\Patient::query()->latest('id')->firstOrFail();
+    $all = $body.'|'.implode('|', $message->template->buttonParameters);
+    expect($message->template->bodyParameters)->toHaveCount(12)
+        ->and($all)->not->toContain((string) $patient->file_no)
+        ->and($all)->not->toContain((string) $patient->booking_code);
 });
 
 it('M01 BUG-6 the accepted message uses the name the therapist corrected', function (): void {
@@ -177,7 +184,7 @@ it('M06 a returning patient confirmed directly gets no message', function (): vo
     [$therapist, [$location], $channel] = patientMessageSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
 
-    patientMessagePending($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null]);
+    patientMessagePending($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null]);
 
     expect(patientTemplates($channel))->toBe([]);
 });
@@ -248,7 +255,7 @@ it('F20 a returning child booking sends nothing to the guardian number', functio
     $parent = createRequestPatient($therapist, '71 123 456', 'Maya', 'Nasser');
     $child = createRequestDependent($therapist, $parent, 'Lina', 'Nasser');
 
-    patientMessagePending($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $child->file_no, 'fullName' => null]);
+    patientMessagePending($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $child->booking_code, 'fullName' => null]);
 
     expect(patientTemplates($channel))->toBe([]);
 });

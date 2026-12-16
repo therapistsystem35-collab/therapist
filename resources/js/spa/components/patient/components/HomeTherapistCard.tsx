@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BookingCodeValue } from '@/components/common/BookingCodeValue';
 import { patientContactSummaryClass } from '@/components/patient/classes';
 import { t, tChoice } from '@/lib/i18n/t';
 import type { HomeRelationship } from '@/lib/api/patient/home';
@@ -37,7 +38,7 @@ export function HomeTherapistCard({
   onApprove: () => void;
   onDecline: () => void;
 }) {
-  const { therapist, status, isActive, caseCount, countdownValue, countdownUnit, expired } = relationship;
+  const { therapist, status, isActive, caseCount, countdownValue, countdownUnit, expired, bookingCode, bookingFor } = relationship;
   const therapistName = therapist.name ?? t('patient.home_page.your_therapist');
   const recordUrl = `/patient-dashboard/therapist/${encodeURIComponent(relationship.encryptedId)}`;
 
@@ -88,6 +89,21 @@ export function HomeTherapistCard({
             {status === 'not_applicable' ? <span className={homeTagClass('amber')} data-pt="tag">{t('patient.home_page.waiting_for_therapist')}</span> : null}
             {status === 'declined' ? <span className={homeTagClass('muted')} data-pt="tag">{t('patient.home_page.access_declined')}</span> : null}
           </div>
+
+          {bookingCode ? (
+            <div className="mt-3 flex flex-col gap-0.5 text-pt-text-secondary" data-pt="booking-code">
+              <span className="text-xs font-semibold">
+                {bookingFor ? t('patient.home_page.booking_code_for', { name: bookingFor }) : t('patient.home_page.booking_code')}
+              </span>
+              <BookingCodeValue
+                code={bookingCode}
+                copyLabel={t('patient.home_page.copy_booking_code')}
+                copiedLabel={t('patient.home_page.booking_code_copied')}
+                className="text-pt-text"
+              />
+              <span className="text-xs">{t('patient.home_page.booking_code_hint')}</span>
+            </div>
+          ) : null}
         </div>
 
         {status === 'approved' ? (

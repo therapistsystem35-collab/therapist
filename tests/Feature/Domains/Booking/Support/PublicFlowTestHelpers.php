@@ -46,7 +46,7 @@ if (! function_exists('publicFlowPickSlot')) {
 
 if (! function_exists('publicFlowDetails')) {
     /**
-     * Posts the details step: the phone, and the name (new) or the file number (returning).
+     * Posts the details step: the phone, and the name (new) or the booking code (returning).
      *
      * @param  array<string, mixed>  $fields
      */
@@ -64,19 +64,19 @@ if (! function_exists('publicFlowNewDetails')) {
 }
 
 if (! function_exists('publicFlowReturningDetails')) {
-    function publicFlowReturningDetails(string $slug, string $fileNumber, string $phone = '71 123 456'): Illuminate\Testing\TestResponse
+    function publicFlowReturningDetails(string $slug, string $bookingCode, string $phone = '71 123 456'): Illuminate\Testing\TestResponse
     {
-        return publicFlowDetails($slug, ['file_number' => $fileNumber, 'phone' => $phone]);
+        return publicFlowDetails($slug, ['booking_code' => $bookingCode, 'phone' => $phone]);
     }
 }
 
 if (! function_exists('publicFlowReturningVerified')) {
     /**
-     * A returning patient is never sent a code: a matching file number and phone go straight to the review.
+     * A returning patient is never sent a code: a matching booking code and phone go straight to the review.
      */
-    function publicFlowReturningVerified(string $slug, string $fileNumber, string $phone = '71 123 456'): void
+    function publicFlowReturningVerified(string $slug, string $bookingCode, string $phone = '71 123 456'): void
     {
-        publicFlowReturningDetails($slug, $fileNumber, $phone)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+        publicFlowReturningDetails($slug, $bookingCode, $phone)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     }
 }
 

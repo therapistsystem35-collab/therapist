@@ -259,3 +259,32 @@ it('searches patients and links an existing user onto the caseload', function ()
         ->assertOk()
         ->assertJsonFragment(['name' => $existing->fullName()]);
 });
+
+it('keeps the sequential file number when a therapist creates a patient, and never shows the therapist the booking code (HUS-90)', function (): void {
+    $owner = physioTherapist();
+    $before = makePatient((int) $owner->id);
+    $add = fn (string $first) => $this->actingAs($owner)->postJson('/api/physio/patients', [
+        'addForm_firstName' => $first,
+        'addForm_lastName' => 'Haddad',
+        'addForm_phone' => '+96170'.fake()->unique()->numerify('######'),
+        'addForm_isClinicPatient' => true,
+        'addForm_isPrivatePatient' => false,
+    ])->assertCreated();
+
+    $created = Patient::query()->findOrFail(EncryptedId::decode((string) $add('Maya')->json('data.id')));
+    $next = Patient::query()->findOrFail(EncryptedId::decode((string) $add('Rami')->json('data.id')));
+
+    // Generated as before: P- and a number, one after the other.
+    expect($created->file_no)->toMatch('/^P-\d{4,}$/')
+        ->and((int) substr((string) $next->file_no, 2))->toBe((int) substr((string) $created->file_no, 2) + 1)
+        ->and($created->booking_code)->toMatch('/^['.App\Domains\Patients\Support\PatientBookingCode::ALPHABET.']{8}$/')
+        ->and($created->booking_code)->not->toBe($created->file_no)
+        ->and($before->fresh()?->file_no)->toBe($before->file_no);
+
+    // The add flow opens the profile: the file number is there, the booking code is not.
+    $profile = $this->actingAs($owner)->getJson('/api/physio/patients/'.rawurlencode(EncryptedId::encode((int) $created->id)).'/profile')
+        ->assertOk()
+        ->assertJsonPath('data.file_no', $created->file_no)
+        ->assertJsonMissingPath('data.booking_code');
+    expect((string) $profile->getContent())->not->toContain((string) $created->booking_code);
+});

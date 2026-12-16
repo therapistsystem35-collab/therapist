@@ -30,9 +30,9 @@ use App\Domains\Booking\Repositories\BookingBlockRepository;
 use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingRequestSheetService;
+use App\Domains\Booking\Support\BookingCodeInput;
 use App\Domains\Booking\Support\BookingConfigGuard;
 use App\Domains\Booking\Support\BookingDigits;
-use App\Domains\Booking\Support\BookingFileNumber;
 use App\Domains\Booking\Support\BookingPatientName;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -71,7 +71,7 @@ function gapSubmit($therapist, $location, string $phone = '71 123 456', array $o
 
 function gapReturning($therapist, $location, Patient $patient, string $phone, string $time = '10:00', string $date = '2026-11-04')
 {
-    return gapSubmit($therapist, $location, $phone, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null, 'startTime' => $time, 'date' => $date]);
+    return gapSubmit($therapist, $location, $phone, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'startTime' => $time, 'date' => $date]);
 }
 
 function gapAccept(BookingRequest|int $request, Choice $choice = Choice::Auto, ?string $relationship = null, ?string $name = null)
@@ -218,9 +218,9 @@ it('D18 a new request is allowed again after the patient cancels the first', fun
 
 // ─── E. Returning patient ──────────────────────────────────────────────────
 
-it('E06 reads a file number with spaces, lower case, leading zeros and Arabic digits', function (string $typed): void {
-    expect(BookingFileNumber::forms($typed))->toContain('P-0042');
-})->with(['P-0042', ' p-0042 ', 'p 0042', '42', '0042', '000042', '٤٢', 'P-٠٠٤٢']);
+it('E06 reads a booking code with spaces, dashes, lower case and Arabic digits', function (string $typed): void {
+    expect(BookingCodeInput::normalize($typed))->toBe('A7K4M9QD');
+})->with(['A7K4M9QD', ' a7k4m9qd ', 'a7k4 m9qd', 'A7K4-M9QD', 'A٧K٤M٩QD', 'a۷k۴m۹qd']);
 
 it('E15 E16 E17 the same patient cannot hold two overlapping times, but may book a second time that day', function (): void {
     [$therapist, [$first, $second]] = gapSetUp([], [3, 3]);

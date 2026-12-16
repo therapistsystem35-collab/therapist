@@ -316,7 +316,7 @@ final class BookingPublicController
             therapistId: $flow->therapistId,
             patientType: $type,
             phone: $this->withCountryCode($typed, (string) $request->input('country', '')),
-            fileNumber: $type === BookingPatientType::Returning ? (string) $request->input('file_number') : null,
+            bookingCode: $type === BookingPatientType::Returning ? (string) $request->input('booking_code') : null,
             fullName: $type === BookingPatientType::New ? (string) $request->input('full_name') : null,
             bookingFor: $type === BookingPatientType::New ? (string) $request->input('booking_for', 'me') : null,
             bookerName: $type === BookingPatientType::New ? (string) $request->input('booker_name') : null,
@@ -326,7 +326,7 @@ final class BookingPublicController
         ));
 
         // The phone is kept for every answer that parsed it, so "Try again" and "Continue as a new
-        // patient" do not ask for it twice. The file number is never kept after a miss.
+        // patient" do not ask for it twice. The booking code is never kept after a miss, nor flashed back.
         if ($result->phone !== null) {
             $state->setPhone($result->phone);
         }
@@ -348,7 +348,7 @@ final class BookingPublicController
 
         switch ($result->status) {
             case Details::MATCHED:
-                $state->setFileMatch((int) $result->patientId, (string) $result->fileNumber);
+                $state->setFileMatch((int) $result->patientId, (string) $result->bookingCode);
 
                 return $this->resume($flow);
 
@@ -356,7 +356,7 @@ final class BookingPublicController
             case Details::CODE_SENT:
                 // A returning patient with codes on matched a file first: it stays, and the code follows.
                 if ($result->patientId !== null) {
-                    $state->setFileMatch((int) $result->patientId, (string) $result->fileNumber);
+                    $state->setFileMatch((int) $result->patientId, (string) $result->bookingCode);
                 } else {
                     $state->setFullName((string) $result->fullName);
                 }
@@ -372,8 +372,8 @@ final class BookingPublicController
             case Details::INVALID_PHONE:
                 return $back->withInput($input)->withErrors(['phone' => $this->phoneError((string) $result->phoneError)]);
 
-            case Details::INVALID_FILE_NUMBER:
-                return $back->withInput($input)->withErrors(['file_number' => __('booking.errors.file_number')]);
+            case Details::INVALID_BOOKING_CODE:
+                return $back->withInput($input)->withErrors(['booking_code' => __('booking.errors.booking_code')]);
 
             case Details::INVALID_BOOKER:
                 return $back->withInput($input)->withErrors(['booker_name' => __('booking.errors.booker_name')]);
@@ -519,7 +519,7 @@ final class BookingPublicController
             utm: $state->utm(),
             src: $state->src(),
             visitorHash: $this->visitorIdentity->forSubmit($request, $flow->therapistId),
-            fileNumber: $type === BookingPatientType::Returning ? $state->fileNumber() : null,
+            bookingCode: $type === BookingPatientType::Returning ? $state->bookingCode() : null,
             locale: PublicLocale::normalize(app()->getLocale()),
             bookingFor: $type === BookingPatientType::New ? $state->bookingFor()->value : null,
             bookerName: $type === BookingPatientType::New ? $state->bookerName() : null,
@@ -615,7 +615,7 @@ final class BookingPublicController
             $errors['consent'] = [__('booking.errors.consent')];
         }
 
-        if (isset($errors['full_name']) || isset($errors['file_number']) || isset($errors['patient_id'])) {
+        if (isset($errors['full_name']) || isset($errors['booking_code']) || isset($errors['patient_id'])) {
             return $this->to('details', $flow)->withErrors($errors);
         }
 

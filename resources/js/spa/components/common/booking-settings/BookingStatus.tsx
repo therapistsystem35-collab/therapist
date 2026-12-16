@@ -15,6 +15,7 @@ import {
 } from "@/components/common/icons";
 import { Button as UiButton } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { copyText } from "@/lib/clipboard";
 import { BOOKING_BTN, BOOKING_BTN_QUIET, BOOKING_BTN_RAW } from "./classes";
 
 export type BookingTone = "success" | "warning" | "danger";
@@ -253,26 +254,6 @@ export function BookingLinkAction({
             {content}
         </button>
     );
-}
-
-async function copyText(text: string): Promise<void> {
-    try {
-        await navigator.clipboard.writeText(text);
-    } catch {
-        const field = document.createElement("textarea");
-        field.value = text;
-        field.setAttribute("readonly", "");
-        field.style.position = "fixed";
-        field.style.opacity = "0";
-        document.body.appendChild(field);
-        field.select();
-        try {
-            document.execCommand("copy");
-        } catch {
-            /* nothing more to try */
-        }
-        document.body.removeChild(field);
-    }
 }
 
 /** Copies `text`; for two seconds it reads "Copied" in the success colour. */

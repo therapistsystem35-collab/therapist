@@ -190,12 +190,17 @@ class AppointmentRepository
      */
     public function searchGuestNames(int $therapistId, string $term, int $limit = 5): array
     {
-        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $term);
+        // Every word must appear in the name, in any order, like the patient file search.
+        $words = preg_split('/\s+/u', trim($term), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
         return AppointmentSchedule::query()
             ->where('therapist_id', $therapistId)
             ->whereNotNull('guest_patient_name')
-            ->where('guest_patient_name', 'ilike', '%'.$escaped.'%')
+            ->where(function ($query) use ($words): void {
+                foreach ($words as $word) {
+                    $query->where('guest_patient_name', 'ilike', '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $word).'%');
+                }
+            })
             ->distinct()
             ->orderBy('guest_patient_name')
             ->limit($limit)

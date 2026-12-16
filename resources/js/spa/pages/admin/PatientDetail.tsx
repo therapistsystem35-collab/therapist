@@ -17,6 +17,7 @@ import { PasswordInput } from '@/components/common/PasswordInput';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
 import { RowActions } from '@/components/common/RowActions';
 import { Text } from '@/components/common/Text';
+import { BookingCodeValue } from '@/components/common/BookingCodeValue';
 import { StatusBadge } from '@/components/common/admin/StatusBadge';
 import { AdminSwitch } from '@/components/common/admin/AdminControls';
 import { Button, ButtonAnchor } from '@/components/common/Button';
@@ -174,6 +175,12 @@ export function PatientDetailPage() {
                             {therapist.id ? <span><ButtonAnchor variant="secondary" size="sm" href={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(therapist.id)}`} target="_blank" rel="noopener noreferrer">{t('admin.patient_detail.view_therapist')}</ButtonAnchor></span> : null}
                             <Text tone="muted">{[therapist.type ?? '—', therapist.plan].filter((part) => part !== null && part !== '').join(' · ')}</Text>
                             <Text tone="muted">{t('admin.patient_detail.file_no')}{therapist.file_no}</Text>
+                            {therapist.booking_code ? (
+                              <Text tone="muted">
+                                {t('admin.patient_detail.booking_code')}{' '}
+                                <BookingCodeValue code={therapist.booking_code} copyLabel={t('admin.patient_detail.copy_booking_code')} copiedLabel={t('admin.patient_detail.booking_code_copied')} />
+                              </Text>
+                            ) : null}
                             <Text tone="muted">{t('admin.patient_detail.first_visit')}{dayLabel(therapist.first_visit)}</Text>
                           </Stack>
                         ))}

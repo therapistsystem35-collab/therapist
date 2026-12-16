@@ -37,8 +37,8 @@ final readonly class CreateBookingRequestData
         public ?string $honeypot,
         public ?string $ip,
         public ?array $utm = null,
-        /** Public link, returning only: the file number from the details step, matched again under the lock. */
-        public ?string $fileNumber = null,
+        /** Public link, returning only: the booking code from the details step, matched again under the lock. */
+        public ?string $bookingCode = null,
         /** The portal passes PatientPortal. Everything else is the public link. */
         public BookingRequestSource $source = BookingRequestSource::PublicLink,
         /** The patient's language, en or ar. The therapist's WhatsApp prefill text uses it. */

@@ -65,7 +65,7 @@ function notifyDirect(App\Domains\Users\Models\User $therapist, App\Domains\Ther
 {
     $patient = createRequestPatient($therapist, $phone);
     createRequestPhone($therapist, $phone);
-    $result = createRequestSubmit($therapist, $location, array_merge(['patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null], $overrides));
+    $result = createRequestSubmit($therapist, $location, array_merge(['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null], $overrides));
     expect($result->status)->toBe('confirmed');
 
     return BookingRequest::query()->findOrFail($result->request->id);
@@ -317,7 +317,7 @@ it('renders the therapist emails without a phone, file number or identity data, 
         ->and($en['locale'])->toBe('en')
         ->and($en['props'])->toMatchArray(['kind' => 'request', 'patientName' => 'Rami Khoury', 'dateLabel' => 'Wed, Nov 4', 'timeLabel' => '10:00 AM', 'buttonUrl' => 'https://app.example/physio-dashboard/appointments'])
         ->and(json_encode($en['props']))->not->toMatch('/\+?\d{8,}/')
-        ->and(array_keys($en['props']))->not->toContain('phone')->not->toContain('fileNumber')
+        ->and(array_keys($en['props']))->not->toContain('phone')->not->toContain('fileNumber')->not->toContain('bookingCode')
         ->and($ar['locale'])->toBe('ar')
         ->and($ar['props'])->toMatchArray(['kind' => 'confirmed', 'patientName' => 'أحمد ناصر', 'returning' => true]);
     expect($english->envelope()->subject)->toBe('Rami Khoury wants to book an appointment on Wed, Nov 4 at 10:00 AM')

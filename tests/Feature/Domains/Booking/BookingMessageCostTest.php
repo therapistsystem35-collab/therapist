@@ -70,7 +70,7 @@ function costReturning($therapist, $location, string $time = '10:00', string $lo
 {
     $patient = createRequestPatient($therapist, '70 222 333');
     createRequestPhone($therapist, '70 222 333');
-    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null, 'startTime' => $time, 'locale' => $locale]);
+    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'startTime' => $time, 'locale' => $locale]);
     expect($result->status)->toBe('confirmed');
 
     return [BookingRequest::query()->findOrFail($result->request->id), AppointmentSchedule::query()->findOrFail($result->appointmentId), $result->plainToken, $patient];
@@ -116,18 +116,20 @@ function costFakeQueue(): void
     Queue::fake([SendBookingChangeNoticeJob::class, SendBookingTherapistChangeMailJob::class]);
 }
 
-it('a new patient accepted message carries the file number and the private link', function (): void {
+it('a new patient accepted message carries the place and the private link, never the file number or the booking code', function (): void {
     [$therapist, $location, $channel] = costSetUp();
     [$request] = costNew($therapist, $location);
 
     $message = $channel->sent[array_key_last($channel->sent)];
-    $fileNo = (string) $request->patient()->first()->file_no;
+    $patient = $request->patient()->first();
+    $all = implode('|', [...$message->template->bodyParameters, ...$message->template->buttonParameters]);
 
     expect(costTemplates($channel))->toBe(['booking_accepted'])
-        ->and($fileNo)->not->toBe('')
-        ->and($message->template->bodyParameters)->toHaveCount(14)
-        ->and($message->template->bodyParameters[6])->toBe($fileNo)
-        ->and(implode('|', array_slice($message->template->bodyParameters, 7)))->toContain($fileNo)
+        ->and((string) $patient->file_no)->not->toBe('')
+        ->and((string) $patient->booking_code)->not->toBe('')
+        ->and($message->template->bodyParameters)->toHaveCount(12)
+        ->and($all)->not->toContain((string) $patient->file_no)
+        ->and($all)->not->toContain((string) $patient->booking_code)
         ->and($message->template->buttonParameters)->toHaveCount(2);
 });
 
@@ -272,7 +274,7 @@ it('a child appointment is messaged on the guardian number', function (): void {
     $parent = createRequestPatient($therapist, '70 222 333');
     $child = createRequestDependent($therapist, $parent);
     createRequestPhone($therapist, '70 222 333');
-    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $child->file_no, 'fullName' => null]);
+    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $child->booking_code, 'fullName' => null]);
     expect($result->status)->toBe('confirmed');
 
     costMove(AppointmentSchedule::query()->findOrFail($result->appointmentId), '11:00');

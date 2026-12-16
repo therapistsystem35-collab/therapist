@@ -95,6 +95,8 @@ final class AdminPatientDetailResource extends JsonResource
                     'type' => $therapistProfile?->type?->value,
                     'plan' => $therapistUser?->subscriptions?->first()?->plan?->name,
                     'file_no' => $link->file_no ?? '—',
+                    // HUS-90: what the patient books with on this therapist's page. Admin and the patient only, never a therapist.
+                    'booking_code' => $link->booking_code,
                     'first_visit' => $link->first_visit_date?->format(self::DATE_FORMAT),
                 ];
             })->values()->all(),

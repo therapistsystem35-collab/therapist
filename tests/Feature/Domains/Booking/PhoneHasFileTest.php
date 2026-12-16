@@ -183,7 +183,7 @@ it('adds no failed file match for a file phone and leaves the returning path alo
     expect(BookingRateLimits::fileMatchLocked((int) $therapist->id, $phone->hash, BookingRateLimits::ipHash('198.51.100.7')))->toBeFalse();
 
     $direct = createRequestSubmit($therapist, $location, [
-        'patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null, 'startTime' => '14:00',
+        'patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'startTime' => '14:00',
     ]);
 
     expect($direct->status)->toBe(R::CONFIRMED)

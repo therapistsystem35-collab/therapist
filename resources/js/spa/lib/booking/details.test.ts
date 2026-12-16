@@ -8,7 +8,7 @@ afterEach(() => {
 });
 
 describe('details screen', () => {
-  it('new patient: name with its hint and the phone, no file number', () => {
+  it('new patient: name with its hint and the phone, no booking code', () => {
     const html = renderBookingScreen(recorded('details-new'));
     const text = textOf(html);
 
@@ -16,17 +16,45 @@ describe('details screen', () => {
     expect(html).toContain('id="full_name"');
     expect(text).toContain("Booking for a child? Enter the child's name.");
     expect(html).toContain('id="phone-local"');
-    expect(html).not.toContain('id="file_number"');
+    expect(html).not.toContain('id="booking_code"');
     expect(text).not.toContain("We'll send a code on WhatsApp.");
   });
 
-  it('returning patient: phone and file number, no name, and the clinic number to ask for it', () => {
+  it('returning patient: phone and booking code, never the file number, no name, and where to find the code', () => {
     const html = renderBookingScreen(recorded('details-returning'));
+    const text = textOf(html);
 
-    expect(html).toContain('id="file_number"');
+    expect(html).toContain('id="booking_code"');
+    expect(html).toContain('name="booking_code"');
+    expect(html).not.toContain('file_number');
     expect(html).not.toContain('id="full_name"');
-    expect(textOf(html)).toContain("You'll find it on your appointment card or in the patient portal.");
-    expect(html).toContain('href="tel:+9611345678"');
+    expect(text).toContain('Booking code');
+    expect(text).not.toMatch(/file number/i);
+    expect(text).not.toMatch(/whatsapp/i);
+    expect(text).toContain('Find your booking code in your patient portal. No code? Book as a new patient.');
+    expect(text).not.toContain("Don't know your booking code?");
+  });
+
+  it('returning patient in Arabic: the booking code wording, not the file number', () => {
+    const text = textOf(renderBookingScreen(recorded('details-returning', 'ar')));
+
+    expect(text).toContain('رمز الحجز');
+    expect(text).toContain('تجد رمز الحجز في بوابة المريض. ليس لديك رمز؟ احجز كمريض جديد.');
+    expect(text).not.toContain('رقم ملف');
+    expect(text).not.toContain('واتساب');
+  });
+
+  it('posts the booking code under its own name, never as a file number', async () => {
+    const submit = vi.fn(async () => undefined);
+    const { root, unmount } = await mountBookingScreen(recorded('details-returning'), { submit });
+
+    await typeInto(root.querySelector('#booking_code'), 'a7k4 m9qd');
+    await typeInto(root.querySelector('#phone-local'), '71 765 432');
+    await press(root.querySelector('[data-turnstile-submit]'));
+
+    expect(submit).toHaveBeenCalledWith('/book/{slug}/details', expect.objectContaining({ booking_code: 'a7k4 m9qd', phone: '+96171765432' }));
+    expect((submit.mock.calls[0] as unknown[] | undefined)?.[1]).not.toHaveProperty('file_number');
+    unmount();
   });
 
   it('posts the answers with the phone in international form, the fields the server reads', async () => {
@@ -49,15 +77,15 @@ describe('details screen', () => {
     unmount();
   });
 
-  it('after no match: says so, Try again clears the file number, or go on as a new patient', async () => {
+  it('after no match: says so, Try again clears the booking code, or go on as a new patient', async () => {
     const submit = vi.fn(async () => undefined);
     const { root, unmount } = await mountBookingScreen(recorded('details-nomatch'), { submit });
 
     expect(root.querySelector('[data-file-no-match]')).not.toBeNull();
-    await typeInto(root.querySelector('#file_number'), 'WRONG-1');
+    await typeInto(root.querySelector('#booking_code'), 'WRONG-1');
     await press(root.querySelector('[data-try-again]'));
-    expect(root.querySelector<HTMLInputElement>('#file_number')?.value).toBe('');
-    expect(document.activeElement?.id).toBe('file_number');
+    expect(root.querySelector<HTMLInputElement>('#booking_code')?.value).toBe('');
+    expect(document.activeElement?.id).toBe('booking_code');
 
     await press(root.querySelector('[data-continue-new]'));
     expect(submit).toHaveBeenCalledWith('/book/{slug}/details/new', {});
@@ -69,7 +97,7 @@ describe('details screen', () => {
     payload.props.locked = true;
     const html = renderBookingScreen(payload);
 
-    expect(html).not.toContain('id="file_number"');
+    expect(html).not.toContain('id="booking_code"');
     expect(html).not.toContain('data-try-again');
     expect(html).toContain('data-continue-new');
   });
@@ -107,5 +135,45 @@ describe('details screen', () => {
     expect(again.root.querySelector<HTMLInputElement>('#full_name')?.value).toBe('Rami Khoury');
     expect(window.sessionStorage.length).toBe(0);
     again.unmount();
+  });
+});
+
+describe('details screen after Back from the review (HUS-170)', () => {
+  /** The details payload as the server answers it after Back: the answers come from the flow state, not `old`. */
+  function afterBack(locale: 'en' | 'ar' = 'en') {
+    const payload = recorded('details-new', locale);
+    Object.assign(payload.props, { fullName: 'Lina Khoury', bookingFor: 'child', bookerName: 'Rima Khoury', phoneNational: '71 123 456', old: null, errors: null });
+
+    return payload;
+  }
+
+  it('shows the name, who it is for, the booker and the phone that were typed before', async () => {
+    const { root, unmount } = await mountBookingScreen(afterBack());
+
+    expect(root.querySelector<HTMLInputElement>('#full_name')?.value).toBe('Lina Khoury');
+    expect(root.querySelector<HTMLInputElement>('input[name="booking_for"][value="child"]')?.checked).toBe(true);
+    expect(root.querySelector<HTMLInputElement>('#booker_name')?.value).toBe('Rima Khoury');
+    expect(root.querySelector<HTMLInputElement>('#phone')?.value).toBe('+96171123456');
+    unmount();
+  });
+
+  it('sends the kept answers unchanged when the patient continues', async () => {
+    const submit = vi.fn(async () => undefined);
+    const { root, unmount } = await mountBookingScreen(afterBack(), { submit });
+
+    await press(root.querySelector('[data-turnstile-submit]'));
+
+    expect(submit).toHaveBeenCalledWith('/book/{slug}/details', expect.objectContaining({
+      full_name: 'Lina Khoury', booking_for: 'child', booker_name: 'Rima Khoury', phone: '+96171123456', country: 'LB',
+    }));
+    unmount();
+  });
+
+  it('keeps them in Arabic too', async () => {
+    const { root, unmount } = await mountBookingScreen(afterBack('ar'));
+
+    expect(root.querySelector<HTMLInputElement>('#full_name')?.value).toBe('Lina Khoury');
+    expect(root.querySelector<HTMLInputElement>('#booker_name')?.value).toBe('Rima Khoury');
+    unmount();
   });
 });

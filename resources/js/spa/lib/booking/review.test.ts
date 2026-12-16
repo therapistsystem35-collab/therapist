@@ -22,6 +22,15 @@ describe('review screen', () => {
     expect(text).not.toContain('New patient');
   });
 
+  it('has a Back link to the details step, not the code step (HUS-170)', () => {
+    const payload = recorded('review');
+    const html = renderBookingScreen(payload);
+
+    expect(payload.props.progress).toMatchObject({ back: '/book/{slug}/details', key: 'review' });
+    expect(html).toMatch(/<a[^>]*href="\/book\/\{slug\}\/details"[^>]*>(?:(?!<\/a>).)*Back/s);
+    expect(html).not.toContain('href="/book/{slug}/code"');
+  });
+
   it('says Confirm booking for a returning patient', () => {
     const payload = recorded('review');
     (payload.props.summary as { type: string }).type = 'returning';

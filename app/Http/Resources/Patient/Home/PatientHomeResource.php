@@ -91,7 +91,18 @@ final class PatientHomeResource extends JsonResource
             'countdownValue' => $countdownValue,
             'countdownUnit' => $countdownUnit,
             'expired' => $countdown === ReportsAccessCountdown::EXPIRED,
+            // HUS-90: the code this file books with on the therapist's public page, with the phone.
+            'bookingCode' => $patient->booking_code,
+            // A ward's first name, so a guardian can tell whose code it is; null on the viewer's own file.
+            'bookingFor' => (int) $patient->user_id !== (int) $this->viewer->id ? $this->firstName($patient) : null,
         ];
+    }
+
+    private function firstName(Patient $patient): ?string
+    {
+        $name = trim((string) ($patient->user?->first_name ?? ''));
+
+        return $name !== '' ? $name : null;
     }
 
     /**

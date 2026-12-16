@@ -23,12 +23,12 @@ final class ActivityPresenterRegistry
     ];
 
     /**
-     * Booking events never show a phone, phone hash, file number or identity field, whatever a writer put in
+     * Booking events never show a phone, phone hash, file number, booking code or identity field, whatever a writer put in
      * the payload (spec 21.3, 15.4.7). The allowlists below already exclude them: this is a second lock.
      */
     private const BOOKING_REDACTED_FIELDS = [
         'phone', 'phone_e164', 'phone_hash', 'full_name', 'name', 'dob', 'date_of_birth', 'gender', 'email', 'heard_from',
-        'file_number', 'file_no', 'manage_token', 'token',
+        'file_number', 'file_no', 'booking_code', 'manage_token', 'token',
     ];
 
     /** @var array<string, list<string>> */

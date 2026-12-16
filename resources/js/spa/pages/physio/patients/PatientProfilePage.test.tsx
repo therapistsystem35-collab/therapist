@@ -104,6 +104,17 @@ describe('physio patient profile: loading', () => {
   });
 });
 
+describe('physio patient profile: booking code (HUS-90)', () => {
+  it('never shows a booking code, even if one were sent', async () => {
+    const page = await open({ booking_code: 'A7K4M9QD' });
+
+    expect(hasText(page.root, 'F-1001')).toBe(true);
+    expect(hasText(page.root, 'A7K4M9QD')).toBe(false);
+    expect(hasText(page.root, 'Booking code')).toBe(false);
+    expect(byRole(page.root, 'button', /booking code/i)).toBeNull();
+  });
+});
+
 describe('physio patient profile: cases', () => {
   it('searches cases by title on the client, with different empty copy for no cases and no match', async () => {
     const page = await open();

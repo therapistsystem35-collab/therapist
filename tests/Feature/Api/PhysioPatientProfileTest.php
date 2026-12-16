@@ -278,3 +278,16 @@ it('refuses an upload to a closed case on `case`', function (): void {
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['case' => 'Cannot modify documents on a closed case.']);
 });
+
+it('shows the therapist the file number and never the patient booking code (HUS-90)', function (): void {
+    [$owner, $patient, $url] = profileSetUp();
+
+    $response = $this->actingAs($owner)->getJson($url.'/profile')
+        ->assertOk()
+        ->assertJsonPath('data.file_no', $patient->file_no)
+        ->assertJsonMissingPath('data.booking_code');
+
+    expect((string) $patient->booking_code)->not->toBe('')
+        ->and((string) $response->getContent())->not->toContain((string) $patient->booking_code)
+        ->and((string) $response->getContent())->not->toContain('booking_code');
+});

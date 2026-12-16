@@ -86,7 +86,7 @@ function bookingSnapshotScreens(string $lang): array
     $take('details-returning', $test->getJson("/book/{$slug}/details{$q}"));
     publicFlowReturningDetails($slug, 'WRONG-1', '71 765 432');
     $take('details-nomatch', $test->getJson("/book/{$slug}/details{$q}"));
-    publicFlowReturningDetails($slug, $patient->file_no, '71 765 432');
+    publicFlowReturningDetails($slug, (string) $patient->booking_code, '71 765 432');
     $test->post("/book/{$slug}/review", $review);
     $confirmed = $tokenFrom($take('done-confirmed', $test->getJson("/book/{$slug}/done{$q}")));
     $take('manage-confirmed', $test->getJson("/booking/{$confirmed}{$q}"));

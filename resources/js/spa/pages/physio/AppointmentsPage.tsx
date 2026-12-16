@@ -53,6 +53,7 @@ import { LegendGroup } from '@/components/common/LegendGroup';
 import { Page } from '@/components/common/layout/Page';
 import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from './appointments/CalendarBookingFields';
 import { AppointmentDetailModal } from './appointments/AppointmentDetailModal';
+import { BookingPatientPicker } from './appointments/BookingPatientPicker';
 import { AppointmentsHeader } from '@/components/common/appointments/AppointmentsHeader';
 import { AppointmentsToolbar } from '@/components/common/appointments/AppointmentsToolbar';
 import { MonthAgenda } from '@/components/common/appointments/MonthAgenda';
@@ -219,7 +220,8 @@ export function AppointmentsPage(): ReactNode {
     row,
   );
   const acceptChoice = accepting.target?.accept.choices.find((item) => item.value === accepting.fields.choice) ?? null;
-  const acceptError = axiosFieldErrors(acceptRequest.error).request;
+  // A refused accept comes on `request`; a rule on a typed field comes on that field and shows under it.
+  const acceptErrors = axiosFieldErrors(acceptRequest.error);
   const waiting = requests.data?.rows ?? [];
   // Only rows still waiting count as ticked: one answered elsewhere drops out by itself.
   const ticked = waiting.filter((row) => selected.includes(row.id)).map((row) => row.id);
@@ -500,7 +502,12 @@ export function AppointmentsPage(): ReactNode {
             notesPlaceholder={t('physio.appointments_page.notes_placeholder')}
             leading={(
               <Field id="new-patient" label={t('physio.appointments_page.patient')} required error={errors.newPatient ?? errors.selectedPatientId}>
-                <Input id="new-patient" value={form.newPatient} placeholder={t('physio.appointments_page.walk_in_name_or_pick_a_patient_below')} onChange={(event) => booking.set({ newPatient: event.target.value, selectedPatientId: '' })} />
+                <BookingPatientPicker
+                  id="new-patient"
+                  patientId={form.selectedPatientId}
+                  name={form.newPatient}
+                  onChange={(fields) => booking.set(fields)}
+                />
               </Field>
             )}
           />
@@ -596,29 +603,29 @@ export function AppointmentsPage(): ReactNode {
         </Cluster>
         {acceptChoice ? <Text>{acceptChoice.hint}</Text> : null}
         {acceptChoice?.needsName ? (
-          <Field id="accept-name" label={t('physio.appointments_page.patient_name')} required>
+          <Field id="accept-name" label={t('physio.appointments_page.patient_name')} required error={acceptErrors.full_name}>
             <Input id="accept-name" value={accepting.fields.full_name} maxLength={150} onChange={(event) => accepting.set({ full_name: event.target.value })} />
           </Field>
         ) : null}
         {acceptChoice?.needsGuardianName ? (
-          <Field id="accept-guardian" label={t('physio.appointments_page.guardian_name')} required>
+          <Field id="accept-guardian" label={t('physio.appointments_page.guardian_name')} required error={acceptErrors.guardian_name}>
             <Input id="accept-guardian" value={accepting.fields.guardian_name} maxLength={150} onChange={(event) => accepting.set({ guardian_name: event.target.value })} />
           </Field>
         ) : null}
         {acceptChoice?.needsRelationship ? (
           <>
-            <Field id="accept-relationship" label={t('physio.appointments_page.relationship')} required>
+            <Field id="accept-relationship" label={t('physio.appointments_page.relationship')} required error={acceptErrors.relationship}>
               <Select id="accept-relationship" value={accepting.fields.relationship} onChange={(event) => accepting.set({ relationship: event.target.value })}>
                 <option value="">{t('physio.appointments_page.relationship_pick')}</option>
                 {(accepting.target?.accept.relationships ?? []).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
               </Select>
             </Field>
-            <Field id="accept-note" label={t('physio.appointments_page.relationship_note')}>
+            <Field id="accept-note" label={t('physio.appointments_page.relationship_note')} error={acceptErrors.relationship_note}>
               <Input id="accept-note" value={accepting.fields.relationship_note} maxLength={100} onChange={(event) => accepting.set({ relationship_note: event.target.value })} />
             </Field>
           </>
         ) : null}
-        {acceptError ? <Text role="alert" tone="danger" weight="semibold">{acceptError}</Text> : null}
+        {acceptErrors.request ? <Text role="alert" tone="danger" weight="semibold">{acceptErrors.request}</Text> : null}
       </FormModal>
 
       <ConfirmModal writes

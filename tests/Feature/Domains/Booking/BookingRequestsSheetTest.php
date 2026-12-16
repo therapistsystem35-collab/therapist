@@ -70,7 +70,7 @@ it('marks a directly confirmed appointment online booked and a manual one not', 
     [$therapist, [$location]] = acceptSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456');
-    createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null]);
+    createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null]);
     availabilityAppointment($therapist, $location, '2026-11-05', '14:00');
 
     $events = collect(pageEvents())->keyBy(fn ($e) => $e['start']);

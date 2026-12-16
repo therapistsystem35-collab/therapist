@@ -24,11 +24,12 @@ require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
 /*
 |--------------------------------------------------------------------------
-| T15: the file number flow and no booking messages (spec v1.6, 22 item 13)
+| T15: the returning patient flow and no booking messages (spec v1.6, 22 item 13; HUS-89, HUS-90)
 |--------------------------------------------------------------------------
 |
-| A returning patient books with phone and file number and is confirmed directly. Every miss gets one
-| neutral answer, misses lock the option for the hour, and nothing is ever sent to the patient.
+| A returning patient books with phone and booking code (never the file number) and is confirmed directly.
+| Every miss gets one neutral answer, misses lock the option for the hour, and nothing is ever sent to the
+| patient.
 |
 */
 
@@ -62,13 +63,13 @@ function fileFlowPage(string $slug): string
 
 // ─── The correct pair confirms, with no message to the patient ─────────────
 
-it('confirms a returning patient by phone and file number, emails the therapist, and sends the patient nothing', function (): void {
+it('confirms a returning patient by phone and booking code, emails the therapist, and sends the patient nothing', function (): void {
     [$therapist, , $slug] = publicFlowSetUp(otp: true);
     $patient = createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
     fileFlowToDetails($slug);
 
     // v1.8: a returning patient is confirmed directly only after a code; codes are on by default.
-    publicFlowReturningVerified($slug, ' '.strtolower($patient->file_no).' ');
+    publicFlowReturningVerified($slug, ' '.strtolower(substr((string) $patient->booking_code, 0, 4)).' '.substr((string) $patient->booking_code, 4).' ');
     $review = assertBookingScreen($this->get("/book/{$slug}/review"), 'review', 'Ah***d N.');
     assertBookingScreenLacks($review, 'Nasser');
     fileFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
@@ -81,19 +82,21 @@ it('confirms a returning patient by phone and file number, emails the therapist,
     Mail::assertQueued(BookingConfirmedMail::class);
 
     $audit = AuditLog::query()->where('action', 'booking_request.confirmed_direct')->sole();
-    expect($audit->new_values['verification'])->toBe('file_number')
+    expect($audit->new_values['verification'])->toBe('booking_code')
         ->and(json_encode($audit->new_values))->not->toContain($patient->file_no)
         ->and(json_encode($request->getAttributes()))->not->toContain($patient->file_no)
-        ->and(json_encode(AuditLog::query()->pluck('new_values')))->not->toContain($patient->file_no);
+        ->and(json_encode($request->getAttributes()))->not->toContain((string) $patient->booking_code)
+        ->and(json_encode(AuditLog::query()->pluck('new_values')))->not->toContain($patient->file_no)
+        ->and(json_encode(AuditLog::query()->get()->toArray()))->not->toContain((string) $patient->booking_code);
 });
 
-it('confirms a child booked with the parent phone and the child file number (edge 50)', function (): void {
+it('confirms a child booked with the parent phone and the child booking code (edge 50)', function (): void {
     [$therapist, , $slug] = publicFlowSetUp(otp: true);
     $parent = createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
     $child = createRequestDependent($therapist, $parent, 'Lina', 'Nasser');
     fileFlowToDetails($slug);
 
-    publicFlowReturningVerified($slug, $child->file_no);
+    publicFlowReturningVerified($slug, (string) $child->booking_code);
     assertBookingScreen($this->get("/book/{$slug}/review"), 'review', 'Li***a N.');
     fileFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
@@ -102,7 +105,7 @@ it('confirms a child booked with the parent phone and the child file number (edg
 
 // ─── Every miss is one neutral answer (edges 48, 49) ───────────────────────
 
-it('answers identically for a wrong number, a wrong phone, another therapist file, a deleted file and an unknown phone', function (): void {
+it('answers identically for a wrong code, the file number, a wrong phone, another therapist file, a deleted file and an unknown phone', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
     $mine = createRequestPatient($therapist, '71 123 456');
     $stranger = createRequestPatient($therapist, '71 777 777', 'Nour', 'Aziz');
@@ -112,11 +115,12 @@ it('answers identically for a wrong number, a wrong phone, another therapist fil
     $deleted->delete();
 
     $attempts = [
-        'wrong file number' => ['71 123 456', 'P-99999999'],
-        'wrong phone for the file' => ['71 123 456', $stranger->file_no],
-        'another therapist file' => ['71 222 222', $foreign->file_no],
-        'soft deleted file' => ['71 333 333', $deleted->file_no],
-        'unknown phone' => ['71 999 999', $mine->file_no],
+        'wrong code' => ['71 123 456', 'AAAA9999'],
+        'the file number in place of the code' => ['71 123 456', $mine->file_no],
+        'wrong phone for the file' => ['71 123 456', (string) $stranger->booking_code],
+        'another therapist file' => ['71 222 222', (string) $foreign->booking_code],
+        'soft deleted file' => ['71 333 333', (string) $deleted->booking_code],
+        'unknown phone' => ['71 999 999', (string) $mine->booking_code],
     ];
 
     $pages = [];
@@ -137,7 +141,7 @@ it('answers identically for a wrong number, a wrong phone, another therapist fil
 
 // ─── The hour lock (edge 51) ───────────────────────────────────────────────
 
-it('locks the file number option after five misses for a phone, even for the right number, until the hour is over', function (): void {
+it('locks the returning option after five misses for a phone, even for the right code, until the hour is over', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
     fileFlowToDetails($slug);
@@ -147,16 +151,16 @@ it('locks the file number option after five misses for a phone, even for the rig
         expect(bookingProps($this->get("/book/{$slug}/details")))->toMatchArray(['returning' => true, 'noMatch' => true, 'locked' => false]);
     }
 
-    // Locked: the miss and the lock copy, Continue as a new patient, and no file number field.
+    // Locked: the miss and the lock copy, Continue as a new patient, and no booking code field.
     publicFlowReturningDetails($slug, 'P-5');
     expect(bookingProps($this->get("/book/{$slug}/details")))->toMatchArray(['returning' => true, 'locked' => true]);
 
-    // The right number from the same phone is refused while locked, with the same answer.
-    publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.details', ['slug' => $slug]));
+    // The right code from the same phone is refused while locked, with the same answer.
+    publicFlowReturningDetails($slug, (string) $patient->booking_code)->assertRedirect(route('booking.public.details', ['slug' => $slug]));
     expect(BookingRequest::query()->count())->toBe(0);
 
     $this->travel(61)->minutes();
-    publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    publicFlowReturningDetails($slug, (string) $patient->booking_code)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 });
 
 it('locks the option for an IP after ten misses across phones, and leaves another IP alone', function (): void {
@@ -172,10 +176,10 @@ it('locks the option for an IP after ten misses across phones, and leaves anothe
 
     // Before any number is typed the page shows the lock.
     expect(bookingProps($this->get("/book/{$slug}/details"))['locked'])->toBeTrue();
-    publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.details', ['slug' => $slug]));
+    publicFlowReturningDetails($slug, (string) $patient->booking_code)->assertRedirect(route('booking.public.details', ['slug' => $slug]));
 
     $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.77']);
-    publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    publicFlowReturningDetails($slug, (string) $patient->booking_code)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 });
 
 it('keeps the limits per therapist for a phone and counts only misses', function (): void {
@@ -186,7 +190,7 @@ it('keeps the limits per therapist for a phone and counts only misses', function
     $patient = createRequestPatient($therapist, '71 123 456');
     fileFlowToDetails($slug);
 
-    publicFlowReturningDetails($slug, $patient->file_no);
+    publicFlowReturningDetails($slug, (string) $patient->booking_code);
     publicFlowReturningDetails($slug, 'P-1');
 
     expect($hits($therapist->id, '71 123 456'))->toBe(1)
@@ -231,7 +235,7 @@ it('blocks the accept and shows a conflict when the time filled meanwhile (edge 
         'a direct confirm' => (function () use ($therapist, $location): void {
             $patient = createRequestPatient($therapist, '71 222 222');
             createRequestPhone($therapist, '71 222 222');
-            expect(createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null])->status)->toBe('confirmed');
+            expect(createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null])->status)->toBe('confirmed');
         })(),
     };
 
@@ -305,7 +309,7 @@ it('confirms a returning patient directly and sends no code, even with codes on'
     fileFlowToDetails($slug);
 
     Queue::fake([SendBookingOtpJob::class]);
-    publicFlowReturningVerified($slug, $patient->file_no);
+    publicFlowReturningVerified($slug, (string) $patient->booking_code);
     Queue::assertNotPushed(SendBookingOtpJob::class);
     fileFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
@@ -316,6 +320,34 @@ it('confirms a returning patient directly and sends no code, even with codes on'
 });
 
 // ─── The therapist reaches the patient from the pending sheet (spec 10.7) ──
+
+// ─── The file number is no longer accepted on the public page (HUS-90) ─────
+
+it('refuses the file number field: only the booking code is read, and the code never reaches a URL', function (): void {
+    [$therapist, , $slug] = publicFlowSetUp();
+    $patient = createRequestPatient($therapist, '71 123 456');
+    fileFlowToDetails($slug);
+
+    // The old field alone is an empty code: a typing error under the code field, nothing matched or counted.
+    publicFlowDetails($slug, ['file_number' => $patient->file_no, 'phone' => '71 123 456'])
+        ->assertRedirect(route('booking.public.details', ['slug' => $slug]))
+        ->assertSessionHasErrors('booking_code');
+    expect(Illuminate\Support\Facades\RateLimiter::attempts(
+        BookingRateLimits::fileMatchPhoneKey($therapist->id, app(BookingPhoneService::class)->parse('71 123 456')->hash),
+    ))->toBe(0);
+
+    // The file number typed in the code field is a miss like any other.
+    publicFlowReturningDetails($slug, $patient->file_no)->assertRedirect(route('booking.public.details', ['slug' => $slug]));
+    expect(bookingProps($this->get("/book/{$slug}/details"))['noMatch'])->toBeTrue();
+
+    $match = publicFlowReturningDetails($slug, (string) $patient->booking_code);
+    $match->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    expect((string) $match->headers->get('Location'))->not->toContain((string) $patient->booking_code);
+
+    $done = fileFlowSubmit($slug);
+    expect((string) $done->headers->get('Location'))->not->toContain((string) $patient->booking_code)
+        ->and(BookingRequest::query()->sole()->status)->toBe(BookingRequestStatus::Accepted);
+});
 
 // ─── Where the patient finds the file number (spec 7.5) ────────────────────
 

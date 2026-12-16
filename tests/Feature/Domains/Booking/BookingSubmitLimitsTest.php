@@ -23,12 +23,12 @@ function limitsPhone(int $n): string
     return sprintf('71 %03d %03d', 100 + $n, 200 + $n);
 }
 
-/** A returning patient's submit with the given file number. */
-function limitsReturning(App\Domains\Users\Models\User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, string $fileNumber, array $overrides = []): R
+/** A returning patient's submit with the given booking code. */
+function limitsReturning(App\Domains\Users\Models\User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, string $bookingCode, array $overrides = []): R
 {
     return createRequestSubmit($therapist, $location, array_merge([
         'patientType' => BookingPatientType::Returning,
-        'fileNumber' => $fileNumber,
+        'bookingCode' => $bookingCode,
         'fullName' => null,
     ], $overrides));
 }
@@ -64,7 +64,7 @@ it('does not spend the created counters on a failed file match, and spends them 
         ->and(RateLimiter::attempts(BookingRateLimits::createdPhoneKey($phone->hash)))->toBe(0)
         ->and(RateLimiter::attempts(BookingRateLimits::attemptsKey($ipHash)))->toBe(1);
 
-    $hit = limitsReturning($therapist, $location, $patient->file_no, ['ip' => '198.51.100.20']);
+    $hit = limitsReturning($therapist, $location, (string) $patient->booking_code, ['ip' => '198.51.100.20']);
 
     expect($hit->status)->toBe(R::CONFIRMED)
         ->and(RateLimiter::attempts(BookingRateLimits::createdIpKey($ipHash)))->toBe(1)
@@ -154,7 +154,7 @@ it('uses five created requests per phone per day by default, direct confirms inc
     $statuses = [];
 
     foreach (['08:00', '09:00', '10:00', '11:00', '12:00', '13:00'] as $time) {
-        $statuses[] = limitsReturning($therapist, $location, $patient->file_no, ['startTime' => $time])->status;
+        $statuses[] = limitsReturning($therapist, $location, (string) $patient->booking_code, ['startTime' => $time])->status;
     }
 
     expect($statuses)->toBe([R::CONFIRMED, R::CONFIRMED, R::CONFIRMED, R::CONFIRMED, R::CONFIRMED, R::RATE_LIMITED]);
@@ -282,15 +282,15 @@ it('stops a returning patient at the setting value and allows another after one 
     $times = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00'];
 
     foreach (array_slice($times, 0, $setting) as $time) {
-        expect(limitsReturning($therapist, $location, $patient->file_no, ['startTime' => $time])->status)->toBe(R::CONFIRMED);
+        expect(limitsReturning($therapist, $location, (string) $patient->booking_code, ['startTime' => $time])->status)->toBe(R::CONFIRMED);
     }
 
-    expect(limitsReturning($therapist, $location, $patient->file_no, ['startTime' => $times[$setting]])->status)->toBe(R::UPCOMING_LIMIT)
+    expect(limitsReturning($therapist, $location, (string) $patient->booking_code, ['startTime' => $times[$setting]])->status)->toBe(R::UPCOMING_LIMIT)
         ->and(AppointmentSchedule::query()->count())->toBe($setting);
 
     AppointmentSchedule::query()->orderBy('id')->first()->update(['status' => 'cancelled']);
 
-    expect(limitsReturning($therapist, $location, $patient->file_no, ['startTime' => $times[$setting]])->status)->toBe(R::CONFIRMED);
+    expect(limitsReturning($therapist, $location, (string) $patient->booking_code, ['startTime' => $times[$setting]])->status)->toBe(R::CONFIRMED);
 })->with([1, 4]);
 
 it('follows a changed setting straight away', function (): void {
@@ -298,12 +298,12 @@ it('follows a changed setting straight away', function (): void {
     $patient = createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456');
 
-    expect(limitsReturning($therapist, $location, $patient->file_no, ['startTime' => '08:00'])->status)->toBe(R::CONFIRMED)
-        ->and(limitsReturning($therapist, $location, $patient->file_no, ['startTime' => '09:00'])->status)->toBe(R::UPCOMING_LIMIT);
+    expect(limitsReturning($therapist, $location, (string) $patient->booking_code, ['startTime' => '08:00'])->status)->toBe(R::CONFIRMED)
+        ->and(limitsReturning($therapist, $location, (string) $patient->booking_code, ['startTime' => '09:00'])->status)->toBe(R::UPCOMING_LIMIT);
 
     BookingSettings::query()->where('therapist_id', $therapist->id)->update(['max_upcoming_per_phone' => 2]);
 
-    expect(limitsReturning($therapist, $location, $patient->file_no, ['startTime' => '09:00'])->status)->toBe(R::CONFIRMED);
+    expect(limitsReturning($therapist, $location, (string) $patient->booking_code, ['startTime' => '09:00'])->status)->toBe(R::CONFIRMED);
 });
 
 it('counts online appointments only, as it did before the setting was on the tab', function (): void {
@@ -314,7 +314,7 @@ it('counts online appointments only, as it did before the setting was on the tab
     // A manual appointment of the same patient does not use up the online allowance.
     availabilityAppointment($therapist, $location, '2026-11-10', '10:00', 45, ['patient_id' => $patient->id]);
 
-    expect(limitsReturning($therapist, $location, $patient->file_no)->status)->toBe(R::CONFIRMED);
+    expect(limitsReturning($therapist, $location, (string) $patient->booking_code)->status)->toBe(R::CONFIRMED);
 });
 
 // ─── 3A.6: route throttle ──────────────────────────────────────────────────

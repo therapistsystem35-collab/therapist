@@ -1,0 +1,315 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { invalid } from '@/test/api';
+import { allByRole, byLabel, byRole, choose, hasText, press, textOf, typeInto, waitFor } from '@/test/dom';
+import { renderPage } from '@/test/renderPage';
+import { AppointmentsPage } from './AppointmentsPage';
+
+/*
+ * The booking requests drawer and the accept dialog (HUS-169, blocking items 4 and 5). The page and its
+ * helpers are the same as AppointmentsPage.test.tsx; this file only holds the request rows and the dialog.
+ */
+
+const URL = '/physio-dashboard/appointments?date=2026-06-10';
+const FEED = 'GET /physio/calendar';
+const ACCEPT = 'POST /physio/booking-requests/:id/accept';
+
+const feed = () => ({ data: {
+  events: [],
+  now: '2026-06-10T08:00:00',
+  stats: { today: 0, remaining_week: 0, missed_week: 0 },
+  booking_enabled: true,
+  locations: [{ id: 'L1', name: 'Hamra clinic' }],
+  default_location_id: 'L1',
+  requires_clinic_location: true,
+  durations: { '45': '45 min' },
+  types: { followup: 'Follow-up' },
+} });
+
+const RELATIONSHIPS = [
+  { value: 'parent', label: 'Parent' },
+  { value: 'son', label: 'Son' },
+  { value: 'daughter', label: 'Daughter' },
+];
+
+const choice = (value: string, label: string, hint: string, needs: { needsName?: boolean; needsRelationship?: boolean; needsGuardianName?: boolean } = {}) => ({
+  value, label, hint, needsName: false, needsRelationship: false, needsGuardianName: false, ...needs,
+});
+
+const DEPENDENT = choice('create_dependent', 'Create as dependent', 'A new patient linked to Rima Khoury as guardian.', { needsName: true, needsRelationship: true });
+
+const row = (extra: Record<string, unknown> = {}) => ({
+  id: 'r1',
+  name: 'Rima Khoury',
+  typeLabel: 'New patient',
+  dateLabel: 'Fri, 12 Jun',
+  timeLabel: '10:00 AM',
+  durationLabel: '45 min',
+  locationName: 'Hamra clinic',
+  phone: '+961 70 000 000',
+  whatsAppUrl: null,
+  callUrl: null,
+  ownerPatientName: null,
+  conflictText: null,
+  blocked: false,
+  blockedText: null,
+  strikes: 0,
+  strikesLabel: 'None',
+  canAccept: true,
+  needsChoice: true,
+  canChoose: false,
+  forText: null,
+  limitWarning: null,
+  timeLeft: '23h left',
+  messagesPatient: false,
+  accept: { lead: 'This number has an account.', choices: [], name: 'Rima Khoury', guardianName: '', relationships: RELATIONSHIPS },
+  ...extra,
+});
+
+const withChoices = (choices: unknown[], extra: Record<string, unknown> = {}) =>
+  row({ ...extra, accept: { ...row().accept, ...(extra.accept as object | undefined), choices } });
+
+async function drawer(rows: unknown[]) {
+  const page = await renderPage(<AppointmentsPage />, {
+    path: `${URL}&booking_requests=1`,
+    routes: {
+      [FEED]: feed(),
+      'GET /physio/booking-requests': { data: { rows, reasons: [{ value: 'other', label: 'Other' }] } },
+    },
+  });
+  const panel = await waitFor(() => byRole(page.root, 'dialog', 'Booking requests'), 'the requests drawer');
+  await waitFor(() => hasText(panel, 'Rima Khoury') || hasText(panel, 'Sami Khoury'), 'the first row');
+  return { page, panel };
+}
+
+/** Opens the accept dialog from the row's Accept button (a row that needs a choice). */
+async function openDialog(page: { root: HTMLElement }, panel: HTMLElement) {
+  await press(allByRole(panel, 'button', 'Accept')[0]);
+  return waitFor(() => byRole(page.root, 'dialog', 'Accept request'), 'the accept dialog');
+}
+
+/** The message a Field shows under its control (aria-describedby), or '' when the control is valid. */
+function fieldError(control: HTMLElement | null): string {
+  if (control === null || control.getAttribute('aria-invalid') !== 'true') return '';
+  const id = control.getAttribute('aria-describedby');
+  return id ? textOf(document.getElementById(id)) : '';
+}
+
+describe('physio booking requests: accept dialog (HUS-169)', () => {
+  it('opens the dialog instead of accepting when the row needs a choice, with the lead line and no choice picked', async () => {
+    const { page, panel } = await drawer([withChoices([choice('link_existing', 'Link to existing', 'Use the account as the patient.'), DEPENDENT])]);
+
+    const dialog = await openDialog(page, panel);
+
+    expect(hasText(dialog, 'This number has an account.')).toBe(true);
+    expect(byRole(dialog, 'button', 'Link to existing')?.getAttribute('aria-pressed')).toBe('false');
+    expect(byRole(dialog, 'button', 'Create as dependent')?.getAttribute('aria-pressed')).toBe('false');
+    expect(page.api.calls(ACCEPT)).toHaveLength(0);
+  });
+
+  it.each([
+    ['auto', 'Add as a new patient', 'A new account and file with this phone number.', { needsName: true }],
+    ['link_existing', 'Link to existing', 'Use the account as the patient. Nothing on the account changes.', {}],
+    ['restore_file', 'Restore old file', 'Bring back the file of Rima Khoury with its history.', {}],
+    ['create_new', 'Create new file', 'Add this patient without a phone number.', { needsName: true }],
+  ])('sends the %s choice with its hint, asking for a name only when the choice needs one', async (value, label, hint, needs) => {
+    const { page, panel } = await drawer([withChoices([choice(value, label, hint, needs)])]);
+    page.api.on(ACCEPT, { data: { result: 'accepted' } });
+    const dialog = await openDialog(page, panel);
+
+    await press(byRole(dialog, 'button', label));
+
+    expect(byRole(dialog, 'button', label)?.getAttribute('aria-pressed')).toBe('true');
+    expect(hasText(dialog, hint)).toBe(true);
+    expect(byLabel(dialog, /^Patient name/) !== null).toBe(needs.needsName === true);
+    expect(byLabel(dialog, /^The guardian is the patient's/)).toBeNull();
+
+    await press(byRole(dialog, 'button', 'Accept'));
+    await waitFor(() => page.api.last(ACCEPT));
+    expect(page.api.last(ACCEPT)?.url).toBe('/physio/booking-requests/r1/accept');
+    expect(page.api.last(ACCEPT)?.data).toEqual({ choice: value, full_name: 'Rima Khoury', relationship: '', relationship_note: '', guardian_name: '' });
+    await waitFor(() => byRole(page.root, 'dialog', 'Accept request') === null, 'the dialog to close');
+  });
+
+  it('creates a dependent with the name, relationship and note the therapist typed', async () => {
+    const { page, panel } = await drawer([withChoices([choice('link_existing', 'Link to existing', 'Use the account.'), DEPENDENT])]);
+    page.api.on(ACCEPT, { data: { result: 'accepted' } });
+    const dialog = await openDialog(page, panel);
+
+    await press(byRole(dialog, 'button', 'Create as dependent'));
+    expect(hasText(dialog, 'A new patient linked to Rima Khoury as guardian.')).toBe(true);
+    // The account already has an owner, so no guardian name is asked.
+    expect(byLabel(dialog, /^Guardian name/)).toBeNull();
+    const name = byLabel(dialog, /^Patient name/) as HTMLInputElement;
+    expect(name.value).toBe('Rima Khoury');
+    await typeInto(name, 'Lea Khoury');
+    const relationship = byLabel(dialog, /^The guardian is the patient's/) as HTMLSelectElement;
+    expect(Array.from(relationship.options).map((option) => option.textContent)).toEqual(['Select', 'Parent', 'Son', 'Daughter']);
+    await choose(relationship, 'parent');
+    await typeInto(byLabel(dialog, /^Note/), 'Mother');
+
+    await press(byRole(dialog, 'button', 'Accept'));
+    await waitFor(() => page.api.last(ACCEPT));
+    expect(page.api.last(ACCEPT)?.data).toEqual({
+      choice: 'create_dependent', full_name: 'Lea Khoury', relationship: 'parent', relationship_note: 'Mother', guardian_name: '',
+    });
+  });
+
+  it.each(['son', 'daughter'])('sends the %s relationship as picked', async (value) => {
+    const { page, panel } = await drawer([withChoices([DEPENDENT])]);
+    page.api.on(ACCEPT, { data: { result: 'accepted' } });
+    const dialog = await openDialog(page, panel);
+
+    await press(byRole(dialog, 'button', 'Create as dependent'));
+    await choose(byLabel(dialog, /^The guardian is the patient's/), value);
+    await press(byRole(dialog, 'button', 'Accept'));
+
+    await waitFor(() => page.api.last(ACCEPT));
+    expect(page.api.last(ACCEPT)?.data).toMatchObject({ choice: 'create_dependent', relationship: value });
+  });
+
+  it('asks for the guardian name, prefilled with the booker, when the phone has no account', async () => {
+    const guardianChoice = choice('create_dependent', 'Create as dependent', 'A new patient linked to Sami Khoury as guardian.', { needsName: true, needsRelationship: true, needsGuardianName: true });
+    const { page, panel } = await drawer([withChoices([choice('auto', 'Add as a new patient', 'A new account.', { needsName: true }), guardianChoice], { accept: { guardianName: 'Sami Khoury' } })]);
+    page.api.on(ACCEPT, { data: { result: 'accepted' } });
+    const dialog = await openDialog(page, panel);
+
+    await press(byRole(dialog, 'button', 'Create as dependent'));
+    const guardian = byLabel(dialog, /^Guardian name/) as HTMLInputElement;
+    expect(guardian.value).toBe('Sami Khoury');
+    await choose(byLabel(dialog, /^The guardian is the patient's/), 'parent');
+    await press(byRole(dialog, 'button', 'Accept'));
+
+    await waitFor(() => page.api.last(ACCEPT));
+    expect(page.api.last(ACCEPT)?.data).toMatchObject({ choice: 'create_dependent', guardian_name: 'Sami Khoury', relationship: 'parent' });
+  });
+
+  it('offers one Book for button per file when one phone has two files, and books into the one picked', async () => {
+    const { page, panel } = await drawer([withChoices([
+      choice('book_file:f1', 'Book for Rima Khoury (P-12)', 'The appointment goes into this file.'),
+      choice('book_file:f2', 'Book for Lea Khoury (P-13)', 'The appointment goes into this file.'),
+      DEPENDENT,
+    ], { ownerPatientName: 'Rima Khoury, Lea Khoury', accept: { lead: 'This number has files here: Rima Khoury, Lea Khoury.' } })]);
+    page.api.on(ACCEPT, { data: { result: 'accepted' } });
+
+    expect(hasText(panel, 'Rima Khoury, Lea Khoury')).toBe(true);
+    const dialog = await openDialog(page, panel);
+    expect(hasText(dialog, 'This number has files here: Rima Khoury, Lea Khoury.')).toBe(true);
+    expect(byRole(dialog, 'button', 'Book for Rima Khoury (P-12)')).not.toBeNull();
+
+    await press(byRole(dialog, 'button', 'Book for Lea Khoury (P-13)'));
+    expect(byLabel(dialog, /^Patient name/)).toBeNull();
+    await press(byRole(dialog, 'button', 'Accept'));
+
+    await waitFor(() => page.api.last(ACCEPT));
+    expect(page.api.last(ACCEPT)?.data).toMatchObject({ choice: 'book_file:f2' });
+  });
+
+  it('opens the same dialog from Other options on a one-click row, which still accepts in one click', async () => {
+    const { page, panel } = await drawer([withChoices([choice('auto', 'Add as a new patient', 'A new account.', { needsName: true }), DEPENDENT], { needsChoice: false, canChoose: true })]);
+    page.api.on(ACCEPT, { data: { result: 'accepted' } });
+
+    await press(byRole(panel, 'button', 'Other options'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Accept request'), 'the accept dialog');
+    await press(byRole(dialog, 'button', 'Create as dependent'));
+    expect(byLabel(dialog, /^The guardian is the patient's/)).not.toBeNull();
+  });
+
+  it('shows a relationship error from the server under the relationship field and keeps the dialog open', async () => {
+    const { page, panel } = await drawer([withChoices([DEPENDENT])]);
+    page.api.on(ACCEPT, invalid({ relationship: ['The relationship field must not be greater than 100 characters.'] }));
+    const dialog = await openDialog(page, panel);
+
+    await press(byRole(dialog, 'button', 'Create as dependent'));
+    await choose(byLabel(dialog, /^The guardian is the patient's/), 'parent');
+    await press(byRole(dialog, 'button', 'Accept'));
+
+    await waitFor(() => page.api.last(ACCEPT));
+    await waitFor(() => fieldError(byLabel(dialog, /^The guardian is the patient's/)) !== '', 'the relationship error');
+    expect(fieldError(byLabel(dialog, /^The guardian is the patient's/))).toBe('The relationship field must not be greater than 100 characters.');
+    expect(byRole(page.root, 'dialog', 'Accept request')).not.toBeNull();
+  });
+
+  it('shows a name error from the server under the patient name field', async () => {
+    const { page, panel } = await drawer([withChoices([DEPENDENT])]);
+    page.api.on(ACCEPT, invalid({ full_name: ['The full name field must not be greater than 150 characters.'] }));
+    const dialog = await openDialog(page, panel);
+
+    await press(byRole(dialog, 'button', 'Create as dependent'));
+    await press(byRole(dialog, 'button', 'Accept'));
+
+    await waitFor(() => fieldError(byLabel(dialog, /^Patient name/)) !== '', 'the name error');
+    expect(fieldError(byLabel(dialog, /^Patient name/))).toBe('The full name field must not be greater than 150 characters.');
+  });
+
+  it('shows guardian name and note errors under their fields', async () => {
+    const guardianChoice = choice('create_dependent', 'Create as dependent', 'Linked.', { needsName: true, needsRelationship: true, needsGuardianName: true });
+    const { page, panel } = await drawer([withChoices([guardianChoice])]);
+    page.api.on(ACCEPT, invalid({ guardian_name: ['Guardian name too long.'], relationship_note: ['Note too long.'] }));
+    const dialog = await openDialog(page, panel);
+
+    await press(byRole(dialog, 'button', 'Create as dependent'));
+    await press(byRole(dialog, 'button', 'Accept'));
+
+    await waitFor(() => fieldError(byLabel(dialog, /^Guardian name/)) !== '', 'the guardian error');
+    expect(fieldError(byLabel(dialog, /^Guardian name/))).toBe('Guardian name too long.');
+    expect(fieldError(byLabel(dialog, /^Note/))).toBe('Note too long.');
+  });
+
+  it('shows the reason the server refused the accept (on request) as an alert in the dialog', async () => {
+    const { page, panel } = await drawer([withChoices([DEPENDENT])]);
+    page.api.on(ACCEPT, invalid({ request: ['Pick how the account holder is related to the patient.'] }));
+    const dialog = await openDialog(page, panel);
+
+    await press(byRole(dialog, 'button', 'Create as dependent'));
+    await press(byRole(dialog, 'button', 'Accept'));
+
+    const alert = await waitFor(() => byRole(dialog, 'alert'), 'the dialog alert');
+    expect(textOf(alert)).toBe('Pick how the account holder is related to the patient.');
+  });
+});
+
+describe('physio booking requests: drawer rows (blocking 4 and 5)', () => {
+  it('warns on the row when the phone is over its booking limit, and still offers Accept', async () => {
+    const { page, panel } = await drawer([row({ needsChoice: false, limitWarning: 'This number already has 3 upcoming bookings (limit 2).' })]);
+    page.api.on(ACCEPT, { data: { result: 'accepted' } });
+
+    const warning = panel.querySelector('[data-limit-warning]');
+    expect(textOf(warning)).toBe('This number already has 3 upcoming bookings (limit 2).');
+
+    await press(byRole(panel, 'button', 'Accept'));
+    await waitFor(() => page.api.last(ACCEPT));
+    expect(page.api.last(ACCEPT)?.data).toEqual({ choice: '', full_name: 'Rima Khoury' });
+  });
+
+  it('shows no limit warning on a row under the limit', async () => {
+    const { panel } = await drawer([row({ needsChoice: false })]);
+
+    expect(panel.querySelector('[data-limit-warning]')).toBeNull();
+  });
+
+  it('gives a blocked number\'s waiting request no Accept and no Other options, only Reject, with the blocked note', async () => {
+    const { panel } = await drawer([
+      row({ blocked: true, blockedText: 'This number is blocked. You can only reject.', canAccept: false, canChoose: true, needsChoice: false }),
+    ]);
+
+    expect(textOf(byRole(panel, 'alert'))).toBe('This number is blocked. You can only reject.');
+    expect(byRole(panel, 'button', 'Accept')).toBeNull();
+    expect(byRole(panel, 'button', 'Other options')).toBeNull();
+    expect(byRole(panel, 'button', 'Reject')).not.toBeNull();
+  });
+});
+
+describe('physio booking requests: reject dialog says whether the patient is told (HUS-171)', () => {
+  it.each([
+    [true, 'The patient gets a WhatsApp message with the listed reason. Your own words under "Other" are not sent.'],
+    [false, 'The patient is not notified from this step.'],
+  ])('with patient messages %s it says so before the reject', async (messagesPatient, line) => {
+    const { page, panel } = await drawer([row({ needsChoice: false, messagesPatient })]);
+
+    await press(byRole(panel, 'button', 'Reject'));
+    const ask = await waitFor(() => allByRole(page.root, 'alertdialog')[0] ?? null, 'the reject confirmation');
+
+    expect(hasText(ask, line)).toBe(true);
+  });
+});

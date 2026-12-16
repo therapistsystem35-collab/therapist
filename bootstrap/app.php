@@ -105,6 +105,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A patient's booking code (HUS-90) is a secret like a password: never flashed back after an error.
+        $exceptions->dontFlash(['booking_code']);
+
         // Log every uncaught exception to system_errors. Filtering and try/catch safety live
         // inside the reporter; this callback MUST not throw or alter Laravel's rendering.
         $exceptions->report(function (\Throwable $e): void {

@@ -130,7 +130,7 @@ final class BookingConfirmationService
         ]);
         $this->remember($request, $appointment);
 
-        // Step 8. No phone, file number or name in the payload (spec 21.3). The method says how the
+        // Step 8. No phone, file number, booking code or name in the payload (spec 21.3). The method says how the
         // patient proved the file.
         $this->audit->log(
             action: 'booking_request.confirmed_direct',

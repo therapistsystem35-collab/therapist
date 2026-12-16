@@ -65,6 +65,21 @@ return [
 
     'test_otp' => (bool) env('BOOKING_TEST_OTP', false),
 
+    /*
+    |---------------------------------------------------------------------------
+    | Patient booking code (HUS-90)
+    |---------------------------------------------------------------------------
+    |
+    | A returning patient books on the public link with the phone and this
+    | code, never the file number. Random, unique per therapist, from
+    | characters that cannot be misread (no 0/O, 1/I/L, 2/Z, 5/S, 8/B).
+    | Length of new codes; anything below 6 is raised to 6
+    | (PatientBookingCode::length). Existing codes keep their length.
+    |
+    */
+
+    'patient_code_length' => 8,
+
     // WhatsApp updates to the patient (accepted, rejected, expired, changed, cancelled). Turn on only
     // after the booking_* templates are approved in WhatsApp Manager (docs/whatsapp-booking-templates.md).
     'patient_updates' => (bool) env('BOOKING_PATIENT_UPDATES', false),

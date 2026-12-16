@@ -153,7 +153,7 @@ it('serves every public booking page in Arabic, right to left, with the Arabic p
     publicFlowReturningDetails($slug, '000', '71 123 456');
     $grab('details-no-match', $this->get("/book/{$slug}/details?lang=ar"));
     // v1.8: the returning patient proves the phone with a code before the review.
-    publicFlowReturningVerified($slug, $patient->file_no, '71 123 456');
+    publicFlowReturningVerified($slug, (string) $patient->booking_code, '71 123 456');
     $grab('review', $this->get("/book/{$slug}/review?lang=ar"));
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '']);
     $grab('done', $this->get("/book/{$slug}/done?lang=ar"));

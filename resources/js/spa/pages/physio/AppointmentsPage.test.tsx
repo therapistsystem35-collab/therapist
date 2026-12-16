@@ -75,11 +75,20 @@ async function open(extra: Record<string, unknown> = {}, path = URL) {
       [FEED]: feed(extra),
       'POST /physio/calendar/view': { data: { saved: true } },
       'GET /physio/booking-requests': requestSheet([]),
+      'GET /physio/calendar/patients': { data: { results: [] } },
       'GET /physio/calendar/appointments/:id/context': { data: { last_session: null, day_sessions: [], day_paid: false, day_paid_total_label: null } },
     },
   });
   await waitFor(() => calendarEvent(page.root), 'the calendar event');
   return page;
+}
+
+/** The Patient field is a search: type a name, then keep it as a walk-in (the last option). */
+async function bookWalkIn(root: HTMLElement, dialog: HTMLElement | null, name: string) {
+  // A combobox button: the Patient label points at it by id.
+  await press(dialog?.querySelector('#new-patient'));
+  await typeInto(await waitFor(() => byRole(root, 'combobox', 'Name or phone…'), 'the patient search box'), name);
+  await press(await waitFor(() => byRole(root, 'option', new RegExp(`Use .${name}. as walk-in patient`)), 'the walk-in option'));
 }
 
 /** The page opens on the month (44efd506b); these tests are about the week, so they switch to it first. */
@@ -197,7 +206,7 @@ describe('physio appointments: header and toolbar', () => {
 
     const dialog = await waitFor(() => byRole(page.root, 'dialog', /New appointment/), 'the booking form');
     page.api.on('POST /physio/calendar/appointments', { data: { saved: true } });
-    await typeInto(byLabel(dialog, /^Patient/), 'Walk-in Wael');
+    await bookWalkIn(page.root, dialog, 'Walk-in Wael');
     await press(byRole(dialog, 'button', 'Save appointment'));
 
     await waitFor(() => page.api.last('POST /physio/calendar/appointments'));
@@ -252,7 +261,7 @@ describe('physio appointments: new appointment', () => {
     const { page, dialog } = await openForm();
     page.api.on('POST /physio/calendar/appointments', { data: { saved: true } });
 
-    await typeInto(byLabel(dialog, /^Patient/), 'Walk-in Wael');
+    await bookWalkIn(page.root, dialog, 'Walk-in Wael');
     await typeInto(byLabel(dialog, 'Notes'), 'First visit');
     await press(byRole(dialog, 'button', 'Save appointment'));
 
@@ -288,7 +297,7 @@ describe('physio appointments: new appointment', () => {
     expect((byLabel(dialog, /^Location\b/) as HTMLSelectElement).value).toBe('private');
     expect((byLabel(dialog, /^Appointment type/) as HTMLSelectElement).value).toBe('assessment');
 
-    await typeInto(byLabel(dialog, /^Patient/), 'Walk-in Wael');
+    await bookWalkIn(page.root, dialog, 'Walk-in Wael');
     await press(byRole(dialog, 'button', 'Save appointment'));
     await waitFor(() => page.api.last('POST /physio/calendar/appointments'));
     // Choosing Private drops the clinic location that was preselected.
@@ -316,7 +325,7 @@ describe('physio appointments: new appointment', () => {
       ? { data: { saved: true } }
       : invalid({ confirm_capacity: ['This time is over the clinic booking capacity.'] })));
 
-    await typeInto(byLabel(dialog, /^Patient/), 'Walk-in Wael');
+    await bookWalkIn(page.root, dialog, 'Walk-in Wael');
     await press(byRole(dialog, 'button', 'Save appointment'));
     const ask = await waitFor(() => allByRole(page.root, 'alertdialog')[0] ?? null, 'the capacity confirmation');
     expect(hasText(ask, 'This time is over the clinic booking capacity.')).toBe(true);
@@ -549,7 +558,7 @@ describe('physio appointments: small-screen agendas', () => {
 
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'New appointment'), 'the booking form');
     page.api.on('POST /physio/calendar/appointments', { saved: true });
-    await typeInto(byLabel(dialog, /^Patient/), 'Walk-in Wael');
+    await bookWalkIn(page.root, dialog, 'Walk-in Wael');
     await press(byRole(dialog, 'button', 'Save appointment'));
     await waitFor(() => page.api.last('POST /physio/calendar/appointments'));
     expect(page.api.last('POST /physio/calendar/appointments')?.data).toMatchObject({ newDate: '2026-06-11' });

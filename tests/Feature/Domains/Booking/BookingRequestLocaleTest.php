@@ -61,7 +61,7 @@ it('stores the locale of a direct confirm too', function (): void {
     $patient = createRequestPatient($therapist, '71 123 456');
 
     $result = createRequestSubmit($therapist, $location, [
-        'patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null, 'locale' => 'ar',
+        'patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'locale' => 'ar',
     ]);
 
     expect($result->status)->toBe('confirmed')->and(BookingRequest::query()->sole()->locale)->toBe('ar');

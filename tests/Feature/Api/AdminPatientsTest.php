@@ -275,3 +275,18 @@ it('asks for a practice setting with the Filament message', function (): void {
         ->assertUnprocessable()
         ->assertJsonPath('errors.is_clinic_patient.0', 'Select at least one practice setting: Clinic patient or Private patient.');
 });
+
+it('shows the admin each therapist file booking code next to its file number, and never to a therapist (HUS-90)', function (): void {
+    $admin = User::factory()->admin()->create();
+    $patient = Patient::factory()->create();
+    $id = EncryptedId::encode((int) $patient->id);
+
+    $this->actingAs($admin)
+        ->getJson('/api/admin/patients/'.rawurlencode($id))
+        ->assertOk()
+        ->assertJsonPath('data.therapists.0.file_no', $patient->file_no)
+        ->assertJsonPath('data.therapists.0.booking_code', $patient->booking_code);
+
+    $therapist = User::query()->findOrFail($patient->therapist_id);
+    $this->actingAs($therapist)->getJson('/api/admin/patients/'.rawurlencode($id))->assertForbidden();
+});

@@ -48,7 +48,7 @@ describe('booking on a phone', () => {
       expect(input(fresh, 'phone-local')).toContain(attribute);
     }
     for (const attribute of ['type="text"', 'autoComplete="off"', 'autoCapitalize="characters"', 'autoCorrect="off"', 'spellCheck="false"', 'enterKeyHint="done"']) {
-      expect(input(returning, 'file_number')).toContain(attribute);
+      expect(input(returning, 'booking_code')).toContain(attribute);
     }
   });
 

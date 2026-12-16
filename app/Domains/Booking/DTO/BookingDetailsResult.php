@@ -23,7 +23,7 @@ final readonly class BookingDetailsResult
 
     public const string NO_MATCH = 'no_match';
 
-    /** The file number option is locked for the hour, for this phone or this IP. */
+    /** The returning patient option is locked for the hour, for this phone or this IP. */
     public const string LOCKED = 'locked';
 
     public const string BLOCKED = 'blocked';
@@ -32,7 +32,8 @@ final readonly class BookingDetailsResult
 
     public const string INVALID_PHONE = 'invalid_phone';
 
-    public const string INVALID_FILE_NUMBER = 'invalid_file_number';
+    /** The booking code field was empty or too long: a typing error, not counted as a miss. */
+    public const string INVALID_BOOKING_CODE = 'invalid_booking_code';
 
     public const string INVALID_NAME = 'invalid_name';
 
@@ -56,8 +57,8 @@ final readonly class BookingDetailsResult
         public string $status,
         public ?BookingPhone $phone = null,
         public ?int $patientId = null,
-        /** The normalized file number of a match, kept in the session for the submit re-check. */
-        public ?string $fileNumber = null,
+        /** The normalized booking code of a match, kept in the session for the submit re-check. */
+        public ?string $bookingCode = null,
         public ?string $fullName = null,
         /** InvalidBookingPhoneException reason when the phone was refused. */
         public ?string $phoneError = null,

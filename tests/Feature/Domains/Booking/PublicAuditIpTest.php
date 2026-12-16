@@ -66,7 +66,7 @@ it('hashes the IP of a public direct confirm and of a manage link appointment ca
     auth()->logout();
     $patient = createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456');
-    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null]);
+    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null]);
     expect($result->status)->toBe('confirmed');
 
     expectHashedClient(auditIpOf('booking_request.confirmed_direct'));

@@ -7,7 +7,7 @@ namespace App\Domains\Booking\DTO;
 use App\Domains\Booking\Enums\BookingPatientType;
 
 /**
- * The details step of the public flow (spec 7.2 step 4): the phone, and the file number (returning)
+ * The details step of the public flow (spec 7.2 step 4): the phone, and the booking code (returning, HUS-90)
  * or the full name (new).
  */
 final readonly class BookingDetailsData
@@ -18,7 +18,8 @@ final readonly class BookingDetailsData
         public BookingPatientType $patientType,
         /** As typed, with the chosen country code in front. */
         public string $phone,
-        public ?string $fileNumber,
+        /** Returning patients: the booking code as typed. Never the file number. */
+        public ?string $bookingCode,
         public ?string $fullName,
         public string $turnstileToken,
         /** The hidden "website" field. Anything in it means a bot. */

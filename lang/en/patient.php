@@ -94,6 +94,11 @@ return [
     ],
     'home_page' => [
         'care_team_notices' => 'Care team notices',
+        'booking_code' => 'Booking code',
+        'booking_code_for' => 'Booking code for :name',
+        'booking_code_hint' => 'To book online, enter your phone and this code on the clinic\'s booking page.',
+        'copy_booking_code' => 'Copy booking code',
+        'booking_code_copied' => 'Booking code copied',
         'dismiss_notice' => 'Dismiss notice',
         'got_it' => 'Got it',
         'your_treatment' => 'Your treatment',

@@ -110,7 +110,7 @@ it('treats a confirmed appointment past its days like an unknown token', functio
     [$therapist, [$location]] = createRequestSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456');
-    $token = (string) createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null])->plainToken;
+    $token = (string) createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null])->plainToken;
 
     $this->get("/booking/{$token}")->assertOk();
     $this->travel(12)->days();

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { reply, type Handler } from '@/test/api';
 import { byRole, hasText, press, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
@@ -17,6 +17,8 @@ const relationship = (id: string, name: string, extra: Partial<HomeRelationship>
   countdownValue: null,
   countdownUnit: null,
   expired: false,
+  bookingCode: 'A7K4M9QD',
+  bookingFor: null,
   ...extra,
 });
 
@@ -43,6 +45,40 @@ async function loaded(routes: Record<string, Handler> = {}) {
 }
 
 describe('patient HomePage', () => {
+  it('shows the booking code on the care team card with a copy button (HUS-90)', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(window.navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const page = await loaded();
+
+    expect(hasText(page.root, 'Booking code')).toBe(true);
+    expect(hasText(page.root, 'A7K4M9QD')).toBe(true);
+    expect(hasText(page.root, "enter your phone and this code on the clinic's booking page")).toBe(true);
+    await press(byRole(page.root, 'button', 'Copy booking code'));
+    expect(writeText).toHaveBeenCalledWith('A7K4M9QD');
+  });
+
+  it('names the ward on a guardian card and shows no code row without a code', async () => {
+    const page = await loaded({
+      [HOME]: home({
+        relationships: [
+          relationship('r1', 'Dr. One', { bookingCode: 'C9DE4FGH', bookingFor: 'Lina' }),
+          relationship('r2', 'Dr. Two', { bookingCode: null }),
+        ],
+      }),
+    });
+
+    expect(hasText(page.root, 'Booking code for Lina')).toBe(true);
+    expect(hasText(page.root, 'C9DE4FGH')).toBe(true);
+    expect(document.querySelectorAll('[data-booking-code]')).toHaveLength(1);
+  });
+
+  it('says the booking code in Arabic', async () => {
+    const page = await renderPage(<HomePage />, { path: '/patient-dashboard', route: '/patient-dashboard/*', panel: 'patient', locale: 'ar', routes: { [HOME]: home() } });
+    await waitFor(() => hasText(page.root, 'رمز الحجز'), 'the Arabic code label');
+
+    expect(byRole(page.root, 'button', 'نسخ رمز الحجز')).not.toBeNull();
+  });
+
   it('shows the counts and an approved therapist with contact links and the way into the record', async () => {
     const page = await loaded();
 
