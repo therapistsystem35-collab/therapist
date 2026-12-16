@@ -787,21 +787,6 @@ class PatientService
         }
     }
 
-    private function resolveActivationPhoneForCreation(CreatePatientData $data): ?string
-    {
-        $phone = trim((string) ($data->phone ?? ''));
-
-        if ($phone !== '') {
-            return $phone;
-        }
-
-        if ($this->hasCompleteGuardianSet($data)) {
-            return trim((string) $data->guardianPhone);
-        }
-
-        return null;
-    }
-
     private function notifyReportsAccessRequested(Patient $patient, int $therapistUserId): void
     {
         $fromUserId = $this->systemUserId();

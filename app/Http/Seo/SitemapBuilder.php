@@ -73,7 +73,7 @@ final class SitemapBuilder
     /** @return list<array<string, mixed>> */
     private function postEntries(bool $arabic): array
     {
-        $posts = BlogPost::query()->published()->where('robots', self::INDEXABLE)
+        $posts = BlogPost::query()->public()->where('robots', self::INDEXABLE)
             ->when(! $arabic, fn ($query) => $query->where('locale', 'en'))
             ->orderBy('translation_group_id')->orderBy('locale')->get();
         $byGroup = $posts->groupBy('translation_group_id');
@@ -101,7 +101,7 @@ final class SitemapBuilder
     /** @return list<array<string, mixed>> */
     private function categoryEntries(bool $arabic): array
     {
-        $postScope = fn ($query) => $query->published()->where('robots', self::INDEXABLE);
+        $postScope = fn ($query) => $query->public()->where('robots', self::INDEXABLE);
         $categories = BlogCategory::query()->where('is_active', true)
             ->whereHas('posts', $postScope)
             ->with(['posts' => fn ($query) => $postScope($query)->select('id', 'blog_category_id', 'locale', 'published_at', 'content_updated_at')])

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Resources\Admin\Blog;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Blog\Models\BlogAuthor;
 use App\Domains\Blog\Models\BlogCategory;
+use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Services\BlogImageService;
 use App\Domains\Blog\Support\BlogPublishChecklist;
 use Illuminate\Http\Request;
@@ -20,8 +22,10 @@ final class BlogPostFormOptionsResource extends JsonResource
 {
     /**
      * @param  Collection<int, BlogCategory>  $categories
+     * @param  Collection<int, BlogAuthor>  $authors
+     * @param  Collection<int, BlogPost>  $relatedPosts
      */
-    public function __construct(Collection $categories)
+    public function __construct(Collection $categories, private readonly Collection $authors, private readonly Collection $relatedPosts)
     {
         parent::__construct($categories);
     }
@@ -40,13 +44,23 @@ final class BlogPostFormOptionsResource extends JsonResource
                 'id' => EncryptedId::encode((int) $category->id),
                 'name' => (string) $category->name_en,
             ])->values()->all(),
+            'authors' => $this->authors->map(fn (BlogAuthor $author): array => [
+                'id' => EncryptedId::encode((int) $author->id),
+                'name' => $author->displayName(),
+            ])->values()->all(),
+            'related_posts' => $this->relatedPosts->map(fn (BlogPost $post): array => [
+                'id' => EncryptedId::encode((int) $post->id),
+                'name' => (string) $post->title,
+            ])->values()->all(),
             'checklist' => collect(BlogPublishChecklist::items())
                 ->map(fn (string $label, string $key): array => ['key' => $key, 'label' => $label])->values()->all(),
             'host' => (string) (parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'theralink.cloud'),
             'limits' => [
                 'excerpt' => ['min' => 120, 'max' => 160],
-                'summary' => ['min' => BlogPublishChecklist::SUMMARY_MIN_WORDS, 'max' => BlogPublishChecklist::SUMMARY_MAX_WORDS],
+                'tldr' => ['min' => BlogPublishChecklist::TLDR_MIN_WORDS, 'max' => BlogPublishChecklist::TLDR_MAX_WORDS],
                 'alt' => ['max' => BlogImageService::MAX_ALT],
+                'caption' => ['max' => 255],
+                'related' => ['max' => 6],
                 'meta_title' => ['max' => 60],
                 'meta_description' => ['max' => 155, 'max_length' => 320],
             ],

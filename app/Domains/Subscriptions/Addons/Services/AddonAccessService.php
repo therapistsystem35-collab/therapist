@@ -11,10 +11,4 @@ final class AddonAccessService
     public function __construct(
         private readonly TherapistAddonRepository $therapistAddonRepository,
     ) {}
-
-    public function hasActiveAddon(int $therapistUserId, string $addonKey): bool
-    {
-        return $this->therapistAddonRepository
-            ->findActiveForTherapistAndKey($therapistUserId, $addonKey) !== null;
-    }
 }

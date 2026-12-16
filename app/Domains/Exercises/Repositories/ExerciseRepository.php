@@ -127,11 +127,6 @@ class ExerciseRepository
         return Exercise::query()->find($id);
     }
 
-    public function findByIdOrFail(int $id): Exercise
-    {
-        return Exercise::query()->findOrFail($id);
-    }
-
     public function findByIdForUpdate(int $id): ?Exercise
     {
         return Exercise::query()->lockForUpdate()->find($id);
@@ -394,31 +389,6 @@ class ExerciseRepository
             'myActive' => (int) $row->my_active,
             'myInactive' => (int) $row->my_inactive,
         ];
-    }
-
-    /**
-     * Distinct (body_area, target_munscle) pairs among the exercises the session
-     * picker can offer this therapist. Unlike physioTargetMuscleMap() it keeps
-     * NULL / blank sides, which the picker exposes as "Not specified".
-     *
-     * @return list<array{body_area: ?string, target_munscle: ?string}>
-     */
-    public function physioSessionPickerTaxonomyPairs(int $therapistUserId): array
-    {
-        $builder = $this->physioLibraryBaseQuery($therapistUserId);
-        ExerciseVisibilityResolver::whereEffectiveActive($builder, $therapistUserId);
-
-        return $builder
-            ->toBase()
-            ->selectRaw('body_area, target_munscle')
-            ->distinct()
-            ->get()
-            ->map(static fn (object $row): array => [
-                'body_area' => $row->body_area,
-                'target_munscle' => $row->target_munscle,
-            ])
-            ->values()
-            ->all();
     }
 
     /**

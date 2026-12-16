@@ -15,7 +15,6 @@ use App\Domains\Subscriptions\Events\TherapistPlanChanged;
 use App\Domains\Subscriptions\History\EndDateChangeReason;
 use App\Domains\Therapists\Actions\ApplyTherapistSubscriptionChangesAction;
 use App\Domains\Therapists\Actions\CreateTherapistWithSubscriptionAction;
-use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
@@ -78,11 +77,6 @@ class TherapistService
         });
 
         return $enabled;
-    }
-
-    public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
-    {
-        return $this->createTherapistWithSubscriptionAction->execute($dto);
     }
 
     // kel shi mntrko fade bel dtos bthoto null d8re

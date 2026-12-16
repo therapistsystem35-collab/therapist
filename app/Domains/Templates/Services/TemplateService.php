@@ -12,13 +12,11 @@ use App\Domains\Templates\DTO\UpdateCustomTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Enums\TemplateType;
-use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeDeactivatedException;
 use App\Domains\Templates\Exceptions\TemplateHasAnsweredDataException;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Repositories\TemplateRepository;
-use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\NameCasing;
@@ -33,14 +31,6 @@ class TemplateService
         private readonly TemplateRepository $templateRepository,
         private readonly AuditLogService $auditLogService,
     ) {}
-
-    public function getAvailableTemplates(int $therapistId, string $context): array
-    {
-        return [
-            'system' => $this->templateRepository->getSystemTemplates($context, $therapistId),
-            'custom' => $this->templateRepository->getCustomTemplates($therapistId, $context),
-        ];
-    }
 
     public function getAllCustomTemplates(int $therapistId): Collection
     {
@@ -249,13 +239,6 @@ class TemplateService
         return ! $this->templateRepository->templateHasAnsweredData($template);
     }
 
-    public function canHideSystemTemplate(Template $template, int $therapistId): bool
-    {
-        return $template->type === TemplateType::System
-            && $template->isActive()
-            && ! $this->templateRepository->isSystemTemplateHiddenForTherapist((int) $template->id, $therapistId);
-    }
-
     public function hideSystemTemplateForTherapist(Template $template, int $therapistId): void
     {
         if ($template->type !== TemplateType::System) {
@@ -361,15 +344,6 @@ class TemplateService
         return true;
     }
 
-    public function canMutateCustomTemplateFields(Template $template, int $actingUserId): bool
-    {
-        if (! $this->canEditCustomTemplateMetadata($template, $actingUserId)) {
-            return false;
-        }
-
-        return ! $this->templateRepository->templateHasAnsweredData($template);
-    }
-
     public function answeredFieldIds(Template $template): array
     {
         return $this->templateRepository->answeredFieldIds($template->fields->pluck('id')->all());
@@ -446,42 +420,6 @@ class TemplateService
             ->map(fn (TemplateField $field): array => $this->builderFieldRowFromModel($field))
             ->values()
             ->all();
-    }
-
-    /**
-     * Validate SurveyJS preview answers against normalized draft fields.
-     *
-     * @param  list<array<string, mixed>>  $normalizedFields
-     * @param  array<string, mixed>  $surveyData
-     * @return array<string, string> keyed by SurveyJS question name
-     */
-    public function validatePreviewSurveyAnswers(array $normalizedFields, array $surveyData): array
-    {
-        $mapper = new SurveyJsTemplateMapper;
-        $answers = $mapper->toAnswerStrings($normalizedFields, $surveyData);
-        $errors = [];
-
-        foreach ($normalizedFields as $index => $field) {
-            $type = TemplateFieldType::tryFrom((string) ($field['type'] ?? ''));
-
-            if ($type === null || ! $type->isAnswerable()) {
-                continue;
-            }
-
-            try {
-                TemplateAnswerValidator::assert(
-                    $type,
-                    (bool) ($field['required'] ?? false),
-                    (string) ($field['label'] ?? ''),
-                    is_array($field['option_json'] ?? null) ? $field['option_json'] : null,
-                    $answers[$index] ?? '',
-                );
-            } catch (FormEntryAnswerCannotBeSavedException $exception) {
-                $errors[$mapper->fieldName($index)] = $exception->getMessage();
-            }
-        }
-
-        return $errors;
     }
 
     public function archiveField(TemplateField $field): TemplateField

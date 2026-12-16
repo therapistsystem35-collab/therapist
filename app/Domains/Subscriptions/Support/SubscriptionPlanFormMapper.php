@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Support;
 
-use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 
 /**
@@ -19,17 +18,6 @@ final class SubscriptionPlanFormMapper
     public static function billingPeriodFieldNames(): array
     {
         return SubscriptionPlanFieldGuard::billingPeriodFieldNames();
-    }
-
-    /**
-     * @return array<string, bool>
-     */
-    public static function billingPeriodDefaults(): array
-    {
-        return [
-            'has_1_month' => false,
-            'has_12_month' => false,
-        ];
     }
 
     /**
@@ -113,42 +101,6 @@ final class SubscriptionPlanFormMapper
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    public static function addonToRowPayload(AddonCatalog $addon): array
-    {
-        return [
-            'id' => (int) $addon->id,
-            'addon_key' => (string) $addon->addon_key,
-            'name' => (string) $addon->name,
-            'price' => (string) $addon->price,
-            'is_active' => (bool) $addon->is_active,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public static function addonToEditFormData(AddonCatalog $addon): array
-    {
-        return [
-            'catalog_id' => (int) $addon->id,
-            'price' => (string) $addon->price,
-            'is_active' => (bool) $addon->is_active,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public static function durationDaysFieldDefaults(): array
-    {
-        return [
-            'duration_days' => null,
-        ];
-    }
-
-    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -196,18 +148,6 @@ final class SubscriptionPlanFormMapper
                 'min:'.$c['duration_days_min'],
                 'max:'.$c['duration_days_max'],
             ],
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function durationDaysMessagesFor(string $prefix): array
-    {
-        return [
-            $prefix.'.duration_days.integer' => 'Duration in days must be a whole number.',
-            $prefix.'.duration_days.min' => 'Duration in days must be at least 1.',
-            $prefix.'.duration_days.max' => 'Duration in days cannot exceed 1000.',
         ];
     }
 }

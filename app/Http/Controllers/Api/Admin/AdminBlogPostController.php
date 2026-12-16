@@ -8,10 +8,12 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Blog\Actions\CreateBlogPostAction;
 use App\Domains\Blog\Actions\DeleteBlogPostAction;
 use App\Domains\Blog\Actions\PublishBlogPostAction;
+use App\Domains\Blog\Actions\RestoreBlogPostAction;
 use App\Domains\Blog\Actions\UnpublishBlogPostAction;
 use App\Domains\Blog\Actions\UpdateBlogPostAction;
 use App\Domains\Blog\DTO\BlogPostData;
 use App\Domains\Blog\Models\BlogPost;
+use App\Domains\Blog\Repositories\BlogAuthorRepository;
 use App\Domains\Blog\Repositories\BlogCategoryRepository;
 use App\Domains\Blog\Repositories\BlogPostRepository;
 use App\Domains\Blog\Requests\AdminBlogPostRules;
@@ -43,6 +45,7 @@ final class AdminBlogPostController
     public function __construct(
         private readonly BlogPostRepository $posts,
         private readonly BlogCategoryRepository $categories,
+        private readonly BlogAuthorRepository $authors,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -75,15 +78,14 @@ final class AdminBlogPostController
 
         $options = $this->options($request, $record);
 
-        // EncryptedId is not deterministic: hand the form the category id string the options list carries.
-        $categoryKey = null;
-        foreach ($options['categories'] as $category) {
-            if ($record->blog_category_id !== null && EncryptedId::tryDecode($category['id']) === (int) $record->blog_category_id) {
-                $categoryKey = $category['id'];
-            }
-        }
+        // EncryptedId is not deterministic: hand the form the id strings the options lists carry.
+        $categoryKey = self::optionKey($options['categories'], $record->blog_category_id);
+        $authorKey = self::optionKey($options['authors'], $record->blog_author_id);
+        $relatedKeys = $record->relatedPosts
+            ->map(fn (BlogPost $related): ?string => self::optionKey($options['related_posts'], $related->id))
+            ->filter()->values()->all();
 
-        return (new BlogPostFormResource($record, $categoryKey))
+        return (new BlogPostFormResource($record, $categoryKey, $authorKey, $relatedKeys))
             ->additional(['options' => $options])
             ->response();
     }
@@ -154,6 +156,7 @@ final class AdminBlogPostController
         return MutationResultResource::updated();
     }
 
+    /** Moves the post to the trash; POST …/restore brings it back as a draft. */
     public function destroy(string $post, DeleteBlogPostAction $action): JsonResponse
     {
         $record = $this->find($post);
@@ -161,6 +164,16 @@ final class AdminBlogPostController
         $action->execute($record);
 
         return MutationResultResource::deleted();
+    }
+
+    public function restore(string $post, RestoreBlogPostAction $action): JsonResponse
+    {
+        $record = $this->find($post);
+        Gate::authorize('restore', $record);
+        abort_unless($record->trashed(), 404);
+        $action->execute($record, (int) Auth::id());
+
+        return MutationResultResource::updated();
     }
 
     public function import(Request $request, BlogArticleImporter $importer): JsonResponse
@@ -185,6 +198,11 @@ final class AdminBlogPostController
     {
         $data = $request->validate(AdminBlogPostRules::form())['data'];
         $data['blog_category_id'] = EncryptedId::decode((string) $data['blog_category_id']);
+        $data['blog_author_id'] = filled($data['blog_author_id'] ?? null) ? EncryptedId::decode((string) $data['blog_author_id']) : null;
+        $data['related_post_ids'] = array_map(
+            static fn (string $id): int => EncryptedId::decode($id),
+            array_values($data['related_post_ids'] ?? []),
+        );
 
         return BlogPostFormInput::normalize(
             $data,
@@ -197,7 +215,7 @@ final class AdminBlogPostController
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{file: ?UploadedFile, alt: string, remove: bool}
+     * @return array{file: ?UploadedFile, alt: string, remove: bool, caption: ?string}
      */
     private function featured(Request $request, array $data): array
     {
@@ -207,6 +225,7 @@ final class AdminBlogPostController
             'file' => $file instanceof UploadedFile ? $file : null,
             'alt' => trim((string) ($data['featured_alt'] ?? '')),
             'remove' => ! $file instanceof UploadedFile && empty($data['featured_existing']),
+            'caption' => $data['featured_caption'] ?? null,
         ];
     }
 
@@ -225,6 +244,7 @@ final class AdminBlogPostController
                 'uuid' => $uuid,
                 'file' => $file instanceof UploadedFile ? $file : null,
                 'alt' => trim((string) ($item['alt'] ?? '')),
+                'caption' => $item['caption'] ?? null,
             ];
         })->values()->all();
     }
@@ -251,7 +271,31 @@ final class AdminBlogPostController
     private function options(Request $request, ?BlogPost $record = null): array
     {
         $categoryId = $record?->blog_category_id;
+        $authorId = $record?->blog_author_id;
 
-        return (new BlogPostFormOptionsResource($this->categories->pickable($categoryId !== null ? (int) $categoryId : null)))->resolve($request);
+        return (new BlogPostFormOptionsResource(
+            $this->categories->pickable($categoryId !== null ? (int) $categoryId : null),
+            $this->authors->pickable($authorId !== null ? (int) $authorId : null),
+            $this->posts->relatable((string) ($record->locale ?? 'en'), $record?->id !== null ? (int) $record->id : null),
+        ))->resolve($request);
+    }
+
+    /**
+     * The id string an options list carries for `$id` (EncryptedId is not deterministic, so the form must reuse it).
+     *
+     * @param  list<array{id: string}>  $options
+     */
+    private static function optionKey(array $options, int|string|null $id): ?string
+    {
+        if ($id === null) {
+            return null;
+        }
+        foreach ($options as $option) {
+            if (EncryptedId::tryDecode($option['id']) === (int) $id) {
+                return $option['id'];
+            }
+        }
+
+        return null;
     }
 }

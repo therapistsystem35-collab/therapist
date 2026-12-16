@@ -214,29 +214,4 @@ class SessionExerciseRepository
             ->values()
             ->all();
     }
-
-    public function listForPhysioTherapistExerciseUsage(int $exerciseId, int $therapistUserId): Collection
-    {
-        return SessionExercise::query()
-            ->select('session_exercise.*')
-            ->join('workout_sessions', 'workout_sessions.id', '=', 'session_exercise.session_id')
-            ->join('injuries', 'injuries.id', '=', 'workout_sessions.injury_id')
-            ->where('session_exercise.exercise_id', $exerciseId)
-            ->where('injuries.therapist_id', $therapistUserId)
-            ->with([
-                'session' => static function ($relationQuery): void {
-                    $relationQuery->select([
-                        'id',
-                        'injury_id',
-                        'therapist_id',
-                        'session_date',
-                    ]);
-                },
-                'session.injury:id,user_id,therapist_id,title,diagnose',
-                'session.injury.user:id,first_name,middle_name,last_name,email',
-            ])
-            ->orderByDesc('workout_sessions.session_date')
-            ->orderByDesc('session_exercise.id')
-            ->get();
-    }
 }

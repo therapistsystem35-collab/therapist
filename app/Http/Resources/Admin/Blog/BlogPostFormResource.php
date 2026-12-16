@@ -24,8 +24,15 @@ final class BlogPostFormResource extends JsonResource
      * @param  string|null  $categoryKey  the category's id exactly as the options list sends it (EncryptedId is
      *                                    not deterministic), so the editor can show the saved category as selected
      */
-    public function __construct(BlogPost $resource, private readonly ?string $categoryKey = null)
-    {
+    /**
+     * @param  list<string>  $relatedKeys
+     */
+    public function __construct(
+        BlogPost $resource,
+        private readonly ?string $categoryKey = null,
+        private readonly ?string $authorKey = null,
+        private readonly array $relatedKeys = [],
+    ) {
         parent::__construct($resource);
     }
 
@@ -49,13 +56,20 @@ final class BlogPostFormResource extends JsonResource
             'blog_category_id' => $post->blog_category_id !== null ? ($this->categoryKey ?? EncryptedId::encode((int) $post->blog_category_id)) : null,
             'title' => (string) $post->title,
             'slug' => (string) $post->slug,
-            'slug_locked' => $post->published_at !== null,
+            'slug_locked' => false,
+            'slug_redirects' => $post->published_at !== null,
             'excerpt' => (string) $post->excerpt,
-            'summary' => (string) $post->summary,
+            'tldr' => (string) $post->tldr,
             'body' => (string) $post->body,
             'faqs' => array_values($post->faqs ?? []),
             'reviewer_name' => $post->reviewer_name,
             'reviewer_credentials' => $post->reviewer_credentials,
+            'reviewed_at' => $post->reviewed_at?->format('Y-m-d'),
+            'blog_author_id' => $post->blog_author_id !== null ? $this->authorKey : null,
+            'canonical_url' => $post->canonical_url,
+            'primary_keyword' => $post->primary_keyword,
+            'related_post_ids' => $this->relatedKeys,
+            'trashed' => $post->trashed(),
             'meta_title' => $post->meta_title,
             'meta_description' => $post->meta_description,
             'hide_from_search' => $post->robots === 'noindex,follow',
@@ -64,6 +78,7 @@ final class BlogPostFormResource extends JsonResource
             'content_updated_at' => $post->content_updated_at?->format('M j, Y · H:i'),
             'featured_existing' => $featured !== null,
             'featured_alt' => (string) ($featured->alt ?? ''),
+            'featured_caption' => (string) ($featured->caption ?? ''),
             'featured_url' => $featured !== null ? $renderer->imageUrl($featured->setRelation('post', $post), 'card') : null,
             'inline_images' => $post->images
                 ->filter(fn (BlogPostImage $image): bool => $image->role === BlogImageRole::Inline)
@@ -73,9 +88,10 @@ final class BlogPostFormResource extends JsonResource
                     'id' => EncryptedId::encode((int) $image->id),
                     'uuid' => (string) $image->uuid,
                     'alt' => (string) $image->alt,
+                    'caption' => (string) ($image->caption ?? ''),
                     'preview' => $renderer->imageUrl($image->setRelation('post', $post), 'card'),
                 ])->all(),
-            'view_url' => $published ? route('blog.show', ['locale' => $post->locale, 'slug' => $post->slug]) : null,
+            'view_url' => $published && ! $post->trashed() ? route('blog.show', ['locale' => $post->locale, 'slug' => $post->slug]) : null,
             'preview_url' => route('blog.preview.open', ['post' => $post->uuid]),
         ];
     }

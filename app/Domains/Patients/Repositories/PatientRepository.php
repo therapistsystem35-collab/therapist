@@ -14,7 +14,6 @@ use App\Domains\Users\Support\UserCredentialGuard;
 use App\Domains\Users\Support\UserPhoneComparableQuery;
 use App\Domains\Users\Support\UserPhoneNormalized;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
@@ -40,20 +39,6 @@ class PatientRepository
             ->whereKey($patientId)
             ->where('therapist_id', $therapistUserId)
             ->first();
-    }
-
-    public function listActiveGuardianLinksForPatient(int $patientId): SupportCollection
-    {
-        if ($patientId <= 0) {
-            return collect();
-        }
-
-        return GuardianPatient::query()
-            ->active()
-            ->where('patient_id', $patientId)
-            ->with('guardianUser')
-            ->orderBy('created_at')
-            ->get();
     }
 
     public function firstActiveGuardianLinkForPatient(int $patientId): ?GuardianPatient

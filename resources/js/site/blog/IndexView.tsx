@@ -1,7 +1,6 @@
 import { useT } from '@/lib/i18n/I18nProvider';
 import { BlogPagination } from '@site/components/content/BlogPagination';
 import { BUTTON } from '@site/ui/buttons';
-import { BlogHero } from '@site/blog/BlogHero';
 import { BlogContainer, BlogLayout } from '@site/blog/BlogLayout';
 import { CategoryNav } from '@site/blog/CategoryNav';
 import { EmptyBlog } from '@site/blog/EmptyBlog';
@@ -17,9 +16,8 @@ export function IndexView(props: BlogIndexProps) {
 
   return (
     <BlogLayout chrome={props.chrome}>
-      <BlogHero heading={props.heading} description={props.description} action={search.action} query={search.query} />
-
       <BlogContainer className="tl-blog-content">
+        <h1 className="tl-sr-only">{props.heading ?? t('blog.heading')}</h1>
         <CategoryNav categories={props.categories} />
         {searching ? <h2 className="tl-blog-results-title">{t('blog.search_results', { query: search.query })}</h2> : null}
 

@@ -28,13 +28,6 @@ final class ExerciseLibraryBatchGuard
         return 'exercise-library-wipe-'.$adminUserId;
     }
 
-    public static function isLibraryBatchName(string $name): bool
-    {
-        return str_starts_with($name, 'exercise-library-import-')
-            || str_starts_with($name, 'exercise-library-images-backfill-')
-            || str_starts_with($name, 'exercise-library-wipe-');
-    }
-
     /**
      * @param  Builder|\Illuminate\Database\Eloquent\Builder  $query
      */

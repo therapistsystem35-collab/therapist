@@ -39,30 +39,6 @@ final class ClinicLocationLinkResolver
     }
 
     /**
-     * The clinic reminder location line: address and link, either alone,
-     * or the generic fallback when neither exists.
-     */
-    public function reminderLocationLine(?TherapistLocation $location): string
-    {
-        if ($location === null) {
-            return self::FALLBACK_LOCATION_LINE;
-        }
-
-        $address = trim((string) ($location->address ?? ''));
-        $url = $this->patientFacingUrl($location) ?? '';
-
-        if ($address !== '' && $url !== '') {
-            return $address.' — '.$url;
-        }
-
-        if ($url !== '') {
-            return $url;
-        }
-
-        return $address !== '' ? $address : self::FALLBACK_LOCATION_LINE;
-    }
-
-    /**
      * Generated at render time and never stored. The api=1 search form is the
      * documented cross-platform URL and deep links into the native Maps app on
      * iOS and Android.

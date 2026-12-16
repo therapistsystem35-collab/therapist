@@ -71,14 +71,6 @@ class TemplateResponseService
         return $this->responses->firstSubmissionId($templateId, $therapistId);
     }
 
-    /**
-     * @return Collection<int, FormEntry>
-     */
-    public function submissionsForPicker(int $templateId, int $therapistId): Collection
-    {
-        return $this->responses->listSubmissionsForPicker($templateId, $therapistId);
-    }
-
     public function submissionCursor(
         int $entryId,
         int $templateId,
@@ -224,23 +216,6 @@ class TemplateResponseService
             filled: $counts['filled'],
             questions: $questions,
         );
-    }
-
-    /**
-     * @return list<array{id: int, label: string}>
-     */
-    public function questionChoices(int $templateId, int $therapistId): array
-    {
-        $choices = [];
-
-        foreach ($this->includedFields($templateId, $therapistId) as $field) {
-            $choices[] = [
-                'id' => (int) $field->id,
-                'label' => (string) ($field->label !== '' ? $field->label : 'Untitled question'),
-            ];
-        }
-
-        return $choices;
     }
 
     public function question(

@@ -40,7 +40,8 @@ final class BlogPostRepository
             ->with(['featuredImage', 'category'])
             ->orderByDesc('updated_at')
             ->when($search !== null && $search !== '', fn (Builder $query) => $query->where('title', 'ilike', '%'.addcslashes((string) $search, '%_\\').'%'))
-            ->when(filled($status), fn (Builder $query) => $query->where('status', $status))
+            ->when($status === 'trashed', fn (Builder $query) => $query->onlyTrashed())
+            ->when(filled($status) && $status !== 'trashed', fn (Builder $query) => $query->where('status', $status))
             ->when(filled($locale), fn (Builder $query) => $query->where('locale', $locale))
             ->when($categoryId !== null, fn (Builder $query) => $query->where('blog_category_id', $categoryId))
             ->paginate(perPage: 10, page: $page);
@@ -48,7 +49,22 @@ final class BlogPostRepository
 
     public function findForEditor(int $id): BlogPost
     {
-        return BlogPost::query()->with(['featuredImage', 'category', 'images'])->findOrFail($id);
+        return BlogPost::query()->withTrashed()->with(['featuredImage', 'category', 'images', 'relatedPosts:id'])->findOrFail($id);
+    }
+
+    /**
+     * Posts the editor can pick as related: every other post in the language, newest first.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, BlogPost>
+     */
+    public function relatable(string $locale, ?int $exceptId): \Illuminate\Database\Eloquent\Collection
+    {
+        return BlogPost::query()
+            ->where('locale', $locale)
+            ->when($exceptId !== null, fn (Builder $query) => $query->whereKeyNot($exceptId))
+            ->orderByDesc('published_at')->orderByDesc('id')
+            ->limit(200)
+            ->get(['id', 'title', 'status', 'locale']);
     }
 
     /** @return Builder<BlogPost> */
@@ -57,7 +73,7 @@ final class BlogPostRepository
         return BlogPost::query()
             ->public()
             ->where('locale', $locale)
-            ->with(['category', 'images', 'featuredImage', 'author'])
+            ->with(['category', 'images', 'featuredImage', 'author', 'blogAuthor'])
             ->orderByDesc('published_at');
     }
 }

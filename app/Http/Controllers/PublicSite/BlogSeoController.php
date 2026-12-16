@@ -29,7 +29,7 @@ final class BlogSeoController extends Controller
 
     private function buildFeed(string $locale): string
     {
-        $posts = BlogPost::query()->published()->where('locale', $locale)
+        $posts = BlogPost::query()->public()->where('locale', $locale)
             ->with('author')->orderByDesc('published_at')->limit(20)->get();
         $document = new DOMDocument('1.0', 'UTF-8');
         $document->formatOutput = true;
@@ -73,7 +73,7 @@ final class BlogSeoController extends Controller
         foreach ($locales as $locale) {
             $lines[] = '';
             $lines[] = '## Latest published posts ('.$locale.')';
-            foreach (BlogPost::query()->published()->where('locale', $locale)->orderByDesc('published_at')->limit(20)->get(['title', 'slug']) as $post) {
+            foreach (BlogPost::query()->public()->where('locale', $locale)->orderByDesc('published_at')->limit(20)->get(['title', 'slug']) as $post) {
                 $lines[] = "- {$post->title}: {$base}/{$locale}/blog/{$post->slug}";
             }
         }

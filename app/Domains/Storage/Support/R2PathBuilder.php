@@ -38,20 +38,6 @@ final class R2PathBuilder
         );
     }
 
-    public static function exerciseImagePath(
-        int $therapistUserId,
-        int $exerciseId,
-        string $extension,
-    ): string {
-        return sprintf(
-            'exercises/%d/%d/%s.%s',
-            $therapistUserId,
-            $exerciseId,
-            (string) Str::uuid(),
-            ltrim($extension, '.'),
-        );
-    }
-
     public static function exerciseDocumentPath(
         int $therapistUserId,
         int $exerciseId,

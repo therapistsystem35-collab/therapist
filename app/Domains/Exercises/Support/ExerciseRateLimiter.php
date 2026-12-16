@@ -47,9 +47,4 @@ final class ExerciseRateLimiter
     {
         return self::attemptApi(self::LIBRARY_IMPORT_OPS_METHOD, $maxAttempts, $decaySeconds);
     }
-
-    public static function clearApi(int $userId, string $method): void
-    {
-        RateLimiter::clear("exercise-api:{$userId}:{$method}");
-    }
 }

@@ -88,17 +88,6 @@ final class SubscriptionPlanFieldGuard
     /**
      * @param  array<string, mixed>  $payload
      */
-    public static function payloadHasBillingPeriod(array $payload): bool
-    {
-        return self::hasAnyBillingPeriod(
-            self::payloadBool($payload, 'has_1_month'),
-            self::payloadBool($payload, 'has_12_month'),
-        );
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     */
     public static function payloadDurationDays(array $payload): ?int
     {
         $raw = $payload['duration_days'] ?? $payload['extra_days'] ?? null;

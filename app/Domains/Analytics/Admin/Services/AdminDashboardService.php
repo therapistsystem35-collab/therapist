@@ -23,9 +23,6 @@ final class AdminDashboardService
 
     public const string RECENT_ACTIVITY_CACHE_PREFIX = 'admin:dashboard:recent_activity:';
 
-    /** Limits the Dashboard page may request (forget must cover them). */
-    private const RECENT_ACTIVITY_LIMITS = [5, 20];
-
     public function __construct(
         private readonly TherapistRepository $therapistRepository,
         private readonly PaymentRepository $paymentRepository,

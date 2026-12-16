@@ -27,6 +27,7 @@ use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Http\Controllers\Api\Admin\AdminAiUsageController;
 use App\Http\Controllers\Api\Admin\AdminAnalyticsController;
 use App\Http\Controllers\Api\Admin\AdminBillingController;
+use App\Http\Controllers\Api\Admin\AdminBlogAuthorController;
 use App\Http\Controllers\Api\Admin\AdminBlogCategoryController;
 use App\Http\Controllers\Api\Admin\AdminBlogPostController;
 use App\Http\Controllers\Api\Admin\AdminBookingBlockedNumbersController;
@@ -288,6 +289,13 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::match(['put', 'post'], '/blog-posts/{post}', [AdminBlogPostController::class, 'update'])->name('blog-posts.update');
             Route::post('/blog-posts/{post}/unpublish', [AdminBlogPostController::class, 'unpublish'])->name('blog-posts.unpublish');
             Route::delete('/blog-posts/{post}', [AdminBlogPostController::class, 'destroy'])->name('blog-posts.destroy');
+            Route::post('/blog-posts/{post}/restore', [AdminBlogPostController::class, 'restore'])->name('blog-posts.restore');
+            Route::get('/blog-authors', [AdminBlogAuthorController::class, 'index'])->name('blog-authors.index');
+            Route::post('/blog-authors', [AdminBlogAuthorController::class, 'store'])->name('blog-authors.store');
+            Route::get('/blog-authors/{author}', [AdminBlogAuthorController::class, 'show'])->name('blog-authors.show');
+            Route::match(['put', 'post'], '/blog-authors/{author}', [AdminBlogAuthorController::class, 'update'])->name('blog-authors.update');
+            Route::patch('/blog-authors/{author}/active', [AdminBlogAuthorController::class, 'updateActive'])->name('blog-authors.active');
+            Route::delete('/blog-authors/{author}', [AdminBlogAuthorController::class, 'destroy'])->name('blog-authors.destroy');
         });
 
     Route::prefix('physio')

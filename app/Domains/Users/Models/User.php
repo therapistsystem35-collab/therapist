@@ -98,14 +98,6 @@ class User extends Authenticatable
     }
 
     /**
-     * @return list<string>
-     */
-    public static function allowedRoles(): array
-    {
-        return config('therapist.roles', ['admin', 'therapist', 'patient']);
-    }
-
-    /**
      * Stable presence / broadcast member id (string) so multi-tab sockets collapse to one user.
      */
     public function getAuthIdentifierForBroadcasting(): mixed
@@ -200,14 +192,6 @@ class User extends Authenticatable
         $ln = mb_strtoupper(mb_substr(trim((string) $this->last_name), 0, 1));
 
         return ($fn.$ln) !== '' ? ($fn.$ln) : '?';
-    }
-
-    /**
-     * Legacy helper kept for middleware naming; only 'physio' is supported and maps to {@see isPhysioTherapist()}.
-     */
-    public function isTherapistType(string $type): bool
-    {
-        return $type === 'physio' && $this->isPhysioTherapist();
     }
 
     public function therapistProfile(): HasOne

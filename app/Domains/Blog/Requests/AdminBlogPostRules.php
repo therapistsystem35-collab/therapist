@@ -17,7 +17,7 @@ final class AdminBlogPostRules
     {
         return [
             'search' => ['sometimes', 'nullable', 'string', 'max:254'],
-            'status' => ['sometimes', 'nullable', 'in:draft,published'],
+            'status' => ['sometimes', 'nullable', 'in:draft,published,trashed'],
             'locale' => ['sometimes', 'nullable', 'in:en,ar'],
             'category' => ['sometimes', 'nullable', 'string', 'max:2048'],
             'page' => ['sometimes', 'integer', 'min:1'],
@@ -35,8 +35,8 @@ final class AdminBlogPostRules
             'data.blog_category_id' => ['required', 'string', 'max:2048'],
             'data.slug' => ['nullable', 'string', 'max:200', 'alpha_dash'],
             'data.excerpt' => ['nullable', 'string'],
-            'data.summary' => ['nullable', 'string'],
-            'data.faqs' => ['nullable', 'array'],
+            'data.tldr' => ['nullable', 'string', 'max:1000'],
+            'data.faqs' => ['nullable', 'array', 'list', 'max:20'],
             'data.faqs.*.question' => ['required', 'string', 'max:255'],
             'data.faqs.*.answer' => ['required', 'string'],
             'data.locale' => ['nullable', 'in:en,ar'],
@@ -45,6 +45,13 @@ final class AdminBlogPostRules
             'data.hide_from_search' => ['sometimes', 'boolean'],
             'data.reviewer_name' => ['nullable', 'string', 'max:255'],
             'data.reviewer_credentials' => ['nullable', 'string', 'max:255'],
+            'data.reviewed_at' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'data.blog_author_id' => ['nullable', 'string', 'max:2048'],
+            'data.canonical_url' => ['nullable', 'url:https,http', 'max:2048'],
+            'data.primary_keyword' => ['nullable', 'string', 'max:120'],
+            'data.related_post_ids' => ['nullable', 'array', 'max:6'],
+            'data.related_post_ids.*' => ['required', 'string', 'max:2048'],
+            'data.featured_caption' => ['nullable', 'string', 'max:255'],
             'data.uuid' => ['nullable', 'uuid'],
             'data.translation_group_id' => ['nullable', 'uuid'],
             'data.featured_alt' => ['nullable', 'string', 'max:125'],
@@ -53,6 +60,7 @@ final class AdminBlogPostRules
             'data.inline_images.*.id' => ['nullable', 'string', 'max:2048'],
             'data.inline_images.*.uuid' => ['required', 'uuid'],
             'data.inline_images.*.alt' => ['required', 'string', 'max:125'],
+            'data.inline_images.*.caption' => ['nullable', 'string', 'max:255'],
         ];
     }
 

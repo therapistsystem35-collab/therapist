@@ -41,16 +41,6 @@ final class ExerciseVisibilityRepository
             ->update(['default_library_enabled' => $enabled, 'updated_at' => now()]) > 0;
     }
 
-    public function findOverride(int $therapistUserId, int $exerciseId): ?bool
-    {
-        $value = TherapistExerciseVisibility::query()
-            ->where('therapist_user_id', $therapistUserId)
-            ->where('exercise_id', $exerciseId)
-            ->value('is_visible');
-
-        return $value === null ? null : (bool) $value;
-    }
-
     public function upsertOverride(int $therapistUserId, int $exerciseId, bool $isVisible): void
     {
         $now = now();

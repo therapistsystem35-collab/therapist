@@ -27,7 +27,8 @@ final class BlogPostRowResource extends JsonResource
         /** @var BlogPost $post */
         $post = $this->resource;
         $featured = $post->featuredImage;
-        $published = $post->status === BlogPostStatus::Published;
+        $trashed = $post->trashed();
+        $published = $post->status === BlogPostStatus::Published && ! $trashed;
 
         return [
             'id' => EncryptedId::encode((int) $post->id),
@@ -35,6 +36,7 @@ final class BlogPostRowResource extends JsonResource
             'locale' => strtoupper((string) $post->locale),
             'category' => $post->category?->name_en ?? 'Uncategorized',
             'status' => $published ? 'Published' : 'Draft',
+            'trashed' => $trashed,
             'published_at' => $post->published_at?->format(DisplayDate::FORMAT),
             'updated_at' => $post->updated_at?->diffForHumans(),
             'updated_exact' => $post->updated_at?->format('M j, Y H:i'),

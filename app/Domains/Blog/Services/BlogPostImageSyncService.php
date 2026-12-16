@@ -9,7 +9,6 @@ use App\Domains\Blog\Jobs\DeleteBlogImageObjectsJob;
 use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Models\BlogPostImage;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -21,8 +20,8 @@ final class BlogPostImageSyncService
     public function __construct(private readonly BlogImageService $images) {}
 
     /**
-     * @param  array{file:?UploadedFile,alt:string,remove:bool}  $featured
-     * @param  list<array{id:?int,uuid:?string,file:?UploadedFile,alt:string}>  $inline
+     * @param  array{file:?UploadedFile,alt:string,remove:bool,caption?:?string}  $featured
+     * @param  list<array{id:?int,uuid:?string,file:?UploadedFile,alt:string,caption?:?string}>  $inline
      */
     public function sync(BlogPost $post, array $featured, array $inline): void
     {
@@ -49,7 +48,9 @@ final class BlogPostImageSyncService
         $existing = $post->featuredImage()->first();
 
         if ($featured['file'] instanceof UploadedFile) {
-            $created[] = $this->images->upload($post, $featured['file'], BlogImageRole::Featured, $featured['alt'])->storage_prefix;
+            $image = $this->images->upload($post, $featured['file'], BlogImageRole::Featured, $featured['alt']);
+            $created[] = $image->storage_prefix;
+            $this->caption($image, $featured['caption'] ?? null);
 
             return;
         }
@@ -63,6 +64,16 @@ final class BlogPostImageSyncService
         }
         if (trim($featured['alt']) !== '' && $featured['alt'] !== $existing->alt) {
             $this->images->updateAlt($existing, $featured['alt']);
+        }
+        $this->caption($existing, $featured['caption'] ?? null);
+    }
+
+    /** Captions are optional plain text under the picture; blank clears it. */
+    private function caption(BlogPostImage $image, ?string $caption): void
+    {
+        $caption = filled($caption) ? mb_substr(trim((string) $caption), 0, 255) : null;
+        if ($caption !== $image->caption) {
+            $image->forceFill(['caption' => $caption])->save();
         }
     }
 
@@ -89,17 +100,15 @@ final class BlogPostImageSyncService
                 if (trim($item['alt']) !== '' && $item['alt'] !== $image->alt) {
                     $this->images->updateAlt($image, $item['alt']);
                 }
+                $this->caption($image, $item['caption'] ?? null);
 
                 continue;
             }
             if ($item['file'] instanceof UploadedFile) {
-                $created[] = $this->images->upload($post, $item['file'], BlogImageRole::Inline, $item['alt'], $item['uuid'])->storage_prefix;
+                $image = $this->images->upload($post, $item['file'], BlogImageRole::Inline, $item['alt'], $item['uuid']);
+                $created[] = $image->storage_prefix;
+                $this->caption($image, $item['caption'] ?? null);
             }
         }
-    }
-
-    public function runInTransaction(callable $callback): mixed
-    {
-        return DB::transaction($callback);
     }
 }

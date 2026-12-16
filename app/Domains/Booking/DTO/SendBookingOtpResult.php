@@ -35,9 +35,4 @@ final readonly class SendBookingOtpResult
     {
         return new self(self::SENT, BookingRateLimits::cooldownSeconds());
     }
-
-    public function isSent(): bool
-    {
-        return $this->status === self::SENT;
-    }
 }

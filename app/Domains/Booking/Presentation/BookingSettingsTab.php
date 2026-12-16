@@ -91,14 +91,6 @@ final class BookingSettingsTab
     }
 
     /**
-     * @return Collection<int, BookingBlockedPhone>
-     */
-    public function blockedNumbers(User $therapist): Collection
-    {
-        return $this->blockedPhones->listFor((int) $therapist->id);
-    }
-
-    /**
      * @return array{url: string, display: string}
      */
     public function link(string $slug): array

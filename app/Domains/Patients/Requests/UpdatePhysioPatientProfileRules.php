@@ -22,24 +22,6 @@ final class UpdatePhysioPatientProfileRules
     ];
 
     /**
-     * Shared identity fields on `users` (therapist path — pre-activation only).
-     *
-     * @return array<string, array<int, mixed>>
-     */
-    public static function userIdentityRules(bool $phoneRequired = true): array
-    {
-        return array_merge(
-            [
-                'profileForm.first_name' => PersonNameRules::required(),
-                'profileForm.middle_name' => PersonNameRules::optional(),
-                'profileForm.last_name' => PersonNameRules::required(),
-            ],
-            self::personalRules($phoneRequired),
-            self::portalPatientIdentityRules(),
-        );
-    }
-
-    /**
      * Portal identity fields on `patients` — therapist may set when empty;
      * once filled and portal is active, only the patient may change them.
      *
@@ -272,42 +254,6 @@ final class UpdatePhysioPatientProfileRules
             'profileForm.insurance_provider' => ['nullable', 'string', 'max:255'],
             'profileForm.insurance_holder_name' => ['nullable', 'string', 'max:255'],
             'profileForm.insurance_phone' => PhoneNumberRules::optional(),
-        ];
-    }
-
-    /**
-     * Legacy combined Insurance & Referral tab form rules.
-     *
-     * @return array<string, array<int, mixed>>
-     */
-    public static function insuranceReferralRules(): array
-    {
-        return array_merge(
-            self::insuranceRules(),
-            self::referralRules(),
-        );
-    }
-
-    /**
-     * @return array<string, array<int, mixed>>
-     */
-    public static function diagnosisFamilyHistoryRules(): array
-    {
-        return [
-            'profileForm.diagnosis' => ['nullable', 'string', 'max:5000'],
-            'profileForm.family_history' => ['nullable', 'string', 'max:5000'],
-        ];
-    }
-
-    /**
-     * @return array<string, array<int, mixed>>
-     */
-    public static function activitiesRules(): array
-    {
-        return [
-            'profileForm.activities_personal' => ['nullable', 'string', 'max:5000'],
-            'profileForm.activities_work' => ['nullable', 'string', 'max:5000'],
-            'profileForm.activities_devices' => ['nullable', 'string', 'max:5000'],
         ];
     }
 

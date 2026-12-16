@@ -32,10 +32,10 @@ final class BlogDemoClearCommand extends Command
             return self::FAILURE;
         }
 
-        $posts = BlogPost::query()->where('slug', 'like', 'demo-%')->orderBy('id')->get();
+        $posts = BlogPost::query()->withTrashed()->where('slug', 'like', 'demo-%')->orderBy('id')->get();
         foreach ($posts as $post) {
             $slug = $post->slug;
-            $deletePost->execute($post);
+            $deletePost->execute($post, permanently: true);
             $this->line("Deleted post: {$slug}");
         }
 

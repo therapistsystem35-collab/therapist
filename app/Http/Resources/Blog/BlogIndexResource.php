@@ -28,6 +28,9 @@ final class BlogIndexResource
             : route('blog.index', ['locale' => $locale]);
         $title = $category !== null ? $category->{'name_'.$locale}.' | '.__('blog.seo_title') : (string) __('blog.seo_title');
         $description = (string) ($category?->{'description_'.$locale} ?: __('blog.seo_description'));
+        // A category's own meta title and description are written in English, so only the English page uses them.
+        $headTitle = $locale === 'en' && filled($category?->meta_title) ? (string) $category->meta_title : $title;
+        $headDescription = $locale === 'en' && filled($category?->meta_description) ? (string) $category->meta_description : $description;
         $locales = [
             'en' => $category !== null ? route('blog.category', ['locale' => 'en', 'slug' => $category->slug]) : route('blog.index', ['locale' => 'en']),
             'ar' => match (true) {
@@ -46,16 +49,16 @@ final class BlogIndexResource
             'chrome' => SiteChromeResource::for($locale, 'blog', $locales),
             'head' => BlogHead::make(
                 locale: $locale,
-                title: $title,
-                description: $description,
+                title: $headTitle,
+                description: $headDescription,
                 canonical: $canonical,
                 robots: $query !== '' ? 'noindex,follow' : 'index,follow',
                 alternates: $arabic ? ['en' => $locales['en'], 'ar' => $locales['ar'], 'x-default' => $locales['en']] : [],
             ),
             'jsonLd' => [[
                 '@type' => 'CollectionPage',
-                'name' => $title,
-                'description' => $description,
+                'name' => $headTitle,
+                'description' => $headDescription,
                 'url' => $canonical,
                 'inLanguage' => $locale,
                 'mainEntity' => [

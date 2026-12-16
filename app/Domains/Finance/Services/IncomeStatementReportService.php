@@ -6,7 +6,6 @@ namespace App\Domains\Finance\Services;
 
 use App\Domains\Finance\DTO\IncomeStatementData;
 use App\Domains\Finance\DTO\IncomeStatementPeriodCriteria;
-use App\Domains\Finance\DTO\IncomeStatementPeriodRange;
 use App\Domains\Finance\Support\IncomeStatementPeriodResolver;
 
 /**
@@ -46,10 +45,5 @@ final class IncomeStatementReportService
             expenseBreakdown: $charts['expenseBreakdown'],
             series: $charts['series'],
         );
-    }
-
-    public function resolveRange(IncomeStatementPeriodCriteria $criteria): IncomeStatementPeriodRange
-    {
-        return $this->periods->resolve($criteria);
     }
 }

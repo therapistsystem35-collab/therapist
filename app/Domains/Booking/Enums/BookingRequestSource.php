@@ -24,15 +24,6 @@ enum BookingRequestSource: string
     }
 
     /**
-     * Does this source require phone verification before a hold is created
-     * (spec rule 2.5)? A portal patient is already authenticated.
-     */
-    public function requiresOtp(): bool
-    {
-        return $this === self::PublicLink;
-    }
-
-    /**
      * @return list<string>
      */
     public static function values(): array

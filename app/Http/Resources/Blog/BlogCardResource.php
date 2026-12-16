@@ -27,7 +27,7 @@ final class BlogCardResource
             'image' => BlogImageResource::make($post->featuredImage),
             'published' => self::date($post->published_at ?? $post->created_at, $locale),
             'minutes' => $post->readingTime(),
-            'author' => (string) $post->author?->getDisplayName(),
+            'author' => $post->bylineName(),
         ];
     }
 

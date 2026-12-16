@@ -193,39 +193,6 @@ final class NotificationService
             ->all();
     }
 
-    public function findBroadcastSelectableUser(int $userId): ?array
-    {
-        if ($userId <= 0) {
-            return null;
-        }
-
-        $user = User::query()
-            ->whereKey($userId)
-            ->where('is_active', true)
-            ->whereNull('blocked_at')
-            ->first(['id', 'first_name', 'last_name', 'phone', 'email', 'role']);
-
-        if ($user === null) {
-            return null;
-        }
-
-        $name = trim($user?->fullName() ?? '');
-        $role = $user->role instanceof UserRole ? $user->role->value : (string) $user->role;
-        $phone = $user->phone !== null && $user->phone !== '' ? (string) $user->phone : null;
-        $email = $user->email !== null && $user->email !== '' ? (string) $user->email : null;
-        $meta = array_values(array_filter([$role, $phone, $email]));
-
-        return [
-            'id' => (int) $user->id,
-            'name' => $name !== '' ? $name : 'User #'.$user->id,
-            'role' => $role,
-            'phone' => $phone,
-            'email' => $email,
-            'label' => ($name !== '' ? $name : 'User #'.$user->id)
-                .($meta !== [] ? ' · '.implode(' · ', $meta) : ''),
-        ];
-    }
-
     public function visibleUserIdsFor(int $userId): array
     {
         return $this->visibleUserResolver->resolveForUser($userId);

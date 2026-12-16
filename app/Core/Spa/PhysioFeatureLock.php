@@ -66,14 +66,6 @@ final class PhysioFeatureLock
         return $this->plans[$feature->value];
     }
 
-    /** "Available on the Basic plan", or "Not on your plan" when no plan can be named. */
-    public function availabilityText(PhysioPlanFeature $feature): string
-    {
-        $plan = $this->unlockingPlan($feature);
-
-        return $plan !== null ? 'Available on the '.$plan.' plan' : 'Not on your plan';
-    }
-
     /** "WhatsApp reminders are on the Basic plan.", or "... are not on your plan." when no plan can be named. */
     public function lockedTitle(PhysioPlanFeature $feature): string
     {

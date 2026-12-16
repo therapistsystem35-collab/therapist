@@ -31,7 +31,7 @@ final class BlogPostFormInput
         $data = BlogPostDefaults::apply($data, $record?->getKey(), $record?->published_at !== null);
         $data['slug'] = (string) ($data['slug'] ?? '');
         $data['excerpt'] = (string) ($data['excerpt'] ?? '');
-        $data['summary'] = (string) ($data['summary'] ?? '');
+        $data['tldr'] = (string) ($data['tldr'] ?? '');
         $data['robots'] = ! empty($data['hide_from_search']) ? 'noindex,follow' : 'index,follow';
 
         if ($hasNewFeaturedImage && trim((string) ($data['featured_alt'] ?? '')) === '') {

@@ -58,15 +58,6 @@ final class ExerciseXlsxReader
         return $filtered;
     }
 
-    public function findBySourceId(int $sourceExerciseId): ?ExerciseLibraryImportRowData
-    {
-        foreach ($this->rows($sourceExerciseId, $sourceExerciseId) as $row) {
-            return $row;
-        }
-
-        return null;
-    }
-
     /**
      * @return list<ExerciseLibraryImportRowData>
      */

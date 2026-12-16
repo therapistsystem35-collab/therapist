@@ -437,21 +437,6 @@ class AdminCreatePatientAction
         }
     }
 
-    private function resolveActivationPhoneForCreation(AdminCreatePatientData $data): ?string
-    {
-        $phone = trim((string) ($data->phone ?? ''));
-
-        if ($phone !== '') {
-            return $phone;
-        }
-
-        if ($this->hasCompleteGuardianSet($data)) {
-            return trim((string) $data->guardianPhone);
-        }
-
-        return null;
-    }
-
     private function notifyPatientCreated(Patient $patient, int $therapistUserId): void
     {
         $patient->loadMissing('user');

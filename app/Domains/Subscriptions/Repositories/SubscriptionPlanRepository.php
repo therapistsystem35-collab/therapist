@@ -34,17 +34,6 @@ class SubscriptionPlanRepository
         return SubscriptionPlan::query()->find($id);
     }
 
-    public function findForDisplay(int $id): SubscriptionPlan
-    {
-        return SubscriptionPlan::query()
-            ->with([
-                'subscriptions' => static fn ($query) => $query
-                    ->with(['therapist:id,first_name,middle_name,last_name,email', 'plan:id,name'])
-                    ->orderByDesc('id'),
-            ])
-            ->findOrFail($id);
-    }
-
     /**
      * @return LengthAwarePaginator<int, Subscription>
      */
@@ -73,46 +62,6 @@ class SubscriptionPlanRepository
         }
 
         return $query->get();
-    }
-
-    public function listActiveForPublicDisplay(): Collection
-    {
-        return SubscriptionPlan::query()
-            ->select([
-                'id',
-                'name',
-                'price',
-                'max_patients',
-                'max_storage_mb',
-                'desc',
-                'is_active',
-                'has_1_month',
-                'has_12_month',
-            ])
-            ->with([
-                'discounts' => static fn ($query) => $query
-                    ->select([
-                        'id',
-                        'subscription_plan_id',
-                        'has_1_month',
-                        'has_12_month',
-                        'is_active',
-                        'expiry_date',
-                        'discount_type',
-                        'discount_value',
-                    ])
-                    ->where('is_active', true)
-                    ->where(static function ($query): void {
-                        $query->whereNull('expiry_date')
-                            ->orWhereDate('expiry_date', '>=', now()->toDateString());
-                    })
-                    ->orderByDesc('id'),
-            ])
-            ->where('is_active', true)
-            ->where('is_free_trial', false)
-            ->orderBy('name')
-            ->orderBy('id')
-            ->get();
     }
 
     /**
