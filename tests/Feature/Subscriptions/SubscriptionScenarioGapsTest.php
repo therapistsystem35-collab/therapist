@@ -217,7 +217,7 @@ it('X03 adds both when the admin gives days while a payment is open', function (
     expect(endsAt($profile))->toBe('2027-01-25 12:00:00');
 });
 
-it('X04 a payment confirmed after an admin assigned another plan replaces that plan (known limit)', function (): void {
+it('X04 a payment confirmed after an admin assigned another plan leaves that plan alone', function (): void {
     [$user, $profile, $plan] = gapTherapist('2026-12-16 12:00:00');
     $other = payablePlan(60.0);
     $statuses = [];
@@ -231,7 +231,7 @@ it('X04 a payment confirmed after an admin assigned another plan replaces that p
     gapRecheck();
 
     $current = Subscription::query()->where('therapist_id', $user->id)->where('status', 'active')->sole();
-    expect((int) $current->plan_id)->toBe((int) $plan->id);
+    expect((int) $current->plan_id)->toBe((int) $other->id);
 });
 
 it('X05 still gives the days to a therapist deactivated after paying', function (): void {

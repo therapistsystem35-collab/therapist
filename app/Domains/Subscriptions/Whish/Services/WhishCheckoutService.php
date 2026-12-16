@@ -14,6 +14,7 @@ use App\Domains\Subscriptions\Whish\Repositories\WhishPaymentIntentRepository;
 use App\Domains\Subscriptions\Whish\Support\WhishUrlBuilder;
 use App\Domains\Subscriptions\Whish\WhishPayClient;
 use DomainException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
@@ -23,7 +24,8 @@ final class WhishCheckoutService
     /** How long an open subscription link is reused or blocks another purchase. */
     private const int OPEN_LINK_MINUTES = 60;
 
-    private const int RECHECK_DAYS = 7;
+    /** How far back a confirmation whose email never reached the queue is retried. */
+    private const int RESEND_DAYS = 7;
 
     public function __construct(
         private readonly WhishPayClient $client,
@@ -65,8 +67,10 @@ final class WhishCheckoutService
             ->map(static fn (WhishPaymentIntent $intent): WhishPaymentIntent => $intent->refresh())
             ->filter(static fn (WhishPaymentIntent $intent): bool => $intent->status !== WhishPaymentIntentStatus::Failed);
 
-        $recent = $open->filter(static fn (WhishPaymentIntent $intent): bool => filled($intent->collect_url)
-            && $intent->created_at->gt(now()->subMinutes(self::OPEN_LINK_MINUTES)));
+        $recent = $open->filter(fn (WhishPaymentIntent $intent): bool => filled($intent->collect_url)
+            && $intent->created_at->gt(now()->subMinutes(self::OPEN_LINK_MINUTES))
+            // A link from before an admin assigned a plan would be refused once paid.
+            && ! $this->intents->planAssignedByAdminSince($intent));
 
         $same = $recent->first(static fn (WhishPaymentIntent $intent): bool => (int) ($intent->context['plan_id'] ?? 0) === $planId
             && (int) ($intent->context['duration_months'] ?? 0) === $durationMonths
@@ -90,18 +94,33 @@ final class WhishCheckoutService
     }
 
     /**
-     * Re-checks unconfirmed subscription payments, superseded ones included.
+     * Re-checks unconfirmed subscription payments, superseded ones included: every run in the first week,
+     * then once a day, and a last time when the link is a month old.
      *
      * @return array{checked: int, failed: int}
      */
     public function recheckPendingSubscriptions(): array
     {
-        $intents = $this->intents->unconfirmedSubscriptionIntentsSince(now()->subDays(self::RECHECK_DAYS));
+        $everyRunSince = now()->subDays((int) config('subscriptions.whish_recheck_every_run_days'));
+        $giveUpAt = now()->subDays((int) config('subscriptions.whish_recheck_daily_until_days'));
+        $checked = 0;
         $failed = 0;
 
-        foreach ($intents as $intent) {
+        foreach ($this->intents->allUnconfirmedSubscriptionIntents() as $intent) {
+            // Money Whish already confirmed is retried however old it is.
+            $paid = isset(($intent->context ?? [])['paid_confirmed_at']);
+            $final = ! $paid && $intent->created_at->lte($giveUpAt);
+            $daily = ! $paid && ! $final && $intent->created_at->lt($everyRunSince);
+
+            if ($daily && isset($intent->context['checked_at']) && Carbon::parse($intent->context['checked_at'])->gt(now()->subDay())) {
+                continue;
+            }
+
+            $checked++;
+            $answer = null;
+
             try {
-                $this->reconcileAndMaybeFulfill($intent, fromCallback: 'scheduled');
+                $answer = $this->reconcileAndMaybeFulfill($intent, fromCallback: 'scheduled')->context['last_collect_status'] ?? null;
             } catch (Throwable $exception) {
                 $failed++;
                 Log::warning('whish.recheck.failed', [
@@ -109,9 +128,36 @@ final class WhishCheckoutService
                     'message' => $exception->getMessage(),
                 ]);
             }
+
+            $intent->refresh();
+
+            if (! in_array($intent->status, [WhishPaymentIntentStatus::Created, WhishPaymentIntentStatus::Pending], true)) {
+                continue;
+            }
+
+            if ($final && ! isset(($intent->context ?? [])['paid_confirmed_at'])) {
+                $this->closeLostLink($intent, $answer);
+            } elseif ($daily) {
+                $intent->forceFill(['context' => [...($intent->context ?? []), 'checked_at' => now()->toIso8601String()]])->save();
+            }
         }
 
-        return ['checked' => $intents->count(), 'failed' => $failed];
+        return ['checked' => $checked, 'failed' => $failed];
+    }
+
+    /** The last check: unpaid closes quietly; a status nobody can tell goes to an admin. */
+    private function closeLostLink(WhishPaymentIntent $intent, ?string $answer): void
+    {
+        if ($answer === 'pending') {
+            $intent->forceFill(['status' => WhishPaymentIntentStatus::Failed, 'last_error' => 'Closed: still unpaid when the re-checks ended.'])->save();
+            $intent->appendEvent('recheck.closed_unpaid', []);
+
+            return;
+        }
+
+        $intent->forceFill(['status' => WhishPaymentIntentStatus::Error, 'last_error' => 'Payment status could not be determined when the re-checks ended.'])->save();
+        $intent->appendEvent('recheck.status_unknown', []);
+        $this->notifier->raiseAdminTask($intent, WhishPaymentNotifier::STATUS_UNKNOWN);
     }
 
     public function startCheckout(StartWhishCheckoutData $data): WhishCheckoutResult
@@ -211,7 +257,7 @@ final class WhishCheckoutService
     /** Confirmations of the last 7 days whose email never reached the queue. */
     public function resendUnsentConfirmations(): int
     {
-        $intents = $this->intents->confirmedSubscriptionIntentsWithoutReceiptSince(now()->subDays(self::RECHECK_DAYS));
+        $intents = $this->intents->confirmedSubscriptionIntentsWithoutReceiptSince(now()->subDays(self::RESEND_DAYS));
 
         foreach ($intents as $intent) {
             app(WhishPaymentNotifier::class)->confirm($intent);
@@ -286,6 +332,42 @@ final class WhishCheckoutService
         return $this->reconcileAndMaybeFulfill($intent, fromCallback: 'manual_refresh');
     }
 
+    /** An admin task that activation can still be tried for: money reported, no days given. */
+    public function canApplyNow(WhishPaymentIntent $intent): bool
+    {
+        return $intent->purpose === WhishPaymentPurpose::Subscription
+            && $intent->status !== WhishPaymentIntentStatus::Success
+            && isset(($intent->context ?? [])['needs_review']);
+    }
+
+    /**
+     * The admin's retry of a payment that could not activate: Whish is asked again and every rule of a
+     * normal activation applies. It can succeed once.
+     *
+     * @throws DomainException with the reason it still cannot be applied
+     */
+    public function applyNow(string $externalId): WhishPaymentIntent
+    {
+        $intent = $this->findIntentOrFail($externalId);
+
+        if (! $this->canApplyNow($intent)) {
+            throw new DomainException(__('subscription.apply_not_possible'));
+        }
+
+        $intent->appendEvent('apply_now.requested', ['admin_id' => auth()->id()]);
+        $result = $this->reconcileAndMaybeFulfill($intent, fromCallback: 'manual_refresh');
+
+        if ($result->status === WhishPaymentIntentStatus::Success) {
+            return $result;
+        }
+
+        // Still a task for a person, so it does not go back into the re-check loop.
+        $reason = (string) ($result->last_error ?: __('subscription.apply_not_paid'));
+        $result->forceFill(['status' => WhishPaymentIntentStatus::Error, 'last_error' => $reason])->save();
+
+        throw new DomainException($reason);
+    }
+
     private function reconcileAndMaybeFulfill(WhishPaymentIntent $intent, string $fromCallback): WhishPaymentIntent
     {
         if ($intent->status === WhishPaymentIntentStatus::Success) {
@@ -301,7 +383,7 @@ final class WhishCheckoutService
 
         if (! $statusResult->ok) {
             $error = $statusResult->errorSummary();
-            $intent->forceFill(['last_error' => $error])->save();
+            $intent->forceFill(['last_error' => $error, 'context' => [...($intent->context ?? []), 'last_collect_status' => null]])->save();
             // The scheduled re-check logs only news, or the event log grows every ten minutes.
             if ($fromCallback !== 'scheduled') {
                 $intent->appendEvent('reconcile.status_failed', [
@@ -333,13 +415,18 @@ final class WhishCheckoutService
             ]);
         }
 
+        $intent->forceFill(['context' => [...($intent->context ?? []), 'last_collect_status' => $collectStatus === '' ? null : $collectStatus]])->save();
+
         if ($payerPhone !== null && $payerPhone !== '') {
             $intent->forceFill(['payer_phone' => $payerPhone])->save();
         }
 
         if ($collectStatus === 'success') {
-            $mismatch = $this->amountMismatch($intent, is_array($statusResult->data) ? $statusResult->data : []);
-            $intent->forceFill(['context' => [...($intent->context ?? []), 'paid_confirmed_at' => ($intent->context ?? [])['paid_confirmed_at'] ?? now()->toIso8601String()]])->save();
+            $answer = is_array($statusResult->data) ? $statusResult->data : [];
+            $mismatch = $this->amountMismatch($intent, $answer);
+            // Verified only when Whish states both and they match; otherwise the admin is shown it is not.
+            $verified = $mismatch === null && isset($answer['amount'], $answer['currency']);
+            $intent->forceFill(['context' => [...($intent->context ?? []), 'amount_verified' => $verified, 'paid_confirmed_at' => ($intent->context ?? [])['paid_confirmed_at'] ?? now()->toIso8601String()]])->save();
 
             if ($mismatch !== null) {
                 $intent->forceFill(['status' => WhishPaymentIntentStatus::Error, 'last_error' => $mismatch])->save();

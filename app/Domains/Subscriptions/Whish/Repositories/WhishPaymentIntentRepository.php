@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Whish\Repositories;
 
+use App\Domains\Subscriptions\History\EndDateChange;
+use App\Domains\Subscriptions\History\EndDateChangeReason;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
@@ -44,14 +46,10 @@ final class WhishPaymentIntentRepository
             ->values();
     }
 
-    /** @return Collection<int, WhishPaymentIntent> */
-    public function unconfirmedSubscriptionIntentsSince(Carbon $since): Collection
+    /** @return Collection<int, WhishPaymentIntent> Every link still waiting for an answer, oldest first. */
+    public function allUnconfirmedSubscriptionIntents(): Collection
     {
-        return $this->unconfirmedSubscriptionIntents()
-            // A payment Whish already confirmed is retried however old it is.
-            ->where(static fn ($query) => $query->where('created_at', '>=', $since)->orWhereNotNull('context->paid_confirmed_at'))
-            ->orderBy('id')
-            ->get();
+        return $this->unconfirmedSubscriptionIntents()->orderBy('id')->get();
     }
 
     /** @return Collection<int, WhishPaymentIntent> */
@@ -77,6 +75,28 @@ final class WhishPaymentIntentRepository
             ->whereKeyNot($intent->id)
             ->whereHas('payment', static fn (Builder $query) => $query->where('paid_at', '>=', $intent->created_at))
             ->first();
+    }
+
+    /** Whether an admin assigned this therapist a plan after `$intent` was created. Added days are not a plan change. */
+    public function planAssignedByAdminSince(WhishPaymentIntent $intent): bool
+    {
+        return EndDateChange::query()
+            ->where('therapist_user_id', $intent->initiated_by_user_id)
+            ->where('reason', EndDateChangeReason::ADMIN_PLAN)
+            ->where('created_at', '>=', $intent->created_at)
+            ->exists();
+    }
+
+    /** @return Collection<int, WhishPaymentIntent> Open admin tasks: flagged and never applied, newest first. */
+    public function needingReview(int $limit = 50): Collection
+    {
+        return WhishPaymentIntent::query()
+            ->where('purpose', WhishPaymentPurpose::Subscription)
+            ->where('status', '!=', WhishPaymentIntentStatus::Success)
+            ->whereNotNull('context->needs_review')
+            ->latest('id')
+            ->limit($limit)
+            ->get();
     }
 
     /** @return Builder<WhishPaymentIntent> */

@@ -1,4 +1,4 @@
-import { WriteArea } from "@/lib/auth/readOnly";
+import { WriteArea } from "@/components/common/WriteArea";
 import { useSearchParams } from "react-router-dom";
 import { BookingCard } from "@/components/common/booking-settings/BookingCard";
 import { BookingMasterSwitch } from "@/components/common/booking-settings/BookingControls";

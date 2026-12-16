@@ -19,11 +19,13 @@ final class WhishPayPageResource extends JsonResource
     /**
      * @param  Collection<int, WhishPaymentIntent>  $intents
      * @param  array<string, mixed>|null  $flash  the return-from-Whish session flash
+     * @param  Collection<int, WhishPaymentIntent>  $review  open admin tasks
      */
     public function __construct(
         private readonly Collection $intents,
         private readonly ?WhishPaymentIntent $selected,
         private readonly ?array $flash,
+        private readonly Collection $review,
     ) {
         parent::__construct($intents);
     }
@@ -50,6 +52,7 @@ final class WhishPayPageResource extends JsonResource
                 'message' => (string) ($this->flash['message'] ?? ''),
             ] : null,
             'intents' => WhishIntentRowResource::collection($this->intents)->resolve($request),
+            'review' => WhishIntentRowResource::collection($this->review)->resolve($request),
             'selected' => $this->selected !== null ? (new WhishIntentDetailResource($this->selected))->resolve($request) : null,
         ];
     }

@@ -25,6 +25,10 @@ final class WhishPaymentNotifier
 
     public const string ACTIVATION_FAILED = 'activation_failed';
 
+    public const string PLAN_CHANGED = 'payment_plan_changed';
+
+    public const string STATUS_UNKNOWN = 'payment_status_unknown';
+
     /**
      * In-app confirmation and the receipt email, each once. A failure to queue the email is reported
      * and left unmarked, so the re-check job sends it later; it never fails the payment.
@@ -136,7 +140,8 @@ final class WhishPaymentNotifier
         $intent->refresh();
     }
 
-    private function raiseAdminTask(WhishPaymentIntent $intent, string $reason): void
+    /** The refund or manual check task for every admin, once per payment. */
+    public function raiseAdminTask(WhishPaymentIntent $intent, string $reason): void
     {
         DB::transaction(function () use ($intent, $reason): void {
             $locked = WhishPaymentIntent::query()->whereKey($intent->id)->lockForUpdate()->firstOrFail();
@@ -150,7 +155,9 @@ final class WhishPaymentNotifier
 
             foreach (User::query()->where('role', 'admin')->where('is_active', true)->get() as $admin) {
                 $locale = $admin->locale ?: (string) config('app.locale');
-                $message = __('subscription.notice.admin_review.message', [
+                // An unknown status is not a payment, and the task must not say it is.
+                $task = $reason === self::STATUS_UNKNOWN ? 'admin_unknown' : 'admin_review';
+                $message = __("subscription.notice.{$task}.message", [
                     'reference' => $locked->external_id,
                     'amount' => $locked->amount.' '.$locked->currency,
                     'name' => trim(($therapist?->first_name ?? '').' '.($therapist?->last_name ?? '')),
@@ -160,7 +167,7 @@ final class WhishPaymentNotifier
                     'from_user_id' => (int) $admin->id,
                     'to_user_id' => (int) $admin->id,
                     'user_id' => (int) $admin->id,
-                    'title' => __('subscription.notice.admin_review.title', [], $locale),
+                    'title' => __("subscription.notice.{$task}.title", [], $locale),
                     'message' => $message,
                     'body' => $message,
                     'type' => SystemNotificationType::SUB_RENEWAL_GRACE->value,

@@ -1,4 +1,4 @@
-import { useWriteLock } from '@/lib/auth/readOnly';
+import { useWriteLock } from '@/components/common/readOnly';
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/cn';

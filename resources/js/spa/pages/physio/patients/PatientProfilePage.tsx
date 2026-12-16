@@ -1,4 +1,4 @@
-import { useReadOnly } from '@/lib/auth/readOnly';
+import { useReadOnly } from '@/components/common/readOnly';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';

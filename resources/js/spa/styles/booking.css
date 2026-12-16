@@ -189,6 +189,7 @@
 @source not '../components/common/TableFrame.tsx';
 @source not '../components/common/Tabs.tsx';
 @source not '../components/common/Text.tsx';
+@source not '../components/common/WriteArea.tsx';
 @source not '../components/common/Textarea.tsx';
 @source not '../components/common/TimeField.tsx';
 @source not '../components/common/Timeline.tsx';

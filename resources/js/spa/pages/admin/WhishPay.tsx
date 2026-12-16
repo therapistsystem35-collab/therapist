@@ -17,7 +17,7 @@ import { Text } from '@/components/common/Text';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { axiosMessage } from '@/lib/api/errors';
-import { useRefreshWhishIntent, useStartWhishTestCheckout, useWhishPay, type WhishIntentDetail } from '../../lib/api/admin/billing';
+import { useApplyWhishIntent, useRefreshWhishIntent, useStartWhishTestCheckout, useWhishPay, type WhishIntentDetail } from '../../lib/api/admin/billing';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
@@ -73,6 +73,10 @@ function IntentDetail({ intent }: { intent: WhishIntentDetail }) {
           { label: t('admin.whish_pay.last_error'), value: intent.last_error !== '' ? intent.last_error : '—' },
           { label: t('admin.whish_pay.payer_phone'), value: intent.payer_phone !== '' ? intent.payer_phone : '—' },
           { label: t('admin.whish_pay.payment_subscription'), value: intent.linked_records },
+          ...(intent.amount_verified === null ? [] : [{
+            label: t('admin.whish_pay.amount_check'),
+            value: <Badge tone={intent.amount_verified ? 'success' : 'warning'}>{intent.amount_verified ? t('admin.whish_pay.amount_verified') : t('admin.whish_pay.amount_not_verified')}</Badge>,
+          }]),
         ]}
       />
       <Subsection title={t('admin.whish_pay.event_log')}>
@@ -137,6 +141,8 @@ export function WhishPayPage() {
   });
 
   const refresh = useRefreshWhishIntent();
+  const apply = useApplyWhishIntent();
+  const [applyOpen, setApplyOpen] = useState(false);
 
   const flash = page.data?.flash && page.data.flash.message !== '' ? page.data.flash : null;
 
@@ -151,6 +157,24 @@ export function WhishPayPage() {
       {pay.isError ? <Alert tone="danger">{axiosMessage(pay.error)}</Alert> : null}
       {refresh.isError ? <Alert tone="danger">{axiosMessage(refresh.error)}</Alert> : null}
       {refresh.isSuccess && refresh.data.external_id === selected?.external_id ? <Alert tone="success">{t('admin.whish_pay.status_refresh_ok_collect_status_processed_see_event_log_below')}</Alert> : null}
+
+      {apply.isError ? <Alert tone="danger">{axiosMessage(apply.error)}</Alert> : null}
+
+      {(page.data?.review?.length ?? 0) > 0 ? (
+        <Card title={t('admin.whish_pay.needs_review')}>
+          <List label={t('admin.whish_pay.needs_review')}>
+            {page.data?.review.map((intent) => (
+              <ListRow
+                key={intent.external_id}
+                title={intent.external_id}
+                meta={intent.last_error !== '' ? `${intent.summary} — ${intent.last_error}` : intent.summary}
+                onClick={() => select(intent.external_id)}
+                unread={selected?.external_id === intent.external_id}
+              />
+            ))}
+          </List>
+        </Card>
+      ) : null}
 
       {page.data ? (
         <Card title={t('admin.whish_pay.configuration')}>
@@ -175,6 +199,7 @@ export function WhishPayPage() {
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" type="button" disabled={pay.isPending} onClick={() => setPayOpen(true)}>{t('admin.whish_pay.pay_1_test')}</Button>
         <Button variant="secondary" type="button" disabled={selected === null || refresh.isPending} onClick={() => selected && refresh.mutate(selected.external_id)} busy={refresh.isPending} busyLabel={t('admin.whish_pay.checking')}>{t('admin.whish_pay.check_status')}</Button>
+        {selected?.can_apply ? <Button variant="primary" type="button" disabled={apply.isPending} onClick={() => setApplyOpen(true)}>{t('admin.whish_pay.apply_now')}</Button> : null}
       </div>
 
       <ConfirmModal
@@ -192,6 +217,19 @@ export function WhishPayPage() {
         impact={<Text weight="medium">{t('admin.whish_pay.live_charge_impact')}</Text>}
       >
         <Text>{t('admin.whish_pay.live_charge_body')}</Text>
+      </ConfirmModal>
+
+      <ConfirmModal
+        title={t('admin.whish_pay.apply_this_payment')}
+        dialogId="whish-apply-confirm"
+        open={applyOpen}
+        locked={apply.isPending}
+        busy={apply.isPending}
+        onClose={() => setApplyOpen(false)}
+        onConfirm={() => selected && apply.mutate(selected.external_id, { onSettled: () => setApplyOpen(false) })}
+        confirmLabel={t('admin.whish_pay.apply_now')}
+      >
+        <Text>{t('admin.whish_pay.apply_body')}</Text>
       </ConfirmModal>
 
       <QueryBoundary query={page} variant="detail">

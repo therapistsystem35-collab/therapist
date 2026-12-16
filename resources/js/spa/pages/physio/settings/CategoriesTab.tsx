@@ -1,4 +1,4 @@
-import { useWriteLock } from '@/lib/auth/readOnly';
+import { useWriteLock } from '@/components/common/readOnly';
 import { useState, type ReactNode } from 'react';
 import { SoftButton } from '@/components/common/SoftButton';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';

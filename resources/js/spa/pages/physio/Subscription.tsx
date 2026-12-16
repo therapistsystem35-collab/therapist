@@ -145,7 +145,7 @@ export function SubscriptionPage() {
   // Renew keeps the running billing period, or takes the first one the plan still offers.
   const renewMonths = ownPlan ? [current?.duration_months ?? 1, ...(data?.periods ?? [])].find((value) => periodOf(ownPlan, value)?.available) : undefined;
   const opensAt = data?.account.renewal_opens_at_label;
-  const opensOn = data?.subscribe_locked && !contactOnly && opensAt ? t('physio.subscription.renewal_opens_on', { date: formatServerDay(opensAt, locale) }) : null;
+  const opensOn = data?.subscribe_locked && !contactOnly && opensAt ? t('physio.subscription.renewal_opens_on', { date: formatServerDay(opensAt, locale), time: formatClockLabel(data.account.renewal_opens_at_time_label ?? '', locale) }) : null;
   const startCheckout = (plan: Plan, period: number) => {
     setOpenPayment(null);
     setPlansOpen(false);
@@ -280,8 +280,10 @@ export function SubscriptionPage() {
               />
             ) : (
               <EmptyState
-                title={t('physio.subscription.no_active_plan')}
-                description={data.plans_purchase_enabled ? t('physio.subscription.choose_a_plan_to_unlock_full_account_access') : t('physio.subscription.plan_changes_are_unavailable_right_now_please_check')}
+                title={data.account.admin_granted ? t('physio.subscription.days_granted_by_admin') : t('physio.subscription.no_active_plan')}
+                description={data.account.admin_granted
+                  ? t('physio.subscription.days_granted_by_admin_body', { date: formatServerDay(data.account.subscription_ends_at_label, locale, dayOf(data.account.subscription_ends_at)) || '—' })
+                  : data.plans_purchase_enabled ? t('physio.subscription.choose_a_plan_to_unlock_full_account_access') : t('physio.subscription.plan_changes_are_unavailable_right_now_please_check')}
                 icon={LayersIcon}
                 action={contactOnly ? contactAction : data.plans_purchase_enabled ? <Button touch variant="primary" type="button" onClick={() => setPlansOpen(true)}>{t('physio.subscription.choose_a_plan')}</Button> : undefined}
               />

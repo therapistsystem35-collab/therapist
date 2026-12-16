@@ -39,7 +39,7 @@ final class AdminWhishPayController
 
         $selected = $requested !== '' ? $intents->findByExternalId($requested) : $intents->latest();
 
-        return (new WhishPayPageResource($intents->recent(self::RECENT_INTENTS), $selected, $flash))->response();
+        return (new WhishPayPageResource($intents->recent(self::RECENT_INTENTS), $selected, $flash, $intents->needingReview()))->response();
     }
 
     /**
@@ -83,6 +83,24 @@ final class AdminWhishPayController
 
         try {
             $intent = $checkout->refreshStatus($externalId);
+        } catch (Throwable $exception) {
+            $this->reportUnexpected($exception);
+
+            throw ValidationException::withMessages(['external_id' => $exception->getMessage()]);
+        }
+
+        return MutationResultResource::of([
+            'external_id' => (string) $intent->external_id,
+            'status' => $intent->status->value,
+        ]);
+    }
+
+    public function apply(string $externalId, WhishCheckoutService $checkout): JsonResponse
+    {
+        AdminRecords::admin();
+
+        try {
+            $intent = $checkout->applyNow($externalId);
         } catch (Throwable $exception) {
             $this->reportUnexpected($exception);
 

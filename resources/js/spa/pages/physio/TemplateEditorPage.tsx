@@ -1,4 +1,4 @@
-import { useReadOnly } from '@/lib/auth/readOnly';
+import { useReadOnly } from '@/components/common/readOnly';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/common/Alert';

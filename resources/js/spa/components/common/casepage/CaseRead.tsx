@@ -1,4 +1,4 @@
-import { useWriteLock } from '@/lib/auth/readOnly';
+import { useWriteLock } from '@/components/common/readOnly';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';

@@ -156,3 +156,11 @@ describe('admin billing', () => {
     await waitFor(() => hasText(page.root, 'Dr. Rana Aoun'));
   });
 });
+
+describe('admin billing: amounts', () => {
+  it('marks a payment whose amount Whish did not state', async () => {
+    const page = await open([payment('a1', 'Dr. Rana Aoun', { amount_verified: false })]);
+
+    expect(hasText(page.root, 'Amount not verified')).toBe(true);
+  });
+});

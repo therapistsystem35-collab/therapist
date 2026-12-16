@@ -2,6 +2,8 @@
 
 13 December 2026. Local only, fake Whish, separate test databases. Nothing committed or pushed.
 
+> **Refunds (owner decision, 13 Dec):** TheraLink has no refund feature. Refunds are sent from the owner's Whish account. After a manual refund **the days stay on the account and the payment still counts as revenue**. Use the "needs refund or manual check" admin tasks to see which payments to return.
+
 ## 1. Safe to release
 
 **No.**

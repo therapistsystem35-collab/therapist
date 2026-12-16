@@ -1,4 +1,4 @@
-import { useWriteLock } from '@/lib/auth/readOnly';
+import { useWriteLock } from '@/components/common/readOnly';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
 import { Ltr } from '@/components/common/Ltr';

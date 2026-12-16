@@ -1,6 +1,6 @@
 import { GuardianConfirm } from '@/components/common/GuardianConfirm';
 import { useMemo, useState } from 'react';
-import { useReadOnly } from '@/lib/auth/readOnly';
+import { useReadOnly } from '@/components/common/readOnly';
 import { PinIcon, PinSolidIcon, PlusIcon, UsersIcon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Field } from '@/components/common/Field';

@@ -115,6 +115,7 @@ export function BillingPage() {
       render: (row) => (
         <Inline justify="end">
           <span>{amountText(row)}</span>
+          {row.amount_verified === false ? <Badge tone="warning">{t('admin.billing.amount_not_verified')}</Badge> : null}
           <IconButton size="sm" label={t('admin.billing.edit_amount_for', { name: row.therapist_name_full })} icon={<Icon icon={PencilIcon} />} onClick={() => openEdit(row)} />
         </Inline>
       ),

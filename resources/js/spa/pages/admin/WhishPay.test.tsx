@@ -17,6 +17,9 @@ const detail = (id: string, extra: Partial<WhishIntentDetail> = {}): WhishIntent
   linked_records: '—',
   events: [{ at: 'Nov 7 10:00', type: 'callback.failure', payload_json: '{"code":42}' }],
   provider_response_json: '{"status":false}',
+  needs_review: false,
+  can_apply: false,
+  amount_verified: null,
   ...extra,
 });
 
@@ -27,6 +30,7 @@ function page(extra: Partial<WhishPayPage> = {}): { data: WhishPayPage } {
       flash: null,
       intents: [{ external_id: 'wx1', summary: 'failed · $1.00', last_error: 'Callback rejected' }, { external_id: 'wx2', summary: 'paid · $1.00', last_error: '' }],
       selected: detail('wx1'),
+      review: [],
       ...extra,
     },
   };
@@ -120,5 +124,28 @@ describe('WhishPayPage', () => {
     await waitFor(() => hasText(view.root, 'No Whish intents yet'));
     expect(hasText(view.root, 'Payment was cancelled.')).toBe(true);
     expect(byRole(view.root, 'button', 'Check status')?.hasAttribute('disabled')).toBe(true);
+  });
+});
+
+describe('WhishPayPage: payments that need a person', () => {
+  const APPLY = 'POST /admin/whish-pay/intents/wx1/apply';
+  const flagged = () => page({ review: [{ external_id: 'wx1', summary: 'subscription · $25 · error', last_error: 'Plan is inactive' }], selected: detail('wx1', { needs_review: true, can_apply: true, amount_verified: false }) });
+
+  it('lists them, says the amount is not verified and applies only after confirming', async () => {
+    const view = await renderPage(<Page />, { path: '/admin-dashboard/whish-pay', panel: 'admin', routes: { 'GET /admin/whish-pay': flagged, [APPLY]: { data: { external_id: 'wx1', status: 'success' } } } });
+    await waitFor(() => hasText(view.root, 'Needs review'), 'the review list');
+
+    expect(hasText(view.root, 'Amount not verified')).toBe(true);
+    await press(byRole(view.root, 'button', 'Apply now'));
+    const dialog = await waitFor(() => byRole(view.root, 'alertdialog', /Apply this payment/), 'the confirmation');
+    expect(view.api.calls(APPLY)).toHaveLength(0);
+    await press(byRole(dialog, 'button', 'Apply now'));
+    await waitFor(() => view.api.calls(APPLY).length === 1, 'the apply call');
+  });
+
+  it('offers no Apply now on an ordinary intent', async () => {
+    const view = await loaded();
+
+    expect(byRole(view.root, 'button', 'Apply now')).toBeNull();
   });
 });

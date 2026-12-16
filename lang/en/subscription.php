@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'renewal_locked' => 'Renewal opens 7 days before your current plan ends.',
-    'renewal_locked_until' => 'Renewal opens on :date, 7 days before your current plan ends.',
+    'renewal_locked_until' => 'Renewal opens on :date at :time, 7 days before your current plan ends.',
     'no_active_subscription' => 'No active plan subscription was found.',
     'nothing_to_cancel' => 'No active plan subscription to cancel.',
     'already_cancelled' => 'This subscription has already been cancelled.',
@@ -42,6 +42,14 @@ return [
             'title' => 'Payment received, plan not activated',
             'message' => 'We received your payment (reference :reference), but your plan could not be activated. Please contact us.',
         ],
+        'payment_plan_changed' => [
+            'title' => 'Payment received but not applied',
+            'message' => 'We received your payment (reference :reference), but an administrator changed your plan after this payment was started, so it was not applied. Please contact us.',
+        ],
+        'admin_unknown' => [
+            'title' => 'A payment could not be confirmed',
+            'message' => 'We could not confirm whether :name paid :amount. Reference: :reference. Check it in Whish Pay.',
+        ],
         'expiring' => [
             'title' => 'Subscription Expiring in :days Days',
             'message' => 'Your subscription expires in :days days on :date.',
@@ -56,6 +64,8 @@ return [
         ],
     ],
     'months' => '{1} 1 month|[2,*] :count months',
+    'apply_not_possible' => 'This payment has nothing left to apply.',
+    'apply_not_paid' => 'Whish does not report this payment as successful.',
     'receipt_subject' => 'Payment received: your TheraLink receipt',
     'read_only' => 'Your plan has ended. Renew to add or change records.',
 ];

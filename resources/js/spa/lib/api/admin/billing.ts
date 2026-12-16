@@ -31,6 +31,8 @@ export type Payment = {
   status_variant: string;
   billing_date: string;
   invoice_number: string;
+  /** Whish payments only: did the status answer state the amount and currency. */
+  amount_verified?: boolean | null;
   invoice_number_title: string;
 };
 
@@ -56,6 +58,11 @@ export type WhishIntentDetail = {
   linked_records: string;
   events: Array<{ at: string; type: string; payload_json: string }>;
   provider_response_json: string;
+  /** An open admin task: money reported, no days given. */
+  needs_review: boolean;
+  can_apply: boolean;
+  /** Null until Whish reports the payment as paid. */
+  amount_verified: boolean | null;
 };
 
 export type WhishPayPage = {
@@ -70,6 +77,8 @@ export type WhishPayPage = {
   };
   flash: { type: string; message: string } | null;
   intents: WhishIntent[];
+  /** Payments that still need a person. */
+  review: WhishIntent[];
   selected: WhishIntentDetail | null;
 };
 
@@ -124,5 +133,15 @@ export function useRefreshWhishIntent() {
     invalidates: refreshArea,
     success: (_externalId, result) => ({ title: t('admin.whish_pay.status_refreshed'), body: t('admin.whish_pay.intent_value_is_now_value_2', { value: result.external_id, value_2: result.status }), status: 'success' }),
     failure: t('admin.whish_pay.status_refresh_failed'),
+  });
+}
+
+export function useApplyWhishIntent() {
+  return useApiMutation({
+    mutationFn: async (externalId: string) =>
+      (await api.post<{ data: { external_id: string; status: string } }>(apiUrl('/admin/whish-pay/intents', externalId, 'apply'))).data.data,
+    invalidates: refreshArea,
+    success: t('admin.whish_pay.payment_applied'),
+    failure: t('admin.whish_pay.could_not_apply_the_payment'),
   });
 }

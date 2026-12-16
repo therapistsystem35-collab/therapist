@@ -334,6 +334,7 @@ return [
         'failed_of_total' => 'of :total sent',
     ],
     'billing' => [
+        'amount_not_verified' => 'Amount not verified',
         'count_payments' => ':count payments',
         'invoice' => 'Invoice: ',
         'view_therapist' => 'View therapist',
@@ -2497,6 +2498,15 @@ return [
         'activate_impact' => 'They will be able to sign in again.',
     ],
     'whish_pay' => [
+        'needs_review' => 'Needs review',
+        'apply_now' => 'Apply now',
+        'apply_this_payment' => 'Apply this payment',
+        'apply_body' => 'Whish is asked again and the normal rules apply. The plan changes only if every rule passes.',
+        'payment_applied' => 'Payment applied',
+        'could_not_apply_the_payment' => 'Could not apply the payment',
+        'amount_check' => 'Amount check',
+        'amount_verified' => 'Amount verified',
+        'amount_not_verified' => 'Amount not verified',
         'whish_pay' => 'Whish Pay',
         'configuration' => 'Configuration',
         'secret_is_never_shown_here_for_local_tests' => 'The secret is never shown here. To test locally, set ',

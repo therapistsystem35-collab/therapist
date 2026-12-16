@@ -96,6 +96,9 @@ final class WhishSubscriptionFulfillmentService
         $totalPrice = round((float) $intent->amount, 2);
         $profileLimits = $this->planUsageGuard->profileLimitsFromPlan($plan, $therapistUserId);
 
+        $rejected = WhishPaymentNotifier::NOT_APPLIED;
+        $alreadyApplied = false;
+
         $subscription = DB::transaction(function () use (
             $intent,
             $profile,
@@ -108,10 +111,14 @@ final class WhishSubscriptionFulfillmentService
             &$newEndsAt,
             $totalPrice,
             $profileLimits,
+            &$rejected,
+            &$alreadyApplied,
         ): ?Subscription {
             $locked = WhishPaymentIntent::query()->whereKey($intent->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status === WhishPaymentIntentStatus::Success && $locked->subscription_id !== null) {
+                $alreadyApplied = true;
+
                 return Subscription::query()->findOrFail((int) $locked->subscription_id);
             }
 
@@ -129,6 +136,18 @@ final class WhishSubscriptionFulfillmentService
                 $locked->appendEvent('subscription.second_payment_rejected', [
                     'applied_external_id' => $applied->external_id,
                 ]);
+
+                return null;
+            }
+
+            // Under the same lock as the admin's assignment, so the admin's choice is never overwritten.
+            if ($this->intentRepository->planAssignedByAdminSince($locked)) {
+                $rejected = WhishPaymentNotifier::PLAN_CHANGED;
+                $locked->forceFill([
+                    'status' => WhishPaymentIntentStatus::Error,
+                    'last_error' => 'Not applied: an admin assigned a plan after this checkout was created. Refund it or check it by hand.',
+                ])->save();
+                $locked->appendEvent('subscription.plan_changed_rejected', []);
 
                 return null;
             }
@@ -167,6 +186,7 @@ final class WhishSubscriptionFulfillmentService
                     'external_id' => $intent->external_id,
                     'payer_phone' => $intent->payer_phone,
                     'collect_status' => 'success',
+                    'amount_verified' => (bool) (($locked->context ?? [])['amount_verified'] ?? false),
                 ],
             ]);
 
@@ -190,6 +210,10 @@ final class WhishSubscriptionFulfillmentService
                 'subscription_id' => (int) $subscription->id,
                 'payment_id' => (int) $payment->id,
                 'last_error' => null,
+                // Closes the admin task, when there was one.
+                'context' => isset($locked->context['needs_review'])
+                    ? [...$locked->context, 'resolved_at' => now()->toIso8601String()]
+                    : $locked->context,
             ])->save();
 
             $locked->appendEvent('subscription.fulfilled', [
@@ -204,8 +228,13 @@ final class WhishSubscriptionFulfillmentService
         });
 
         if ($subscription === null) {
-            $this->notifier->tellOnce($intent, WhishPaymentNotifier::NOT_APPLIED);
+            $this->notifier->tellOnce($intent, $rejected);
 
+            return $intent->fresh() ?? $intent;
+        }
+
+        // A second caller that found the work done records nothing.
+        if ($alreadyApplied) {
             return $intent->fresh() ?? $intent;
         }
 

@@ -1,5 +1,6 @@
 import type { FormEvent, ReactNode } from 'react';
-import { ReadOnlyReason, useReadOnly } from '@/lib/auth/readOnly';
+import { useReadOnly } from '@/components/common/readOnly';
+import { ReadOnlyReason } from '@/components/common/WriteArea';
 import { cn } from '@/lib/cn';
 import { ModalDraftRestored } from './ModalDraftRestored';
 

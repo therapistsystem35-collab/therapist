@@ -1,4 +1,4 @@
-import { useReadOnly } from '@/lib/auth/readOnly';
+import { useReadOnly } from '@/components/common/readOnly';
 import { useEffect, useId, useState } from 'react';
 import { ChevronDownIcon, Icon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';

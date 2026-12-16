@@ -38,7 +38,10 @@ final class TherapistSubscriptionAccountService
         $canCancelSubscription = $hasActiveSubscription
             && $this->subscriptionRepository->findLatestCancellablePlanSubscriptionForTherapist((int) $therapistUser->id) !== null;
 
-        $currentPlan = $latestSubscription !== null
+        // Days with no plan record came from an admin: there is a date to show, but no plan.
+        $adminGranted = $latestPlanSubscription === null && $endsAt !== null;
+
+        $currentPlan = $latestSubscription !== null && ! $adminGranted
             ? $this->formatCurrentPlan($latestSubscription, $hasActiveSubscription, $isCancelledGracePeriod)
             : null;
 
@@ -52,6 +55,8 @@ final class TherapistSubscriptionAccountService
             // The page reads this as the date access lasts to after a cancel: the end date itself.
             'cancellation_grace_ends_at_label' => (string) $endsAt?->format('M j, Y'),
             'renewal_opens_at_label' => $this->renewalGate->renewalOpensAt($therapistUser)?->format('M j, Y'),
+            'renewal_opens_at_time_label' => $this->renewalGate->renewalOpensAt($therapistUser)?->format('g:i A'),
+            'admin_granted' => $adminGranted,
             'current_plan_id' => $latestPlanSubscription?->plan_id !== null
                 ? (int) $latestPlanSubscription->plan_id
                 : null,

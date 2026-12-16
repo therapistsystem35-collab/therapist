@@ -1,4 +1,4 @@
-import { useReadOnly } from '@/lib/auth/readOnly';
+import { useReadOnly } from '@/components/common/readOnly';
 import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
 import { InlineLink } from '@/components/common/InlineLink';

@@ -17,7 +17,7 @@ import { LocaleToggle } from './physio/LocaleToggle';
 import { GlobalPopups, openDailyBriefing } from './physio/GlobalPopups';
 import { ReadOnlyBanner } from './physio/ReadOnlyBanner';
 import { t } from '@/lib/i18n/t';
-import { ReadOnlyProvider } from '@/lib/auth/readOnly';
+import { ReadOnlyProvider } from './physio/ReadOnlyProvider';
 
 /** Production Daily briefing button: --shell-icon-btn square, --shell-icon-btn-glyph sparkles, desktop only (from 1024px). */
 const BRIEFING_BUTTON = 'flex max-lg:hidden [&>button]:size-(--shell-icon-btn) [&>button]:rounded-(--shell-icon-btn-radius) [&>button_svg]:size-(--shell-icon-btn-glyph)!';

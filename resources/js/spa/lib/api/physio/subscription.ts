@@ -81,6 +81,10 @@ export type SubscriptionAccount = {
   cancellation_grace_ends_at_label: string;
   /** "Jul 17, 2026" while the running plan locks renewal, else null. */
   renewal_opens_at_label: string | null;
+  /** "6:00 PM": renewal opens to the minute. */
+  renewal_opens_at_time_label: string | null;
+  /** Days from an admin with no plan record: show the end date, not "no plan". */
+  admin_granted: boolean;
   current_plan_id: string | null;
   current_plan_name: string | null;
   current_plan: SubscriptionCurrentPlan | null;

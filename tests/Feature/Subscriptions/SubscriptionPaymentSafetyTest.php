@@ -224,7 +224,7 @@ it('re-checks pending payments on a schedule, superseded ones included', functio
     $this->artisan('theralink:reconcile-whish-payments')->assertSuccessful();
 
     expect(WhishPaymentIntent::query()->orderBy('id')->pluck('status', 'external_id')->map->value->all())->toBe([
-        'tl_old' => 'pending',
+        'tl_old' => 'success',
         'tl_down' => 'pending',
         'tl_broken' => 'error',
         'tl_paid' => 'success',
@@ -276,7 +276,7 @@ it('gives a locked therapist the translated lock message instead of a bare 403',
 
     checkout($user, $plan)
         ->assertUnprocessable()
-        ->assertJsonPath('errors.subscription.0', 'Renewal opens on Aug 13, 2026, 7 days before your current plan ends.');
+        ->assertJsonPath('errors.subscription.0', 'Renewal opens on Aug 13, 2026 at 12:00 PM, 7 days before your current plan ends.');
 });
 
 it('writes the expiry notices in the recipient language', function (string $endsAt, ?string $locale, string $title, string $message): void {

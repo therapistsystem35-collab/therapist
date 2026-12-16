@@ -475,7 +475,7 @@ it('X01 does not lose a payment made on a link that was replaced by a newer unpa
     expect(endsAt($profile))->toBe('2027-01-19 12:00:00')->and(Payment::query()->count())->toBe(1);
 });
 
-it('X02 still activates a payment Whish confirmed eight days after the link, once it was seen paid', function (): void {
+it('X02 still activates a payment Whish confirmed eight days after the link', function (): void {
     $statuses = [];
     fakeWhish($statuses);
     [$user, $profile, $plan] = payingTherapist('2026-12-20 12:00:00');
@@ -485,8 +485,8 @@ it('X02 still activates a payment Whish confirmed eight days after the link, onc
 
     sweep();
 
-    // Known hole: after seven days the re-check no longer asks about a link never seen paid.
-    expect(endsAt($profile))->toBe('2026-12-20 12:00:00');
+    // Past the first week a link is still asked about once a day, seen paid or not.
+    expect(endsAt($profile))->toBe(Carbon\Carbon::parse('2026-12-20 12:00:00')->addDays(30)->toDateTimeString());
     $this->get('/whish/callback/success?externalId=tl_old')->assertOk();
     expect(Payment::query()->count())->toBe(1);
 });

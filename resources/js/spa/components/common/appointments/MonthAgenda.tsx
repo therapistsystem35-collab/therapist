@@ -1,4 +1,4 @@
-import { useWriteLock } from '@/lib/auth/readOnly';
+import { useWriteLock } from '@/components/common/readOnly';
 import { PlusIcon, Icon } from '@/components/common/icons';
 import { Button as UiButton } from '@/components/ui/button';
 import { t, tChoice } from '@/lib/i18n/t';

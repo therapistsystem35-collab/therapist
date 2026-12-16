@@ -3,7 +3,7 @@ import { Button as UiButton } from '@/components/ui/button';
 import { Icon } from '@/components/common/icons';
 import type { IconComponent } from '@/components/common/icons/registry';
 import { Tooltip } from '@/components/common/Tooltip';
-import { useWriteLock } from '@/lib/auth/readOnly';
+import { useWriteLock } from '@/components/common/readOnly';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/cn';
 

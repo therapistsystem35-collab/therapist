@@ -64,8 +64,17 @@ final class SubscriptionRenewalGate
     {
         $opensAt = $this->renewalOpensAt($user);
 
-        return $opensAt === null
-            ? __('subscription.renewal_locked')
-            : __('subscription.renewal_locked_until', ['date' => $opensAt->format('M j, Y')]);
+        if ($opensAt === null) {
+            return __('subscription.renewal_locked');
+        }
+
+        // Renewal opens to the minute, so the message names the time as well as the day.
+        $local = $opensAt->copy()->locale(app()->getLocale());
+
+        return __('subscription.renewal_locked_until', [
+            // Day first in Arabic, as the plan page writes it.
+            'date' => $local->translatedFormat(app()->getLocale() === 'ar' ? 'j F Y' : 'M j, Y'),
+            'time' => $local->translatedFormat('g:i A'),
+        ]);
     }
 }

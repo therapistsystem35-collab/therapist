@@ -1,4 +1,4 @@
-import { WriteArea } from '@/lib/auth/readOnly';
+import { WriteArea } from '@/components/common/WriteArea';
 import { useSearchParams } from 'react-router-dom';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
 import { Stack } from '@/components/common/layout/layout';

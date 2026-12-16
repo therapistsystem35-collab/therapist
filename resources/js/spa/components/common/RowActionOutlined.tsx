@@ -1,4 +1,4 @@
-import { useWriteLock } from '@/lib/auth/readOnly';
+import { useWriteLock } from '@/components/common/readOnly';
 import { cn } from '@/lib/cn';
 import { PanelLink } from '@/lib/navigation/PanelLink';
 import type { RowAction } from './rowActionTypes';

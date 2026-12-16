@@ -220,6 +220,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::post('/whish-pay/intents/{externalId}/refresh', [AdminWhishPayController::class, 'refresh'])
                 ->where('externalId', '[A-Za-z0-9_\-]{1,64}')
                 ->name('whish-pay.refresh');
+            Route::post('/whish-pay/intents/{externalId}/apply', [AdminWhishPayController::class, 'apply'])
+                ->where('externalId', '[A-Za-z0-9_\-]{1,64}')
+                ->name('whish-pay.apply');
             Route::get('/company-expenses', [AdminCompanyExpenseController::class, 'index'])->name('company-expenses.index');
             Route::post('/company-expenses', [AdminCompanyExpenseController::class, 'store'])->name('company-expenses.store');
             Route::put('/company-expenses/{expense}', [AdminCompanyExpenseController::class, 'update'])->name('company-expenses.update');

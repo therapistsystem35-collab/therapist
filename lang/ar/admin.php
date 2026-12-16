@@ -335,6 +335,7 @@ return [
         'failed_of_total' => 'of :total sent',
     ],
     'billing' => [
+        'amount_not_verified' => 'المبلغ غير مُتحقَّق منه',
         'count_payments' => ':count payments',
         'invoice' => 'Invoice: ',
         'view_therapist' => 'View therapist',
@@ -2498,6 +2499,15 @@ return [
         'activate_impact' => 'They will be able to sign in again.',
     ],
     'whish_pay' => [
+        'needs_review' => 'بحاجة إلى مراجعة',
+        'apply_now' => 'طبّق الآن',
+        'apply_this_payment' => 'تطبيق هذه الدفعة',
+        'apply_body' => 'يُعاد سؤال Whish وتُطبَّق القواعد المعتادة. لا تتغيّر الخطة إلا إذا تحققت كل القواعد.',
+        'payment_applied' => 'تم تطبيق الدفعة',
+        'could_not_apply_the_payment' => 'تعذّر تطبيق الدفعة',
+        'amount_check' => 'التحقق من المبلغ',
+        'amount_verified' => 'المبلغ مُتحقَّق منه',
+        'amount_not_verified' => 'المبلغ غير مُتحقَّق منه',
         'whish_pay' => 'Whish Pay',
         'configuration' => 'Configuration',
         'secret_is_never_shown_here_for_local_tests' => 'The secret is never shown here. To test locally, set ',

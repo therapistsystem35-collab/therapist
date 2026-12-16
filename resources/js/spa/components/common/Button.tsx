@@ -1,7 +1,7 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 import { Button as UiButton, buttonVariants } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { useWriteLock } from '@/lib/auth/readOnly';
+import { useWriteLock } from '@/components/common/readOnly';
 import { cn } from '@/lib/cn';
 import { PanelLink } from '@/lib/navigation/PanelLink';
 import { useT } from '@/lib/i18n/I18nProvider';

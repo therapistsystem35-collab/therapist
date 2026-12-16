@@ -65,6 +65,8 @@ final class PaymentTableRowFormatter
             'billing_date' => $billingDate !== null ? $billingDate->format('Y-m-d') : '—',
             'invoice_number' => $truncatedInvoice['text'],
             'invoice_number_title' => $truncatedInvoice['title'],
+            // Only Whish payments can be checked against what the provider says was paid.
+            'amount_verified' => $payment->payment_provider === 'whish' ? (bool) ($payment->provider_response['amount_verified'] ?? false) : null,
         ];
     }
 

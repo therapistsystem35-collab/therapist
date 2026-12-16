@@ -104,11 +104,11 @@ it('reports the date renewal opens only while it is locked, with a translated me
     renewalGatePlanSubscription($user, SubscriptionStatus::Active);
 
     expect($gate->renewalOpensAt($user)?->toDateTimeString())->toBe('2026-07-17 12:00:00')
-        ->and($gate->lockedMessage($user))->toBe('Renewal opens on Jul 17, 2026, 7 days before your current plan ends.');
+        ->and($gate->lockedMessage($user))->toBe('Renewal opens on Jul 17, 2026 at 12:00 PM, 7 days before your current plan ends.');
 
     app()->setLocale('ar');
 
-    expect($gate->lockedMessage($user))->toContain('Jul 17, 2026')
+    expect($gate->lockedMessage($user))->toContain('17 يوليو 2026')
         ->and($gate->lockedMessage($user))->toContain('تجديد');
 
     Carbon::setTestNow('2026-07-17 12:00:00');

@@ -67,6 +67,8 @@ function overview(extra: Partial<SubscriptionOverview> = {}, account: Partial<Su
         is_cancelled_grace_period: false,
         cancellation_grace_ends_at_label: 'Dec 1, 2026',
         renewal_opens_at_label: null,
+        renewal_opens_at_time_label: null,
+        admin_granted: false,
         current_plan_id: 'pl1-other-encryption',
         current_plan_name: 'Starter',
         current_plan: {
@@ -170,6 +172,15 @@ describe('SubscriptionPage: plan', () => {
     const isolated = [...page.root.querySelectorAll('bdi[dir="ltr"]')].map((node) => node.textContent);
 
     expect(isolated).toEqual(expect.arrayContaining(['40 / 100', '2 GB / 10 GB', '$30']));
+  });
+
+  it('shows the end date of days an admin granted, and never says there is no plan', async () => {
+    const page = await loaded({ [`GET ${BASE}`]: overview({}, { admin_granted: true, current_plan: null, current_plan_id: null }) });
+
+    expect(hasText(page.root, 'Days granted by admin')).toBe(true);
+    expect(hasText(page.root, 'Your access runs until Dec 1, 2026.')).toBe(true);
+    expect(hasText(page.root, 'No active plan')).toBe(false);
+    expect(byRole(page.root, 'button', 'Choose a plan')).not.toBeNull();
   });
 
   it('offers a plan to an account without one, and says when purchases are off', async () => {
@@ -398,12 +409,12 @@ describe('SubscriptionPage: renew', () => {
   });
 
   it('disables Renew while renewal is locked and says when it opens', async () => {
-    const page = await loaded({ [`GET ${BASE}`]: overview({ subscribe_locked: true, subscribe_locked_message: 'Locked.' }, { renewal_opens_at_label: 'Jul 17, 2026' }) });
+    const page = await loaded({ [`GET ${BASE}`]: overview({ subscribe_locked: true, subscribe_locked_message: 'Locked.' }, { renewal_opens_at_label: 'Jul 17, 2026', renewal_opens_at_time_label: '6:00 PM' }) });
 
-    expect(hasText(page.root, 'Renewal opens on Jul 17, 2026.')).toBe(true);
+    expect(hasText(page.root, 'Renewal opens on Jul 17, 2026 at 6:00 PM.')).toBe(true);
     expect(byRole(page.root, 'button', 'Renew')?.hasAttribute('disabled')).toBe(true);
     const plans = await openPlans(page.root);
-    expect(hasText(plans, 'Renewal opens on Jul 17, 2026.')).toBe(true);
+    expect(hasText(plans, 'Renewal opens on Jul 17, 2026 at 6:00 PM.')).toBe(true);
     expect(byRole(plans, 'button', 'Renew')?.hasAttribute('disabled')).toBe(true);
     expect(byRole(plans, 'button', 'Switch to Pro')?.hasAttribute('disabled')).toBe(true);
     expect(byRole(plans, 'button', /Cancel subscription/)).toBeNull();
@@ -418,9 +429,9 @@ describe('SubscriptionPage: renew', () => {
 
   it('words the warning and the lock in Arabic', async () => {
     freeze();
-    const page = await renderPage(<SubscriptionPage />, { path: '/physio-dashboard/subscription', locale: 'ar', numerals: 'latn', routes: { [`GET ${BASE}`]: overview({ subscribe_locked: true }, { ...ENDING, renewal_opens_at_label: 'Jul 17, 2026' }) } });
+    const page = await renderPage(<SubscriptionPage />, { path: '/physio-dashboard/subscription', locale: 'ar', numerals: 'latn', routes: { [`GET ${BASE}`]: overview({ subscribe_locked: true }, { ...ENDING, renewal_opens_at_label: 'Jul 17, 2026', renewal_opens_at_time_label: '6:00 PM' }) } });
 
-    await waitFor(() => hasText(page.root, 'يُفتح التجديد في 17 يوليو 2026.'), 'the lock notice');
+    await waitFor(() => hasText(page.root, 'يُفتح التجديد في 17 يوليو 2026 الساعة'), 'the lock notice');
     expect(byRole(page.root, 'button', 'تجديد')).not.toBeNull();
   });
 });

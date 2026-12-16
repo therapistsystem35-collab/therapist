@@ -1,4 +1,4 @@
-import { useReadOnly } from '@/lib/auth/readOnly';
+import { useReadOnly } from '@/components/common/readOnly';
 import { Separator } from '@/components/common/Separator';
 import { RequestContact } from '@/components/common/appointments/RequestContact';
 import { RecentlyBooked } from '@/components/common/appointments/RecentlyBooked';

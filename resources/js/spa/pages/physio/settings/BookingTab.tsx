@@ -1,4 +1,4 @@
-import { WriteArea } from '@/lib/auth/readOnly';
+import { WriteArea } from '@/components/common/WriteArea';
 import { useEffect, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { BookingSaveBar } from '@/components/common/booking-settings/BookingSaveBar';

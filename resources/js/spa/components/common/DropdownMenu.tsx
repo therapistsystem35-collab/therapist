@@ -1,5 +1,5 @@
 import { createContext, useContext, useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
-import { useWriteLock } from '@/lib/auth/readOnly';
+import { useWriteLock } from '@/components/common/readOnly';
 import { cn } from '@/lib/cn';
 import { CheckIcon, Icon } from './icons';
 import {

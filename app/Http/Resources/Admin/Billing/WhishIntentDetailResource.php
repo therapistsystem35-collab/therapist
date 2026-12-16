@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Resources\Admin\Billing;
 
 use App\Domains\Finance\Support\CurrencyFormatter;
+use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
+use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -34,6 +36,10 @@ final class WhishIntentDetailResource extends JsonResource
             'payer_phone' => filled($intent->payer_phone) ? (string) $intent->payer_phone : '',
             'linked_records' => 'payment #'.($intent->payment_id ?: '—').' · subscription #'.($intent->subscription_id ?: '—'),
             'events' => $this->events($intent),
+            // Null until Whish reports the money as paid.
+            'amount_verified' => isset($intent->context['paid_confirmed_at']) ? (bool) ($intent->context['amount_verified'] ?? false) : null,
+            'needs_review' => isset($intent->context['needs_review']) && $intent->status !== WhishPaymentIntentStatus::Success,
+            'can_apply' => app(WhishCheckoutService::class)->canApplyNow($intent),
             'provider_response_json' => (string) json_encode($intent->provider_response ?? new \stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
         ];
     }

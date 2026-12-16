@@ -5,7 +5,8 @@ import { IconButton } from '@/components/common/IconButton';
 import { RowActions } from '@/components/common/RowActions';
 import { byRole, key, press, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
-import { ReadOnlyContext, WriteArea } from './readOnly';
+import { ReadOnlyContext } from './readOnly';
+import { WriteArea } from './WriteArea';
 
 const readOnly = (node: React.ReactElement) => renderPage(<ReadOnlyContext.Provider value={true}>{node}</ReadOnlyContext.Provider>, { panel: null });
 const writable = (node: React.ReactElement) => renderPage(node, { panel: null });
