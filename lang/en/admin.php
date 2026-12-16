@@ -684,6 +684,14 @@ return [
         'could_not_update_the_author' => 'Could not update the author',
     ],
     'blog_post_json' => [
+        'author_step' => 'Author',
+        'author_hint' => 'Pick who the post is credited to. The AI never chooses the author.',
+        'no_author' => 'No author (use the writer’s account)',
+        'links_title' => 'Internal links',
+        'links_hint' => 'The AI wrote these as post: placeholders. Choose the post each one should open; any left unchosen become plain text.',
+        'link_label' => '“:text” (:key)',
+        'link_plain_text' => 'Leave as plain text',
+        'editor_only' => 'Filled in by you in the form, not by the AI; it is ignored here.',
         'tab_form' => 'Form',
         'tab_json' => 'JSON (AI)',
         'tabs_label' => 'How to write the post',
@@ -740,38 +748,50 @@ return [
         'image_not_listed' => 'The body uses image::key but "images" does not list it.',
         'image_not_used' => 'The picture “:key” is listed but the body never shows it.',
         'category_needed_to_publish' => 'No category: you will have to pick one before publishing.',
-        'prompt' => 'You are writing a blog post for TheraLink, a physiotherapy clinic management platform. Readers are physiotherapists, clinic owners and patients.
+        'prompt' => 'You are writing a blog post for TheraLink (theralink.cloud), a physiotherapy clinic management platform built for Lebanon. Readers are physiotherapists and physio clinic owners in Lebanon. Do not write for patients.
 
 Topic: :topic
+
+TheraLink features that are live today (mention only these): appointment calendar, patient records, cases and sessions, exercise library, clinical templates, WhatsApp reminders, progress tracking, practice analytics, income tracking. Plans: Starter $15/month (up to 150 patients), Epic $30/month (up to 500 patients).
 
 Answer with ONE JSON object only: no explanation before or after it, no code fence. Use these keys:
 
 REQUIRED
-- "title" (text): the headline readers see, up to 70 characters, specific and useful.
-- "body" (text): the full article in Markdown. Start with a short introduction, then sections with "## " headings (and "### " sub-headings). Never use a "# " heading (the title is already the page heading). No HTML. Use lists and tables where they help.
+- "title" (text): the headline, up to 70 characters, specific and useful. Include the primary keyword.
+- "body" (text): the full article in Markdown, 800 to 1,800 words.
+  - Start with a 2–3 sentence introduction that contains the primary keyword in the first 100 words.
+  - Then sections with "## " headings (and "### " sub-headings), phrased as questions or clear steps. Use the primary keyword in at least one "## " heading.
+  - Open every "## " section with a one-sentence direct answer, then the details.
+  - Include at least one thing readers can copy or use: a template, checklist, table or worked example.
+  - Use Lebanese context where relevant: prices in USD (and LBP if useful), WhatsApp, local clinic realities.
+  - Include exactly one short paragraph showing how TheraLink helps with this problem.
+  - End with one clear call to action: request a free trial at theralink.cloud.
+  - Add 2 internal links using the format [link text](post:short-topic-description). The editor replaces them with real URLs.
+  - Never use a "# " heading. No HTML.
 - "category" (text): exactly one of: :categories.
 
 RECOMMENDED
-- "excerpt" (text): :excerpt_min to :excerpt_max characters. The short teaser shown on the blog\'s post cards.
-- "tldr" (text): :tldr_min to :tldr_max words, 2 or 3 sentences. The direct answer to the article\'s main question, shown at the top of the post; AI tools and search engines quote it. Do not repeat the excerpt.
-- "faqs" (list of {"question": text, "answer": text}): 3 to 5 questions people really ask about the topic, each answered in 1 to 3 sentences.
-- "meta_title" (text): up to :meta_title_max characters, the title shown in Google results.
-- "meta_description" (text): up to :meta_description_max characters, the description shown in Google results.
-- "primary_keyword" (text): the main search phrase this post should rank for. Internal only, never shown on the site.
-- "cover" ({"alt": text, "caption": text}): describes the cover picture. "alt" (up to :alt_max characters) describes what the picture shows for people who cannot see it; "caption" is optional text under it. Describe a picture that would suit the post; the editor uploads the file.
+- "excerpt" (text): :excerpt_min to :excerpt_max characters. The teaser on post cards.
+- "tldr" (text): :tldr_min to :tldr_max words, 2 or 3 sentences. The direct answer to the article\'s main question. Do not repeat the excerpt.
+- "faqs" (list of {"question": text, "answer": text}): 3 to 5 questions physios really ask, each answered in 1 to 3 sentences.
+- "meta_title" (text): 50 to 60 characters, ending with " | TheraLink".
+- "meta_description" (text): 140 to 155 characters, stating the answer or benefit.
+- "primary_keyword" (text): the main search phrase this post should rank for. Internal only.
+- "cover" ({"alt": text, "caption": text}): "alt" up to :alt_max characters describing a suitable picture; "caption" optional.
 
 OPTIONAL
-- "author" (text): one of: :authors. Leave it out if unsure.
-- "reviewer_name", "reviewer_credentials" (text) and "reviewed_at" (date, YYYY-MM-DD): only if a named clinician really reviewed the post. Never invent a reviewer.
-- "images" (list of {"key": text, "alt": text, "caption": text}): pictures placed inside the body. Put each one in the body as ![alt text](image:KEY) where it belongs, and list it here with the same key (letters, numbers, - or _). The editor uploads a file for each key.
-- "related_posts" (list of text): up to :related_max titles of existing posts to link under the article, chosen from: :posts.
-- "slug" (text): the web address ending, lowercase words joined by dashes. Leave it out to make it from the title.
+- "images" (list of {"key": text, "alt": text, "caption": text}): pictures inside the body. Place each as ![alt text](image:KEY) and list it here with the same key (letters, numbers, - or _).
+- "related_posts" (list of text): up to :related_max titles chosen from: :posts.
+- "slug" (text): lowercase words joined by dashes, containing the primary keyword, no dates. Leave it out to make it from the title.
 - "language" (text): :languages. Leave it out for English.
-- "canonical_url" (text): leave it out unless this post was first published on another website.
-- "hide_from_search" (true or false): leave it out (false) unless asked.
 
 RULES
-- Write in clear, plain language; be accurate and practical; do not give a diagnosis or promise results.
+- Write in clear, plain language; be accurate and practical.
+- Never invent statistics, studies, quotes, testimonials, laws or prices. If you are not sure a fact is true, leave it out.
+- Do not add external links unless you are certain the page exists.
+- Do not describe features TheraLink does not have, and do not claim legal or insurance compliance.
+- Do not give a diagnosis, treatment advice for patients, or promise results.
+- Do not criticize competitors or call TheraLink the best.
 - Use only the keys above. Use straight double quotes and escape line breaks inside text as \\n.',
     ],
     'blog_posts' => [

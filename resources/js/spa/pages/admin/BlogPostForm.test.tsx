@@ -149,6 +149,7 @@ describe('BlogPostFormPage', () => {
     await press(byRole(page.root, 'tab', 'JSON (AI)'));
     await waitFor(() => byLabel(page.root, /^Post JSON/) !== null, 'the JSON tab');
     expect(hasText(page.root, 'exactly one of: "Knee", "Back"')).toBe(true);
+    expect(byRole(page.root, 'radio', 'No author (use the writer’s account)')).not.toBeNull();
 
     await typeInto(byLabel(page.root, /^Post JSON/), JSON.stringify({
       title: 'Knee pain',

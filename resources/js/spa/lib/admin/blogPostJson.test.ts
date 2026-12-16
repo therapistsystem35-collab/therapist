@@ -4,9 +4,9 @@ import { applyBlogJson, blogJsonPrompt, blogJsonTemplate, missingImageFiles, par
 
 const options: BlogPostOptions = {
   arabic_enabled: false,
-  categories: [{ id: 'c1', name: 'Knee' }, { id: 'c2', name: 'Back pain' }],
+  categories: [{ id: 'c1', name: 'Knee', slug: 'knee-pain' }, { id: 'c2', name: 'Back pain', slug: 'back-pain' }],
   authors: [{ id: 'a1', name: 'Maya Haddad, PT' }],
-  related_posts: [{ id: 'p9', name: 'Desk stretches' }],
+  related_posts: [{ id: 'p9', name: 'Desk stretches', url: 'https://theralink.test/en/blog/desk-stretches' }],
   checklist: [],
   host: 'theralink.test',
   limits: { excerpt: { min: 120, max: 160 }, tldr: { min: 40, max: 60 }, alt: { max: 125 }, caption: { max: 255 }, related: { max: 6 }, meta_title: { max: 60 }, meta_description: { max: 155, max_length: 320 } },
@@ -17,8 +17,8 @@ const form = { uuid: '', body: '', inline_images: [], featured_existing: false }
 
 const valid = {
   title: 'Knee pain after running',
-  body: '## Start\n\nWalk first.\n\n![A runner stretching](image:stretch)\n\n## Then\n\nRun.',
-  category: 'knee',
+  body: '## Start\n\nWalk first, see [desk stretches](post:desk-stretching).\n\n![A runner stretching](image:stretch)\n\n## Then\n\nRun, and [rest](post:rest-days).',
+  category: 'knee-pain',
   author: 'Maya Haddad',
   tldr: 'Walk first, then run.',
   faqs: [{ question: 'When can I run?', answer: 'When walking is pain free.' }],
@@ -34,15 +34,18 @@ describe('blog post JSON', () => {
 
     expect(issues.filter((issue) => issue.level === 'error')).toEqual([]);
     expect(issues.some((issue) => issue.path === 'related_posts[1]' && issue.level === 'warning')).toBe(true);
+    // The author and the review are the editor's: noted and ignored.
+    expect(issues.filter((issue) => ['author', 'reviewed_at'].includes(issue.path)).map((issue) => issue.level)).toEqual(['warning', 'warning']);
     expect(draft?.fields).toMatchObject({
       title: 'Knee pain after running',
       blog_category_id: 'c1',
-      blog_author_id: 'a1',
       related_post_ids: ['p9'],
       featured_alt: 'A runner on a track',
       featured_caption: 'Week one',
-      reviewed_at: '2026-11-02',
     });
+    expect(draft?.fields).not.toHaveProperty('blog_author_id');
+    expect(draft?.fields).not.toHaveProperty('reviewed_at');
+    expect(draft?.links).toEqual([{ key: 'desk-stretching', text: 'desk stretches' }, { key: 'rest-days', text: 'rest' }]);
     expect(draft?.images).toEqual([{ key: 'stretch', alt: 'A runner stretching', caption: '' }]);
   });
 
@@ -54,9 +57,9 @@ describe('blog post JSON', () => {
     expect(parseBlogJson('{"title": "x",', options).issues[0].level).toBe('error');
     expect(parseBlogJson('[]', options).draft).toBeNull();
 
-    const paths = parseBlogJson(JSON.stringify({ category: 'Nope', body: '![x](image:missing)', faqs: [{ question: 'Q' }], reviewed_at: '02/11/2026' }), options)
+    const paths = parseBlogJson(JSON.stringify({ category: 'Nope', body: '![x](image:missing)', faqs: [{ question: 'Q' }], slug: 'Not a slug!' }), options)
       .issues.filter((issue) => issue.level === 'error').map((issue) => issue.path);
-    expect(paths).toEqual(expect.arrayContaining(['title', 'category', 'faqs[0]', 'reviewed_at', 'body']));
+    expect(paths).toEqual(expect.arrayContaining(['title', 'category', 'faqs[0]', 'slug', 'body']));
   });
 
   it('needs a file for every listed picture, then swaps the placeholders for their addresses', () => {
@@ -68,7 +71,13 @@ describe('blog post JSON', () => {
     expect(missingImageFiles(draft, { stretch: file })).toEqual([]);
 
     let next = 0;
-    const applied = applyBlogJson(form, draft, { stretch: file }, options.media_template, () => `uuid-${++next}`);
+    const applied = applyBlogJson(form, draft, { stretch: file }, options.media_template, () => `uuid-${++next}`, {
+      authorId: 'a1',
+      links: { 'desk-stretching': 'https://theralink.test/en/blog/desk-stretches' },
+    });
+    expect(applied.blog_author_id).toBe('a1');
+    expect(applied.body).toContain('see [desk stretches](https://theralink.test/en/blog/desk-stretches).');
+    expect(applied.body).toContain('Run, and rest.');
     expect(applied.uuid).toBe('uuid-1');
     expect(applied.inline_images).toEqual([{ uuid: 'uuid-2', alt: 'A runner stretching', caption: '', file }]);
     expect(applied.body).toContain('![A runner stretching](https://theralink.test/media/blog/uuid-1/uuid-2/hero.webp)');
@@ -78,8 +87,10 @@ describe('blog post JSON', () => {
   it('builds a prompt that lists the categories and authors, and a template that parses', () => {
     const prompt = blogJsonPrompt(options, 'Running after a knee injury');
     expect(prompt).toContain('Running after a knee injury');
-    expect(prompt).toContain('"Back pain"');
-    expect(prompt).toContain('"Maya Haddad, PT"');
+    expect(prompt).toContain('exactly one of: "knee-pain", "back-pain"');
+    expect(prompt).toContain('Do not write for patients.');
+    expect(prompt).not.toContain('Maya Haddad');
+    expect(prompt).not.toContain('reviewer_name');
 
     const template = parseBlogJson(blogJsonTemplate(), options);
     expect(template.issues.some((issue) => issue.path === 'title')).toBe(true);

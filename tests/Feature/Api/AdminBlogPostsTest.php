@@ -9,7 +9,7 @@ use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Storage;
 
-const BLOG_POST_OPTIONS_JSON = ['arabic_enabled', 'categories' => ['*' => ['id', 'name']], 'authors', 'related_posts', 'checklist' => ['*' => ['key', 'label']], 'host', 'limits' => ['excerpt' => ['min', 'max'], 'tldr' => ['min', 'max'], 'alt' => ['max'], 'caption' => ['max'], 'related' => ['max'], 'meta_title' => ['max'], 'meta_description' => ['max', 'max_length']], 'media_template'];
+const BLOG_POST_OPTIONS_JSON = ['arabic_enabled', 'categories' => ['*' => ['id', 'name', 'slug']], 'authors', 'related_posts', 'checklist' => ['*' => ['key', 'label']], 'host', 'limits' => ['excerpt' => ['min', 'max'], 'tldr' => ['min', 'max'], 'alt' => ['max'], 'caption' => ['max'], 'related' => ['max'], 'meta_title' => ['max'], 'meta_description' => ['max', 'max_length']], 'media_template'];
 
 function blogPostsTestCategory(): BlogCategory
 {

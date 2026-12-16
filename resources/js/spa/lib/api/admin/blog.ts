@@ -107,9 +107,10 @@ export type BlogPostLimits = {
 
 export type BlogPostOptions = {
   arabic_enabled: boolean;
-  categories: NamedOption[];
+  categories: (NamedOption & { slug?: string })[];
   authors: NamedOption[];
-  related_posts: NamedOption[];
+  /** `url` is the public address of a published post (null for a draft), for resolving internal links. */
+  related_posts: (NamedOption & { url?: string | null })[];
   checklist: BlogChecklistItem[];
   host: string;
   limits: BlogPostLimits;

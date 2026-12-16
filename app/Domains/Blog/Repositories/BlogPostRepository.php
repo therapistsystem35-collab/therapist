@@ -64,7 +64,7 @@ final class BlogPostRepository
             ->when($exceptId !== null, fn (Builder $query) => $query->whereKeyNot($exceptId))
             ->orderByDesc('published_at')->orderByDesc('id')
             ->limit(200)
-            ->get(['id', 'title', 'status', 'locale']);
+            ->get(['id', 'title', 'slug', 'status', 'locale', 'published_at']);
     }
 
     /** @return Builder<BlogPost> */

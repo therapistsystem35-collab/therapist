@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Admin\Blog;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Blog\Enums\BlogPostStatus;
 use App\Domains\Blog\Models\BlogAuthor;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
@@ -43,6 +44,7 @@ final class BlogPostFormOptionsResource extends JsonResource
             'categories' => $categories->map(fn (BlogCategory $category): array => [
                 'id' => EncryptedId::encode((int) $category->id),
                 'name' => (string) $category->name_en,
+                'slug' => (string) $category->slug,
             ])->values()->all(),
             'authors' => $this->authors->map(fn (BlogAuthor $author): array => [
                 'id' => EncryptedId::encode((int) $author->id),
@@ -51,6 +53,10 @@ final class BlogPostFormOptionsResource extends JsonResource
             'related_posts' => $this->relatedPosts->map(fn (BlogPost $post): array => [
                 'id' => EncryptedId::encode((int) $post->id),
                 'name' => (string) $post->title,
+                // Only a published post has a public address an internal link can point at.
+                'url' => $post->status === BlogPostStatus::Published && $post->published_at !== null
+                    ? route('blog.show', ['locale' => $post->locale, 'slug' => $post->slug])
+                    : null,
             ])->values()->all(),
             'checklist' => collect(BlogPublishChecklist::items())
                 ->map(fn (string $label, string $key): array => ['key' => $key, 'label' => $label])->values()->all(),

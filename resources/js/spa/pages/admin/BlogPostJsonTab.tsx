@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
+import { ChoiceGroup } from '@/components/common/ChoiceGroup';
 import { CodeBlock } from '@/components/common/CodeBlock';
 import { Field } from '@/components/common/Field';
 import { FileField } from '@/components/common/FileField';
 import { Input } from '@/components/common/Input';
+import { Select } from '@/components/common/Select';
 import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';
 import { Cluster, Stack } from '@/components/common/layout/layout';
@@ -65,6 +67,9 @@ export function BlogPostJsonTab({
   const [text, setText] = useState('');
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [files, setFiles] = useState<Record<string, File | null>>({});
+  const [authorId, setAuthorId] = useState(form.blog_author_id);
+  const [links, setLinks] = useState<Record<string, string>>({});
+  const linkTargets = (options?.related_posts ?? []).filter((post) => post.url);
 
   const prompt = useMemo(() => blogJsonPrompt(options, topic), [options, topic]);
   const result = useMemo(() => parseBlogJson(text, options), [text, options]);
@@ -91,7 +96,7 @@ export function BlogPostJsonTab({
     if (!draft || !ready) {
       return;
     }
-    onApply(applyBlogJson(form, draft, files, options?.media_template ?? ''), coverFile, save);
+    onApply(applyBlogJson(form, draft, files, options?.media_template ?? '', undefined, { authorId, links }), coverFile, save);
   };
 
   return (
@@ -140,6 +145,34 @@ export function BlogPostJsonTab({
           ))}
         </Stack>
       </Card>
+
+      <Card title={t('admin.blog_post_json.author_step')}>
+        <Stack gap="2">
+          <Text tone="muted" size="caption">{t('admin.blog_post_json.author_hint')}</Text>
+          <ChoiceGroup
+            label={t('admin.blog_post_json.author_step')}
+            value={authorId}
+            onChange={setAuthorId}
+            options={[{ value: '', label: t('admin.blog_post_json.no_author') }, ...(options?.authors ?? []).map((author) => ({ value: author.id, label: author.name }))]}
+          />
+        </Stack>
+      </Card>
+
+      {draft && draft.links.length > 0 ? (
+        <Card title={t('admin.blog_post_json.links_title')}>
+          <Stack gap="3">
+            <Text tone="muted" size="caption">{t('admin.blog_post_json.links_hint')}</Text>
+            {draft.links.map((link) => (
+              <Field key={link.key} id={`post-json-link-${link.key}`} label={t('admin.blog_post_json.link_label', { text: link.text, key: link.key })}>
+                <Select id={`post-json-link-${link.key}`} value={links[link.key] ?? ''} onChange={(event) => setLinks((current) => ({ ...current, [link.key]: event.target.value }))}>
+                  <option value="">{t('admin.blog_post_json.link_plain_text')}</option>
+                  {linkTargets.map((post) => <option key={post.id} value={post.url ?? ''}>{post.name}</option>)}
+                </Select>
+              </Field>
+            ))}
+          </Stack>
+        </Card>
+      ) : null}
 
       <Card title={t('admin.blog_post_json.step_apply')}>
         <Stack gap="2">
