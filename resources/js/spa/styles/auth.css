@@ -121,7 +121,6 @@
 @source not '../components/common/IdentityCell.tsx';
 @source not '../components/common/InfoChip.tsx';
 @source not '../components/common/InfoGroup.tsx';
-@source not '../components/common/InfoTip.tsx';
 @source not '../components/common/InlineFormRow.tsx';
 @source not '../components/common/InlineLink.tsx';
 @source not '../components/common/LabelledRowCard.tsx';
@@ -190,7 +189,6 @@
 @source not '../components/common/loading/TableOverlay.tsx';
 @source not '../components/common/loading/UploadProgress.tsx';
 @source not '../components/common/useCollapsiblePersist.ts';
-@source not '../components/common/useTipState.ts';
 @source not '../components/ui/alert-dialog.tsx';
 @source not '../components/ui/avatar.tsx';
 @source not '../components/ui/badge.tsx';
@@ -219,7 +217,6 @@
 @source not '../components/ui/textarea.tsx';
 @source not '../components/ui/toggle-group.tsx';
 @source not '../components/ui/toggle.tsx';
-@source not '../components/ui/tooltip.tsx';
 @source not '../globals.d.ts';
 @source not '../lib/api/client.ts';
 @source not '../lib/api/documentUrl.ts';

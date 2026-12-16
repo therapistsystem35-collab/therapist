@@ -236,8 +236,9 @@
         align-items: center;
         justify-content: center;
         line-height: 1;
-        /* Manrope's ascent (1.066em) outweighs its descent (0.3em), so the glyphs sit low in a centred line box. */
-        padding: 7px 12px 9px;
+        /* Manrope's ascent (1.066em) outweighs its descent (0.3em), so the glyphs sit low in a centred line box;
+           the extra bottom padding lifts them, plus ~1px so descenders (the g in Blog) do not crowd the bottom edge. */
+        padding: 7px 12px 9.5px;
         color: var(--tl-text-secondary);
         background: transparent;
         box-shadow: none;
@@ -248,7 +249,8 @@
     @supports (text-box: trim-both cap alphabetic) {
         .tl-nav__links a:not(.tl-btn) {
             text-box: trim-both cap alphabetic;
-            padding: 10px 12px;
+            /* Cap top to baseline is now the box; 1px more below balances descenders and lowercase visual weight. */
+            padding: 9px 12px 11px;
         }
     }
 

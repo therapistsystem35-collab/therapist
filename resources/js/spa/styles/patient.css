@@ -93,13 +93,11 @@
 @source not '../components/common/FolderTile.tsx';
 @source not '../components/common/FormSection.tsx';
 @source not '../components/common/HoverPlayCover.tsx';
-@source not '../components/common/IconButton.tsx';
 @source not '../components/common/IconCircleButton.tsx';
 @source not '../components/common/IconTile.tsx';
 @source not '../components/common/IdentityCell.tsx';
 @source not '../components/common/InfoChip.tsx';
 @source not '../components/common/InfoGroup.tsx';
-@source not '../components/common/InfoTip.tsx';
 @source not '../components/common/InlineFormRow.tsx';
 @source not '../components/common/LabelledRowCard.tsx';
 @source not '../components/common/LegendGroup.tsx';
@@ -168,7 +166,6 @@
 @source not '../components/common/paginationTypes.ts';
 @source not '../components/common/rowActionTypes.ts';
 @source not '../components/common/useCollapsiblePersist.ts';
-@source not '../components/common/useTipState.ts';
 @source not '../components/ui/avatar.tsx';
 @source not '../components/ui/breadcrumb.tsx';
 @source not '../components/ui/collapsible.tsx';
