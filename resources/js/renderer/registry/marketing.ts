@@ -39,9 +39,10 @@ export function marketingFixture(page: MarketingPage): MarketingPageProps {
             sameAs: ['https://www.instagram.com/theralink.lb'],
             verification: { google: null, bing: null },
             icons: [
-                { rel: 'icon', type: 'image/x-icon', href: `${BASE}/favicon.ico?v=1`, sizes: 'any' },
-                { rel: 'icon', type: 'image/png', href: `${BASE}/favicon-32x32.png?v=1`, sizes: '32x32' },
-                { rel: 'apple-touch-icon', href: `${BASE}/apple-touch-icon.png?v=1` },
+                { rel: 'icon', type: 'image/x-icon', href: `${BASE}/favicon.ico?v=2`, sizes: 'any' },
+                { rel: 'icon', type: 'image/png', href: `${BASE}/favicon-32x32.png?v=2`, sizes: '32x32' },
+                { rel: 'icon', type: 'image/png', href: `${BASE}/favicon-192x192.png?v=2`, sizes: '192x192' },
+                { rel: 'apple-touch-icon', href: `${BASE}/apple-touch-icon.png?v=2` },
             ],
             preloadImages: page === 'home'
                 ? [

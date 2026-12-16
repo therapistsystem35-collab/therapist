@@ -38,7 +38,7 @@ function sequence(tags: HeadTag[]): string[] {
 const OPEN_GRAPH = ['meta:og:type', 'meta:og:title', 'meta:og:description', 'meta:og:url', 'meta:og:locale', 'meta:og:locale:alternate', 'meta:og:site_name', 'meta:og:image', 'meta:og:image:width', 'meta:og:image:height'];
 const TWITTER = ['meta:twitter:card', 'meta:twitter:title', 'meta:twitter:description', 'meta:twitter:image'];
 const HREFLANG = ['link:alternate:en', 'link:alternate:ar', 'link:alternate:x-default'];
-const ICONS = ['link:icon:any', 'link:icon:32x32', 'link:apple-touch-icon'];
+const ICONS = ['link:icon:any', 'link:icon:32x32', 'link:icon:192x192', 'link:apple-touch-icon'];
 const FONTS = ['link:preload:font'];
 const BASE = ['meta:charset', 'meta:viewport', 'meta:theme-color', 'title'];
 
@@ -93,7 +93,7 @@ describe('marketing heads follow production tag order', () => {
 
         expect(html).toContain('<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">');
         expect(html).toContain('<link rel="canonical" href="https://theralink.test/en/about">');
-        expect(html).toContain('<link rel="icon" type="image/x-icon" href="https://theralink.test/favicon.ico?v=1" sizes="any">');
+        expect(html).toContain('<link rel="icon" type="image/x-icon" href="https://theralink.test/favicon.ico?v=2" sizes="any">');
         expect(html).toContain('<meta property="og:locale" content="en_US">\n<meta property="og:locale:alternate" content="ar_SA">');
         expect(html).toContain('<link rel="preload" href="https://theralink.test/fonts/manrope/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>');
         expect(html.match(/<title>/g)).toHaveLength(1);

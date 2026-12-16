@@ -63,6 +63,7 @@ final class MarketingSeo
         return [
             ['rel' => 'icon', 'type' => 'image/x-icon', 'href' => asset('favicon.ico').$version, 'sizes' => 'any'],
             ['rel' => 'icon', 'type' => 'image/png', 'href' => asset('favicon-32x32.png').$version, 'sizes' => '32x32'],
+            ['rel' => 'icon', 'type' => 'image/png', 'href' => asset('favicon-192x192.png').$version, 'sizes' => '192x192'],
             ['rel' => 'apple-touch-icon', 'href' => asset('apple-touch-icon.png').$version],
         ];
     }

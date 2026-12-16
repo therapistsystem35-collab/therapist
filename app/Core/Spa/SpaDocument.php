@@ -152,6 +152,7 @@ final class SpaDocument
         return [
             '<link rel="icon" type="image/x-icon" href="'.e(asset('favicon.ico')).'?v='.$version.'" sizes="any">',
             '<link rel="icon" type="image/png" href="'.e(asset('favicon-32x32.png')).'?v='.$version.'" sizes="32x32">',
+            '<link rel="icon" type="image/png" href="'.e(asset('favicon-192x192.png')).'?v='.$version.'" sizes="192x192">',
             '<link rel="apple-touch-icon" href="'.e(asset('apple-touch-icon.png')).'?v='.$version.'">',
         ];
     }

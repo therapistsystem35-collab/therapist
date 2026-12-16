@@ -20,6 +20,7 @@ export function favicons(icons: readonly Icon[] | string): HeadTag[] {
         return favicons([
             { rel: 'icon', type: 'image/x-icon', href: `/favicon.ico${version}`, sizes: 'any' },
             { rel: 'icon', type: 'image/png', href: `/favicon-32x32.png${version}`, sizes: '32x32' },
+            { rel: 'icon', type: 'image/png', href: `/favicon-192x192.png${version}`, sizes: '192x192' },
             { rel: 'apple-touch-icon', href: `/apple-touch-icon.png${version}` },
         ]);
     }
