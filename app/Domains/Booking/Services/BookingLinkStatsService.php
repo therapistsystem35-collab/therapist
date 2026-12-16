@@ -5,19 +5,18 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Services;
 
 use App\Domains\Appointments\Services\AppointmentClock;
-use App\Domains\Booking\Interface\IBookingLinkVisitorRepository;
+use App\Domains\Booking\Repositories\BookingLinkVisitorRepository;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Interface\Services\IBookingLinkStatsService;
 
 /**
  * The Booking tab's "this month" numbers for the practice's calendar month so far: unique people who
  * opened the link, the public link bookings by outcome, and the share of those people who sent a request.
  * Counts only, no personal data. Patient panel bookings are not part of it.
  */
-final class BookingLinkStatsService implements IBookingLinkStatsService
+final class BookingLinkStatsService
 {
     public function __construct(
-        private readonly IBookingLinkVisitorRepository $visitors,
+        private readonly BookingLinkVisitorRepository $visitors,
         private readonly IBookingRequestRepository $requests,
         private readonly AppointmentClock $clock,
     ) {}

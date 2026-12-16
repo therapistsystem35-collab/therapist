@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Booking\Interface\IBookingLinkVisitorRepository;
-use App\Domains\Booking\Interface\Services\IBookingLinkStatsService;
+use App\Domains\Booking\Repositories\BookingLinkVisitorRepository;
+use App\Domains\Booking\Services\BookingLinkStatsService;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Presentation\BookingPageStatusData;
 use App\Domains\Booking\Support\BookingLinkBuilder;
@@ -211,7 +211,7 @@ it('reads the source safely: a fixed list, case insensitive, anything else is di
 
 function visitorSeed(int $therapistId, array $sources): void
 {
-    $visitors = app(IBookingLinkVisitorRepository::class);
+    $visitors = app(BookingLinkVisitorRepository::class);
     $now = Carbon\CarbonImmutable::now('Asia/Beirut');
 
     foreach ($sources as $i => $src) {
@@ -227,7 +227,7 @@ it('shows the stats line with the source breakdown, and none when there are no v
 
     visitorSeed((int) $therapist->id, ['whatsapp', 'whatsapp', 'qr', 'direct', 'instagram', 'facebook', 'facebook']);
 
-    $month = app(IBookingLinkStatsService::class)->thisMonth((int) $therapist->id);
+    $month = app(BookingLinkStatsService::class)->thisMonth((int) $therapist->id);
 
     expect($month['visits'])->toBe(7)
         ->and($month['sources'])->toBe([['key' => 'instagram', 'visits' => 1], ['key' => 'facebook', 'visits' => 2], ['key' => 'direct', 'visits' => 4]])

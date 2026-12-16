@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
-use App\Domains\Patients\Interface\Services\IPatientBookingCodeGenerator;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PatientBookingCode;
 use RuntimeException;
@@ -14,7 +13,7 @@ use RuntimeException;
  * A clash with a code of the same therapist is drawn again; the unique index (therapist_id, booking_code)
  * stops the rare race between two saves.
  */
-final class PatientBookingCodeGenerator implements IPatientBookingCodeGenerator
+final class PatientBookingCodeGenerator
 {
     private const int MAX_TRIES = 10;
 

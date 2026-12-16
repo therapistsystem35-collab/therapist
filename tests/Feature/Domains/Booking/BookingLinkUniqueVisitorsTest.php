@@ -5,8 +5,8 @@ declare(strict_types=1);
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestSource;
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Interface\IBookingLinkVisitorRepository;
-use App\Domains\Booking\Interface\Services\IBookingLinkStatsService;
+use App\Domains\Booking\Repositories\BookingLinkVisitorRepository;
+use App\Domains\Booking\Services\BookingLinkStatsService;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
@@ -71,7 +71,7 @@ function uvRows(User $therapist): Illuminate\Support\Collection
 
 function uvSeedVisitors(int $therapistId, int $count, ?string $fallbackFor = null): void
 {
-    $repo = app(IBookingLinkVisitorRepository::class);
+    $repo = app(BookingLinkVisitorRepository::class);
     $now = CarbonImmutable::now('Asia/Beirut');
 
     for ($i = 0; $i < $count; $i++) {
@@ -90,7 +90,7 @@ it('counts one visitor who opens the start page 20 times in a month', function (
 
     expect($rows)->toHaveCount(1)
         ->and($rows->first()->views)->toBe(20)
-        ->and(app(IBookingLinkStatsService::class)->thisMonth((int) $therapist->id)['visits'])->toBe(1);
+        ->and(app(BookingLinkStatsService::class)->thisMonth((int) $therapist->id)['visits'])->toBe(1);
 });
 
 it('counts the same visitor once in each of two months', function (): void {
@@ -158,7 +158,7 @@ it('ignores a cookie that is not 32 hex characters', function (): void {
 
 it('inserts the same identity once, and says so the second time', function (): void {
     [$therapist] = publicFlowSetUp();
-    $repo = app(IBookingLinkVisitorRepository::class);
+    $repo = app(BookingLinkVisitorRepository::class);
     $now = CarbonImmutable::now('Asia/Beirut');
     $month = $now->startOfMonth()->toDateString();
 
@@ -323,7 +323,7 @@ it('counts bookings by outcome for public link requests of the month only', func
     $make(20)->forceFill(['source' => BookingRequestSource::PatientPortal->value, 'status' => BookingRequestStatus::Accepted->value])->save();
     $make(21)->forceFill(['created_at' => now()->subMonths(2), 'status' => BookingRequestStatus::Accepted->value])->save();
 
-    $month = app(IBookingLinkStatsService::class)->thisMonth((int) $therapist->id);
+    $month = app(BookingLinkStatsService::class)->thisMonth((int) $therapist->id);
 
     expect($month['bookings'])->toBe(2)
         ->and($month['waiting'])->toBe(2)
@@ -332,7 +332,7 @@ it('counts bookings by outcome for public link requests of the month only', func
 
 it('measures conversion in unique visitors, null below the minimum and never above 100', function (): void {
     [$therapist, [$location]] = createRequestSetUp(capacities: [1]);
-    $stats = fn (): array => app(IBookingLinkStatsService::class)->thisMonth((int) $therapist->id);
+    $stats = fn (): array => app(BookingLinkStatsService::class)->thisMonth((int) $therapist->id);
     $submit = function (int $n, string $hash) use ($therapist, $location): void {
         createRequestPhone($therapist, '71 400 0'.str_pad((string) $n, 2, '0', STR_PAD_LEFT), otpVerified: true);
         createRequestSubmit($therapist, $location, ['visitorHash' => $hash] + uvSlot($n));
@@ -374,7 +374,7 @@ it('measures conversion from a real visit and submit', function (): void {
 
     $therapistId = (int) BookingRequest::query()->sole()->therapist_id;
 
-    expect(app(IBookingLinkStatsService::class)->thisMonth($therapistId))->toMatchArray(['visits' => 1, 'waiting' => 1, 'conversion' => 100]);
+    expect(app(BookingLinkStatsService::class)->thisMonth($therapistId))->toMatchArray(['visits' => 1, 'waiting' => 1, 'conversion' => 100]);
 });
 
 it('keeps the source of the first counted visit, and reads an unknown one as direct', function (): void {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions;
 
-use App\Domains\Patients\Interface\Services\IPatientBookingCodeGenerator;
+use App\Domains\Patients\Services\PatientBookingCodeGenerator;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,7 +16,7 @@ final class BackfillPatientBookingCodesAction
 {
     private const int CHUNK = 500;
 
-    public function __construct(private readonly IPatientBookingCodeGenerator $codes) {}
+    public function __construct(private readonly PatientBookingCodeGenerator $codes) {}
 
     /**
      * @return int how many files got a code

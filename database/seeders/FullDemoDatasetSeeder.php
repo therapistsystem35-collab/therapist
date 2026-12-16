@@ -19,7 +19,7 @@ use App\Domains\Notifications\Enums\Discipline\PhysioNotificationType;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Patients\Interface\Services\IPatientBookingCodeGenerator;
+use App\Domains\Patients\Services\PatientBookingCodeGenerator;
 use App\Domains\Patients\Models\MedicalHistory;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
@@ -676,7 +676,7 @@ class FullDemoDatasetSeeder extends Seeder
                         'user_id' => $userId,
                         'therapist_id' => $therapist->id,
                         'file_no' => $fileNo,
-                        'booking_code' => app(IPatientBookingCodeGenerator::class)->generateFor((int) $therapist->id),
+                        'booking_code' => app(PatientBookingCodeGenerator::class)->generateFor((int) $therapist->id),
                         'profession' => fake()->randomElement($professions),
                         'reffered_by' => fake()->optional(0.45)->name(),
                         'referred_date' => fake()->optional(0.45)->dateTimeBetween(FullDemoScale::DATE_START, $createdAt)?->format('Y-m-d'),

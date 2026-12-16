@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Presentation;
 
-use App\Domains\Booking\Interface\Services\IBookingLinkStatsService;
+use App\Domains\Booking\Services\BookingLinkStatsService;
 use App\Domains\Booking\Services\BookingLinkPause;
 use App\Domains\Booking\Services\BookingPageStatusService;
 use App\Domains\Users\Models\User;
@@ -17,7 +17,7 @@ final class BookingPageStatusData
 {
     public function __construct(
         private readonly BookingPageStatusService $status,
-        private readonly IBookingLinkStatsService $stats,
+        private readonly BookingLinkStatsService $stats,
         private readonly BookingLinkPause $pause,
     ) {}
 

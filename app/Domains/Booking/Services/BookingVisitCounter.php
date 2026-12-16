@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Services;
 
 use App\Domains\Appointments\Services\AppointmentClock;
-use App\Domains\Booking\Interface\IBookingLinkVisitorRepository;
-use App\Domains\Booking\Interface\Services\IBookingVisitorIdentity;
+use App\Domains\Booking\Repositories\BookingLinkVisitorRepository;
 use App\Domains\Booking\Support\BookingSource;
 use Illuminate\Http\Request;
 
@@ -18,8 +17,8 @@ use Illuminate\Http\Request;
 final class BookingVisitCounter
 {
     public function __construct(
-        private readonly IBookingVisitorIdentity $identity,
-        private readonly IBookingLinkVisitorRepository $visitors,
+        private readonly BookingVisitorIdentity $identity,
+        private readonly BookingLinkVisitorRepository $visitors,
         private readonly AppointmentClock $clock,
     ) {}
 

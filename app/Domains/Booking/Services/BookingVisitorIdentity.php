@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Services;
 
 use App\Domains\Appointments\Services\AppointmentClock;
-use App\Domains\Booking\Interface\Services\IBookingVisitorIdentity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Log;
@@ -15,7 +14,7 @@ use Illuminate\Support\Facades\Log;
  * made from it. Both are HMAC-SHA256 under booking.stats.salt, so nothing stored can be turned back into
  * an IP, a user agent or the cookie value.
  */
-final class BookingVisitorIdentity implements IBookingVisitorIdentity
+final class BookingVisitorIdentity
 {
     public function __construct(private readonly AppointmentClock $clock) {}
 

@@ -20,7 +20,7 @@ use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingScreen;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
-use App\Domains\Booking\Interface\Services\IBookingVisitorIdentity;
+use App\Domains\Booking\Services\BookingVisitorIdentity;
 use App\Domains\Booking\Presentation\Screens\CodeScreen;
 use App\Domains\Booking\Presentation\Screens\DetailsScreen;
 use App\Domains\Booking\Presentation\Screens\DoneScreen;
@@ -96,7 +96,7 @@ final class BookingPublicController
         private readonly VerifyBookingOtpAction $verifyOtp,
         private readonly CreateBookingRequestAction $create,
         private readonly BookingVisitCounter $visits,
-        private readonly IBookingVisitorIdentity $visitorIdentity,
+        private readonly BookingVisitorIdentity $visitorIdentity,
         private readonly BookingLinkPause $pause,
         private readonly BookingDoneScreenService $doneScreens,
         private readonly NoticeScreen $notices,

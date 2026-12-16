@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Repositories;
 
-use App\Domains\Booking\Interface\IBookingLinkVisitorRepository;
 use App\Domains\Booking\Support\BookingSource;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
-final class BookingLinkVisitorRepository implements IBookingLinkVisitorRepository
+final class BookingLinkVisitorRepository
 {
     public function insertIfNew(int $therapistId, string $month, string $visitorHash, ?string $fallbackHash, string $src, CarbonImmutable $now): int
     {

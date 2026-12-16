@@ -7,7 +7,7 @@ namespace App\Domains\Patients\Models;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Patients\Interface\Services\IPatientBookingCodeGenerator;
+use App\Domains\Patients\Services\PatientBookingCodeGenerator;
 use App\Domains\Patients\Relations\PatientInjuriesRelation;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -35,7 +35,7 @@ class Patient extends Model
     {
         static::creating(static function (Patient $patient): void {
             if (blank($patient->booking_code) && $patient->therapist_id !== null) {
-                $patient->booking_code = app(IPatientBookingCodeGenerator::class)->generateFor((int) $patient->therapist_id);
+                $patient->booking_code = app(PatientBookingCodeGenerator::class)->generateFor((int) $patient->therapist_id);
             }
         });
     }
