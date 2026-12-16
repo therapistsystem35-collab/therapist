@@ -1097,6 +1097,7 @@ Table admin_settings {
   maintenance_mode boolean [default: false, not null]
   plans_purchase_enabled boolean [default: true, not null]
   whatsapp_reminders_enabled boolean [default: true, not null]
+  login_turnstile_enabled boolean [default: true, not null]
   waiting_list_enabled boolean [default: true, not null]
   payment_reminder boolean [default: true, not null]
   expiry_reminders boolean [default: true, not null]

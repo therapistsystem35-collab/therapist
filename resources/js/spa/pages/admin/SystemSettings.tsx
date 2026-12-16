@@ -219,6 +219,7 @@ export function SystemSettingsPage() {
                     <ToggleRow id="tier-purchase-enabled" label={t('admin.system_settings.plans_purchasing')} help={t('admin.system_settings.plans_purchasing_help')} checked={general.plans_purchase_enabled} onChange={(checked) => setGeneral({ ...general, plans_purchase_enabled: checked })} />
                     <ToggleRow id="waiting-list-enabled" label={t('admin.system_settings.show_waiting_list_on_homepage')} help={t('admin.system_settings.waiting_list_help')} checked={general.waiting_list_enabled} onChange={(checked) => setGeneral({ ...general, waiting_list_enabled: checked })} />
                     <ToggleRow id="whatsapp-reminders-enabled" label={t('admin.system_settings.whatsapp_reminders_activation_messages')} help={t('admin.system_settings.whatsapp_reminders_help')} checked={general.whatsapp_reminders_enabled} onChange={(checked) => setGeneral({ ...general, whatsapp_reminders_enabled: checked })} />
+                    <ToggleRow id="login-turnstile-enabled" label={t('admin.system_settings.login_turnstile')} help={t('admin.system_settings.login_turnstile_help')} checked={general.login_turnstile_enabled} onChange={(checked) => setGeneral({ ...general, login_turnstile_enabled: checked })} />
                   </Stack>
                 </SettingsCard>
                 <SettingsCard title={t('admin.system_settings.maintenance_mode')} description={t('admin.system_settings.maintenance_help')} changed={maintenanceChanged} onSave={(event) => requestSave(event, 'maintenance')}>

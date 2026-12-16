@@ -307,7 +307,7 @@ describe('BlogPostFormPage', () => {
     await waitFor(() => byRole(page.root, 'button', 'Delete image') === null, 'the removed image');
   });
 
-  it('shows a busy form skeleton, with the way back, while the post loads', async () => {
+  it('shows a busy form skeleton while the post loads', async () => {
     let release: (value: unknown) => void = () => undefined;
     const page = await renderPage(<BlogPostFormPage />, {
       path: '/admin-dashboard/blog-posts/bp1/edit',
@@ -317,7 +317,6 @@ describe('BlogPostFormPage', () => {
     });
 
     expect(page.root.querySelector('[aria-busy="true"]')).not.toBeNull();
-    expect(byRole(page.root, 'link', 'Back to posts')?.getAttribute('href')).toBe('/admin-dashboard/blog-posts');
     expect(byLabel(page.root, /^Title/)).toBeNull();
     release(post());
     await waitFor(() => byLabel(page.root, /^Title/) !== null, 'the post');

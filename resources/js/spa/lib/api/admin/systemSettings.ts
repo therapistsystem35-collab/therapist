@@ -19,6 +19,7 @@ export type GeneralSettings = {
   plans_purchase_enabled: boolean;
   waiting_list_enabled: boolean;
   whatsapp_reminders_enabled: boolean;
+  login_turnstile_enabled: boolean;
 };
 
 export type NotificationSettings = { payment_reminder: boolean; expiry_reminders: boolean };

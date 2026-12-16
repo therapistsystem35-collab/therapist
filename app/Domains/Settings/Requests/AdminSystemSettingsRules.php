@@ -23,6 +23,7 @@ final class AdminSystemSettingsRules
             'formGeneral.plans_purchase_enabled' => ['boolean'],
             'formGeneral.waiting_list_enabled' => ['boolean'],
             'formGeneral.whatsapp_reminders_enabled' => ['boolean'],
+            'formGeneral.login_turnstile_enabled' => ['boolean'],
         ];
     }
 
@@ -36,6 +37,7 @@ final class AdminSystemSettingsRules
             'formGeneral.plans_purchase_enabled' => 'plans purchasing',
             'formGeneral.waiting_list_enabled' => 'waiting list homepage visibility',
             'formGeneral.whatsapp_reminders_enabled' => 'whatsapp reminders and activation messages',
+            'formGeneral.login_turnstile_enabled' => 'login turnstile check',
         ];
     }
 

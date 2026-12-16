@@ -15,6 +15,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Booking\Presentation\BookingDocumentShell;
 use App\Domains\PatientPortal\Enums\ActivationTokenStatus;
 use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Domains\Subscriptions\Presenters\WhishReturnMessage;
 use App\Domains\Users\Models\User;
@@ -157,7 +158,7 @@ final class SpaController
         }
 
         return $this->authDocument($request, $this->spaConfig(null, [
-            ...$this->turnstileSpaConfig(),
+            ...$this->turnstileSpaConfig(loginForm: true),
             'maintenanceNotice' => $this->maintenanceNotice(),
             'login' => $this->loginBootstrap(),
         ]));
@@ -384,9 +385,10 @@ final class SpaController
     /**
      * @return array{turnstileEnabled: bool, turnstileSiteKey: string}
      */
-    private function turnstileSpaConfig(): array
+    private function turnstileSpaConfig(bool $loginForm = false): array
     {
-        $enabled = (bool) config('services.turnstile.enabled');
+        $enabled = (bool) config('services.turnstile.enabled')
+            && (! $loginForm || app(AdminSettingService::class)->isLoginTurnstileEnabled());
 
         return [
             'turnstileEnabled' => $enabled,

@@ -19,7 +19,7 @@ it('creates the settings row and returns the admin profile', function (): void {
         ->assertOk()
         ->assertJsonStructure([
             'data' => [
-                'formGeneral' => ['maintenance_mode', 'plans_purchase_enabled', 'waiting_list_enabled', 'whatsapp_reminders_enabled'],
+                'formGeneral' => ['maintenance_mode', 'plans_purchase_enabled', 'waiting_list_enabled', 'whatsapp_reminders_enabled', 'login_turnstile_enabled'],
                 'formNotifications' => ['payment_reminder', 'expiry_reminders'],
                 'formActivationLimits' => ['activation_sends_per_therapist_per_hour', 'activation_sends_per_patient_per_15min'],
                 'formProfile' => ['email', 'phone'],
@@ -52,10 +52,12 @@ it('saves general settings, profile, activation limits, and the password', funct
                 'plans_purchase_enabled' => false,
                 'waiting_list_enabled' => true,
                 'whatsapp_reminders_enabled' => false,
+                'login_turnstile_enabled' => false,
             ],
         ])
         ->assertOk()
         ->assertJsonPath('data.maintenance_mode', true)
+        ->assertJsonPath('data.login_turnstile_enabled', false)
         ->assertJsonPath('data.plans_purchase_enabled', false);
 
     expect(AdminSetting::query()->find(1)?->maintenance_mode)->toBeTrue()

@@ -40,6 +40,12 @@ class AdminSettingService
         return (bool) $this->getOrCreate()->waiting_list_enabled;
     }
 
+    /** Whether the login form asks for a Turnstile check. The global TURNSTILE_ENABLED config still has to be on. */
+    public function isLoginTurnstileEnabled(): bool
+    {
+        return (bool) $this->getOrCreate()->login_turnstile_enabled;
+    }
+
     public function areWhatsAppRemindersEnabled(): bool
     {
         return (bool) $this->getOrCreate()->whatsapp_reminders_enabled;

@@ -11,6 +11,7 @@ final class UpdateGeneralSettingsDTO
         public readonly bool $plansPurchaseEnabled,
         public readonly bool $waitingListEnabled,
         public readonly bool $whatsappRemindersEnabled,
+        public readonly bool $loginTurnstileEnabled,
     ) {}
 
     /**
@@ -23,6 +24,7 @@ final class UpdateGeneralSettingsDTO
             plansPurchaseEnabled: (bool) ($data['plans_purchase_enabled'] ?? true),
             waitingListEnabled: (bool) ($data['waiting_list_enabled'] ?? true),
             whatsappRemindersEnabled: (bool) ($data['whatsapp_reminders_enabled'] ?? true),
+            loginTurnstileEnabled: (bool) ($data['login_turnstile_enabled'] ?? true),
         );
     }
 
@@ -36,6 +38,7 @@ final class UpdateGeneralSettingsDTO
             'plans_purchase_enabled' => $this->plansPurchaseEnabled,
             'waiting_list_enabled' => $this->waitingListEnabled,
             'whatsapp_reminders_enabled' => $this->whatsappRemindersEnabled,
+            'login_turnstile_enabled' => $this->loginTurnstileEnabled,
         ];
     }
 }

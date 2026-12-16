@@ -6,6 +6,7 @@ namespace App\Core\Auth\Middleware;
 
 use App\Core\Auth\Support\LoginSpaResponse;
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
+use App\Domains\Settings\Services\AdminSettingService;
 use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -22,6 +23,10 @@ final class VerifyTurnstile
     public function handle(Request $request, Closure $next): Response
     {
         if (! ($request->isMethod('POST') && $request->path() === 'login')) {
+            return $next($request);
+        }
+
+        if (! app(AdminSettingService::class)->isLoginTurnstileEnabled()) {
             return $next($request);
         }
 

@@ -14,6 +14,7 @@ it('updates general settings in the database', function () {
         plansPurchaseEnabled: false,
         waitingListEnabled: false,
         whatsappRemindersEnabled: false,
+        loginTurnstileEnabled: false,
     );
 
     $settings = app(AdminSettingService::class)->updateGeneral($dto);
@@ -42,6 +43,7 @@ it('creates default admin settings row when none exists', function () {
         plansPurchaseEnabled: true,
         waitingListEnabled: true,
         whatsappRemindersEnabled: true,
+        loginTurnstileEnabled: true,
     );
 
     app(AdminSettingService::class)->updateGeneral($dto);
@@ -55,6 +57,7 @@ it('returns an AdminSetting model instance', function () {
         plansPurchaseEnabled: true,
         waitingListEnabled: true,
         whatsappRemindersEnabled: true,
+        loginTurnstileEnabled: true,
     );
 
     expect(app(AdminSettingService::class)->updateGeneral($dto))->toBeInstanceOf(AdminSetting::class);
@@ -68,6 +71,7 @@ it('audits plans purchase enabled changes through settings updated diff', functi
         plansPurchaseEnabled: true,
         waitingListEnabled: true,
         whatsappRemindersEnabled: true,
+        loginTurnstileEnabled: true,
     ));
 
     expect(AuditLog::query()->where('action', 'settings.updated')->exists())->toBeFalse();
@@ -77,6 +81,7 @@ it('audits plans purchase enabled changes through settings updated diff', functi
         plansPurchaseEnabled: false,
         waitingListEnabled: false,
         whatsappRemindersEnabled: false,
+        loginTurnstileEnabled: false,
     ));
 
     $audit = AuditLog::query()->where('action', 'settings.updated')->sole();

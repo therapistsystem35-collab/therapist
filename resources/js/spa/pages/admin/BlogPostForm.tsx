@@ -20,7 +20,6 @@ import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { CollapsibleCard } from '@/components/common/CollapsibleCard';
 import { DescriptionList } from '@/components/common/DescriptionList';
-import { BackLink } from '@/components/common/layout/EntityHeader';
 import { Cluster, PhoneLast, Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -200,15 +199,12 @@ export function BlogPostFormPage() {
   });
 
   const header = (
-    <>
-      <BackLink to="/admin-dashboard/blog-posts" label={t('admin.blog_post_form.back_to_posts')} />
-      <PageHeader
-        layout="admin"
-        title={editing ? t('admin.blog_post_form.edit_post') : t('admin.blog_post_form.write_a_post')}
-        subtitle={t('admin.blog_post_form.write_in_markdown_add_pictures_from_the_inline')}
-        actions={<Button type="button" variant="secondary" onClick={() => importer.openWith()}>{t('admin.blog_post_form.import_article')}</Button>}
-      />
-    </>
+    <PageHeader
+      layout="admin"
+      title={editing ? t('admin.blog_post_form.edit_post') : t('admin.blog_post_form.write_a_post')}
+      subtitle={t('admin.blog_post_form.write_in_markdown_add_pictures_from_the_inline')}
+      actions={<Button type="button" variant="secondary" onClick={() => importer.openWith()}>{t('admin.blog_post_form.import_article')}</Button>}
+    />
   );
 
   const source = editing ? existing : createdOptions;
