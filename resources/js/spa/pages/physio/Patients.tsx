@@ -1,7 +1,7 @@
 import { GuardianConfirm } from '@/components/common/GuardianConfirm';
 import { useMemo, useState } from 'react';
 import { useReadOnly } from '@/components/common/readOnly';
-import { PinIcon, PinSolidIcon, PlusIcon, UsersIcon } from '@/components/common/icons';
+import { CheckIcon, ChevronDownIcon, ClockIcon, PinIcon, PinSolidIcon, PlusIcon, UsersIcon, XIcon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Field } from '@/components/common/Field';
 import { FilterSelect, type FilterOption } from '@/components/common/FilterSelect';
@@ -16,10 +16,9 @@ import { Alert } from '@/components/common/Alert';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button, ButtonLink } from '@/components/common/Button';
-import { CountLine } from '@/components/common/CountLine';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
-import { EndGroup, Grid, Stack } from '@/components/common/layout/layout';
+import { Grid, Stack } from '@/components/common/layout/layout';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
 import { Separator } from '@/components/common/Separator';
@@ -42,8 +41,9 @@ import { useFormModal } from '@/lib/hooks/useFormModal';
 import { formatNumber } from '../../lib/format';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
-import { t, tChoice } from '@/lib/i18n/t';
+import { t } from '@/lib/i18n/t';
 import { Ltr } from '@/components/common/Ltr';
+import { Popover } from '@/components/common/Popover';
 
 const blankForm = (): AddPatientFields => ({
   addForm_phone: '',
@@ -142,6 +142,22 @@ export function PhysioPatientsPage() {
   }, [list.data]);
   const filtersActive = applied.q.trim().length >= 2 || applied.case !== 'all' || applied.account !== 'all' || applied.practice !== 'all';
   const moreCount = (applied.case !== 'all' ? 1 : 0) + (applied.account !== 'all' ? 1 : 0) + (applied.practice !== 'all' ? 1 : 0);
+  const caseOptions: [string, string][] = [
+    ['all', t('physio.patients.all')],
+    ['open', t('physio.patients.open')],
+    ['closed', t('physio.patients.closed')],
+  ];
+  const portalOptions: [string, string][] = [
+    ['all', t('physio.patients.all')],
+    ['active', t('physio.patients.active')],
+    ['not_activated', t('physio.patients.not_activated')],
+  ];
+  const practiceOptions: [string, string][] = [
+    ['all', t('physio.patients.all')],
+    ['clinic', t('physio.patients.clinic')],
+    ['private', t('physio.patients.private')],
+    ['both', t('physio.patients.both')],
+  ];
   const pinLimit = list.data?.stats.pin_limit ?? 10;
   const pinnedCount = list.data?.stats.pinned_count ?? 0;
   const caseload = list.data?.stats.caseload ?? 0;
@@ -271,103 +287,145 @@ export function PhysioPatientsPage() {
     },
   ];
 
+  const activeFilters = [
+    ...(applied.q.trim().length >= 2 ? [{ key: 'search', label: `${t('physio.patients.search_label')}: ${applied.q.trim()}`, clear: () => update({ q: '' }) }] : []),
+    ...(applied.case !== 'all' ? [{ key: 'case', label: `${t('physio.patients.filter_case_prefix')}: ${caseOptions.find(([value]) => value === applied.case)?.[1] ?? applied.case}`, clear: () => update({ case: 'all' }) }] : []),
+    ...(applied.account !== 'all' ? [{ key: 'portal', label: `${t('physio.patients.filter_portal_prefix')}: ${portalOptions.find(([value]) => value === applied.account)?.[1] ?? applied.account}`, clear: () => update({ account: 'all' }) }] : []),
+    ...(applied.practice !== 'all' ? [{ key: 'practice', label: `${t('physio.patients.filter_practice_prefix')}: ${practiceOptions.find(([value]) => value === applied.practice)?.[1] ?? applied.practice}`, clear: () => update({ practice: 'all' }) }] : []),
+  ];
+  const activeFilterLabels = activeFilters.map(({ label }) => label);
+  const noResults = !list.isPending && (list.data?.total ?? 0) === 0;
   const empty = (
     <EmptyState
       size="compact"
       icon={UsersIcon}
       title={filtersActive ? t('physio.patients.no_patients_match_the_current_filters') : t('physio.patients.no_patients_yet')}
-      description={filtersActive ? t('physio.patients.try_clearing_the_search_or_filters') : t('physio.patients.click_add_patient_to_register_your_first_patient')}
+      description={filtersActive
+        ? t('physio.patients.no_patients_for_filters', { filters: activeFilterLabels.join(', ') })
+        : t('physio.patients.click_add_patient_to_register_your_first_patient')}
+      action={filtersActive && noResults ? <Button touch variant="secondary" onClick={clear}>{t('physio.patients.clear_filters')}</Button> : undefined}
     />
   );
 
-  const caseloadSummary = (
-    <CountLine
-      items={[
-        { key: 'patients', tone: 'strong', text: tChoice('physio.patients.count_patients', caseload, { count: formatNumber(caseload) }) },
-        { key: 'open', tone: 'success', text: t('physio.patients.count_open', { count: formatNumber(openCases) }) },
-        { key: 'closed', tone: 'plain', text: t('physio.patients.count_closed', { count: formatNumber(closedCases) }) },
-      ]}
-    />
-  );
+  const countCards = [
+    { key: 'all', label: t('physio.patients.count_total'), value: caseload },
+    { key: 'open', label: t('physio.patients.count_open_label'), value: openCases },
+    { key: 'closed', label: t('physio.patients.count_closed_label'), value: closedCases },
+  ] as const;
 
   return (
-    <Page srTitle={t('physio.patients.patients')}>
+    <Page>
+      <Stack gap="3">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <h1 className="text-xl font-semibold tracking-tight">{t('physio.patients.patients')}</h1>
+          <Button writes
+            variant="primary"
+            touch
+            type="button"
+            icon={<PlusIcon aria-hidden="true" />}
+            onClick={openAddPatient}
+          >{t('physio.patients.add_patient')}</Button>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('physio.patients.caseload_summary')} aria-busy={list.isPending || undefined}>
+          {countCards.map((card) => {
+            const selected = applied.case === card.key;
+            return (
+              <button
+                key={card.key}
+                type="button"
+                aria-label={`${list.data === undefined ? '' : formatNumber(card.value)} ${card.label}`.trim()}
+                aria-pressed={selected}
+                onClick={() => update({ case: selected && card.key !== 'all' ? 'all' : card.key })}
+                className={`relative flex min-h-14 min-w-0 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${selected ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-card hover:bg-accent/50'}`}
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-lg font-semibold leading-tight tabular-nums">{list.data === undefined ? '—' : formatNumber(card.value)}</span>
+                  <span className="truncate text-xs text-muted-foreground">{card.label}</span>
+                </span>
+                {selected ? <CheckIcon aria-hidden="true" className="size-4 shrink-0 text-primary" /> : null}
+              </button>
+            );
+          })}
+        </div>
+
       <FilterBar
         search={{ value: applied.q, onChange: (q) => update({ q }), placeholder: t('physio.patients.name_phone_or_email'), debounceMs: 300 }}
         filters={(
           <>
             <FilterSelect
               compact
+              touch
               label={t('physio.patients.case_status')}
               value={applied.case}
               defaultValue="all"
               onChange={(caseStatus) => update({ case: caseStatus })}
               valuePrefix={t('physio.patients.filter_case_prefix')}
-              options={plainOptions([
-                ['all', t('physio.patients.all')],
-                ['open', t('physio.patients.open')],
-                ['closed', t('physio.patients.closed')],
-              ])}
+              options={plainOptions(caseOptions)}
             />
             <FilterSelect
               compact
+              touch
               label={t('physio.patients.portal_status')}
               value={applied.account}
               defaultValue="all"
               onChange={(account) => update({ account })}
               valuePrefix={t('physio.patients.filter_portal_prefix')}
-              options={plainOptions([
-                ['all', t('physio.patients.all')],
-                ['active', t('physio.patients.active')],
-                ['not_activated', t('physio.patients.not_activated')],
-              ])}
+              options={plainOptions(portalOptions)}
             />
             <FilterSelect
               compact
+              touch
               label={t('physio.patients.practice_type')}
               value={applied.practice}
               defaultValue="all"
               onChange={(practice) => update({ practice })}
               valuePrefix={t('physio.patients.filter_practice_prefix')}
-              options={plainOptions([
-                ['all', t('physio.patients.all')],
-                ['clinic', t('physio.patients.clinic')],
-                ['private', t('physio.patients.private')],
-                ['both', t('physio.patients.both')],
-              ])}
+              options={plainOptions(practiceOptions)}
             />
           </>
         )}
         collapseOnMobile
+        touch
         moreCount={moreCount}
-        active={filtersActive}
+        active={filtersActive && !noResults}
+        activeCount={moreCount + (applied.q.trim().length >= 2 ? 1 : 0)}
+        clearLabel={t('physio.patients.clear_filters')}
         onClear={clear}
         busy={list.isFetching}
-        actions={(
-          <Button writes
-            variant="primary"
-            type="button"
-            icon={<PlusIcon aria-hidden="true" />}
-            onClick={openAddPatient}
-          >{t('physio.patients.add_patient')}</Button>
-        )}
+        actions={(recent.data ?? []).length > 0 ? (
+          <Popover
+            label={t('physio.patients.recently_opened')}
+            width="md"
+            trigger={<Button touch variant="secondary" icon={<><ClockIcon aria-hidden="true" /><ChevronDownIcon aria-hidden="true" /></>}>{t('physio.patients.recently_opened')}</Button>}
+          >
+            <div className="grid gap-1">
+              {(recent.data ?? []).map((patient) => (
+                <ButtonLink key={patient.id} to={profileUrl(patient.id)} variant="ghost" size="md">
+                  {patient.file_no ? `${patient.name} · ${patient.file_no}` : patient.name}
+                </ButtonLink>
+              ))}
+            </div>
+          </Popover>
+        ) : undefined}
       />
 
-      {!filtersActive && (recent.data ?? []).length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('physio.patients.recently_opened')}>
-          <Text tone="muted" size="sm">{t('physio.patients.recently_opened')}</Text>
-          {(recent.data ?? []).map((patient) => (
-            <ButtonLink key={patient.id} to={profileUrl(patient.id)} variant="secondary" size="sm">
-              {patient.file_no ? `${patient.name} · ${patient.file_no}` : patient.name}
-            </ButtonLink>
+      {activeFilterLabels.length > 0 ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label={t('physio.patients.active_filters')}>
+          {activeFilters.map(({ key, label, clear: clearOne }) => (
+            <span key={key} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-muted/60 ps-3 pe-1 py-1 text-xs">
+              <span className="truncate">{label}</span>
+              <Button
+                variant="ghost"
+                size="md"
+                iconOnly
+                hitArea="md"
+                aria-label={t('physio.patients.remove_filter', { filter: label })}
+                onClick={clearOne}
+                icon={<XIcon aria-hidden="true" />}
+              >{t('physio.patients.remove_filter', { filter: label })}</Button>
+            </span>
           ))}
-          <EndGroup label={t('physio.patients.caseload_summary')} busy={list.isPending}>
-            {list.isPending ? null : caseloadSummary}
-          </EndGroup>
-        </div>
-      ) : !filtersActive ? (
-        <div className="flex flex-wrap items-center justify-end" role="group" aria-label={t('physio.patients.caseload_summary')} aria-busy={list.isPending || undefined}>
-          {list.isPending ? null : caseloadSummary}
         </div>
       ) : null}
 
@@ -432,6 +490,7 @@ export function PhysioPatientsPage() {
           };
         }}
       />
+      </Stack>
 
       <FormModal
         title={t('physio.patients.add_patient')}

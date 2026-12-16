@@ -15,6 +15,8 @@ export interface FilterBarSearch {
 
 export interface FilterBarProps {
   search?: FilterBarSearch;
+  /** Give search more room than a standard filter input in dense patient lists. */
+  searchWide?: boolean;
   /** Up to three filters shown inline. The rest go in `more`. */
   filters?: ReactNode;
   /** The remaining filters: a popover on desktop, a bottom drawer on phones. */
@@ -41,6 +43,8 @@ export interface FilterBarProps {
   moreLook?: ToolbarIconLook;
   /** Anything is filtered. Shows the one Clear button. */
   active?: boolean;
+  /** Label for the one Clear button; defaults to the kit's generic Clear. */
+  clearLabel?: string;
   onClear?: () => void;
   /**
    * Apply mode: shows an Apply button, and Enter in the search box applies. Leave it out for immediate mode,
@@ -58,6 +62,6 @@ export interface FilterBarProps {
    * `moreCount`) shows beside one "Clear all", and the buttons are 44px below lg. Default `default` (unchanged).
    */
   appearance?: 'default' | 'admin';
-  /** `appearance="admin"` only: how many filters are set (search included). */
+  /** Override the count shown on the collapsed filters button (for example, when search is counted too). */
   activeCount?: number;
 }

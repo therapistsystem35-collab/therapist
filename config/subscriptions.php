@@ -10,4 +10,7 @@ return [
     // then once a day up to the second number, when it is closed (unpaid) or handed to an admin (unknown).
     'whish_recheck_every_run_days' => 7,
     'whish_recheck_daily_until_days' => 30,
+
+    // Do not grant subscription days unless Whish explicitly confirms both fields.
+    'whish_require_amount_currency' => env('WHISH_REQUIRE_AMOUNT_CURRENCY', true),
 ];

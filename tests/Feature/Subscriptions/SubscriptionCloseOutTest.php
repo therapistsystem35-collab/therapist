@@ -231,7 +231,7 @@ it('X40 closes a link Whish still calls unpaid on day 30, telling nobody', funct
         ->and(noticesFor($user))->toHaveCount(0);
 });
 
-it('X40 raises one admin task when the status is still unknown on day 30', function (string $answer): void {
+it('X40 raises one admin task when a scheduled status retry remains unknown', function (string $answer): void {
     $statuses = [];
     $admin = User::factory()->admin()->create();
     [, $profile, $reference] = closeLostLink($statuses);
@@ -239,7 +239,7 @@ it('X40 raises one admin task when the status is still unknown on day 30', funct
 
     $this->travelTo('2027-01-11 12:00:00');
     closeRecheck();
-    expect(noticesFor($admin))->toHaveCount(0);
+    expect(noticesFor($admin))->toHaveCount(1);
 
     $this->travelTo('2027-01-12 12:00:00');
     closeRecheck();
@@ -355,19 +355,78 @@ it('X38 does not apply what Whish does not call paid, and is closed to therapist
 
 // ─── X41 / item 9: Whish says paid without an amount ───
 
-it('X41 activates and marks the amount not verified unless Whish states amount and currency', function (array $reported, bool $verified): void {
+it('re-checks a callback status failure and applies once the provider recovers', function (): void {
+    [$user, $profile, $plan] = payingTherapist('2026-12-16 12:00:00');
+    $providerDown = true;
+    Http::fake(function ($request) use (&$providerDown) {
+        if (str_ends_with($request->url(), '/payment/whish')) {
+            return Http::response(['status' => true, 'code' => null, 'data' => ['collectUrl' => 'https://whish.money/pay/callback-retry']]);
+        }
+
+        return $providerDown
+            ? Http::response('temporarily unavailable', 502)
+            : Http::response(['status' => true, 'code' => null, 'data' => ['collectStatus' => 'success', 'amount' => 25, 'currency' => 'USD']]);
+    });
+    $reference = closeStart($user, $plan);
+
+    $this->get('/whish/callback/success?externalId='.$reference)->assertOk()->assertSeeText('OK');
+    expect(closeIntent($reference)->status)->toBe(WhishPaymentIntentStatus::Pending)
+        ->and(endsAt($profile))->toBe('2026-12-16 12:00:00');
+
+    $providerDown = false;
+    $this->artisan('theralink:reconcile-whish-payments')->assertSuccessful();
+    expect(closeIntent($reference)->status)->toBe(WhishPaymentIntentStatus::Success)
+        ->and(endsAt($profile))->toBe('2027-01-15 12:00:00');
+});
+
+it('alerts admins when the scheduled retry of a failed callback also cannot verify status', function (): void {
     [$user, $profile, $plan] = payingTherapist('2026-12-16 12:00:00');
     $admin = User::factory()->admin()->create();
     Http::fake(fn ($request) => str_ends_with($request->url(), '/payment/whish')
-        ? Http::response(['status' => true, 'code' => null, 'data' => ['collectUrl' => 'https://whish.money/pay/1']])
-        : Http::response(['status' => true, 'code' => null, 'data' => ['collectStatus' => 'success', ...$reported]]));
+        ? Http::response(['status' => true, 'code' => null, 'data' => ['collectUrl' => 'https://whish.money/pay/callback-fail']])
+        : Http::response('temporarily unavailable', 502));
+    $reference = closeStart($user, $plan);
+
+    $this->get('/whish/callback/success?externalId='.$reference)->assertOk()->assertSeeText('OK');
+    $this->artisan('theralink:reconcile-whish-payments')->assertSuccessful();
+
+    $intent = closeIntent($reference);
+    expect($intent->status)->toBe(WhishPaymentIntentStatus::Pending)
+        ->and($intent->context['needs_review']['reason'])->toBe('payment_status_unknown')
+        ->and(noticesFor($admin)->pluck('message')->implode(' '))->toContain($reference)
+        ->and(endsAt($profile))->toBe('2026-12-16 12:00:00');
+});
+
+it('X41 holds a confirmed payment without amount and currency, then allows one verified admin apply', function (array $reported, bool $verified): void {
+    [$user, $profile, $plan] = payingTherapist('2026-12-16 12:00:00');
+    $admin = User::factory()->admin()->create();
+    Http::fake(function ($request) use (&$reported) {
+        return str_ends_with($request->url(), '/payment/whish')
+            ? Http::response(['status' => true, 'code' => null, 'data' => ['collectUrl' => 'https://whish.money/pay/1']])
+            : Http::response(['status' => true, 'code' => null, 'data' => ['collectStatus' => 'success', ...$reported]]);
+    });
     $reference = closeStart($user, $plan);
     closeRecheck();
 
-    expect(endsAt($profile))->toBe('2027-01-15 12:00:00');
+    if (! $verified) {
+        expect(endsAt($profile))->toBe('2026-12-16 12:00:00')
+            ->and(closeIntent($reference)->status)->toBe(WhishPaymentIntentStatus::Error)
+            ->and(closeIntent($reference)->context['needs_review']['reason'])->toBe('payment_amount_unverified');
+        $this->actingAs($admin)->getJson("/api/admin/whish-pay?external_id={$reference}")->assertOk()
+            ->assertJsonPath('data.selected.can_apply', true)
+            ->assertJsonPath('data.selected.amount_verified', false);
+
+        $reported = ['amount' => 25, 'currency' => 'USD'];
+        applyNow($admin, $reference)->assertOk()->assertJsonPath('data.status', 'success');
+        applyNow($admin, $reference)->assertUnprocessable();
+        expect(endsAt($profile))->toBe('2027-01-15 12:00:00');
+    } else {
+        expect(endsAt($profile))->toBe('2027-01-15 12:00:00');
+    }
+
     $this->actingAs($admin)->getJson("/api/admin/whish-pay?external_id={$reference}")->assertOk()
-        ->assertJsonPath('data.selected.amount_verified', $verified);
-    $this->getJson('/api/admin/billing')->assertOk()->assertJsonPath('data.0.amount_verified', $verified);
+        ->assertJsonPath('data.selected.amount_verified', true);
+    $this->getJson('/api/admin/billing')->assertOk()->assertJsonPath('data.0.amount_verified', true);
 })->with([
     'no amount' => [[], false],
     'amount without currency' => [['amount' => 25], false],

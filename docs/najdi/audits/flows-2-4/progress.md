@@ -6,19 +6,25 @@
 - Confirmed the working tree is `work/from-play`; preserved all pre-existing edits.
 - Traced current shell, dashboard, patient list, and online booking strike data and actions.
 - Drafted the Phase 1 recon and responsive HTML design options.
+- Received approval for Dashboard A, Patients A, the header, and the badge placement (hidden at zero).
+- Authenticated locally with the seeded physio account and captured 32 before screenshots at 390, 768, 1024 and 1440 (dashboard, patients and profile in English and Arabic; header open and closed at 390 and 1440).
+- Measured the first visible patient entry from the viewport top at 278px (390), 326px (1024), and 248px (1440), at 900px viewport height.
+- Phase 2: removed the online booking card and its reset mutation, dedicated test, and card-only translations. Kept the patient-specific missed-booking count as an identity-header badge that is hidden at zero or when unavailable; added patient profile coverage for those states. The profile and patients tests pass after exporting translations.
+- Phase 3 implementation: added the approved count-card layout, synchronized card and Case-filter selection, active-filter chips and clear behavior, a Recently opened toolbar menu, and filter-specific empty copy. Added tests for card filtering and control synchronization.
+- Ran focused `PatientProfilePage.test.tsx` and `Patients.test.tsx`: 83 tests passed across 2 files.
 
 ## Next
 
-- Get your option choices for the header, physio dashboard, patient list and missed-booking badge placement.
-- Get dashboard screenshots from MotionCare if you want that comparison; `motioncare.app` could not be opened by the available web browser.
-- Capture current authenticated application screens and exact above-table measurements before implementation.
+- Measure and review Phase 3 at the requested viewport sizes, then continue Phase 4.
+- Continue Phases 3 and 4 in order, then build the approved physio dashboard and STOP for approval.
 
 ## Blocked
 
-- Current-screen browser captures and exact heights at 390, 1024 and 1440: the local protected routes redirect to sign-in (HTTP 302), and no browser executable is installed in this environment. No authenticated session was available to use.
-- MotionCare dashboard inspection: its domain could not be opened by the available web browser. No signup or feature assumptions were made.
-- Phase 1 recon is complete for source and tests; the visual measurement and screenshot portion remains blocked pending an authenticated local browser session.
+- MotionCare dashboard comparison skipped at the user's direction.
+- No Phase 1 blockers remain. Playwright and Chromium are installed under `/tmp`; Chromium used libraries extracted under `/tmp` because system dependency installation required an unavailable sudo password.
+- The existing `POST /physio/patients/{patient}/booking-strikes/reset` endpoint is no longer called by the React app; no backend change was made.
+- Local PHP 8.3.6 does not meet the app's Composer platform requirement; the translation export succeeded using the existing local PHP 8.4 container.
 
 ## Phase 1 status
 
-Recon and mockups are ready for review. STOP here for the requested design choices and any reference screenshots.
+Complete. User approved Dashboard A, Patients A, the header, and the badge placement. Proceed to Phase 2.

@@ -32,22 +32,25 @@
 - The separate `stats` payload is returned by `PhysioPatientListService::summaryForTherapist`: `caseload`, `open_cases`, and `closed_cases` are whole-caseload patient counts (the repository counts patient rows with/without an open case). They do **not** change with list filters. `total` on the response does change with every active search/filter. The current UI hides the summary while filters are active.
 - `GET /physio/recent-patients` supplies session-scoped recently opened names and file numbers, newest first. It is shown only when there are no active filters.
 - Add patient opens the existing lookup/create dialog. Search uses `POST /physio/patients/search`; adding a new or existing user uses `POST /physio/patients` or `/physio/patients/link`. Existing names, required fields, confirmation, success navigation, and errors are handled in the dialog.
-- Current filter actions are search, Case, Portal, Practice, Clear and Add patient. Case/Portal/Practice are in the toolbar; mobile collapse sends them to `FilterBar`'s bottom drawer. Recently opened sits on a separate line. The caseload counts occupy a separate right-aligned line when no recent patients exist, or share the recent-patients line. There are no compact clickable count cards yet.
-- Empty state currently says that no patients match the current filters and advises clearing search/filters; it does not enumerate which filters are active.
+- Phase 3 moves Add patient next to the page title; the toolbar orders wide search, Case, Portal, Practice, then Recently opened. On phones, search remains visible and the three filters collapse into a counted bottom sheet. Count cards stay in one row.
+- Total, Open and Closed are now compact buttons backed by the whole-caseload stats. They set/clear the existing Case query, expose `aria-pressed`, and stay synchronized with the Case select. Active values are listed as removable chips with one Clear filters action. Empty results name the active filters and offer Clear filters.
+- Recently opened is now a toolbar popover of the same session-scoped patient links; it remains available when filters are active.
+- Phase 3 tests cover the count-card filter behavior, control synchronization, mobile filter count, recently opened navigation, and filtered empty state. Browser measurements and visual review are pending Phase 7.
 - Existing test file: `resources/js/spa/pages/physio/Patients.test.tsx`. It covers list filtering, query params, pagination, recent patients, add-patient flow and actions. No count-card filter test exists because cards do not exist yet.
-- **Vertical measurements and screenshots:** BLOCKED. The local route redirects to sign-in (HTTP 302); no authenticated session or browser executable was available. Therefore exact height from viewport top to first table row at 390, 1024 and 1440 and all requested before screenshots were not measured or represented as PASS. The current sources contributing height are the shell top bar (including breadcrumb/search/actions), shell page top padding, the filter toolbar, the separate recent-patient/count row, and the table header.
+- **Before screenshots:** captured with the local seeded physio account at 390, 768, 1024 and 1440, 900px high, for the dashboard, patients page and patient file in English and Arabic. Header open/closed shots are at 390 and 1440 in both languages. See [`before/`](before/).
+- **First patient entry top from viewport:** 278px at 390 (mobile list row), 326px at 1024 and 248px at 1440 (table rows). See [`before/measurements.json`](before/measurements.json). These captures include one recently opened patient; opening Sarah's file to capture the profile added her to the session's recent list. Current height comes from the shell header, page top padding, filter toolbar, recent-patient/count row, and table header.
 
-## 3. Online booking card on a patient file
+## 3. Online booking card on a patient file — Phase 2 result
 
-- Component: `resources/js/spa/pages/physio/patients/BookingStrikesCard.tsx`, included directly after `PatientInfoCard` in `PatientProfilePage.tsx`.
-- Its data reads `GET /physio/patients/{patient}/booking-strikes`, via `useBookingStrikes` in `lib/api/physio/patientProfile.ts`. It renders only when booking strikes are available; this is false when online booking is off or there is no patient phone. It has a compact retryable error state.
-- Its one action is **Reset**. `useResetPatientStrikes` posts to `/physio/patients/{patient}/booking-strikes/reset`, invalidates profile queries, and reports success/failure. `BookingStrikesCard.test.tsx` pins the count, reset, unavailable and error cases. `PatientProfilePage.test.tsx` also covers its placement/presence.
+- Removed `pages/physio/patients/BookingStrikesCard.tsx`, its dedicated test, and its render from `PatientProfilePage.tsx`. Removing the card leaves no space between the patient information and guardians sections.
+- The missed count remains in the approved identity header position as a labelled warning badge. It reads `GET /physio/patients/{patient}/booking-strikes` through `useBookingStrikes`; it hides when count is zero or the endpoint reports `available: false`.
+- Removed `useResetPatientStrikes`, the card-only reset mutation, and its English and Arabic `physio.booking_strikes` translations. The old card reset endpoint, `POST /physio/patients/{patient}/booking-strikes/reset`, is now unused by the React app. No endpoint or database code changed.
+- `PatientProfilePage.test.tsx` now covers the visible count, zero and unavailable states, and absence of the old card. Reset on a pending online booking request remains in `AppointmentsPage.tsx`, through the separate `POST /physio/booking-requests/{request}/reset-strikes` endpoint.
 - The same reset action exists on a pending online booking request in `pages/physio/AppointmentsPage.tsx` (only when that request has strikes), using `POST /physio/booking-requests/{request}/reset-strikes`. Its test is in `AppointmentsPage.test.tsx`.
 - Number blocking exists in the Admin `BlockedNumbers` screen, `pages/admin/BlockedNumbers.tsx`; this is the only place that creates/removes blocked numbers. A physiotherapist can see the blocked list in booking settings but cannot block/unblock there. In the request sheet, an already blocked request can only be rejected.
 - Missed appointments are not themselves a block action. Booking strikes are online booking no-shows tied to the therapist and booking phone; they are separate from manually missed appointments.
-- Other missed-status visibility: the appointment chain for the patient shows appointment statuses (`pages/physio/patients/AppointmentsChainPage.tsx`), and the appointment screen shows status counts and booking-request strikes (`pages/physio/AppointmentsPage.tsx`). These are not a substitute for the patient-specific online booking strike count. The profile badge must continue to read the existing booking-strike endpoint; zero should be hidden per the brief.
-- Related translation group is `physio.booking_strikes` in `resources/lang-parts/en/physio/patients.php` and `resources/lang-parts/ar/physio/patients.php` (both are composed into `lang/*/physio.php`). All seven keys in this group are only used by the card and its reset mutation.
-- `useBookingStrikes` and `useResetPatientStrikes` are only used by this card. Removing those hooks leaves `GET /physio/patients/{patient}/booking-strikes` and `POST /physio/patients/{patient}/booking-strikes/reset` unused by the React app. These are existing endpoints; no endpoint/database change is required. The pending booking request reset uses a separate endpoint and remains in use.
+- Other missed-status visibility: the appointment chain for the patient shows appointment statuses (`pages/physio/patients/AppointmentsChainPage.tsx`), and the appointment screen shows status counts and booking-request strikes (`pages/physio/AppointmentsPage.tsx`). The profile badge preserves the patient-specific online booking strike count.
+- The badge uses a new `missed_online_bookings` key under `physio.patients_patient_profile_page` in the English and Arabic patient translations. The seven card-only `physio.booking_strikes` keys are removed.
 
 ## 4. Locale, theme, and layout details
 
@@ -57,9 +60,7 @@
 
 ## 5. Requested evidence not yet available
 
-- Current application screenshots: BLOCKED for `/physio-dashboard`, `/physio-dashboard/patients`, and a patient profile at 390, 768, 1024 and 1440 in English and Arabic. Protected local routes return a sign-in redirect; no session was available.
-- Exact patients top-area height at 390, 1024 and 1440: BLOCKED for the same reason.
-- MotionCare dashboard reference: BLOCKED because `https://motioncare.app/` could not be opened by the browser tool. No dashboard screenshots were available in the brief. Please attach screenshots if that visual comparison is required.
+- MotionCare dashboard comparison skipped per user request.
 
 ## Other issues observed (outside these flows)
 

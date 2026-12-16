@@ -17,11 +17,11 @@ export type { FilterBarProps, FilterBarSearch } from './filterBarTypes';
  * list's own actions. Immediate mode (no `onApply`) is the default for new lists; apply mode exists so a page can
  * move over without changing its behaviour in the same step.
  */
-export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'md', moreContentClassName, moreIconOnly = false, moreIcon = FunnelIcon, moreLook = 'default', collapseOnMobile = false, active = false, onClear, onApply, busy = false, actions, touch = false, appearance = 'default', activeCount }: FilterBarProps) {
+export function FilterBar({ search, searchWide = false, filters, more, moreCount = 0, moreWidth = 'md', moreContentClassName, moreIconOnly = false, moreIcon = FunnelIcon, moreLook = 'default', collapseOnMobile = false, active = false, clearLabel, onClear, onApply, busy = false, actions, touch = false, appearance = 'default', activeCount }: FilterBarProps) {
   const admin = appearance === 'admin';
   collapseOnMobile = collapseOnMobile || admin;
   touch = touch || admin;
-  const count = admin ? (activeCount ?? moreCount) : moreCount;
+  const count = activeCount ?? moreCount;
   const { t } = useT();
   const isMobile = useIsMobile();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -52,6 +52,7 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'm
     <Toolbar
       align={moreLook === 'notif' ? 'center' : 'end'}
       search={search ? <FilterSearch key={cleared} search={search} onSubmit={onApply} touch={touch} /> : undefined}
+      searchWide={searchWide}
       filters={
         <>
           {collapsed ? null : filters}
@@ -95,7 +96,7 @@ export function FilterBar({ search, filters, more, moreCount = 0, moreWidth = 'm
                   onClear();
                 }}
               >
-                {admin ? t('admin.ui.clear_all') : t('kit.filter_bar.clear')}
+                {admin ? t('admin.ui.clear_all') : clearLabel ?? t('kit.filter_bar.clear')}
               </Button>
             </>
           ) : null}

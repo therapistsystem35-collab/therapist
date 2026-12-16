@@ -40,6 +40,7 @@ import { Stack } from '@/components/common/layout/layout';
 import { PageIdentityHeader } from '@/components/common/layout/PageIdentityHeader';
 import {
   unlinkBlockedReasons,
+  useBookingStrikes,
   usePatientProfile,
   useSendPatientActivation,
   useSetPatientReminders,
@@ -58,7 +59,6 @@ import { useLocale } from '@/lib/i18n/I18nProvider';
 import { Ltr, ltrText } from '@/components/common/Ltr';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 import { Page } from '@/components/common/layout/Page';
-import { BookingStrikesCard } from './BookingStrikesCard';
 import { GuardiansCard } from './GuardiansCard';
 import { useCaseSuggestions } from '@/lib/api/physio/cases';
 import { PatientRecordNav } from './PatientRecordNav';
@@ -73,6 +73,15 @@ const CASES_OPEN_KEY = 'theralink.physio.patientProfile.casesOpen';
 const PAGE_SIZE = 10;
 
 const STATUS_TONE: Record<string, StatusDotTone> = { active: 'success', on_hold: 'warning' };
+
+function MissedOnlineBookingsBadge({ patientId }: { patientId: string }) {
+  const missed = useBookingStrikes(patientId);
+  const count = missed.data?.available ? missed.data.strikes : 0;
+
+  if (count === 0) return null;
+
+  return <Badge tone="warning">{tChoice('physio.patients_patient_profile_page.missed_online_bookings', count, { count })}</Badge>;
+}
 
 /** "● Active" / "● On Hold" / "● Closed": a dot and text, no pill (as on the production profile). */
 function CaseStatus({ status, size }: { status: string; size?: 'sm' | 'md' }) {
@@ -275,7 +284,12 @@ export function PatientProfilePage() {
         <PageIdentityHeader
           initials={data.initials}
           name={data.name}
-          badges={!data.reminders_enabled ? <Badge tone="warning">{t('physio.patients_patient_profile_page.reminders_off')}</Badge> : undefined}
+          badges={(
+            <>
+              {!data.reminders_enabled ? <Badge tone="warning">{t('physio.patients_patient_profile_page.reminders_off')}</Badge> : null}
+              <MissedOnlineBookingsBadge patientId={patientId} />
+            </>
+          )}
           actions={(
             <>
               <Button writes variant="tinted" size="record" type="button" onClick={() => setBookingOpen(true)} icon={<Icon icon={CalendarDaysIcon} />}>{t('physio.patients_patient_profile_page.schedule')}</Button>
@@ -285,8 +299,6 @@ export function PatientProfilePage() {
         />
 
         <PatientInfoCard data={data} patientId={patientId} active={active} onCases={scrollToCases} onBook={() => setBookingOpen(true)} />
-
-        <BookingStrikesCard patientId={patientId} />
 
         <GuardiansCard patientId={patientId} />
 

@@ -34,6 +34,10 @@ return [
             'title' => 'Payment needs a refund or a manual check',
             'message' => ':name paid :amount but the plan was not changed. Reference: :reference. Open Whish Pay to refresh or refund.',
         ],
+        'payment_amount_unverified' => [
+            'title' => 'Whish payment needs amount verification',
+            'message' => 'Whish reported payment :reference for :amount, but its response omitted the amount or currency. No subscription days were added. Review the payment and use Apply now after Whish returns matching amount and currency.',
+        ],
         'payment_not_applied' => [
             'title' => 'Payment received but not applied',
             'message' => 'We received your payment (reference :reference), but your plan was already updated by another payment, so this one was not applied. Please contact us.',

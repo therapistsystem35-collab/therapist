@@ -82,6 +82,11 @@ export type AnalysisUpgradeKey =
 /** PhysioAnalysisResource. */
 export type Analysis = {
   period: string;
+  onlineBooking: {
+    total: number;
+    new_patients: number;
+    returning_patients: number;
+  } | null;
   exports_enabled: boolean;
   exports_upgrade_plan: string | null;
   access: Record<string, boolean>;

@@ -70,6 +70,7 @@ async function open(extra: Record<string, unknown> = {}, routes: Record<string, 
     locale,
     routes: {
       [PROFILE]: { data: profile(extra) },
+      'GET /physio/patients/:id/booking-strikes': { data: { available: false, strikes: 0 } },
       'GET /physio/cases/suggestions': { titles: [], injury_types: [], causes: [] },
       ...routes,
     } as never,
@@ -112,6 +113,34 @@ describe('physio patient profile: booking code (HUS-90)', () => {
     expect(hasText(page.root, 'A7K4M9QD')).toBe(false);
     expect(hasText(page.root, 'Booking code')).toBe(false);
     expect(byRole(page.root, 'button', /booking code/i)).toBeNull();
+  });
+});
+
+describe('physio patient profile: missed online bookings badge', () => {
+  it('shows the labelled count in the identity header and hides the old card', async () => {
+    const page = await open({}, {
+      'GET /physio/patients/:id/booking-strikes': { data: { available: true, strikes: 2 } },
+    });
+
+    await waitFor(() => hasText(page.root, '2 missed online bookings'));
+    expect(page.api.last('GET /physio/patients/:id/booking-strikes')?.url).toBe(`/physio/patients/${encodeURIComponent(PID)}/booking-strikes`);
+    expect(hasText(page.root, 'Reset')).toBe(false);
+    expect(hasText(page.root, 'Online booking')).toBe(false);
+  });
+
+  it('hides the badge at zero or when booking strikes are unavailable', async () => {
+    const zero = await open({}, {
+      'GET /physio/patients/:id/booking-strikes': { data: { available: true, strikes: 0 } },
+    });
+    await waitFor(() => zero.api.last('GET /physio/patients/:id/booking-strikes') !== undefined);
+    expect(hasText(zero.root, 'missed online booking')).toBe(false);
+    zero.unmount();
+
+    const unavailable = await open({}, {
+      'GET /physio/patients/:id/booking-strikes': { data: { available: false, strikes: 3 } },
+    });
+    await waitFor(() => unavailable.api.last('GET /physio/patients/:id/booking-strikes') !== undefined);
+    expect(hasText(unavailable.root, 'missed online booking')).toBe(false);
   });
 });
 

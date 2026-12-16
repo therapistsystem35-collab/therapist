@@ -225,6 +225,51 @@ export function PhysioAnalysisPage() {
               </>
             ) : null}
           </InsightRegion>
+          {data?.onlineBooking ? (
+            <section aria-labelledby="online-booking-heading" className="grid min-w-0 gap-3.5">
+              <h2 id="online-booking-heading" className="m-0 text-sm font-semibold text-foreground">{t('physio.analysis_page.online_booking')}</h2>
+              <div className="grid min-w-0 items-center gap-4 sm:grid-cols-[minmax(9rem,0.7fr)_minmax(0,1.3fr)] sm:gap-8">
+                <div className="grid gap-1">
+                  <p className="m-0 text-sm text-muted-foreground">{t('physio.analysis_page.online_appointments')}</p>
+                  <p className="m-0 text-3xl font-semibold leading-none tabular-nums text-foreground">{data.onlineBooking.total}</p>
+                </div>
+                {data.onlineBooking.total > 0 ? (
+                  <div className="grid min-w-0 gap-3">
+                    <div
+                      role="img"
+                      aria-label={t('physio.analysis_page.online_booking_chart_summary', {
+                        total: data.onlineBooking.total,
+                        new: data.onlineBooking.new_patients,
+                        returning: data.onlineBooking.returning_patients,
+                      })}
+                      className="flex h-4 min-w-0 overflow-hidden rounded-full bg-muted"
+                    >
+                      {data.onlineBooking.new_patients > 0 ? (
+                        <span className="h-full bg-primary" style={{ width: `${(data.onlineBooking.new_patients / data.onlineBooking.total) * 100}%` }} />
+                      ) : null}
+                      {data.onlineBooking.returning_patients > 0 ? (
+                        <span className="h-full bg-status-success-dot" style={{ width: `${(data.onlineBooking.returning_patients / data.onlineBooking.total) * 100}%` }} />
+                      ) : null}
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-primary" />
+                        <span className="min-w-0 truncate text-muted-foreground">{t('physio.analysis_page.new_patients')}</span>
+                        <span className="ms-auto tabular-nums font-semibold text-foreground">{data.onlineBooking.new_patients}</span>
+                      </div>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-status-success-dot" />
+                        <span className="min-w-0 truncate text-muted-foreground">{t('physio.analysis_page.returning_patients')}</span>
+                        <span className="ms-auto tabular-nums font-semibold text-foreground">{data.onlineBooking.returning_patients}</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="m-0 text-sm text-muted-foreground">{t('physio.analysis_page.no_online_appointments_in_period')}</p>
+                )}
+              </div>
+            </section>
+          ) : null}
         </>
       )}
       {bookingPatient !== null ? (

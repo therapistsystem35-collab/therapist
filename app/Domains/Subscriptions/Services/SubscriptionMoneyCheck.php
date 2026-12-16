@@ -60,6 +60,11 @@ final class SubscriptionMoneyCheck
                 $violations[2][] = "{$intent->external_id}: marked successful with {$applied} end date change(s)";
             }
 
+            if ($intent->status === 'success' && (bool) config('subscriptions.whish_require_amount_currency', true)
+                && ! (bool) ($context['amount_verified'] ?? false)) {
+                $violations[4][] = "{$intent->external_id}: days applied without verified amount and currency";
+            }
+
             if ($applied > 1) {
                 $violations[3][] = "{$intent->external_id}: added days {$applied} times";
             }
@@ -68,6 +73,10 @@ final class SubscriptionMoneyCheck
 
             if ($payment !== null && round((float) $payment->amount, 2) !== round((float) $intent->amount, 2)) {
                 $violations[4][] = "{$intent->external_id}: recorded {$payment->amount}, charged {$intent->amount}";
+            }
+
+            if ($payment !== null && strcasecmp((string) $payment->currency, (string) $intent->currency) !== 0) {
+                $violations[4][] = "{$intent->external_id}: recorded currency {$payment->currency}, charged currency {$intent->currency}";
             }
 
             $expected = $context['expected_amount'] ?? null;

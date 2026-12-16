@@ -8,6 +8,7 @@ use App\Core\Export\ResolvesPeriodDateRange;
 use App\Core\Support\EncryptedId;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
+use App\Domains\Analytics\Physio\Repositories\OnlineBookingAnalyticsRepository;
 use App\Domains\Analytics\Physio\Support\AnalyticsUpgradeHints;
 use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
@@ -23,6 +24,7 @@ final class PhysioAnalysisPresenter
         private readonly PhysioAnalyticsMetricGate $gate,
         private readonly FeatureAccessService $features,
         private readonly AnalyticsUpgradeHints $hints,
+        private readonly OnlineBookingAnalyticsRepository $onlineBooking,
     ) {}
 
     /**
@@ -51,6 +53,10 @@ final class PhysioAnalysisPresenter
                 'reminders_sent' => $this->hints->planGrantingMetric(PhysioAnalyticsMetricGate::REMINDERS_SENT),
             ],
             'dashboard' => $this->dashboard($therapistId, $period, $dateFrom, $dateTo, $access),
+            'onlineBooking' => $therapistId === 0 ? null : $this->onlineBooking->summarize(
+                $therapistId,
+                ...ResolvesPeriodDateRange::resolve($period, $dateFrom, $dateTo),
+            ),
             'charts' => $this->charts($therapistId, $period, $dateFrom, $dateTo, $access),
         ];
     }

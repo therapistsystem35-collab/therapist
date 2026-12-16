@@ -25,9 +25,14 @@ function fakeWhish(array &$statuses = []): void
 
         $status = $statuses[$request['externalId']] ?? 'pending';
 
+        $intent = WhishPaymentIntent::query()->where('external_id', $request['externalId'])->first();
+        $confirmation = $status === 'success' && $intent !== null
+            ? ['amount' => (float) $intent->amount, 'currency' => (string) $intent->currency]
+            : [];
+
         return $status === 'unreachable'
             ? Http::response('down', 502)
-            : Http::response(['status' => true, 'code' => null, 'data' => ['collectStatus' => $status]]);
+            : Http::response(['status' => true, 'code' => null, 'data' => ['collectStatus' => $status, ...$confirmation]]);
     });
 }
 

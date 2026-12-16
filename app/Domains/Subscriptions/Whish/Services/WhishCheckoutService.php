@@ -131,6 +131,17 @@ final class WhishCheckoutService
 
             $intent->refresh();
 
+            // A provider/network error during the callback must not silently wait until the
+            // 30-day sweep. The scheduled job is the recovery path and alerts admins once if
+            // its own status lookup still fails; the intent remains eligible for later retry.
+            $lastCollectStatus = ($intent->context ?? [])['last_collect_status'] ?? null;
+            $statusCouldNotBeVerified = ($lastCollectStatus === null && $intent->last_error !== null)
+                || ($lastCollectStatus !== null && ! in_array($lastCollectStatus, ['success', 'failed', 'pending'], true));
+            if ($statusCouldNotBeVerified && ! isset(($intent->context ?? [])['needs_review'])) {
+                $this->notifier->raiseAdminTask($intent, WhishPaymentNotifier::STATUS_UNKNOWN);
+                $intent->refresh();
+            }
+
             if (! in_array($intent->status, [WhishPaymentIntentStatus::Created, WhishPaymentIntentStatus::Pending], true)) {
                 continue;
             }
@@ -427,6 +438,15 @@ final class WhishCheckoutService
             // Verified only when Whish states both and they match; otherwise the admin is shown it is not.
             $verified = $mismatch === null && isset($answer['amount'], $answer['currency']);
             $intent->forceFill(['context' => [...($intent->context ?? []), 'amount_verified' => $verified, 'paid_confirmed_at' => ($intent->context ?? [])['paid_confirmed_at'] ?? now()->toIso8601String()]])->save();
+
+            if (! $verified && (bool) config('subscriptions.whish_require_amount_currency', true)) {
+                $reason = $mismatch ?? 'Whish confirmed payment but omitted amount and/or currency.';
+                $intent->forceFill(['status' => WhishPaymentIntentStatus::Error, 'last_error' => $reason])->save();
+                $intent->appendEvent('reconcile.amount_unverified', ['detail' => $reason]);
+                $this->notifier->tellOnce($intent, WhishPaymentNotifier::AMOUNT_UNVERIFIED);
+
+                return $intent->fresh() ?? $intent;
+            }
 
             if ($mismatch !== null) {
                 $intent->forceFill(['status' => WhishPaymentIntentStatus::Error, 'last_error' => $mismatch])->save();

@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 return [
     'analysis_page' => [
+        'online_booking' => 'Online booking',
+        'online_appointments' => 'Online appointments',
+        'online_booking_chart_summary' => 'Online appointments: :total total, :new new patients and :returning returning patients',
+        'returning_patients' => 'Returning patients',
+        'no_online_appointments_in_period' => 'No online appointments in this period',
         'no_data_for_this_period' => 'No data for this period',
         'try_selecting_a_wider_date_range' => 'Try selecting a wider date range',
         'analytics' => 'Analytics',

@@ -29,6 +29,8 @@ final class WhishPaymentNotifier
 
     public const string STATUS_UNKNOWN = 'payment_status_unknown';
 
+    public const string AMOUNT_UNVERIFIED = 'payment_amount_unverified';
+
     /**
      * In-app confirmation and the receipt email, each once. A failure to queue the email is reported
      * and left unmarked, so the re-check job sends it later; it never fails the payment.

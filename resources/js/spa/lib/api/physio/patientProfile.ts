@@ -11,8 +11,8 @@ import type { Created, Deleted, Updated } from '../types';
 
 /**
  * Physio patient profile: header, cases, reminders, activation, unlink and the global documents
- * modal's files (/api/physio/patients/{patient}/*; PhysioPatientProfileController), the booking
- * no-shows card (PhysioBookingStrikesController). Resources in app/Http/Resources/Physio/PatientProfile. Every write
+ * modal's files (/api/physio/patients/{patient}/*; PhysioPatientProfileController), and the missed
+ * online-booking badge (PhysioBookingStrikesController). Resources in app/Http/Resources/Physio/PatientProfile. Every write
  * refreshes everything about the patient (`queryKeys.physio.patientRoot`), patientRecord.ts included.
  */
 
@@ -114,7 +114,7 @@ export function useProfileFiles(patientId: string, enabled: boolean) {
   });
 }
 
-/** `available: false` while online booking is off or the patient has no phone: the card stays hidden. */
+/** `available: false` while online booking is off or the patient has no phone: the badge stays hidden. */
 export function useBookingStrikes(patientId: string) {
   return useQuery({
     queryKey: queryKeys.physio.bookingStrikes(patientId),
@@ -224,14 +224,5 @@ export function useDeleteProfileFile(patientId: string) {
     invalidates: refreshPatient(patientId),
     success: t('physio.patients_patient_profile_page.file_deleted'),
     failure: t('physio.patients_patient_profile_page.could_not_delete_the_file'),
-  });
-}
-
-export function useResetPatientStrikes(patientId: string) {
-  return useApiMutation({
-    mutationFn: async () => (await api.post<{ data: { removed: number } }>(`${physioPatientUrl(patientId)}/booking-strikes/reset`)).data,
-    invalidates: refreshPatient(patientId),
-    success: t('physio.booking_strikes.reset_done'),
-    failure: t('physio.booking_strikes.reset_failed'),
   });
 }

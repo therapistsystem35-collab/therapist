@@ -176,12 +176,12 @@ describe('physio patients list', () => {
     expect(page.api.last(LIST)?.params).toMatchObject({ q: 'noor', case: 'closed', account: 'all', practice: 'all' });
 
     // Clear waits while the list is fetching.
-    await press(await waitFor(() => { const clear = byRole(page.root, 'button', 'Clear'); return clear && !clear.hasAttribute('disabled') ? clear : null; }));
+    await press(await waitFor(() => { const clear = byRole(page.root, 'button', 'Clear filters'); return clear && !clear.hasAttribute('disabled') ? clear : null; }));
     await flush();
     expect(page.location().search).toBe('');
     expect(page.api.last(LIST)?.params).toMatchObject({ q: '', case: 'all', account: 'all', practice: 'all' });
     expect((byLabel(page.root, 'Name, phone, or email…') as HTMLInputElement).value).toBe('');
-    expect(byRole(page.root, 'button', 'Clear')).toBeNull();
+    expect(byRole(page.root, 'button', 'Clear filters')).toBeNull();
   });
 
   it('has no Apply button, and no Clear button while nothing is filtered', async () => {
@@ -190,10 +190,10 @@ describe('physio patients list', () => {
     await openMoreFilters(page.root);
 
     expect(byRole(page.root, 'button', 'Apply')).toBeNull();
-    expect(byRole(page.root, 'button', 'Clear')).toBeNull();
+    expect(byRole(page.root, 'button', 'Clear filters')).toBeNull();
   });
 
-  it('shows different empty copy for no patients and for no matches', async () => {
+  it('names active filters in empty results and offers one clear action', async () => {
     const empty = await renderPage(<PhysioPatientsPage />, { path: URL, routes: { [LIST]: list([]) } });
     await waitFor(() => hasText(empty.root, 'No patients yet.'));
     empty.unmount();
@@ -201,6 +201,9 @@ describe('physio patients list', () => {
     const filtered = await renderPage(<PhysioPatientsPage />, { path: `${URL}?case=open`, routes: { [LIST]: list([]) } });
     await waitFor(() => hasText(filtered.root, 'No patients match the current filters.'));
     expect(hasText(filtered.root, 'No patients yet.')).toBe(false);
+    expect(hasText(filtered.root, 'Case: Open')).toBe(true);
+    await press(byRole(filtered.root, 'button', 'Clear filters'));
+    expect(filtered.location().search).toBe('');
   });
 
   it('shows a retryable error, not the empty state, when the list fails', async () => {
@@ -313,7 +316,7 @@ describe('physio patients list', () => {
     await waitFor(() => page.api.last(LIST)?.params?.q === 'ali', 'the search request');
     expect(page.api.last(LIST)?.params?.cursor).toBeUndefined();
   });
-  it('has an accessible "Patients" heading and one "Add patient" button on the filter row that opens the dialog', async () => {
+  it('has an accessible "Patients" heading and one "Add patient" button that opens the dialog', async () => {
     const page = await renderPage(<PhysioPatientsPage />, { path: URL, routes: { [LIST]: list([row('p1', 'Ali Haddad')]) } });
     await waitFor(() => hasText(page.root, 'Ali Haddad'));
 
@@ -327,16 +330,29 @@ describe('physio patients list', () => {
     expect(textOf(dialog)).toContain('Add patient');
   });
 
-  it('shows the counts as "12 patients · 7 open · 5 closed" beside recently opened, not in the column headers', async () => {
+  it('uses the caseload count cards to set and clear the Case filter while keeping the select in sync', async () => {
     const page = await renderPage(<PhysioPatientsPage />, {
       path: URL,
       routes: { [LIST]: list([row('p1', 'Ali Haddad')], {}, { stats: { caseload: 12, open_cases: 7, closed_cases: 5, pinned_count: 0, pin_limit: 10 } }) },
     });
     await waitFor(() => hasText(page.root, 'Ali Haddad'));
 
-    const summary = await waitFor(() => page.root.querySelector<HTMLElement>('[aria-label="Caseload summary"]'), 'the caseload summary');
-    expect(textOf(summary)).toBe('12 patients · 7 open · 5 closed');
-    expect(summary.closest('header')).toBeNull();
+    const total = byRole(page.root, 'button', /12\s+Total/);
+    const open = byRole(page.root, 'button', /7\s+Open/);
+    const closed = byRole(page.root, 'button', /5\s+Closed/);
+    expect(total?.getAttribute('aria-pressed')).toBe('true');
+    expect(open?.getAttribute('aria-pressed')).toBe('false');
+    expect(closed?.getAttribute('aria-pressed')).toBe('false');
+
+    await press(open);
+    await waitFor(() => page.api.last(LIST)?.params?.case === 'open');
+    expect(page.location().search).toBe('?case=open');
+    expect(byRole(page.root, 'button', /7\s+Open/)?.getAttribute('aria-pressed')).toBe('true');
+    expect((byLabel(page.root, /^Case status/) as HTMLSelectElement).value).toBe('open');
+
+    await press(byRole(page.root, 'button', /7\s+Open/));
+    await waitFor(() => page.location().search === '');
+    expect(byRole(page.root, 'button', /12\s+Total/)?.getAttribute('aria-pressed')).toBe('true');
 
     const headers = Array.from(page.root.querySelectorAll('th')).map((cell) => textOf(cell));
     expect(headers).toContain('Name');
@@ -389,7 +405,7 @@ describe('physio patients list', () => {
     expect(Array.from(practice.options).map((option) => option.textContent)).toEqual(['All', 'Clinic', 'Private', 'Clinic + Private']);
   });
 
-  it('shows a placeholder, not zeros, in the header totals while the list loads', async () => {
+  it('shows placeholders, not zeros, in the count cards while the list loads', async () => {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => { release = resolve; });
     const page = await renderPage(<PhysioPatientsPage />, {
@@ -397,13 +413,28 @@ describe('physio patients list', () => {
       routes: { [LIST]: async () => { await gate; return list([row('p1', 'Ali Haddad')], {}, { stats: { caseload: 1, open_cases: 1, closed_cases: 0, pinned_count: 0, pin_limit: 10 } }); } },
     });
 
-    const summary = await waitFor(() => page.root.querySelector<HTMLElement>('[aria-label="Caseload summary"]'), 'the caseload summary');
+    const summary = await waitFor(() => page.root.querySelector<HTMLElement>('[aria-label="Caseload summary"]'), 'the count cards');
     expect(summary.getAttribute('aria-busy')).toBe('true');
-    expect(textOf(summary)).toBe('');
+    expect(allByRole(summary, 'button').map((button) => textOf(button).trim().startsWith('—'))).toEqual([true, true, true]);
 
     release();
     await waitFor(() => hasText(page.root, 'Ali Haddad'));
-    expect(textOf(page.root.querySelector('[aria-label="Caseload summary"]'))).toBe('1 patient · 1 open · 0 closed');
+    expect(allByRole(page.root.querySelector('[aria-label="Caseload summary"]')!, 'button').map((button) => button.getAttribute('aria-label')?.split(' ')[0])).toEqual(['1', '1', '0']);
+  });
+
+  it('keeps recently opened patients in a toolbar menu when filters are active', async () => {
+    const page = await renderPage(<PhysioPatientsPage />, {
+      path: `${URL}?case=open`,
+      routes: {
+        [LIST]: list([row('p1', 'Ali Haddad')]),
+        'GET /physio/recent-patients': { data: [{ id: 'recent/1', name: 'Sarah Demo', initials: 'SD', file_no: 'F-91' }] },
+      },
+    });
+    await waitFor(() => hasText(page.root, 'Ali Haddad'));
+
+    await press(byRole(page.root, 'button', 'Recently opened'));
+    await press(await waitFor(() => byRole(page.root, 'link', 'Sarah Demo · F-91')));
+    expect(page.location().search).toBe('?patient_id=recent%2F1');
   });
 
   it('draws the column headers muted and the row number muted', async () => {

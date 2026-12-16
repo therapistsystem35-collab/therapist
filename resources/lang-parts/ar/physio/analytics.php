@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 return [
     'analysis_page' => [
+        'online_booking' => 'الحجز عبر الإنترنت',
+        'online_appointments' => 'المواعيد عبر الإنترنت',
+        'online_booking_chart_summary' => 'المواعيد عبر الإنترنت: الإجمالي :total، :new مرضى جدد و:returning مرضى عائدون',
+        'returning_patients' => 'المرضى العائدون',
+        'no_online_appointments_in_period' => 'لا توجد مواعيد عبر الإنترنت في هذه الفترة',
         'no_data_for_this_period' => 'لا توجد بيانات لهذه الفترة',
         'try_selecting_a_wider_date_range' => 'جرّب تحديد نطاق تاريخ أوسع',
         'analytics' => 'التحليلات',

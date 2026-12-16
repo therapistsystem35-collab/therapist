@@ -48,6 +48,7 @@ const noShow = {
 function full(): Analysis {
   return {
     period: 'monthly',
+    onlineBooking: { total: 5, new_patients: 4, returning_patients: 1 },
     exports_enabled: true,
     exports_upgrade_plan: null,
     access: { reminders_sent: true },
@@ -132,6 +133,31 @@ const heatmap = (root: HTMLElement) => allByRole(root, 'table').find((table) => 
 const headings = (root: HTMLElement) => allByRole(root, 'heading').map((heading) => textOf(heading));
 
 describe('PhysioAnalysisPage', () => {
+  it('shows the online appointment split as a chart with only the requested counts', async () => {
+    const page = await open();
+    const section = await waitFor(() => byRole(page.root, 'region', 'Online booking'));
+
+    expect(hasText(section, 'Online appointments5')).toBe(true);
+    expect(hasText(section, 'New patients4')).toBe(true);
+    expect(hasText(section, 'Returning patients1')).toBe(true);
+    expect(hasText(section, 'Booking link visitors')).toBe(false);
+    expect(hasText(section, 'Booking requests')).toBe(false);
+    expect(hasText(section, 'Busiest booking day')).toBe(false);
+    expect(hasText(section, 'Peak appointment hours')).toBe(false);
+    expect(section.querySelector('[role="img"]')?.getAttribute('aria-label')).toBeTruthy();
+  });
+
+  it('shows zero counts and one empty line when the period has no online appointments', async () => {
+    const page = await open(analysis((data) => {
+      data.onlineBooking = { total: 0, new_patients: 0, returning_patients: 0 };
+    }));
+    const section = await waitFor(() => byRole(page.root, 'region', 'Online booking'));
+
+    expect(hasText(section, 'Online appointments0')).toBe(true);
+    expect(hasText(section, 'No online appointments in this period')).toBe(true);
+    expect(section.textContent?.match(/No online appointments in this period/g)).toHaveLength(1);
+    expect(section.querySelector('[role="img"]')).toBeNull();
+  });
   it('lays the sections out in the order of the Filament page', async () => {
     const page = await loaded();
 
@@ -150,6 +176,7 @@ describe('PhysioAnalysisPage', () => {
       'For reference',
       'Exercise library usage',
       'Body areas of new cases',
+      'Online booking',
     ]);
     expect(hasText(page.root, 'Key insight — Tuesdays are your busiest day.')).toBe(true);
     expect(hasText(page.root, 'Appointment activity')).toBe(false);
