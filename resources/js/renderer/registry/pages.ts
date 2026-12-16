@@ -4,5 +4,3 @@
  */
 export const PAGE_FILES = ['marketing', 'blog', 'errors'] as const;
 
-export type PageFile = (typeof PAGE_FILES)[number];
-
