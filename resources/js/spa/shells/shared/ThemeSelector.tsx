@@ -71,9 +71,9 @@ function readPreference(): ThemePreference {
 }
 
 /** `inline` is the Patient control outside a menu (the profile page): a segmented control instead of menu items. */
-export function ThemeSelector({ panel, inline = false }: { panel: 'physio' | 'patient'; inline?: boolean }) {
+export function ThemeSelector({ panel, inline = false, inMenu = false }: { panel: 'physio' | 'patient'; inline?: boolean; inMenu?: boolean }) {
   if (panel === 'physio') {
-    return <PhysioThemeSelector />;
+    return <PhysioThemeSelector inMenu={inMenu} />;
   }
   return <PatientThemeSelector inline={inline} />;
 }
@@ -82,7 +82,7 @@ export function ThemeSelector({ panel, inline = false }: { panel: 'physio' | 'pa
 const TRIGGER_WRAP =
   'inline-flex min-w-0 [&>button]:h-(--shell-theme-h) [&>button]:min-w-(--shell-theme-min-w) [&>button]:justify-between [&>button]:gap-2 [&>button]:rounded-(--shell-theme-radius) [&>button]:border [&>button]:border-control-border [&>button]:bg-background [&>button]:ps-(--shell-theme-pad-s) [&>button]:pe-(--shell-theme-pad-e) [&>button]:text-(length:--shell-theme-font) [&>button]:font-semibold [&>button]:text-foreground [&>button]:shadow-none hover:[&>button]:border-primary/35 [&>button[data-state=open]]:border-primary/45 [&>button[data-state=open]_[data-chevron]]:rotate-180';
 
-function PhysioThemeSelector() {
+function PhysioThemeSelector({ inMenu }: { inMenu: boolean }) {
   const { theme, setTheme } = useTheme('physio');
   const save = useSavePhysioPanelTheme();
   // Theme is how the screen looks: it still switches when read only, it just is not saved.
@@ -103,6 +103,21 @@ function PhysioThemeSelector() {
       setTheme(previous);
     });
   };
+
+  if (inMenu) {
+    return (
+      <DropdownMenuRadioGroup
+        label={t('physio.shell_physio_shell.theme')}
+        value={theme}
+        onChange={apply}
+        options={PANEL_THEMES.map((value) => ({
+          value,
+          label: PHYSIO_LABELS[value],
+          leading: <span className={`size-3 shrink-0 rounded-full ${SWATCH[value]}`} aria-hidden="true" />,
+        }))}
+      />
+    );
+  }
 
   return (
     <div className="inline-flex min-w-0 shrink items-center gap-(--shell-theme-gap)">

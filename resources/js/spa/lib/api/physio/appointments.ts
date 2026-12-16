@@ -49,6 +49,10 @@ export type CalendarAppointmentDetail = {
   phoneDisplay: string | null;
   notes: string | null;
   remindersEnabled: boolean;
+  /** Read-only booking metadata; the calendar feed never includes booking codes or request secrets. */
+  isOnlineBooked: boolean;
+  onlineBookedAt: string | null;
+  onlinePatientType: 'new' | 'returning' | null;
   /** The patient's encrypted id; null for a walk-in. */
   patientKey: string | null;
 };

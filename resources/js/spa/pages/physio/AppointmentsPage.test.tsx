@@ -43,6 +43,9 @@ const detail = (extra: Record<string, unknown> = {}) => ({
   phoneDisplay: null,
   notes: null,
   remindersEnabled: true,
+  isOnlineBooked: false,
+  onlineBookedAt: null,
+  onlinePatientType: null,
   patientKey: 'p1',
   ...extra,
 });

@@ -30,7 +30,7 @@ const PHYSIO_ITEM =
 const THEME_MENU = 'w-(--shell-theme-menu-w) min-w-0 rounded-(--shell-theme-menu-radius) p-(--shell-theme-menu-pad) shadow-overlay';
 // The kit's own indicator (first span) is hidden: the row ends in a check.
 const THEME_ITEM =
-  'group/item min-h-(--shell-theme-item-min-h) gap-2 rounded-sm px-(--shell-theme-item-pad-x) py-(--shell-theme-item-pad-y) text-(length:--shell-theme-item-font) font-semibold text-muted-foreground focus:bg-primary/10 focus:text-foreground data-[state=checked]:bg-primary/11 data-[state=checked]:text-primary-ink [&>span:first-child]:hidden';
+  'group/item min-h-(--shell-theme-item-min-h) gap-2 rounded-sm px-(--shell-theme-item-pad-x) py-(--shell-theme-item-pad-y) text-(length:--shell-theme-item-font) font-semibold text-muted-foreground focus:bg-primary/10 focus:text-foreground focus-visible:shadow-focus data-[state=checked]:bg-primary/11 data-[state=checked]:text-primary-ink [&>span:first-child]:hidden';
 // The kit item's destructive styles sit behind data-[variant=destructive]:, so the physio red is set on that same variant.
 const PHYSIO_DANGER_ITEM =
   'text-physio-danger focus:bg-physio-danger-soft focus:text-physio-danger data-[variant=destructive]:text-physio-danger data-[variant=destructive]:focus:bg-physio-danger-soft data-[variant=destructive]:focus:text-physio-danger dark:data-[variant=destructive]:focus:bg-physio-danger-soft data-[variant=destructive]:*:[svg]:text-physio-danger!';
@@ -132,7 +132,7 @@ export function DropdownMenuRadioGroup<T extends string>({
   options,
   onChange,
 }: {
-  label?: string;
+  label?: ReactNode;
   value: T;
   options: ReadonlyArray<{ value: T; label: ReactNode; leading?: ReactNode }>;
   onChange: (value: T) => void;
@@ -144,7 +144,7 @@ export function DropdownMenuRadioGroup<T extends string>({
       {label ? <MenuLabel className="text-label text-muted-foreground">{label}</MenuLabel> : null}
       <MenuRadioGroup value={value} onValueChange={(next) => onChange(next as T)}>
         {options.map((option) => (
-          <MenuRadioItem key={option.value} value={option.value} className={cn(theme && THEME_ITEM)}>
+          <MenuRadioItem key={option.value} value={option.value} className={cn(theme && THEME_ITEM, 'focus-visible:shadow-focus')}>
             {option.leading}
             {theme ? <span className="flex-1">{option.label}</span> : option.label}
             {theme ? <span className="invisible group-data-[state=checked]/item:visible"><Icon icon={CheckIcon} /></span> : null}

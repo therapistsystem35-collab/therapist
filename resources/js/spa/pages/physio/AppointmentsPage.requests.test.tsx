@@ -121,7 +121,7 @@ describe('physio booking requests: accept dialog (HUS-169)', () => {
 
     expect(byRole(dialog, 'button', label)?.getAttribute('aria-pressed')).toBe('true');
     expect(hasText(dialog, hint)).toBe(true);
-    expect(byLabel(dialog, /^Patient name/) !== null).toBe(needs.needsName === true);
+    expect(byLabel(dialog, /^Patient name/) !== null).toBe((needs as { needsName?: boolean }).needsName === true);
     expect(byLabel(dialog, /^The guardian is the patient's/)).toBeNull();
 
     await press(byRole(dialog, 'button', 'Accept'));

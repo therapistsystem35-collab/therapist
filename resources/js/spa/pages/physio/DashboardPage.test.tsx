@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reply } from '@/test/api';
-import { allByRole, byRole, hasText, textOf, waitFor } from '@/test/dom';
+import { allByRole, byRole, hasText, press, textOf, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { PhysioDashboardPage } from './DashboardPage';
 
@@ -43,6 +43,12 @@ describe('physio dashboard', () => {
 
     await waitFor(() => byRole(page.root, 'alert'));
     expect(page.root.querySelectorAll('[aria-busy="true"]').length).toBe(0);
+    // Each panel carries its own retry, and the hero still greets.
+    for (const slot of ['dashboard-schedule', 'dashboard-follow-ups', 'dashboard-recent']) {
+      expect(byRole(page.root.querySelector(`[data-slot="${slot}"]`)!, 'alert')).not.toBeNull();
+    }
+    expect(allByRole(page.root, 'button', /retry|try again/i).length).toBeGreaterThanOrEqual(3);
+    expect(byRole(page.root, 'heading', 'Welcome back')?.tagName).toBe('H1');
   });
 });
 
@@ -72,10 +78,10 @@ const open = async (data: unknown = full) => {
 };
 
 /** The panel (card) whose heading is this title. */
-const panel = (root: ParentNode, title: string) => byRole(root, 'heading', title)?.closest('[data-slot="card"]') ?? null;
+const panel = (root: ParentNode, title: string | RegExp) => byRole(root, 'heading', title)?.closest('[data-slot="card"]') ?? null;
 
-describe('physio dashboard: hero and metrics', () => {
-  it('greets the therapist in one hero card with the subtitle, the Care in motion line and the illustration', async () => {
+describe('physio dashboard: welcome banner and metrics', () => {
+  it('greets the therapist in a compact banner with one supporting line', async () => {
     const page = await open();
     const h1s = page.root.querySelectorAll('h1');
     expect(h1s.length).toBe(1);
@@ -84,12 +90,11 @@ describe('physio dashboard: hero and metrics', () => {
     const hero = h1s[0].closest('[data-slot="card"]')!;
     expect(hero).not.toBeNull();
     expect(hasText(hero, 'Ready to help your patients today?')).toBe(true);
-    expect(hasText(hero, 'Follow-ups, sessions, and the people under your care in one place.')).toBe(true);
-    // The illustration is decorative: empty alt, and hidden from assistive tech with its fade.
-    const art = hero.querySelector('img');
-    expect(art?.getAttribute('src')).toBe('/Images/spin-images/appointment.webp');
-    expect(art?.getAttribute('alt')).toBe('');
-    expect(art?.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(hero.querySelectorAll('p')).toHaveLength(1);
+    expect(hero.querySelectorAll('a, button')).toHaveLength(0);
+    const art = hero.querySelector('[data-slot="hero-art"] img')!;
+    expect(art.getAttribute('src')).toBe('/Images/spin-images/appointment.webp');
+    expect(art.getAttribute('alt')).toBe('');
   });
 
   it('labels the metrics and shows the three numbers with their captions', async () => {
@@ -100,9 +105,20 @@ describe('physio dashboard: hero and metrics', () => {
       expect(hasText(page.root, text)).toBe(true);
     }
   });
+
+  it('makes each key number a link to where it lives', async () => {
+    const page = await open();
+    const stats = page.root.querySelector('[data-slot="dashboard-stats"]')!;
+
+    expect(allByRole(stats, 'link').map((link) => [textOf(link), link.getAttribute('href')])).toEqual([
+      ["Today's appointments4All statuses", '/physio-dashboard/appointments'],
+      ['Upcoming sessions9This week', '/physio-dashboard/appointments'],
+      ['Open cases17Under your care', '/physio-dashboard/patients'],
+    ]);
+  });
 });
 
-describe('physio dashboard: hero today', () => {
+describe('physio dashboard: welcome date', () => {
   // Monday 16 November 2026, 08:00 local. Only Date is faked, so the query and waitFor timers still run.
   const monday = new Date(2026, 10, 16, 8, 0);
   beforeEach(() => {
@@ -114,8 +130,6 @@ describe('physio dashboard: hero today', () => {
   });
 
   const heroOf = (root: ParentNode) => root.querySelector('h1')!.closest('[data-slot="card"]')!;
-  const chips = (root: ParentNode) => Array.from(heroOf(root).querySelectorAll('[data-slot="hero-chip"]')).map((chip) => textOf(chip));
-
   it('puts today\'s date above the greeting as a <time> eyebrow', async () => {
     const page = await open();
     const time = heroOf(page.root).querySelector('time')!;
@@ -132,149 +146,143 @@ describe('physio dashboard: hero today', () => {
     const page = await renderPage(<PhysioDashboardPage />, { path: '/physio-dashboard', locale: 'ar', routes: { 'GET /physio/dashboard': { data: full } as never } });
     await waitFor(() => hasText(page.root, 'Noor Saab'), 'the follow-ups');
 
-    expect(hasText(page.root, 'Follow-up · مجدول')).toBe(true);
-    expect(hasText(page.root, 'Assessment · فائت')).toBe(true);
+    expect(hasText(page.root, 'مجدول')).toBe(true);
+    expect(hasText(page.root, 'فائت')).toBe(true);
+    expect(hasText(page.root, 'التالي')).toBe(true);
     expect(hasText(page.root, 'قبل ٤٥ يومًا')).toBe(true);
-    expect(hasText(page.root, 'آخر جلسة ٠١ مايو ٢٠٢٦')).toBe(true);
+    expect(byRole(page.root, 'heading', 'أهلًا بعودتك، د. Saab')).not.toBeNull();
   });
 
   it('formats the date in the active locale (Arabic)', async () => {
     const page = await renderPage(<PhysioDashboardPage />, { path: '/physio-dashboard', locale: 'ar', routes: { 'GET /physio/dashboard': { data: full } as never } });
-    await waitFor(() => page.root.querySelector('[data-slot="hero-chip"]') !== null, 'hero chips');
+    await waitFor(() => hasText(page.root, 'Noor Saab'), 'dashboard content');
     const time = heroOf(page.root).querySelector('time')!;
 
     expect(time.getAttribute('datetime')).toBe('2026-11-16');
     expect(textOf(time)).toBe(new Intl.DateTimeFormat('ar-u-nu-arab', { weekday: 'long', day: 'numeric', month: 'long' }).format(monday));
     expect(textOf(time)).toContain('نوفمبر');
-    expect(chips(page.root)[0]).toBe('٤ مواعيد اليوم');
-    expect(chips(page.root)[1]).toBe('التالي: ⁦09:00⁩ · Ali Haddad');
   });
 
-  it('counts today\'s appointments and names the next visit in two chips', async () => {
+  it('keeps appointments and quick action links on their existing destinations', async () => {
     const page = await open();
 
-    expect(chips(page.root)).toEqual(['4 appointments today', 'Next: 09:00 · Ali Haddad']);
-    expect(byRole(heroOf(page.root), 'list', 'Today at a glance')).not.toBeNull();
-  });
-
-  it('uses the singular for one appointment', async () => {
-    const page = await open({ ...full, stats: { ...full.stats, today: 1 } });
-
-    expect(chips(page.root)[0]).toBe('1 appointment today');
-  });
-
-  it('says all done for today once no visits are left ahead', async () => {
-    const page = await open({ ...full, schedule: { ...full.schedule, next: null, done_for_today: true } });
-
-    expect(chips(page.root)).toEqual(['4 appointments today', 'All done for today']);
-    expect(heroOf(page.root).querySelector('[data-slot="hero-chip"] svg')).not.toBeNull();
-  });
-
-  it('shows only "No appointments today" when nothing is booked', async () => {
-    const page = await open({ ...full, stats: { ...full.stats, today: 0 }, schedule: { has_more: false, next: null, done_for_today: false, rows: [] } });
-
-    expect(chips(page.root)).toEqual(['No appointments today']);
-  });
-
-  it('links the schedule and booking buttons to the appointments page', async () => {
-    const page = await open();
-    const hero = heroOf(page.root);
-
-    expect(byRole(hero, 'link', "View today's schedule")?.getAttribute('href')).toBe('/physio-dashboard/appointments');
-    expect(byRole(hero, 'link', 'Schedule appointment')?.getAttribute('href')).toBe('/physio-dashboard/appointments');
-    // Same targets as the schedule panel's View all and the Quick actions row.
     expect(byRole(panel(page.root, "Today's schedule")!, 'link', 'View all')?.getAttribute('href')).toBe('/physio-dashboard/appointments');
     expect(byRole(byRole(page.root, 'navigation', 'Quick actions')!, 'link', 'Schedule appointment')?.getAttribute('href')).toBe('/physio-dashboard/appointments');
-  });
-
-  it('keeps the Care in motion line as the last line of the hero', async () => {
-    const page = await open();
-    const header = heroOf(page.root).querySelector('header')!;
-
-    expect(textOf(header.lastElementChild!)).toBe('Follow-ups, sessions, and the people under your care in one place.');
-  });
-
-  it('holds skeleton chips, not a count, while the dashboard loads', async () => {
-    let release: (value: unknown) => void = () => undefined;
-    const page = await renderPage(<PhysioDashboardPage />, { path: '/physio-dashboard', routes: { 'GET /physio/dashboard': () => new Promise((resolve) => { release = resolve; }) } });
-    const hero = heroOf(page.root);
-
-    expect(hero.querySelector('time')?.getAttribute('datetime')).toBe('2026-11-16');
-    expect(hero.querySelectorAll('[data-slot="hero-summary-loading"] .animate-pulse').length).toBe(2);
-    expect(hero.querySelector('[data-slot="hero-chip"]')).toBeNull();
-
-    release({ data: full });
-    await waitFor(() => hasText(page.root, 'Noor Saab'));
-    expect(chips(page.root)).toEqual(['4 appointments today', 'Next: 09:00 · Ali Haddad']);
   });
 });
 
 describe('physio dashboard: schedule', () => {
-  it('lists today\'s rows with 24h time, name and a "type · status" badge, and links View all when there are more', async () => {
+  it('lists today\'s rows with 24h time, name, type and a status badge, and links View all', async () => {
     const page = await open();
     const schedule = panel(page.root, "Today's schedule");
 
-    expect(hasText(schedule!, 'Appointments for today.')).toBe(true);
     const rows = allByRole(schedule!, 'listitem');
-    expect(rows.map((row) => textOf(row))).toEqual(['09:00Ali HaddadFollow-up · Scheduled', '13:30Lina FaresAssessment · Missed']);
+    expect(rows).toHaveLength(2);
+    expect(textOf(rows[0])).toContain('09:00');
+    expect(textOf(rows[0])).toContain('Ali Haddad');
+    expect(textOf(rows[0])).toContain('Follow-up');
+    expect(textOf(rows[0])).toContain('Scheduled');
+    expect(textOf(rows[1])).toContain('Lina Fares');
+    expect(textOf(rows[1])).toContain('Missed');
     expect(byRole(schedule!, 'link', 'View all')?.getAttribute('href')).toBe('/physio-dashboard/appointments');
-    // The phone-only callout names the next visit.
-    expect(hasText(schedule!, 'Next appointment today')).toBe(true);
-    expect(hasText(schedule!, '09:00 · Ali Haddad')).toBe(true);
+    expect(allByRole(schedule!, 'link').filter((link) => link.closest('li'))).toHaveLength(0);
+  });
+
+  it('marks the next appointment with aria-current and an Up next pill', async () => {
+    const page = await open();
+    const [first, second] = allByRole(panel(page.root, "Today's schedule")!, 'listitem');
+
+    expect(first.getAttribute('aria-current')).toBe('true');
+    expect(hasText(first, 'Up next')).toBe(true);
+    expect(second.getAttribute('aria-current')).toBeNull();
+    expect(hasText(second, 'Up next')).toBe(false);
   });
 
   it('tones each status badge (scheduled is the accent, missed is danger)', async () => {
     const page = await open();
-    const schedule = panel(page.root, "Today's schedule")!;
-    const badges = Array.from(schedule.querySelectorAll('[data-slot="badge"]'));
+    const rows = allByRole(panel(page.root, "Today's schedule")!, 'listitem');
+    const tones = rows.map((row) => Array.from(row.querySelectorAll('[data-slot="badge"]')).pop()!.getAttribute('data-variant'));
 
-    expect(badges.map((badge) => badge.getAttribute('data-variant'))).toEqual(['primary', 'destructive']);
+    expect(tones).toEqual(['primary', 'destructive']);
   });
 
-  it('hides View all when today fits the preview, and says when no visits are left', async () => {
+  it('says when no visits are left today and offers to schedule one', async () => {
     const page = await open({ ...full, schedule: { ...full.schedule, has_more: false, next: null, done_for_today: true } });
     const schedule = panel(page.root, "Today's schedule")!;
 
-    expect(byRole(schedule, 'link', 'View all')).toBeNull();
     expect(hasText(schedule, 'No upcoming appointments left today.')).toBe(true);
-    expect(hasText(schedule, 'Next appointment today')).toBe(false);
+    expect(byRole(schedule, 'link', 'Schedule appointment')?.getAttribute('href')).toBe('/physio-dashboard/appointments');
+    expect(schedule.querySelector('[aria-current]')).toBeNull();
   });
 
-  it('shows the empty state when nothing is booked today', async () => {
+  it('shows the empty state with a Schedule appointment link when nothing is booked today', async () => {
     const page = await open({ ...full, schedule: { has_more: false, next: null, done_for_today: false, rows: [] } });
     const schedule = panel(page.root, "Today's schedule")!;
 
     expect(hasText(schedule, 'No appointments today')).toBe(true);
     expect(hasText(schedule, 'Your schedule is clear for today.')).toBe(true);
     expect(byRole(schedule, 'list')).toBeNull();
+    expect(byRole(schedule, 'link', 'Schedule appointment')?.getAttribute('href')).toBe('/physio-dashboard/appointments');
   });
 });
 
 describe('physio dashboard: follow-ups', () => {
-  it('stacks each follow-up as a row card with a View case link to the case, both ids encoded', async () => {
+  const five = Array.from({ length: 5 }, (_, index) => ({
+    patient_id: `p${index}`,
+    case_id: `c${index}`,
+    patient_name: `Patient ${index}`,
+    initials: `p${index}`,
+    case_title: `Case ${index}`,
+    last_session_date: 'May 1, 2026',
+    days_since_last_session: 40 + index,
+  }));
+
+  it('makes each follow-up row a link to the case, both ids encoded, with no View case button', async () => {
     const page = await open();
-    const followUps = panel(page.root, 'Pending follow-ups')!;
+    const followUps = panel(page.root, /Pending follow-ups/)!;
 
     expect(hasText(followUps, 'Open cases without a session in more than 30 days.')).toBe(true);
-    expect(byRole(followUps, 'table')).toBeNull();
-    const links = allByRole(followUps, 'link', 'View case');
-    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+    expect(byRole(followUps, 'link', 'View case')).toBeNull();
+    expect(allByRole(followUps, 'link').map((link) => link.getAttribute('href'))).toEqual([
       '/physio-dashboard/patients/case?patient_id=p%2F1&case_id=c%201',
       '/physio-dashboard/patients/case?patient_id=p2&case_id=c2',
     ]);
   });
 
-  it('shows days ago and the last session date, or "Never" with no sessions recorded', async () => {
+  it('shows days ago, or "Never" with no sessions recorded, and no last session line', async () => {
     const page = await open();
-    const [recent, never] = allByRole(panel(page.root, 'Pending follow-ups')!, 'listitem');
+    const [recent, never] = allByRole(panel(page.root, /Pending follow-ups/)!, 'listitem');
 
     expect(textOf(recent)).toContain('Noor Saab');
     expect(textOf(recent)).toContain('Knee sprain');
     expect(textOf(recent)).toContain('45 days ago');
-    expect(textOf(recent)).toContain('Last session May 1, 2026');
+    expect(textOf(recent)).not.toContain('Last session');
     expect(recent.querySelector('[data-slot="badge"] svg')).not.toBeNull();
     expect(textOf(never)).toContain('Never');
-    expect(textOf(never)).toContain('No sessions recorded');
+  });
+
+  it('previews three rows and toggles the rest with Show all and Show fewer', async () => {
+    const page = await open({ ...full, follow_ups: five });
+    const followUps = panel(page.root, /Pending follow-ups/)!;
+
+    expect(allByRole(followUps, 'listitem')).toHaveLength(3);
+    expect(hasText(followUps, '5+')).toBe(true);
+    const toggle = byRole(followUps, 'button', 'Show all (5)')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    await press(toggle);
+    expect(allByRole(followUps, 'listitem')).toHaveLength(5);
+    const fewer = byRole(followUps, 'button', 'Show fewer')!;
+    expect(fewer.getAttribute('aria-expanded')).toBe('true');
+
+    await press(fewer);
+    expect(allByRole(followUps, 'listitem')).toHaveLength(3);
+  });
+
+  it('has no toggle for three rows or fewer', async () => {
+    const page = await open();
+
+    expect(byRole(panel(page.root, /Pending follow-ups/)!, 'button')).toBeNull();
   });
 
   it('says there are no follow-ups when every case is recent', async () => {
@@ -284,29 +292,32 @@ describe('physio dashboard: follow-ups', () => {
   });
 });
 
-describe('physio dashboard: rail', () => {
-  it('holds only quick actions then recent patients, no art card, and links the quick actions', async () => {
+describe('physio dashboard: quick actions and recent patients', () => {
+  it('keeps quick actions and recent patients in separate sections and preserves their links', async () => {
     const page = await open();
-    const rail = page.root.querySelector('aside')!;
-
-    expect(rail.querySelector('img')).toBeNull();
-    expect(hasText(rail, 'Follow-ups, sessions, and the people under your care in one place.')).toBe(false);
-    expect(allByRole(rail, 'heading').map((heading) => textOf(heading))).toEqual(['Quick actions', 'Recent patients']);
-    // The illustration appears exactly once on the page, in the hero.
-    expect(page.root.querySelectorAll('img[src="/Images/spin-images/appointment.webp"]').length).toBe(1);
     const quick = byRole(page.root, 'navigation', 'Quick actions')!;
+    const recent = panel(page.root, 'Recent patients')!;
+    expect(quick).not.toBeNull();
+    expect(recent).not.toBeNull();
     expect(byRole(quick, 'link', 'Add patient')?.getAttribute('href')).toBe('/physio-dashboard/patients');
     expect(byRole(quick, 'link', 'Schedule appointment')?.getAttribute('href')).toBe('/physio-dashboard/appointments');
     expect(byRole(quick, 'link', 'Notifications')?.getAttribute('href')).toBe('/physio-dashboard/notifications');
   });
 
-  it('lists recent patients with a View link to the profile and View all', async () => {
+  it('renders the sections inside the dashboard wrapper with the stats under the hero', async () => {
+    const page = await open();
+    const slots = Array.from(page.root.querySelectorAll('[data-slot="dashboard"] [data-slot^="dashboard-"]')).map((el) => el.getAttribute('data-slot'));
+
+    expect(slots).toEqual(['dashboard-hero', 'dashboard-stats', 'dashboard-schedule', 'dashboard-recent', 'dashboard-follow-ups', 'dashboard-quick-actions']);
+    expect(page.root.querySelector('[data-slot="dashboard-stats"]')!.className).toContain('order-3');
+  });
+
+  it('lists recent patients as links to the profile, with View all', async () => {
     const page = await open();
     const recent = panel(page.root, 'Recent patients')!;
 
-    expect(hasText(recent, "Patients you've seen recently.")).toBe(true);
     expect(textOf(byRole(recent, 'listitem'))).toContain('Rima Khoury');
-    expect(byRole(recent, 'link', 'View')?.getAttribute('href')).toBe('/physio-dashboard/patients/profile?patient_id=p%2F9');
+    expect(byRole(recent, 'link', /Rima Khoury/)?.getAttribute('href')).toBe('/physio-dashboard/patients/profile?patient_id=p%2F9');
     expect(byRole(recent, 'link', 'View all')?.getAttribute('href')).toBe('/physio-dashboard/patients');
   });
 
@@ -317,7 +328,7 @@ describe('physio dashboard: rail', () => {
     expect(hasText(recent, 'No patients yet')).toBe(true);
     expect(hasText(recent, 'Add your first patient to get started.')).toBe(true);
     expect(byRole(recent, 'link', 'Add your first patient')?.getAttribute('href')).toBe('/physio-dashboard/patients');
-    expect(byRole(recent, 'link', 'View all')).toBeNull();
+    expect(byRole(recent, 'link', 'View all')?.getAttribute('href')).toBe('/physio-dashboard/patients');
   });
 });
 
@@ -327,7 +338,6 @@ describe('physio dashboard: frame', () => {
 
     expect(hasText(page.root, 'All statuses')).toBe(true);
     expect(page.root.querySelector('p.text-success, p.text-warning, p.text-destructive')).toBeNull();
-    expect(page.root.querySelector('.border-dashed')).toBeNull();
   });
 
   it('keeps the panels on placeholders, free of empty-state copy, while loading', async () => {

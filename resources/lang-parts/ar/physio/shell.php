@@ -5,6 +5,9 @@ declare(strict_types=1);
 return [
     'dashboard_page' => [
         'dashboard' => 'لوحة التحكم',
+        'welcome_back' => 'أهلًا بعودتك',
+        'welcome_back_name' => 'أهلًا بعودتك، :name',
+        'welcome_back_dr' => 'أهلًا بعودتك، د. :name',
         'today_s_appointments' => 'مواعيد اليوم',
         'upcoming_sessions' => 'الجلسات القادمة',
         'open_cases' => 'الحالات المفتوحة',
@@ -51,6 +54,9 @@ return [
         'next_at' => 'التالي: :time · :name',
         'all_done_for_today' => 'انتهت مواعيد اليوم',
         'view_today_s_schedule' => 'عرض جدول اليوم',
+        'up_next' => 'التالي',
+        'show_all_count' => 'عرض الكل (:count)',
+        'show_fewer' => 'عرض أقل',
     ],
     'shell_physio_shell' => [
         'read_only_reason' => 'انتهت خطتك. جدّد الاشتراك لإجراء التغييرات.',
@@ -59,11 +65,8 @@ return [
         'hello_dr' => 'مرحباً د. :name',
         'hello_name' => 'مرحباً :name',
         'hello' => 'مرحباً',
-        'switch_to_arabic' => 'التبديل إلى العربية',
-        'switch_to_english' => 'التبديل إلى الإنجليزية',
-        'locale_short_ar' => 'ع',
-        'locale_short_en' => 'EN',
         'locale_switch_failed' => 'تعذّر تغيير اللغة.',
+        'language' => 'اللغة',
         'theme' => 'المظهر',
         'home' => 'الرئيسية',
     ],

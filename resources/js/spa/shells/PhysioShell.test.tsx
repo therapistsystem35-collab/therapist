@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { reply } from '@/test/api';
+import { bodyOf, reply } from '@/test/api';
 import { allByRole, byRole, hasText, key, press, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { meData, navGroup, navItem, shellData } from '@/test/shell';
@@ -28,6 +28,7 @@ function routes(extra: Record<string, Handler> = {}): Record<string, Handler> {
     'GET /physio/popups': { data: { referral_gift: false, expiry_notice: null, daily_briefing_seen_today: true } },
     'GET /physio/notifications/unread-count': { data: { unread_count: 2 } },
     'PUT /locale': { data: { locale: 'ar' } },
+    'PUT /physio/panel-theme': { data: { theme: 'dark' } },
     ...extra,
   };
 }
@@ -103,7 +104,7 @@ describe('PhysioShell', () => {
     expect(byRole(page.root, 'dialog')).not.toBeNull();
   });
 
-  it('keeps the full shell header on appointments, including page search', async () => {
+  it('hides shell chrome on appointments to give the calendar the full workspace height', async () => {
     const standard = await open('/physio-dashboard');
     await waitFor(() => byRole(standard.root, 'button', 'Search pages…'));
     expect(byRole(standard.root, 'button', 'Daily briefing')).not.toBeNull();
@@ -111,46 +112,44 @@ describe('PhysioShell', () => {
 
     const appointments = await open('/physio-dashboard/appointments');
     await waitFor(() => byRole(appointments.root, 'link', 'Patients'));
-    expect(byRole(appointments.root, 'button', 'Search pages…')).not.toBeNull();
-    expect(byRole(appointments.root, 'button', 'Daily briefing')).not.toBeNull();
-    expect(byRole(appointments.root, 'button', 'Account menu')).not.toBeNull();
+    expect(appointments.root.querySelector('[data-shell-header]')).toBeNull();
+    expect(byRole(appointments.root, 'button', 'Search pages…')).toBeNull();
+    expect(byRole(appointments.root, 'button', 'Daily briefing')).toBeNull();
+    expect(byRole(appointments.root, 'link', 'Appointments')).not.toBeNull();
   });
 
-  it('places the language switch between the briefing and the account menu, except in the template editor', async () => {
-    const page = await open();
-    await waitFor(() => byRole(page.root, 'button', 'Account menu'));
-    const names = allByRole(page.root.querySelector('[data-shell-header]')!, 'button').map((button) => button.getAttribute('aria-label') ?? button.textContent ?? '');
-    const at = (name: string) => names.findIndex((label) => label.includes(name));
-    expect(at('Daily briefing')).toBeGreaterThanOrEqual(0);
-    expect(at('Daily briefing')).toBeLessThan(at('Switch to Arabic'));
-    expect(at('Switch to Arabic')).toBeLessThan(at('Account menu'));
-    page.unmount();
-
-    const editor = await open('/physio-dashboard/templates/create');
-    await waitFor(() => byRole(editor.root, 'button', 'Account menu'));
-    expect(byRole(editor.root, 'button', 'Switch to Arabic')).toBeNull();
-  });
-
-  it('puts the theme select in the header before the avatar, and leaves only Sign out in the account menu', async () => {
+  it('keeps language and theme preferences inside the account menu', async () => {
     const page = await open();
     await waitFor(() => byRole(page.root, 'button', 'Account menu'));
     const bar = page.root.querySelector('[data-shell-header]') as HTMLElement;
-
     const names = allByRole(bar, 'button').map((button) => button.getAttribute('aria-label') ?? button.textContent ?? '');
-    const theme = names.findIndex((label) => label.includes('Colored'));
-    expect(theme).toBeGreaterThan(names.findIndex((label) => label.includes('Switch to Arabic')));
-    expect(theme).toBeLessThan(names.indexOf('Account menu'));
-    expect(hasText(bar, 'Theme')).toBe(true);
-
-    await key(byRole(bar, 'button', /Colored/), 'Enter');
-    const themes = await waitFor(() => byRole(page.root, 'menu', 'Panel theme'), 'the theme menu');
-    expect(allByRole(themes, 'menuitemradio').map((item) => item.textContent)).toEqual(['Colored', 'White', 'Dark']);
-    await key(themes, 'Escape');
+    expect(names).toContain('Daily briefing');
+    expect(names).not.toContain('Switch to Arabic');
+    expect(names.some((label) => label.includes('Colored'))).toBe(false);
 
     await key(byRole(page.root, 'button', 'Account menu'), 'Enter');
     const menu = await waitFor(() => byRole(page.root, 'menu', 'Account menu'), 'the account menu');
-    expect(allByRole(menu, 'menuitem').map((item) => item.textContent)).toEqual(['Sign out']);
-    expect(allByRole(menu, 'menuitemradio')).toHaveLength(0);
+    expect(hasText(menu, 'Language')).toBe(true);
+    expect(hasText(menu, 'Theme')).toBe(true);
+    expect(allByRole(menu, 'menuitemradio').map((item) => item.textContent?.trim())).toEqual(['English', 'العربية', 'Colored', 'White', 'Dark']);
+    expect(byRole(menu, 'menuitemradio', 'English')?.getAttribute('aria-checked')).toBe('true');
+    expect(byRole(menu, 'menuitemradio', 'Colored')?.getAttribute('aria-checked')).toBe('true');
+    expect(allByRole(menu, 'menuitem').map((item) => item.textContent?.trim())).toEqual(['Sign out']);
+
+    await key(menu, 'ArrowDown');
+    expect(document.activeElement?.getAttribute('role')).toBe('menuitemradio');
+    expect(document.activeElement?.className).toContain('focus-visible:shadow-focus');
+    await key(menu, 'Escape');
+    await waitFor(() => byRole(page.root, 'menu', 'Account menu') === null, 'the menu to close on Escape');
+    expect(document.activeElement).toBe(byRole(page.root, 'button', 'Account menu'));
+
+    await key(byRole(page.root, 'button', 'Account menu'), 'Enter');
+    const reopened = await waitFor(() => byRole(page.root, 'menu', 'Account menu'), 'the reopened account menu');
+
+    await press(byRole(reopened, 'menuitemradio', 'Dark'));
+    await waitFor(() => page.api.calls('PUT /physio/panel-theme').length === 1, 'the theme save');
+    expect(bodyOf(page.api.last('PUT /physio/panel-theme'))).toEqual({ theme: 'dark' });
+    expect(byRole(page.root, 'menu')).toBeNull();
   });
 
   it('keeps the toggle in the sidebar and calls the first phone tab Home', async () => {

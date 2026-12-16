@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Events\TherapistCalendarUpdated;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -104,6 +105,44 @@ it('answers the calendar feed in its documented shape', function (): void {
             'types',
         ]])
         ->assertJsonMissingPath('data.events.0.extendedProps.detail.patientUrl');
+});
+
+it('includes only read-only online booking date and patient type in appointment details', function (): void {
+    $owner = calendarTherapist();
+    $appointment = AppointmentSchedule::factory()->create([
+        'therapist_id' => $owner->id,
+        'patient_id' => null,
+        'guest_patient_name' => 'Online patient',
+        'injury_id' => null,
+        'date' => '2026-11-04',
+        'time' => '10:00:00',
+        'timezone' => 'Asia/Beirut',
+        'duration' => 45,
+        'type' => 'followup',
+        'location_type' => 'clinic',
+        'status' => 'scheduled',
+        'source' => 'online_booking',
+    ]);
+    BookingRequest::factory()->create([
+        'therapist_id' => $owner->id,
+        'appointment_schedule_id' => $appointment->id,
+        'patient_type' => 'returning',
+        'status' => 'accepted',
+        'created_at' => '2026-11-03 08:15:00',
+        'manage_token_hash' => hash('sha256', 'do-not-return-this-booking-code'),
+    ]);
+
+    $detail = $this->actingAs($owner)
+        ->getJson('/api/physio/calendar?'.http_build_query(['start' => '2026-11-04T00:00:00', 'end' => '2026-11-05T00:00:00']))
+        ->assertOk()
+        ->json('data.events.0.extendedProps.detail');
+
+    expect($detail['isOnlineBooked'])->toBeTrue()
+        ->and($detail['onlineBookedAt'])->toContain('Nov 3, 2026')
+        ->and($detail['onlinePatientType'])->toBe('returning')
+        ->and($detail)->not->toHaveKey('manageTokenHash')
+        ->and($detail)->not->toHaveKey('bookingCode')
+        ->and(json_encode($detail))->not->toContain('do-not-return-this-booking-code');
 });
 
 it('validates the calendar feed range', function (): void {

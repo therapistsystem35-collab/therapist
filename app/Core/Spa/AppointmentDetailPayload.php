@@ -31,6 +31,8 @@ final class AppointmentDetailPayload
         ?string $patientName = null,
         ?string $patientPhone = null,
         ?string $currentPracticeTimezone = null,
+        ?string $onlineBookedAt = null,
+        ?string $onlinePatientType = null,
     ): array {
         $timeHHMM = substr((string) $appointment->time, 0, 5);
         $clock = AppointmentBookingComposer::fieldsFromTime24($timeHHMM);
@@ -79,6 +81,8 @@ final class AppointmentDetailPayload
             'locationLabel' => self::locationLabel($appointment),
             'isPrivateLocation' => $appointment->location_type === AppointmentLocationType::Private,
             'isOnlineBooked' => $appointment->source === AppointmentSource::OnlineBooking,
+            'onlineBookedAt' => $appointment->source === AppointmentSource::OnlineBooking ? $onlineBookedAt : null,
+            'onlinePatientType' => $appointment->source === AppointmentSource::OnlineBooking ? $onlinePatientType : null,
             'statusValue' => $appointment->status->value,
             'displayStatusValue' => $appointment->displayStatusValue(),
             'statusLabel' => $appointment->displayStatusLabel(),

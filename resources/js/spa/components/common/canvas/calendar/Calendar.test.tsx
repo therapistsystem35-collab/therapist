@@ -4,6 +4,7 @@ import { renderPage } from '@/test/renderPage';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setActiveNumerals } from '@/lib/i18n/t';
 import { Calendar, calendarDefaults } from './Calendar';
+import { localWallClockNow } from './calendarDefaults';
 
 describe('calendarDefaults', () => {
   beforeEach(() => {
@@ -28,6 +29,18 @@ describe('calendarDefaults', () => {
     const options = calendarDefaults();
     expect(options.direction).toBe('ltr');
     expect(options.locale).toBe('en');
+  });
+});
+
+describe('localWallClockNow', () => {
+  it('encodes the browser-local clock as a UTC wall time for the calendar now marker', () => {
+    const local = new Date(2026, 11, 16, 15, 16, 30, 125);
+    const now = localWallClockNow(local);
+
+    expect(now.toISOString()).toBe(new Date(Date.UTC(
+      local.getFullYear(), local.getMonth(), local.getDate(),
+      local.getHours(), local.getMinutes(), local.getSeconds(), local.getMilliseconds(),
+    )).toISOString());
   });
 });
 

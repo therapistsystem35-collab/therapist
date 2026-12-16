@@ -77,6 +77,7 @@ export {
   InfoIcon,
   ItalicIcon,
   LayersIcon,
+  LanguagesIcon,
   LinkIcon,
   LayoutGridIcon,
   ListChecksIcon,

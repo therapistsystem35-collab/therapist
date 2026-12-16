@@ -13,11 +13,12 @@ import { PlanLockProvider } from './shared/PlanLockDialog';
 import { ShellFrame } from './shared/ShellFrame';
 import { ThemeSelector } from './shared/ThemeSelector';
 import { BriefUsageMeter } from './physio/BriefUsageMeter';
-import { LocaleToggle } from './physio/LocaleToggle';
+import { LocaleMenuOptions } from './physio/LocaleToggle';
 import { GlobalPopups, openDailyBriefing } from './physio/GlobalPopups';
 import { ReadOnlyBanner } from './physio/ReadOnlyBanner';
 import { t } from '@/lib/i18n/t';
 import { ReadOnlyProvider } from './physio/ReadOnlyProvider';
+import { DropdownMenuSeparator } from '@/components/common/DropdownMenu';
 
 /** Production Daily briefing button: --shell-icon-btn square, --shell-icon-btn-glyph sparkles, desktop only (from 1024px). */
 const BRIEFING_BUTTON = 'flex max-lg:hidden [&>button]:size-(--shell-icon-btn) [&>button]:rounded-(--shell-icon-btn-radius) [&>button_svg]:size-(--shell-icon-btn-glyph)!';
@@ -36,9 +37,9 @@ function PhysioChrome({ shell: apiShell }: { shell: ShellData }) {
   const shell = useMemo(() => localizeShell(apiShell, locale), [apiShell, locale]);
   const path = shellPath(useLocation().pathname);
   const { theme } = useTheme('physio');
-  // Appointments and the template editor need the full-bleed column; only the editor drops to the
-  // compact header. Appointments keeps the same full shell header as every other physio page.
-  const fullBleed = pathMatches('/physio-dashboard/appointments', path) || pathMatches('/physio-dashboard/templates/create', path);
+  // The calendar uses the whole vertical workspace; it keeps the sidebar but drops the top chrome.
+  const appointments = pathMatches('/physio-dashboard/appointments', path);
+  const fullBleed = appointments || pathMatches('/physio-dashboard/templates/create', path);
   const compactHeader = pathMatches('/physio-dashboard/templates/create', path);
   const patientFlow = pathMatches('/physio-dashboard/patients', path) || pathMatches('/physio-dashboard/patients/*', path);
 
@@ -51,7 +52,7 @@ function PhysioChrome({ shell: apiShell }: { shell: ShellData }) {
           shell={shell}
           width={fullBleed ? 'full' : 'wide'}
           showSearch
-          header={compactHeader ? 'compact' : 'full'}
+          header={appointments ? 'none' : compactHeader ? 'compact' : 'full'}
           variant="inset"
           theme={theme}
           patientFlow={patientFlow}
@@ -63,15 +64,17 @@ function PhysioChrome({ shell: apiShell }: { shell: ShellData }) {
           sidebarToggle="sidebar"
           tabletCollapsed
           headerEnd={
+            <div className={BRIEFING_BUTTON}>
+              <Button writes variant="ghost" size="sm" iconOnly aria-label={t('physio.shell_physio_shell.daily_briefing')} title={t('physio.shell_physio_shell.daily_briefing')} onClick={openDailyBriefing} icon={<Icon icon={SparklesIcon} />}>{t('physio.shell_physio_shell.daily_briefing')}</Button>
+            </div>
+          }
+          accountBefore={
             <>
-              <div className={BRIEFING_BUTTON}>
-                <Button writes variant="ghost" size="sm" iconOnly aria-label={t('physio.shell_physio_shell.daily_briefing')} title={t('physio.shell_physio_shell.daily_briefing')} onClick={openDailyBriefing} icon={<Icon icon={SparklesIcon} />}>{t('physio.shell_physio_shell.daily_briefing')}</Button>
-              </div>
-              {/* Language slot (--shell-topbar-slot, 32px): the language switch sits here, before the theme select. */}
-              <LocaleToggle />
+              <LocaleMenuOptions />
+              <DropdownMenuSeparator />
+              <ThemeSelector panel="physio" inMenu />
             </>
           }
-          themeControl={<ThemeSelector panel="physio" />}
           notice={<ReadOnlyBanner />}
         />
         <GlobalPopups />

@@ -1,43 +1,30 @@
-import { Button } from '@/components/common/Button';
-import { GlobeIcon, Icon } from '@/components/common/icons';
+import { DropdownMenuRadioGroup } from '@/components/common/DropdownMenu';
+import { Icon, LanguagesIcon } from '@/components/common/icons';
 import { useSaveLocale } from '@/lib/api/shared/locale';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import type { Locale } from '@/lib/i18n/translator';
 
-/** Below lg a transparent ::before widens the hit area to 44px (32 + 2×6) without changing the 32px look (SectionCard pattern). */
-const HIT_AREA = 'relative max-lg:before:absolute max-lg:before:-inset-1.5 max-lg:before:content-[""]';
-
-/** Header language switch. It shows the language it switches to, saves tl_locale, then reloads the same URL (no live swap). */
-export function LocaleToggle() {
-  const { t } = useT();
+/** Explicit language choices inside the Physio profile menu. Save then reload the current route. */
+export function LocaleMenuOptions() {
   const { locale } = useLocale();
+  const { t } = useT();
   const save = useSaveLocale(t('physio.shell_physio_shell.locale_switch_failed'));
-  const toArabic = locale !== 'ar';
-  const target: Locale = toArabic ? 'ar' : 'en';
-  const name = toArabic ? t('physio.shell_physio_shell.switch_to_arabic') : t('physio.shell_physio_shell.switch_to_english');
-  const label = (
-    <>
-      <span lang={target} className="max-md:hidden">{toArabic ? t('kit.locale_ar') : t('kit.locale_en')}</span>
-      <span lang={target} className="md:hidden">{toArabic ? t('physio.shell_physio_shell.locale_short_ar') : t('physio.shell_physio_shell.locale_short_en')}</span>
-    </>
-  );
+
+  const change = (value: string) => {
+    const next = value as Locale;
+    if (next === locale || save.isPending) return;
+    void save.mutateAsync(next).then(() => window.location.reload()).catch(() => undefined);
+  };
 
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      aria-label={name}
-      title={name}
-      icon={<Icon icon={GlobeIcon} />}
-      busy={save.isPending}
-      busyLabel={label}
-      faceClassName={HIT_AREA}
-      onClick={() => {
-        if (save.isPending) return;
-        save.mutate(target, { onSuccess: () => window.location.reload() });
-      }}
-    >
-      {label}
-    </Button>
+    <DropdownMenuRadioGroup
+      label={<span className="inline-flex items-center gap-2"><Icon icon={LanguagesIcon} aria-hidden="true" />{t('physio.shell_physio_shell.language')}</span>}
+      value={locale}
+      onChange={change}
+      options={[
+        { value: 'en', label: <span lang="en">{t('kit.locale_en')}</span> },
+        { value: 'ar', label: <span lang="ar">{t('kit.locale_ar')}</span> },
+      ]}
+    />
   );
 }

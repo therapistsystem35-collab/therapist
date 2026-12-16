@@ -23,6 +23,9 @@ const calendar: CalendarAppointmentDetail = {
   phoneDisplay: '+961 70 123 456',
   notes: 'Bring the MRI',
   remindersEnabled: false,
+  isOnlineBooked: false,
+  onlineBookedAt: null,
+  onlinePatientType: null,
   patientKey: 'enc/p+1=',
 };
 

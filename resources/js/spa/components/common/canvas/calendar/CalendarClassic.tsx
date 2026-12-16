@@ -4,15 +4,14 @@ import classicThemePlugin from '@fullcalendar/react/themes/classic';
 import '@fullcalendar/react/skeleton.css';
 import '@fullcalendar/react/themes/classic/theme.css';
 import '@fullcalendar/react/themes/classic/palette.css';
-import { calendarDefaults, scrollTime } from './calendarDefaults';
+import { calendarDefaults, localWallClockNow, scrollTime } from './calendarDefaults';
 import './fullcalendar.classic.css';
 import './appointments-calendar.css';
 
 export type AppointmentsCalendarRef = { getApi: () => CalendarApi };
 
 /**
- * Classic FC7 skin — adapted former FullCalendar 6 wrapper + status CSS.
- * Kept as a reversible fallback (`?calendar=classic`). Prefer CalendarShadcn by default.
+ * HUS FC7 calendar skin — adapted from the former FullCalendar 6 wrapper and its established styles.
  */
 export const CalendarClassic = forwardRef<AppointmentsCalendarRef, CalendarOptions & { onlineLabel?: string; fill?: boolean }>(
   function CalendarClassic({ onlineLabel, fill = false, ...options }, ref) {
@@ -21,6 +20,7 @@ export const CalendarClassic = forwardRef<AppointmentsCalendarRef, CalendarOptio
     const calendar = useRef<AppointmentsCalendarRef | null>(null);
     const shownView = useRef<string | null>(null);
     const now = typeof options.now === 'string' ? options.now : undefined;
+    const nowIndicator = localWallClockNow();
 
     const setRef = useCallback(
       (instance: AppointmentsCalendarRef | null) => {
@@ -59,9 +59,10 @@ export const CalendarClassic = forwardRef<AppointmentsCalendarRef, CalendarOptio
           <FullCalendar
             ref={setRef}
             {...defaults}
-            height={fill || !phoneHeight() ? '100%' : 'auto'}
+            height={fill ? '100%' : 'auto'}
             expandRows={!isTimeGrid}
             {...options}
+            now={nowIndicator}
             datesSet={datesSet}
           />
         </div>
@@ -69,10 +70,6 @@ export const CalendarClassic = forwardRef<AppointmentsCalendarRef, CalendarOptio
     );
   },
 );
-
-function phoneHeight(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
-}
 
 /** @deprecated Use CalendarClassic / AppointmentsCalendar. Kept for imports that still say Calendar. */
 export const Calendar = CalendarClassic;

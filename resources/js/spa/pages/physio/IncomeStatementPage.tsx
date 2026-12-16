@@ -25,16 +25,13 @@ import { IncomeTransactionsPanel } from './income/IncomeTransactionsPanel';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
-const INCOME_VIEWS = ['sessions', 'accounting'] as const;
+const INCOME_VIEWS = ['accounting', 'sessions'] as const;
 type IncomeView = (typeof INCOME_VIEWS)[number];
-const INCOME_VIEW_KEY = 'income-statement.view';
+const INCOME_VIEW_KEY = 'income-statement.view.v2';
 
 function initialIncomeView(): IncomeView {
   const stored = readSessionPref(INCOME_VIEW_KEY);
-  if (stored === 'analytics') {
-    return 'accounting';
-  }
-  return (INCOME_VIEWS as readonly string[]).includes(stored ?? '') ? (stored as IncomeView) : 'sessions';
+  return (INCOME_VIEWS as readonly string[]).includes(stored ?? '') ? (stored as IncomeView) : 'accounting';
 }
 
 export function IncomeStatementPage() {
@@ -73,7 +70,7 @@ export function IncomeStatementPage() {
   };
 
   const chooseView = (next: string) => {
-    const value = (INCOME_VIEWS as readonly string[]).includes(next) ? (next as IncomeView) : 'sessions';
+    const value = (INCOME_VIEWS as readonly string[]).includes(next) ? (next as IncomeView) : 'accounting';
     setView(value);
     writeSessionPref(INCOME_VIEW_KEY, value);
   };
@@ -121,7 +118,7 @@ export function IncomeStatementPage() {
           fillBelow
           label={t('physio.income_statement_page.income_statement_sections')}
           value={view}
-          options={[{ value: 'sessions', label: t('physio.income_statement_page.sessions') }, { value: 'accounting', label: t('physio.income_statement_page.accounting') }]}
+          options={[{ value: 'accounting', label: t('physio.income_statement_page.accounting') }, { value: 'sessions', label: t('physio.income_statement_page.sessions') }]}
           onChange={chooseView}
         />
         <IncomeFilterMenu

@@ -18,7 +18,7 @@ import { Fieldset } from '@/components/common/Fieldset';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { DateClickInfo, EventClickInfo, EventDropInfo, EventResizeDoneInfo, EventSourceFuncInfo, EventInput } from '@fullcalendar/react';
-import { Building2Icon, HouseIcon, Icon, InboxIcon } from '@/components/common/icons';
+import { Building2Icon, GlobeIcon, HouseIcon, Icon, InboxIcon } from '@/components/common/icons';
 import { Calendar, type AppointmentsCalendarRef } from '@/components/common/canvas/calendar/Calendar';
 import { CalendarFrame, CalendarFrameGrid } from '@/components/common/canvas/calendar/CalendarFrame';
 import { useCalendarFrameSize } from '@/components/common/canvas/calendar/useCalendarFrameSize';
@@ -67,6 +67,12 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
 const VIEWS = { day: 'timeGridDay', week: 'timeGridWeek', month: 'dayGridMonth' } as const;
+const APPOINTMENT_TYPE_COLORS: Record<string, string> = {
+  initial: '#1a6b9e',
+  followup: '#155a7f',
+  reassessment: '#d97706',
+  discharge: '#64748b',
+};
 
 function wall(date: Date): { date: string; time: string } {
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
@@ -103,7 +109,7 @@ export function AppointmentsPage(): ReactNode {
   useCalendarFrameSize(frameRef, calendarRef);
   const confirmCapacity = useRef(false);
   const [filter, setFilter] = useState<CalendarFilters>(filters.current);
-  const [view, setView] = useState<CalendarView>('week');
+  const [view, setView] = useState<CalendarView>('month');
   const [period, setPeriod] = useState<CalendarPeriod | null>(null);
   const [meta, setMeta] = useState<CalendarFeed | null>(null);
   const [feedFailed, setFeedFailed] = useState(false);
@@ -396,7 +402,17 @@ export function AppointmentsPage(): ReactNode {
               <Stack gap="3">
                 <LegendGroup
                   title={t('physio.appointments_page.status')}
-                  items={['scheduled', 'completed', 'cancelled', 'missed'].map((key) => ({ key, label: t(`physio.appointments_page.${key}`) }))}
+                  items={['scheduled', 'completed', 'missed', 'cancelled'].map((key) => ({
+                    key,
+                    label: <><span aria-hidden="true" className={`appt-legend-dot appt-legend-dot--${key}`} />{t(`physio.appointments_page.${key}`)}</>,
+                  }))}
+                />
+                <LegendGroup
+                  title={t('physio.patients_appointments_chain_page.type')}
+                  items={Object.entries(meta?.types ?? {}).map(([key, label]) => ({
+                    key,
+                    label: <><span aria-hidden="true" className="size-2.5 rounded-full" style={{ backgroundColor: APPOINTMENT_TYPE_COLORS[key] ?? '#64748b' }} />{label}</>,
+                  }))}
                 />
                 <LegendGroup
                   title={t('physio.appointments_page.location')}
@@ -405,6 +421,12 @@ export function AppointmentsPage(): ReactNode {
                     { key: 'private', label: <><Icon icon={HouseIcon} />{t('physio.appointments_page.private')}</> },
                   ]}
                 />
+                {meta?.booking_enabled ? (
+                  <LegendGroup
+                    title={t('physio.appointments_page.source')}
+                    items={[{ key: 'online', label: <><span className="text-brand"><Icon icon={GlobeIcon} /></span>{t('physio.appointments_page.online')}</> }]}
+                  />
+                ) : null}
               </Stack>
             )}
             onPrevious={() => calendarRef.current?.getApi().prev()}

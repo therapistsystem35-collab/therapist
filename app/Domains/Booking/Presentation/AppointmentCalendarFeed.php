@@ -66,8 +66,20 @@ final class AppointmentCalendarFeed
                 source: $sourceFilter === 'online' ? AppointmentSource::OnlineBooking->value : null,
             ));
         $blocked = array_flip($this->blockedPhones->blockedAppointmentIds($therapistId, $found->pluck('id')->all()));
+        $onlineRequestDetails = BookingRequest::query()
+            ->whereIn('appointment_schedule_id', $found->where('source', AppointmentSource::OnlineBooking)->pluck('id'))
+            ->whereNotNull('appointment_schedule_id')
+            ->orderByDesc('created_at')
+            ->get(['appointment_schedule_id', 'created_at', 'patient_type'])
+            ->unique('appointment_schedule_id')
+            ->keyBy('appointment_schedule_id');
         $appointments = $found
-            ->map(fn (AppointmentSchedule $appt): array => $this->event($appt, $practiceTimezone, isset($blocked[$appt->id])))
+            ->map(fn (AppointmentSchedule $appt): array => $this->event(
+                $appt,
+                $practiceTimezone,
+                isset($blocked[$appt->id]),
+                $onlineRequestDetails->get($appt->id),
+            ))
             ->values()
             ->all();
 
@@ -131,7 +143,7 @@ final class AppointmentCalendarFeed
     /**
      * @return array<string, mixed>
      */
-    private function event(AppointmentSchedule $appt, string $practiceTimezone, bool $blockedNumber): array
+    private function event(AppointmentSchedule $appt, string $practiceTimezone, bool $blockedNumber, ?BookingRequest $onlineRequest): array
     {
         $startWall = CarbonImmutable::parse($this->clock->displayStartAt($appt)->format('Y-m-d H:i:s'), 'UTC');
         $durationMinutes = max(1, (int) $appt->duration);
@@ -177,6 +189,8 @@ final class AppointmentCalendarFeed
                     $appt,
                     $displayName,
                     currentPracticeTimezone: $practiceTimezone,
+                    onlineBookedAt: $onlineRequest?->created_at?->copy()->timezone($practiceTimezone)->format('M j, Y g:i A'),
+                    onlinePatientType: $onlineRequest?->patient_type?->value,
                 ),
             ],
         ];

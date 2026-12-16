@@ -31,6 +31,9 @@ const view = (extra: Partial<AppointmentDetailView> = {}): AppointmentDetailView
   phoneDisplay: null,
   notes: null,
   remindersEnabled: true,
+  isOnlineBooked: false,
+  onlineBookedAt: null,
+  onlinePatientType: null,
   patientProfileUrl: '/physio-dashboard/patients/profile?patient_id=p1',
   ...extra,
 });
@@ -66,6 +69,17 @@ describe('AppointmentDetailModal', () => {
     const { dialog } = await open();
 
     expect(labels(dialog)).toEqual(['Type', 'Location', 'Status']);
+  });
+
+  it('shows one localized online booking detail row for online appointments only', async () => {
+    const { page, dialog } = await open({ detail: view({ isOnlineBooked: true, onlineBookedAt: 'Nov 3, 2026 10:15 AM', onlinePatientType: 'returning' }) });
+    expect(labels(dialog)).toEqual(['Booked online', 'Type', 'Location', 'Status']);
+    expect(hasText(dialog, 'Nov 3, 2026 10:15 AM · Returning patient')).toBe(true);
+    page.unmount();
+
+    const arabic = await open({ detail: view({ isOnlineBooked: true, onlineBookedAt: 'Nov 3, 2026 10:15 AM', onlinePatientType: 'new' }) }, {}, 'ar');
+    expect(labels(arabic.dialog)[0]).toBe('حُجز عبر الإنترنت');
+    expect(hasText(arabic.dialog, 'مريض جديد')).toBe(true);
   });
 
   it('counts the day sessions, marks them paid with the amount, and notes the per-day fees', async () => {

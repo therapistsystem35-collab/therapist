@@ -1,21 +1,16 @@
-import { forwardRef, useMemo } from 'react';
+import { forwardRef } from 'react';
 import type { CalendarOptions } from '@fullcalendar/react';
 import { CalendarClassic, type AppointmentsCalendarRef } from './CalendarClassic';
-import { CalendarShadcn } from './CalendarShadcn';
-import { resolveCalendarSkin } from './calendarSkin';
 
 export type { AppointmentsCalendarRef };
 
 /**
  * Physio appointments grid: FullCalendar 7.
- * Default skin is shadcn/monarch; pass `?calendar=classic` (persisted in localStorage) to flip back.
+ * Use the established HUS calendar skin. The Shadcn/Monarch variant introduced in 1aafc15ec changed
+ * event bars, popup styling, and status colors.
  */
 export const AppointmentsCalendar = forwardRef<AppointmentsCalendarRef, CalendarOptions & { onlineLabel?: string; fill?: boolean }>(
   function AppointmentsCalendar(props, ref) {
-    const skin = useMemo(() => resolveCalendarSkin(), []);
-    if (skin === 'classic') {
-      return <CalendarClassic ref={ref} {...props} />;
-    }
-    return <CalendarShadcn ref={ref} {...props} />;
+    return <CalendarClassic ref={ref} {...props} />;
   },
 );

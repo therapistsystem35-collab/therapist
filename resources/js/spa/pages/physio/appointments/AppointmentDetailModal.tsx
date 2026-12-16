@@ -7,7 +7,7 @@ import { ModalKebabMenu } from '@/components/common/modal/ModalKebabMenu';
 import { AppointmentStatusPill, AppointmentTypeBadge, LocationChip, PaymentPill } from '@/components/common/Pill';
 import { SoftButton, type SoftButtonTone } from '@/components/common/SoftButton';
 import { useAppointmentDetailContext, useSetAppointmentStatus, type AppointmentStatusChoice } from '@/lib/api/physio/appointments';
-import { formatClockLabel, formatServerDay, formatWeekdayDay } from '@/lib/dates/format';
+import { formatClockLabel, formatServerDateTime, formatServerDay, formatWeekdayDay } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
 import { PanelLink } from '@/lib/navigation/PanelLink';
@@ -54,6 +54,17 @@ export function AppointmentDetailModal({ detail, variant, onClose, onDelete, del
             <DetailValue>{detail.timezoneName}</DetailValue>
             {detail.timezoneNote ? <DetailNote narrow>{detail.timezoneNote}</DetailNote> : null}
           </>
+        ),
+      });
+    }
+    if (variant === 'calendar' && detail.isOnlineBooked && detail.onlineBookedAt && detail.onlinePatientType) {
+      rows.push({
+        key: 'online-booking',
+        label: t('physio.appointments_page.booked_online'),
+        node: (
+          <DetailValue>
+            {formatServerDateTime(detail.onlineBookedAt, locale)} · {t(`physio.appointments_page.${detail.onlinePatientType === 'new' ? 'new_patient' : 'returning_patient'}`)}
+          </DetailValue>
         ),
       });
     }

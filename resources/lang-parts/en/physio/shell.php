@@ -5,6 +5,9 @@ declare(strict_types=1);
 return [
     'dashboard_page' => [
         'dashboard' => 'Dashboard',
+        'welcome_back' => 'Welcome back',
+        'welcome_back_name' => 'Welcome back, :name',
+        'welcome_back_dr' => 'Welcome back, Dr. :name',
         'today_s_appointments' => 'Today\'s appointments',
         'upcoming_sessions' => 'Upcoming sessions',
         'open_cases' => 'Open cases',
@@ -51,6 +54,9 @@ return [
         'next_at' => 'Next: :time · :name',
         'all_done_for_today' => 'All done for today',
         'view_today_s_schedule' => 'View today\'s schedule',
+        'up_next' => 'Up next',
+        'show_all_count' => 'Show all (:count)',
+        'show_fewer' => 'Show fewer',
     ],
     'shell_physio_shell' => [
         'read_only_reason' => 'Your plan has ended. Renew to make changes.',
@@ -59,11 +65,8 @@ return [
         'hello_dr' => 'Hello Dr. :name',
         'hello_name' => 'Hello :name',
         'hello' => 'Hello',
-        'switch_to_arabic' => 'Switch to Arabic',
-        'switch_to_english' => 'Switch to English',
-        'locale_short_ar' => 'ع',
-        'locale_short_en' => 'EN',
         'locale_switch_failed' => 'Could not change the language.',
+        'language' => 'Language',
         'theme' => 'Theme',
         'home' => 'Home',
     ],

@@ -33,6 +33,9 @@ export type AppointmentDetailView = {
   phoneDisplay: string | null;
   notes: string | null;
   remindersEnabled: boolean;
+  isOnlineBooked: boolean;
+  onlineBookedAt: string | null;
+  onlinePatientType: 'new' | 'returning' | null;
   /** The patient's file; null for a walk-in and on the chain (already on the patient's own pages). */
   patientProfileUrl: string | null;
 };
@@ -59,6 +62,9 @@ export function fromCalendarDetail(d: CalendarAppointmentDetail): AppointmentDet
     phoneDisplay: d.phoneDisplay,
     notes: d.notes,
     remindersEnabled: d.remindersEnabled,
+    isOnlineBooked: d.isOnlineBooked,
+    onlineBookedAt: d.onlineBookedAt,
+    onlinePatientType: d.onlinePatientType,
     patientProfileUrl: d.patientKey ? `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(d.patientKey)}` : null,
   };
 }
@@ -87,6 +93,9 @@ export function fromPatientAppointment(a: PatientAppointment): AppointmentDetail
     phoneDisplay: d.phone_display,
     notes: d.notes,
     remindersEnabled: d.reminders_enabled,
+    isOnlineBooked: d.is_online,
+    onlineBookedAt: null,
+    onlinePatientType: null,
     patientProfileUrl: null,
   };
 }

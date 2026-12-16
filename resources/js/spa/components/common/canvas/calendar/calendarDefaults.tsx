@@ -13,6 +13,17 @@ import { normalizeLocale } from '@/lib/i18n/translator';
 const phone = (): boolean => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
 
 /**
+ * FullCalendar's feed uses UTC as a wall-clock container. Give its now marker
+ * the browser's local wall time encoded as UTC so it tracks the visible clock,
+ * while event times remain in the clinic wall-clock format.
+ */
+export const localWallClockNow = (date: Date = new Date()): Date =>
+  new Date(Date.UTC(
+    date.getFullYear(), date.getMonth(), date.getDate(),
+    date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds(),
+  ));
+
+/**
  * During the working day the grid opens an hour before now; outside it, at 8 AM.
  * `now` is the clinic wall clock ('2026-11-20T10:30:00').
  */
@@ -73,8 +84,11 @@ export function eventCard(arg: EventDisplayInfo, onlineLabel?: string) {
       ) : (
         <>
           {title}
-          {time}
-          {type !== undefined && type !== '' ? <span className="appt-ev__meta">{type}</span> : null}
+          <span className="appt-ev__details">
+            {time}
+            {time !== null && type !== undefined && type !== '' ? <span aria-hidden="true">·</span> : null}
+            {type !== undefined && type !== '' ? <span className="appt-ev__meta">{type}</span> : null}
+          </span>
         </>
       )}
     </span>
@@ -112,7 +126,7 @@ export function calendarDefaults(onlineLabel?: string, themePlugin?: PluginInput
     eventDisplay: 'block',
     eventTimeFormat: { hour: 'numeric', minute: '2-digit', omitZeroMinute: true, meridiem: 'short' },
     // Month cells: show only what fits, then "+N more" (FC's own layout math).
-    dayMaxEvents: true,
+    dayMaxEvents: narrow() ? 1 : true,
     moreLinkClick: 'popover',
     dayHeaderContent: dayHeader,
     eventContent: (arg) => eventCard(arg, onlineLabel),
