@@ -12,11 +12,16 @@
 - Phase 2: removed the online booking card and its reset mutation, dedicated test, and card-only translations. Kept the patient-specific missed-booking count as an identity-header badge that is hidden at zero or when unavailable; added patient profile coverage for those states. The profile and patients tests pass after exporting translations.
 - Phase 3 implementation: added the approved count-card layout, synchronized card and Case-filter selection, active-filter chips and clear behavior, a Recently opened toolbar menu, and filter-specific empty copy. Added tests for card filtering and control synchronization.
 - Ran focused `PatientProfilePage.test.tsx` and `Patients.test.tsx`: 83 tests passed across 2 files.
+- Phase 3 browser review: at 1440×900 the first row starts at 296.5px from the viewport top (under the 320px target). Recently opened now fits on the same toolbar row on desktop; at 390px it sits beside More filters. Browser showed no horizontal overflow. Screenshots: `after-phase3/patients-en-1440.png` and `after-phase3/patients-recently-opened-{390,1440}.png`.
+- Separate Online booking Analytics request: the backend query and fixed-data SQL feature test passed (2 tests/5 assertions). An earlier lower-page stacked bar version passed 32 SPA tests, build, and browser checks at 390/1440 in English/Arabic; screenshots are in `docs/najdi/audits/analytics-online-booking/`.
+- **Pending recheck:** current uncommitted `AnalysisPage.tsx` and matching test/translation edits put tile-style Online booking counts with shares before the other insight panels. This conflicts with the user's latest request to keep the section lower and use a graph instead of cards. Preserve the current worktree edits, resolve this UI conflict, and rerun tests/build/browser before calling Analytics complete.
 
 ## Next
 
-- Measure and review Phase 3 at the requested viewport sizes, then continue Phase 4.
-- Continue Phases 3 and 4 in order, then build the approved physio dashboard and STOP for approval.
+- First resolve and verify the current Online booking Analytics UI changes in the worktree.
+- Then begin Phase 4: move language/theme controls into the approved profile menu and verify keyboard, focus, save behavior, and responsive layout.
+- Then implement Phase 5 using the approved physio dashboard option and STOP for user approval.
+- Phase 6 admin work and Phase 7 full QA/report are still outstanding.
 
 ## Blocked
 

@@ -1,0 +1,182 @@
+[
+  {
+    "name": "en-dark-month-390",
+    "lang": "en",
+    "dir": "ltr",
+    "overflow": {
+      "scroll": 390,
+      "client": 390
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "en-dark-week-390",
+    "lang": "en",
+    "dir": "ltr",
+    "overflow": {
+      "scroll": 390,
+      "client": 390
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "en-dark-day-390",
+    "lang": "en",
+    "dir": "ltr",
+    "overflow": {
+      "scroll": 390,
+      "client": 390
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "en-dark-month-768",
+    "lang": "en",
+    "dir": "ltr",
+    "overflow": {
+      "scroll": 768,
+      "client": 768
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "en-dark-week-768",
+    "lang": "en",
+    "dir": "ltr",
+    "overflow": {
+      "scroll": 768,
+      "client": 768
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "en-dark-day-768",
+    "lang": "en",
+    "dir": "ltr",
+    "overflow": {
+      "scroll": 768,
+      "client": 768
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "en-dark-month-1440",
+    "lang": "en",
+    "dir": "ltr",
+    "overflow": {
+      "scroll": 1440,
+      "client": 1440
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "en-dark-week-1440",
+    "lang": "en",
+    "dir": "ltr",
+    "overflow": {
+      "scroll": 1440,
+      "client": 1440
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "en-dark-day-1440",
+    "lang": "en",
+    "dir": "ltr",
+    "overflow": {
+      "scroll": 1440,
+      "client": 1440
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "ar-dark-month-390",
+    "lang": "ar",
+    "dir": "rtl",
+    "overflow": {
+      "scroll": 390,
+      "client": 390
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "ar-dark-week-390",
+    "lang": "ar",
+    "dir": "rtl",
+    "overflow": {
+      "scroll": 390,
+      "client": 390
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "ar-dark-day-390",
+    "lang": "ar",
+    "dir": "rtl",
+    "overflow": {
+      "scroll": 390,
+      "client": 390
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "ar-dark-month-768",
+    "lang": "ar",
+    "dir": "rtl",
+    "overflow": {
+      "scroll": 768,
+      "client": 768
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "ar-dark-week-768",
+    "lang": "ar",
+    "dir": "rtl",
+    "overflow": {
+      "scroll": 768,
+      "client": 768
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "ar-dark-day-768",
+    "lang": "ar",
+    "dir": "rtl",
+    "overflow": {
+      "scroll": 768,
+      "client": 768
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "ar-dark-month-1440",
+    "lang": "ar",
+    "dir": "rtl",
+    "overflow": {
+      "scroll": 1440,
+      "client": 1440
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "ar-dark-week-1440",
+    "lang": "ar",
+    "dir": "rtl",
+    "overflow": {
+      "scroll": 1440,
+      "client": 1440
+    },
+    "viewSelected": "true"
+  },
+  {
+    "name": "ar-dark-day-1440",
+    "lang": "ar",
+    "dir": "rtl",
+    "overflow": {
+      "scroll": 1440,
+      "client": 1440
+    },
+    "viewSelected": "true"
+  }
+]
