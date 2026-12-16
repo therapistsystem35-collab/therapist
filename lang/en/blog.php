@@ -55,4 +55,11 @@ return [
     'table_label' => 'Table',
     'preview_notice' => 'Preview. Only you can see this page; it is not public.',
     'draft_label' => 'Draft',
+    'back_to_blog' => 'Back to blog',
+    'written_by' => 'Written by',
+    'published_on' => 'Published on',
+    'reviewed_by_label' => 'Reviewed by',
+    'file_under' => 'File under',
+    'more_articles' => 'More articles',
+    'reviewed_on_date' => 'on :date',
 ];

@@ -81,6 +81,7 @@ final class BlogArticleResource
             'breadcrumbs' => $breadcrumbs,
             'category' => $category !== null ? ['slug' => $category->slug, 'name' => (string) $categoryName, 'url' => (string) $categoryUrl] : null,
             'title' => (string) $post->title,
+            'excerpt' => (string) $post->excerpt,
             'byline' => [
                 'author' => $post->bylineName(),
                 'reviewer' => self::reviewer($post),

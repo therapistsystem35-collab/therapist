@@ -87,6 +87,8 @@ export const blogArticleSchema = z.object({
   breadcrumbs: z.array(z.object({ name: z.string(), url: z.string() })),
   category: z.object({ slug: z.string(), name: z.string(), url: z.string() }).nullable(),
   title: z.string(),
+  /** The card teaser, shown as the lead under the title. */
+  excerpt: z.string(),
   byline: z.object({
     author: z.string(),
     reviewer: z.string().nullable(),

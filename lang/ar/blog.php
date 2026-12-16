@@ -55,4 +55,11 @@ return [
     'table_label' => 'جدول',
     'preview_notice' => 'معاينة. أنت وحدك ترى هذه الصفحة وهي غير منشورة.',
     'draft_label' => 'مسودة',
+    'back_to_blog' => 'العودة إلى المدونة',
+    'written_by' => 'بقلم',
+    'published_on' => 'تاريخ النشر',
+    'reviewed_by_label' => 'راجعه',
+    'file_under' => 'ضمن',
+    'more_articles' => 'مقالات أخرى',
+    'reviewed_on_date' => 'في :date',
 ];

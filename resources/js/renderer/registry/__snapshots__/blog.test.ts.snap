@@ -71,85 +71,91 @@ exports[`registry/blog.ts (page) > blog.article renders its fixture (ar) 1`] = `
       article[class]
         header[class]
           div[class]
-            nav[aria-label class]
-              a[href]
-              span[aria-hidden]
-              a[href]
-              span[aria-hidden]
-              a[href]
             a[class href]
-            h1
+              span[aria-hidden class]
             div[class]
-              span
-              span
-              time[dateTime]
-              time[dateTime]
-              span
+              a[class href]
+              h1
+              p[class]
         div[class]
           figure
             img[alt class decoding fetchPriority height sizes src srcSet width]
             figcaption[class]
         div[class]
           div[class]
-            aside[aria-labelledby class]
-              h2[id]
-              p
-            details[class]
-              summary
-              ol
-                li
-                  a[href]
-                li
-                  a[href]
-                li
-                  a[href]
             div[class]
-              h2[id]
-              p
-              h2[id]
-              div[data-blog-table]
-                p[aria-hidden data-blog-table-hint]
-                div[aria-label data-blog-table-scroll role=region tabindex]
-                  table
-                    tr
-                      th
-                      th
-                    tr
-                      td
-                      td
-              h2[id]
-              p
-            section[aria-labelledby class]
-              h2[id]
-              details
-                summary
-                p
-            section[aria-labelledby class]
-              h2[id]
               div[class]
-                img[alt class decoding height loading src width]
-                div
+                p[class]
+                div[class]
+                  img[alt class decoding height loading src width]
                   p[class]
-                  p[class]
-              p
-              p
-                a[href rel target]
-            aside[aria-labelledby class]
-              h2[id]
-              p
+              div[class]
+                p[class]
+                p[class]
+                  time[dateTime]
+                p[class]
+                  time[dateTime]
+              div[class]
+                p[class]
+                p[class]
+                p[class]
+                  time[dateTime]
+            div[class]
+              p[class]
               a[class href]
-          aside[class]
-            nav[aria-labelledby class]
-              h2[id]
-              ol
-                li
-                  a[href]
-                li
-                  a[href]
-                li
-                  a[href]
+        div[class]
+          aside[aria-labelledby class]
+            h2[id]
+            p
+          details[class]
+            summary
+            ol
+              li
+                a[href]
+              li
+                a[href]
+              li
+                a[href]
+          div[class]
+            h2[id]
+            p
+            h2[id]
+            div[data-blog-table]
+              p[aria-hidden data-blog-table-hint]
+              div[aria-label data-blog-table-scroll role=region tabindex]
+                table
+                  tr
+                    th
+                    th
+                  tr
+                    td
+                    td
+            h2[id]
+            p
+          section[aria-labelledby class]
+            h2[id]
+            details
+              summary
+              p
+          section[aria-labelledby class]
+            h2[id]
+            div[class]
+              img[alt class decoding height loading src width]
+              div
+                p[class]
+                p[class]
+            p
+            p
+              a[href rel target]
+          aside[aria-labelledby class]
+            h2[id]
+            p
+            a[class href]
       section[aria-labelledby class]
-        h2[id]
+        div[class]
+          h2[id]
+          a[class href]
+            span[aria-hidden]
         div[class]
           article[class]
             a[class href]
@@ -272,85 +278,91 @@ exports[`registry/blog.ts (page) > blog.article renders its fixture (en) 1`] = `
       article[class]
         header[class]
           div[class]
-            nav[aria-label class]
-              a[href]
-              span[aria-hidden]
-              a[href]
-              span[aria-hidden]
-              a[href]
             a[class href]
-            h1
+              span[aria-hidden class]
             div[class]
-              span
-              span
-              time[dateTime]
-              time[dateTime]
-              span
+              a[class href]
+              h1
+              p[class]
         div[class]
           figure
             img[alt class decoding fetchPriority height sizes src srcSet width]
             figcaption[class]
         div[class]
           div[class]
-            aside[aria-labelledby class]
-              h2[id]
-              p
-            details[class]
-              summary
-              ol
-                li
-                  a[href]
-                li
-                  a[href]
-                li
-                  a[href]
             div[class]
-              h2[id]
-              p
-              h2[id]
-              div[data-blog-table]
-                p[aria-hidden data-blog-table-hint]
-                div[aria-label data-blog-table-scroll role=region tabindex]
-                  table
-                    tr
-                      th
-                      th
-                    tr
-                      td
-                      td
-              h2[id]
-              p
-            section[aria-labelledby class]
-              h2[id]
-              details
-                summary
-                p
-            section[aria-labelledby class]
-              h2[id]
               div[class]
-                img[alt class decoding height loading src width]
-                div
+                p[class]
+                div[class]
+                  img[alt class decoding height loading src width]
                   p[class]
-                  p[class]
-              p
-              p
-                a[href rel target]
-            aside[aria-labelledby class]
-              h2[id]
-              p
+              div[class]
+                p[class]
+                p[class]
+                  time[dateTime]
+                p[class]
+                  time[dateTime]
+              div[class]
+                p[class]
+                p[class]
+                p[class]
+                  time[dateTime]
+            div[class]
+              p[class]
               a[class href]
-          aside[class]
-            nav[aria-labelledby class]
-              h2[id]
-              ol
-                li
-                  a[href]
-                li
-                  a[href]
-                li
-                  a[href]
+        div[class]
+          aside[aria-labelledby class]
+            h2[id]
+            p
+          details[class]
+            summary
+            ol
+              li
+                a[href]
+              li
+                a[href]
+              li
+                a[href]
+          div[class]
+            h2[id]
+            p
+            h2[id]
+            div[data-blog-table]
+              p[aria-hidden data-blog-table-hint]
+              div[aria-label data-blog-table-scroll role=region tabindex]
+                table
+                  tr
+                    th
+                    th
+                  tr
+                    td
+                    td
+            h2[id]
+            p
+          section[aria-labelledby class]
+            h2[id]
+            details
+              summary
+              p
+          section[aria-labelledby class]
+            h2[id]
+            div[class]
+              img[alt class decoding height loading src width]
+              div
+                p[class]
+                p[class]
+            p
+            p
+              a[href rel target]
+          aside[aria-labelledby class]
+            h2[id]
+            p
+            a[class href]
       section[aria-labelledby class]
-        h2[id]
+        div[class]
+          h2[id]
+          a[class href]
+            span[aria-hidden]
         div[class]
           article[class]
             a[class href]

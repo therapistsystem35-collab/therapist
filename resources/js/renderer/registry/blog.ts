@@ -99,6 +99,7 @@ export function blogArticleFixture(): BlogArticleProps {
         ],
         category: { slug: 'patient-care', name: 'Patient care', url: `${BASE}/en/blog/category/patient-care` },
         title: 'Returning to running after a knee injury',
+        excerpt: 'A staged plan that helps runners rebuild load safely after a knee injury, with clear checkpoints.',
         byline: {
             author: 'Maya Haddad, PT, DPT',
             reviewer: 'Dr. Karim Saad, PT',
