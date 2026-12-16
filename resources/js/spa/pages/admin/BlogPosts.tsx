@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpRightIcon, EyeIcon, Icon, NewspaperIcon, PencilIcon } from '@/components/common/icons';
+import { ArrowUpRightIcon, EyeIcon, Icon, NewspaperIcon, PencilIcon, RotateCcwIcon } from '@/components/common/icons';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { Badge } from '@/components/common/Badge';
 import { StatusBadge } from '@/components/common/admin/StatusBadge';
@@ -11,7 +11,7 @@ import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
-import { useBlogPosts, type BlogPostRow as PostRow } from '../../lib/api/admin/blog';
+import { useBlogPosts, useRestoreBlogPost, type BlogPostRow as PostRow } from '../../lib/api/admin/blog';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 import { formatDate, toDate } from '@/lib/admin/format';
@@ -19,6 +19,8 @@ import { formatDate, toDate } from '@/lib/admin/format';
 /** The list answers `Published` or `Draft`; the badge label comes from the one admin status map. */
 const isPublished = (row: PostRow) => row.status === 'Published';
 const rowStatus = (row: PostRow) => (isPublished(row) ? 'published' : 'draft');
+/** A trashed post shows "Deleted" (not a status of the admin map) instead of its old status. */
+const statusBadge = (row: PostRow) => (row.trashed ? <Badge tone="neutral">{t('admin.blog_posts.deleted')}</Badge> : <StatusBadge status={rowStatus(row)} />);
 
 /** The server words a change inside the last day as "5 minutes ago" or "3 hours ago"; those stay. Older ones become the shared date. */
 const WITHIN_A_DAY = /^(just now|\d+ (second|minute|hour)s? ago)$/i;
@@ -49,13 +51,21 @@ export function BlogPostsPage() {
   const [page, setPage] = useState(1);
 
   const list = useBlogPosts({ search: search.trim(), status, locale, category, page });
+  const restore = useRestoreBlogPost();
 
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const options = list.data?.options;
   const filtered = search.trim() !== '' || status !== '' || locale !== '' || category !== '';
 
-  const actionsFor = (row: PostRow) => (
+  const actionsFor = (row: PostRow) => (row.trashed ? (
+    <RowActions
+      appearance="admin"
+      label={row.title}
+      primary={{ label: t('admin.blog_posts.restore'), icon: <Icon icon={RotateCcwIcon} />, onSelect: () => restore.mutate(row.id) }}
+      items={[{ label: t('admin.blog_posts.preview'), icon: <Icon icon={EyeIcon} />, href: row.preview_url }]}
+    />
+  ) : (
     <RowActions
       appearance="admin"
       label={row.title}
@@ -65,7 +75,7 @@ export function BlogPostsPage() {
         { label: t('admin.blog_posts.preview'), icon: <Icon icon={EyeIcon} />, href: row.preview_url },
       ]}
     />
-  );
+  ));
 
   const clear = () => {
     setSearch('');
@@ -94,7 +104,7 @@ export function BlogPostsPage() {
       ),
     },
     { key: 'category', header: t('admin.blog_posts.category') },
-    { key: 'status', header: t('admin.blog_posts.status'), render: (row) => <StatusBadge status={rowStatus(row)} /> },
+    { key: 'status', header: t('admin.blog_posts.status'), render: (row) => statusBadge(row) },
     { key: 'published_at', header: t('admin.blog_posts.published'), hideBelow: 'lg', render: (row) => (row.published_at === null ? '—' : sharedDate(row.published_at)) },
     { key: 'updated_at', header: t('admin.blog_posts.updated'), render: (row) => <span title={row.updated_exact ?? undefined}>{updatedLabel(row)}</span> },
     {
@@ -114,6 +124,7 @@ export function BlogPostsPage() {
         subtitle={t('admin.blog_posts.posts_appear_on_the_public_blog_at_en')}
         actions={
           <>
+            <ButtonLink to="/admin-dashboard/blog-posts/authors" variant="secondary">{t('admin.blog_posts.manage_authors')}</ButtonLink>
             {list.data?.blog_url ? <ButtonAnchor href={list.data.blog_url} target="_blank" rel="noreferrer" variant="secondary">{t('admin.blog_posts.view_blog')}</ButtonAnchor> : null}
             <ButtonLink to="/admin-dashboard/blog-posts/create" variant="primary">{t('admin.blog_posts.write_a_post')}</ButtonLink>
           </>
@@ -136,6 +147,7 @@ export function BlogPostsPage() {
                 { value: '', label: t('admin.blog_posts.all_statuses') },
                 { value: 'draft', label: t('admin.blog_posts.draft') },
                 { value: 'published', label: t('admin.blog_posts.published') },
+                { value: 'trashed', label: t('admin.blog_posts.deleted') },
               ]}
               onChange={(value) => { setStatus(value); setPage(1); }}
             />
@@ -182,7 +194,7 @@ export function BlogPostsPage() {
                 <span title={row.updated_exact ?? undefined}>{t('admin.blog_posts.updated')}: {updatedLabel(row)}</span>
               </span>
             )}
-            status={<StatusBadge status={rowStatus(row)} />}
+            status={statusBadge(row)}
             actions={actionsFor(row)}
           />
         )}

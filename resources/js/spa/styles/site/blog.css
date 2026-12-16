@@ -825,6 +825,51 @@ a.tl-pagination__link:hover {
     letter-spacing: 0;
 }
 
+.tl-article__author-head {
+    display: flex;
+    align-items: center;
+    gap: .875rem;
+    margin-block-end: .5rem;
+}
+
+.tl-article__author-photo {
+    flex: none;
+    inline-size: 64px;
+    block-size: 64px;
+    border-radius: 999px;
+    object-fit: cover;
+    background: var(--tl-pale-blue);
+}
+
+.tl-article__author .tl-article__author-name {
+    margin: 0;
+    color: var(--tl-text);
+    font-weight: 700;
+}
+
+.tl-article__author .tl-article__author-role {
+    margin: 0;
+    color: var(--tl-blog-muted);
+    font-size: .875rem;
+}
+
+.tl-article__author a {
+    color: var(--tl-blue-dark);
+    font-weight: 600;
+}
+
+.tl-article__cover figure {
+    margin: 0;
+}
+
+.tl-article__caption {
+    margin-block-start: .625rem;
+    color: var(--tl-blog-muted);
+    font-size: .875rem;
+    line-height: 1.5;
+    text-align: center;
+}
+
 .tl-article__quick-answer p,
 .tl-article__author p {
     margin: 0;

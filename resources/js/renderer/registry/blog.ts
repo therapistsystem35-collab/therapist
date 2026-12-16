@@ -40,9 +40,10 @@ function headFixture(path: string, title: string, description: string, type: 'we
         verification: { google: null, bing: null },
         feed: { url: `${BASE}/en/blog/feed`, title: 'TheraLink Blog' },
         icons: [
-            { rel: 'icon', type: 'image/x-icon', href: `${BASE}/favicon.ico?v=1`, sizes: 'any' },
-            { rel: 'icon', type: 'image/png', href: `${BASE}/favicon-32x32.png?v=1`, sizes: '32x32' },
-            { rel: 'apple-touch-icon', href: `${BASE}/apple-touch-icon.png?v=1` },
+            { rel: 'icon', type: 'image/x-icon', href: `${BASE}/favicon.ico?v=2`, sizes: 'any' },
+            { rel: 'icon', type: 'image/png', href: `${BASE}/favicon-32x32.png?v=2`, sizes: '32x32' },
+            { rel: 'icon', type: 'image/png', href: `${BASE}/favicon-192x192.png?v=2`, sizes: '192x192' },
+            { rel: 'apple-touch-icon', href: `${BASE}/apple-touch-icon.png?v=2` },
         ],
         fonts: [`${BASE}/fonts/manrope/manrope-latin-wght-normal.woff2`],
     };
@@ -84,7 +85,7 @@ export function blogIndexFixture(): BlogIndexProps {
     };
 }
 
-/** App\Http\Resources\Blog\BlogArticleResource for an article with a summary, contents, a table, FAQs and related posts. */
+/** App\Http\Resources\Blog\BlogArticleResource for an article with a TL;DR, an author profile, contents, a table, FAQs and related posts. */
 export function blogArticleFixture(): BlogArticleProps {
     return {
         chrome: chromeFixture('blog/article-1'),
@@ -99,15 +100,24 @@ export function blogArticleFixture(): BlogArticleProps {
         category: { slug: 'patient-care', name: 'Patient care', url: `${BASE}/en/blog/category/patient-care` },
         title: 'Returning to running after a knee injury',
         byline: {
-            author: 'Maya Haddad',
-            reviewer: 'Dr. Karim Saad PT',
+            author: 'Maya Haddad, PT, DPT',
+            reviewer: 'Dr. Karim Saad, PT',
+            reviewedOn: { iso: '2026-10-12T00:00:00+00:00', label: 'Oct 12, 2026' },
             published: { iso: '2026-10-14T09:00:00+00:00', label: 'Oct 14, 2026' },
             updated: { iso: '2026-10-20T09:00:00+00:00', label: 'Oct 20, 2026' },
             minutes: 4,
             draft: false,
         },
+        author: {
+            name: 'Maya Haddad, PT, DPT',
+            jobTitle: 'Physiotherapist',
+            bio: 'Maya treats runners and post-surgical knees and has led rehabilitation programmes for ten years.',
+            photo: `${BASE}/media/blog/authors/a1/photo.webp`,
+            linkedin: 'https://www.linkedin.com/in/maya-haddad',
+        },
         cover: cardFixture(1).image,
-        summary: 'A staged plan that helps runners rebuild load safely after a knee injury, with clear checkpoints at each step.',
+        coverCaption: 'Walking intervals are the first stage of the return-to-run plan.',
+        tldr: 'A staged plan that helps runners rebuild load safely after a knee injury, with clear checkpoints at each step.',
         toc: [
             { id: 'start-with-walking', title: 'Start with walking' },
             { id: 'add-short-intervals', title: 'Add short intervals' },

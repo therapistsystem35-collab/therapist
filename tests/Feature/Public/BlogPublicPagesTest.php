@@ -34,7 +34,7 @@ function publicBlogPost(User $author, BlogCategory $category, array $overrides =
         'title' => $title,
         'slug' => Str::slug($title).'-'.$sequence,
         'excerpt' => 'A practical excerpt explaining what readers will learn from this article.',
-        'summary' => implode(' ', array_fill(0, 45, 'helpful')),
+        'tldr' => implode(' ', array_fill(0, 45, 'helpful')),
         'body' => "## First section\n\nUseful content.\n\n## Second section\n\nMore content.\n\n## Third section\n\nFinal content.",
         'faqs' => [['question' => 'What should I know?', 'answer' => 'Start with the essentials.']],
         'status' => BlogPostStatus::Published,

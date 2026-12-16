@@ -17,7 +17,7 @@ it('serves every sitemap url with 200', function (bool $arabic): void {
         BlogPost::query()->create([
             'uuid' => (string) Str::uuid(), 'translation_group_id' => $group, 'locale' => $locale,
             'blog_category_id' => $category->id, 'author_id' => $author->id, 'title' => "Title {$slug}", 'slug' => $slug,
-            'excerpt' => 'An excerpt.', 'summary' => 'Summary.', 'body' => 'Body.', 'status' => BlogPostStatus::Published,
+            'excerpt' => 'An excerpt.', 'tldr' => 'Summary.', 'body' => 'Body.', 'status' => BlogPostStatus::Published,
             'published_at' => now()->subMinute(), 'robots' => 'index,follow', 'created_by' => $author->id, 'updated_by' => $author->id,
         ]);
     }

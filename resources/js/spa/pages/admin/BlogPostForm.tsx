@@ -8,6 +8,7 @@ import { FormFieldError } from '@/components/common/FormFieldError';
 import { FormSection } from '@/components/common/FormSection';
 import { Input } from '@/components/common/Input';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { SearchableSelect } from '@/components/common/SearchableSelect';
 import { Select } from '@/components/common/Select';
 import { StickySaveBar } from '@/components/common/StickySaveBar';
 import { Switch } from '@/components/common/Switch';
@@ -29,6 +30,7 @@ import {
   useBlogPostOptions,
   useDeleteBlogPost,
   useImportBlogArticle,
+  useRestoreBlogPost,
   useSaveBlogPost,
   useUnpublishBlogPost,
   type BlogFaq as Faq,
@@ -50,12 +52,19 @@ const EMPTY: PostForm = {
   title: '',
   slug: '',
   slug_locked: false,
+  slug_redirects: false,
   excerpt: '',
-  summary: '',
+  tldr: '',
   body: '',
   faqs: [],
+  blog_author_id: '',
   reviewer_name: '',
   reviewer_credentials: '',
+  reviewed_at: '',
+  canonical_url: '',
+  primary_keyword: '',
+  related_post_ids: [],
+  trashed: false,
   meta_title: '',
   meta_description: '',
   hide_from_search: false,
@@ -64,6 +73,7 @@ const EMPTY: PostForm = {
   content_updated_at: null,
   featured_existing: false,
   featured_alt: '',
+  featured_caption: '',
   featured_url: null,
   inline_images: [],
   view_url: null,
@@ -93,7 +103,7 @@ function Counter({ value, unit, min, max, inheritedFrom }: { value: string; unit
 }
 
 /** Fields of "More options" whose 422 errors must open the folded card. */
-const MORE_OPTION_ERRORS = /^data\.(slug|locale|excerpt|summary|faqs|inline_images|reviewer_name|reviewer_credentials)/;
+const MORE_OPTION_ERRORS = /^data\.(slug|locale|excerpt|tldr|faqs|inline_images|reviewer_name|reviewer_credentials|reviewed_at)/;
 
 /**
  * Write / edit a blog post. The article is the main column; publishing, category and search sit beside it.
@@ -124,7 +134,7 @@ export function BlogPostFormPage() {
     if (existing.data) {
       // The API sends null for empty optional text (meta title, reviewer…); keep the form's '' default so inputs and counters get a string.
       const loaded = Object.fromEntries(Object.entries(existing.data.data).filter(([, value]) => value !== null));
-      setForm({ ...EMPTY, ...loaded, faqs: existing.data.data.faqs ?? [], inline_images: existing.data.data.inline_images ?? [] });
+      setForm({ ...EMPTY, ...loaded, faqs: existing.data.data.faqs ?? [], inline_images: existing.data.data.inline_images ?? [], related_post_ids: existing.data.data.related_post_ids ?? [] });
       setReady(true);
     }
   }
@@ -150,6 +160,7 @@ export function BlogPostFormPage() {
   const save = useSaveBlogPost(postId ?? '');
   const unpublish = useUnpublishBlogPost(postId ?? '');
   const remove = useDeleteBlogPost(postId ?? '');
+  const restore = useRestoreBlogPost();
   const errors = save.fieldErrors;
 
   /** An update refreshes the post query, which reloads the form from the server. */
@@ -176,12 +187,15 @@ export function BlogPostFormPage() {
         slug: String(values.slug ?? form.slug),
         locale: String(values.locale ?? form.locale),
         excerpt: String(values.excerpt ?? form.excerpt),
-        summary: String(values.summary ?? form.summary),
+        tldr: String(values.tldr ?? form.tldr),
         body: String(values.body ?? form.body),
         meta_title: String(values.meta_title ?? form.meta_title),
         meta_description: String(values.meta_description ?? form.meta_description),
         reviewer_name: String(values.reviewer_name ?? form.reviewer_name),
         reviewer_credentials: String(values.reviewer_credentials ?? form.reviewer_credentials),
+        reviewed_at: String(values.reviewed_at ?? form.reviewed_at),
+        canonical_url: String(values.canonical_url ?? form.canonical_url),
+        primary_keyword: String(values.primary_keyword ?? form.primary_keyword),
         blog_category_id: String(values.blog_category_id ?? form.blog_category_id),
         featured_alt: form.featured_alt || String(values.title ?? ''),
         faqs: Array.isArray(values.faqs) ? values.faqs as Faq[] : form.faqs,
@@ -222,9 +236,15 @@ export function BlogPostFormPage() {
   const limits = options?.limits;
   const categories = [...(options?.categories ?? []), ...addedCategories.filter((added) => !(options?.categories ?? []).some((known) => known.id === added.id))];
   const filledOptions = [
-    form.slug, form.locale, form.excerpt, form.summary, form.faqs.length > 0, form.inline_images.length > 0,
-    form.meta_title, form.meta_description, form.hide_from_search, form.reviewer_name, form.reviewer_credentials,
+    form.slug, form.locale, form.excerpt, form.tldr, form.faqs.length > 0, form.inline_images.length > 0,
+    form.meta_title, form.meta_description, form.hide_from_search, form.reviewer_name, form.reviewer_credentials, form.reviewed_at,
   ].filter(Boolean).length;
+  const authors = options?.authors ?? [];
+  const relatedOptions = (options?.related_posts ?? []);
+  const relatedChosen = form.related_post_ids
+    .map((id) => relatedOptions.find((option) => option.id === id))
+    .filter((option): option is NamedOption => option !== undefined);
+  const relatedMax = limits?.related.max ?? 6;
   const moreOptionErrors = Object.keys(errors).some((key) => MORE_OPTION_ERRORS.test(key));
   const imageInBody = imageToDelete !== null && form.inline_images[imageToDelete] !== undefined && form.body.includes(form.inline_images[imageToDelete].uuid);
 
@@ -273,6 +293,9 @@ export function BlogPostFormPage() {
               <Input id="post-alt" invalid={Boolean(errors['data.featured_alt'])} maxLength={limits?.alt.max} dir={textDir} value={form.featured_alt} onChange={(event) => patch({ featured_alt: event.target.value })} />
             </Field>
             {limits ? <Counter value={form.featured_alt} unit="characters" max={limits.alt.max} /> : null}
+            <Field id="post-caption" label={t('admin.blog_post_form.caption')} hint={t('admin.blog_post_form.caption_hint')} error={errors['data.featured_caption']}>
+              <Input id="post-caption" maxLength={limits?.caption.max ?? 255} dir={textDir} value={form.featured_caption} onChange={(event) => patch({ featured_caption: event.target.value })} />
+            </Field>
           </FormSection>
 
           <CollapsibleCard
@@ -283,8 +306,8 @@ export function BlogPostFormPage() {
           >
             <Stack gap="6">
               <FormSection title={t('admin.blog_post_form.address_and_summary')}>
-                <Field id="post-slug" label={t('admin.blog_post_form.slug')} error={errors['data.slug']} hint={form.slug === '' && !form.slug_locked ? `${t('admin.blog_post_form.slug_generated_hint')} ${t('admin.blog_post_form.permanent_after_the_post_has_been_published')}` : t('admin.blog_post_form.permanent_after_the_post_has_been_published')}>
-                  <Input id="post-slug" dir="ltr" maxLength={200} readOnly={form.slug_locked} value={form.slug} onChange={(event) => patch({ slug: event.target.value })} />
+                <Field id="post-slug" label={t('admin.blog_post_form.slug')} error={errors['data.slug']} hint={form.slug_redirects ? t('admin.blog_post_form.slug_change_redirects') : (form.slug === '' ? t('admin.blog_post_form.slug_generated_hint') : undefined)}>
+                  <Input id="post-slug" dir="ltr" maxLength={200} value={form.slug} onChange={(event) => patch({ slug: event.target.value })} />
                 </Field>
                 <Text tone="muted" size="caption" dir="ltr">{slugPreview}</Text>
                 {options?.arabic_enabled ? (
@@ -299,10 +322,10 @@ export function BlogPostFormPage() {
                   <Textarea id="post-excerpt" rows={3} dir={textDir} value={form.excerpt} onChange={(event) => patch({ excerpt: event.target.value })} />
                 </Field>
                 {limits ? <Counter value={form.excerpt} unit="characters" min={limits.excerpt.min} max={limits.excerpt.max} /> : null}
-                <Field id="post-summary" label={t('admin.blog_post_form.quick_answer')} error={errors['data.summary']} hint={t('admin.blog_post_form.optional_when_used_aim_for_40_to_60')}>
-                  <Textarea id="post-summary" rows={3} dir={textDir} value={form.summary} onChange={(event) => patch({ summary: event.target.value })} />
+                <Field id="post-tldr" label={t('admin.blog_post_form.tldr')} error={errors['data.tldr']} hint={t('admin.blog_post_form.tldr_hint')}>
+                  <Textarea id="post-tldr" rows={3} maxLength={1000} dir={textDir} value={form.tldr} onChange={(event) => patch({ tldr: event.target.value })} />
                 </Field>
-                {limits ? <Counter value={form.summary} unit="words" min={limits.summary.min} max={limits.summary.max} /> : null}
+                {limits ? <Counter value={form.tldr} unit="words" min={limits.tldr.min} max={limits.tldr.max} /> : null}
               </FormSection>
 
               <FormSection title={t('admin.blog_post_form.faq')}>
@@ -337,6 +360,9 @@ export function BlogPostFormPage() {
                     <Field id={`post-inline-alt-${image.uuid}`} label={t('admin.blog_post_form.alt_text')} required error={errors[`data.inline_images.${index}.alt`]}>
                       <Input required maxLength={limits?.alt.max} dir={textDir} value={image.alt} onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, alt: event.target.value } : item) })} />
                     </Field>
+                    <Field id={`post-inline-caption-${image.uuid}`} label={t('admin.blog_post_form.caption')} error={errors[`data.inline_images.${index}.caption`]}>
+                      <Input maxLength={limits?.caption.max ?? 255} dir={textDir} value={image.caption ?? ''} onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, caption: event.target.value } : item) })} />
+                    </Field>
                     <Cluster>
                       <Button type="button" variant="secondary" size="sm" onClick={async () => {
                         const markdownImage = `![${image.alt.replace(/[\]\r\n]/g, '')}](${(options?.media_template ?? '').replace('POST_UUID', form.uuid).replace('IMAGE_UUID', image.uuid)})`;
@@ -358,6 +384,9 @@ export function BlogPostFormPage() {
                 </Field>
                 <Field id="post-credentials" label={t('admin.blog_post_form.reviewer_credentials')} error={errors['data.reviewer_credentials']}>
                   <Input id="post-credentials" maxLength={255} value={form.reviewer_credentials} onChange={(event) => patch({ reviewer_credentials: event.target.value })} />
+                </Field>
+                <Field id="post-reviewed-at" label={t('admin.blog_post_form.reviewed_on')} error={errors['data.reviewed_at']} hint={t('admin.blog_post_form.reviewed_on_hint')}>
+                  <Input id="post-reviewed-at" type="date" max={new Date().toISOString().slice(0, 10)} value={form.reviewed_at} onChange={(event) => patch({ reviewed_at: event.target.value })} />
                 </Field>
               </Stack>
             </Stack>
@@ -425,6 +454,43 @@ export function BlogPostFormPage() {
             </Stack>
           </Card>
 
+          <Card title={t('admin.blog_post_form.author')} headerActions={<a href="/admin-dashboard/blog-posts/authors" target="_blank" rel="noreferrer">{t('admin.blog_post_form.manage_authors')}</a>}>
+            <Field id="post-author" label={t('admin.blog_post_form.author')} error={errors['data.blog_author_id']} hint={t('admin.blog_post_form.author_hint')}>
+              <Select id="post-author" value={form.blog_author_id} onChange={(event) => patch({ blog_author_id: event.target.value })}>
+                <option value="">{t('admin.blog_post_form.no_author_selected')}</option>
+                {authors.map((author) => <option key={author.id} value={author.id}>{author.name}</option>)}
+              </Select>
+            </Field>
+          </Card>
+
+          <Card title={t('admin.blog_post_form.related_posts')}>
+            <Stack gap="2">
+              <Text tone="muted" size="caption">{t('admin.blog_post_form.related_posts_hint', { max: relatedMax })}</Text>
+              {relatedChosen.length > 0 ? (
+                <ol className="flex flex-col gap-1">
+                  {relatedChosen.map((option) => (
+                    <li key={option.id} className="flex items-center justify-between gap-2">
+                      <Text as="span" truncate>{option.name}</Text>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => patch({ related_post_ids: form.related_post_ids.filter((id) => id !== option.id) })}>{t('admin.blog_post_form.remove')}</Button>
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+              {relatedChosen.length < relatedMax ? (
+                <SearchableSelect
+                  options={relatedOptions.filter((option) => !form.related_post_ids.includes(option.id))}
+                  valueKey="id"
+                  value=""
+                  onChange={(option) => patch({ related_post_ids: [...form.related_post_ids, option.id] })}
+                  placeholder={t('admin.blog_post_form.add_a_related_post')}
+                  searchPlaceholder={t('admin.blog_post_form.search_posts')}
+                  ariaLabel={t('admin.blog_post_form.add_a_related_post')}
+                />
+              ) : null}
+              <FormFieldError field="post-related" error={errors['data.related_post_ids']} />
+            </Stack>
+          </Card>
+
           <Card title={t('admin.blog_post_form.seo')}>
             <Stack gap="3">
               <Field id="post-meta-title" label={t('admin.blog_post_form.meta_title')} error={errors['data.meta_title']}>
@@ -441,6 +507,12 @@ export function BlogPostFormPage() {
                 <Text weight="medium">{form.meta_title || form.title || t('admin.blog_post_form.uses_the_post_title')}</Text>
                 <Text tone="muted">{form.meta_description || form.excerpt || t('admin.blog_post_form.uses_the_post_excerpt')}</Text>
               </Stack>
+              <Field id="post-keyword" label={t('admin.blog_post_form.primary_keyword')} error={errors['data.primary_keyword']} hint={t('admin.blog_post_form.primary_keyword_hint')}>
+                <Input id="post-keyword" maxLength={120} dir={textDir} value={form.primary_keyword} onChange={(event) => patch({ primary_keyword: event.target.value })} />
+              </Field>
+              <Field id="post-canonical" label={t('admin.blog_post_form.canonical_url')} error={errors['data.canonical_url']} hint={t('admin.blog_post_form.canonical_url_hint')}>
+                <Input id="post-canonical" type="url" dir="ltr" maxLength={2048} placeholder={`https://${slugPreview}`} value={form.canonical_url} onChange={(event) => patch({ canonical_url: event.target.value })} />
+              </Field>
               <Field id="post-noindex" label={t('admin.blog_post_form.hide_from_search_engines')} hint={t('admin.blog_post_form.adds_a_noindex_tag_so_search_engines_will')}>
                 <Switch id="post-noindex" checked={form.hide_from_search} label={t('admin.blog_post_form.hide_from_search_engines')} onChange={(checked) => patch({ hide_from_search: checked })} />
               </Field>
@@ -448,7 +520,17 @@ export function BlogPostFormPage() {
           </Card>
         </div>
       </form>
-      {editing ? (
+      {editing && form.trashed ? (
+        <Card title={t('admin.blog_post_form.in_the_trash')}>
+          <Stack gap="3">
+            <Text>{t('admin.blog_post_form.in_the_trash_description')}</Text>
+            <Cluster>
+              <Button type="button" variant="secondary" disabled={restore.isPending} onClick={() => postId && restore.mutate(postId)}>{t('admin.blog_post_form.restore_post')}</Button>
+            </Cluster>
+          </Stack>
+        </Card>
+      ) : null}
+      {editing && !form.trashed ? (
         <Card title={t('admin.blog_post_form.danger_zone')}>
           <Cluster>
             <Button type="button" variant="danger-outline" onClick={() => setConfirm('delete')}>{t('admin.blog_post_form.delete_this_post')}</Button>

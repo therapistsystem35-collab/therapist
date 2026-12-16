@@ -9,7 +9,7 @@ use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Storage;
 
-const BLOG_POST_OPTIONS_JSON = ['arabic_enabled', 'categories' => ['*' => ['id', 'name']], 'checklist' => ['*' => ['key', 'label']], 'host', 'limits' => ['excerpt' => ['min', 'max'], 'summary' => ['min', 'max'], 'alt' => ['max'], 'meta_title' => ['max'], 'meta_description' => ['max', 'max_length']], 'media_template'];
+const BLOG_POST_OPTIONS_JSON = ['arabic_enabled', 'categories' => ['*' => ['id', 'name']], 'authors', 'related_posts', 'checklist' => ['*' => ['key', 'label']], 'host', 'limits' => ['excerpt' => ['min', 'max'], 'tldr' => ['min', 'max'], 'alt' => ['max'], 'caption' => ['max'], 'related' => ['max'], 'meta_title' => ['max'], 'meta_description' => ['max', 'max_length']], 'media_template'];
 
 function blogPostsTestCategory(): BlogCategory
 {
@@ -93,9 +93,10 @@ it('shows, updates, unpublishes and deletes a post', function (): void {
         ->assertOk()
         ->assertJsonStructure([
             'data' => [
-                'id', 'uuid', 'translation_group_id', 'locale', 'blog_category_id', 'title', 'slug', 'slug_locked', 'excerpt',
-                'summary', 'body', 'faqs', 'reviewer_name', 'reviewer_credentials', 'meta_title', 'meta_description',
-                'hide_from_search', 'status', 'published_at', 'content_updated_at', 'featured_existing', 'featured_alt',
+                'id', 'uuid', 'translation_group_id', 'locale', 'blog_category_id', 'title', 'slug', 'slug_locked', 'slug_redirects', 'excerpt',
+                'tldr', 'body', 'faqs', 'blog_author_id', 'reviewer_name', 'reviewer_credentials', 'reviewed_at', 'canonical_url',
+                'primary_keyword', 'related_post_ids', 'trashed', 'meta_title', 'meta_description',
+                'hide_from_search', 'status', 'published_at', 'content_updated_at', 'featured_existing', 'featured_alt', 'featured_caption',
                 'featured_url', 'inline_images', 'view_url', 'preview_url',
             ],
             'options' => BLOG_POST_OPTIONS_JSON,

@@ -129,7 +129,7 @@ it('refuses to delete a category that still has posts', function (): void {
         'title' => 'A post',
         'slug' => 'a-post',
         'excerpt' => 'x',
-        'summary' => 'x',
+        'tldr' => 'x',
         'body' => 'x',
         'status' => BlogPostStatus::Draft,
         'robots' => 'index,follow',

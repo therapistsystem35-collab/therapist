@@ -86,7 +86,9 @@ exports[`registry/blog.ts (page) > blog.article renders its fixture (ar) 1`] = `
               time[dateTime]
               span
         div[class]
-          img[alt class decoding fetchPriority height sizes src srcSet width]
+          figure
+            img[alt class decoding fetchPriority height sizes src srcSet width]
+            figcaption[class]
         div[class]
           div[class]
             aside[aria-labelledby class]
@@ -124,8 +126,14 @@ exports[`registry/blog.ts (page) > blog.article renders its fixture (ar) 1`] = `
                 p
             section[aria-labelledby class]
               h2[id]
+              div[class]
+                img[alt class decoding height loading src width]
+                div
+                  p[class]
+                  p[class]
               p
               p
+                a[href rel target]
             aside[aria-labelledby class]
               h2[id]
               p
@@ -279,7 +287,9 @@ exports[`registry/blog.ts (page) > blog.article renders its fixture (en) 1`] = `
               time[dateTime]
               span
         div[class]
-          img[alt class decoding fetchPriority height sizes src srcSet width]
+          figure
+            img[alt class decoding fetchPriority height sizes src srcSet width]
+            figcaption[class]
         div[class]
           div[class]
             aside[aria-labelledby class]
@@ -317,8 +327,14 @@ exports[`registry/blog.ts (page) > blog.article renders its fixture (en) 1`] = `
                 p
             section[aria-labelledby class]
               h2[id]
+              div[class]
+                img[alt class decoding height loading src width]
+                div
+                  p[class]
+                  p[class]
               p
               p
+                a[href rel target]
             aside[aria-labelledby class]
               h2[id]
               p
@@ -454,17 +470,8 @@ exports[`registry/blog.ts (page) > blog.index renders its fixture (ar) 1`] = `
     style
   main[class id tabindex]
     div[class]
-      section[aria-labelledby class]
-        div[class]
-          p[class]
-          h1[id]
-          p[class]
-          form[action class method role=search]
-            label[for]
-            div[class]
-              input[autoComplete enterKeyHint id maxLength name placeholder type=search value]
-              button[class type=submit]
       div[class]
+        h1[class]
         nav[aria-label]
           ul[class]
             li
@@ -627,17 +634,8 @@ exports[`registry/blog.ts (page) > blog.index renders its fixture (en) 1`] = `
     style
   main[class id tabindex]
     div[class]
-      section[aria-labelledby class]
-        div[class]
-          p[class]
-          h1[id]
-          p[class]
-          form[action class method role=search]
-            label[for]
-            div[class]
-              input[autoComplete enterKeyHint id maxLength name placeholder type=search value]
-              button[class type=submit]
       div[class]
+        h1[class]
         nav[aria-label]
           ul[class]
             li

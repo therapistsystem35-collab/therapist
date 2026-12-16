@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Core\Render\SitePageCache;
+use App\Domains\Blog\Models\BlogAuthor;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Models\BlogPostImage;
@@ -22,11 +23,13 @@ final class BlogServiceProvider extends ServiceProvider
             $model::saved(static fn () => BlogSeoCache::forget());
             $model::deleted(static fn () => BlogSeoCache::forget());
         }
+        BlogPost::restored(static fn () => BlogSeoCache::forget());
 
-        foreach ([BlogPost::class, BlogCategory::class, BlogPostImage::class] as $model) {
+        foreach ([BlogPost::class, BlogCategory::class, BlogPostImage::class, BlogAuthor::class] as $model) {
             $model::saved(static fn () => self::forgetPages());
             $model::deleted(static fn () => self::forgetPages());
         }
+        BlogPost::restored(static fn () => self::forgetPages());
     }
 
     private static function forgetPages(): void

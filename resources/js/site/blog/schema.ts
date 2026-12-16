@@ -90,13 +90,23 @@ export const blogArticleSchema = z.object({
   byline: z.object({
     author: z.string(),
     reviewer: z.string().nullable(),
+    reviewedOn: dateSchema.nullable(),
     published: dateSchema,
     updated: dateSchema.nullable(),
     minutes: z.number(),
     draft: z.boolean(),
   }),
+  author: z.object({
+    name: z.string(),
+    jobTitle: z.string().nullable(),
+    bio: z.string().nullable(),
+    photo: z.string().nullable(),
+    linkedin: z.string().nullable(),
+  }).nullable(),
   cover: blogImageSchema.nullable(),
-  summary: z.string().nullable(),
+  coverCaption: z.string().nullable(),
+  /** The 2–3 sentence direct answer above the body (BlogPost::tldr). */
+  tldr: z.string().nullable(),
   toc: z.array(z.object({ id: z.string(), title: z.string() })),
   bodyHtml: z.string(),
   faqs: z.array(z.object({ question: z.string(), answer: z.string() })),
@@ -105,7 +115,6 @@ export const blogArticleSchema = z.object({
 });
 
 export type SiteChromeProps = z.infer<typeof siteChromeSchema>;
-export type BlogHeadProps = z.infer<typeof blogHeadSchema>;
 export type BlogCardProps = z.infer<typeof blogCardSchema>;
 export type BlogIndexProps = z.infer<typeof blogIndexSchema>;
 export type BlogArticleProps = z.infer<typeof blogArticleSchema>;

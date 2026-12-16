@@ -1,6 +1,7 @@
 <?php
 
 use App\Core\Auth\Middleware\EnsureUserIsAdmin;
+use App\Http\Controllers\PublicSite\BlogAuthorPhotoController;
 use App\Http\Controllers\PublicSite\BlogController;
 use App\Http\Controllers\PublicSite\BlogMediaController;
 use App\Http\Controllers\PublicSite\BlogPreviewController;
@@ -31,6 +32,9 @@ Route::middleware('web')->group(function (): void {
             'variant' => 'hero|card',
         ])
         ->name('blog.media');
+    Route::get('/media/blog/authors/{authorUuid}/photo.webp', BlogAuthorPhotoController::class)
+        ->where('authorUuid', '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}')
+        ->name('blog.author-photo');
 
     Route::prefix('{locale}')
         ->where(['locale' => 'en|ar'])

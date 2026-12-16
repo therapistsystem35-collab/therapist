@@ -26,6 +26,7 @@ export function ArticleHeader({ article }: { article: BlogArticleProps }) {
         <ArticleMeta
           author={byline.author}
           reviewer={byline.reviewer}
+          reviewedOn={byline.reviewedOn}
           published={byline.published}
           updated={byline.updated}
           minutes={byline.minutes}

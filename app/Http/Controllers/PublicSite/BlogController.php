@@ -10,6 +10,7 @@ use App\Domains\Blog\Services\BlogContentRenderer;
 use App\Domains\Blog\Services\PublicBlogService;
 use App\Http\Resources\Blog\BlogArticleResource;
 use App\Http\Resources\Blog\BlogIndexResource;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
@@ -32,9 +33,16 @@ final class BlogController extends Controller
         return $this->indexPage($locale, self::searchQuery($request), $this->blog->category($slug));
     }
 
-    public function article(string $locale, string $slug): Response
+    /** An old slug of a post answers 301 to its current URL, so changing a slug keeps its rankings. */
+    public function article(string $locale, string $slug): Response|RedirectResponse
     {
         $post = $this->blog->article($locale, $slug);
+        if ($post === null) {
+            $target = $this->blog->redirectFor($locale, $slug);
+            abort_if($target === null, 404);
+
+            return redirect()->to($target, 301);
+        }
         $arabic = (bool) config('blog.arabic_enabled');
         $otherLocale = $locale === 'en' ? 'ar' : 'en';
         $translation = $arabic ? $this->blog->translation($post, $otherLocale) : null;

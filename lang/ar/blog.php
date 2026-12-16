@@ -16,6 +16,8 @@ return [
     'updated' => 'حُدّث في :date',
     'by' => 'بقلم :name',
     'reviewed_by' => 'راجعه :name',
+    'reviewed_by_on' => 'راجعه :name في :date',
+    'author_linkedin' => 'ملف :name على LinkedIn',
     'empty_title' => 'المقالات قيد الإعداد',
     'empty_copy' => 'عد قريباً للاطلاع على رؤى جديدة في العلاج الفيزيائي.',
     'search_empty_title' => 'لم نجد مقالات مطابقة',

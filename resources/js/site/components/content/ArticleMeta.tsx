@@ -13,6 +13,7 @@ export interface ArticleDate {
 export function ArticleMeta({
   author,
   reviewer,
+  reviewedOn,
   published,
   updated,
   minutes,
@@ -20,6 +21,8 @@ export function ArticleMeta({
 }: {
   author: string;
   reviewer?: string | null;
+  /** When the reviewer reviewed it: the byline reads "Reviewed by X, PT on <date>". */
+  reviewedOn?: ArticleDate | null;
   published: ArticleDate;
   updated?: ArticleDate | null;
   minutes: number;
@@ -30,7 +33,7 @@ export function ArticleMeta({
   return (
     <div className="tl-article__byline">
       <span>{t('blog.by', { name: author })}</span>
-      {reviewer ? <span>{t('blog.reviewed_by', { name: reviewer })}</span> : null}
+      {reviewer ? <span>{reviewedOn ? t('blog.reviewed_by_on', { name: reviewer, date: reviewedOn.label }) : t('blog.reviewed_by', { name: reviewer })}</span> : null}
       <time dateTime={published.iso}>{draft ? t('blog.draft_label') : t('blog.published', { date: published.label })}</time>
       {updated ? <time dateTime={updated.iso}>{t('blog.updated', { date: updated.label })}</time> : null}
       <span>{t('blog.minutes', { count: minutes })}</span>

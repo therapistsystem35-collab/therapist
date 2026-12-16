@@ -20,7 +20,7 @@ function seoBlogPost(User $author, BlogCategory $category, array $overrides = []
         'uuid' => $uuid, 'translation_group_id' => (string) Str::uuid(), 'locale' => $locale,
         'blog_category_id' => $category->id, 'author_id' => $author->id,
         'title' => 'SEO post '.$uuid, 'slug' => 'seo-post-'.$uuid,
-        'excerpt' => 'Published excerpt only.', 'summary' => implode(' ', array_fill(0, 45, 'answer')),
+        'excerpt' => 'Published excerpt only.', 'tldr' => implode(' ', array_fill(0, 45, 'answer')),
         'body' => '## Safe body\n\nSecret full body text.', 'faqs' => null,
         'status' => BlogPostStatus::Published, 'published_at' => now()->subDay(),
         'robots' => 'index,follow', 'created_by' => $author->id, 'updated_by' => $author->id,

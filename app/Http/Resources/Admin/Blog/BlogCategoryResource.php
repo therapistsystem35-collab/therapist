@@ -32,6 +32,8 @@ final class BlogCategoryResource extends JsonResource
             'slug' => (string) $category->slug,
             'description_en' => $category->description_en,
             'description_ar' => $category->description_ar,
+            'meta_title' => $category->meta_title,
+            'meta_description' => $category->meta_description,
             'is_active' => (bool) $category->is_active,
             'sort_order' => (int) $category->sort_order,
             'posts_count' => BlogCategoryPresenter::postsCount($category),

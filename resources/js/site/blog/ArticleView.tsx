@@ -19,17 +19,20 @@ export function ArticleView(props: BlogArticleProps) {
 
         {props.cover !== null ? (
           <BlogContainer className="tl-article__cover">
-            <BlogImage image={props.cover} variant="cover" eager sizes="(min-width: 1220px) 1076px, 100vw" />
+            <figure>
+              <BlogImage image={props.cover} variant="cover" eager sizes="(min-width: 1220px) 1076px, 100vw" />
+              {props.coverCaption !== null ? <figcaption className="tl-article__caption">{props.coverCaption}</figcaption> : null}
+            </figure>
           </BlogContainer>
         ) : null}
 
         <BlogContainer className="tl-article__layout">
           <div className="tl-article__column">
-            {props.summary !== null ? <QuickAnswer summary={props.summary} /> : null}
+            {props.tldr !== null ? <QuickAnswer tldr={props.tldr} /> : null}
             <BlogToc items={props.toc} variant="mobile" />
             <ArticleBody html={props.bodyHtml} />
             {props.faqs.length > 0 ? <ArticleFaq faqs={props.faqs} /> : null}
-            <AuthorBox author={props.byline.author} />
+            <AuthorBox name={props.byline.author} profile={props.author} />
             <ArticleCta categorySlug={props.category?.slug ?? null} contactUrl={props.contactUrl} />
           </div>
           <aside className="tl-article__toc-col">

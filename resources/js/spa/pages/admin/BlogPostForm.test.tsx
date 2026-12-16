@@ -13,6 +13,8 @@ const POST = `${POSTS}/bp1`;
 const options: BlogPostOptions = {
   arabic_enabled: true,
   categories: [{ id: 'c1', name: 'Knee' }, { id: 'c2', name: 'Back' }],
+  authors: [{ id: 'a1', name: 'Maya Haddad, PT' }],
+  related_posts: [{ id: 'bp2', name: 'Back pain at the desk' }],
   checklist: [
     { key: 'title', label: 'Title' },
     { key: 'body', label: 'Body' },
@@ -20,7 +22,7 @@ const options: BlogPostOptions = {
     { key: 'featured_image', label: 'Cover image' },
   ],
   host: 'https://theralink.test',
-  limits: { excerpt: { min: 120, max: 160 }, summary: { min: 40, max: 60 }, alt: { max: 125 }, meta_title: { max: 60 }, meta_description: { max: 155, max_length: 320 } },
+  limits: { excerpt: { min: 120, max: 160 }, tldr: { min: 40, max: 60 }, alt: { max: 125 }, caption: { max: 255 }, related: { max: 6 }, meta_title: { max: 60 }, meta_description: { max: 155, max_length: 320 } },
   media_template: '/blog-media/POST_UUID/IMAGE_UUID',
 };
 
@@ -34,12 +36,19 @@ const post = (extra: Partial<BlogPostFields> = {}): { data: BlogPostFields; opti
     title: 'Knee pain after running',
     slug: 'knee-pain-after-running',
     slug_locked: false,
+    slug_redirects: false,
     excerpt: '',
-    summary: '',
+    tldr: '',
     body: 'Rest, then load slowly.',
     faqs: [],
+    blog_author_id: '',
     reviewer_name: '',
     reviewer_credentials: '',
+    reviewed_at: '',
+    canonical_url: '',
+    primary_keyword: '',
+    related_post_ids: [],
+    trashed: false,
     meta_title: '',
     meta_description: '',
     hide_from_search: false,
@@ -48,6 +57,7 @@ const post = (extra: Partial<BlogPostFields> = {}): { data: BlogPostFields; opti
     content_updated_at: null,
     featured_existing: true,
     featured_alt: 'A runner holding a knee',
+    featured_caption: '',
     featured_url: '/blog-media/u-1/cover.jpg',
     inline_images: [],
     view_url: null,
@@ -198,7 +208,7 @@ describe('BlogPostFormPage', () => {
     const page = await edit({ [`DELETE ${POST}`]: { data: { deleted: true } } });
 
     await press(byRole(page.root, 'button', 'Delete this post'));
-    await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog', /Permanently delete post/)), 'button', 'Delete post'));
+    await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog', /Delete this post/)), 'button', 'Delete post'));
 
     await waitFor(() => page.location().pathname === '/admin-dashboard/blog-posts', 'the posts');
   });
@@ -239,7 +249,7 @@ describe('BlogPostFormPage', () => {
     expect(hasText(page.root, 'More options · 2 filled')).toBe(true);
 
     await openMore(page);
-    for (const label of [/^Slug/, /^Excerpt/, /^Quick answer/, /^Medical reviewer/, /^Reviewer credentials/]) {
+    for (const label of [/^Slug/, /^Excerpt/, /^TL;DR/, /^Medical reviewer/, /^Reviewer credentials/, /^Reviewed on/]) {
       expect(byLabel(page.root, label)).not.toBeNull();
     }
     expect(byRole(page.root, 'button', 'Add an inline image')).not.toBeNull();
@@ -253,7 +263,7 @@ describe('BlogPostFormPage', () => {
     expect(hasText(page.root, 'outside the suggested range')).toBe(false);
 
     await openMore(page);
-    await typeInto(byLabel(page.root, /^Quick answer/), 'Too short');
+    await typeInto(byLabel(page.root, /^TL;DR/), 'Too short');
     expect(hasText(page.root, '2 words · aim for 40 to 60 · outside the suggested range (you can still save)')).toBe(true);
   });
 

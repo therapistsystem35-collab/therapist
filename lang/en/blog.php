@@ -16,6 +16,8 @@ return [
     'updated' => 'Updated :date',
     'by' => 'By :name',
     'reviewed_by' => 'Reviewed by :name',
+    'reviewed_by_on' => 'Reviewed by :name on :date',
+    'author_linkedin' => 'LinkedIn profile of :name',
     'empty_title' => 'Articles are on the way',
     'empty_copy' => 'Please check back soon for new physiotherapy insights.',
     'search_empty_title' => 'No articles matched your search',

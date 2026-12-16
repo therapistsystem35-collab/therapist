@@ -41,7 +41,7 @@ final class BlogPreviewController extends Controller
 
     public function __invoke(Request $request, string $post, BlogContentRenderer $renderer, PublicBlogService $blog): Response
     {
-        $model = BlogPost::query()->with(['category', 'images', 'featuredImage', 'author'])->where('uuid', $post)->firstOrFail();
+        $model = BlogPost::query()->with(['category', 'images', 'featuredImage', 'author', 'blogAuthor'])->where('uuid', $post)->firstOrFail();
         $locale = $model->locale;
         App::setLocale($locale);
 

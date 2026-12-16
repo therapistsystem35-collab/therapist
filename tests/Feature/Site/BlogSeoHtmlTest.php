@@ -67,7 +67,7 @@ function blogSeoSeed(): void
             'title' => $post['title'],
             'slug' => $post['slug'],
             'excerpt' => $post['excerpt'],
-            'summary' => $post['excerpt'],
+            'tldr' => $post['excerpt'],
             'body' => $post['body'],
             'faqs' => [],
             'status' => BlogPostStatus::Published,

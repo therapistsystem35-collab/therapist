@@ -29,6 +29,8 @@ final class AdminBlogCategoryRules
             'name_ar' => [$arabicEnabled ? 'required' : 'nullable', 'string', 'max:120'],
             'description_en' => ['nullable', 'string'],
             'description_ar' => ['nullable', 'string'],
+            'meta_title' => ['nullable', 'string', 'max:60'],
+            'meta_description' => ['nullable', 'string', 'max:320'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],
         ];
@@ -45,6 +47,8 @@ final class AdminBlogCategoryRules
             'description_en' => 'description (English)',
             'description_ar' => 'description (Arabic)',
             'sort_order' => 'order',
+            'meta_title' => 'meta title',
+            'meta_description' => 'meta description',
         ];
     }
 

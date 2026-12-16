@@ -180,6 +180,8 @@ export function BlogCategoryFormPage() {
   const [nameAr, setNameAr] = useState('');
   const [descriptionEn, setDescriptionEn] = useState('');
   const [descriptionAr, setDescriptionAr] = useState('');
+  const [metaTitle, setMetaTitle] = useState('');
+  const [metaDescription, setMetaDescription] = useState('');
   const [active, setActive] = useState(true);
   const [order, setOrder] = useState(0);
 
@@ -191,6 +193,8 @@ export function BlogCategoryFormPage() {
     setNameAr(row.name_ar);
     setDescriptionEn(row.description_en ?? '');
     setDescriptionAr(row.description_ar ?? '');
+    setMetaTitle(row.meta_title ?? '');
+    setMetaDescription(row.meta_description ?? '');
     setActive(row.is_active);
     setOrder(row.sort_order);
   }
@@ -205,7 +209,7 @@ export function BlogCategoryFormPage() {
       return;
     }
     save.mutate(
-      { name_en: nameEn, name_ar: nameAr, description_en: descriptionEn, description_ar: descriptionAr, is_active: active, sort_order: order },
+      { name_en: nameEn, name_ar: nameAr, description_en: descriptionEn, description_ar: descriptionAr, meta_title: metaTitle, meta_description: metaDescription, is_active: active, sort_order: order },
       { onSuccess: () => navigate('/admin-dashboard/blog-categories') },
     );
   };
@@ -238,6 +242,14 @@ export function BlogCategoryFormPage() {
               </Field>
               <Field id="category-description-ar" label={t('admin.blog_categories.description_arabic')}>
                 <Textarea id="category-description-ar" dir="rtl" rows={3} value={descriptionAr} onChange={(event) => setDescriptionAr(event.target.value)} />
+              </Field>
+            </FormSection>
+            <FormSection title={t('admin.blog_categories.seo')} description={t('admin.blog_categories.seo_description')} columns={2}>
+              <Field id="category-meta-title" label={t('admin.blog_categories.meta_title')} error={errors.meta_title} hint={t('admin.blog_categories.meta_title_hint')}>
+                <Input id="category-meta-title" maxLength={60} placeholder={nameEn} value={metaTitle} onChange={(event) => setMetaTitle(event.target.value)} />
+              </Field>
+              <Field id="category-meta-description" label={t('admin.blog_categories.meta_description')} error={errors.meta_description} hint={t('admin.blog_categories.meta_description_hint')}>
+                <Textarea id="category-meta-description" rows={3} maxLength={320} placeholder={descriptionEn} value={metaDescription} onChange={(event) => setMetaDescription(event.target.value)} />
               </Field>
             </FormSection>
             <FormSection title={t('admin.blog_categories.settings')} columns={2}>

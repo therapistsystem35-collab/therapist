@@ -123,6 +123,8 @@ export const queryKeys = {
     blogRoot: ['admin', 'blog'] as const,
     blogCategories: (search: string) => ['admin', 'blog', 'categories', search] as const,
     blogCategory: (id: string) => ['admin', 'blog', 'category', id] as const,
+    blogAuthors: (search: string) => ['admin', 'blog', 'authors', search] as const,
+    blogAuthor: (id: string) => ['admin', 'blog', 'author', id] as const,
     blogPosts: (filters: { search: string; status: string; locale: string; category: string; page: number }) =>
       ['admin', 'blog', 'posts', filters] as const,
     blogPost: (id: string) => ['admin', 'blog', 'post', id] as const,
