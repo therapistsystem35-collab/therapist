@@ -440,6 +440,30 @@ return [
         'move_down' => 'Move :name down',
     ],
     'blog_post_form' => [
+        'tips' => [
+            'title' => 'The headline readers see at the top of the post and on the blog.',
+            'body' => 'The article itself. Use “##” for section headings; the formatting buttons help.',
+            'cover' => 'The main picture shown at the top of the post and on its card in the blog.',
+            'alt' => 'A short description of the picture, read aloud to people who cannot see it and used by Google Images.',
+            'caption' => 'Optional small text shown under the picture, for example where or when it was taken.',
+            'slug' => 'The end of the post’s web address. Keep it short. If you change it after publishing, the old address still works.',
+            'language' => 'The language the post is written in.',
+            'excerpt' => 'A short teaser shown on the post’s card in the blog list. If empty, the first sentences of the article are used.',
+            'tldr' => 'A 2–3 sentence direct answer shown at the top of the post. Google and AI assistants often quote this part.',
+            'faq' => 'Common questions with short answers, shown at the end of the post. Google can show them in search results.',
+            'inline_image' => 'A picture to place inside the article. After saving, copy its Markdown and paste it where it should appear.',
+            'reviewer' => 'The clinician who checked the post for accuracy. Shown as “Reviewed by …”, which builds trust.',
+            'reviewer_credentials' => 'The reviewer’s qualifications, for example “PT, DPT”.',
+            'reviewed_on' => 'The day the reviewer checked the post.',
+            'author' => 'The expert the post is credited to. Their name, photo and bio appear with the post.',
+            'related' => 'Other posts to suggest under this one. Linking your posts together helps readers and search engines.',
+            'category' => 'The topic group the post belongs to on the blog. Needed before publishing.',
+            'meta_title' => 'The title shown in Google results. If empty, the post title is used.',
+            'meta_description' => 'The short description shown under the title in Google results. If empty, the excerpt is used.',
+            'primary_keyword' => 'The main phrase people would search to find this post. Only for you, never shown on the site.',
+            'canonical_url' => 'Only if the same post was first published on another site (like LinkedIn or Medium): put that address here. Usually leave empty.',
+            'hide_from_search' => 'Turn on to keep Google from listing this post. The post stays visible on the blog.',
+        ],
         'tldr' => 'TL;DR (direct answer)',
         'tldr_hint' => 'The 2–3 sentence direct answer shown at the top of the post; this is the part AI tools quote. The excerpt is the shorter text on listing cards. Aim for 40 to 60 words.',
         'slug_change_redirects' => 'Changing the slug of a published post keeps the old address working: it redirects (301) to the new one.',
@@ -592,6 +616,16 @@ return [
         'publish_post' => 'Publish post',
     ],
     'blog_authors' => [
+        'tips' => [
+            'name' => 'The author’s full name as readers should see it.',
+            'slug' => 'The end of the author’s web address. Leave empty to make it from the name.',
+            'job_title' => 'What the author does, for example “Physiotherapist” or “Founder”.',
+            'credentials' => 'Letters after the name, for example “PT, DPT” or “MBA”. Shown after the name on posts.',
+            'linkedin_url' => 'The author’s LinkedIn profile. Shown on posts and helps Google trust the author.',
+            'photo' => 'A clear photo of the author’s face, shown next to their name on posts.',
+            'bio' => 'Two or three sentences about the author’s experience, shown under each of their posts.',
+            'active' => 'Turn off to stop choosing this author for new posts. Their existing posts keep them.',
+        ],
         'blog_authors' => 'Blog authors',
         'authors' => 'Authors',
         'authors_subtitle' => 'The experts posts are credited to. Their name, credentials, photo and bio appear on the article and in its search data.',
@@ -648,6 +682,97 @@ return [
         'author_not_deleted' => 'Author not deleted',
         'save_failed' => 'Could not save the author',
         'could_not_update_the_author' => 'Could not update the author',
+    ],
+    'blog_post_json' => [
+        'tab_form' => 'Form',
+        'tab_json' => 'JSON (AI)',
+        'tabs_label' => 'How to write the post',
+        'intro' => 'Generate the post with an AI: copy the prompt, paste the answer below, attach the pictures, then apply it to the form or save it as a draft straight away.',
+        'step_prompt' => '1. Copy the prompt for the AI',
+        'topic' => 'Topic of the post',
+        'topic_hint' => 'What the post is about. It is added to the prompt.',
+        'topic_placeholder' => '(describe the topic here)',
+        'prompt_label' => 'Prompt',
+        'copy_prompt' => 'Copy prompt',
+        'prompt_copied' => 'Prompt copied',
+        'step_json' => '2. Paste the JSON the AI returned',
+        'json_label' => 'Post JSON',
+        'json_hint' => 'Checked as you type. Errors must be fixed; warnings can be ignored.',
+        'insert_template' => 'Insert an empty template',
+        'format_json' => 'Format',
+        'step_files' => '3. Attach the pictures',
+        'files_hint' => 'Pictures cannot travel inside JSON, so pick a file for the cover and for each picture the JSON lists.',
+        'cover_file' => 'Cover picture',
+        'cover_keep' => 'Keeps the current cover picture unless you pick a new one.',
+        'image_file' => 'Picture “:key”',
+        'step_apply' => '4. Use it',
+        'apply_to_form' => 'Apply to form',
+        'apply_and_save' => 'Apply and save draft',
+        'applied' => 'The JSON was applied to the form. Check it, then save.',
+        'valid' => 'Valid JSON: :count fields ready.',
+        'empty' => 'Paste the JSON here.',
+        'errors_title' => 'Fix these first',
+        'warnings_title' => 'Worth a look',
+        'missing_files' => 'Pick a file for: :keys.',
+        'none_yet' => '(none yet)',
+        'at_line' => ' (line :line, column :column)',
+        'not_valid_json' => 'This is not valid JSON',
+        'must_be_object' => 'The JSON must be one object in curly braces { }.',
+        'unknown_key' => 'Not a known key; it is ignored.',
+        'required' => 'Required.',
+        'must_be_text' => 'Must be text in double quotes.',
+        'too_long' => 'Too long: up to :max characters.',
+        'slug_format' => 'Use only lowercase letters, numbers and dashes.',
+        'language_format' => 'Use "en" (or "ar" when the Arabic blog is on).',
+        'date_format' => 'Use a date like 2026-12-01.',
+        'url_format' => 'Use a full address starting with https://.',
+        'must_be_true_false' => 'Must be true or false.',
+        'unknown_category' => 'No category is called “:name”.',
+        'unknown_author' => 'No author is called “:name”. Add the author first, or leave it out.',
+        'must_be_list' => 'Must be a list in square brackets [ ].',
+        'faq_shape' => 'Each question needs a "question" and an "answer".',
+        'unknown_post' => 'No post has this title; it is skipped.',
+        'too_many_related' => 'Only the first :max are kept.',
+        'cover_shape' => 'Must be an object like {"alt": "...", "caption": "..."}.',
+        'image_key_format' => 'Each picture needs a "key" made of letters, numbers, - or _.',
+        'image_key_twice' => 'The key “:key” is used twice.',
+        'image_alt_required' => 'Each picture needs an "alt" text.',
+        'image_not_listed' => 'The body uses image::key but "images" does not list it.',
+        'image_not_used' => 'The picture “:key” is listed but the body never shows it.',
+        'category_needed_to_publish' => 'No category: you will have to pick one before publishing.',
+        'prompt' => 'You are writing a blog post for TheraLink, a physiotherapy clinic management platform. Readers are physiotherapists, clinic owners and patients.
+
+Topic: :topic
+
+Answer with ONE JSON object only: no explanation before or after it, no code fence. Use these keys:
+
+REQUIRED
+- "title" (text): the headline readers see, up to 70 characters, specific and useful.
+- "body" (text): the full article in Markdown. Start with a short introduction, then sections with "## " headings (and "### " sub-headings). Never use a "# " heading (the title is already the page heading). No HTML. Use lists and tables where they help.
+- "category" (text): exactly one of: :categories.
+
+RECOMMENDED
+- "excerpt" (text): :excerpt_min to :excerpt_max characters. The short teaser shown on the blog\'s post cards.
+- "tldr" (text): :tldr_min to :tldr_max words, 2 or 3 sentences. The direct answer to the article\'s main question, shown at the top of the post; AI tools and search engines quote it. Do not repeat the excerpt.
+- "faqs" (list of {"question": text, "answer": text}): 3 to 5 questions people really ask about the topic, each answered in 1 to 3 sentences.
+- "meta_title" (text): up to :meta_title_max characters, the title shown in Google results.
+- "meta_description" (text): up to :meta_description_max characters, the description shown in Google results.
+- "primary_keyword" (text): the main search phrase this post should rank for. Internal only, never shown on the site.
+- "cover" ({"alt": text, "caption": text}): describes the cover picture. "alt" (up to :alt_max characters) describes what the picture shows for people who cannot see it; "caption" is optional text under it. Describe a picture that would suit the post; the editor uploads the file.
+
+OPTIONAL
+- "author" (text): one of: :authors. Leave it out if unsure.
+- "reviewer_name", "reviewer_credentials" (text) and "reviewed_at" (date, YYYY-MM-DD): only if a named clinician really reviewed the post. Never invent a reviewer.
+- "images" (list of {"key": text, "alt": text, "caption": text}): pictures placed inside the body. Put each one in the body as ![alt text](image:KEY) where it belongs, and list it here with the same key (letters, numbers, - or _). The editor uploads a file for each key.
+- "related_posts" (list of text): up to :related_max titles of existing posts to link under the article, chosen from: :posts.
+- "slug" (text): the web address ending, lowercase words joined by dashes. Leave it out to make it from the title.
+- "language" (text): :languages. Leave it out for English.
+- "canonical_url" (text): leave it out unless this post was first published on another website.
+- "hide_from_search" (true or false): leave it out (false) unless asked.
+
+RULES
+- Write in clear, plain language; be accurate and practical; do not give a diagnosis or promise results.
+- Use only the keys above. Use straight double quotes and escape line breaks inside text as \\n.',
     ],
     'blog_posts' => [
         'manage_authors' => 'Authors',

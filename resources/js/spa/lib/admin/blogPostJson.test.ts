@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import type { BlogPostFields, BlogPostOptions } from '../api/admin/blog';
+import { applyBlogJson, blogJsonPrompt, blogJsonTemplate, missingImageFiles, parseBlogJson } from './blogPostJson';
+
+const options: BlogPostOptions = {
+  arabic_enabled: false,
+  categories: [{ id: 'c1', name: 'Knee' }, { id: 'c2', name: 'Back pain' }],
+  authors: [{ id: 'a1', name: 'Maya Haddad, PT' }],
+  related_posts: [{ id: 'p9', name: 'Desk stretches' }],
+  checklist: [],
+  host: 'theralink.test',
+  limits: { excerpt: { min: 120, max: 160 }, tldr: { min: 40, max: 60 }, alt: { max: 125 }, caption: { max: 255 }, related: { max: 6 }, meta_title: { max: 60 }, meta_description: { max: 155, max_length: 320 } },
+  media_template: 'https://theralink.test/media/blog/POST_UUID/IMAGE_UUID/hero.webp',
+};
+
+const form = { uuid: '', body: '', inline_images: [], featured_existing: false } as unknown as BlogPostFields;
+
+const valid = {
+  title: 'Knee pain after running',
+  body: '## Start\n\nWalk first.\n\n![A runner stretching](image:stretch)\n\n## Then\n\nRun.',
+  category: 'knee',
+  author: 'Maya Haddad',
+  tldr: 'Walk first, then run.',
+  faqs: [{ question: 'When can I run?', answer: 'When walking is pain free.' }],
+  cover: { alt: 'A runner on a track', caption: 'Week one' },
+  images: [{ key: 'stretch', alt: 'A runner stretching', caption: '' }],
+  related_posts: ['Desk stretches', 'Unknown post'],
+  reviewed_at: '2026-11-02',
+};
+
+describe('blog post JSON', () => {
+  it('maps a valid answer onto the form, resolving names to ids', () => {
+    const { draft, issues } = parseBlogJson(JSON.stringify(valid), options);
+
+    expect(issues.filter((issue) => issue.level === 'error')).toEqual([]);
+    expect(issues.some((issue) => issue.path === 'related_posts[1]' && issue.level === 'warning')).toBe(true);
+    expect(draft?.fields).toMatchObject({
+      title: 'Knee pain after running',
+      blog_category_id: 'c1',
+      blog_author_id: 'a1',
+      related_post_ids: ['p9'],
+      featured_alt: 'A runner on a track',
+      featured_caption: 'Week one',
+      reviewed_at: '2026-11-02',
+    });
+    expect(draft?.images).toEqual([{ key: 'stretch', alt: 'A runner stretching', caption: '' }]);
+  });
+
+  it('accepts an answer wrapped in a ```json fence', () => {
+    expect(parseBlogJson('```json\n' + JSON.stringify(valid) + '\n```', options).draft).not.toBeNull();
+  });
+
+  it('reports broken JSON and missing or unknown values as errors', () => {
+    expect(parseBlogJson('{"title": "x",', options).issues[0].level).toBe('error');
+    expect(parseBlogJson('[]', options).draft).toBeNull();
+
+    const paths = parseBlogJson(JSON.stringify({ category: 'Nope', body: '![x](image:missing)', faqs: [{ question: 'Q' }], reviewed_at: '02/11/2026' }), options)
+      .issues.filter((issue) => issue.level === 'error').map((issue) => issue.path);
+    expect(paths).toEqual(expect.arrayContaining(['title', 'category', 'faqs[0]', 'reviewed_at', 'body']));
+  });
+
+  it('needs a file for every listed picture, then swaps the placeholders for their addresses', () => {
+    const { draft } = parseBlogJson(JSON.stringify(valid), options);
+    if (draft === null) throw new Error('expected a draft');
+    const file = new File(['x'], 'stretch.jpg', { type: 'image/jpeg' });
+
+    expect(missingImageFiles(draft, {})).toEqual(['stretch']);
+    expect(missingImageFiles(draft, { stretch: file })).toEqual([]);
+
+    let next = 0;
+    const applied = applyBlogJson(form, draft, { stretch: file }, options.media_template, () => `uuid-${++next}`);
+    expect(applied.uuid).toBe('uuid-1');
+    expect(applied.inline_images).toEqual([{ uuid: 'uuid-2', alt: 'A runner stretching', caption: '', file }]);
+    expect(applied.body).toContain('![A runner stretching](https://theralink.test/media/blog/uuid-1/uuid-2/hero.webp)');
+    expect(applied.body).not.toContain('image:stretch');
+  });
+
+  it('builds a prompt that lists the categories and authors, and a template that parses', () => {
+    const prompt = blogJsonPrompt(options, 'Running after a knee injury');
+    expect(prompt).toContain('Running after a knee injury');
+    expect(prompt).toContain('"Back pain"');
+    expect(prompt).toContain('"Maya Haddad, PT"');
+
+    const template = parseBlogJson(blogJsonTemplate(), options);
+    expect(template.issues.some((issue) => issue.path === 'title')).toBe(true);
+  });
+});

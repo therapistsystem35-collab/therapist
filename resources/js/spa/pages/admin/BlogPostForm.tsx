@@ -17,6 +17,8 @@ import { Textarea } from '@/components/common/Textarea';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { StatusBadge } from '@/components/common/admin/StatusBadge';
+import { InfoTip } from '@/components/common/InfoTip';
+import { Tabs } from '@/components/common/Tabs';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { CollapsibleCard } from '@/components/common/CollapsibleCard';
@@ -40,6 +42,7 @@ import {
 import type { NamedOption } from '../../lib/api/types';
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { BlogMarkdownEditor } from './BlogMarkdownEditor';
+import { BlogPostJsonTab } from './BlogPostJsonTab';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
@@ -127,6 +130,8 @@ export function BlogPostFormPage() {
   const [ready, setReady] = useState(!editing);
   const [imageToDelete, setImageToDelete] = useState<number | null>(null);
   const [addedCategories, setAddedCategories] = useState<NamedOption[]>([]);
+  const [mode, setMode] = useState<'form' | 'json'>('form');
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
 
   const [formSource, setFormSource] = useState<typeof existing.data>(undefined);
   if (existing.data !== formSource) {
@@ -163,8 +168,11 @@ export function BlogPostFormPage() {
   const restore = useRestoreBlogPost();
   const errors = save.fieldErrors;
 
-  /** An update refreshes the post query, which reloads the form from the server. */
-  const submitPost = (intent: BlogPostIntent) => save.mutate({ intent, fields: form, featuredFile, replacing }, {
+  /**
+   * An update refreshes the post query, which reloads the form from the server. The JSON tab passes the fields it just
+   * merged (state updates are not applied yet when it saves straight away).
+   */
+  const submitPost = (intent: BlogPostIntent, fields: PostForm = form, file: File | null = featuredFile, replacingCover: boolean = replacing) => save.mutate({ intent, fields, featuredFile: file, replacing: replacingCover }, {
     onSettled: () => setConfirm(null),
     onSuccess: (payload) => {
       setFeaturedFile(null);
@@ -174,6 +182,23 @@ export function BlogPostFormPage() {
       }
     },
   });
+
+  /** The JSON tab's result: fill the form, and either show it for review or save it as it is. */
+  const applyJson = (next: PostForm, coverFile: File | null, saveNow: boolean) => {
+    const file = coverFile ?? featuredFile;
+    const replacingCover = coverFile !== null ? next.featured_existing : replacing;
+    setForm(next);
+    if (coverFile !== null) {
+      setFeaturedFile(coverFile);
+      setReplacing(replacingCover);
+    }
+    if (saveNow) {
+      submitPost(next.status === 'Published' ? 'save' : 'draft', next, file, replacingCover);
+      return;
+    }
+    setMode('form');
+    toast({ title: t('admin.blog_post_json.applied'), status: 'success' });
+  };
 
   const unpublishPost = () => unpublish.mutate(undefined, { onSettled: () => setConfirm(null) });
   const removePost = () => remove.mutate(undefined, { onSuccess: () => navigate('/admin-dashboard/blog-posts') });
@@ -263,13 +288,22 @@ export function BlogPostFormPage() {
   return (
     <Page>
       {header}
+      <Tabs
+        label={t('admin.blog_post_json.tabs_label')}
+        value={mode}
+        onChange={(value) => setMode(value === 'json' ? 'json' : 'form')}
+        tabs={[{ id: 'form', label: t('admin.blog_post_json.tab_form') }, { id: 'json', label: t('admin.blog_post_json.tab_json') }]}
+      >
+      {mode === 'json' ? (
+        <BlogPostJsonTab options={options} form={form} hasCover={form.featured_existing || featuredFile !== null} busy={save.isPending} onApply={applyJson} />
+      ) : (
       <form id={FORM_ID} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" onSubmit={(event: FormEvent) => { event.preventDefault(); submitPost(published ? 'save' : 'draft'); }}>
         <div className="flex flex-col gap-6 min-w-0">
           <FormSection title={t('admin.blog_post_form.article')}>
-            <Field id="post-title" label={t('admin.blog_post_form.title')} required error={errors['data.title']}>
+            <Field id="post-title" label={t('admin.blog_post_form.title')} info={t('admin.blog_post_form.tips.title')} required error={errors['data.title']}>
               <Input id="post-title" invalid={Boolean(errors['data.title'])} required maxLength={255} dir={textDir} value={form.title} onChange={(event) => patch({ title: event.target.value, featured_alt: form.featured_alt === '' || form.featured_alt === form.title ? event.target.value : form.featured_alt })} />
             </Field>
-            <Field id="post-body" label={t('admin.blog_post_form.body')} required error={errors['data.body']} hint={t('admin.blog_post_form.markdown_only_raw_html_and_unsafe_links_are')}>
+            <Field id="post-body" label={t('admin.blog_post_form.body')} info={t('admin.blog_post_form.tips.body')} required error={errors['data.body']} hint={t('admin.blog_post_form.markdown_only_raw_html_and_unsafe_links_are')}>
               <BlogMarkdownEditor id="post-body" required dir={textDir} value={form.body} onChange={(body) => patch({ body })} />
             </Field>
           </FormSection>
@@ -285,15 +319,15 @@ export function BlogPostFormPage() {
               </Stack>
             ) : null}
             {(!form.featured_existing || replacing) ? (
-              <Field id="post-cover" label={t('admin.blog_post_form.image')} hint={t('admin.blog_post_form.jpeg_png_or_webp_up_to_8_mb_and_6000_pixels')}>
-                <FileField id="post-cover" trigger="control" emptyLabel={t('admin.blog_post_form.no_file_chosen')} accept={IMAGE_TYPES} onChange={(files) => setFeaturedFile(files[0] ?? null)} />
+              <Field id="post-cover" label={t('admin.blog_post_form.image')} info={t('admin.blog_post_form.tips.cover')} hint={t('admin.blog_post_form.jpeg_png_or_webp_up_to_8_mb_and_6000_pixels')}>
+                <FileField id="post-cover" trigger="control" preview emptyLabel={t('admin.blog_post_form.no_file_chosen')} accept={IMAGE_TYPES} onChange={(files) => setFeaturedFile(files[0] ?? null)} />
               </Field>
             ) : null}
-            <Field id="post-alt" label={t('admin.blog_post_form.alt_text')} hint={t('admin.blog_post_form.describe_the_picture_for_readers_who_cannot_see')} error={errors['data.featured_alt'] || errors['data.featured_image']}>
+            <Field id="post-alt" label={t('admin.blog_post_form.alt_text')} info={t('admin.blog_post_form.tips.alt')} hint={t('admin.blog_post_form.describe_the_picture_for_readers_who_cannot_see')} error={errors['data.featured_alt'] || errors['data.featured_image']}>
               <Input id="post-alt" invalid={Boolean(errors['data.featured_alt'])} maxLength={limits?.alt.max} dir={textDir} value={form.featured_alt} onChange={(event) => patch({ featured_alt: event.target.value })} />
             </Field>
             {limits ? <Counter value={form.featured_alt} unit="characters" max={limits.alt.max} /> : null}
-            <Field id="post-caption" label={t('admin.blog_post_form.caption')} hint={t('admin.blog_post_form.caption_hint')} error={errors['data.featured_caption']}>
+            <Field id="post-caption" label={t('admin.blog_post_form.caption')} info={t('admin.blog_post_form.tips.caption')} hint={t('admin.blog_post_form.caption_hint')} error={errors['data.featured_caption']}>
               <Input id="post-caption" maxLength={limits?.caption.max ?? 255} dir={textDir} value={form.featured_caption} onChange={(event) => patch({ featured_caption: event.target.value })} />
             </Field>
           </FormSection>
@@ -306,23 +340,23 @@ export function BlogPostFormPage() {
           >
             <Stack gap="6">
               <FormSection title={t('admin.blog_post_form.address_and_summary')}>
-                <Field id="post-slug" label={t('admin.blog_post_form.slug')} error={errors['data.slug']} hint={form.slug_redirects ? t('admin.blog_post_form.slug_change_redirects') : (form.slug === '' ? t('admin.blog_post_form.slug_generated_hint') : undefined)}>
+                <Field id="post-slug" label={t('admin.blog_post_form.slug')} info={t('admin.blog_post_form.tips.slug')} error={errors['data.slug']} hint={form.slug_redirects ? t('admin.blog_post_form.slug_change_redirects') : (form.slug === '' ? t('admin.blog_post_form.slug_generated_hint') : undefined)}>
                   <Input id="post-slug" dir="ltr" maxLength={200} value={form.slug} onChange={(event) => patch({ slug: event.target.value })} />
                 </Field>
                 <Text tone="muted" size="caption" dir="ltr">{slugPreview}</Text>
                 {options?.arabic_enabled ? (
-                  <Field id="post-locale" label={t('admin.blog_post_form.language')} error={errors['data.locale']}>
+                  <Field id="post-locale" label={t('admin.blog_post_form.language')} info={t('admin.blog_post_form.tips.language')} error={errors['data.locale']}>
                     <Select id="post-locale" value={form.locale} onChange={(event) => patch({ locale: event.target.value })}>
                       <option value="en">{t('admin.blog_post_form.english')}</option>
                       <option value="ar">{t('admin.blog_post_form.arabic')}</option>
                     </Select>
                   </Field>
                 ) : null}
-                <Field id="post-excerpt" label={t('admin.blog_post_form.excerpt')} error={errors['data.excerpt']} hint={t('admin.blog_post_form.optional_if_empty_the_first_plain_text_sentences')}>
+                <Field id="post-excerpt" label={t('admin.blog_post_form.excerpt')} info={t('admin.blog_post_form.tips.excerpt')} error={errors['data.excerpt']} hint={t('admin.blog_post_form.optional_if_empty_the_first_plain_text_sentences')}>
                   <Textarea id="post-excerpt" rows={3} dir={textDir} value={form.excerpt} onChange={(event) => patch({ excerpt: event.target.value })} />
                 </Field>
                 {limits ? <Counter value={form.excerpt} unit="characters" min={limits.excerpt.min} max={limits.excerpt.max} /> : null}
-                <Field id="post-tldr" label={t('admin.blog_post_form.tldr')} error={errors['data.tldr']} hint={t('admin.blog_post_form.tldr_hint')}>
+                <Field id="post-tldr" label={t('admin.blog_post_form.tldr')} info={t('admin.blog_post_form.tips.tldr')} error={errors['data.tldr']} hint={t('admin.blog_post_form.tldr_hint')}>
                   <Textarea id="post-tldr" rows={3} maxLength={1000} dir={textDir} value={form.tldr} onChange={(event) => patch({ tldr: event.target.value })} />
                 </Field>
                 {limits ? <Counter value={form.tldr} unit="words" min={limits.tldr.min} max={limits.tldr.max} /> : null}
@@ -331,7 +365,7 @@ export function BlogPostFormPage() {
               <FormSection title={t('admin.blog_post_form.faq')}>
                 {form.faqs.map((faq, index) => (
                   <Stack gap="2" key={`faq-${index}`}>
-                    <Field id={`post-faq-${index}-question`} label={t('admin.blog_post_form.question')} required error={errors[`data.faqs.${index}.question`]}>
+                    <Field id={`post-faq-${index}-question`} label={t('admin.blog_post_form.question')} info={t('admin.blog_post_form.tips.faq')} required error={errors[`data.faqs.${index}.question`]}>
                       <Input required maxLength={255} dir={textDir} value={faq.question} onChange={(event) => patch({ faqs: form.faqs.map((item, itemIndex) => itemIndex === index ? { ...item, question: event.target.value } : item) })} />
                     </Field>
                     <Field id={`post-faq-${index}-answer`} label={t('admin.blog_post_form.answer')} required error={errors[`data.faqs.${index}.answer`]}>
@@ -353,14 +387,14 @@ export function BlogPostFormPage() {
                   <Stack gap="2" key={image.uuid}>
                     {image.preview ? <img src={image.preview} alt={image.alt} /> : null}
                     {!image.id ? (
-                      <Field id={`post-inline-${image.uuid}`} label={t('admin.blog_post_form.image')} hint={t('admin.blog_post_form.inline_image_types_hint')} error={errors[`data.inline_images.${index}.file`]}>
-                        <FileField id={`post-inline-${image.uuid}`} trigger="control" emptyLabel={t('admin.blog_post_form.no_file_chosen')} accept={IMAGE_TYPES} onChange={(files) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, file: files[0] ?? null } : item) })} />
+                      <Field id={`post-inline-${image.uuid}`} label={t('admin.blog_post_form.image')} info={t('admin.blog_post_form.tips.inline_image')} hint={t('admin.blog_post_form.inline_image_types_hint')} error={errors[`data.inline_images.${index}.file`]}>
+                        <FileField id={`post-inline-${image.uuid}`} trigger="control" preview emptyLabel={t('admin.blog_post_form.no_file_chosen')} accept={IMAGE_TYPES} onChange={(files) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, file: files[0] ?? null } : item) })} />
                       </Field>
                     ) : null}
-                    <Field id={`post-inline-alt-${image.uuid}`} label={t('admin.blog_post_form.alt_text')} required error={errors[`data.inline_images.${index}.alt`]}>
+                    <Field id={`post-inline-alt-${image.uuid}`} label={t('admin.blog_post_form.alt_text')} info={t('admin.blog_post_form.tips.alt')} required error={errors[`data.inline_images.${index}.alt`]}>
                       <Input required maxLength={limits?.alt.max} dir={textDir} value={image.alt} onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, alt: event.target.value } : item) })} />
                     </Field>
-                    <Field id={`post-inline-caption-${image.uuid}`} label={t('admin.blog_post_form.caption')} error={errors[`data.inline_images.${index}.caption`]}>
+                    <Field id={`post-inline-caption-${image.uuid}`} label={t('admin.blog_post_form.caption')} info={t('admin.blog_post_form.tips.caption')} error={errors[`data.inline_images.${index}.caption`]}>
                       <Input maxLength={limits?.caption.max ?? 255} dir={textDir} value={image.caption ?? ''} onChange={(event) => patch({ inline_images: form.inline_images.map((item, itemIndex) => itemIndex === index ? { ...item, caption: event.target.value } : item) })} />
                     </Field>
                     <Cluster>
@@ -379,14 +413,14 @@ export function BlogPostFormPage() {
               </FormSection>
 
               <Stack gap="3">
-                <Field id="post-reviewer" label={t('admin.blog_post_form.medical_reviewer')} error={errors['data.reviewer_name']}>
+                <Field id="post-reviewer" label={t('admin.blog_post_form.medical_reviewer')} info={t('admin.blog_post_form.tips.reviewer')} error={errors['data.reviewer_name']}>
                   <Input id="post-reviewer" maxLength={255} value={form.reviewer_name} onChange={(event) => patch({ reviewer_name: event.target.value })} />
                 </Field>
-                <Field id="post-credentials" label={t('admin.blog_post_form.reviewer_credentials')} error={errors['data.reviewer_credentials']}>
+                <Field id="post-credentials" label={t('admin.blog_post_form.reviewer_credentials')} info={t('admin.blog_post_form.tips.reviewer_credentials')} error={errors['data.reviewer_credentials']}>
                   <Input id="post-credentials" maxLength={255} value={form.reviewer_credentials} onChange={(event) => patch({ reviewer_credentials: event.target.value })} />
                 </Field>
-                <Field id="post-reviewed-at" label={t('admin.blog_post_form.reviewed_on')} error={errors['data.reviewed_at']} hint={t('admin.blog_post_form.reviewed_on_hint')}>
-                  <Input id="post-reviewed-at" type="date" max={new Date().toISOString().slice(0, 10)} value={form.reviewed_at} onChange={(event) => patch({ reviewed_at: event.target.value })} />
+                <Field id="post-reviewed-at" label={t('admin.blog_post_form.reviewed_on')} info={t('admin.blog_post_form.tips.reviewed_on')} error={errors['data.reviewed_at']} hint={t('admin.blog_post_form.reviewed_on_hint')}>
+                  <Input id="post-reviewed-at" type="date" max={today} value={form.reviewed_at} onChange={(event) => patch({ reviewed_at: event.target.value })} />
                 </Field>
               </Stack>
             </Stack>
@@ -442,7 +476,7 @@ export function BlogPostFormPage() {
           </Card>
           </PhoneLast>
 
-          <Card title={t('admin.blog_post_form.category')} headerActions={<Button type="button" variant="secondary" size="sm" onClick={() => categoryModal.openWith()}>{t('admin.blog_post_form.new_category')}</Button>}>
+          <Card title={t('admin.blog_post_form.category')} headerActions={<Cluster><InfoTip label={t('kit.about_field', { field: t('admin.blog_post_form.category') })} align="end">{t('admin.blog_post_form.tips.category')}</InfoTip><Button type="button" variant="secondary" size="sm" onClick={() => categoryModal.openWith()}>{t('admin.blog_post_form.new_category')}</Button></Cluster>}>
             <Stack gap="2">
               <ChoiceGroup
                 label={t('admin.blog_post_form.category')}
@@ -455,7 +489,7 @@ export function BlogPostFormPage() {
           </Card>
 
           <Card title={t('admin.blog_post_form.author')} headerActions={<a href="/admin-dashboard/blog-posts/authors" target="_blank" rel="noreferrer">{t('admin.blog_post_form.manage_authors')}</a>}>
-            <Field id="post-author" label={t('admin.blog_post_form.author')} error={errors['data.blog_author_id']} hint={t('admin.blog_post_form.author_hint')}>
+            <Field id="post-author" label={t('admin.blog_post_form.author')} info={t('admin.blog_post_form.tips.author')} error={errors['data.blog_author_id']} hint={t('admin.blog_post_form.author_hint')}>
               <Select id="post-author" value={form.blog_author_id} onChange={(event) => patch({ blog_author_id: event.target.value })}>
                 <option value="">{t('admin.blog_post_form.no_author_selected')}</option>
                 {authors.map((author) => <option key={author.id} value={author.id}>{author.name}</option>)}
@@ -463,7 +497,7 @@ export function BlogPostFormPage() {
             </Field>
           </Card>
 
-          <Card title={t('admin.blog_post_form.related_posts')}>
+          <Card title={t('admin.blog_post_form.related_posts')} headerActions={<InfoTip label={t('kit.about_field', { field: t('admin.blog_post_form.related_posts') })} align="end">{t('admin.blog_post_form.tips.related')}</InfoTip>}>
             <Stack gap="2">
               <Text tone="muted" size="caption">{t('admin.blog_post_form.related_posts_hint', { max: relatedMax })}</Text>
               {relatedChosen.length > 0 ? (
@@ -493,11 +527,11 @@ export function BlogPostFormPage() {
 
           <Card title={t('admin.blog_post_form.seo')}>
             <Stack gap="3">
-              <Field id="post-meta-title" label={t('admin.blog_post_form.meta_title')} error={errors['data.meta_title']}>
+              <Field id="post-meta-title" label={t('admin.blog_post_form.meta_title')} info={t('admin.blog_post_form.tips.meta_title')} error={errors['data.meta_title']}>
                 <Input id="post-meta-title" maxLength={limits?.meta_title.max} placeholder={form.title || t('admin.blog_post_form.uses_the_post_title')} value={form.meta_title} onChange={(event) => patch({ meta_title: event.target.value })} />
               </Field>
               {limits ? <Counter value={form.meta_title || form.title} unit="characters" max={limits.meta_title.max} inheritedFrom={form.meta_title === '' ? 'title' : undefined} /> : null}
-              <Field id="post-meta-description" label={t('admin.blog_post_form.meta_description')} error={errors['data.meta_description']}>
+              <Field id="post-meta-description" label={t('admin.blog_post_form.meta_description')} info={t('admin.blog_post_form.tips.meta_description')} error={errors['data.meta_description']}>
                 <Textarea id="post-meta-description" maxLength={limits?.meta_description.max_length} rows={3} placeholder={form.excerpt || t('admin.blog_post_form.uses_the_post_excerpt')} value={form.meta_description} onChange={(event) => patch({ meta_description: event.target.value })} />
               </Field>
               {limits ? <Counter value={form.meta_description || form.excerpt} unit="characters" max={limits.meta_description.max} inheritedFrom={form.meta_description === '' ? 'excerpt' : undefined} /> : null}
@@ -507,19 +541,21 @@ export function BlogPostFormPage() {
                 <Text weight="medium">{form.meta_title || form.title || t('admin.blog_post_form.uses_the_post_title')}</Text>
                 <Text tone="muted">{form.meta_description || form.excerpt || t('admin.blog_post_form.uses_the_post_excerpt')}</Text>
               </Stack>
-              <Field id="post-keyword" label={t('admin.blog_post_form.primary_keyword')} error={errors['data.primary_keyword']} hint={t('admin.blog_post_form.primary_keyword_hint')}>
+              <Field id="post-keyword" label={t('admin.blog_post_form.primary_keyword')} info={t('admin.blog_post_form.tips.primary_keyword')} error={errors['data.primary_keyword']} hint={t('admin.blog_post_form.primary_keyword_hint')}>
                 <Input id="post-keyword" maxLength={120} dir={textDir} value={form.primary_keyword} onChange={(event) => patch({ primary_keyword: event.target.value })} />
               </Field>
-              <Field id="post-canonical" label={t('admin.blog_post_form.canonical_url')} error={errors['data.canonical_url']} hint={t('admin.blog_post_form.canonical_url_hint')}>
+              <Field id="post-canonical" label={t('admin.blog_post_form.canonical_url')} info={t('admin.blog_post_form.tips.canonical_url')} error={errors['data.canonical_url']} hint={t('admin.blog_post_form.canonical_url_hint')}>
                 <Input id="post-canonical" type="url" dir="ltr" maxLength={2048} placeholder={`https://${slugPreview}`} value={form.canonical_url} onChange={(event) => patch({ canonical_url: event.target.value })} />
               </Field>
-              <Field id="post-noindex" label={t('admin.blog_post_form.hide_from_search_engines')} hint={t('admin.blog_post_form.adds_a_noindex_tag_so_search_engines_will')}>
+              <Field id="post-noindex" label={t('admin.blog_post_form.hide_from_search_engines')} info={t('admin.blog_post_form.tips.hide_from_search')} hint={t('admin.blog_post_form.adds_a_noindex_tag_so_search_engines_will')}>
                 <Switch id="post-noindex" checked={form.hide_from_search} label={t('admin.blog_post_form.hide_from_search_engines')} onChange={(checked) => patch({ hide_from_search: checked })} />
               </Field>
             </Stack>
           </Card>
         </div>
       </form>
+      )}
+      </Tabs>
       {editing && form.trashed ? (
         <Card title={t('admin.blog_post_form.in_the_trash')}>
           <Stack gap="3">
@@ -530,13 +566,14 @@ export function BlogPostFormPage() {
           </Stack>
         </Card>
       ) : null}
-      {editing && !form.trashed ? (
+      {editing && !form.trashed && mode === 'form' ? (
         <Card title={t('admin.blog_post_form.danger_zone')}>
           <Cluster>
             <Button type="button" variant="danger-outline" onClick={() => setConfirm('delete')}>{t('admin.blog_post_form.delete_this_post')}</Button>
           </Cluster>
         </Card>
       ) : null}
+      {mode === 'form' ? (
       <StickySaveBar
         aboveMobileNav
         formId={FORM_ID}
@@ -544,6 +581,7 @@ export function BlogPostFormPage() {
         busyLabel={t('admin.blog_post_form.saving')}
         saveLabel={published ? t('admin.blog_post_form.update') : t('admin.blog_post_form.save_draft')}
       />
+      ) : null}
       <ConfirmModal title={confirm === null ? '' : confirmTitles[confirm]} dialogId="post-confirm" open={confirm !== null} locked={save.isPending || unpublish.isPending || remove.isPending} onClose={() => setConfirm(null)} onConfirm={() => {
             if (confirm === 'publish') submitPost('publish');
             if (confirm === 'unpublish') unpublishPost();

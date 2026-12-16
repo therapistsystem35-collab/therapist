@@ -5,6 +5,7 @@ import { Input } from '@/components/common/Input';
 import { UploadProgress } from '@/components/common/loading/UploadProgress';
 import { UploadIcon, Icon } from '@/components/common/icons';
 import { t } from '@/lib/i18n/t';
+import { useObjectUrl } from '@/lib/hooks/useObjectUrl';
 
 export interface FileFieldProps {
   id?: string;
@@ -30,6 +31,8 @@ export interface FileFieldProps {
   /** `control` only: the text beside the button before a file is picked. */
   emptyLabel?: string;
   busyLabel?: string;
+  /** Show a thumbnail of the picked picture under the control, before anything is uploaded. */
+  preview?: boolean;
   'aria-describedby'?: string;
   'aria-invalid'?: boolean | 'true' | 'false';
 }
@@ -48,10 +51,13 @@ export function FileField({
   emptyLabel,
   busyLabel,
   disabled,
+  preview = false,
   ...rest
 }: FileFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [names, setNames] = useState<string[]>([]);
+  const [picked, setPicked] = useState<File | null>(null);
+  const previewUrl = useObjectUrl(preview && picked !== null && picked.type.startsWith('image/') ? picked : null);
   buttonLabel ??= t('kit.choose_file');
   // Every file field uploads, so it locks by itself.
   disabled = useWriteLock(true, disabled).disabled;
@@ -70,6 +76,7 @@ export function FileField({
           event.target.value = '';
         }
         setNames(files.map((file) => file.name));
+        setPicked(files[0] ?? null);
         onChange(files);
       }}
     />
@@ -108,5 +115,12 @@ export function FileField({
     input
   );
 
-  return uploading === undefined ? control : <UploadProgress uploading={uploading} progress={progress}>{control}</UploadProgress>;
+  const withPreview = previewUrl === null ? control : (
+    <div className="flex flex-col gap-2">
+      {control}
+      <img src={previewUrl} alt={t('kit.selected_image_preview')} className="max-h-48 w-auto max-w-full self-start rounded-md border border-border object-contain" />
+    </div>
+  );
+
+  return uploading === undefined ? withPreview : <UploadProgress uploading={uploading} progress={progress}>{withPreview}</UploadProgress>;
 }

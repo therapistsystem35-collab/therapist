@@ -242,19 +242,19 @@ export function BlogAuthorFormPage() {
         {() => (
           <form id={formId} className="flex flex-col gap-6" onSubmit={submit}>
             <FormSection title={t('admin.blog_authors.profile')} columns={2}>
-              <Field id="author-name" label={t('admin.blog_authors.name')} required error={errors.name}>
+              <Field id="author-name" label={t('admin.blog_authors.name')} info={t('admin.blog_authors.tips.name')} required error={errors.name}>
                 <Input id="author-name" invalid={Boolean(errors.name)} required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
               </Field>
-              <Field id="author-slug" label={t('admin.blog_authors.slug')} error={errors.slug} hint={t('admin.blog_authors.slug_hint')}>
+              <Field id="author-slug" label={t('admin.blog_authors.slug')} info={t('admin.blog_authors.tips.slug')} error={errors.slug} hint={t('admin.blog_authors.slug_hint')}>
                 <Input id="author-slug" dir="ltr" maxLength={160} value={slug} onChange={(event) => setSlug(event.target.value)} />
               </Field>
-              <Field id="author-job-title" label={t('admin.blog_authors.job_title')} error={errors.job_title} hint={t('admin.blog_authors.job_title_hint')}>
+              <Field id="author-job-title" label={t('admin.blog_authors.job_title')} info={t('admin.blog_authors.tips.job_title')} error={errors.job_title} hint={t('admin.blog_authors.job_title_hint')}>
                 <Input id="author-job-title" maxLength={120} value={jobTitle} onChange={(event) => setJobTitle(event.target.value)} />
               </Field>
-              <Field id="author-credentials" label={t('admin.blog_authors.credentials')} error={errors.credentials} hint={t('admin.blog_authors.credentials_hint')}>
+              <Field id="author-credentials" label={t('admin.blog_authors.credentials')} info={t('admin.blog_authors.tips.credentials')} error={errors.credentials} hint={t('admin.blog_authors.credentials_hint')}>
                 <Input id="author-credentials" maxLength={120} value={credentials} onChange={(event) => setCredentials(event.target.value)} />
               </Field>
-              <Field id="author-linkedin" label={t('admin.blog_authors.linkedin_url')} error={errors.linkedin_url}>
+              <Field id="author-linkedin" label={t('admin.blog_authors.linkedin_url')} info={t('admin.blog_authors.tips.linkedin_url')} error={errors.linkedin_url}>
                 <Input id="author-linkedin" type="url" dir="ltr" maxLength={2048} placeholder={t('admin.blog_authors.linkedin_placeholder')} value={linkedin} onChange={(event) => setLinkedin(event.target.value)} />
               </Field>
             </FormSection>
@@ -268,23 +268,23 @@ export function BlogAuthorFormPage() {
                   </Cluster>
                 </Stack>
               ) : (
-                <Field id="author-photo" label={t('admin.blog_authors.photo')} error={errors.photo}>
-                  <FileField id="author-photo" trigger="control" emptyLabel={t('admin.blog_authors.no_file_chosen')} accept={IMAGE_TYPES} onChange={(files) => setPhoto(files[0] ?? null)} />
+                <Field id="author-photo" label={t('admin.blog_authors.photo')} info={t('admin.blog_authors.tips.photo')} error={errors.photo}>
+                  <FileField id="author-photo" trigger="control" preview emptyLabel={t('admin.blog_authors.no_file_chosen')} accept={IMAGE_TYPES} onChange={(files) => setPhoto(files[0] ?? null)} />
                 </Field>
               )}
             </FormSection>
 
             <FormSection title={t('admin.blog_authors.bio')} columns={2}>
-              <Field id="author-bio-en" label={t('admin.blog_authors.bio_english')} error={errors.bio_en} hint={t('admin.blog_authors.bio_hint')}>
+              <Field id="author-bio-en" label={t('admin.blog_authors.bio_english')} info={t('admin.blog_authors.tips.bio')} error={errors.bio_en} hint={t('admin.blog_authors.bio_hint')}>
                 <Textarea id="author-bio-en" rows={5} maxLength={2000} value={bioEn} onChange={(event) => setBioEn(event.target.value)} />
               </Field>
-              <Field id="author-bio-ar" label={t('admin.blog_authors.bio_arabic')} error={errors.bio_ar} hint={arabic ? undefined : t('admin.blog_authors.bio_arabic_hint')}>
+              <Field id="author-bio-ar" label={t('admin.blog_authors.bio_arabic')} info={t('admin.blog_authors.tips.bio')} error={errors.bio_ar} hint={arabic ? undefined : t('admin.blog_authors.bio_arabic_hint')}>
                 <Textarea id="author-bio-ar" dir="rtl" rows={5} maxLength={2000} value={bioAr} onChange={(event) => setBioAr(event.target.value)} />
               </Field>
             </FormSection>
 
             <FormSection title={t('admin.blog_authors.settings')}>
-              <Field id="author-active" label={t('admin.blog_authors.active')} hint={t('admin.blog_authors.inactive_hint')}>
+              <Field id="author-active" label={t('admin.blog_authors.active')} info={t('admin.blog_authors.tips.active')} hint={t('admin.blog_authors.inactive_hint')}>
                 <AdminSwitch id="author-active" checked={active} label={active ? t('admin.blog_authors.on') : t('admin.blog_authors.off')} onChange={setActive} />
               </Field>
             </FormSection>

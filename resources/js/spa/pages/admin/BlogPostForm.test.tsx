@@ -141,6 +141,42 @@ describe('BlogPostFormPage', () => {
     expect(body.get('data[featured_existing]')).toBe('0');
   });
 
+  it('fills and saves a new draft from the AI JSON tab, with its pictures', async () => {
+    const page = await create({ [`POST ${POSTS}`]: { data: { id: 'bp9' } } });
+    await waitFor(() => byLabel(page.root, /^Title/) !== null, 'the form');
+    expect(byLabel(page.root, /^Title/)?.closest('[data-slot="field"]')?.querySelector('button[aria-label="About Title"]')).not.toBeNull();
+
+    await press(byRole(page.root, 'tab', 'JSON (AI)'));
+    await waitFor(() => byLabel(page.root, /^Post JSON/) !== null, 'the JSON tab');
+    expect(hasText(page.root, 'exactly one of: "Knee", "Back"')).toBe(true);
+
+    await typeInto(byLabel(page.root, /^Post JSON/), JSON.stringify({
+      title: 'Knee pain',
+      body: '## Start\n\n![A stretch](image:s1)',
+      category: 'Knee',
+      images: [{ key: 's1', alt: 'A stretch' }],
+    }));
+    expect(byRole(page.root, 'button', 'Apply and save draft')?.hasAttribute('disabled')).toBe(true);
+
+    const input = page.root.querySelector<HTMLInputElement>('#post-json-image-s1')!;
+    Object.defineProperty(input, 'files', { value: [new File(['x'], 's1.jpg', { type: 'image/jpeg' })], configurable: true });
+    await act(async () => {
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await press(byRole(page.root, 'button', 'Apply and save draft'));
+
+    await waitFor(() => page.location().pathname === '/admin-dashboard/blog-posts/bp9/edit', 'the editor');
+    const body = sent(page, `POST ${POSTS}`);
+    const uuid = String(body.get('data[uuid]'));
+    const imageUuid = String(body.get('data[inline_images][0][uuid]'));
+    expect(body.get('intent')).toBe('draft');
+    expect(body.get('data[title]')).toBe('Knee pain');
+    expect(body.get('data[blog_category_id]')).toBe('c1');
+    expect(uuid).not.toBe('');
+    expect(body.get('data[body]')).toBe(`## Start\n\n![A stretch](/blog-media/${uuid}/${imageUuid})`);
+    expect(body.get(`inline_files[${imageUuid}]`)).toBeInstanceOf(File);
+  });
+
   it('publishes a complete new post with its cover after confirming', async () => {
     const page = await create({ [`POST ${POSTS}`]: { data: { id: 'bp9' } } });
     await waitFor(() => byLabel(page.root, /^Title/) !== null, 'the form');
