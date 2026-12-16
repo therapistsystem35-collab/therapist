@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject, type WheelEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type PointerEvent, type RefObject, type WheelEvent } from 'react';
 import { Button } from '@/components/common/Button';
 import { Icon, RotateCcwIcon, Trash2Icon, UploadIcon, XIcon, ZoomInIcon, ZoomOutIcon } from '@/components/common/icons';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -46,12 +46,15 @@ export function PhotoViewerDialog({ open, onOpenChange, photoUrl, labels, busy =
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ start: number; zoom: number } | null>(null);
 
-  useEffect(() => {
+  // Closing resets pan and zoom (during render, so the next open never shows the old view first).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (!open) {
       setZoom(VIEWER_MIN_ZOOM);
       setOffset({ x: 0, y: 0 });
     }
-  }, [open]);
+  }
 
   // The pan and zoom change on every pointer move: set as a CSS variable on the element, not as a style prop.
   useLayoutEffect(() => {

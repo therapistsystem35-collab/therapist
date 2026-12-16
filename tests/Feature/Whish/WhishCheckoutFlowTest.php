@@ -92,6 +92,8 @@ it('fulfills a subscription intent after success callback', function (): void {
             'data' => [
                 'collectStatus' => 'success',
                 'payerPhoneNumber' => '96170123456',
+                'amount' => 15.0,
+                'currency' => 'USD',
             ],
         ], 200),
     ]);
@@ -207,7 +209,7 @@ it('adds a paid Whish period to the end date for the same plan and restarts for 
         'https://whish.test/itel-service/api/payment/collect/status' => Http::response([
             'status' => true,
             'code' => null,
-            'data' => ['collectStatus' => 'success', 'payerPhoneNumber' => '96170123456'],
+            'data' => ['collectStatus' => 'success', 'payerPhoneNumber' => '96170123456', 'amount' => 15.0, 'currency' => 'USD'],
         ], 200),
     ]);
 

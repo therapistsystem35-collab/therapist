@@ -39,7 +39,6 @@ enum WhatsAppTemplate
 
     case BookingRejected;
 
-
     case BookingChanged;
 
     case BookingCancelled;

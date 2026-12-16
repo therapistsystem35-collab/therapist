@@ -55,11 +55,13 @@ export function CaseSessionPanel({ patientId, caseId, sessionId, caseClosed, cur
   const waiting = Boolean(query.isFetching && query.isPlaceholderData);
 
   // A newly selected session starts with closed dialogs (inline editors remount via session.id keys below).
-  useEffect(() => {
+  const [dialogsFor, setDialogsFor] = useState(sessionId);
+  if (sessionId !== dialogsFor) {
+    setDialogsFor(sessionId);
     setEditOpen(false);
     setPaymentOpen(false);
     setDeleteOpen(false);
-  }, [sessionId]);
+  }
 
   useEffect(() => {
     if (!ready || heading.current === null || reportedFor.current === sessionId) {

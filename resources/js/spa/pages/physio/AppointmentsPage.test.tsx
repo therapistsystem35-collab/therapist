@@ -4,6 +4,7 @@ import { invalid, type RecordedRequest } from '@/test/api';
 import { allByRole, byLabel, byRole, choose, flush, hasText, key, nameOf, press, typeInto, waitFor } from '@/test/dom';
 import { mockMedia } from '@/test/media';
 import { renderPage } from '@/test/renderPage';
+import { CALENDAR_EVENT_SELECTOR } from '@/components/common/canvas/calendar/calendarDefaults';
 import { AppointmentsPage } from './AppointmentsPage';
 
 beforeEach(() => {
@@ -11,12 +12,11 @@ beforeEach(() => {
   window.localStorage.setItem('physio_calendar_skin', 'classic');
 });
 
-/** FC7 hashes its own `.fc-event` class; our chips expose `data-appt-tip`. */
-const calendarEvent = (root: ParentNode): Element | null => root.querySelector('[data-appt-tip]');
+const calendarEvent = (root: ParentNode): Element | null => root.querySelector(CALENDAR_EVENT_SELECTOR);
 
 /*
  * Characterisation test (UI standardization, Phase 0) for the Physio calendar page. FullCalendar renders
- * in jsdom, so events are real DOM; chips are found by `data-appt-tip`. Everything else is found by role and name.
+ * in jsdom, so events are real DOM; chips are found by CALENDAR_EVENT_SELECTOR. Everything else is found by role and name.
  */
 
 const URL = '/physio-dashboard/appointments?date=2026-06-10';
@@ -91,12 +91,12 @@ async function bookWalkIn(root: HTMLElement, dialog: HTMLElement | null, name: s
   await press(await waitFor(() => byRole(root, 'option', new RegExp(`Use .${name}. as walk-in patient`)), 'the walk-in option'));
 }
 
-/** The page opens on the month (44efd506b); these tests are about the week, so they switch to it first. */
+/** The page opens on the week (1aafc15ec); pressing Week anyway keeps these tests independent of that default. */
 async function openWeek(extra: Record<string, unknown> = {}) {
   const page = await open(extra);
   await press(byRole(page.root, 'radio', 'Week'));
   await waitFor(() => page.root.querySelector('[title="Jun 7 – Jun 13, 2026"]'), 'the week label');
-  await waitFor(() => page.root.querySelector('.fc-event'), 'the calendar event');
+  await waitFor(() => calendarEvent(page.root), 'the calendar event');
   return page;
 }
 
@@ -106,9 +106,9 @@ describe('physio appointments: calendar feed', () => {
 
     const request = page.api.last(FEED);
     expect(request?.params).toMatchObject({ status: 'all', location: 'all', source: 'all', patient: '', guest: '' });
-    // The page opens on the month, so it asks for the month grid that contains `?date=` (Sun 31 May → Sat 4 Jul for 10 Jun 2026).
-    expect(String(request?.params?.start)).toContain('2026-05-31');
-    expect(String(request?.params?.end) >= '2026-07-01').toBe(true);
+    // The page opens on the week that contains `?date=` (Sun 7 Jun → Sat 13 Jun for 10 Jun 2026).
+    expect(String(request?.params?.start)).toContain('2026-06-07');
+    expect(String(request?.params?.end) >= '2026-06-13').toBe(true);
     expect(hasText(page.root, 'Ali Haddad')).toBe(true);
   });
 
@@ -118,7 +118,7 @@ describe('physio appointments: calendar feed', () => {
 
     // An inline event source made FullCalendar refetch after each answer: events never settled, and the burst hit the rate limit.
     expect(page.api.calls(FEED)).toHaveLength(1);
-    expect(page.root.querySelectorAll('[data-appt-tip]')).toHaveLength(1);
+    expect(page.root.querySelectorAll(CALENDAR_EVENT_SELECTOR)).toHaveLength(1);
   });
 
   it('tells the server which view was chosen, and moves the calendar to it', async () => {

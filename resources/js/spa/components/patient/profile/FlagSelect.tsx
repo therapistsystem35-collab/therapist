@@ -50,9 +50,17 @@ function FlagSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const root = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
   const selected = options.find((option) => option.iso === selectedIso) ?? null;
   const needle = query.trim().toLowerCase();
   const filtered = useMemo(() => (needle ? options.filter((option) => optionMatchesQuery(option, needle)) : options), [options, needle]);
+
+  // Opening the list moves focus to its search box.
+  useEffect(() => {
+    if (open) {
+      search.current?.focus();
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
@@ -101,7 +109,7 @@ function FlagSelect({
       </button>
       {open ? (
         <div className={classes.panel}>
-          <input type="search" className={classes.search} value={query} placeholder={t('patient.profile_page.search')} onChange={(event) => setQuery(event.target.value)} autoFocus />
+          <input type="search" className={classes.search} value={query} placeholder={t('patient.profile_page.search')} onChange={(event) => setQuery(event.target.value)} ref={search} />
           <div className={classes.options}>
             {filtered.map((option) => (
               <button

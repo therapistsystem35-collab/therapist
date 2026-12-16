@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Repositories;
 
 use App\Core\Support\NameSearchService;
-use App\Domains\Subscriptions\Support\SubscriptionPlanState;
 use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
+use App\Domains\Subscriptions\Support\SubscriptionPlanState;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;

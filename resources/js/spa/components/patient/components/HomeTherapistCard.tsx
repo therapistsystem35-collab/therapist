@@ -95,12 +95,13 @@ export function HomeTherapistCard({
               <span className="text-xs font-semibold">
                 {bookingFor ? t('patient.home_page.booking_code_for', { name: bookingFor }) : t('patient.home_page.booking_code')}
               </span>
-              <BookingCodeValue
-                code={bookingCode}
-                copyLabel={t('patient.home_page.copy_booking_code')}
-                copiedLabel={t('patient.home_page.booking_code_copied')}
-                className="text-pt-text"
-              />
+              <span className="text-pt-text">
+                <BookingCodeValue
+                  code={bookingCode}
+                  copyLabel={t('patient.home_page.copy_booking_code')}
+                  copiedLabel={t('patient.home_page.booking_code_copied')}
+                />
+              </span>
               <span className="text-xs">{t('patient.home_page.booking_code_hint')}</span>
             </div>
           ) : null}

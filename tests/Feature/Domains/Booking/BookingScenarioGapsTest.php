@@ -46,6 +46,9 @@ use Illuminate\Support\Facades\Route;
 require_once __DIR__.'/Support/CreateRequestTestHelpers.php';
 require_once __DIR__.'/Support/OtpTestHelpers.php';
 
+// The phone parser hashes every number; the C tests call it without a booking set-up.
+beforeEach(fn () => config()->set('booking.phone_hash_key', 'test-booking-phone-hash-key'));
+
 function gapSetUp(array $settings = [], array $capacities = [1]): array
 {
     [$therapist, $locations] = createRequestSetUp($settings, $capacities);

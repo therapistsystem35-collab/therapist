@@ -109,8 +109,8 @@ describe('physio booking requests: accept dialog (HUS-169)', () => {
 
   it.each([
     ['auto', 'Add as a new patient', 'A new account and file with this phone number.', { needsName: true }],
-    ['link_existing', 'Link to existing', 'Use the account as the patient. Nothing on the account changes.', {}],
-    ['restore_file', 'Restore old file', 'Bring back the file of Rima Khoury with its history.', {}],
+    ['link_existing', 'Link to existing', 'Use the account as the patient. Nothing on the account changes.', { needsName: false }],
+    ['restore_file', 'Restore old file', 'Bring back the file of Rima Khoury with its history.', { needsName: false }],
     ['create_new', 'Create new file', 'Add this patient without a phone number.', { needsName: true }],
   ])('sends the %s choice with its hint, asking for a name only when the choice needs one', async (value, label, hint, needs) => {
     const { page, panel } = await drawer([withChoices([choice(value, label, hint, needs)])]);

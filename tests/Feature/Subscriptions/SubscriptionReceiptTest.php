@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Core\Render\Interface\IRenderer;
 use App\Core\Support\EncryptedId;
 use App\Domains\Subscriptions\Mail\SubscriptionReceiptMail;
 use App\Domains\Subscriptions\Models\Payment;

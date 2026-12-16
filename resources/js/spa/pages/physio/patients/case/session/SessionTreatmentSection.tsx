@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { CaseEditButton, CaseEmptyLine } from '@/components/common/casepage/CaseRead';
 import { FormFieldError } from '@/components/common/FormFieldError';
@@ -21,9 +21,12 @@ export function SessionTreatmentSection({ patientId, caseId, session, closed }: 
   const treatment = session.treatment !== null && session.treatment.trim() !== '' ? session.treatment : null;
   useCaseUnsaved('session-treatment', editing && draft !== (session.treatment ?? ''));
 
-  useEffect(() => {
+  // Closing the case ends any open edit.
+  const [wasClosed, setWasClosed] = useState(closed);
+  if (closed !== wasClosed) {
+    setWasClosed(closed);
     if (closed) setEditing(false);
-  }, [closed]);
+  }
 
   const start = () => {
     save.reset();

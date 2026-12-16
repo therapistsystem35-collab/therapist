@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Text } from '@/components/common/Text';
 import { Combobox, ComboboxOption } from '@/components/common/Combobox';
 import { Ltr } from '@/components/common/Ltr';
 import { useCalendarPatientSearch, type CalendarSearchHit } from '@/lib/api/physio/appointments';
@@ -37,8 +38,8 @@ export function BookingPatientPicker({ id, patientId, name, invalid = false, 'ar
       value={name !== '' ? 'chosen' : ''}
       valueLabel={(
         <>
-          <span dir="auto" className="truncate">{name}</span>
-          {patientId === '' ? <span className="shrink-0 text-muted-foreground">{t('physio.appointments_page.walk_in')}</span> : null}
+          <Text as="span" size="inherit" tone="inherit" dir="auto" truncate>{name}</Text>
+          {patientId === '' ? <Text as="span" size="inherit" tone="muted" nowrap>{t('physio.appointments_page.walk_in')}</Text> : null}
         </>
       )}
       onChange={(option) => onChange({ selectedPatientId: option.kind === 'patient' ? option.id : '', newPatient: option.name })}

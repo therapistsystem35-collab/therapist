@@ -6,6 +6,7 @@ import { Fragment, type ReactNode } from 'react';
  * and swapped for its node here (a name from the database in <bdi>, a phone number kept left to right).
  */
 export function withNodes(text: string, nodes: Record<string, ReactNode>): ReactNode {
+  // oxlint-disable-next-line no-control-regex -- U+0001 is the placeholder marker on purpose (see `mark` in profileLogic).
   const parts = text.split(/\u0001(\w+)\u0001/);
   return parts.map((part, index) => (index % 2 === 1 ? <Fragment key={index}>{nodes[part] ?? ''}</Fragment> : part));
 }

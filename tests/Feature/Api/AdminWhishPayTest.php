@@ -114,7 +114,7 @@ it('refreshes the selected intent through the existing status check', function (
         'https://whish.test/itel-service/api/payment/collect/status' => Http::response([
             'status' => true,
             'code' => null,
-            'data' => ['collectStatus' => 'success', 'payerPhoneNumber' => '96170123456'],
+            'data' => ['collectStatus' => 'success', 'payerPhoneNumber' => '96170123456', 'amount' => 1, 'currency' => 'USD'],
         ], 200),
     ]);
 

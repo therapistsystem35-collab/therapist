@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Domains\Booking\Repositories\BookingLinkVisitorRepository;
-use App\Domains\Booking\Services\BookingLinkStatsService;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Presentation\BookingPageStatusData;
+use App\Domains\Booking\Repositories\BookingLinkVisitorRepository;
+use App\Domains\Booking\Services\BookingLinkStatsService;
 use App\Domains\Booking\Support\BookingLinkBuilder;
 use App\Domains\Booking\Support\BookingQrCode;
 use App\Domains\Booking\Support\BookingSource;

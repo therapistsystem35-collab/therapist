@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Services;
 
 use App\Domains\Appointments\Services\AppointmentClock;
-use App\Domains\Booking\Repositories\BookingLinkVisitorRepository;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
+use App\Domains\Booking\Repositories\BookingLinkVisitorRepository;
 
 /**
  * The Booking tab's "this month" numbers for the practice's calendar month so far: unique people who

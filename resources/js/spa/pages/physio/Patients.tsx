@@ -1,7 +1,7 @@
 import { GuardianConfirm } from '@/components/common/GuardianConfirm';
 import { useMemo, useState } from 'react';
 import { useReadOnly } from '@/components/common/readOnly';
-import { CheckIcon, ChevronDownIcon, ClockIcon, PinIcon, PinSolidIcon, PlusIcon, UsersIcon, XIcon } from '@/components/common/icons';
+import { ChevronDownIcon, ClockIcon, PinIcon, PinSolidIcon, PlusIcon, UsersIcon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Field } from '@/components/common/Field';
 import { FilterSelect, type FilterOption } from '@/components/common/FilterSelect';
@@ -21,6 +21,9 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Grid, Stack } from '@/components/common/layout/layout';
 import { List, ListRow } from '@/components/common/List';
 import { Page } from '@/components/common/layout/Page';
+import { PageHeader } from '@/components/common/layout/PageHeader';
+import { CountCards } from '@/components/common/CountCards';
+import { FilterChips } from '@/components/common/FilterChips';
 import { Separator } from '@/components/common/Separator';
 import { Switch } from '@/components/common/Switch';
 import { ToggleChip } from '@/components/common/ToggleChip';
@@ -316,38 +319,28 @@ export function PhysioPatientsPage() {
   return (
     <Page>
       <Stack gap="3">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold tracking-tight">{t('physio.patients.patients')}</h1>
-          <Button writes
-            variant="primary"
-            touch
-            type="button"
-            icon={<PlusIcon aria-hidden="true" />}
-            onClick={openAddPatient}
-          >{t('physio.patients.add_patient')}</Button>
-        </div>
+        <PageHeader
+          title={t('physio.patients.patients')}
+          actions={(
+            <Button writes
+              variant="primary"
+              touch
+              type="button"
+              icon={<PlusIcon aria-hidden="true" />}
+              onClick={openAddPatient}
+            >{t('physio.patients.add_patient')}</Button>
+          )}
+        />
 
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('physio.patients.caseload_summary')} aria-busy={list.isPending || undefined}>
-          {countCards.map((card) => {
-            const selected = applied.case === card.key;
-            return (
-              <button
-                key={card.key}
-                type="button"
-                aria-label={`${list.data === undefined ? '' : formatNumber(card.value)} ${card.label}`.trim()}
-                aria-pressed={selected}
-                onClick={() => update({ case: selected && card.key !== 'all' ? 'all' : card.key })}
-                className={`relative flex min-h-14 min-w-0 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${selected ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-card hover:bg-accent/50'}`}
-              >
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-lg font-semibold leading-tight tabular-nums">{list.data === undefined ? '—' : formatNumber(card.value)}</span>
-                  <span className="truncate text-xs text-muted-foreground">{card.label}</span>
-                </span>
-                {selected ? <CheckIcon aria-hidden="true" className="size-4 shrink-0 text-primary" /> : null}
-              </button>
-            );
+        <CountCards
+          label={t('physio.patients.caseload_summary')}
+          loading={list.isPending}
+          cards={countCards.map((card) => {
+            const value = list.data === undefined ? '—' : formatNumber(card.value);
+            return { key: card.key, label: card.label, value, ariaLabel: `${list.data === undefined ? '' : value} ${card.label}`.trim(), selected: applied.case === card.key };
           })}
-        </div>
+          onSelect={(key) => update({ case: applied.case === key && key !== 'all' ? 'all' : (key as typeof applied.case) })}
+        />
 
       <FilterBar
         search={{ value: applied.q, onChange: (q) => update({ q }), placeholder: t('physio.patients.name_phone_or_email'), debounceMs: 300 }}
@@ -411,22 +404,10 @@ export function PhysioPatientsPage() {
       />
 
       {activeFilterLabels.length > 0 ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label={t('physio.patients.active_filters')}>
-          {activeFilters.map(({ key, label, clear: clearOne }) => (
-            <span key={key} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-muted/60 ps-3 pe-1 py-1 text-xs">
-              <span className="truncate">{label}</span>
-              <Button
-                variant="ghost"
-                size="md"
-                iconOnly
-                hitArea="md"
-                aria-label={t('physio.patients.remove_filter', { filter: label })}
-                onClick={clearOne}
-                icon={<XIcon aria-hidden="true" />}
-              >{t('physio.patients.remove_filter', { filter: label })}</Button>
-            </span>
-          ))}
-        </div>
+        <FilterChips
+          label={t('physio.patients.active_filters')}
+          chips={activeFilters.map(({ key, label, clear: clearOne }) => ({ key, label, removeLabel: t('physio.patients.remove_filter', { filter: label }), onRemove: clearOne }))}
+        />
       ) : null}
 
       <DataTable

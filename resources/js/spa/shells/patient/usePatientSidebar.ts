@@ -85,9 +85,12 @@ export function usePatientSidebar(): PatientSidebar {
     return () => window.removeEventListener('keydown', onKey);
   }, [toggle]);
 
-  useEffect(() => {
+  // Navigating closes the mobile sidebar.
+  const [openedOn, setOpenedOn] = useState(pathname);
+  if (pathname !== openedOn) {
+    setOpenedOn(pathname);
     setOpenMobile(false);
-  }, [pathname]);
+  }
 
   useEffect(() => {
     if (!openMobile) {

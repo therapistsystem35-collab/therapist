@@ -28,6 +28,7 @@ it('matches fixed online appointment totals and patient types against SQL for th
             'therapist_id' => $owner->id, 'therapist_location_id' => $place->id, 'patient_type' => $type,
             'status' => $requestStatus, 'appointment_schedule_id' => $appointment->id, 'date' => $date,
         ]);
+
         return $appointment;
     };
 

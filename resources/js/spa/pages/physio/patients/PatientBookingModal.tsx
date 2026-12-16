@@ -74,11 +74,10 @@ export function PatientBookingModal({ patientId, open, onClose }: PatientBooking
     }
   }, [open, reset]);
 
-  useEffect(() => {
-    if (open && fields.bookingLocationType === 'clinic' && fields.bookingTherapistLocationId === '' && defaultLocation !== '') {
-      setFields((current) => ({ ...current, bookingTherapistLocationId: defaultLocation }));
-    }
-  }, [open, defaultLocation, fields.bookingLocationType, fields.bookingTherapistLocationId]);
+  // A clinic booking without a location takes the default one (during render; the guard stops after one pass).
+  if (open && fields.bookingLocationType === 'clinic' && fields.bookingTherapistLocationId === '' && defaultLocation !== '') {
+    setFields((current) => ({ ...current, bookingTherapistLocationId: defaultLocation }));
+  }
 
   const close = () => {
     reset();

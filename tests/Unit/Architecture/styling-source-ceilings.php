@@ -31,9 +31,19 @@ return [
             'hex' => 0,
             'apply' => 0,
         ],
-        'resources/js/spa/components/common/canvas/calendar/fullcalendar.css' => [
-            'styling_rules' => 7,
-            'hex' => 0,
+        'resources/js/spa/components/common/canvas/calendar/appointments-calendar.css' => [
+            'styling_rules' => 18,
+            'hex' => 8,
+            'apply' => 0,
+        ],
+        'resources/js/spa/components/common/canvas/calendar/fullcalendar.classic.css' => [
+            'styling_rules' => 16,
+            'hex' => 2,
+            'apply' => 0,
+        ],
+        'resources/js/spa/components/common/canvas/calendar/fullcalendar.shadcn.css' => [
+            'styling_rules' => 11,
+            'hex' => 7,
             'apply' => 0,
         ],
         'resources/js/spa/components/common/canvas/survey/survey-font.css' => [
@@ -155,7 +165,8 @@ return [
     'css_imports' => [
         'resources/js/documents/boot.ts' => 3,
         'resources/js/print/PrintLayout.tsx' => 1,
-        'resources/js/spa/components/common/canvas/calendar/Calendar.tsx' => 1,
+        'resources/js/spa/components/common/canvas/calendar/CalendarClassic.tsx' => 5,
+        'resources/js/spa/components/common/canvas/calendar/CalendarShadcn.tsx' => 5,
         'resources/js/spa/components/common/canvas/survey/SurveyForm.tsx' => 3,
         'resources/js/spa/pages/auth/AuthPages.tsx' => 1,
         'resources/js/spa/pages/auth/LoginPage.tsx' => 1,

@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Booking\Support\BookingCalendarEvent;
-use App\Domains\Booking\Support\BookingContactLinks;
 use App\Domains\Booking\Support\BookingCodeInput;
+use App\Domains\Booking\Support\BookingContactLinks;
 use App\Domains\Booking\Support\BookingQrCode;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;

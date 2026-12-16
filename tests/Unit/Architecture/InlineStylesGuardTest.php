@@ -37,6 +37,7 @@ function inlineStyleAllowedFiles(): array
         'components/common/canvas/calendar/CalendarClassic.tsx' => 1, // CSS variable from the online label
         'components/common/canvas/calendar/CalendarShadcn.tsx' => 1, // CSS variable from the online label
         'components/common/canvas/pain-map/PainMapImage.tsx' => 1, // marker position from the point
+        'components/common/insights/InsightSplit.tsx' => 1,    // part width from its share of the total
         'components/ui/toggle-group.tsx' => 1,                 // stock shadcn: --gap from spacing
         'components/ui/sidebar.tsx' => 3,                      // stock shadcn: sidebar width variables
         'components/ui/sonner.tsx' => 1,                       // stock shadcn: theme variables

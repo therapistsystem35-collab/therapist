@@ -11,7 +11,6 @@ import { getActiveNumerals } from '@/lib/i18n/t';
 import { normalizeLocale } from '@/lib/i18n/translator';
 
 const phone = (): boolean => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
-const narrow = (): boolean => typeof window !== 'undefined' && window.matchMedia('(max-width: 480px)').matches;
 
 /**
  * During the working day the grid opens an hour before now; outside it, at 8 AM.
@@ -45,10 +44,14 @@ function dayHeader(arg: DayHeaderInfo) {
 }
 
 function eventTooltipLabel(arg: EventDisplayInfo, onlineLabel: string | undefined): string {
-  const classes = typeof arg.event.className === 'string' ? arg.event.className : '';
+  const eventClass = arg.event.className;
+  const classes = typeof eventClass === 'string' ? eventClass : '';
   const online = onlineLabel !== undefined && classes.includes('appt-fc-event--online') ? ` · ${onlineLabel}` : '';
   return `${arg.timeText !== '' ? `${arg.timeText} · ` : ''}${arg.event.title}${online}`;
 }
+
+/** Finds the event cards in tests: FullCalendar hashes its own `.fc-event` class. */
+export const CALENDAR_EVENT_SELECTOR = '[data-appt-tip]';
 
 /** Event card with kit Tooltip (same copy as the old native `title`). `data-appt-tip` keeps Vitest selectors stable. */
 export function eventCard(arg: EventDisplayInfo, onlineLabel?: string) {
