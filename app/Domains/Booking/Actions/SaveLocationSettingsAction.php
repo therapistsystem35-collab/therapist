@@ -9,6 +9,7 @@ use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Booking\Services\BookingLocationGuard;
 use App\Domains\Booking\Services\BookingSetupService;
+use App\Domains\Booking\Support\BookingInt;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
 use App\Domains\Booking\Support\WritesBookingAudit;
 use Illuminate\Support\Facades\DB;
@@ -46,12 +47,11 @@ final class SaveLocationSettingsAction
         foreach ($rows as $row) {
             $location = $this->guard->assertOwned($therapist->id, $row['location_id'] ?? null, 'locations');
 
-            $capacity = $row['capacity'] ?? null;
-            $capacityValid = is_int($capacity) || (is_string($capacity) && ctype_digit($capacity));
+            $capacity = BookingInt::parse($row['capacity'] ?? null);
 
-            if (! $capacityValid
-                || (int) $capacity < BookingLocationSettings::MIN_CAPACITY
-                || (int) $capacity > BookingLocationSettings::MAX_CAPACITY) {
+            if ($capacity === null
+                || $capacity < BookingLocationSettings::MIN_CAPACITY
+                || $capacity > BookingLocationSettings::MAX_CAPACITY) {
                 throw ValidationException::withMessages([
                     'locations' => __('booking.settings.errors.capacity', ['location' => $location->name]),
                 ]);
@@ -72,21 +72,22 @@ final class SaveLocationSettingsAction
                     continue;
                 }
 
-                if (! (is_int($value) || (is_string($value) && ctype_digit($value)))
-                    || (int) $value < $min || (int) $value > $max || (int) $value % $step !== 0) {
+                $int = BookingInt::parse($value);
+
+                if ($int === null || $int < $min || $int > $max || $int % $step !== 0) {
                     throw ValidationException::withMessages([
                         'locations' => __('booking.settings.errors.location_'.$key, ['location' => $location->name]),
                     ]);
                 }
 
-                $overrides[$key] = (int) $value;
+                $overrides[$key] = $int;
             }
 
             $clean[$location->id] = [
                 'overrides' => $overrides,
                 'name' => $location->name,
                 'offered' => filter_var($row['offered'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                'capacity' => (int) $capacity,
+                'capacity' => $capacity,
             ];
         }
 

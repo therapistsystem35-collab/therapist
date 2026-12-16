@@ -9,6 +9,7 @@ use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Booking\Repositories\WorkingHoursRepository;
 use App\Domains\Booking\Services\BookingLocationGuard;
 use App\Domains\Booking\Services\BookingSetupService;
+use App\Domains\Booking\Support\BookingInt;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
 use App\Domains\Booking\Support\WritesBookingAudit;
 use Illuminate\Support\Facades\DB;
@@ -73,11 +74,11 @@ final class SaveWorkingHoursAction
         $out = [];
 
         foreach ($ranges as $weekday => $dayRanges) {
-            if (! is_int($weekday) && ! (is_string($weekday) && ctype_digit($weekday))) {
+            $weekday = BookingInt::parse($weekday);
+
+            if ($weekday === null) {
                 throw ValidationException::withMessages(['hours' => __('booking.settings.errors.unknown_weekday')]);
             }
-
-            $weekday = (int) $weekday;
 
             if ($weekday < BookingWorkingHours::WEEKDAY_MIN || $weekday > BookingWorkingHours::WEEKDAY_MAX || ! is_array($dayRanges)) {
                 throw ValidationException::withMessages(['hours' => __('booking.settings.errors.unknown_weekday')]);

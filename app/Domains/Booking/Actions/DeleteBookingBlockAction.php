@@ -6,6 +6,7 @@ namespace App\Domains\Booking\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Repositories\BookingBlockRepository;
+use App\Domains\Booking\Support\BookingInt;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
 use App\Domains\Booking\Support\WritesBookingAudit;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +25,7 @@ final class DeleteBookingBlockAction
     public function execute(mixed $blockId): void
     {
         $therapist = $this->therapist();
-        $id = is_int($blockId) || (is_string($blockId) && ctype_digit($blockId)) ? (int) $blockId : 0;
+        $id = BookingInt::parse($blockId) ?? 0;
 
         $block = $id > 0 ? $this->blocks->findForTherapist($therapist->id, $id) : null;
 
