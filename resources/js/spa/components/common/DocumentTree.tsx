@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/common/Button';
 import { FileTypeMark, type FileKind } from '@/components/common/FileTypeMark';
-import { ChevronDownIcon, ChevronRightIcon, DownloadIcon, FolderIcon, Icon, Trash2Icon } from '@/components/common/icons';
+import { DownloadIcon, FolderIcon, Icon, Trash2Icon } from '@/components/common/icons';
 import { cn } from '@/lib/cn';
 
 /** Bordered left pane for the patient documents browser. */
@@ -33,40 +33,6 @@ export function DocumentTree({
         {actions !== undefined && actions !== null ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
       </div>
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">{children}</div>
-    </div>
-  );
-}
-
-/** One folder in the tree (General, a case). */
-export function DocumentTreeFolder({
-  title,
-  count,
-  open,
-  onOpenChange,
-  children,
-}: {
-  title: ReactNode;
-  count: number;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="rounded-md">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => onOpenChange(!open)}
-        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm font-medium text-foreground hover:bg-accent focus-visible:shadow-focus"
-      >
-        <Icon icon={open ? ChevronDownIcon : ChevronRightIcon} size="sm" />
-        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm bg-primary/10 text-primary">
-          <Icon icon={FolderIcon} size="sm" />
-        </span>
-        <span className="min-w-0 flex-1 truncate">{title}</span>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-label text-muted-foreground">{count}</span>
-      </button>
-      {open ? <div className="ms-4 space-y-1 border-s border-border ps-2 pt-1">{children}</div> : null}
     </div>
   );
 }

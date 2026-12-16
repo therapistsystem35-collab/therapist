@@ -58,7 +58,6 @@
 @source not '../components/common/ChoiceCards.tsx';
 @source not '../components/common/Collapsible.tsx';
 @source not '../components/common/ComparisonTable.tsx';
-@source not '../components/common/CountLine.tsx';
 @source not '../components/common/CoverImage.tsx';
 @source not '../components/common/DocumentTree.tsx';
 @source not '../components/common/FeatureLock.tsx';
@@ -74,9 +73,7 @@
 @source not '../components/common/InlineFormRow.tsx';
 @source not '../components/common/LabelledRowCard.tsx';
 @source not '../components/common/LegendGroup.tsx';
-@source not '../components/common/LinkCard.tsx';
 @source not '../components/common/LockedValue.tsx';
-@source not '../components/common/MetaItem.tsx';
 @source not '../components/common/PeriodRangeToolbar.tsx';
 @source not '../components/common/Pill.tsx';
 @source not '../components/common/PlanBanner.tsx';
@@ -90,7 +87,6 @@
 @source not '../components/common/StatTile.tsx';
 @source not '../components/common/StatePill.tsx';
 @source not '../components/common/TabPanelFade.tsx';
-@source not '../components/common/TableFrame.tsx';
 @source not '../components/common/TimeField.tsx';
 @source not '../components/common/ToggleChip.tsx';
 @source not '../components/common/canvas/charts/DonutPanel.tsx';

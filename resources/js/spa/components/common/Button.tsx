@@ -139,15 +139,6 @@ export function Button({
   );
 }
 
-/** A button that reads as an inline link (open a file, show more). */
-export function TextButton({ type = 'button', children, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style'>) {
-  return (
-    <button type={type} className="truncate text-start font-medium text-primary underline-offset-2 hover:underline focus-visible:shadow-focus" {...rest}>
-      {children}
-    </button>
-  );
-}
-
 type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'style' | 'href'> & {
   to: string;
   variant?: ButtonVariant;

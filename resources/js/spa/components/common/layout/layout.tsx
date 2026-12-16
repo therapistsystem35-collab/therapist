@@ -64,15 +64,6 @@ export function SplitPanels({ ratio = 'equal', children }: { ratio?: 'equal' | '
   return <div className={`grid items-start gap-4 ${ratio === 'wide-narrow' ? 'xl:grid-cols-[2fr_1fr]' : 'xl:grid-cols-2'}`}>{children}</div>;
 }
 
-/** A block pushed to the inline end of its flex row, named for a screen reader (a summary beside a row of shortcuts). */
-export function EndGroup({ label, busy, children }: { label: string; busy?: boolean; children?: ReactNode }) {
-  return (
-    <div className="ms-auto" role="group" aria-label={label} aria-busy={busy || undefined}>
-      {children}
-    </div>
-  );
-}
-
 /** A title row: the label at the start, its value at the end, 14px semibold (a progress heading and its percentage). */
 export function Spread({ children }: { children?: ReactNode }) {
   return <div className="flex items-center justify-between gap-3 text-sm font-semibold">{children}</div>;

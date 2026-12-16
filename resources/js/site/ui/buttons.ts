@@ -10,4 +10,3 @@ export const BUTTON = {
   nav: 'tl-btn tl-btn--nav',
 } as const;
 
-export type ButtonRecipe = keyof typeof BUTTON;

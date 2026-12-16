@@ -46,14 +46,11 @@
 @source not '../components/common/DateRangeFilter.tsx';
 @source not '../components/common/Disclosure.tsx';
 @source not '../components/common/IconCircleButton.tsx';
-@source not '../components/common/LinkCard.tsx';
-@source not '../components/common/MetaItem.tsx';
 @source not '../components/common/PeriodPicker.tsx';
 @source not '../components/common/RowButton.tsx';
 @source not '../components/common/StickySaveBar.tsx';
 @source not '../components/common/SummaryStrip.tsx';
 @source not '../components/common/Table.tsx';
-@source not '../components/common/TableFrame.tsx';
 @source not '../components/common/Timeline.tsx';
 @source not '../components/common/admin/AdminControls.tsx';
 @source not '../components/common/admin/AdminStatCard.tsx';

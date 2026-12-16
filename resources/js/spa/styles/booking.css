@@ -100,7 +100,6 @@
 @source not '../components/common/CollapsibleCard.tsx';
 @source not '../components/common/CommandPalette.tsx';
 @source not '../components/common/ComparisonTable.tsx';
-@source not '../components/common/CountLine.tsx';
 @source not '../components/common/DataTable.tsx';
 @source not '../components/common/DatePicker.tsx';
 @source not '../components/common/DateRangeFilter.tsx';
@@ -138,12 +137,10 @@
 @source not '../components/common/Label.tsx';
 @source not '../components/common/LabelledRowCard.tsx';
 @source not '../components/common/LegendGroup.tsx';
-@source not '../components/common/LinkCard.tsx';
 @source not '../components/common/LinkedCard.tsx';
 @source not '../components/common/List.tsx';
 @source not '../components/common/LockedValue.tsx';
 @source not '../components/common/MediaCard.tsx';
-@source not '../components/common/MetaItem.tsx';
 @source not '../components/common/Meter.tsx';
 @source not '../components/common/NationalitySelect.tsx';
 @source not '../components/common/NotificationRow.tsx';
@@ -186,7 +183,6 @@
 @source not '../components/common/Switch.tsx';
 @source not '../components/common/TabPanelFade.tsx';
 @source not '../components/common/Table.tsx';
-@source not '../components/common/TableFrame.tsx';
 @source not '../components/common/Tabs.tsx';
 @source not '../components/common/Text.tsx';
 @source not '../components/common/WriteArea.tsx';

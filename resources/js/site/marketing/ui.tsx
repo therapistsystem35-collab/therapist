@@ -1,39 +1,5 @@
 import type { ReactNode } from 'react';
 
-/** The link variants of the marketing pages. */
-export type CtaVariant = 'primary' | 'secondary' | 'hero-primary' | 'hero-outline' | 'green' | 'ghost-light' | 'outline';
-
-const CTA_BASE =
-  'inline-flex min-h-12.5 min-w-38.5 items-center justify-center rounded-xl border px-5.5 text-[0.95rem] font-bold leading-none no-underline transition duration-200 hover:-translate-y-px active:translate-y-0 max-phone-lg:w-full max-phone-lg:min-w-0 motion-reduce:transition-none';
-
-const CTA_VARIANTS: Record<CtaVariant, string> = {
-  primary: 'border-transparent bg-primary text-site-on-solid shadow-lg shadow-primary/30 hover:bg-primary/90 hover:shadow-primary/35 active:shadow-primary/20',
-  secondary: 'border-site-accent bg-site-accent text-site-on-solid shadow-lg shadow-site-accent/25 hover:bg-site-accent/90 active:shadow-site-accent/20',
-  'hero-primary': 'border-site-accent-bright bg-site-accent-bright text-site-navy shadow-lg shadow-site-navy/30 hover:bg-site-accent-bright/90',
-  'hero-outline': 'border-[1.5px] border-primary/40 bg-transparent text-primary shadow-none hover:border-primary hover:bg-primary/8',
-  green: 'border-site-accent bg-site-accent text-site-on-solid shadow-lg shadow-site-accent/30 hover:brightness-90',
-  'ghost-light': 'border-[1.5px] border-site-accent/40 bg-background/70 text-foreground shadow-sm hover:border-site-accent hover:bg-background',
-  outline: 'border-primary/40 bg-transparent text-primary shadow-none hover:border-primary hover:bg-primary/8',
-};
-
-export function CtaLink({ href, variant = 'primary', label, arrow = false, children }: { href: string; variant?: CtaVariant; label?: string; arrow?: boolean; children: ReactNode }) {
-  return (
-    <a href={href} aria-label={label} className={`group ${CTA_BASE} ${CTA_VARIANTS[variant]}`}>
-      {children}
-      {arrow ? <span aria-hidden="true" className="ms-1.5 inline-block transition-transform duration-300 group-hover:translate-x-[3px]">{'\u2192'}</span> : null}
-    </a>
-  );
-}
-
-/** A row of CTAs: wraps, one column under 480px. */
-export function CtaRow({ children, align = 'start', spaced = true }: { children: ReactNode; align?: 'start' | 'end'; spaced?: boolean }) {
-  return (
-    <div className={`flex flex-wrap gap-3 max-phone-lg:grid max-phone-lg:grid-cols-1 ${spaced ? 'mt-7.5' : ''} ${align === 'end' ? 'justify-end max-desktop-sm:justify-start' : ''}`}>
-      {children}
-    </div>
-  );
-}
-
 export function Eyebrow({ children, tone = 'blue' }: { children: ReactNode; tone?: 'blue' | 'ink' }) {
   return tone === 'ink' ? (
     <p className="mb-5 text-small font-semibold uppercase leading-normal tracking-[0.08em] text-foreground">{children}</p>

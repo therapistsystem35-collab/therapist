@@ -101,4 +101,3 @@ export function useProfileData() {
   };
 }
 
-export type ProfileData = ReturnType<typeof useProfileData>;
