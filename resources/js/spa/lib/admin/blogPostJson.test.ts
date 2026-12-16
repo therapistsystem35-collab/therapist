@@ -34,16 +34,16 @@ describe('blog post JSON', () => {
 
     expect(issues.filter((issue) => issue.level === 'error')).toEqual([]);
     expect(issues.some((issue) => issue.path === 'related_posts[1]' && issue.level === 'warning')).toBe(true);
-    // The author and the review are the editor's: noted and ignored.
-    expect(issues.filter((issue) => ['author', 'reviewed_at'].includes(issue.path)).map((issue) => issue.level)).toEqual(['warning', 'warning']);
+    // The category, the author and the review are the editor's: noted and ignored.
+    expect(issues.filter((issue) => ['category', 'author', 'reviewed_at'].includes(issue.path)).map((issue) => issue.level)).toEqual(['warning', 'warning', 'warning']);
     expect(draft?.fields).toMatchObject({
       title: 'Knee pain after running',
-      blog_category_id: 'c1',
       related_post_ids: ['p9'],
       featured_alt: 'A runner on a track',
       featured_caption: 'Week one',
     });
     expect(draft?.fields).not.toHaveProperty('blog_author_id');
+    expect(draft?.fields).not.toHaveProperty('blog_category_id');
     expect(draft?.fields).not.toHaveProperty('reviewed_at');
     expect(draft?.links).toEqual([{ key: 'desk-stretching', text: 'desk stretches' }, { key: 'rest-days', text: 'rest' }]);
     expect(draft?.images).toEqual([{ key: 'stretch', alt: 'A runner stretching', caption: '' }]);
@@ -57,9 +57,9 @@ describe('blog post JSON', () => {
     expect(parseBlogJson('{"title": "x",', options).issues[0].level).toBe('error');
     expect(parseBlogJson('[]', options).draft).toBeNull();
 
-    const paths = parseBlogJson(JSON.stringify({ category: 'Nope', body: '![x](image:missing)', faqs: [{ question: 'Q' }], slug: 'Not a slug!' }), options)
+    const paths = parseBlogJson(JSON.stringify({ body: '![x](image:missing)', faqs: [{ question: 'Q' }], slug: 'Not a slug!' }), options)
       .issues.filter((issue) => issue.level === 'error').map((issue) => issue.path);
-    expect(paths).toEqual(expect.arrayContaining(['title', 'category', 'faqs[0]', 'slug', 'body']));
+    expect(paths).toEqual(expect.arrayContaining(['title', 'faqs[0]', 'slug', 'body']));
   });
 
   it('needs a file for every listed picture, then swaps the placeholders for their addresses', () => {
@@ -72,10 +72,12 @@ describe('blog post JSON', () => {
 
     let next = 0;
     const applied = applyBlogJson(form, draft, { stretch: file }, options.media_template, () => `uuid-${++next}`, {
+      categoryId: 'c2',
       authorId: 'a1',
       links: { 'desk-stretching': 'https://theralink.test/en/blog/desk-stretches' },
     });
     expect(applied.blog_author_id).toBe('a1');
+    expect(applied.blog_category_id).toBe('c2');
     expect(applied.body).toContain('see [desk stretches](https://theralink.test/en/blog/desk-stretches).');
     expect(applied.body).toContain('Run, and rest.');
     expect(applied.uuid).toBe('uuid-1');
@@ -87,7 +89,7 @@ describe('blog post JSON', () => {
   it('builds a prompt that lists the categories and authors, and a template that parses', () => {
     const prompt = blogJsonPrompt(options, 'Running after a knee injury');
     expect(prompt).toContain('Running after a knee injury');
-    expect(prompt).toContain('exactly one of: "knee-pain", "back-pain"');
+    expect(prompt).not.toContain('"category"');
     expect(prompt).toContain('Do not write for patients.');
     expect(prompt).not.toContain('Maya Haddad');
     expect(prompt).not.toContain('reviewer_name');

@@ -67,6 +67,7 @@ export function BlogPostJsonTab({
   const [text, setText] = useState('');
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [files, setFiles] = useState<Record<string, File | null>>({});
+  const [categoryId, setCategoryId] = useState(form.blog_category_id);
   const [authorId, setAuthorId] = useState(form.blog_author_id);
   const [links, setLinks] = useState<Record<string, string>>({});
   const linkTargets = (options?.related_posts ?? []).filter((post) => post.url);
@@ -77,7 +78,7 @@ export function BlogPostJsonTab({
   const warnings = result.issues.filter((issue) => issue.level === 'warning');
   const draft = result.draft;
   const missing = draft ? missingImageFiles(draft, files) : [];
-  const ready = draft !== null && missing.length === 0;
+  const ready = draft !== null && missing.length === 0 && categoryId !== '';
 
   const copyPrompt = async () => {
     await navigator.clipboard.writeText(prompt);
@@ -96,7 +97,7 @@ export function BlogPostJsonTab({
     if (!draft || !ready) {
       return;
     }
-    onApply(applyBlogJson(form, draft, files, options?.media_template ?? '', undefined, { authorId, links }), coverFile, save);
+    onApply(applyBlogJson(form, draft, files, options?.media_template ?? '', undefined, { categoryId, authorId, links }), coverFile, save);
   };
 
   return (
@@ -146,6 +147,18 @@ export function BlogPostJsonTab({
         </Stack>
       </Card>
 
+      <Card title={t('admin.blog_post_json.category_step')}>
+        <Stack gap="2">
+          <Text tone="muted" size="caption">{t('admin.blog_post_json.category_hint')}</Text>
+          <ChoiceGroup
+            label={t('admin.blog_post_json.category_step')}
+            value={categoryId}
+            onChange={setCategoryId}
+            options={(options?.categories ?? []).map((category) => ({ value: category.id, label: category.name }))}
+          />
+        </Stack>
+      </Card>
+
       <Card title={t('admin.blog_post_json.author_step')}>
         <Stack gap="2">
           <Text tone="muted" size="caption">{t('admin.blog_post_json.author_hint')}</Text>
@@ -177,6 +190,7 @@ export function BlogPostJsonTab({
       <Card title={t('admin.blog_post_json.step_apply')}>
         <Stack gap="2">
           {draft && missing.length > 0 ? <Text tone="warning" size="caption">{t('admin.blog_post_json.missing_files', { keys: missing.join(', ') })}</Text> : null}
+          {draft && categoryId === '' ? <Text tone="warning" size="caption">{t('admin.blog_post_json.pick_a_category')}</Text> : null}
           <Cluster>
             <Button type="button" variant="secondary" disabled={!ready || busy} onClick={() => apply(false)}>{t('admin.blog_post_json.apply_to_form')}</Button>
             <Button type="button" variant="primary" disabled={!ready || busy} busy={busy} busyLabel={t('admin.blog_post_form.saving')} onClick={() => apply(true)}>{t('admin.blog_post_json.apply_and_save')}</Button>

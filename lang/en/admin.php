@@ -684,6 +684,9 @@ return [
         'could_not_update_the_author' => 'Could not update the author',
     ],
     'blog_post_json' => [
+        'category_step' => 'Category',
+        'category_hint' => 'Pick the category from your list; the AI does not choose it. Required before applying.',
+        'pick_a_category' => 'Pick a category to continue.',
         'author_step' => 'Author',
         'author_hint' => 'Pick who the post is credited to. The AI never chooses the author.',
         'no_author' => 'No author (use the writer’s account)',
@@ -768,7 +771,6 @@ REQUIRED
   - End with one clear call to action: request a free trial at theralink.cloud.
   - Add 2 internal links using the format [link text](post:short-topic-description). The editor replaces them with real URLs.
   - Never use a "# " heading. No HTML.
-- "category" (text): exactly one of: :categories.
 
 RECOMMENDED
 - "excerpt" (text): :excerpt_min to :excerpt_max characters. The teaser on post cards.

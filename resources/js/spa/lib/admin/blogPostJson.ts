@@ -13,13 +13,13 @@ import type { NamedOption } from '../api/types';
 
 /** Every key the JSON may carry. */
 export const BLOG_JSON_KEYS = [
-  'title', 'body', 'category', 'excerpt', 'tldr', 'slug', 'language', 'faqs',
+  'title', 'body', 'excerpt', 'tldr', 'slug', 'language', 'faqs',
   'meta_title', 'meta_description', 'primary_keyword', 'cover', 'images', 'related_posts',
 ] as const;
 
-/** Decisions only the editor can make (who wrote and reviewed it, canonical, indexing): the JSON tab sets the author, the form the rest. */
+/** Decisions only the editor can make (category, who wrote and reviewed it, canonical, indexing): the JSON tab sets the category and author, the form the rest. */
 export const BLOG_JSON_EDITOR_ONLY = [
-  'author', 'reviewer_name', 'reviewer_credentials', 'reviewed_at', 'canonical_url', 'hide_from_search',
+  'category', 'author', 'reviewer_name', 'reviewer_credentials', 'reviewed_at', 'canonical_url', 'hide_from_search',
 ] as const;
 
 export type BlogJsonIssue = { path: string; message: string; level: 'error' | 'warning' };
@@ -44,7 +44,6 @@ const POST_LINK = /(?<!!)\[([^\]]+)]\(post:([^)\s]+)\)/g;
 const KEY = /^[A-Za-z0-9_-]{1,40}$/;
 
 const list = (options: NamedOption[], limit = 60) => (options.length === 0 ? t('admin.blog_post_json.none_yet') : options.slice(0, limit).map((option) => `"${option.name}"`).join(', '));
-const slugList = (options: (NamedOption & { slug?: string })[]) => (options.length === 0 ? t('admin.blog_post_json.none_yet') : options.map((option) => `"${option.slug || option.name}"`).join(', '));
 
 /** The instruction for the AI: the task, every field with its job, and what is required. */
 export function blogJsonPrompt(options: BlogPostOptions | undefined, topic: string): string {
@@ -52,7 +51,6 @@ export function blogJsonPrompt(options: BlogPostOptions | undefined, topic: stri
 
   return t('admin.blog_post_json.prompt', {
     topic: topic.trim() === '' ? t('admin.blog_post_json.topic_placeholder') : topic.trim(),
-    categories: slugList(options?.categories ?? []),
     posts: list(options?.related_posts ?? [], 40),
     languages: options?.arabic_enabled ? '"en" or "ar"' : '"en"',
     excerpt_min: limits?.excerpt.min ?? 120,
@@ -71,7 +69,6 @@ export function blogJsonTemplate(): string {
   return JSON.stringify({
     title: '',
     body: '## First section\n\nText…\n\n![Describe the picture](image:img1)\n\n## Second section\n\nText with an [internal link](post:short-topic-description).',
-    category: '',
     excerpt: '',
     tldr: '',
     faqs: [{ question: '', answer: '' }],
@@ -191,13 +188,6 @@ export function parseBlogJson(text: string, options: BlogPostOptions | undefined
     else error('language', t('admin.blog_post_json.language_format'));
   }
 
-  const category = text_('category');
-  if (category !== undefined) {
-    const found = findOption(options?.categories ?? [], category);
-    if (found) fields.blog_category_id = found.id;
-    else error('category', t('admin.blog_post_json.unknown_category', { name: category }));
-  }
-
   if (json.faqs !== undefined && json.faqs !== null) {
     if (!Array.isArray(json.faqs)) {
       error('faqs', t('admin.blog_post_json.must_be_list'));
@@ -288,10 +278,6 @@ export function parseBlogJson(text: string, options: BlogPostOptions | undefined
     if (!links.some((link) => link.key === match[2])) links.push({ key: match[2], text: match[1] });
   }
 
-  if (fields.blog_category_id === undefined && category === undefined) {
-    warning('category', t('admin.blog_post_json.category_needed_to_publish'));
-  }
-
   const hasErrors = issues.some((issue) => issue.level === 'error');
 
   return { draft: hasErrors ? null : { fields, images, links, wantsCover }, issues };
@@ -302,8 +288,8 @@ export function missingImageFiles(draft: BlogJsonDraft, files: Record<string, Fi
   return draft.images.filter((image) => !files[image.key]).map((image) => image.key);
 }
 
-/** What the editor chose in the JSON tab itself: the author, and the post each internal link opens ('' = plain text). */
-export type BlogJsonChoices = { authorId?: string; links?: Record<string, string> };
+/** What the editor chose in the JSON tab itself: the category, the author, and the post each internal link opens ('' = plain text). */
+export type BlogJsonChoices = { categoryId?: string; authorId?: string; links?: Record<string, string> };
 
 /**
  * Merges the draft into the form. A new post gets its uuid here, because the pictures' addresses in the body contain
@@ -334,6 +320,7 @@ export function applyBlogJson(
   return {
     ...form,
     ...draft.fields,
+    ...(choices.categoryId !== undefined ? { blog_category_id: choices.categoryId } : {}),
     ...(choices.authorId !== undefined ? { blog_author_id: choices.authorId } : {}),
     uuid: postUuid,
     body,

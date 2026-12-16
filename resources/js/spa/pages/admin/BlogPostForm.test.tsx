@@ -148,16 +148,16 @@ describe('BlogPostFormPage', () => {
 
     await press(byRole(page.root, 'tab', 'JSON (AI)'));
     await waitFor(() => byLabel(page.root, /^Post JSON/) !== null, 'the JSON tab');
-    expect(hasText(page.root, 'exactly one of: "Knee", "Back"')).toBe(true);
+    expect(hasText(page.root, '"category"')).toBe(false);
     expect(byRole(page.root, 'radio', 'No author (use the writer’s account)')).not.toBeNull();
 
     await typeInto(byLabel(page.root, /^Post JSON/), JSON.stringify({
       title: 'Knee pain',
       body: '## Start\n\n![A stretch](image:s1)',
-      category: 'Knee',
       images: [{ key: 's1', alt: 'A stretch' }],
     }));
     expect(byRole(page.root, 'button', 'Apply and save draft')?.hasAttribute('disabled')).toBe(true);
+    await press(byRole(page.root, 'radio', 'Knee'));
 
     const input = page.root.querySelector<HTMLInputElement>('#post-json-image-s1')!;
     Object.defineProperty(input, 'files', { value: [new File(['x'], 's1.jpg', { type: 'image/jpeg' })], configurable: true });
