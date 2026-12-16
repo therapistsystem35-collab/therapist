@@ -55,7 +55,7 @@ return [
         'all_done_for_today' => 'All done for today',
         'view_today_s_schedule' => 'View today\'s schedule',
         'up_next' => 'Up next',
-        'show_all_count' => 'Show all (:count)',
+        'show_more_count' => 'Show :count more',
         'show_fewer' => 'Show fewer',
     ],
     'shell_physio_shell' => [

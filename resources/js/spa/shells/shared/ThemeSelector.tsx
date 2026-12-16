@@ -1,6 +1,6 @@
 import { useReadOnly } from '@/components/common/readOnly';
 import { useEffect, useId, useState } from 'react';
-import { ChevronDownIcon, Icon } from '@/components/common/icons';
+import { ChevronDownIcon, Icon, PaletteIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
 import { DropdownMenu, DropdownMenuRadioGroup } from '@/components/common/DropdownMenu';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
@@ -31,9 +31,9 @@ const PATIENT_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
 ];
 
 const SWATCH: Record<PanelTheme, string> = {
-  colored: 'bg-primary',
+  colored: 'bg-linear-to-br from-[#2281bf] to-[#47ad95] ring-1 ring-black/5',
   white: 'border border-border bg-background',
-  dark: 'bg-foreground',
+  dark: 'bg-[#0f172a] ring-1 ring-white/10',
 };
 
 type PatientManager = {
@@ -107,13 +107,13 @@ function PhysioThemeSelector({ inMenu }: { inMenu: boolean }) {
   if (inMenu) {
     return (
       <DropdownMenuRadioGroup
-        label={t('physio.shell_physio_shell.theme')}
+        label={<span className="inline-flex items-center gap-2"><Icon icon={PaletteIcon} aria-hidden="true" />{t('physio.shell_physio_shell.theme')}</span>}
         value={theme}
         onChange={apply}
         options={PANEL_THEMES.map((value) => ({
           value,
           label: PHYSIO_LABELS[value],
-          leading: <span className={`size-3 shrink-0 rounded-full ${SWATCH[value]}`} aria-hidden="true" />,
+          leading: <span className={`size-4 shrink-0 rounded-full ${SWATCH[value]}`} aria-hidden="true" />,
         }))}
       />
     );
@@ -142,7 +142,7 @@ function PhysioThemeSelector({ inMenu }: { inMenu: boolean }) {
             options={PANEL_THEMES.map((value) => ({
               value,
               label: PHYSIO_LABELS[value],
-              leading: <span className={`size-3 shrink-0 rounded-full ${SWATCH[value]}`} aria-hidden="true" />,
+              leading: <span className={`size-4 shrink-0 rounded-full ${SWATCH[value]}`} aria-hidden="true" />,
             }))}
           />
         </DropdownMenu>

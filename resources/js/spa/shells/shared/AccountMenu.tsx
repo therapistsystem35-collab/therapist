@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuSeparator } from '@/components/common/DropdownMenu';
+import { Icon, LogOutIcon } from '@/components/common/icons';
 import { LogoutForm } from './LogoutForm';
 import { t } from '@/lib/i18n/t';
 
@@ -30,6 +31,7 @@ export function AccountMenu({
       <div className={physio ? PHYSIO_TRIGGER : 'contents'}>
         <DropdownMenu
           align="end"
+          appearance={physio ? 'account' : 'default'}
           label={t('portal.shells_shared_account_menu.account_menu')}
           trigger={
             <Button
@@ -43,7 +45,7 @@ export function AccountMenu({
         >
           {before}
           {before ? <DropdownMenuSeparator /> : null}
-          <DropdownMenuItem onSelect={() => logoutRef.current?.requestSubmit()}>{t('portal.shells_shared_account_menu.sign_out')}</DropdownMenuItem>
+          <DropdownMenuItem icon={physio ? <Icon icon={LogOutIcon} mirrored /> : undefined} onSelect={() => logoutRef.current?.requestSubmit()}>{t('portal.shells_shared_account_menu.sign_out')}</DropdownMenuItem>
         </DropdownMenu>
       </div>
       <LogoutForm ref={logoutRef} action={logoutUrl} />

@@ -44,7 +44,8 @@ import type { Locale } from '@/lib/i18n/translator';
 const PATIENTS = '/physio-dashboard/patients';
 const APPOINTMENTS = '/physio-dashboard/appointments';
 const NOTIFICATIONS = '/physio-dashboard/notifications';
-const HERO_ART = '/Images/spin-images/appointment.webp';
+/** Bump ?v= whenever the art changes: /Images is served with a 7-day cache. */
+const HERO_ART = '/Images/theralink-hero.svg?v=4';
 
 /** The server caps follow-ups at five and sends no total, so five means "at least five". */
 const FOLLOW_UP_CAP = 5;
@@ -227,13 +228,13 @@ function DashboardHero({ greeting }: { greeting: ReactNode }) {
 
   return (
     <Card variant="hero">
-      <div className="flex w-full items-stretch sm:h-[132px] lg:h-[176px]">
+      <div className="relative z-10 flex w-full items-stretch sm:h-[160px] lg:h-[200px]">
         <header className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 px-4 py-3 md:px-6 md:py-4">
-          <time dateTime={date.iso} className="text-xs font-semibold uppercase tracking-wider text-primary-ink">
+          <time dateTime={date.iso} className="text-xs font-semibold uppercase tracking-wider text-white/85">
             {date.label}
           </time>
-          <h1 dir="auto" className="text-page-title font-semibold text-foreground">{heading}</h1>
-          <p className="text-sm text-muted-foreground">{t('physio.dashboard_page.ready_to_help_your_patients_today')}</p>
+          <h1 dir="auto" className="text-page-title font-semibold text-white">{heading}</h1>
+          <p className="text-sm text-white/90">{t('physio.dashboard_page.ready_to_help_your_patients_today')}</p>
         </header>
         <div data-slot="hero-art" className="relative ms-auto hidden shrink-0 self-stretch sm:block">
           <img
@@ -241,9 +242,9 @@ function DashboardHero({ greeting }: { greeting: ReactNode }) {
             alt=""
             aria-hidden="true"
             decoding="async"
-            width={895}
-            height={560}
-            className="block h-full w-auto max-w-none object-contain [mask-image:linear-gradient(to_right,transparent,black_16px)] rtl:[mask-image:linear-gradient(to_left,transparent,black_16px)] dark:brightness-90"
+            width={520}
+            height={300}
+            className="block h-full w-auto max-w-none object-contain py-2 pe-2"
           />
         </div>
       </div>
@@ -459,7 +460,7 @@ export function PhysioDashboardPage() {
                         onClick={() => setShowAllFollowUps((value) => !value)}
                         className="-mx-3 w-[calc(100%+1.5rem)] rounded-md py-2 text-sm font-semibold text-primary-ink transition-colors hover:bg-primary/8 focus-visible:shadow-focus focus-visible:outline-none motion-reduce:transition-none"
                       >
-                        {showAllFollowUps ? t('physio.dashboard_page.show_fewer') : t('physio.dashboard_page.show_all_count', { count: formatNumber(followUps.length) })}
+                        {showAllFollowUps ? t('physio.dashboard_page.show_fewer') : t('physio.dashboard_page.show_more_count', { count: formatNumber(followUps.length - FOLLOW_UPS_PREVIEW) })}
                       </button>
                     ) : null}
                   </div>

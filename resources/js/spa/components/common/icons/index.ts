@@ -85,6 +85,7 @@ export {
   ListOrderedIcon,
   LockIcon,
   LogOutIcon,
+  PaletteIcon,
   MailIcon,
   MapPinIcon,
   MegaphoneIcon,

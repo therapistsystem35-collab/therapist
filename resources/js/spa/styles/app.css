@@ -157,3 +157,60 @@
     48%, 62% { clip-path: inset(0 0 0 0); }
     92%, 100% { clip-path: inset(0 0 0 100%); }
 }
+
+/* Dashboard hero surface (Card variant="hero"): the logo's blue-to-green gradient, drifting slowly.
+   The ::before scrim deepens the text side so white copy stays above 4.5:1 wherever the gradient sits. */
+.tl-hero-gradient {
+    background-image: linear-gradient(115deg, var(--brand-deep) 0%, #2281bf 30%, #3597ad 52%, #47ad95 72%, #3597ad 100%);
+    background-size: 140% 140%;
+    animation: tl-hero-gradient 16s ease-in-out infinite;
+}
+
+.tl-hero-gradient::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: linear-gradient(to right, color-mix(in srgb, var(--brand-deep) 70%, transparent) 0%, color-mix(in srgb, var(--brand-deep) 35%, transparent) 40%, transparent 65%);
+}
+
+/* Three translucent waves roll along the hero's bottom edge at different speeds (each layer moves whole tiles per cycle, so the loop is seamless). */
+.tl-hero-gradient::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 46%;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='.12' d='M0 60 C150 10 450 110 600 60 C750 10 1050 110 1200 60 V120 H0 Z'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath fill='%2347ad95' fill-opacity='.32' d='M0 60 C150 10 450 110 600 60 C750 10 1050 110 1200 60 V120 H0 Z'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath fill='%23155a7f' fill-opacity='.30' d='M0 60 C150 10 450 110 600 60 C750 10 1050 110 1200 60 V120 H0 Z'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-size: 900px 90%, 1200px 75%, 1500px 55%;
+    background-position: 0 100%, 0 100%, 0 100%;
+    animation: tl-hero-waves 30s linear infinite;
+}
+
+@keyframes tl-hero-waves {
+    to { background-position: 1800px 100%, -2400px 100%, -1500px 100%; }
+}
+
+[dir="rtl"] .tl-hero-gradient::before {
+    background: linear-gradient(to left, color-mix(in srgb, var(--brand-deep) 70%, transparent) 0%, color-mix(in srgb, var(--brand-deep) 35%, transparent) 40%, transparent 65%);
+}
+
+[data-theme="dark"] .tl-hero-gradient {
+    filter: saturate(.9) brightness(.85);
+}
+
+@keyframes tl-hero-gradient {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tl-hero-gradient,
+    .tl-hero-gradient::after { animation: none; }
+}

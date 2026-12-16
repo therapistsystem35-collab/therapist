@@ -93,7 +93,7 @@ describe('physio dashboard: welcome banner and metrics', () => {
     expect(hero.querySelectorAll('p')).toHaveLength(1);
     expect(hero.querySelectorAll('a, button')).toHaveLength(0);
     const art = hero.querySelector('[data-slot="hero-art"] img')!;
-    expect(art.getAttribute('src')).toBe('/Images/spin-images/appointment.webp');
+    expect(art.getAttribute('src')).toBe('/Images/theralink-hero.svg?v=4');
     expect(art.getAttribute('alt')).toBe('');
   });
 
@@ -137,7 +137,7 @@ describe('physio dashboard: welcome date', () => {
     expect(time.getAttribute('datetime')).toBe('2026-11-16');
     expect(textOf(time)).toBe('Monday, November 16');
     expect(time.className).toContain('uppercase');
-    expect(time.className).toContain('text-primary-ink');
+    expect(time.className).toContain('text-white/85');
     // The eyebrow comes before the h1 in reading order.
     expect(time.compareDocumentPosition(page.root.querySelector('h1')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -261,13 +261,13 @@ describe('physio dashboard: follow-ups', () => {
     expect(textOf(never)).toContain('Never');
   });
 
-  it('previews three rows and toggles the rest with Show all and Show fewer', async () => {
+  it('previews three rows and toggles the rest with Show 2 more and Show fewer', async () => {
     const page = await open({ ...full, follow_ups: five });
     const followUps = panel(page.root, /Pending follow-ups/)!;
 
     expect(allByRole(followUps, 'listitem')).toHaveLength(3);
     expect(hasText(followUps, '5+')).toBe(true);
-    const toggle = byRole(followUps, 'button', 'Show all (5)')!;
+    const toggle = byRole(followUps, 'button', 'Show 2 more')!;
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
 
     await press(toggle);

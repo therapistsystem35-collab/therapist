@@ -55,7 +55,7 @@ return [
         'all_done_for_today' => 'انتهت مواعيد اليوم',
         'view_today_s_schedule' => 'عرض جدول اليوم',
         'up_next' => 'التالي',
-        'show_all_count' => 'عرض الكل (:count)',
+        'show_more_count' => 'عرض المزيد (:count)',
         'show_fewer' => 'عرض أقل',
     ],
     'shell_physio_shell' => [
