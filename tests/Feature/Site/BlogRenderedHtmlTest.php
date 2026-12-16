@@ -118,9 +118,9 @@ it('renders the article contents, faq, one eager cover and the wide table region
     $document = seoDocument($html);
 
     expect(substr_count($html, '<h1'))->toBe(1)
-        ->and(substr_count($text, 'On this page'))->toBe(2)
-        ->and($html)->toContain('aria-labelledby="toc-heading"')->toContain('href="#one"')
-        ->and($html)->toContain('<body class="tl-blog-page tl-blog-article-page">')->toContain('tl-article__toc-col')->toContain('tl-article__toc--mobile')
+        ->and(substr_count($text, 'On this page'))->toBe(1)
+        ->and($html)->toContain('<details class="tl-article__toc tl-article__toc--mobile"')->toContain('href="#one"')
+        ->and($html)->toContain('<body class="tl-blog-page tl-blog-article-page">')->toContain('tl-article__toc--mobile')->not->toContain('tl-article__toc-col')
         ->and($html)->toContain('literata-latin-wght-normal.woff2')
         ->and($html)->toContain('sizes="(min-width: 1220px) 1076px, 100vw"')
         ->and($document->querySelectorAll('img[fetchpriority="high"]')->length)->toBe(1)

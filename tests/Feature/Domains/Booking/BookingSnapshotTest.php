@@ -52,7 +52,8 @@ function bookingSnapshotScreens(string $lang): array
     };
 
     [$therapist, $locations, $slug] = publicFlowSetUp(capacities: [1, 1]);
-    $therapist->update(['phone' => '+96171123456']);
+    // The recorded name, set here: a faker name changes with the tests that ran before in the same process.
+    $therapist->update(['phone' => '+96171123456', 'first_name' => 'Margarete', 'middle_name' => null, 'last_name' => 'Carter']);
     $locations[0]->update(['name' => 'Hamra Clinic', 'address' => 'Hamra Street 5, Beirut', 'maps_url' => null, 'phone' => '+9611345678']);
     $locations[1]->update(['name' => 'Achrafieh Clinic', 'address' => 'Sassine Square, Achrafieh', 'maps_url' => null, 'phone' => '+9611876543']);
 

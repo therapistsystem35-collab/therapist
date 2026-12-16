@@ -20,6 +20,8 @@
 @source not '../**/*.test.{ts,tsx}';
 @source not '../../../../docs';
 @source not '../../../../tests';
+@source not '../components/common/CountCards.tsx';
+@source not '../components/common/FilterChips.tsx';
 @source not '../components/common/GuardianConfirm.tsx';
 @source not '../components/common/admin';
 @source not '../components/common/appointments';

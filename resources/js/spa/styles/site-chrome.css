@@ -232,11 +232,24 @@
 
     /* P:home.css:621-645 and the body-scoped 892-920 */
     .tl-nav__links a:not(.tl-btn) {
-        padding: 6px 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        /* Manrope's ascent (1.066em) outweighs its descent (0.3em), so the glyphs sit low in a centred line box. */
+        padding: 7px 12px 9px;
         color: var(--tl-text-secondary);
         background: transparent;
         box-shadow: none;
         border-radius: 999px;
+    }
+
+    /* Where supported, trim the line box to cap height and baseline so the text centres exactly in the pill. */
+    @supports (text-box: trim-both cap alphabetic) {
+        .tl-nav__links a:not(.tl-btn) {
+            text-box: trim-both cap alphabetic;
+            padding: 10px 12px;
+        }
     }
 
     .tl-nav__links a:not(.tl-btn):hover {
