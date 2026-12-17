@@ -179,6 +179,8 @@ export const queryKeys = {
     caseDetail: (patientId: string, caseId: string) => ['physio', 'cases', 'detail', patientId, caseId] as const,
     caseSession: (patientId: string, caseId: string, sessionId: string) => ['physio', 'cases', 'session', patientId, caseId, sessionId] as const,
     caseDocuments: (patientId: string, caseId: string) => ['physio', 'cases', 'documents', patientId, caseId] as const,
+    /** The Progress tab (GET …/cases/{case}/progress): pain, ROM and strength series. */
+    caseProgress: (patientId: string, caseId: string) => ['physio', 'cases', 'progress', patientId, caseId] as const,
     caseTemplateEntry: (patientId: string, caseId: string, entryId: string) => ['physio', 'cases', 'template-entry', patientId, caseId, entryId] as const,
     caseBrief: (patientId: string, caseId: string) => ['physio', 'cases', 'brief', patientId, caseId] as const,
     caseBriefDiff: (patientId: string, caseId: string) => ['physio', 'cases', 'brief-diff', patientId, caseId] as const,

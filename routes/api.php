@@ -412,6 +412,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::delete('/patients/{patient}/medical-history/documents/{document}', [PhysioMedicalHistoryController::class, 'destroyDocument'])->name('patients.medical-history.documents.destroy');
             Route::get('/patients/{patient}/medical-history/documents/{document}/url', [PhysioMedicalHistoryController::class, 'documentUrl'])->name('patients.medical-history.documents.url');
             Route::get('/patients/{patient}/cases/{case}', [PhysioCaseDetailController::class, 'show'])->name('patients.cases.show');
+            Route::get('/patients/{patient}/cases/{case}/progress', [PhysioCaseDetailController::class, 'progress'])->name('patients.cases.progress');
             Route::put('/patients/{patient}/cases/{case}/info', [PhysioCaseDetailController::class, 'updateInfo'])->name('patients.cases.info');
             Route::put('/patients/{patient}/cases/{case}/notes', [PhysioCaseDetailController::class, 'updateNotes'])->name('patients.cases.notes');
             Route::put('/patients/{patient}/cases/{case}/referral', [PhysioCaseDetailController::class, 'updateReferral'])->name('patients.cases.referral');

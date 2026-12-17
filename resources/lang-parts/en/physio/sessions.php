@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'case_session_panel' => [
         'add_payment' => 'Add payment',
+        'compare_with_previous' => 'Compare with previous session',
         'edit_session' => 'Edit session',
         'delete_session' => 'Delete session',
         'session_heading' => 'Session :number',

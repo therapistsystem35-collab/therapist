@@ -8,7 +8,7 @@ import { CaseDetailPage } from './CaseDetailPage';
 
 /*
  * The Physio case page: a sticky header (title, status, meta line, Add session, Case brief from 1024px, the More menu)
- * over six tabs (Overview, Sessions, Exam, Assessments, Background, Files) whose active tab lives in `?tab=`. Every form
+ * over six tabs (Overview, Sessions, Progress, Assessments, Background, Files) whose active tab lives in `?tab=`. Every form
  * and the request it sends (same endpoint, same payload as before the tabs), the URL rules (deep links, legacy hashes,
  * one-shot `?action=`), the unsaved-changes guard on tab and session switches, and what each tab shows for open and
  * closed cases. The session panel is out of scope: it is mocked here (its props, its heading, its dirty report). Reads
@@ -235,7 +235,7 @@ describe('physio case: tabs and the URL', () => {
     const page = await open();
 
     expect(byRole(page.root, 'tablist', 'Case sections')).not.toBeNull();
-    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Exam', 'Assessments', 'Background', 'Files']);
+    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Progress', 'Assessments', 'Background', 'Files']);
     expect(selectedTab(page)).toBe('Overview');
     expect(allByRole(page.root, 'tabpanel')).toHaveLength(1);
     expect(nameOf(panelOf(page))).toBe('Overview');
@@ -248,12 +248,12 @@ describe('physio case: tabs and the URL', () => {
     const page = await open({ assessments: ASSESSMENTS }, URL, { [DOCS]: docsPayload([DOC]) });
 
     await waitFor(() => byRole(page.root, 'tab', 'Files 1'), 'the files count');
-    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Exam', 'Assessments 1/2', 'Background', 'Files 1']);
+    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Progress', 'Assessments 1/2', 'Background', 'Files 1']);
     page.unmount();
 
     const empty = await open({ sessions: [], pain_progression: { hasChart: false, points: [], totalSessions: 0, sessionsWithPainData: 0 } });
     await waitFor(() => empty.api.last(DOCS));
-    expect(tabNames(empty)).toEqual(['Overview', 'Sessions', 'Exam', 'Assessments', 'Background', 'Files']);
+    expect(tabNames(empty)).toEqual(['Overview', 'Sessions', 'Progress', 'Assessments', 'Background', 'Files']);
   });
 
   it('writes the tab to the URL on a switch, keeps it on a refresh, and does not refetch what is loaded', async () => {
@@ -362,7 +362,7 @@ describe('physio case: tabs and the URL', () => {
   it('shows no eye (view full) buttons and no "New Session" on any tab', async () => {
     const page = await open({ referral: REFERRAL, assessments: ASSESSMENTS, discharge_summary: 'Back to sport.' });
 
-    for (const name of [/^Overview/, /^Sessions/, /^Exam/, /^Assessments/, /^Background/, /^Files/]) {
+    for (const name of [/^Overview/, /^Sessions/, /^Progress/, /^Assessments/, /^Background/, /^Files/]) {
       await openTab(page, name);
       expect(allByRole(page.root, 'button', /^View full/), String(name)).toEqual([]);
       expect(hasText(page.root, 'New Session'), String(name)).toBe(false);
@@ -951,15 +951,16 @@ describe('physio case: Sessions', () => {
     expect(selectedTab(page)).toBe('Sessions 2');
   });
 
-  it('refetches the case when the panel reports a change, and clears the selection when it deleted the session', async () => {
+  it('does not refetch the case itself when the panel reports a change or a delete (the session writes update its cache), and clears the selection on a delete', async () => {
     const page = await open({}, `${URL}&tab=sessions&session_id=s1`);
     await waitFor(() => byRole(page.root, 'region', 'Session panel'));
     const props = panel.props.at(-1) as { onChanged: () => void; onDeleted: () => void };
     const before = page.api.calls(CASE).length;
 
-    await waitFor(() => { props.onChanged(); return page.api.calls(CASE).length > before || null; }, 'a refetch');
+    props.onChanged();
     props.onDeleted();
     await waitFor(() => param(page, 'session_id') === null || null, 'the selection cleared');
+    expect(page.api.calls(CASE).length).toBe(before);
     expect(param(page, 'tab')).toBe('sessions');
   });
 

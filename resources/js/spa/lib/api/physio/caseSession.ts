@@ -1,16 +1,17 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect } from 'react';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl, physioPatientUrl } from '../url';
 import type { Created, Deleted, NamedOption, Updated } from '../types';
-import type { CaseSession } from './cases';
+import { clearCaseSessions, rememberSessionOrdinal, sessionCacheKey, type CaseDetail, type CaseSession } from './cases';
 
 /**
  * The session panel of the physio case page (PhysioCaseSessionController, PhysioAssignedTemplateController;
- * resources in app/Http/Resources/Physio/Cases). The session read shares its query key with `useCaseSession`, so a
- * write here refreshes the carousel and the case page too (every write refreshes the whole cases area).
+ * resources in app/Http/Resources/Physio/Cases). A session is cached once loaded (by case ordinal, see cases.ts), so
+ * reopening it costs no request; a write here refetches that session and the case detail, nothing else.
  * Request field names are the 422 keys (`sessionEdit_*`, `exerciseForm_*`, `paymentForm.*`, `answers.field_{id}`).
  * A write on a closed case fails on `case`.
  */
@@ -124,7 +125,7 @@ export const doseOf = (row: SessionExerciseRow): ExerciseDoseFields => ({
 
 const sessionUrl = (patientId: string, caseId: string, sessionId: string) =>
   apiUrl(physioPatientUrl(patientId), 'cases', caseId, 'sessions', sessionId);
-const refreshArea = [queryKeys.physio.casesRoot] as const;
+const sessionTemplatesPrefix = (patientId: string, caseId: string) => [...queryKeys.physio.casesRoot, 'session-template', patientId, caseId] as const;
 const saveFailed = () => t('physio.case_session_panel.could_not_save');
 
 const blankToNull = (value: string): string | null => (value.trim() === '' ? null : value.trim());
@@ -144,73 +145,186 @@ function doseBody(dose: ExerciseDoseFields) {
   };
 }
 
+/** One session read: stays fresh until a write to it (or a renumbering) invalidates it. Neighbours and revisits cost nothing. */
+function sessionQuery(queryClient: QueryClient, patientId: string, caseId: string, sessionId: string) {
+  const queryKey = sessionCacheKey(queryClient, patientId, caseId, sessionId);
+
+  return {
+    queryKey,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    meta: { quiet: true },
+    queryFn: async () => {
+      const data = (await api.get<{ data: SessionPanelData }>(sessionUrl(patientId, caseId, sessionId))).data.data;
+      // Learn the ordinal, so a read under the raw id also lands under the stable key.
+      rememberSessionOrdinal(queryClient, patientId, caseId, sessionId, data.case_ordinal);
+      rememberSessionOrdinal(queryClient, patientId, caseId, data.id, data.case_ordinal);
+      if (data.case_ordinal !== null) {
+        queryClient.setQueryData(queryKeys.physio.caseSession(patientId, caseId, `#${data.case_ordinal}`), data);
+      }
+
+      return data;
+    },
+  };
+}
+
+const known = (patientId: string, caseId: string, sessionId: string) => patientId !== '' && caseId !== '' && sessionId !== '';
+
 export function useSessionPanel(patientId: string, caseId: string, sessionId: string) {
-  return useQuery({
-    queryKey: queryKeys.physio.caseSession(patientId, caseId, sessionId),
-    enabled: patientId !== '' && caseId !== '' && sessionId !== '',
-    queryFn: async () => (await api.get<{ data: SessionPanelData }>(sessionUrl(patientId, caseId, sessionId))).data.data,
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    ...sessionQuery(queryClient, patientId, caseId, sessionId),
+    enabled: known(patientId, caseId, sessionId),
     // Keep the open panel painted while the next session loads (sidebar stays put; only the panel soft-refreshes).
     placeholderData: keepPreviousData,
   });
+  const ordinal = query.data?.case_ordinal;
+  const loaded = query.data !== undefined && !query.isPlaceholderData;
+
+  // Warm the previous and next session of the case list.
+  useEffect(() => {
+    if (!loaded || ordinal === undefined || ordinal === null) return;
+    const rows = queryClient.getQueryData<CaseDetail>(queryKeys.physio.caseDetail(patientId, caseId))?.sessions ?? [];
+    const at = rows.findIndex((row) => row.case_ordinal === ordinal);
+    if (at < 0) return;
+    for (const row of [rows[at - 1], rows[at + 1]]) {
+      if (row !== undefined) void queryClient.prefetchQuery(sessionQuery(queryClient, patientId, caseId, row.id));
+    }
+  }, [loaded, ordinal, patientId, caseId, queryClient]);
+
+  return query;
+}
+
+/** The same data and cache as `useSessionPanel`, without keeping the previous session on screen (session compare). */
+export function useCaseSessionData(patientId: string, caseId: string, sessionId: string, enabled = true) {
+  const queryClient = useQueryClient();
+
+  return useQuery({ ...sessionQuery(queryClient, patientId, caseId, sessionId), enabled: enabled && known(patientId, caseId, sessionId) });
+}
+
+/** Loads one session into the cache ahead of a click (row hover or focus); a no-op while it is cached. */
+export function usePrefetchCaseSession(patientId: string, caseId: string): (sessionId: string) => void {
+  const queryClient = useQueryClient();
+
+  return useCallback(
+    (sessionId: string) => {
+      if (known(patientId, caseId, sessionId)) void queryClient.prefetchQuery(sessionQuery(queryClient, patientId, caseId, sessionId));
+    },
+    [queryClient, patientId, caseId],
+  );
+}
+
+/** After a save: refetch the session and the case detail (one request each), and the Progress tab if it was opened. */
+function refreshAfterSave(queryClient: QueryClient, patientId: string, caseId: string, sessionId: string, progress = false) {
+  void queryClient.invalidateQueries({ queryKey: sessionCacheKey(queryClient, patientId, caseId, sessionId), exact: true });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.physio.caseDetail(patientId, caseId), exact: true });
+  if (progress) void queryClient.invalidateQueries({ queryKey: queryKeys.physio.caseProgress(patientId, caseId), exact: true });
 }
 
 export function useUpdateSession(patientId: string, caseId: string, sessionId: string) {
+  const queryClient = useQueryClient();
+
   return useApiMutation({
-    mutationFn: async (fields: SessionEditFields) =>
-      (await api.put<Updated>(sessionUrl(patientId, caseId, sessionId), {
+    mutationFn: async (fields: SessionEditFields) => {
+      const cached = queryClient.getQueryData<SessionPanelData>(sessionCacheKey(queryClient, patientId, caseId, sessionId));
+      const saved = (await api.put<Updated>(sessionUrl(patientId, caseId, sessionId), {
         ...fields,
         sessionEdit_duration: numberOrNull(fields.sessionEdit_duration),
         sessionEdit_progression: blankToNull(fields.sessionEdit_progression),
-      })).data,
-    invalidates: refreshArea,
+      })).data;
+      if (cached?.date === fields.sessionEdit_date) {
+        refreshAfterSave(queryClient, patientId, caseId, sessionId, true);
+      } else {
+        // A new date renumbers the case's sessions: nothing cached under an ordinal can be trusted.
+        clearCaseSessions(queryClient, patientId, caseId);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.physio.caseDetail(patientId, caseId), exact: true });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.physio.caseProgress(patientId, caseId), exact: true });
+      }
+
+      return saved;
+    },
     success: t('physio.case_session_panel.session_updated'),
     failure: saveFailed(),
     form: true,
   });
 }
 
-export function useSaveTreatment(patientId: string, caseId: string, sessionId: string) {
+/** A save that only refetches this session and the case detail. `progress` also refreshes the Progress tab. */
+function useSessionSave<TVariables, TData>(
+  patientId: string,
+  caseId: string,
+  sessionId: string,
+  request: (variables: TVariables) => Promise<TData>,
+  copy: { success: string; failure: string; form?: boolean },
+  progress = false,
+  extra?: (queryClient: QueryClient) => void,
+) {
+  const queryClient = useQueryClient();
+
   return useApiMutation({
-    mutationFn: async (sessionTreatmentDraft: string) =>
-      (await api.put<Updated>(`${sessionUrl(patientId, caseId, sessionId)}/treatment`, { sessionTreatmentDraft })).data,
-    invalidates: refreshArea,
-    success: t('physio.case_session_panel.treatment_saved'),
-    failure: saveFailed(),
-    form: true,
+    mutationFn: async (variables: TVariables) => {
+      const answer = await request(variables);
+      refreshAfterSave(queryClient, patientId, caseId, sessionId, progress);
+      extra?.(queryClient);
+
+      return answer;
+    },
+    success: copy.success,
+    failure: copy.failure,
+    form: copy.form ?? false,
   });
 }
 
+export function useSaveTreatment(patientId: string, caseId: string, sessionId: string) {
+  return useSessionSave(
+    patientId,
+    caseId,
+    sessionId,
+    async (sessionTreatmentDraft: string) => (await api.put<Updated>(`${sessionUrl(patientId, caseId, sessionId)}/treatment`, { sessionTreatmentDraft })).data,
+    { success: t('physio.case_session_panel.treatment_saved'), failure: saveFailed(), form: true },
+  );
+}
+
 export function useSaveNotes(patientId: string, caseId: string, sessionId: string) {
-  return useApiMutation({
-    mutationFn: async ({ notes, feedback }: { notes: string; feedback: string }) =>
+  return useSessionSave(
+    patientId,
+    caseId,
+    sessionId,
+    async ({ notes, feedback }: { notes: string; feedback: string }) =>
       (await api.put<Updated>(`${sessionUrl(patientId, caseId, sessionId)}/notes`, {
         sessionNotesDraft: notes,
         sessionFeedbackDraft: feedback,
       })).data,
-    invalidates: refreshArea,
-    success: t('physio.case_session_panel.notes_saved'),
-    failure: saveFailed(),
-    form: true,
-  });
+    { success: t('physio.case_session_panel.notes_saved'), failure: saveFailed(), form: true },
+  );
 }
 
 /** 422 keys are `paymentForm.amount` and `paymentForm.transactionDate`. */
 export function useRecordPayment(patientId: string, caseId: string, sessionId: string) {
-  return useApiMutation({
-    mutationFn: async ({ amount, transactionDate }: { amount: string; transactionDate: string }) =>
+  return useSessionSave(
+    patientId,
+    caseId,
+    sessionId,
+    async ({ amount, transactionDate }: { amount: string; transactionDate: string }) =>
       (await api.post<{ data: { recorded: true } }>(`${sessionUrl(patientId, caseId, sessionId)}/payment`, { paymentForm: { amount, transactionDate } })).data,
-    invalidates: refreshArea,
-    success: t('physio.case_session_panel.payment_recorded'),
-    failure: saveFailed(),
-    form: true,
-  });
+    { success: t('physio.case_session_panel.payment_recorded'), failure: saveFailed(), form: true },
+  );
 }
 
 /** `confirm` must be the word DELETE. */
 export function useDeleteSession(patientId: string, caseId: string, sessionId: string) {
+  const queryClient = useQueryClient();
+
   return useApiMutation({
-    mutationFn: async (confirm: string) => (await api.delete<Deleted>(sessionUrl(patientId, caseId, sessionId), { data: { confirm } })).data,
-    invalidates: refreshArea,
+    mutationFn: async (confirm: string) => {
+      const deleted = (await api.delete<Deleted>(sessionUrl(patientId, caseId, sessionId), { data: { confirm } })).data;
+      // The later sessions renumber.
+      clearCaseSessions(queryClient, patientId, caseId);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.physio.caseDetail(patientId, caseId), exact: true });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.physio.caseProgress(patientId, caseId), exact: true });
+
+      return deleted;
+    },
     success: t('physio.case_session_panel.session_deleted'),
     failure: t('physio.case_session_panel.could_not_delete'),
     form: true,
@@ -218,56 +332,58 @@ export function useDeleteSession(patientId: string, caseId: string, sessionId: s
 }
 
 export function useAddSessionExercise(patientId: string, caseId: string, sessionId: string) {
-  return useApiMutation({
-    mutationFn: async ({ exerciseId, dose }: { exerciseId: string; dose: ExerciseDoseFields }) =>
+  return useSessionSave(
+    patientId,
+    caseId,
+    sessionId,
+    async ({ exerciseId, dose }: { exerciseId: string; dose: ExerciseDoseFields }) =>
       (await api.post<Created>(`${sessionUrl(patientId, caseId, sessionId)}/exercises`, { exerciseForm_exercise_id: exerciseId, ...doseBody(dose) })).data,
-    invalidates: refreshArea,
-    success: t('physio.case_session_panel.exercise_added'),
-    failure: saveFailed(),
-    form: true,
-  });
+    { success: t('physio.case_session_panel.exercise_added'), failure: saveFailed(), form: true },
+  );
 }
 
 /** `exerciseId` is the library exercise (a change of exercise); leave it out to keep the logged one. */
 export function useUpdateSessionExercise(patientId: string, caseId: string, sessionId: string) {
-  return useApiMutation({
-    mutationFn: async ({ rowId, exerciseId, dose }: { rowId: string; exerciseId?: string; dose: ExerciseDoseFields }) =>
+  return useSessionSave(
+    patientId,
+    caseId,
+    sessionId,
+    async ({ rowId, exerciseId, dose }: { rowId: string; exerciseId?: string; dose: ExerciseDoseFields }) =>
       (await api.put<Updated>(apiUrl(sessionUrl(patientId, caseId, sessionId), 'exercises', rowId), {
         ...(exerciseId === undefined || exerciseId === '' ? {} : { exerciseForm_exercise_id: exerciseId }),
         ...doseBody(dose),
       })).data,
-    invalidates: refreshArea,
-    success: t('physio.case_session_panel.exercise_updated'),
-    failure: saveFailed(),
-    form: true,
-  });
+    { success: t('physio.case_session_panel.exercise_updated'), failure: saveFailed(), form: true },
+  );
 }
 
 export function useRemoveSessionExercise(patientId: string, caseId: string, sessionId: string) {
-  return useApiMutation({
-    mutationFn: async (rowId: string) => (await api.delete<Deleted>(apiUrl(sessionUrl(patientId, caseId, sessionId), 'exercises', rowId))).data,
-    invalidates: refreshArea,
-    success: t('physio.case_session_panel.exercise_removed'),
-    failure: t('physio.case_session_panel.could_not_delete'),
-  });
+  return useSessionSave(
+    patientId,
+    caseId,
+    sessionId,
+    async (rowId: string) => (await api.delete<Deleted>(apiUrl(sessionUrl(patientId, caseId, sessionId), 'exercises', rowId))).data,
+    { success: t('physio.case_session_panel.exercise_removed'), failure: t('physio.case_session_panel.could_not_delete') },
+  );
 }
 
 export function useAssignSessionTemplate(patientId: string, caseId: string, sessionId: string) {
-  return useApiMutation({
-    mutationFn: async (templateId: string) =>
-      (await api.post<Updated>(`${sessionUrl(patientId, caseId, sessionId)}/templates`, { template_id: templateId })).data,
-    invalidates: refreshArea,
-    success: t('physio.case_session_panel.template_assigned'),
-    failure: saveFailed(),
-    form: true,
-  });
+  return useSessionSave(
+    patientId,
+    caseId,
+    sessionId,
+    async (templateId: string) => (await api.post<Updated>(`${sessionUrl(patientId, caseId, sessionId)}/templates`, { template_id: templateId })).data,
+    { success: t('physio.case_session_panel.template_assigned'), failure: saveFailed(), form: true },
+    true,
+  );
 }
 
 /** One assigned template to fill or view; loaded while its modal is open. */
 export function useSessionTemplate(patientId: string, caseId: string, sessionId: string, entryId: string | null) {
   return useQuery({
-    queryKey: [...queryKeys.physio.casesRoot, 'session-template', patientId, caseId, sessionId, entryId ?? ''] as const,
+    queryKey: [...sessionTemplatesPrefix(patientId, caseId), sessionId, entryId ?? ''] as const,
     enabled: entryId !== null,
+    refetchOnWindowFocus: false,
     queryFn: async () =>
       (await api.get<{ data: AssignedTemplateDetail }>(apiUrl(sessionUrl(patientId, caseId, sessionId), 'templates', entryId ?? ''))).data.data,
   });
@@ -275,21 +391,26 @@ export function useSessionTemplate(patientId: string, caseId: string, sessionId:
 
 /** 422 keys are `answers.field_{id}`. */
 export function useFillSessionTemplate(patientId: string, caseId: string, sessionId: string) {
-  return useApiMutation({
-    mutationFn: async ({ entryId, answers }: { entryId: string; answers: Record<string, unknown> }) =>
+  return useSessionSave(
+    patientId,
+    caseId,
+    sessionId,
+    async ({ entryId, answers }: { entryId: string; answers: Record<string, unknown> }) =>
       (await api.put<Updated>(apiUrl(sessionUrl(patientId, caseId, sessionId), 'templates', entryId), { answers })).data,
-    invalidates: refreshArea,
-    success: t('physio.case_session_panel.template_saved'),
-    failure: saveFailed(),
-    form: true,
-  });
+    { success: t('physio.case_session_panel.template_saved'), failure: saveFailed(), form: true },
+    true,
+    (queryClient) => void queryClient.invalidateQueries({ queryKey: sessionTemplatesPrefix(patientId, caseId) }),
+  );
 }
 
 export function useDeleteSessionTemplate(patientId: string, caseId: string, sessionId: string) {
-  return useApiMutation({
-    mutationFn: async (entryId: string) => (await api.delete<Deleted>(apiUrl(sessionUrl(patientId, caseId, sessionId), 'templates', entryId))).data,
-    invalidates: refreshArea,
-    success: t('physio.case_session_panel.template_removed'),
-    failure: t('physio.case_session_panel.could_not_delete'),
-  });
+  return useSessionSave(
+    patientId,
+    caseId,
+    sessionId,
+    async (entryId: string) => (await api.delete<Deleted>(apiUrl(sessionUrl(patientId, caseId, sessionId), 'templates', entryId))).data,
+    { success: t('physio.case_session_panel.template_removed'), failure: t('physio.case_session_panel.could_not_delete') },
+    true,
+    (queryClient) => void queryClient.invalidateQueries({ queryKey: sessionTemplatesPrefix(patientId, caseId) }),
+  );
 }

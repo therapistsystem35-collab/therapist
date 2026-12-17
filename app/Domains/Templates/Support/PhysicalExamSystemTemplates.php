@@ -9,14 +9,26 @@ use App\Domains\Templates\Services\FormEntryService;
 use Illuminate\Support\Collection;
 
 /**
- * Single source of truth for the three seeded system templates that replaced
+ * Single source of truth for the seeded physical-exam system templates that replaced
  * the hardcoded Physical Examination card. Case consumers (completion
  * indicators, PDF exports) key off these names rather than a dedicated
  * physical-assessment table/model.
  */
 final class PhysicalExamSystemTemplates
 {
-    public const ROM_STRENGTH_NAME = 'ROM & Strength Assessment';
+    public const ROM_NAME = 'ROM Assessment';
+
+    public const STRENGTH_NAME = 'Muscle Strength Assessment';
+
+    /**
+     * The retired combined template. `templates:split-rom-strength` converts its forms into ROM_NAME and
+     * STRENGTH_NAME forms and deactivates it; nothing else reads it.
+     */
+    public const LEGACY_ROM_STRENGTH_NAME = 'ROM & Strength Assessment';
+
+    public const ROM_FIELD_KEY = 'range_of_motion';
+
+    public const STRENGTH_FIELD_KEY = 'muscle_strength';
 
     public const PAIN_ASSESSMENT_NAME = 'Pain Assessment';
 
@@ -28,7 +40,8 @@ final class PhysicalExamSystemTemplates
     public static function names(): array
     {
         return [
-            self::ROM_STRENGTH_NAME,
+            self::ROM_NAME,
+            self::STRENGTH_NAME,
             self::PAIN_ASSESSMENT_NAME,
             self::INSPECTION_PALPATION_NAME,
         ];
@@ -46,7 +59,7 @@ final class PhysicalExamSystemTemplates
     }
 
     /**
-     * Collapse the case's form entries for these three templates into the
+     * Collapse the case's form entries for these templates into the
      * same field shape the retired InjuryPhysicalAssessment row exposed, so
      * export views need only rename their data source, not their markup.
      *
@@ -123,7 +136,7 @@ final class PhysicalExamSystemTemplates
                 }
             }
 
-            if ($templateName === self::ROM_STRENGTH_NAME) {
+            if ($templateName === self::ROM_NAME || $templateName === self::STRENGTH_NAME) {
                 foreach ($entry->answers as $answer) {
                     if ($answer->templateField?->type !== 'grid') {
                         continue;

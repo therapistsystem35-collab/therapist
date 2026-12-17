@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useDocumentUrl } from '../documentUrl';
@@ -13,7 +13,7 @@ import type { Created, Deleted, NamedOption, Updated } from '../types';
  * case documents and the case form type-ahead (/api/physio/patients/{patient}/cases/{case}/*,
  * /api/physio/case-suggestions; PhysioCaseDetailController, PhysioCaseSessionController,
  * PhysioCaseBriefHistoryController, PhysioCaseDocumentsController, PhysioCaseSuggestionsController).
- * Resources in app/Http/Resources/Physio/Cases. Every write refreshes the whole area.
+ * Resources in app/Http/Resources/Physio/Cases. A write refreshes only the case detail (and what it touches), never the whole area.
  *
  * Request field names are the 422 keys (`caseEdit_*`, `sessionForm_*`, `paymentForm.amount`, …).
  * A write on a closed case fails on `case`.
@@ -28,7 +28,7 @@ export type CaseAssessment = CaseEntry & { assigned_at_label: string | null; fil
 export type PainProgressionPoint = { label: string; ordinal: number; before: number | null; after: number | null; progression: string | null };
 export type PainProgression = { hasChart: boolean; points: PainProgressionPoint[]; totalSessions: number; sessionsWithPainData: number };
 export type CaseBriefUsage = { used: number; limit: number; remaining: number; percent: number; enabled: boolean };
-/** PhysicalExamSystemTemplates::summarize — Inspection / ROM read-out for the Exam tab. */
+/** PhysicalExamSystemTemplates::summarize — the API still sends it; no case tab reads it since the Exam tab was removed. */
 export type CasePhysicalExam = {
   inspection: string | null;
   palpation: string | null;
@@ -197,15 +197,74 @@ export type CaseTemplateEntry = {
 type DeletedCase = { data: { deleted: true; redirect: string } };
 
 const caseUrl = (patientId: string, caseId: string) => apiUrl(physioPatientUrl(patientId), 'cases', caseId);
-const refreshArea = [queryKeys.physio.casesRoot] as const;
+const detailArea = (patientId: string, caseId: string) => [queryKeys.physio.caseDetail(patientId, caseId)] as const;
+/** Case writes that change what the Progress tab charts. */
+const progressArea = (patientId: string, caseId: string) =>
+  [queryKeys.physio.caseDetail(patientId, caseId), queryKeys.physio.caseProgress(patientId, caseId)] as const;
+const caseEntryPrefix = (patientId: string, caseId: string) => queryKeys.physio.caseTemplateEntry(patientId, caseId, '').slice(0, -1);
 const saveFailed = t('physio.case_toasts.could_not_save');
 
+/** The case page reads change only on its own writes: no refetch on focus, and a minute of freshness covers tab switches. */
+export const CASE_PAGE_QUERY = { staleTime: 60_000, refetchOnWindowFocus: false } as const;
+
+export const caseDetailQuery = (patientId: string, caseId: string) => ({
+  queryKey: queryKeys.physio.caseDetail(patientId, caseId),
+  queryFn: async () => (await api.get<{ data: CaseDetail }>(caseUrl(patientId, caseId))).data.data,
+  ...CASE_PAGE_QUERY,
+});
+
+export const caseDocumentsQuery = (patientId: string, caseId: string) => ({
+  queryKey: queryKeys.physio.caseDocuments(patientId, caseId),
+  queryFn: async () => (await api.get<{ data: CaseDocuments }>(`${caseUrl(patientId, caseId)}/documents`)).data.data,
+  ...CASE_PAGE_QUERY,
+});
+
 export function useCaseDetail(patientId: string, caseId: string) {
-  return useQuery({
-    queryKey: queryKeys.physio.caseDetail(patientId, caseId),
-    enabled: patientId !== '' && caseId !== '',
-    queryFn: async () => (await api.get<{ data: CaseDetail }>(caseUrl(patientId, caseId))).data.data,
-  });
+  return useQuery({ ...caseDetailQuery(patientId, caseId), enabled: patientId !== '' && caseId !== '' });
+}
+
+/*
+ * Session ids are encrypted afresh on every case response, so a session is cached by its case ordinal (the stable
+ * `case_ordinal`, learned from the case detail or the session answer). The ordinal renumbers when a session is added,
+ * deleted or re-dated: those writes call `clearCaseSessions`.
+ */
+const knownOrdinals = new WeakMap<QueryClient, Map<string, number>>();
+const ordinalTag = (patientId: string, caseId: string) => `${patientId}|${caseId}|`;
+const sessionsPrefix = (patientId: string, caseId: string) => queryKeys.physio.caseSession(patientId, caseId, '').slice(0, -1);
+
+export function rememberSessionOrdinal(queryClient: QueryClient, patientId: string, caseId: string, sessionId: string, ordinal: number | null) {
+  if (ordinal === null) return;
+  let map = knownOrdinals.get(queryClient);
+  if (map === undefined) knownOrdinals.set(queryClient, (map = new Map()));
+  map.set(ordinalTag(patientId, caseId) + sessionId, ordinal);
+}
+
+/** The ordinal of a session id from an earlier answer or the cached case detail; null when not known yet. */
+export function sessionOrdinal(queryClient: QueryClient, patientId: string, caseId: string, sessionId: string): number | null {
+  const known = knownOrdinals.get(queryClient)?.get(ordinalTag(patientId, caseId) + sessionId);
+  if (known !== undefined) return known;
+  const detail = queryClient.getQueryData<CaseDetail>(queryKeys.physio.caseDetail(patientId, caseId));
+  const ordinal = detail?.sessions.find((row) => row.id === sessionId)?.case_ordinal ?? null;
+  rememberSessionOrdinal(queryClient, patientId, caseId, sessionId, ordinal);
+
+  return ordinal;
+}
+
+/** The cache key of one session: by ordinal when known, else by the raw id. */
+export function sessionCacheKey(queryClient: QueryClient, patientId: string, caseId: string, sessionId: string) {
+  const ordinal = sessionOrdinal(queryClient, patientId, caseId, sessionId);
+
+  return queryKeys.physio.caseSession(patientId, caseId, ordinal === null ? sessionId : `#${ordinal}`);
+}
+
+/** Drops every cached session of the case and the ids learned for it (after a session is added, deleted or re-dated). */
+export function clearCaseSessions(queryClient: QueryClient, patientId: string, caseId: string) {
+  const map = knownOrdinals.get(queryClient);
+  const tag = ordinalTag(patientId, caseId);
+  for (const key of [...(map?.keys() ?? [])]) {
+    if (key.startsWith(tag)) map?.delete(key);
+  }
+  queryClient.removeQueries({ queryKey: sessionsPrefix(patientId, caseId) });
 }
 
 /** Loaded when the brief sheet opens. */
@@ -245,18 +304,14 @@ export function useCaseSuggestions(enabled: boolean): CaseSuggestions | undefine
 }
 
 export function useCaseDocuments(patientId: string, caseId: string) {
-  return useQuery({
-    queryKey: queryKeys.physio.caseDocuments(patientId, caseId),
-    enabled: patientId !== '' && caseId !== '',
-    queryFn: async () => (await api.get<{ data: CaseDocuments }>(`${caseUrl(patientId, caseId)}/documents`)).data.data,
-  });
+  return useQuery({ ...caseDocumentsQuery(patientId, caseId), enabled: patientId !== '' && caseId !== '' });
 }
 
 export function useUpdateCaseInfo(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (fields: CaseInfoFields) =>
       (await api.put<Updated>(`${caseUrl(patientId, caseId)}/info`, { ...fields, caseEdit_severity: fields.caseEdit_severity || null })).data,
-    invalidates: refreshArea,
+    invalidates: detailArea(patientId, caseId),
     success: t('physio.case_toasts.info_updated'),
     failure: saveFailed,
     form: true,
@@ -266,7 +321,7 @@ export function useUpdateCaseInfo(patientId: string, caseId: string) {
 export function useUpdateCaseNotes(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (fields: { caseFieldEdit_notes: string }) => (await api.put<Updated>(`${caseUrl(patientId, caseId)}/notes`, fields)).data,
-    invalidates: refreshArea,
+    invalidates: detailArea(patientId, caseId),
     success: t('physio.case_toasts.notes_updated'),
     failure: saveFailed,
     form: true,
@@ -276,7 +331,7 @@ export function useUpdateCaseNotes(patientId: string, caseId: string) {
 export function useUpdateCaseReferral(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (fields: CaseReferralFields) => (await api.put<Updated>(`${caseUrl(patientId, caseId)}/referral`, fields)).data,
-    invalidates: refreshArea,
+    invalidates: detailArea(patientId, caseId),
     success: t('physio.case_toasts.referral_updated'),
     failure: saveFailed,
     form: true,
@@ -286,7 +341,7 @@ export function useUpdateCaseReferral(patientId: string, caseId: string) {
 export function useUpdateCaseActivities(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (fields: CaseActivitiesFields) => (await api.put<Updated>(`${caseUrl(patientId, caseId)}/activities`, fields)).data,
-    invalidates: refreshArea,
+    invalidates: detailArea(patientId, caseId),
     success: t('physio.case_toasts.activities_updated'),
     failure: saveFailed,
     form: true,
@@ -296,7 +351,7 @@ export function useUpdateCaseActivities(patientId: string, caseId: string) {
 export function useUpdateCaseDischarge(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (fields: { caseFieldEdit_discharge_summary: string }) => (await api.put<Updated>(`${caseUrl(patientId, caseId)}/discharge`, fields)).data,
-    invalidates: refreshArea,
+    invalidates: detailArea(patientId, caseId),
     success: t('physio.case_toasts.discharge_updated'),
     failure: saveFailed,
     form: true,
@@ -306,7 +361,7 @@ export function useUpdateCaseDischarge(patientId: string, caseId: string) {
 export function useCloseCase(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (fields: { closeCaseForm_end_date: string }) => (await api.post<Updated>(`${caseUrl(patientId, caseId)}/close`, fields)).data,
-    invalidates: refreshArea,
+    invalidates: [...detailArea(patientId, caseId), queryKeys.physio.caseDocuments(patientId, caseId)],
     success: t('physio.case_toasts.case_closed'),
     failure: saveFailed,
     form: true,
@@ -316,7 +371,7 @@ export function useCloseCase(patientId: string, caseId: string) {
 export function useReopenCase(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async () => (await api.post<Updated>(`${caseUrl(patientId, caseId)}/reopen`)).data,
-    invalidates: refreshArea,
+    invalidates: [...detailArea(patientId, caseId), queryKeys.physio.caseDocuments(patientId, caseId)],
     success: t('physio.case_toasts.case_reopened'),
     failure: saveFailed,
   });
@@ -326,7 +381,7 @@ export function useReopenCase(patientId: string, caseId: string) {
 export function useDeleteCase(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (confirm: string) => (await api.delete<DeletedCase>(caseUrl(patientId, caseId), { data: { confirm } })).data,
-    invalidates: [...refreshArea, queryKeys.physio.patientRoot(patientId)],
+    invalidates: [queryKeys.physio.casesRoot, queryKeys.physio.patientRoot(patientId)],
     success: t('physio.case_toasts.case_deleted'),
     failure: t('physio.case_toasts.could_not_delete'),
   });
@@ -335,7 +390,7 @@ export function useDeleteCase(patientId: string, caseId: string) {
 export function useSaveCasePainMap(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (fields: { points: PainPoint[] }) => (await api.put<Updated>(`${caseUrl(patientId, caseId)}/pain-map`, fields)).data,
-    invalidates: refreshArea,
+    invalidates: detailArea(patientId, caseId),
     success: t('physio.case_toasts.pain_map_saved'),
     failure: saveFailed,
     form: true,
@@ -347,7 +402,7 @@ export function useAssignCaseTemplate(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async ({ template_id }: { template_id: string }) =>
       (await api.post<Updated>(`${caseUrl(patientId, caseId)}/templates`, { template_id })).data,
-    invalidates: refreshArea,
+    invalidates: progressArea(patientId, caseId),
     success: t('physio.case_toasts.template_assigned'),
     failure: saveFailed,
     form: true,
@@ -368,7 +423,7 @@ export function useSaveCaseTemplateEntry(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async ({ entryId, answers }: { entryId: string; answers: Record<string, unknown> }) =>
       (await api.put<Updated>(apiUrl(caseUrl(patientId, caseId), 'templates', entryId), { answers })).data,
-    invalidates: refreshArea,
+    invalidates: [...progressArea(patientId, caseId), caseEntryPrefix(patientId, caseId)],
     success: t('physio.case_toasts.template_saved'),
     failure: saveFailed,
     form: true,
@@ -378,7 +433,7 @@ export function useSaveCaseTemplateEntry(patientId: string, caseId: string) {
 export function useDeleteCaseTemplateEntry(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (entryId: string) => (await api.delete<Deleted>(apiUrl(caseUrl(patientId, caseId), 'templates', entryId))).data,
-    invalidates: refreshArea,
+    invalidates: [...progressArea(patientId, caseId), caseEntryPrefix(patientId, caseId)],
     success: t('physio.case_toasts.template_removed'),
     failure: t('physio.case_toasts.could_not_delete'),
   });
@@ -388,7 +443,7 @@ export function useDeleteCaseTemplateEntry(patientId: string, caseId: string) {
 export function useStartCaseBrief(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async () => (await api.post<{ data: CaseBrief }>(`${caseUrl(patientId, caseId)}/brief`)).data,
-    invalidates: [...refreshArea, queryKeys.physio.briefUsage],
+    invalidates: [queryKeys.physio.caseBrief(patientId, caseId), queryKeys.physio.briefUsage],
     success: t('physio.case_toasts.brief_started'),
     failure: t('physio.case_toasts.could_not_start_brief'),
   });
@@ -398,7 +453,7 @@ export function useStartCaseBrief(patientId: string, caseId: string) {
 export function useRemoveBriefHistoryEntry(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (briefId: string) => (await api.delete<Deleted>(apiUrl(caseUrl(patientId, caseId), 'brief', 'history', briefId))).data,
-    invalidates: refreshArea,
+    invalidates: [queryKeys.physio.caseBrief(patientId, caseId)],
     success: t('physio.case_brief_history.removed'),
     failure: t('physio.case_toasts.could_not_remove_brief'),
   });
@@ -406,9 +461,11 @@ export function useRemoveBriefHistoryEntry(patientId: string, caseId: string) {
 
 /** Answers the new session id. */
 export function useAddCaseSession(patientId: string, caseId: string) {
+  const queryClient = useQueryClient();
+
   return useApiMutation({
-    mutationFn: async (fields: CaseSessionFields) =>
-      (await api.post<Created>(`${caseUrl(patientId, caseId)}/sessions`, {
+    mutationFn: async (fields: CaseSessionFields) => {
+      const created = (await api.post<Created>(`${caseUrl(patientId, caseId)}/sessions`, {
         sessionForm_date: fields.sessionForm_date,
         sessionForm_duration: fields.sessionForm_duration === '' ? null : Number(fields.sessionForm_duration),
         sessionForm_pain_before: Number(fields.sessionForm_pain_before),
@@ -416,8 +473,13 @@ export function useAddCaseSession(patientId: string, caseId: string) {
         sessionForm_progression: fields.sessionForm_progression,
         sessionForm_notes: fields.sessionForm_notes,
         sessionForm_feedback: fields.sessionForm_feedback,
-      })).data,
-    invalidates: refreshArea,
+      })).data;
+      // A session with an earlier date renumbers the others.
+      clearCaseSessions(queryClient, patientId, caseId);
+
+      return created;
+    },
+    invalidates: progressArea(patientId, caseId),
     success: t('physio.case_toasts.session_added'),
     failure: saveFailed,
     form: true,
@@ -435,7 +497,7 @@ export function useUploadCaseDocument(patientId: string, caseId: string) {
       queryClient.setQueryData(queryKeys.physio.caseDocuments(patientId, caseId), list);
       return list;
     },
-    invalidates: refreshArea,
+    invalidates: [],
     success: t('physio.case_toasts.document_uploaded'),
     failure: t('physio.case_toasts.could_not_upload'),
     form: true,
@@ -451,7 +513,7 @@ export function useDeleteCaseDocument(patientId: string, caseId: string) {
       queryClient.setQueryData(queryKeys.physio.caseDocuments(patientId, caseId), list);
       return list;
     },
-    invalidates: refreshArea,
+    invalidates: [],
     success: t('physio.case_toasts.document_deleted'),
     failure: t('physio.case_toasts.could_not_delete'),
   });

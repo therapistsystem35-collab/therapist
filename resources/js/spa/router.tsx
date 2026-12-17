@@ -6,6 +6,8 @@ import { AuthLayout } from './shells/AuthLayout';
 import { NotFoundPage, RouteErrorPage } from './pages/shared/RouteErrorPage';
 import { isChunkLoadError, reloadForNewDeploy } from './lib/navigation/staleChunk';
 import { spaConfig } from './lib/spaConfig';
+import { appQueryClient } from './lib/api/queryClient';
+import { caseDetailQuery, caseDocumentsQuery } from './lib/api/physio/cases';
 
 /** A chunk that 404s after a deploy reloads the page once; otherwise the error reaches the errorElement. */
 async function importPage<T>(load: () => Promise<T>): Promise<T> {
@@ -25,6 +27,21 @@ async function importPage<T>(load: () => Promise<T>): Promise<T> {
  */
 function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
   return async () => ({ Component: (await importPage(load))[name] });
+}
+
+/**
+ * Starts the case page's two reads while its chunk downloads, beside /me and /shell instead of after them.
+ * Same keys and functions as useCaseDetail / useCaseDocuments, so the page finds them in flight. A failure stays
+ * quiet here (the page's own read reports it); a 401 still reaches the API client's login redirect.
+ */
+function prefetchCasePage() {
+  const queryClient = appQueryClient();
+  const params = new URLSearchParams(window.location.search);
+  const patientId = params.get('patient_id') ?? '';
+  const caseId = params.get('case_id') ?? '';
+  if (patientId === '' || caseId === '') return;
+  void queryClient.prefetchQuery({ ...caseDetailQuery(patientId, caseId), meta: { quiet: true } });
+  void queryClient.prefetchQuery({ ...caseDocumentsQuery(patientId, caseId), meta: { quiet: true } });
 }
 
 /** First load of a lazy page inside a shell: the shell paints, the content area waits. */
@@ -157,7 +174,13 @@ const routes: RouteObject[] = [
             { path: 'patients', lazy: page(() => import('./pages/physio/Patients'), 'PhysioPatientsPage') },
             { path: 'patients/subjective-info', lazy: page(() => import('./pages/physio/patients/SubjectiveInfoPage'), 'SubjectiveInfoPage') },
             { path: 'patients/cases', lazy: page(() => import('./pages/physio/patients/PatientCasesPage'), 'PatientCasesPage') },
-            { path: 'patients/case', lazy: page(() => import('./pages/physio/patients/CaseDetailPage'), 'CaseDetailPage') },
+            {
+              path: 'patients/case',
+              lazy: () => {
+                prefetchCasePage();
+                return page(() => import('./pages/physio/patients/CaseDetailPage'), 'CaseDetailPage')();
+              },
+            },
             { path: 'patients/session', lazy: page(() => import('./pages/physio/patients/PatientSessionPage'), 'PatientSessionPage') },
             { path: 'patients/case-documents', lazy: page(() => import('./pages/physio/patients/CaseDocumentsPage'), 'CaseDocumentsPage') },
             { path: 'patients/appointments', lazy: page(() => import('./pages/physio/patients/AppointmentsChainPage'), 'AppointmentsChainPage') },

@@ -162,6 +162,8 @@ final class AuditActionCatalog
         'template.deactivated',
         'template.deleted',
         'template.hidden_for_therapist',
+        'template.split',
+        'template.split_rolled_back',
         'template.unhidden_for_therapist',
         'template.updated',
         'therapist.activation_message_failed',

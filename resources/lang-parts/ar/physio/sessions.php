@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'case_session_panel' => [
         'add_payment' => 'إضافة دفعة',
+        'compare_with_previous' => 'مقارنة مع الجلسة السابقة',
         'edit_session' => 'تعديل الجلسة',
         'delete_session' => 'حذف الجلسة',
         'session_heading' => 'الجلسة :number',

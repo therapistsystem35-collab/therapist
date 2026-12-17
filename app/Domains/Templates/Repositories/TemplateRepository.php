@@ -8,6 +8,7 @@ use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -81,6 +82,10 @@ class TemplateRepository
             ->with(['user:id,first_name,middle_name,last_name,email,role'])
             ->withCount('fields')
             ->where('is_default', true)
+            // A deactivated system template (the retired ROM & Strength Assessment) is no longer offered anywhere.
+            ->where(static fn (Builder $query): Builder => $query
+                ->where('type', '!=', TemplateType::System->value)
+                ->orWhere('is_active', true))
             ->orderBy('name')
             ->get();
     }

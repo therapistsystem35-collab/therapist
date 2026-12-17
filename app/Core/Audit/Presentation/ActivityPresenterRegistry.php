@@ -130,6 +130,8 @@ final class ActivityPresenterRegistry
         }
 
         return match ($action) {
+            'template.split' => 'A ROM & Strength assessment was split into a ROM assessment and a Muscle Strength assessment with the same values.',
+            'template.split_rolled_back' => 'A ROM & Strength assessment split was undone and the original assessment restored.',
             'injury.opened' => "{$actor} opened a new case for {$person}{$caseSuffix}.",
             'injury.closed' => "{$actor} closed {$person}'s case{$caseSuffix}.",
             'patient.case_report_emailed' => 'A case report for '.$this->caseAbout($subject).' was emailed'.($this->recipientPhrase($new) ?? '').'.',

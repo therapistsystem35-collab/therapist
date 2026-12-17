@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { usePhysioExercises, type PhysioExerciseFilters } from '@/lib/api/physio/exercises';
 import { useFormModal } from '@/lib/hooks/useFormModal';
@@ -18,21 +18,37 @@ const BASE: PhysioExerciseFilters = { q: '', library_source: 'all', body_area: '
  * Create exercise (the Filament create modal): the library's own create form, so the new exercise lands in
  * the picker. Returns what opens it and the modal to render.
  */
-export function useCreateExerciseModal(enabled: boolean): { open: () => void; ready: boolean; modal: ReactNode } {
-  const list = usePhysioExercises(BASE, enabled);
+export function useCreateExerciseModal(): { open: () => void; modal: ReactNode } {
+  // The library (its catalog) loads when the form is first asked for, not with the session panel.
+  const [wanted, setWanted] = useState(false);
+  const list = usePhysioExercises(BASE, wanted, true);
   const catalog = list.data?.pages[0]?.catalog;
   const create = useFormModal<ExerciseFormValues, ExerciseFormValues, unknown, ExerciseFormTarget>(useCreateExercise('physio'), {
     empty: () => blankExerciseForm(),
     variables: (values) => values,
   });
 
-  const open = () => {
+  const openForm = () => {
     if (catalog === undefined) {
       return;
     }
     const target = physioFormTarget(null, catalog);
     create.openWith(blankExerciseForm(target.notSpecified), target);
   };
+  const open = () => {
+    if (catalog === undefined) {
+      setWanted(true);
+      return;
+    }
+    openForm();
+  };
+  // Asked for before the catalog arrived: open once it does.
+  useEffect(() => {
+    if (wanted && catalog !== undefined && create.target === null) {
+      openForm();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, catalog]);
 
   const modal = (
     <FormModal
@@ -50,5 +66,5 @@ export function useCreateExerciseModal(enabled: boolean): { open: () => void; re
     </FormModal>
   );
 
-  return { open, ready: catalog !== undefined, modal };
+  return { open, modal };
 }

@@ -9,6 +9,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Support\SurveyJsTemplateMapper;
+use App\Domains\Templates\Support\SystemTemplateText;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -34,18 +35,20 @@ final class AssignedTemplateResource extends JsonResource
         $entry = $this->resource;
         $entries = app(FormEntryService::class);
         $mapper = new SurveyJsTemplateMapper;
-        $fields = $entries->draftFieldArrays($entry);
+        // System templates are shown in the request's locale (stored keys and answers unchanged).
+        $fields = SystemTemplateText::draftFields($entry->template, $entries->draftFieldArrays($entry));
+        $name = $entry->template !== null ? SystemTemplateText::name($entry->template, $entries->entryDisplayName($entry)) : $entries->entryDisplayName($entry);
 
         return [
             'id' => EncryptedId::encode((int) $entry->id),
-            'name' => $entries->entryDisplayName($entry),
+            'name' => $name,
             'filled' => $entry->filled_at !== null,
             'filled_at' => $entry->filled_at?->toIso8601String(),
             'filled_at_label' => $entry->filled_at?->format(DisplayDate::PADDED_TIME),
             'assigned_at' => $entry->assigned_at?->toIso8601String(),
             'assigned_at_label' => $entry->assigned_at?->format(DisplayDate::PADDED),
             'read_only' => $this->readOnly,
-            'schema' => $mapper->fromDraftFields($fields, $entries->entryDisplayName($entry)),
+            'schema' => $mapper->fromDraftFields($fields, $name),
             'answers' => (object) $mapper->surveyDataFromFillAnswers($fields, $entries->decodedFillAnswers($entry)),
         ];
     }

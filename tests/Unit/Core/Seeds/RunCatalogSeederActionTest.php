@@ -39,7 +39,7 @@ it('seeds physical exam templates idempotently', function (): void {
     $action->execute(CatalogSeederKey::PhysicalExamTemplates, (int) $admin->id);
     $action->execute(CatalogSeederKey::PhysicalExamTemplates, (int) $admin->id);
 
-    expect(Template::query()->whereIn('name', PhysicalExamSystemTemplates::names())->count())->toBe(3);
+    expect(Template::query()->whereIn('name', PhysicalExamSystemTemplates::names())->count())->toBe(4);
 });
 
 it('seeds admin accounts including admin@example.com', function (): void {

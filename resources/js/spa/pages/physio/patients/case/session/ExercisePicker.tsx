@@ -35,7 +35,6 @@ export function ExercisePicker({
   filters = true,
   invalid = false,
   onCreate,
-  createDisabled = false,
 }: {
   id: string;
   value: string;
@@ -46,14 +45,13 @@ export function ExercisePicker({
   invalid?: boolean;
   /** "Create exercise" under the search and in the no-results state; the caller closes the picker and opens the create form. */
   onCreate?: () => void;
-  createDisabled?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [bodyArea, setBodyArea] = useState('');
   const [muscle, setMuscle] = useState('');
   const [q] = useDebouncedValue(query);
-  const base = usePhysioExercises(BASE, filters);
-  const list = usePhysioExercises({ ...BASE, q, body_area: bodyArea, target_muscle: muscle });
+  const base = usePhysioExercises(BASE, filters, true);
+  const list = usePhysioExercises({ ...BASE, q, body_area: bodyArea, target_muscle: muscle }, true, true);
   const catalog = base.data?.pages[0]?.catalog;
   const grouped = base.data?.pages[0]?.filterOptions?.target_muscles_by_body_area?.[bodyArea];
   const muscles = useMemo(
@@ -65,7 +63,7 @@ export function ExercisePicker({
     return (list.data?.pages ?? []).flatMap((page) => page.data).filter((row) => !seen.has(row.id) && seen.add(row.id));
   }, [list.data]);
   const createButton = onCreate ? (
-    <Button writes variant="tinted" size="record" icon={<Icon icon={PlusIcon} />} disabled={createDisabled} onClick={onCreate}>
+    <Button writes variant="tinted" size="record" icon={<Icon icon={PlusIcon} />} onClick={onCreate}>
       {panelText('create_exercise')}
     </Button>
   ) : undefined;

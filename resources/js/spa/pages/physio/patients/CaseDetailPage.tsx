@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -14,7 +14,8 @@ import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Text } from '@/components/common/Text';
 import { isNotFound } from '@/lib/api/errors';
 import { useCaseDetail, useCaseDocuments, useDeleteCase, useReopenCase, type CaseAssessment } from '../../../lib/api/physio/cases';
-import { useSessionPanel } from '../../../lib/api/physio/caseSession';
+import { useCaseProgress } from '../../../lib/api/physio/caseProgress';
+import { usePrefetchCaseSession, useSessionPanel } from '../../../lib/api/physio/caseSession';
 import { useQueuePanelExport } from '../../../lib/api/queuePanelExport';
 import { useMediaQuery } from '../../../lib/hooks/useMediaQuery';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
@@ -25,7 +26,6 @@ import { CaseBackgroundTab } from './case/CaseBackgroundTab';
 import { CaseBriefModal } from './case/CaseBriefModal';
 import { CaseConfirms } from './case/CaseConfirms';
 import { CaseEditModals } from './case/CaseEditModals';
-import { CaseExamTab } from './case/CaseExamTab';
 import { CaseFilesTab } from './case/CaseFilesTab';
 import { CaseHeaderBar } from './case/CaseHeaderBar';
 import { CaseOverviewTab } from './case/CaseOverviewTab';
@@ -34,6 +34,7 @@ import { AssignTemplateModal, RemoveTemplateModal, TemplateEntryModal, type Temp
 import { NewSessionModal } from './case/NewSessionModal';
 import { PainMapModal } from './case/PainMapModal';
 import { UploadDocModal } from './case/UploadDocModal';
+import { SessionCompareContext } from './case/session/SessionHeading';
 import { CaseUnsavedProvider, useCaseHasUnsaved, useCaseLeaveGuard } from './case/caseUnsaved';
 import { openSessionIndex, sessionsNewestFirst } from './case/caseFormat';
 import { CASE_TABS, leavesCaseView, useCaseTab, type CaseTab } from './case/useCaseTab';
@@ -42,6 +43,9 @@ import { CaseSessionPanel } from '@/pages/physio/patients/case/session/CaseSessi
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
 const PATIENTS_URL = '/physio-dashboard/patients';
+// Progress (and Chart.js with it) loads when its tab first opens.
+const CaseProgressTab = lazy(() => import('./case/progress/CaseProgressTab'));
+const noop = () => undefined;
 
 export function CaseDetailPage() {
   return (
@@ -83,7 +87,7 @@ function CaseDetailContent() {
   const navigate = useNavigate();
   const patientId = params.get('patient_id') ?? '';
   const caseId = params.get('case_id') ?? '';
-  const { tab, sessionId, setTab, openSession } = useCaseTab();
+  const { tab, sessionId, compare, setTab, openSession, openCompare } = useCaseTab();
   // `?action=assign` and `?action=upload` are one-shot links (the patient pages and the dashboard): read once here; useCaseTab drops them from the URL.
   const [action] = useState(() => params.get('action'));
   const [actionDone, setActionDone] = useState(false);
@@ -100,7 +104,7 @@ function CaseDetailContent() {
   const split = useMediaQuery('(min-width: 1280px)');
   // The session row to give focus back to as the one-pane list returns (Back to sessions).
   const [returnId, setReturnId] = useState<string | null>(null);
-  const view = tab === 'sessions' && !split ? `sessions:${sessionId === '' ? 'list' : 'session'}` : tab;
+  const view = tab === 'sessions' && !split ? `sessions:${compare !== null ? 'compare' : sessionId === '' ? 'list' : 'session'}` : tab;
   const sentinel = useScrollToTabTop(view, returnId !== null);
 
   const detail = useCaseDetail(patientId, caseId);
@@ -108,6 +112,11 @@ function CaseDetailContent() {
   const documents = useCaseDocuments(patientId, caseId);
   // The URL carries the id as encrypted when an earlier response was drawn; each response encrypts differently, so the row is matched by the case ordinal the (shared-cache) session read returns.
   const openSessionQuery = useSessionPanel(patientId, caseId, sessionId);
+  const prefetchSession = usePrefetchCaseSession(patientId, caseId);
+  // Progress is read once its tab has been opened, then kept; Overview only reads what is already cached.
+  const [progressSeen, setProgressSeen] = useState(tab === 'progress');
+  if (tab === 'progress' && !progressSeen) setProgressSeen(true);
+  const progress = useCaseProgress(patientId, caseId, progressSeen);
   const data = detail.data;
 
   // Set when the user opens a session (and for a deep link): once its heading is drawn, the page brings it up under the
@@ -163,10 +172,10 @@ function CaseDetailContent() {
   // Not while the case reloads (after a delete the list may still hold the deleted session).
   const latestId = data === undefined ? undefined : sessionsNewestFirst(data.sessions)[0]?.id;
   useEffect(() => {
-    if (!split || tab !== 'sessions' || sessionId !== '' || latestId === undefined || detail.isFetching) return;
+    if (!split || tab !== 'sessions' || sessionId !== '' || compare !== null || latestId === undefined || detail.isFetching) return;
     reveal.current = false;
     pass(() => openSession(latestId, { replace: true }));
-  }, [split, tab, sessionId, latestId, detail.isFetching, pass, openSession]);
+  }, [split, tab, sessionId, compare, latestId, detail.isFetching, pass, openSession]);
 
   // Once the list is back, its row has had its focus; later renders of the list leave focus alone.
   useEffect(() => {
@@ -234,6 +243,9 @@ function CaseDetailContent() {
   // Ignore a previous session's ordinal while the panel is still showing keepPreviousData.
   const openOrdinal = openSessionQuery.isPlaceholderData ? null : (openSessionQuery.data?.case_ordinal ?? null);
   const openIndex = openSessionIndex(sessions, sessionId, openOrdinal);
+  // Newest first: the previous (older) session is the next row down. "Compare with previous" pairs the open session with it.
+  const current = sessions[openIndex];
+  const previous = openIndex >= 0 ? sessions[openIndex + 1] : undefined;
   /** Opens a session the user picked; with `replace` (previous / next) Back still returns to the list. */
   const showSession = (id: string, options?: { replace?: boolean }) =>
     guard(() => {
@@ -245,7 +257,7 @@ function CaseDetailContent() {
   const tabs: TabItem[] = [
     { id: 'overview', label: text('overview') },
     { id: 'sessions', label: text('sessions'), hint: count(data.sessions.length) },
-    { id: 'exam', label: text('exam') },
+    { id: 'progress', label: text('progress') },
     { id: 'assessments', label: text('assessments'), hint: assigned > 0 ? `${digits(filled)}/${digits(assigned)}` : undefined },
     { id: 'background', label: text('background') },
     { id: 'files', label: text('files'), hint: count(documents.data?.documents.length ?? 0) },
@@ -263,11 +275,16 @@ function CaseDetailContent() {
         onAddSession={() => addSession.openWith()}
         onOpenSession={(id) => showSession(id)}
         onGoAssessments={() => goTab('assessments')}
+        progress={progress.data}
+        onGoProgress={() => goTab('progress')}
       />
     ),
     sessions: () => (
       <CaseSessionsTab
+        patientId={patientId}
+        caseId={caseId}
         data={data}
+        wide={wide}
         split={split}
         selectedId={sessionId}
         selectedOrdinal={openOrdinal}
@@ -288,30 +305,29 @@ function CaseDetailContent() {
         }
         onStep={(id) => showSession(id, { replace: true })}
         onAddSession={() => addSession.openWith()}
+        onPrefetch={prefetchSession}
+        compare={compare}
+        onCompare={(ids) => guard(() => openCompare(ids))}
+        onCloseCompare={() => guard(() => openCompare(null))}
         panel={sessionId === '' ? null : (
-          <CaseSessionPanel
-            patientId={patientId}
-            caseId={caseId}
-            sessionId={sessionId}
-            caseClosed={closed}
-            onHeadingReady={onHeadingReady}
-            onChanged={() => void detail.refetch()}
-            onDeleted={() => {
-              pass(() => openSession(null));
-              void detail.refetch();
-            }}
-          />
+          <SessionCompareContext.Provider value={previous === undefined || current === undefined ? null : () => guard(() => openCompare([previous.id, current.id]))}>
+            <CaseSessionPanel
+              patientId={patientId}
+              caseId={caseId}
+              sessionId={sessionId}
+              caseClosed={closed}
+              onHeadingReady={onHeadingReady}
+              onChanged={noop}
+              onDeleted={() => pass(() => openSession(null))}
+            />
+          </SessionCompareContext.Provider>
         )}
       />
     ),
-    exam: () => (
-      <CaseExamTab
-        data={data}
-        onAssign={() => template.openWith()}
-        onFill={(entry) => setTemplateTarget({ entry, mode: 'fill' })}
-        onView={(entry) => setTemplateTarget({ entry, mode: 'view' })}
-        onGoAssessments={() => goTab('assessments')}
-      />
+    progress: () => (
+      <Suspense fallback={<PageSkeleton variant="detail" />}>
+        <CaseProgressTab data={data} progress={progress} onAssign={(id) => template.openWith({ template_id: id })} onOpenAssessments={() => goTab('assessments')} />
+      </Suspense>
     ),
     assessments: () => (
       <CaseAssessmentsTab

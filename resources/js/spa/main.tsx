@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createQueryClient } from './lib/api/queryClient';
+import { appQueryClient } from './lib/api/queryClient';
 import { I18nProvider } from './lib/i18n/I18nProvider';
 import { documentGroups, loadGroups } from './lib/i18n/messages';
 import { normalizeLocale } from './lib/i18n/translator';
@@ -31,7 +31,7 @@ router.subscribe((state) => {
  * React SPA entry. Served by the panel, auth, and public host views.
  * Each document loads only its own stylesheets from the host view.
  */
-const queryClient = createQueryClient();
+const queryClient = appQueryClient();
 
 const root = document.getElementById('root');
 

@@ -18,7 +18,6 @@ export function AddExerciseModal({
   open,
   onClose,
   onCreate,
-  createDisabled = false,
 }: {
   patientId: string;
   caseId: string;
@@ -27,7 +26,6 @@ export function AddExerciseModal({
   onClose: () => void;
   /** Opens Create exercise instead; the picker offers it next to the search and when nothing matches. */
   onCreate?: () => void;
-  createDisabled?: boolean;
 }) {
   const add = useAddSessionExercise(patientId, caseId, sessionId);
   const { fields, set } = useOpenFields(open, () => ({ exerciseId: '', exerciseName: '', dose: standardDose() }));
@@ -63,7 +61,6 @@ export function AddExerciseModal({
                   valueLabel={fields.exerciseName}
                   invalid={Boolean(errors.exerciseForm_exercise_id)}
                   onCreate={onCreate}
-                  createDisabled={createDisabled}
                   onChange={(exercise) => set({
                     exerciseId: exercise.id,
                     exerciseName: exercise.name,

@@ -1,7 +1,8 @@
-import type { Ref } from 'react';
+import { createContext, useContext, type Ref } from 'react';
 import { Button } from '@/components/common/Button';
 import { PainChange } from '@/components/common/casepage/PainLevel';
-import { Icon, PencilIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
+import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
+import { ClipboardListIcon, EllipsisIcon, Icon, PencilIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
 import { PaymentPill } from '@/components/common/Pill';
 import { SessionHeader, SessionMeta } from '@/components/common/session/SessionSection';
 import type { SessionPanelData } from '@/lib/api/physio/caseSession';
@@ -11,9 +12,15 @@ import { useLocale } from '@/lib/i18n/I18nProvider';
 import { panelChoice, panelText } from './sessionFormat';
 
 /**
+ * Set by the Sessions tab to what "Compare with previous session" does for the open session (null: no earlier session
+ * to compare with). The heading's More menu reads it, so the panel does not have to pass it down.
+ */
+export const SessionCompareContext = createContext<(() => void) | null>(null);
+
+/**
  * The session heading row: "Session 7", the quiet line (date, duration, pain before and after, payment) and, while the
  * case and session are open, icon Edit session, Add payment (text on desktop; icon on phone), and a trash icon for
- * Delete session.
+ * Delete session, and a More menu with Compare with previous session (hidden on session 1).
  */
 export function SessionHeading({
   session,
@@ -32,6 +39,7 @@ export function SessionHeading({
 }) {
   const { locale } = useLocale();
   const phone = useIsMobile();
+  const compare = useContext(SessionCompareContext);
   const paid = session.payment.count > 0;
   const title = session.case_ordinal === null ? panelText('session_heading_plain') : panelText('session_heading', { number: session.case_ordinal });
   const facts = [
@@ -59,11 +67,22 @@ export function SessionHeading({
     </>
   );
 
+  const more = compare === null || session.case_ordinal === null || session.case_ordinal <= 1 ? null : (
+    <DropdownMenu
+      align="end"
+      appearance="physio"
+      label={panelText('more')}
+      trigger={<Button variant="outlined" size="record" type="button" iconOnly aria-label={panelText('more')} icon={<Icon icon={EllipsisIcon} />}>{panelText('more')}</Button>}
+    >
+      <DropdownMenuItem icon={<Icon icon={ClipboardListIcon} />} onSelect={compare}>{panelText('compare_with_previous')}</DropdownMenuItem>
+    </DropdownMenu>
+  );
+
   return (
     <SessionHeader
       title={title}
       headingRef={headingRef}
-      actions={actions}
+      actions={actions === null && more === null ? null : <>{actions}{more}</>}
       meta={(
         <SessionMeta items={facts}>
           {hasPain ? (

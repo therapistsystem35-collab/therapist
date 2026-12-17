@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Card } from '@/components/common/Card';
+import { Checkbox } from '@/components/common/Checkbox';
 
 /*
- * The case page's Sessions tab as list and detail. From 1280px `CaseSplitView` puts the session list (a 20rem pane,
+ * The case page's Sessions tab as list and detail. From 1280px `CaseSplitView` puts the session list (a 20rem pane, under a Compare button or its selection bar,
  * sticky under the case header and the tab bar, scrolling on its own when it is taller than the window) beside the
  * open session, which scrolls with the page. Below 1280px the page shows one of them at a time: the full-width list,
  * or `CaseSessionView` (the session under its Back / previous / next bar, `CaseSessionNav`).
@@ -85,7 +86,7 @@ export function CaseSessionList({ label, scroll = false, currentId, children }: 
         aria-label={label}
         className={
           scroll
-            ? '@container relative -mx-2 my-0 flex max-h-[calc(var(--case-scroller-h,100dvh)-var(--sticky-header-h,0px)-7.25rem-3px)] list-none flex-col gap-0.5 overflow-y-auto overscroll-contain p-0'
+            ? '@container relative -mx-2 my-0 flex max-h-[calc(var(--case-scroller-h,100dvh)-var(--sticky-header-h,0px)-10.75rem-3px)] list-none flex-col gap-0.5 overflow-y-auto overscroll-contain p-0'
             : '@container -mx-2 my-0 flex list-none flex-col gap-0.5 p-0'
         }
       >
@@ -95,11 +96,15 @@ export function CaseSessionList({ label, scroll = false, currentId, children }: 
   );
 }
 
+const ROW_GRID = 'grid min-h-11 w-full grid-cols-[2.5rem_minmax(0,1fr)_3.25rem_5.5rem] items-center gap-1.5 text-[13px] @md:grid-cols-[3rem_9rem_4.5rem_minmax(0,1fr)] @md:gap-3';
+
 /**
  * One session in the list: the whole row is the button. "#7" (never wraps), the date, the duration and the pain chips
  * (`pain`), on one line; wider lists (from 28rem) give the date a fixed column so rows line up. `selected` marks the
  * open session (tinted, a 3px primary bar on the start edge, `aria-current="true"`). `label` is the accessible name;
  * it should start with the visible number. `focusOnMount`: takes focus when it mounts (the row a user came back from).
+ * `onPrefetch`: pointer over or keyboard focus (warm the session's data). `selection` (compare mode): the row gets a
+ * checkbox (named `selection.label`) and the whole row toggles it instead of opening the session.
  */
 export function CaseSessionRow({
   selected,
@@ -109,6 +114,8 @@ export function CaseSessionRow({
   duration,
   pain,
   focusOnMount = false,
+  onPrefetch,
+  selection,
   onClick,
 }: {
   selected: boolean;
@@ -118,29 +125,53 @@ export function CaseSessionRow({
   duration: ReactNode;
   pain: ReactNode;
   focusOnMount?: boolean;
+  onPrefetch?: () => void;
+  selection?: { checked: boolean; disabled: boolean; label: string; onChange: (checked: boolean) => void };
   onClick: () => void;
 }) {
   const button = useRef<HTMLButtonElement>(null);
+  const checkboxId = useId();
 
   useLayoutEffect(() => {
     if (focusOnMount) button.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
   }, []);
 
+  const cells = (
+    <>
+      <span className="font-semibold whitespace-nowrap text-muted-foreground tabular-nums">{number}</span>
+      <span className="min-w-0 truncate">{date}</span>
+      <span className="whitespace-nowrap text-muted-foreground tabular-nums">{duration}</span>
+      <span className="flex min-w-0 justify-end @md:justify-start">{pain}</span>
+    </>
+  );
+
+  if (selection !== undefined) {
+    return (
+      <li className="min-w-0">
+        <div className="flex items-center gap-2 rounded-md px-2 py-1.5 transition-[background-color] duration-150 hover:bg-band has-[[data-state=checked]]:bg-primary-soft">
+          <Checkbox id={checkboxId} size="md" aria-label={selection.label} checked={selection.checked} disabled={selection.disabled && !selection.checked} onCheckedChange={selection.onChange} />
+          <label htmlFor={checkboxId} aria-hidden="true" className={`${ROW_GRID} cursor-pointer text-foreground`}>
+            {cells}
+          </label>
+        </div>
+      </li>
+    );
+  }
+
   return (
     <li className="min-w-0">
       <button
         ref={button}
+        onPointerEnter={onPrefetch}
+        onFocus={onPrefetch}
         type="button"
         aria-label={label}
         aria-current={selected ? 'true' : undefined}
         onClick={onClick}
         className="grid min-h-11 w-full cursor-pointer grid-cols-[2.5rem_minmax(0,1fr)_3.25rem_5.5rem] items-center gap-1.5 rounded-md border-0 bg-transparent px-2 py-1.5 text-start text-[13px] text-foreground transition-[background-color] duration-150 hover:bg-band focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=true]:bg-primary-soft aria-[current=true]:shadow-[inset_3px_0_0_var(--primary)] rtl:aria-[current=true]:shadow-[inset_-3px_0_0_var(--primary)] @md:grid-cols-[3rem_9rem_4.5rem_minmax(0,1fr)] @md:gap-3"
       >
-        <span className="font-semibold whitespace-nowrap text-muted-foreground tabular-nums">{number}</span>
-        <span className="min-w-0 truncate">{date}</span>
-        <span className="whitespace-nowrap text-muted-foreground tabular-nums">{duration}</span>
-        <span className="flex min-w-0 justify-end @md:justify-start">{pain}</span>
+        {cells}
       </button>
     </li>
   );

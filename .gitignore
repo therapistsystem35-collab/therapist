@@ -92,3 +92,6 @@ docs/najdi/audits/**/*.png
 docs/najdi/audits/**/*.jpg
 docs/najdi/audits/**/*.jpeg
 docs/najdi/audits/**/*.webp
+
+# Flow 5 verification screenshots (temporary, never committed)
+/docs/najdi/audits/case-flow5-screens/

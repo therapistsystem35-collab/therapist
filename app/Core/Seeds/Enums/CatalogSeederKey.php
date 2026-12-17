@@ -43,7 +43,7 @@ enum CatalogSeederKey: string
     {
         return match ($this) {
             self::SubscriptionPlans => 'Seed Free Trial, Starter, and Basic plans (idempotent by name).',
-            self::PhysicalExamTemplates => 'Seed ROM & Strength, Pain Assessment, and Inspection & Palpation system templates.',
+            self::PhysicalExamTemplates => 'Seed ROM Assessment, Muscle Strength Assessment, Pain Assessment, and Inspection & Palpation system templates.',
             self::AdminAccounts => 'Seed admin@example.com (and admin2/admin3). Password: password.',
         };
     }
@@ -61,7 +61,7 @@ enum CatalogSeederKey: string
     {
         return match ($this) {
             self::SubscriptionPlans => 'This updates Free Trial, Starter, and Basic by name. Existing plans with those names are overwritten; no duplicates are created.',
-            self::PhysicalExamTemplates => 'This updates the three system case-level templates and their fields by name. Safe to re-run; no duplicates.',
+            self::PhysicalExamTemplates => 'This updates the four system case-level templates and their fields by name. Safe to re-run; no duplicates.',
             self::AdminAccounts => 'This creates or updates admin@example.com, admin2@example.com, and admin3@example.com (password: password).',
         };
     }

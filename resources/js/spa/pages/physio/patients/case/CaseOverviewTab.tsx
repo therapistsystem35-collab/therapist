@@ -40,7 +40,9 @@ import { Text } from '@/components/common/Text';
 import { formatServerLabel } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
+import type { CaseProgress } from '../../../../lib/api/physio/caseProgress';
 import type { CaseDetail } from '../../../../lib/api/physio/cases';
+import { largestChange } from './progress/progressModel';
 import { noteBlockTitles, noteLabelSets, painTrendSummary, SEVERITY_KEYS, sessionDay, sessionsNewestFirst } from './caseFormat';
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
@@ -61,6 +63,8 @@ export function CaseOverviewTab({
   onAddSession,
   onOpenSession,
   onGoAssessments,
+  progress,
+  onGoProgress,
 }: {
   data: CaseDetail;
   wide: boolean;
@@ -72,6 +76,9 @@ export function CaseOverviewTab({
   onAddSession: () => void;
   onOpenSession: (id: string) => void;
   onGoAssessments: () => void;
+  /** The Progress read when it is already in the cache (the page never fetches it for Overview), else undefined. */
+  progress: CaseProgress | undefined;
+  onGoProgress: () => void;
 }) {
   const { locale } = useLocale();
   const closed = data.closed;
@@ -90,6 +97,26 @@ export function CaseOverviewTab({
         last.duration ? text('minutes_short', { count: last.duration }) : '',
       ].filter((part) => part !== '').join(text('list_separator'));
   const openSessionLabel = last === undefined || last.case_ordinal === null ? text('open_session') : text('open_session_number', { number: last.case_ordinal });
+  const lower = (value: string) => value.toLocaleLowerCase(locale);
+  const romChange = progress === undefined ? null : largestChange(progress.rom);
+  const strengthChange = progress === undefined ? null : largestChange(progress.strength);
+  const progressLine = [
+    progress !== undefined && romChange !== null
+      ? text('progress_overview_rom', {
+          joint: lower(progress.rom.rows.find((row) => row.key === romChange.row)?.label ?? ''),
+          side: lower(progress.rom.columns.find((column) => column.key === romChange.column)?.label ?? ''),
+          delta: `${romChange.delta > 0 ? '+' : '-'}${Math.abs(romChange.delta)}${progress.rom.unit}`,
+        })
+      : null,
+    progress !== undefined && strengthChange !== null
+      ? text('progress_overview_strength', {
+          joint: lower(progress.strength.rows.find((row) => row.key === strengthChange.row)?.label ?? ''),
+          side: lower(progress.strength.columns.find((column) => column.key === strengthChange.column)?.label ?? ''),
+          from: strengthChange.from,
+          to: strengthChange.to,
+        })
+      : null,
+  ].filter((part): part is string => part !== null).join(text('list_separator'));
   const noteLabels = noteLabelSets();
   // The notes parsed once: safety blocks to the banner, the rest to the Notes card. Labels follow the language.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the labels are rebuilt each render; their strings only change with the locale
@@ -141,6 +168,11 @@ export function CaseOverviewTab({
         labels={{ before: text('pain_before'), after: text('pain_after'), progression: (value) => text('progression_line', { value }), date: (label) => formatServerLabel(label, locale) }}
         empty={<CaseEmptyLine>{text('pain_trend_empty')}</CaseEmptyLine>}
       />
+      {progressLine === '' ? null : (
+        <div className="mt-3">
+          <CaseEmptyLine writes={false} action={text('progress_see')} actionLabel={text('progress_see_label')} onAction={onGoProgress}>{progressLine}</CaseEmptyLine>
+        </div>
+      )}
     </Card>
   );
 

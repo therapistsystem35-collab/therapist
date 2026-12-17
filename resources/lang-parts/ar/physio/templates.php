@@ -107,4 +107,61 @@ return [
         'missing' => 'تعذر العثور على هذا الرد',
         'missing_body' => 'ربما تم حذفه. اختر النظرة العامة أو ردًا آخر.',
     ],
+    // Display text of the seeded system templates (SystemTemplateText). Keys follow the stored English: a template by
+    // its slugged name, a field by field_key, a grid row or column by its key. English values equal the stored text.
+    'system_templates' => [
+        'templates' => [
+            'rom_assessment' => [
+                'name' => 'تقييم مدى الحركة',
+                'description' => 'مدى الحركة بالدرجات، يُسجَّل لليسار واليمين لكل مفصل.',
+                'fields' => ['range_of_motion' => 'مدى الحركة'],
+            ],
+            'muscle_strength_assessment' => [
+                'name' => 'تقييم قوة العضلات',
+                'description' => 'قوة العضلات على مقياس من 0 إلى 5، تُسجَّل لليسار واليمين لكل مجموعة عضلية.',
+                'fields' => ['muscle_strength' => 'قوة العضلات'],
+            ],
+            'rom_strength_assessment' => [
+                'name' => 'تقييم مدى الحركة والقوة',
+                'description' => 'مدى الحركة وقوة العضلات، يُسجَّلان لليسار واليمين لكل مفصل ومجموعة عضلية.',
+                'fields' => ['range_of_motion' => 'مدى الحركة', 'muscle_strength' => 'قوة العضلات'],
+            ],
+            'pain_assessment' => [
+                'name' => 'تقييم الألم',
+                'description' => 'مستوى الألم والأدوية والقيود الوظيفية وملاحظات الأعصاب والمشي لهذه الحالة.',
+                'fields' => [
+                    'pain_level' => 'أسوأ مستوى للألم — خلال اليومين الماضيين',
+                    'medications_for_problem' => 'أدوية لهذه المشكلة؟',
+                    'functional_limitations' => 'هل يعجز عن أداء أي وظيفة؟',
+                    'sensory_motor_reflexes' => 'المنعكسات الحسية والحركية',
+                    'ergo_gait' => 'بيئة العمل والمشي',
+                ],
+            ],
+            'inspection_palpation' => [
+                'name' => 'الفحص البصري والجس',
+                'description' => 'نتائج الفحص البصري والجس لهذه الحالة.',
+                'fields' => ['inspection' => 'الفحص البصري', 'palpation' => 'الجس'],
+            ],
+        ],
+        'grid' => [
+            'rows' => [
+                'neck' => 'الرقبة',
+                'shoulder' => 'الكتف',
+                'elbow' => 'المرفق',
+                'wrist' => 'الرسغ',
+                'hip' => 'الورك',
+                'knee' => 'الركبة',
+                'ankle' => 'الكاحل',
+                'deltoid' => 'العضلة الدالية',
+                'bicep' => 'العضلة ذات الرأسين',
+                'tricep' => 'العضلة ثلاثية الرؤوس',
+                'hamstring' => 'العضلات الخلفية للفخذ',
+                'quadricep' => 'العضلة رباعية الرؤوس',
+                'gastroc' => 'عضلة الساق التوأمية',
+                'abd' => 'المُبعِّدات',
+            ],
+            'columns' => ['left' => 'يسار', 'right' => 'يمين'],
+            'suffixes' => ['degrees' => '°', 'out_of_5' => '/5'],
+        ],
+    ],
 ];

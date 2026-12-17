@@ -14,6 +14,7 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
+use App\Domains\Templates\Support\SystemTemplateText;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -121,7 +122,7 @@ final class CaseDetailResource extends JsonResource
             'assessments' => CaseTemplateEntryRows::of($this->entries),
             'assignable_templates' => $this->assignableTemplates->map(static fn (Template $template): array => [
                 'id' => EncryptedId::encode((int) $template->id),
-                'name' => (string) $template->name,
+                'name' => SystemTemplateText::name($template),
             ])->values()->all(),
             'links' => [
                 'profile' => '/physio-dashboard/patients/profile?patient_id='.rawurlencode($patientId),

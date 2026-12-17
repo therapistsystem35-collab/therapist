@@ -40,6 +40,7 @@ describe('resolveCaseTab', () => {
     ['session_id beats action=assign', 'session_id=s1&action=assign', '', 'sessions'],
     ['action=assign', 'action=assign', '', 'assessments'],
     ['action=upload', 'action=upload', '', 'overview'],
+    ['legacy exam tab opens assessments', 'tab=exam', '', 'assessments'],
     ['invalid tab falls through', 'tab=nope', '', 'overview'],
     ['invalid tab with session_id', 'tab=nope&session_id=s1', '', 'sessions'],
     ['unknown hash', '', '#elsewhere', 'overview'],
@@ -60,6 +61,8 @@ describe('leavesCaseView', () => {
     expect(leavesCaseView(at('?case_id=c1&tab=sessions&session_id=s1'), at('?case_id=c1&tab=overview'))).toBe(true);
     expect(leavesCaseView(at('?case_id=c1&tab=sessions&session_id=s1'), at('?case_id=c1&tab=sessions&session_id=s2'))).toBe(true);
     expect(leavesCaseView(at('?case_id=c1&tab=sessions&session_id=s1'), at('?case_id=c1&tab=sessions'))).toBe(true);
+    expect(leavesCaseView(at('?case_id=c1&tab=sessions'), at('?case_id=c1&tab=sessions&compare=s1,s2'))).toBe(true);
+    expect(leavesCaseView(at('?case_id=c1&tab=sessions&compare=s1,s2'), at('?case_id=c1&tab=sessions&compare=s2,s3'))).toBe(true);
   });
 
   it('lets a rewrite through that keeps the tab and the session', () => {
@@ -113,6 +116,12 @@ describe('useCaseTab', () => {
     await waitFor(() => !page.location().search.includes('action') || null);
     expect(page.location().search).toBe('?patient_id=p1&case_id=c1');
     expect(state(page.root)).toBe('overview|');
+  });
+
+  it('replaces the removed exam tab with assessments', async () => {
+    const page = await open('?case_id=c1&tab=exam');
+    await waitFor(() => !page.location().search.includes('exam') || null);
+    expect(page.location().search).toBe('?case_id=c1&tab=assessments');
   });
 
   it('replaces an invalid tab with the resolved one', async () => {

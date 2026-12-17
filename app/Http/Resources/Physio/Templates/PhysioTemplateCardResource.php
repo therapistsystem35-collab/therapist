@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Support\SystemTemplateText;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -46,8 +47,8 @@ final class PhysioTemplateCardResource extends JsonResource
 
         return [
             'id' => EncryptedId::encode((int) $template->id),
-            'name' => (string) $template->name,
-            'description' => (string) ($template->desc ?? ''),
+            'name' => SystemTemplateText::name($template),
+            'description' => SystemTemplateText::description($template),
             'is_system' => $isSystem,
             'is_active' => $active,
             'publication' => $isSystem ? null : $publication->value,

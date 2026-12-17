@@ -111,11 +111,15 @@ const EXERCISES = '/physio/exercises';
 const exerciseUrl = (id: string) => apiUrl(EXERCISES, id);
 const refreshArea = [queryKeys.physio.exercisesRoot] as const;
 
-/** One page per fetch; `fetchNextPage` adds the next, and a refresh reloads every loaded page. */
-export function usePhysioExercises(filters: PhysioExerciseFilters, enabled = true) {
+/**
+ * One page per fetch; `fetchNextPage` adds the next, and a refresh reloads every loaded page.
+ * `keep` (the session picker) fetches once and keeps the list: no refetch on mount or focus until a library write invalidates it.
+ */
+export function usePhysioExercises(filters: PhysioExerciseFilters, enabled = true, keep = false) {
   return useInfiniteQuery({
     queryKey: queryKeys.physio.exercises(filters),
     enabled,
+    ...(keep ? { staleTime: Infinity, refetchOnWindowFocus: false } : {}),
     initialPageParam: 1,
     getNextPageParam: (last: PhysioExerciseList) => (last.meta.has_more ? last.meta.current_page + 1 : undefined),
     queryFn: async ({ pageParam }) => {

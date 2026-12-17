@@ -34,6 +34,7 @@ use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use App\Domains\Templates\Requests\AssignTemplateRules;
+use App\Domains\Templates\Services\CaseProgressService;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Services\TemplateService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
@@ -41,6 +42,7 @@ use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\Physio\Cases\CaseBriefResource;
 use App\Http\Resources\Physio\Cases\CaseBriefUsageResource;
 use App\Http\Resources\Physio\Cases\CaseDetailResource;
+use App\Http\Resources\Physio\Cases\CaseProgressResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -90,6 +92,16 @@ final class PhysioCaseDetailController
             usage: $this->usage(),
             painProgression: $this->painProgression->buildChartPayload($sessions),
         ))->response();
+    }
+
+    /**
+     * The Progress tab: pain, ROM and strength series (read-only, same ownership check as show).
+     */
+    public function progress(string $patient, string $case, CaseProgressService $progress): JsonResponse
+    {
+        $record = $this->records->case($patient, $case);
+
+        return (new CaseProgressResource($progress->build($record, $this->sessions->listForCase((int) $record->id))))->response();
     }
 
     public function updateInfo(Request $request, string $patient, string $case): JsonResponse

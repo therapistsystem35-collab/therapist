@@ -1,14 +1,15 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { CaseSessionList, CaseSessionNav, CaseSessionRow, CaseSessionView, CaseSplitView } from '@/components/common/casepage/CaseSessionList';
 import { PainChange } from '@/components/common/casepage/PainLevel';
-import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, Icon, PlusIcon } from '@/components/common/icons';
+import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, ClipboardListIcon, Icon, PlusIcon } from '@/components/common/icons';
 import { useIsMobile } from '@/lib/hooks/use-mobile';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
 import type { CaseDetail } from '../../../../lib/api/physio/cases';
+import { CaseCompare } from './compare/CaseCompare';
 import { openSessionIndex, sessionDay, sessionsNewestFirst } from './caseFormat';
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
@@ -23,11 +24,18 @@ const text = (key: string, replace?: Record<string, string | number>): string =>
  *   sessions and the previous (older) and next (newer) session, each disabled at its end of the list (icon buttons
  *   below 768px, named "Previous session" / "Next session").
  *
+ * Compare (two or more sessions): a button over the list turns on selection (a checkbox per row, at most two) with a bar
+ * holding "2 selected", Compare and Cancel. The compare view (`compare`, the two ids from the URL) takes the place of the
+ * open session, in the end pane from 1280px and alone below.
+ *
  * No sessions: one empty state across the tab, with Add session on an open case. The header's Add session is the only
  * other one.
  */
 export function CaseSessionsTab({
+  patientId,
+  caseId,
   data,
+  wide,
   split,
   selectedId,
   selectedOrdinal,
@@ -36,9 +44,17 @@ export function CaseSessionsTab({
   onBack,
   onStep,
   onAddSession,
+  onPrefetch,
+  compare,
+  onCompare,
+  onCloseCompare,
   panel,
 }: {
+  patientId: string;
+  caseId: string;
   data: CaseDetail;
+  /** 1024px and up (the compare view's two columns). */
+  wide: boolean;
   /** 1280px and up: list and session side by side. */
   split: boolean;
   /** The `session_id` in the URL, or ''. */
@@ -51,12 +67,25 @@ export function CaseSessionsTab({
   /** Previous or next: the session to show instead of the open one. */
   onStep: (id: string) => void;
   onAddSession: () => void;
+  /** Pointer over or focus on a session row: warm that session's data. */
+  onPrefetch: (id: string) => void;
+  /** The two session ids of `?compare=`, or null. */
+  compare: [string, string] | null;
+  onCompare: (ids: [string, string]) => void;
+  /** Back from the compare view to the list. */
+  onCloseCompare: () => void;
   panel: ReactNode;
 }) {
   const { locale } = useLocale();
   // Below 768px previous and next are 44px icon buttons, so the bar keeps to one row beside Back to sessions.
   const phone = useIsMobile();
   const sessions = sessionsNewestFirst(data.sessions);
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const endSelecting = () => {
+    setSelecting(false);
+    setPicked([]);
+  };
 
   if (sessions.length === 0) {
     return (
@@ -96,6 +125,13 @@ export function CaseSessionsTab({
             duration={duration}
             pain={<PainChange before={session.pain_before} after={session.pain_after} label={pain} />}
             focusOnMount={returnId !== null && session.id === returnId}
+            onPrefetch={() => onPrefetch(session.id)}
+            selection={selecting ? {
+              checked: picked.includes(session.id),
+              disabled: picked.length >= 2,
+              label: text('compare_select_session', { label }),
+              onChange: (checked) => setPicked((now) => (checked ? [...now, session.id].slice(0, 2) : now.filter((id) => id !== session.id))),
+            } : undefined}
             onClick={() => onSelect(session.id)}
           />
         );
@@ -103,12 +139,51 @@ export function CaseSessionsTab({
     </CaseSessionList>
   );
 
+  const toolbar = sessions.length < 2 ? null : selecting ? (
+    <div role="group" aria-label={text('compare')} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2">
+      <span role="status" className="text-sm text-muted-foreground">{picked.length === 2 ? text('compare_selected', { count: picked.length }) : text('compare_pick_two')}</span>
+      <span className="flex items-center gap-2">
+        <Button
+          variant="primary"
+          size="record"
+          type="button"
+          disabled={picked.length !== 2}
+          onClick={() => {
+            const [first, second] = picked;
+            endSelecting();
+            if (first !== undefined && second !== undefined) onCompare([first, second]);
+          }}
+        >
+          {text('compare')}
+        </Button>
+        <Button variant="outlined" size="record" type="button" onClick={endSelecting}>{t('kit.cancel')}</Button>
+      </span>
+    </div>
+  ) : (
+    <div className="flex">
+      <Button variant="outlined" size="record" type="button" icon={<Icon icon={ClipboardListIcon} />} onClick={() => setSelecting(true)}>{text('compare')}</Button>
+    </div>
+  );
+  const listWithToolbar = (
+    <div className="flex min-w-0 flex-col gap-3">
+      {toolbar}
+      {list}
+    </div>
+  );
+  const compareView = compare === null ? null : (
+    <CaseCompare patientId={patientId} caseId={caseId} ids={compare} wide={wide} showBack={!split} onBack={onCloseCompare} onOpenSession={onSelect} />
+  );
+
   if (split) {
-    return <CaseSplitView list={list}>{selectedId === '' ? null : panel}</CaseSplitView>;
+    return <CaseSplitView list={listWithToolbar}>{compareView ?? (selectedId === '' ? null : panel)}</CaseSplitView>;
+  }
+
+  if (compareView !== null) {
+    return compareView;
   }
 
   if (selectedId === '') {
-    return list;
+    return listWithToolbar;
   }
 
   // Newest first: the previous (older) session is the next row down, the next (newer) one the row above.

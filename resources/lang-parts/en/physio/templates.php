@@ -107,4 +107,61 @@ return [
         'missing' => 'That response could not be found',
         'missing_body' => 'It may have been deleted. Pick Overview or another submission.',
     ],
+    // Display text of the seeded system templates (SystemTemplateText). Keys follow the stored English: a template by
+    // its slugged name, a field by field_key, a grid row or column by its key. English values equal the stored text.
+    'system_templates' => [
+        'templates' => [
+            'rom_assessment' => [
+                'name' => 'ROM Assessment',
+                'description' => 'Range of motion in degrees, recorded left and right per joint.',
+                'fields' => ['range_of_motion' => 'Range of Motion'],
+            ],
+            'muscle_strength_assessment' => [
+                'name' => 'Muscle Strength Assessment',
+                'description' => 'Muscle strength on a 0 to 5 scale, recorded left and right per muscle group.',
+                'fields' => ['muscle_strength' => 'Muscle Strength'],
+            ],
+            'rom_strength_assessment' => [
+                'name' => 'ROM & Strength Assessment',
+                'description' => 'Range of motion and muscle strength, recorded left/right per joint and muscle group.',
+                'fields' => ['range_of_motion' => 'Range of Motion', 'muscle_strength' => 'Muscle Strength'],
+            ],
+            'pain_assessment' => [
+                'name' => 'Pain Assessment',
+                'description' => 'Pain level, medications, functional limitations, and neuro/gait observations for this case.',
+                'fields' => [
+                    'pain_level' => 'Worst pain level — past couple of days',
+                    'medications_for_problem' => 'Medications for this problem?',
+                    'functional_limitations' => 'Unable to perform any function?',
+                    'sensory_motor_reflexes' => 'Sensory & motor reflexes',
+                    'ergo_gait' => 'Ergo & gait',
+                ],
+            ],
+            'inspection_palpation' => [
+                'name' => 'Inspection & Palpation',
+                'description' => 'Visual inspection and palpation findings for this case.',
+                'fields' => ['inspection' => 'Inspection', 'palpation' => 'Palpation'],
+            ],
+        ],
+        'grid' => [
+            'rows' => [
+                'neck' => 'Neck',
+                'shoulder' => 'Shoulder',
+                'elbow' => 'Elbow',
+                'wrist' => 'Wrist',
+                'hip' => 'Hip',
+                'knee' => 'Knee',
+                'ankle' => 'Ankle',
+                'deltoid' => 'Deltoid',
+                'bicep' => 'Bicep',
+                'tricep' => 'Tricep',
+                'hamstring' => 'Hamstring',
+                'quadricep' => 'Quadricep',
+                'gastroc' => 'Gastroc.',
+                'abd' => 'ABD',
+            ],
+            'columns' => ['left' => 'Left', 'right' => 'Right'],
+            'suffixes' => ['degrees' => '°', 'out_of_5' => '/5'],
+        ],
+    ],
 ];

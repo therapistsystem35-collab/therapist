@@ -10,10 +10,10 @@ import { shouldRetryQuery, shouldToastMutationError, shouldToastQueryError } fro
  * Session failures (401/419) never toast: the API client sends the user to login.
  */
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  created = new QueryClient({
     queryCache: new QueryCache({
       onError: (error, query) => {
-        if (shouldToastQueryError(error, query.state.data !== undefined)) {
+        if (query.meta?.quiet !== true && shouldToastQueryError(error, query.state.data !== undefined)) {
           toast({ id: 'tl-query-error', title: t('kit.request_failed.load'), status: 'danger' });
         }
       },
@@ -29,4 +29,15 @@ export function createQueryClient(): QueryClient {
       queries: { retry: shouldRetryQuery },
     },
   });
+
+  return created;
 }
+
+let created: QueryClient | null = null;
+
+/**
+ * The app's one client, created on first use. main.tsx renders with it, and route code that runs outside React uses
+ * it too: the router starts its lazy routes (and the case page prefetch) while main.tsx is still being imported, before
+ * main.tsx's own statements run.
+ */
+export const appQueryClient = (): QueryClient => created ?? createQueryClient();

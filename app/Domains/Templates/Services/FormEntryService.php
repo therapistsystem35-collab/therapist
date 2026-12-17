@@ -23,6 +23,7 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Repositories\FormEntryRepository;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
+use App\Domains\Templates\Support\SystemTemplateText;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -554,7 +555,8 @@ class FormEntryService
             return '—';
         }
 
-        $config = $this->normalizeGridConfig($field);
+        // Row, column and suffix text of a system template in the request's locale.
+        $config = $this->normalizeGridConfig(SystemTemplateText::field($field));
         $rowLabels = array_column($config['rows'], 'label', 'key');
         $columnLabels = array_column($config['columns'], 'label', 'key');
         $suffix = $config['input']['suffix'] ?? '';

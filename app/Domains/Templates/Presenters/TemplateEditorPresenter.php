@@ -10,6 +10,7 @@ use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Support\SurveyJsTemplateMapper;
+use App\Domains\Templates\Support\SystemTemplateText;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
 use App\Domains\Templates\Support\TemplateBuilderFields;
 
@@ -34,6 +35,13 @@ final class TemplateEditorPresenter
         $fields = $template !== null
             ? TemplateBuilderFields::rowsFromTemplate($template)
             : [TemplateBuilderFields::emptyRow()];
+        // A system template opens read-only: show it in the request's locale. Editable templates keep their stored text,
+        // so a save can never write a translation back.
+        $localized = $readOnly && SystemTemplateText::isSystem($template);
+        if ($localized) {
+            $fields = SystemTemplateText::builderRows($template, $fields);
+        }
+        $displayName = $localized ? SystemTemplateText::name($template) : (string) ($template->name ?? '');
         $status = $template?->status instanceof TemplatePublicationStatus
             ? $template->status->value
             : TemplatePublicationStatus::Draft->value;
@@ -49,8 +57,8 @@ final class TemplateEditorPresenter
             'can_save_draft' => $canSaveDraft,
             'status' => $status,
             'status_label' => TemplatePublicationStatus::tryFrom($status)?->label() ?? 'Draft',
-            'newTemplate_name' => (string) ($template->name ?? ''),
-            'newTemplate_desc' => $template?->desc,
+            'newTemplate_name' => $displayName,
+            'newTemplate_desc' => $localized ? SystemTemplateText::description($template) : $template?->desc,
             'newTemplate_appliesToCase' => (bool) ($template->applies_to_case ?? true),
             'newTemplate_appliesToSession' => (bool) ($template->applies_to_session ?? false),
             'newTemplate_allowsRepeat' => (bool) ($template->allows_repeat ?? true),
@@ -68,7 +76,7 @@ final class TemplateEditorPresenter
             'section_type' => TemplateFieldType::Section->value,
             'scale_min' => TemplateAnswerValidator::SCALE_VALUE_MIN,
             'scale_max' => TemplateAnswerValidator::SCALE_VALUE_MAX,
-            'preview' => $this->preview($fields, (string) ($template->name ?? '')),
+            'preview' => $this->preview($fields, $displayName),
             'links' => ['library' => '/physio-dashboard/templates'],
         ];
     }

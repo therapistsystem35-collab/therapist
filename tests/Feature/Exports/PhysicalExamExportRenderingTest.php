@@ -19,7 +19,7 @@ require_once __DIR__.'/Support/PdfContractCases.php';
 
 function fillSeededPhysicalExamTemplatesForCase(Injury $case, int $therapistUserId): void
 {
-    $romTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::ROM_STRENGTH_NAME)->firstOrFail();
+    $romTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::ROM_NAME)->firstOrFail();
     $painTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::PAIN_ASSESSMENT_NAME)->firstOrFail();
     $inspectionTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::INSPECTION_PALPATION_NAME)->firstOrFail();
 

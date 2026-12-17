@@ -69,7 +69,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
   const update = useUpdateSessionExercise(patientId, caseId, session.id);
   const remove = useRemoveSessionExercise(patientId, caseId, session.id);
   const programExport = useQueuePanelExport('/physio-dashboard/exports/exercise-program');
-  const create = useCreateExerciseModal(!closed);
+  const create = useCreateExerciseModal();
   useCaseUnsaved('session-dose-edit', editing !== null && stamp(editing.exerciseId, editing.dose) !== editing.start);
 
   const rows = session.exercises;
@@ -283,7 +283,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
         <CaseEmptyLine>{panelText('empty_exercises')}</CaseEmptyLine>
       )}
 
-      {!closed ? <AddExerciseModal patientId={patientId} caseId={caseId} sessionId={session.id} open={addOpen} onClose={() => setAddOpen(false)} onCreate={() => { setAddOpen(false); create.open(); }} createDisabled={!create.ready} /> : null}
+      {!closed ? <AddExerciseModal patientId={patientId} caseId={caseId} sessionId={session.id} open={addOpen} onClose={() => setAddOpen(false)} onCreate={() => { setAddOpen(false); create.open(); }} /> : null}
       {create.modal}
       <ExerciseDetailsModal row={viewing} onClose={() => setViewing(null)} />
       <ConfirmModal
