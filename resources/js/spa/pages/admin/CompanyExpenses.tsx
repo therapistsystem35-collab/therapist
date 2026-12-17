@@ -1,3 +1,5 @@
+import { useTableView } from './useTableView';
+import { useListState } from '@/lib/admin/listState';
 import { useState } from 'react';
 import { Text } from '@/components/common/Text';
 import { EyeOffIcon, Icon, PlusIcon, ReceiptTextIcon, SquarePenIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
@@ -48,11 +50,11 @@ const blankExpense = (): ExpenseForm => ({ expense_category_id: '', payee: '', d
 
 export function CompanyExpensesPage() {
   usePageMeta({ title: t('admin.company_expenses.company_expenses'), breadcrumbs: [{ url: null, label: t('admin.company_expenses.company_expenses') }] });
-  const [category, setCategory] = useState('all');
-  const [preset, setPreset] = useState('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [page, setPage] = useState(1);
+  const [category, setCategory] = useListState('category', 'all');
+  const [preset, setPreset] = useListState('preset', 'all');
+  const [dateFrom, setDateFrom] = useListState('dateFrom', '');
+  const [dateTo, setDateTo] = useListState('dateTo', '');
+  const [page, setPage] = useListState('page', 1);
   const [deleting, setDeleting] = useState<Expense | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [categoryName, setCategoryName] = useState('');
@@ -147,6 +149,7 @@ export function CompanyExpensesPage() {
       render: actionsFor,
     },
   ];
+  const tableView = useTableView('CompanyExpenses', columns);
 
   return (
     <Page>
@@ -155,6 +158,7 @@ export function CompanyExpensesPage() {
         subtitle={t('admin.company_expenses.track_thera_link_operating_costs_hosting_subscriptions_contractors')}
         actions={(
           <>
+            {tableView.control}
             <Button type="button" variant="ghost" icon={<Icon icon={TagIcon} />} onClick={() => setCategoriesOpen(true)}>{t('admin.company_expenses.categories')}</Button>
             <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.company_expenses.record_expense')}</Button>
           </>
@@ -205,7 +209,7 @@ export function CompanyExpensesPage() {
 
       <DataTable
         appearance="admin"
-        columns={columns}
+        columns={tableView.columns} density={tableView.density}
         rows={expenses}
         rowKey={(row) => row.id}
         loading={query.isPending}

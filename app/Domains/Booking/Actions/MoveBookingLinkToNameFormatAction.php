@@ -11,14 +11,16 @@ use App\Domains\Booking\Models\BookingSlugHistory;
 use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Repositories\BookingSlugRepository;
 use App\Domains\Booking\Services\BookingSlugService;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Moves a link made of a name (older therapists) to a random code. The old ending is kept in the
- * history as a redirect, so links already shared keep working and 301 to the code (spec 5.3.1).
- * A link that is already a code is left alone.
+ * Moves an older link (a random XXXX-XXXX code or a bare name) to the name-and-digits format (HUS-81).
+ * The old ending is kept in the history as a redirect, so links already shared keep working and 301 to
+ * the new one. Visits are counted per therapist, not per link, so they carry over. A link already in the
+ * format is left alone.
  */
-final class MigrateBookingSlugToCodeAction
+final class MoveBookingLinkToNameFormatAction
 {
     public function __construct(
         private readonly BookingSettingsRepository $settings,
@@ -32,7 +34,7 @@ final class MigrateBookingSlugToCodeAction
      */
     public function execute(BookingSettings $settings, ?int $actorId = null): BookingSettings
     {
-        if ($this->slugRules->isCode((string) $settings->slug)) {
+        if ($this->slugRules->isCurrentFormat((string) $settings->slug)) {
             return $settings;
         }
 
@@ -42,11 +44,11 @@ final class MigrateBookingSlugToCodeAction
 
             $oldSlug = (string) $locked->slug;
 
-            if ($this->slugRules->isCode($oldSlug)) {
+            if ($this->slugRules->isCurrentFormat($oldSlug)) {
                 return $locked;
             }
 
-            $newSlug = $this->slugRules->generateCode();
+            $newSlug = $this->slugRules->generateFor(User::query()->findOrFail($locked->therapist_id));
 
             $this->slugs->addHistory((int) $locked->therapist_id, $oldSlug, BookingSlugHistory::MODE_REDIRECT);
             $this->settings->update($locked, ['slug' => $newSlug]);

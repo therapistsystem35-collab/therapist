@@ -6,6 +6,7 @@ namespace App\Domains\Booking\Jobs;
 
 use App\Domains\Booking\Actions\ExpireBookingRequestsAction;
 use App\Domains\Booking\Actions\NudgeExpiringBookingRequestsAction;
+use App\Domains\Booking\Services\BookingExpiryWatchdog;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -25,11 +26,14 @@ final class ExpireBookingRequestsJob implements ShouldQueue
 
     public int $timeout = 240;
 
-    public function handle(ExpireBookingRequestsAction $action, NudgeExpiringBookingRequestsAction $nudge): void
+    public function handle(ExpireBookingRequestsAction $action, NudgeExpiringBookingRequestsAction $nudge, BookingExpiryWatchdog $watchdog): void
     {
         if (! (bool) config('booking.enabled')) {
             return;
         }
+
+        // The scheduled heartbeat (booking:expiry-heartbeat) reports a sweep that stopped running.
+        $watchdog->markRun();
 
         $action->execute();
 

@@ -15,12 +15,12 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * "Your bookings", newest first. `forName` is set only when the appointment is for someone other than the viewer.
  *
- * @property list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string, readOnly: bool}> $resource
+ * @property list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string, readOnly: bool, canChange?: bool, changeLimitReached?: bool}> $resource
  */
 final class BookingRowsResource extends JsonResource
 {
     /**
-     * @param  list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string, readOnly: bool}>  $rows
+     * @param  list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string, readOnly: bool, canChange?: bool, changeLimitReached?: bool}>  $rows
      */
     public function __construct(array $rows, private readonly string $viewerName)
     {
@@ -52,6 +52,15 @@ final class BookingRowsResource extends JsonResource
                     'insideCutoff' => $view->insideCutoff,
                     'canCancelRequest' => $view->canCancelRequest && ! $row['readOnly'],
                     'canCancelAppointment' => $view->canCancelAppointment && ! $row['readOnly'],
+                    'canChange' => (bool) ($row['canChange'] ?? false),
+                    'changeLimitReached' => (bool) ($row['changeLimitReached'] ?? false),
+                    // What the time picker needs to look up days and times at the same therapist.
+                    'change' => ($row['canChange'] ?? false) && $view->appointment !== null ? [
+                        'therapistId' => EncryptedId::encode((int) $row['request']->therapist_id),
+                        'locationId' => EncryptedId::encode((int) $view->appointment->therapist_location_id),
+                        'date' => $view->appointment->date->toDateString(),
+                        'time' => substr((string) $view->appointment->time, 0, 5),
+                    ] : null,
                 ];
             }, $this->resource),
         ];

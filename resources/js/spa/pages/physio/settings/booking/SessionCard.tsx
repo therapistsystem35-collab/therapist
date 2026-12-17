@@ -20,6 +20,9 @@ export function SessionCard({
         ],
     ] as const;
 
+    const custom = draft.locations.filter((location) => location.offered &&
+        (location.new_duration_min != null || location.returning_duration_min != null));
+
     return (
         <BookingCard title={t("physio.settings_booking_tab.length_title")}>
             <div className="grid grid-cols-1 gap-4">
@@ -50,6 +53,11 @@ export function SessionCard({
                     />
                 ))}
             </div>
+            {custom.length ? (
+                <a className="text-sm font-semibold text-primary underline" href="#booking-overrides">
+                    {t("physio.settings_booking_tab.overrides")} · {custom.map((location) => location.name).join(t("physio.settings_booking_tab.list_separator"))}
+                </a>
+            ) : null}
         </BookingCard>
     );
 }

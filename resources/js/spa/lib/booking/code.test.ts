@@ -59,6 +59,19 @@ describe('code screen', () => {
     unmount();
   });
 
+  it('shows the server\'s "1 try left" and wait messages under the field, in English and Arabic (HUS-172)', () => {
+    const en = recorded('code');
+    en.props.errors = { code: ['That code is not right. Please check the WhatsApp message and type it again. 1 try left.'] };
+    expect(textOf(renderBookingScreen(en))).toContain('1 try left.');
+
+    const ar = recorded('code', 'ar');
+    ar.props.errors = { code: ['الرمز غير صحيح. يرجى التأكد من رسالة واتساب وإدخاله مجدداً. المحاولات المتبقية: 1.'] };
+    const html = renderBookingScreen(ar);
+    expect(textOf(html)).toContain('المحاولات المتبقية: 1.');
+    expect(html).toContain('aria-invalid="true"');
+    expect(html).toContain('dir="rtl"');
+  });
+
   it('shows a wrong code under the field', () => {
     const payload = recorded('code');
     payload.props.errors = { code: ['That code is not right. 2 tries left.'] };

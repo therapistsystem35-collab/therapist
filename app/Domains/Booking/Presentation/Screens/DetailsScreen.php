@@ -9,6 +9,7 @@ use App\Domains\Booking\DTO\BookingFlowContext;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Presentation\BookingHeaderData;
 use App\Domains\Booking\Presentation\BookingScreenParts;
+use App\Domains\Booking\Services\BookingLinkPause;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingPhoneFormatter;
 
@@ -19,6 +20,7 @@ final class DetailsScreen
 {
     public function __construct(
         private readonly BookingPublicPageService $pages,
+        private readonly BookingLinkPause $pause,
         private readonly BookingHeaderData $headers,
         private readonly BookingScreenParts $parts,
     ) {}
@@ -41,6 +43,7 @@ final class DetailsScreen
             'headerLocation' => BookingScreenParts::place($flow->location),
             'slot' => $this->parts->chosenSlot($flow),
             'returning' => $returning,
+            'newPaused' => $returning && $this->pause->isPaused($flow->therapistId),
             'countries' => $this->pages->phoneCountries(),
             'phoneNational' => BookingPhoneFormatter::national((string) $flow->state->phone()?->e164),
             'fullName' => $flow->state->fullName(),

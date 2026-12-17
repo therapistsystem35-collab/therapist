@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { WriteArea } from "@/components/common/WriteArea";
 import { useSearchParams } from "react-router-dom";
 import { BookingCard } from "@/components/common/booking-settings/BookingCard";
@@ -6,7 +7,6 @@ import {
     BOOKING_LINK_ACTION,
     BookingCopyButton,
     BookingLinkAction,
-    BookingLinkBlock,
     BookingLinkBox,
     BookingReason,
     BookingSteps,
@@ -18,7 +18,7 @@ import {
     DownloadIcon,
     Icon,
     MessageSquareMoreIcon,
-    QrCodeIcon,
+    Share2Icon,
 } from "@/components/common/icons";
 import { Popover } from "@/components/common/Popover";
 import { InfoTip } from "@/components/common/InfoTip";
@@ -32,7 +32,7 @@ import {
     type BookingMonthStats,
     type BookingSettingsPayload,
 } from "../../../../lib/api/physio/settings";
-import { setupStatus, truncateLink, type BookingDraft } from "./logic";
+import { setupStatus, type BookingDraft } from "./logic";
 
 const SUBSCRIPTION_URL = "/physio-dashboard/subscription";
 const SAVE_FIRST_ID = "booking-link-save-first";
@@ -101,14 +101,14 @@ function bookingsHint(
 }
 
 /** Visits, bookings and conversion this month, and where the visits came from. */
-function MonthStats({ month }: { month: BookingMonthStats }) {
+export function MonthStats({ month }: { month: BookingMonthStats }) {
     const { locale } = useLocale();
     const number = (value: number) =>
         new Intl.NumberFormat(intlLocale(locale)).format(value);
 
     return (
         <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid gap-2 @xl:grid-cols-3">
                 <StatTile
                     label={t(key("stat_visits"))}
                     value={number(month.visits)}
@@ -161,6 +161,7 @@ export function StatusCard({
     onEnabled: (enabled: boolean) => void;
 }) {
     const [, setParams] = useSearchParams();
+    const [copyFailed, setCopyFailed] = useState(false);
     const status = setupStatus(draft);
     const locked = !status.canEnable && !draft.form.enabled;
     const reason =
@@ -272,55 +273,55 @@ export function StatusCard({
                     ]}
                 />
             ) : null}
-            <BookingLinkBlock
-                box={
-                    <BookingLinkBox
-                        label={t(key("link_label"))}
-                        shown={truncateLink(server.link.display)}
-                        full={server.link.display}
-                    />
-                }
-                copy={
-                    <BookingCopyButton
-                        text={server.link.url}
-                        label={t(key("copy_link"))}
-                        copiedLabel={t(key("copied"))}
+            {!dirty && server.page_status.next_available ? (
+                <p className="text-sm font-semibold text-foreground">{server.page_status.next_available}</p>
+            ) : null}
+            <div className="flex min-w-0 flex-col gap-2.5">
+                <BookingLinkBox label={t(key("link_label"))} full={server.link.url} />
+                <div className="grid grid-cols-2 gap-2 [&>*]:min-w-0 [&>*]:px-2 @md:[&>*]:px-5 @md:flex @md:flex-wrap">
+                    <div className="col-span-2 flex flex-col !px-0 @md:min-w-36">
+                        <BookingCopyButton
+                            text={server.link.url}
+                            label={t(key("copy_link"))}
+                            copiedLabel={t(key("copied"))}
+                            disabled={dirty}
+                            describedBy={SAVE_FIRST_ID}
+                            onResult={(success) => {
+                                setCopyFailed(!success);
+                                if (!success) {
+                                    const link = document.getElementById("booking-public-link");
+                                    link?.focus();
+                                    if (link) window.getSelection()?.selectAllChildren(link);
+                                }
+                            }}
+                        />
+                    </div>
+                    <BookingLinkAction
+                        label={t(key("open_page"))}
+                        icon={ArrowUpRightIcon}
+                        href={`${server.link.url}?preview=1`}
+                        external
                         disabled={dirty}
                         describedBy={SAVE_FIRST_ID}
                     />
-                }
-                actions={
-                    <>
-                        <BookingLinkAction
-                            label={t(key("share_whatsapp"))}
-                            icon={MessageSquareMoreIcon}
-                            href={whatsApp}
-                            external
-                            disabled={dirty}
-                            describedBy={SAVE_FIRST_ID}
-                        />
-                        {dirty ? (
-                            <BookingLinkAction
-                                label={t(key("qr_button"))}
-                                icon={QrCodeIcon}
-                                disabled
-                                describedBy={SAVE_FIRST_ID}
-                            />
-                        ) : (
-                            <Popover
-                                label={t(key("qr_title"))}
-                                width="md"
-                                align="start"
-                                trigger={
-                                    <button
-                                        type="button"
-                                        className={BOOKING_LINK_ACTION}
-                                    >
-                                        <Icon icon={QrCodeIcon} />
-                                        <span>{t(key("qr_button"))}</span>
-                                    </button>
-                                }
-                            >
+                    {dirty ? (
+                        <BookingLinkAction label={t(key("share_link"))} icon={Share2Icon} disabled describedBy={SAVE_FIRST_ID} />
+                    ) : (
+                        <Popover
+                            label={t(key("share_link"))}
+                            width="lg"
+                            contentClassName="max-h-[var(--radix-popover-content-available-height)] overflow-y-auto"
+                            align="start"
+                            trigger={
+                                <button type="button" className={BOOKING_LINK_ACTION}>
+                                    <Icon icon={Share2Icon} />
+                                    <span>{t(key("share_link"))}</span>
+                                </button>
+                            }
+                        >
+                            <div className="flex flex-col gap-3">
+                                <BookingLinkAction label={t(key("share_whatsapp"))} icon={MessageSquareMoreIcon} href={whatsApp} external />
+                                <p className="border-t border-border pt-3 font-semibold">{t(key("qr_title"))}</p>
                                 <div className="flex items-center gap-3 max-sm:flex-col">
                                     <img
                                         src={BOOKING_QR_SVG_URL}
@@ -356,31 +357,13 @@ export function StatusCard({
                                         </a>
                                     </div>
                                 </div>
-                            </Popover>
-                        )}
-                        <BookingLinkAction
-                            label={t(key("open_page"))}
-                            icon={ArrowUpRightIcon}
-                            href={`${server.link.url}?preview=1`}
-                            external
-                            disabled={dirty}
-                            describedBy={SAVE_FIRST_ID}
-                        />
-                    </>
-                }
-                hint={
-                    dirty ? (
-                        <p
-                            id={SAVE_FIRST_ID}
-                            className="text-small text-muted-foreground"
-                        >
-                            {t(key("save_first"))}
-                        </p>
-                    ) : undefined
-                }
-            >
-                <MonthStats month={server.page_status.month} />
-            </BookingLinkBlock>
+                            </div>
+                        </Popover>
+                    )}
+                </div>
+                {copyFailed ? <p role="alert" className="text-small text-destructive">{t(key("copy_failed"))}</p> : null}
+                {dirty ? <p id={SAVE_FIRST_ID} className="text-small text-muted-foreground">{t(key("save_first"))}</p> : null}
+            </div>
         </BookingCard>
     );
 }

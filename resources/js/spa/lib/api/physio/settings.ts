@@ -128,7 +128,7 @@ export type BookingSettingsPayload = {
 export type BookingMonthStats = { visits: number; bookings: number; waiting: number; declined: number; conversion: number | null; sources: { key: 'instagram' | 'facebook' | 'direct'; visits: number }[] };
 
 /** BookingPageStatusData. `paused`: the link takes no new requests while many are waiting. */
-export type BookingPageStatus = { state: string; tone: 'success' | 'warning' | 'danger'; text: string; link_label: string | null; month_line: string; month: BookingMonthStats; paused: boolean };
+export type BookingPageStatus = { next_available?: string | null; state: string; tone: 'success' | 'warning' | 'danger'; text: string; link_label: string | null; month_line: string; month: BookingMonthStats; paused: boolean };
 
 /** A number the administrator blocked from online booking: the last three digits and the day. `everyone`: blocked for every clinic. Never the number. */
 export type BookingBlockedNumber = { id: string; hint: string; blocked_on: string; everyone?: boolean };
@@ -385,16 +385,6 @@ export function useSaveBookingSettings() {
     invalidates: refreshArea,
     success: t('physio.settings_booking_tab.booking_settings_saved'),
     failure: t('physio.settings_booking_tab.could_not_save_booking_settings'),
-  });
-}
-
-/** The old link stops working; answers the new one. */
-export function useResetBookingLink() {
-  return useApiMutation({
-    mutationFn: async () => (await api.post<{ data: BookingLink }>(`${BOOKING}/link/reset`)).data.data,
-    invalidates: refreshArea,
-    success: () => ({ title: t('physio.settings_booking_tab.booking_link_reset'), body: t('physio.settings_booking_tab.booking_link_reset_body'), status: 'success' }),
-    failure: t('physio.settings_booking_tab.could_not_reset_the_booking_link'),
   });
 }
 

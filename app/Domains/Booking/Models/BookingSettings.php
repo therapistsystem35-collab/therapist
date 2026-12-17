@@ -39,7 +39,6 @@ class BookingSettings extends Model
         'daily_cap',
         'response_window_hours',
         'cancel_cutoff_hours',
-        'strike_limit',
         'max_upcoming_per_phone',
         'notify_email',
         'max_patient_changes',
@@ -60,7 +59,6 @@ class BookingSettings extends Model
             'daily_cap' => 'integer',
             'response_window_hours' => 'integer',
             'cancel_cutoff_hours' => 'integer',
-            'strike_limit' => 'integer',
             'max_upcoming_per_phone' => 'integer',
         ];
     }

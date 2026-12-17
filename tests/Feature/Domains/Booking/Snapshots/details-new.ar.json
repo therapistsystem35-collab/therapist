@@ -22,7 +22,7 @@
             },
             "therapist": {
                 "id": "{id}",
-                "name": "Dr. Margarete Carter",
+                "name": "د. Margarete Carter",
                 "initials": "MC"
             },
             "headerMode": "chosen",
@@ -39,6 +39,7 @@
                 "changeUrl": "/book/{slug}/time?date=2026-11-04"
             },
             "returning": false,
+            "newPaused": false,
             "countries": [
                 {
                     "code": "LB",
@@ -1743,7 +1744,7 @@
             "locked": false,
             "otp": false,
             "clinicPhone": "+961 1 345 678",
-            "therapistName": "Dr. Margarete Carter",
+            "therapistName": "د. Margarete Carter",
             "header": {
                 "mode": "chosen",
                 "photoUrl": null,

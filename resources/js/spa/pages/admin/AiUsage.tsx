@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useListState } from '@/lib/admin/listState';
+import { useMemo } from 'react';
 import { ChartColumnIcon, ChartPieIcon, CpuIcon } from '@/components/common/icons';
 import type { ChartConfiguration } from 'chart.js';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
@@ -61,12 +62,12 @@ function trendCard(label: string, value: string, trend: string, up: boolean, loa
 
 export function AiUsagePage() {
   usePageMeta({ title: t('admin.ai_usage.ai_usage'), breadcrumbs: [{ url: null, label: t('admin.ai_usage.ai_usage') }] });
-  const [period, setPeriod] = useState('monthly');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [label, setLabel] = useState('all');
-  const [status, setStatus] = useState('all');
-  const [page, setPage] = useState(1);
+  const [period, setPeriod] = useListState('period', 'monthly');
+  const [dateFrom, setDateFrom] = useListState('dateFrom', '');
+  const [dateTo, setDateTo] = useListState('dateTo', '');
+  const [label, setLabel] = useListState('label', 'all');
+  const [status, setStatus] = useListState('status', 'all');
+  const [page, setPage] = useListState('page', 1);
 
   const query = useAiUsage({ period, dateFrom, dateTo, label, status, page });
 
@@ -269,7 +270,7 @@ export function AiUsagePage() {
                 {noCharts ? (
                   <EmptyState size="compact" title={t('admin.ai_usage.no_tokens_in_this_period')} description={t('admin.ai_usage.try_a_wider_date_range_or_clear_the')} icon={ChartColumnIcon} />
                 ) : (
-                  <div className="grid gap-4 lg:grid-cols-3">
+                  <div className="grid gap-3 xl:grid-cols-3">
                     <ChartCard title={t('admin.ai_usage.tokens_over_time')}>
                       {query.isPending ? <ChartPlaceholder /> : tokenChart ? <ChartJs id="aiu-daily-tokens" config={tokenChart} role="img" aria-label={t('admin.ai_usage.line_chart_of_input_and_output_tokens')} /> : (
                         <EmptyState size="compact" title={t('admin.ai_usage.no_tokens_in_this_period')} description={t('admin.ai_usage.try_a_wider_date_range_or_clear_the')} icon={ChartColumnIcon} />

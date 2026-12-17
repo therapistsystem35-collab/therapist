@@ -36,6 +36,7 @@ export function FilterSearch({ search, onSubmit, touch }: { search: FilterBarSea
 
   return (
     <SearchInput
+      label={search.label}
       touch={touch}
       value={text}
       placeholder={placeholder}

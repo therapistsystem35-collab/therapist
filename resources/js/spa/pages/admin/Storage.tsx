@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useTableView } from './useTableView';
+import { useListState } from '@/lib/admin/listState';
 import { EyeIcon, Icon, ServerIcon } from '@/components/common/icons';
 import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
 import { StatusBadge } from '@/components/common/admin/StatusBadge';
@@ -34,8 +35,8 @@ const usageText = (row: StorageRow) => t('admin.storage.used_of_quota', { used: 
 export function StoragePage() {
   usePageMeta({ title: t('admin.storage.storage'), breadcrumbs: [{ url: null, label: t('admin.storage.storage') }] });
 
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useListState('search', '');
+  const [page, setPage] = useListState('page', 1);
 
   const list = useStorageOverview(search.trim(), page);
 
@@ -56,7 +57,7 @@ export function StoragePage() {
       key: 'name',
       primary: true,
       header: t('admin.storage.therapist'),
-      render: (row) => <IdentityCell name={row.name} subtitle={row.email === null ? emptyValue() : <Ltr>{row.email}</Ltr>} />,
+      render: (row) => <IdentityCell to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}&tab=quota`} name={row.name} subtitle={row.email === null ? emptyValue() : <Ltr>{row.email}</Ltr>} />,
     },
     { key: 'file_count', header: t('admin.storage.files'), numeric: true, render: (row) => formatCount(row.file_count) },
     {
@@ -83,10 +84,11 @@ export function StoragePage() {
       render: actionsFor,
     },
   ];
+  const tableView = useTableView('Storage', columns);
 
   return (
     <Page>
-      <PageHeader layout="admin" title={t('admin.storage.storage')} subtitle={t('admin.storage.monitor_file_storage_usage_across_all_therapists')} />
+      <PageHeader actions={tableView.control} layout="admin" title={t('admin.storage.storage')} subtitle={t('admin.storage.monitor_file_storage_usage_across_all_therapists')} />
 
       <StatGrid columns="auto">
         <AdminStatCard label={t('admin.storage.total_used')} helper={t('admin.storage.across_value_therapists', { value: data?.total_therapists ?? 0 })} value={data?.total_used_label ?? '0 B'} loading={list.isPending} />
@@ -104,7 +106,7 @@ export function StoragePage() {
       />
 
       <DataTable
-        columns={columns}
+        columns={tableView.columns} density={tableView.density}
         rows={rows}
         rowKey={(row) => row.id}
         appearance="admin"

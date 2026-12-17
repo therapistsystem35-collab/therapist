@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ComponentType, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SearchIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
@@ -26,7 +26,19 @@ function profileUrl(id: string): string {
   return `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(id)}`;
 }
 
-export function PanelPageSearch({ shell, physio = false }: { shell: ShellData; physio?: boolean }) {
+export type SearchDialog = ComponentType<{
+  items: CommandPaletteItem[];
+  onClose: () => void;
+  onSelect: (item: CommandPaletteItem) => void;
+}>;
+
+export function PanelPageSearch({ shell, physio = false, sidebar: SidebarSearch, collapsed = false }: {
+  shell: ShellData;
+  physio?: boolean;
+  sidebar?: SearchDialog;
+  collapsed?: boolean;
+}) {
+  const sidebar = !!SidebarSearch;
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [mobileCollapsed, setMobileCollapsed] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
@@ -47,13 +59,14 @@ export function PanelPageSearch({ shell, physio = false }: { shell: ShellData; p
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k' || mobileCollapsed) return;
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
+      if (sidebar && document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
       if (tag === 'input' || tag === 'textarea' || target?.isContentEditable) return;
       event.preventDefault();
       setOpen(true);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileCollapsed]);
+  }, [mobileCollapsed, sidebar]);
 
   if (mobileCollapsed) {
     return null;
@@ -82,9 +95,17 @@ export function PanelPageSearch({ shell, physio = false }: { shell: ShellData; p
   };
 
   return (
-    <div className={`min-w-0 [&>button]:w-full [&>button]:justify-start ${physio ? PHYSIO_WRAP : 'md:w-72 lg:w-80'}`}>
-      <Button variant="secondary" icon={<SearchIcon aria-hidden="true" />} aria-keyshortcuts="Control+K Meta+K" onClick={() => setOpen(true)}>{t('portal.shells_shared_panel_page_search.search_pages')}</Button>
-      <CommandPalette open={open} onOpenChange={setOpen} items={items} onSelect={go} title={t('portal.shells_shared_panel_page_search.search_pages_2')} placeholder={t('portal.shells_shared_panel_page_search.search_pages')} emptyText={t('portal.shared_panel_page_search.no_pages_match_try_a_different_search_term')} />
+    <div className={`min-w-0 [&>button]:w-full [&>button]:justify-start ${sidebar ? 'w-full px-2 pt-2 [&>button]:justify-center [&>button]:px-2 [&>button]:text-xs' : physio ? PHYSIO_WRAP : 'md:w-72 lg:w-80'}`}>
+      <Button variant="secondary" iconOnly={collapsed} icon={<SearchIcon aria-hidden="true" />} aria-keyshortcuts="Control+K Meta+K" onClick={() => setOpen(true)}>{sidebar ? t('admin.ui.quick_search') : t('portal.shells_shared_panel_page_search.search_pages')}{sidebar && !collapsed ? <kbd aria-hidden="true" className="ms-auto shrink-0 rounded border border-border px-1 text-xs text-muted-foreground">Ctrl K</kbd> : null}</Button>
+      {SidebarSearch ? (
+        open && (
+          <Suspense fallback={null}>
+            <SidebarSearch items={pageItems} onClose={() => setOpen(false)} onSelect={go} />
+          </Suspense>
+        )
+      ) : (
+        <CommandPalette open={open} onOpenChange={setOpen} items={items} onSelect={go} title={t('portal.shells_shared_panel_page_search.search_pages_2')} placeholder={t('portal.shells_shared_panel_page_search.search_pages')} emptyText={t('portal.shared_panel_page_search.no_pages_match_try_a_different_search_term')} />
+      )}
     </div>
   );
 }

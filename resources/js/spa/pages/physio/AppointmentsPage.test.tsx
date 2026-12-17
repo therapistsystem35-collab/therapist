@@ -94,7 +94,7 @@ async function bookWalkIn(root: HTMLElement, dialog: HTMLElement | null, name: s
   await press(await waitFor(() => byRole(root, 'option', new RegExp(`Use .${name}. as walk-in patient`)), 'the walk-in option'));
 }
 
-/** The page opens on the week (1aafc15ec); pressing Week anyway keeps these tests independent of that default. */
+/** The page opens on the month (d8dbf3497); pressing Week keeps these tests independent of that default. */
 async function openWeek(extra: Record<string, unknown> = {}) {
   const page = await open(extra);
   await press(byRole(page.root, 'radio', 'Week'));
@@ -109,9 +109,10 @@ describe('physio appointments: calendar feed', () => {
 
     const request = page.api.last(FEED);
     expect(request?.params).toMatchObject({ status: 'all', location: 'all', source: 'all', patient: '', guest: '' });
-    // The page opens on the week that contains `?date=` (Sun 7 Jun → Sat 13 Jun for 10 Jun 2026).
-    expect(String(request?.params?.start)).toContain('2026-06-07');
-    expect(String(request?.params?.end) >= '2026-06-13').toBe(true);
+    // The page opens on the month that contains `?date=` (d8dbf3497 made month the default): the June 2026
+    // grid runs Sun 31 May → Sat 11 Jul.
+    expect(String(request?.params?.start)).toContain('2026-05-31');
+    expect(String(request?.params?.end) >= '2026-07-11').toBe(true);
     expect(hasText(page.root, 'Ali Haddad')).toBe(true);
   });
 

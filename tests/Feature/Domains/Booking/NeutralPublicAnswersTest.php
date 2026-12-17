@@ -222,7 +222,7 @@ it('puts the therapist notice of a new request on the queue, so a decoy and a re
 // ─── B2: nothing about the phone before proof ──────────────────────────────
 
 it('tells a struck new patient the link is paused, like everyone else, during a flood pause', function (): void {
-    [$therapist, [$location]] = createRequestSetUp(['strike_limit' => 1], [3]);
+    [$therapist, [$location]] = createRequestSetUp([], [3]);
     config()->set('booking.link_pause_at', 1);
     createRequestPhone($therapist, '71 111 111');
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
@@ -268,7 +268,7 @@ it('with codes on, tells a request already waiting only after the code is proved
 });
 
 it('gives a struck phone with a wrong file number the same neutral miss as an unknown phone', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp(['strike_limit' => 1]);
+    [$therapist, , $slug] = publicFlowSetUp();
     createRequestPatient($therapist, '70 111 222');
     BookingStrike::factory()->create(['therapist_id' => $therapist->id, 'phone_hash' => app(BookingPhoneService::class)->parse('70 111 222')->hash]);
 

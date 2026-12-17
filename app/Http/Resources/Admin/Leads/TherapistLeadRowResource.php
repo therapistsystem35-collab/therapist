@@ -57,8 +57,16 @@ final class TherapistLeadRowResource extends JsonResource
             'follow_up_label' => $lead->follow_up_date?->format(DisplayDate::FORMAT),
             'last_contacted_label' => $lead->last_contacted_at?->format(DisplayDate::FORMAT),
             'created_label' => $lead->created_at?->format(DisplayDate::FORMAT),
+            'last_contacted_at_label' => $lead->last_contacted_at?->format('j M Y, g:i A'),
+            'record_line' => implode(' · ', array_filter([
+                filled($lead->import_batch) ? 'Imported from batch '.$lead->import_batch : '',
+                filled($lead->external_id) ? 'File ID '.$lead->external_id : '',
+                $lead->created_at !== null ? 'Added '.$lead->created_at->format('j M Y') : '',
+                $lead->updated_at !== null ? 'Updated '.$lead->updated_at->format('j M Y') : '',
+            ])),
+            'converted_user_id' => $lead->converted_user_id,
             'overdue' => $lead->follow_up_date !== null
-                && $lead->follow_up_date->isPast()
+                && $lead->follow_up_date->lt(today())
                 && ! $lead->status->isTerminal(),
             'notes' => (string) ($notes ?? ''),
             'notes_preview' => filled($notes) ? Str::limit((string) $notes, (int) config('therapist_leads.notes_preview_length', 80)) : null,

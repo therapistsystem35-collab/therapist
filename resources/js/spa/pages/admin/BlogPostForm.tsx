@@ -1,5 +1,7 @@
+import { UnsavedChanges } from './UnsavedChanges';
+import { copyAdminValue } from '@/lib/admin/copy';
 import { ErrorState } from '@/components/common/ErrorState';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChoiceGroup } from '@/components/common/ChoiceGroup';
 import { Field } from '@/components/common/Field';
@@ -133,13 +135,17 @@ export function BlogPostFormPage() {
   const [mode, setMode] = useState<'form' | 'json'>('form');
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
 
+  const [baseline, setBaseline] = useState(EMPTY);
+  const savedNavigation = useRef(false);
   const [formSource, setFormSource] = useState<typeof existing.data>(undefined);
   if (existing.data !== formSource) {
     setFormSource(existing.data);
     if (existing.data) {
       // The API sends null for empty optional text (meta title, reviewer…); keep the form's '' default so inputs and counters get a string.
       const loaded = Object.fromEntries(Object.entries(existing.data.data).filter(([, value]) => value !== null));
-      setForm({ ...EMPTY, ...loaded, faqs: existing.data.data.faqs ?? [], inline_images: existing.data.data.inline_images ?? [], related_post_ids: existing.data.data.related_post_ids ?? [] });
+      const initial = { ...EMPTY, ...loaded, faqs: existing.data.data.faqs ?? [], inline_images: existing.data.data.inline_images ?? [], related_post_ids: existing.data.data.related_post_ids ?? [] };
+      setForm(initial);
+      setBaseline(initial);
       setReady(true);
     }
   }
@@ -175,9 +181,11 @@ export function BlogPostFormPage() {
   const submitPost = (intent: BlogPostIntent, fields: PostForm = form, file: File | null = featuredFile, replacingCover: boolean = replacing) => save.mutate({ intent, fields, featuredFile: file, replacing: replacingCover }, {
     onSettled: () => setConfirm(null),
     onSuccess: (payload) => {
+      setBaseline(fields);
       setFeaturedFile(null);
       setReplacing(false);
       if (!editing && 'id' in payload.data) {
+        savedNavigation.current = true;
         navigate(`/admin-dashboard/blog-posts/${encodeURIComponent(payload.data.id)}/edit`);
       }
     },
@@ -201,7 +209,7 @@ export function BlogPostFormPage() {
   };
 
   const unpublishPost = () => unpublish.mutate(undefined, { onSettled: () => setConfirm(null) });
-  const removePost = () => remove.mutate(undefined, { onSuccess: () => navigate('/admin-dashboard/blog-posts') });
+  const removePost = () => remove.mutate(undefined, { onSuccess: () => { savedNavigation.current = true; navigate('/admin-dashboard/blog-posts'); } });
 
   const importer = useFormModal(useImportBlogArticle(), {
     empty: () => ({ markdown: '' }),
@@ -288,6 +296,7 @@ export function BlogPostFormPage() {
   return (
     <Page>
       {header}
+      <UnsavedChanges dirty={form !== baseline || featuredFile !== null} allowNavigation={() => savedNavigation.current} />
       <Tabs
         label={t('admin.blog_post_json.tabs_label')}
         value={mode}
@@ -297,8 +306,8 @@ export function BlogPostFormPage() {
       {mode === 'json' ? (
         <BlogPostJsonTab options={options} form={form} hasCover={form.featured_existing || featuredFile !== null} busy={save.isPending} onApply={applyJson} />
       ) : (
-      <form id={FORM_ID} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" onSubmit={(event: FormEvent) => { event.preventDefault(); submitPost(published ? 'save' : 'draft'); }}>
-        <div className="flex flex-col gap-6 min-w-0">
+      <form id={FORM_ID} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]" onSubmit={(event: FormEvent) => { event.preventDefault(); submitPost(published ? 'save' : 'draft'); }}>
+        <div className="flex flex-col gap-3 min-w-0">
           <FormSection title={t('admin.blog_post_form.article')}>
             <Field id="post-title" label={t('admin.blog_post_form.title')} info={t('admin.blog_post_form.tips.title')} required error={errors['data.title']}>
               <Input id="post-title" invalid={Boolean(errors['data.title'])} required maxLength={255} dir={textDir} value={form.title} onChange={(event) => patch({ title: event.target.value, featured_alt: form.featured_alt === '' || form.featured_alt === form.title ? event.target.value : form.featured_alt })} />
@@ -400,8 +409,7 @@ export function BlogPostFormPage() {
                     <Cluster>
                       <Button type="button" variant="secondary" size="sm" onClick={async () => {
                         const markdownImage = `![${image.alt.replace(/[\]\r\n]/g, '')}](${(options?.media_template ?? '').replace('POST_UUID', form.uuid).replace('IMAGE_UUID', image.uuid)})`;
-                        await navigator.clipboard.writeText(markdownImage);
-                        toast({ title: t('admin.blog_post_form.markdown_copied'), status: 'success' });
+                        await copyAdminValue(markdownImage, t('admin.blog_post_form.markdown_copied'));
                       }}>{t('admin.blog_post_form.copy_markdown')}</Button>
                       <Button type="button" variant="ghost" size="sm" onClick={() => setImageToDelete(index)}>{t('admin.blog_post_form.delete_image')}</Button>
                     </Cluster>

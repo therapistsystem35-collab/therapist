@@ -1,3 +1,6 @@
+import { useTableView } from './useTableView';
+import { PatientPreview } from './PersonPreview';
+import { useListState } from '@/lib/admin/listState';
 import { GuardianConfirm } from '@/components/common/GuardianConfirm';
 import { useState, type ReactNode } from 'react';
 import { Text } from '@/components/common/Text';
@@ -17,7 +20,6 @@ import { Switch } from '@/components/common/Switch';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { StatusBadge } from '@/components/common/admin/StatusBadge';
-import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -29,7 +31,7 @@ import { FormSection } from '@/components/common/FormSection';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
-import { StatGrid } from '@/components/common/StatCard';
+import { PeopleSummary, PeopleFact } from './PeopleSummary';
 import {
   GUARDIAN_RELATIONSHIPS,
   useAdminPatientDeletion,
@@ -156,7 +158,7 @@ const detailUrl = (row: Row) => `/admin-dashboard/patient-detail?patient=${encod
 /** A filter control under its visible label. */
 function LabelledFilter({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1 md:flex-[1.5_1_14rem]">
       <Text as="span" size="label" weight="medium" tone="muted">{label}</Text>
       {children}
     </div>
@@ -168,9 +170,9 @@ export function PatientsPage() {
   const navigate = useNavigate();
 
   // Every filter applies at once, and a new filter starts again at page one. The two text boxes wait for a pause.
-  const [applied, setApplied] = useState(EMPTY);
-  const [searchText, setSearchText] = useState('');
-  const [therapistText, setTherapistText] = useState('');
+  const [applied, setApplied] = useListState('applied', EMPTY);
+  const [searchText, setSearchText] = useListState('searchText', '');
+  const [therapistText, setTherapistText] = useListState('therapistText', '');
   const [search, settleSearch] = useDebouncedValue(searchText.trim(), () => setApplied((current) => ({ ...current, page: 1 })));
   const [therapist, settleTherapist] = useDebouncedValue(therapistText.trim(), () => setApplied((current) => ({ ...current, page: 1 })));
   const change = (patch: Partial<AdminPatientFilters>) => setApplied((current) => ({ ...current, ...patch, page: 1 }));
@@ -200,9 +202,11 @@ export function PatientsPage() {
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
   const stats = list.data?.stats;
-  const activeCount = [search !== '', therapist !== '', applied.caseStatus !== 'all', applied.accountStatus !== 'all'].filter(Boolean).length;
-  const filtered = search !== '' || therapist !== '' || applied.caseStatus !== 'all' || applied.accountStatus !== 'all';
+  const activeCount = [searchText.trim() !== '', therapistText.trim() !== '', applied.caseStatus !== 'all', applied.accountStatus !== 'all'].filter(Boolean).length;
+  const filtered = activeCount > 0;
+  const clearFilters = () => { setApplied(EMPTY); setSearchText(''); setTherapistText(''); settleSearch(''); settleTherapist(''); };
 
+  const [preview, setPreview] = useState<Row | null>(null);
   const actionsFor = (row: Row) => {
     if (!row.id) return null;
     return (
@@ -211,6 +215,7 @@ export function PatientsPage() {
         label={row.name}
         primary={{ label: t('admin.patients.view_details'), icon: <Icon icon={EyeIcon} />, to: detailUrl(row) }}
         items={[
+          { label: t('admin.ui.quick_preview'), icon: <Icon icon={EyeIcon} />, onSelect: () => setPreview(row) },
           { label: t('admin.patients.edit'), icon: <Icon icon={SquarePenIcon} />, to: `${detailUrl(row)}&edit=identity` },
           { label: t('admin.patients.unlink_from_therapist'), icon: <Icon icon={UnlinkIcon} />, tone: 'danger', onSelect: () => { setUnlink(row); } },
           { label: t('admin.patients.permanently_delete_patient_account'), icon: <Icon icon={CircleXIcon} />, tone: 'danger', onSelect: () => { setHard(row); setGuardianAck(false); } },
@@ -230,16 +235,18 @@ export function PatientsPage() {
       key: 'therapist',
       header: t('admin.patients.assigned_therapist'),
       render: (row) => (
-        <span className="flex min-w-0 flex-col gap-1">
+        <span className="flex min-w-0 flex-col gap-0.5">
           {row.therapist?.id ? (
             <PanelLink to={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist.id)}`} target="_blank" rel="noopener noreferrer">{row.therapist.name}</PanelLink>
           ) : (
             <Text as="span" tone="inherit">{row.therapist?.name || '—'}</Text>
           )}
-          {row.therapist?.type ? <Text as="span" tone="inherit">{row.therapist.type}</Text> : null}
-          {row.relationship_count > 1 && row.id ? (
-            <PanelLink to={`${detailUrl(row)}#linked-clinicians`}>+{row.relationship_count - 1}{t('admin.patients.more')}</PanelLink>
-          ) : null}
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            {row.therapist?.type ? <Text as="span" size="label" tone="muted">{row.therapist.type}</Text> : null}
+            {row.relationship_count > 1 && row.id ? (
+              <PanelLink className="text-label font-medium text-primary-ink hover:underline" to={`${detailUrl(row)}#linked-clinicians`}>+{row.relationship_count - 1}{t('admin.patients.more')}</PanelLink>
+            ) : null}
+          </span>
         </span>
       ),
     },
@@ -247,12 +254,12 @@ export function PatientsPage() {
       key: 'contact',
       header: t('admin.patients.contact'),
       render: (row) => (
-        <span className="flex min-w-0 flex-col gap-1">
+        <span className="flex min-w-0 flex-col gap-0.5">
           <Text as="span" tone="inherit"><Ltr>{row.email}</Ltr></Text>
-          <Text as="span" tone="inherit">
-            <Ltr>{row.phone_display}</Ltr>
-            {row.phone_kind ? <Text as="span" size="label" tone="muted">{t('admin.patients.guardian')}</Text> : null}
-          </Text>
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <Text as="span" size="label" tone="muted" tabular><Ltr>{row.phone_display}</Ltr></Text>
+            {row.phone_kind ? <Text as="span" size="label" weight="medium">{t('admin.patients.guardian')}</Text> : null}
+          </span>
         </span>
       ),
     },
@@ -266,20 +273,22 @@ export function PatientsPage() {
       render: actionsFor,
     },
   ];
+  const tableView = useTableView('Patients', columns, 'xl');
 
   const relationships = deletion.data?.summary.relationship_count ?? 1;
   const guardianOf = deletion.data?.summary.guardian_of_others_count ?? 0;
   const soleGuardianOf = deletion.data?.summary.sole_guardian_of_others_count ?? 0;
 
   return (
-    <Page>
+    <Page fill>
       <PageHeader
         title={t('admin.patients.patients')}
         subtitle={t('admin.patients.manage_patient_accounts_across_the_platform')}
         actions={
           <span className="flex flex-wrap items-center gap-2">
+            {tableView.control}
             <span className="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" type="button" busy={exporter.isPending} onClick={() => exporter.mutate(filters)}>{t('admin.patients.export_excel')}</Button>
+              <Button variant="secondary" type="button" busy={exporter.isPending} onClick={() => exporter.mutate({ ...filters, search: searchText.trim(), therapist: therapistText.trim() })}>{t('admin.patients.export_excel')}</Button>
               {filtered ? <Text as="span" tone="inherit">{t('admin.patients.exporting_filtered_results')}</Text> : null}
             </span>
             <Button variant="primary" type="button" icon={<Icon icon={PlusIcon} />} onClick={() => add.openWith()}>{t('admin.patients.add_patient')}</Button>
@@ -287,27 +296,39 @@ export function PatientsPage() {
         }
       />
 
-      <StatGrid columns="auto">
-        <AdminStatCard loading={list.isPending} label={t('admin.patients.total_patients')} value={formatCount(stats?.total ?? 0)} helper={t('admin.patients.all_patients_on_the_platform')} icon={<Icon icon={UsersIcon} size="md" />} />
-        <AdminStatCard loading={list.isPending} label={t('admin.patients.active_accounts')} value={formatCount(stats?.active ?? 0)} helper={t('admin.patients.can_log_in_to_the_portal')} icon={<Icon icon={CircleCheckIcon} size="md" />} />
-        <AdminStatCard loading={list.isPending} label={t('admin.patients.open_cases')} value={formatCount(stats?.open ?? 0)} helper={t('admin.patients.at_least_one_active_injury')} icon={<Icon icon={ClipboardListIcon} size="md" />} />
-        <AdminStatCard loading={list.isPending} label={t('admin.patients.closed_cases')} value={formatCount(stats?.closed ?? 0)} helper={t('admin.patients.no_active_injuries')} icon={<Icon icon={ArchiveIcon} size="md" />} />
-      </StatGrid>
+      <PeopleSummary columns={4}>
+        <PeopleFact
+          selected={!filtered}
+          onSelect={clearFilters}
+          tone="primary" loading={list.isPending} label={t('admin.patients.total_patients')} value={formatCount(stats?.total ?? 0)} hint={t('admin.patients.all_patients_on_the_platform')} icon={<Icon icon={UsersIcon} />} />
+        <PeopleFact
+          selected={applied.accountStatus === 'active'}
+          onSelect={() => change({ accountStatus: applied.accountStatus === 'active' ? 'all' : 'active' })}
+          tone="success" loading={list.isPending} label={t('admin.patients.active_accounts')} value={formatCount(stats?.active ?? 0)} hint={t('admin.patients.can_log_in_to_the_portal')} icon={<Icon icon={CircleCheckIcon} />} />
+        <PeopleFact
+          selected={applied.caseStatus === 'open'}
+          onSelect={() => change({ caseStatus: applied.caseStatus === 'open' ? 'all' : 'open' })}
+          tone="primary" loading={list.isPending} label={t('admin.patients.open_cases')} value={formatCount(stats?.open ?? 0)} hint={t('admin.patients.at_least_one_active_injury')} icon={<Icon icon={ClipboardListIcon} />} />
+        <PeopleFact
+          selected={applied.caseStatus === 'closed'}
+          onSelect={() => change({ caseStatus: applied.caseStatus === 'closed' ? 'all' : 'closed' })}
+          loading={list.isPending} label={t('admin.patients.closed_cases')} value={formatCount(stats?.closed ?? 0)} hint={t('admin.patients.no_active_injuries')} icon={<Icon icon={ArchiveIcon} />} />
+      </PeopleSummary>
 
       <FilterBar
+        stretch
+        search={{ value: searchText, placeholder: t('admin.patients.name_email_or_phone'), label: t('admin.patients.search_patients'), onChange: setSearchText }}
         appearance="admin"
         activeCount={activeCount}
         filters={
           <>
-            <LabelledFilter label={t('admin.patients.search_patients')}>
-              <SearchInput value={searchText} placeholder={t('admin.patients.name_email_or_phone')} label={t('admin.patients.search_patients')} onChange={setSearchText} />
-            </LabelledFilter>
             <LabelledFilter label={t('admin.patients.therapist')}>
               <SearchInput value={therapistText} placeholder={t('admin.patients.therapist_name_phone_or_email')} label={t('admin.patients.therapist')} onChange={setTherapistText} />
             </LabelledFilter>
             <FilterSelect
+              grow
               label={t('admin.patients.case_status')}
-              compact
+              defaultValue="all"
               value={applied.caseStatus}
               options={[
                 { value: 'all', label: t('admin.patients.all_cases') },
@@ -317,8 +338,9 @@ export function PatientsPage() {
               onChange={(value) => change({ caseStatus: value })}
             />
             <FilterSelect
+              grow
               label={t('admin.patients.account_status')}
-              compact
+              defaultValue="all"
               value={applied.accountStatus}
               options={[
                 { value: 'all', label: t('admin.patients.all_accounts') },
@@ -330,13 +352,13 @@ export function PatientsPage() {
           </>
         }
         active={filtered}
-        onClear={() => { setApplied(EMPTY); setSearchText(''); setTherapistText(''); settleSearch(''); settleTherapist(''); }}
+        onClear={clearFilters}
         busy={list.isFetching}
       />
 
       <DataTable
         appearance="admin"
-        columns={columns}
+        columns={tableView.columns} density={tableView.density}
         rows={rows}
         rowKey={(row) => row.id ?? row.email}
         loading={list.isPending}
@@ -369,6 +391,8 @@ export function PatientsPage() {
           />
         }
       />
+
+      {preview?.id ? <PatientPreview id={preview.id} name={preview.name} to={detailUrl(preview)} onClose={() => setPreview(null)} /> : null}
 
       <AddPatientModal form={add} phoneCountries={list.data?.phone_countries ?? []} />
 

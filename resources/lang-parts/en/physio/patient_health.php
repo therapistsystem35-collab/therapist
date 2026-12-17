@@ -56,6 +56,7 @@ return [
         'delete_document' => 'Delete document?',
         'download_label' => 'Download :name',
         'edit' => 'Edit',
+        'view' => 'View',
         'download' => 'Download',
         'could_not_open_document' => 'Could not open the document.',
         'file_name' => 'File name',

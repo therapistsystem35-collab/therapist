@@ -246,7 +246,8 @@ it('a returning patient moved by the therapist is listed as not told, in their l
 
     expect($row['kind'])->toBe('changed')
         ->and($row['whatsAppUrl'])->toStartWith('https://wa.me/96170222333?text=')
-        ->and($text)->toContain('تم تغيير موعدك', '11:00');
+        ->and($text)->toContain('تم تغيير موعدك', '11:00', 'د. ')
+        ->and($text)->not->toContain('Dr.');
 
     expect($untold->markTold($therapist->id + 1, $request->id))->toBeFalse()
         ->and($untold->markTold($therapist->id, $request->id))->toBeTrue()

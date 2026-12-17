@@ -78,7 +78,8 @@ describe('admin billing', () => {
     expect(hasText(page.root, '$1,234.00')).toBe(true);
     expect(hasText(page.root, '1 payments')).toBe(true);
     expect(byRole(page.root, 'button', 'Edit amount for Dr. Rana Aoun')).toBeTruthy();
-    expect(hasText(page.root, 'INV-001')).toBe(false);
+    expect(hasText(page.root, 'INV-001')).toBe(true);
+    expect(byRole(page.root, 'button', 'Copy invoice INV-001')).toBeTruthy();
     expect(page.api.unmatched).toEqual([]);
   });
 

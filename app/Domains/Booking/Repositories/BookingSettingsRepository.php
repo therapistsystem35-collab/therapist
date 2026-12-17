@@ -30,7 +30,6 @@ final class BookingSettingsRepository
             'daily_cap' => null,
             'response_window_hours' => (int) config('booking.response_window_hours', 12),
             'cancel_cutoff_hours' => 12,
-            'strike_limit' => 2,
             'max_upcoming_per_phone' => 2,
             'notify_email' => true,
             'max_patient_changes' => 2,

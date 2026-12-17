@@ -27,6 +27,7 @@ describe('time screen', () => {
 
   it('moves between open days with the arrow keys, one tab stop for the month', async () => {
     const { root, unmount } = await mountBookingScreen(recorded('time'));
+    await press(root.querySelector('[aria-controls="booking-month"]'));
     const days = [...root.querySelectorAll<HTMLElement>('[data-cal-day]')];
     const tabbable = days.filter((day) => day.tabIndex === 0);
 
@@ -47,7 +48,14 @@ describe('time screen', () => {
     const go = vi.fn();
     const { root, unmount } = await mountBookingScreen(recorded('time'), { loadTimes, go });
 
+    const toggle = root.querySelector('[aria-controls="booking-month"]');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    await press(root.querySelector('[data-quick-date="2026-11-05"]'));
+    expect(loadTimes).toHaveBeenCalledWith('2026-11-05', '2026-11');
+    await press(toggle);
     await press(root.querySelector('[data-cal-day="2026-11-05"]'));
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    await press(toggle);
     await press(root.querySelector('a[data-cal-nav="next"]'));
 
     expect(loadTimes).toHaveBeenCalledWith('2026-11-05', '2026-11');

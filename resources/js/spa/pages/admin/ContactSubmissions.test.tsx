@@ -107,9 +107,10 @@ describe('admin contact submissions', () => {
 
     await choose(byLabel(page.root, 'Enquiry type'), 'other');
     await waitFor(() => page.api.last(LIST)?.params?.enquiry_type === 'other', 'the enquiry request');
+    await typeInto(page.root.querySelector('input'), 'rana');
     await press(byRole(page.root, 'button', 'Export CSV'));
     await waitFor(() => page.api.last('POST /admin-dashboard/exports/contact-submissions'), 'the export request');
-    expect(page.api.last('POST /admin-dashboard/exports/contact-submissions')?.data).toEqual({ enquiry_type: 'other' });
+    expect(page.api.last('POST /admin-dashboard/exports/contact-submissions')?.data).toEqual({ enquiry_type: 'other', search: 'rana' });
   });
 
   it('shows different empty copy for none yet and for no match', async () => {

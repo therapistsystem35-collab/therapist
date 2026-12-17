@@ -1,3 +1,4 @@
+import { useTableView } from './useTableView';
 import { useSearchParams } from 'react-router-dom';
 import { Icon, PencilIcon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
 import { Avatar } from '@/components/common/Avatar';
@@ -116,6 +117,7 @@ export function AdminsPage() {
       render: actionsFor,
     },
   ];
+  const tableView = useTableView('Admins', columns);
 
   return (
     <Page>
@@ -123,13 +125,16 @@ export function AdminsPage() {
         title={t('admin.admins.admins')}
         subtitle={t('admin.admins.create_and_manage_administrator_accounts')}
         actions={
-          <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.admins.create_admin')}</Button>
+          <>
+            {tableView.control}
+            <Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.admins.create_admin')}</Button>
+          </>
         }
       />
 
       <DataTable
         appearance="admin"
-        columns={columns}
+        columns={tableView.columns} density={tableView.density}
         rows={rows}
         rowKey={(row) => row.id}
         loading={list.isPending}

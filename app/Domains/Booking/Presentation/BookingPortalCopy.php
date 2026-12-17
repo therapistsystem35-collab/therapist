@@ -6,6 +6,7 @@ namespace App\Domains\Booking\Presentation;
 
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\DTO\ManageCancelResult;
+use App\Domains\Booking\DTO\ManageChangeResult;
 use App\Domains\Booking\DTO\ManageLinkView;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Support\BookingPatientDate;
@@ -82,6 +83,23 @@ final class BookingPortalCopy
             $result?->cancelled() === true => ['title' => __('booking_portal.cancelled'), 'status' => 'success'],
             $result?->status === ManageCancelResult::EXPIRED => ['title' => __('booking.manage.lead_expired'), 'status' => 'warning'],
             default => ['title' => __('booking_portal.cannot_cancel'), 'status' => 'warning'],
+        };
+    }
+
+    /**
+     * The account's "Change time" answer, in the manage link's words. `retry`: the old time is kept and the
+     * patient should pick another one.
+     *
+     * @return array{title: string, status: string, retry: bool}
+     */
+    public static function changeToast(ManageChangeResult $result): array
+    {
+        return match ($result->status) {
+            ManageChangeResult::CHANGED => ['title' => __('booking.manage.notice_changed'), 'status' => 'success', 'retry' => false],
+            ManageChangeResult::UNCHANGED => ['title' => __('booking.manage.notice_unchanged'), 'status' => 'success', 'retry' => false],
+            ManageChangeResult::SLOT_TAKEN => ['title' => __('booking.manage.notice_change_slot_taken'), 'status' => 'warning', 'retry' => true],
+            ManageChangeResult::PATIENT_BUSY => ['title' => __('booking.manage.notice_change_patient_busy'), 'status' => 'warning', 'retry' => true],
+            default => ['title' => __('booking.manage.notice_change_not_allowed'), 'status' => 'warning', 'retry' => false],
         };
     }
 

@@ -53,10 +53,12 @@ it('creates exactly one settings row with the spec defaults on first access', fu
         ->and($first->daily_cap)->toBeNull()
         ->and($first->response_window_hours)->toBe(12)
         ->and($first->cancel_cutoff_hours)->toBe(12)
-        ->and($first->strike_limit)->toBe(2)
+        // strike_limit is gone from the model (missed visits never block); the column stays in the table.
+        ->and($first->getFillable())->not->toContain('strike_limit')
+        ->and($first->getCasts())->not->toHaveKey('strike_limit')
         ->and($first->max_upcoming_per_phone)->toBe(2)
         ->and($first->notify_email)->toBeTrue()
-        ->and($first->slug)->toMatch('/^[A-Z2-9]{4}-[A-Z2-9]{4}$/');
+        ->and($first->slug)->toMatch('/^[a-z]+(?:-[a-z]+)*-[0-9]{8}$/');
 });
 
 it('repository returns the existing row instead of creating a second', function (): void {
@@ -104,12 +106,12 @@ it('saves general settings and audits changed fields with actor type therapist',
 it('never touches the settings the tab no longer shows (T15)', function (): void {
     [$user] = bookingSetupTherapist();
     $settings = app(BookingSetupService::class)->bootstrap($user);
-    $settings->forceFill(['daily_cap' => 5, 'strike_limit' => 4, 'response_window_hours' => 48, 'slot_step_min' => 15])->save();
+    $settings->forceFill(['daily_cap' => 5, 'response_window_hours' => 48, 'slot_step_min' => 15])->save();
 
     app(UpdateBookingSettingsAction::class)->execute(bookingSettingsData(['newDurationMin' => 50]));
 
-    expect($settings->refresh()->only(['daily_cap', 'strike_limit', 'response_window_hours', 'slot_step_min', 'new_duration_min']))
-        ->toBe(['daily_cap' => 5, 'strike_limit' => 4, 'response_window_hours' => 48, 'slot_step_min' => 15, 'new_duration_min' => 50])
+    expect($settings->refresh()->only(['daily_cap', 'response_window_hours', 'slot_step_min', 'new_duration_min']))
+        ->toBe(['daily_cap' => 5, 'response_window_hours' => 48, 'slot_step_min' => 15, 'new_duration_min' => 50])
         ->and(array_keys(bookingSettingsData()->toAttributes()))->not->toContain('daily_cap', 'strike_limit', 'response_window_hours', 'slot_step_min', 'intake_enabled');
 });
 

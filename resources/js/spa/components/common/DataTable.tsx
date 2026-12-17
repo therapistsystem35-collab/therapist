@@ -10,7 +10,7 @@ import { List } from './List';
 import { TableOverlay } from './loading/TableOverlay';
 import { Pagination } from './Pagination';
 import { useT } from '@/lib/i18n/I18nProvider';
-import { useAdminKit } from '@/lib/kit/adminKit';
+import { useAdminKit, useCompactAdmin } from '@/lib/kit/adminKit';
 import { ADMIN_ROW_FOCUS } from '@/components/ui/adminLooks';
 
 /**
@@ -128,7 +128,7 @@ export interface DataTableProps<Row> {
    */
   headerTone?: 'default' | 'muted' | 'caps';
   /** `relaxed` is the record pages' body cells (Filament .cl-table td): 13px with 14px / 12px padding. Default `default`. */
-  density?: 'default' | 'relaxed';
+  density?: 'default' | 'compact' | 'relaxed';
   /**
    * `flush` drops the table's own border and radius so it sits edge to edge in a card (SectionCard toolbar mode), and
    * puts the pager in a ruled footer; the phone list (`mobile`) loses its own border too. Default `framed` (unchanged).
@@ -217,9 +217,9 @@ const HEADER_BAND = { default: 'bg-muted/40', muted: 'bg-muted/40', caps: 'bg-ba
 
 const HEADER_ROW = { default: 'hover:bg-transparent', muted: 'hover:bg-transparent', caps: 'border-muted hover:bg-transparent dark:border-border' } as const;
 
-const CELL_DENSITY = { default: undefined, relaxed: 'px-3 py-3.5 text-[13px] whitespace-normal' } as const;
+const CELL_DENSITY = { default: undefined, compact: 'px-3 py-1.5 h-11', relaxed: 'px-3 py-3.5 text-[13px] whitespace-normal' } as const;
 
-const ROW_DENSITY = { default: undefined, relaxed: 'border-band dark:border-border' } as const;
+const ROW_DENSITY = { default: undefined, compact: 'hover:bg-primary/5 focus-within:bg-primary/5', relaxed: 'border-band dark:border-border' } as const;
 
 const CELL_TONE = { default: undefined, muted: 'text-muted-foreground tabular-nums' } as const;
 
@@ -300,7 +300,7 @@ function Pager({ pagination, busy, admin }: { pagination: DataTablePagination; b
 }
 
 /** Which sides of the table's scroll area have more to scroll to (admin scroll cue). Re-measures on scroll and resize. */
-function useScrollCue(enabled: boolean, version: number, label: string) {
+function useScrollCue(enabled: boolean, version: number, label: string, vertical: boolean) {
   const frame = useRef<HTMLDivElement>(null);
   const [cue, setCue] = useState({ start: false, end: false });
 
@@ -316,7 +316,7 @@ function useScrollCue(enabled: boolean, version: number, label: string) {
     };
     // The scroller is ui/table's own element; React does not manage these attributes. A scrollable region must be focusable and named.
     const markRegion = () => {
-      if (scroller.scrollWidth > scroller.clientWidth + 1) {
+      if (scroller.scrollWidth > scroller.clientWidth + 1 || (vertical && scroller.scrollHeight > scroller.clientHeight + 1)) {
         scroller.setAttribute('tabindex', '0');
         scroller.setAttribute('role', 'region');
         scroller.setAttribute('aria-label', label);
@@ -345,7 +345,7 @@ function useScrollCue(enabled: boolean, version: number, label: string) {
       scroller.removeAttribute('role');
       scroller.removeAttribute('aria-label');
     };
-  }, [enabled, version, label]);
+  }, [enabled, version, label, vertical]);
 
   return { frame, cue };
 }
@@ -399,6 +399,8 @@ export function DataTable<Row>({
   const { t } = useT();
   const admin = appearance === 'admin';
   const adminKit = useAdminKit();
+  const compact = useCompactAdmin();
+  if (compact && density === 'default') density = 'compact';
   const placeholder = admin ? t('admin.ui.empty_value') : undefined;
   const belowMd = useIsMobile();
   const belowLg = useMediaQuery('(max-width: 1023px)');
@@ -406,7 +408,7 @@ export function DataTable<Row>({
   const below = mobileBelow ?? (admin ? 'lg' : 'md');
   const isMobile = below === 'xl' ? belowXl : below === 'lg' ? belowLg || belowMd : belowMd;
   // The table swaps with the phone list at the breakpoint, so the scroll frame is measured again then.
-  const { frame: scrollFrame, cue } = useScrollCue(admin, rows.length * 2 + (isMobile ? 1 : 0), scrollLabel ?? t('admin.ui.scrollable_table'));
+  const { frame: scrollFrame, cue } = useScrollCue(admin, rows.length * 2 + (isMobile ? 1 : 0), scrollLabel ?? t('admin.ui.scrollable_table'), compact);
   const showError = error && rows.length === 0;
   const showSkeleton = !showError && loading && rows.length === 0;
   const showTable = showSkeleton || rows.length > 0;
@@ -445,6 +447,18 @@ export function DataTable<Row>({
     onRowClick(row);
   };
 
+  // Bound long desktop lists so the header stays visible during vertical and horizontal scrolling.
+  const pinned = compact && showTable && !showList && rows.length > 10;
+  const currentPage = pagination?.mode === 'cursor' ? pagination.currentPage : pagination?.page;
+  const previousPage = useRef(currentPage);
+  useEffect(() => {
+    if (pinned && previousPage.current !== currentPage) {
+      const table = scrollFrame.current?.querySelector<HTMLElement>('[data-slot="table-container"]');
+      if (table) table.scrollTop = 0;
+    }
+    previousPage.current = currentPage;
+  }, [currentPage, pinned, scrollFrame]);
+  const scrollClass = pinned ? '[&>[data-slot=table-container]]:max-h-[70svh] [&>[data-slot=table-container]]:scroll-pt-10' : undefined;
   const body = showError ? (
     <ErrorState size="compact" onRetry={onRetry} retrying={loading || refetching} />
   ) : showList ? (
@@ -455,7 +469,7 @@ export function DataTable<Row>({
     </List>
   ) : showTable ? (
     <Table>
-      <TableHeader data-header-tone={headerTone} className={HEADER_BAND[headerTone]}>
+      <TableHeader data-header-tone={headerTone} className={cn(compact || density === 'compact' ? 'bg-muted' : HEADER_BAND[headerTone], pinned && 'sticky top-0 z-10 shadow-xs')}>
         <TableRow className={HEADER_ROW[headerTone]}>
           {selectable ? (
             <TableHead scope="col" className="w-10">
@@ -463,7 +477,7 @@ export function DataTable<Row>({
             </TableHead>
           ) : null}
           {columns.map((column) => (
-            <TableHead key={column.key} scope="col" className={cn(columnClass(column), HEADER_TONE[headerTone], primaryClass(column, admin), stickyClass(column, admin, cue.end, true))}>
+            <TableHead key={column.key} scope="col" className={cn(columnClass(column), HEADER_TONE[headerTone], compact ? 'h-10 px-3 text-label font-semibold text-foreground' : density === 'compact' && 'h-9 px-3 text-label font-semibold', primaryClass(column, admin), stickyClass(column, admin, cue.end, true), (compact || density === 'compact') && column.sticky === 'end' && 'bg-muted')}>
               {column.header}
             </TableHead>
           ))}
@@ -529,7 +543,7 @@ export function DataTable<Row>({
   if (frame === 'flush') {
     return (
       <div className="grid" aria-busy={loading || refetching ? true : undefined}>
-        <div ref={scrollFrame} className="relative min-w-0">
+        <div ref={scrollFrame} className={cn('relative min-w-0', scrollClass)}>
           {body}
           {admin && !showList ? <ScrollCue start={cue.start} end={cue.end} /> : null}
           <TableOverlay show={refetching && rows.length > 0} />
@@ -545,7 +559,7 @@ export function DataTable<Row>({
 
   return (
     <div className="grid gap-3" aria-busy={loading || refetching ? true : undefined}>
-      <div ref={scrollFrame} className={cn('relative', showList ? undefined : 'overflow-hidden rounded-md border')}>
+      <div ref={scrollFrame} className={cn('relative', scrollClass, compact && 'min-w-0 bg-card rounded-lg shadow-card', showList ? undefined : compact ? 'overflow-hidden border' : 'overflow-hidden rounded-md border')}>
         {body}
         {admin && !showList ? <ScrollCue start={cue.start} end={cue.end} /> : null}
         <TableOverlay show={refetching && rows.length > 0} />

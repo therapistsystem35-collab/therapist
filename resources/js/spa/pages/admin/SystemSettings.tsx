@@ -1,3 +1,4 @@
+import { UnsavedChanges } from './UnsavedChanges';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -191,12 +192,16 @@ export function SystemSettingsPage() {
 
   return (
     <Page>
+      <UnsavedChanges dirty={!!base && (
+        !same(general, base.general) || !same(notifications, base.notifications) ||
+        !same(profile, base.profile) || !same(limits, base.limits) || password !== '' || confirmPassword !== ''
+      )} />
       <PageHeader layout="admin" title={t('admin.system_settings.settings')} subtitle={t('admin.system_settings.system_level_configuration_notifications_and_account_security_for')} />
       {loading || base === null ? (
         <PageSkeleton variant="form" />
       ) : (
-        <div className="grid items-start gap-6 md:grid-cols-[16rem_minmax(0,42rem)]">
-          <div className="min-w-0">
+        <div className="grid items-start gap-4 md:grid-cols-[13rem_minmax(0,1fr)]">
+          <div className="min-w-0 md:sticky md:top-3">
             <div className="md:hidden">
               <Select aria-label={t('admin.system_settings.settings_sections')} value={section} onChange={(event) => openSection(event.target.value)}>
                 {SECTIONS.map((item) => <option key={item.id} value={item.id}>{item.label()}</option>)}
@@ -211,7 +216,7 @@ export function SystemSettingsPage() {
               />
             </div>
           </div>
-          <div className="flex min-w-0 w-full flex-col gap-6">
+          <div className="flex min-w-0 w-full flex-col gap-3">
             {section === 'general' ? (
               <>
                 <SettingsCard title={t('admin.system_settings.general_settings')} description={t('admin.system_settings.general_help')} changed={generalChanged} onSave={(event) => requestSave(event, 'general')}>

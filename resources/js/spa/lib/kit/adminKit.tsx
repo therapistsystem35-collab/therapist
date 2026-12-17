@@ -7,9 +7,18 @@ import { createContext, useContext, type ReactNode } from 'react';
  * exactly what they always did. AdminShell is the one provider.
  */
 const AdminKitContext = createContext(false);
+const CompactAdminContext = createContext(false);
 
-export function AdminKitProvider({ children }: { children: ReactNode }) {
-  return <AdminKitContext.Provider value>{children}</AdminKitContext.Provider>;
+export function useCompactAdmin() {
+  return useContext(CompactAdminContext);
+}
+
+export function AdminKitProvider({ children, compact = false }: { children: ReactNode; compact?: boolean }) {
+  return (
+    <AdminKitContext.Provider value>
+      <CompactAdminContext.Provider value={compact}>{children}</CompactAdminContext.Provider>
+    </AdminKitContext.Provider>
+  );
 }
 
 /** True under the Admin shell. */

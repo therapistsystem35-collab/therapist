@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { CalendarDaysIcon, ChevronDownIcon } from '@/components/common/icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { cn } from '@/lib/cn';
 import { bookingAlertClass, bookingButtonClass, bookingChipClass, bookingChipInputClass, bookingChipsClass, bookingMetaClass, bookingPartClass } from '@/lib/booking/classes';
@@ -115,7 +116,7 @@ function Times({ props }: { props: TimeProps }): ReactNode {
               </fieldset>
             ) : null;
           })}
-          <BookingActionBar>
+          <BookingActionBar sticky={picked !== null}>
             <BookingContinueNote picked={picked !== null}>
               {picked
                 ? t('booking.time.chosen', { day: props.dateShort ?? props.dateCarbon?.day ?? '', time: picked.label, duration: t('booking.minutes', { count: picked.duration_min }) })
@@ -124,10 +125,10 @@ function Times({ props }: { props: TimeProps }): ReactNode {
             <button
               type="button"
               className={bookingButtonClass('primary')}
-              disabled={time === ''}
-              aria-disabled={time === '' ? 'true' : undefined}
+              disabled={picked === null}
+              aria-disabled={picked === null ? 'true' : undefined}
               aria-busy={pending ? 'true' : undefined}
-              onClick={() => void submit(`/book/${props.slug}/time`, { date: props.date, time })}
+              onClick={() => picked && void submit(`/book/${props.slug}/time`, { date: props.date, time })}
               data-continue
             >
               {t('booking.continue')}
@@ -139,22 +140,22 @@ function Times({ props }: { props: TimeProps }): ReactNode {
   );
 }
 
-/** On a phone the calendar fills the screen: after a day is picked, bring its times into view. */
-function scrollToTimes(): void {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(max-width: 39.99rem)').matches) {
-    return;
-  }
-  const target = document.querySelector<HTMLElement>('[data-times-slot]');
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  target?.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
-}
-
 /** Pick a day and a time. */
 export function TimeScreen({ payload }: { payload: BookingPayload }): ReactNode {
   const { t } = useT();
   const { loadTimes, timesLoading, go } = useBookingActions();
   const props = payload.props as TimeProps;
   const firstDate = useRef(props.date);
+  const [expanded, setExpanded] = useState(!props.date);
+  const calendarToggle = useRef<HTMLButtonElement>(null);
+  const days = props.calendar.weeks.flat().filter((day) => day.inMonth && day.open);
+  const selected = days.findIndex((day) => day.date === props.date);
+  const start = Math.max(0, Math.min(selected - 1, days.length - 3));
+  const pickDay = (date: string) => {
+    if (expanded) calendarToggle.current?.focus({ preventScroll: true });
+    setExpanded(false);
+    if (date !== props.date || timesLoading) void loadTimes(date, props.calendar.month);
+  };
   // The replaced times are not a live region, so this line says what is loading, then what loaded.
   const said = timesLoading
     ? t('booking.time.loading')
@@ -174,18 +175,53 @@ export function TimeScreen({ payload }: { payload: BookingPayload }): ReactNode 
       {!props.hasAny ? (
         <StatusPage icon="clock" title={t('booking.time.no_days')} lead={t('booking.time.no_days_next')} props={props} />
       ) : (
-        <div className="grid gap-8">
-          <BookingCalendar
-            calendar={props.calendar}
-            slug={props.slug}
-            picked={props.date}
-            horizonDays={props.horizonDays}
-            onPick={(date) => {
-              void loadTimes(date, props.calendar.month);
-              scrollToTimes();
-            }}
-            onMonth={go}
-          />
+        <div className="grid min-w-0 gap-5">
+          <div className="grid gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold">{expanded ? props.dateShort : props.calendar.label}</span>
+              <button
+                type="button"
+                ref={calendarToggle}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-tl-primary hover:bg-tl-tint"
+                aria-expanded={expanded}
+                aria-controls="booking-month"
+                onClick={() => setExpanded(!expanded)}
+              >
+                <CalendarDaysIcon className="size-4" aria-hidden="true" />
+                {t(expanded ? 'booking.time.close_calendar' : 'booking.time.choose_date')}
+                <ChevronDownIcon className={cn('size-4', expanded && 'rotate-180')} aria-hidden="true" />
+              </button>
+            </div>
+            {!expanded && days.length > 0 ? (
+              <div className="grid grid-cols-3 gap-2">
+                {days.slice(start, start + 3).map((day) => (
+                  <button
+                    type="button"
+                    key={day.date}
+                    data-quick-date={day.date}
+                    aria-label={day.label}
+                    aria-pressed={day.date === props.date}
+                    className="flex min-h-16 flex-col items-center justify-center rounded-brand-control border border-tl-line bg-tl-surface text-sm font-semibold hover:border-tl-primary aria-pressed:border-tl-primary aria-pressed:bg-tl-primary aria-pressed:text-tl-surface"
+                    onClick={() => pickDay(day.date)}
+                  >
+                    {props.calendar.weekdays[(new Date(day.date).getUTCDay() + 6) % 7]}
+                    <span className="text-lg leading-tight font-bold">{day.day}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <div id="booking-month" hidden={!expanded}>
+              <BookingCalendar
+                key={props.calendar.month}
+                calendar={props.calendar}
+                slug={props.slug}
+                picked={props.date}
+                horizonDays={props.horizonDays}
+                onPick={pickDay}
+                onMonth={go}
+              />
+            </div>
+          </div>
           <p className="sr-only" role="status" aria-live="polite" data-times-status>
             {said}
           </p>

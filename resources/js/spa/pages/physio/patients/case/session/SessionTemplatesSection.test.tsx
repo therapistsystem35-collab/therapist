@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { bodyOf, invalid, type Handler } from '@/test/api';
-import { allByRole, byRole, hasText, nameOf, press, textOf, waitFor, waitForGone } from '@/test/dom';
+import { allByRole, byRole, hasText, nameOf, press, textOf, typeInto, waitFor, waitForGone } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { CaseSessionPanel } from './CaseSessionPanel';
 import { BASE, caseDetail, library, session } from './testing';
@@ -49,12 +49,12 @@ describe('Session assessments', () => {
     expect(filled).toEqual(['Pain scaleAssigned Nov 3, 2026Last filled Nov 4, 2026', 'Nov 3, 2026', 'Filled', 'Nov 4, 2026']);
   });
 
-  it('keeps the session rules while open: Fill and Delete on an unfilled row, View and Delete on a filled one', async () => {
+  it('keeps the session rules while open: Fill and Delete on an unfilled row, View, Edit and Delete on a filled one', async () => {
     const { card } = await open();
 
     expect(rowButtons(card)).toEqual([
       ['Fill Knee re-assessment, assigned Nov 3, 2026', 'Delete Knee re-assessment, assigned Nov 3, 2026'],
-      ['View Pain scale, assigned Nov 3, 2026', 'Delete Pain scale, assigned Nov 3, 2026'],
+      ['View Pain scale, assigned Nov 3, 2026', 'Edit Pain scale, assigned Nov 3, 2026', 'Delete Pain scale, assigned Nov 3, 2026'],
     ]);
     expect(byRole(card, 'button', 'Assign template')).not.toBeNull();
   });
@@ -135,6 +135,25 @@ describe('Session assessments', () => {
     await press(byRole(dialog, 'button', 'Save answers'));
 
     await waitFor(() => hasText(dialog, 'This question is required.'), 'the error');
+  });
+
+  it('edits the saved answers of the selected assessment', async () => {
+    const { page, card } = await open({
+      [`GET ${BASE}/templates/t2`]: detail('t2', 'Pain scale', { filled: true, answers: { field_1: '7' } }),
+      [`PUT ${BASE}/templates/t2`]: { data: { updated: true } },
+    });
+
+    await press(byRole(card, 'button', /^Edit Pain scale/));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit · Pain scale'), 'the modal');
+    const input = await waitFor(() => dialog.querySelector<HTMLInputElement>('input[type="text"]'), 'the saved answer');
+    expect(input.value).toBe('7');
+    expect(input.readOnly).toBe(false);
+    await typeInto(input, '4');
+    await press(byRole(dialog, 'button', 'Save answers'));
+
+    const request = await waitFor(() => page.api.last(`PUT ${BASE}/templates/t2`), 'the update');
+    expect(bodyOf(request)).toEqual({ answers: { field_1: '4' } });
+    await waitForGone(() => byRole(page.root, 'dialog', 'Edit · Pain scale'));
   });
 
   it('views a filled template read-only', async () => {

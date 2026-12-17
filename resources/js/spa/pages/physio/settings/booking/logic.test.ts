@@ -4,7 +4,6 @@ import {
     needsAttention,
     shortDayName,
     snapshot,
-    truncateLink,
     weekSummary,
     type BookingDraft,
     type WeekSummaryLabels,
@@ -110,30 +109,6 @@ describe("weekSummary", () => {
     it("gets short day names in English and Arabic", () => {
         expect(shortDayName("1", "en")).toBe("Mon");
         expect(shortDayName("0", "ar")).toBe("الأحد");
-    });
-});
-
-describe("truncateLink", () => {
-    it("keeps a short link whole", () => {
-        expect(truncateLink("theralink.test/book/maya")).toBe(
-            "theralink.test/book/maya",
-        );
-    });
-
-    it("shortens a long link to the host, the first path part and the last six characters", () => {
-        expect(
-            truncateLink(
-                "localhost:8080/book/dr-maya-haddad-physiotherapy-q5fngsb",
-            ),
-        ).toBe("localhost:8080/book/…5fngsb");
-    });
-
-    it("leaves a scheme in place", () => {
-        expect(
-            truncateLink(
-                "https://theralink.test/book/dr-maya-haddad-physiotherapy-q5fngsb",
-            ),
-        ).toBe("https://theralink.test/book/…5fngsb");
     });
 });
 

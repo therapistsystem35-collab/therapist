@@ -135,6 +135,18 @@ describe('useBookingPayload', () => {
     replaceState.mockRestore();
   });
 
+  it('ignores an older day when its times arrive after a newer choice', async () => {
+    answers({ kind: 'screen', payload: screen('time') });
+    await open('/book/demo/time');
+    let release!: (answer: BookingAnswer) => void;
+    vi.mocked(bookingRequest).mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }))
+      .mockResolvedValueOnce({ kind: 'screen', payload: screen('times', { date: '2026-11-10' }) });
+    await run(() => { void current.actions.loadTimes('2026-11-09', '2026-11'); });
+    await run(() => current.actions.loadTimes('2026-11-10', '2026-11'));
+    await run(() => release({ kind: 'screen', payload: screen('times', { date: '2026-11-09' }) }));
+    expect(current.payload?.props.date).toBe('2026-11-10');
+  });
+
   it('loads the time page when the times could not be loaded in place', async () => {
     answers({ kind: 'screen', payload: screen('time') }, { kind: 'failed' });
     await open('/book/demo/time');

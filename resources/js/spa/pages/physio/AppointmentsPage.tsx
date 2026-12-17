@@ -1,9 +1,10 @@
 import { useReadOnly } from '@/components/common/readOnly';
-import { Separator } from '@/components/common/Separator';
 import { RequestContact } from '@/components/common/appointments/RequestContact';
 import { RecentlyBooked } from '@/components/common/appointments/RecentlyBooked';
 import { UntoldPatients } from '@/components/common/appointments/UntoldPatients';
 import { Text } from '@/components/common/Text';
+import { Badge } from '@/components/common/Badge';
+import { BoxList, BoxRow } from '@/components/common/BoxList';
 import { axiosFieldErrors } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Textarea } from '@/components/common/Textarea';
@@ -558,23 +559,29 @@ export function AppointmentsPage(): ReactNode {
               <ErrorState size="compact" onRetry={() => void requests.refetch()} retrying={requests.isFetching} />
             ) : (requests.data?.rows.length ?? 0) === 0 ? (
               <EmptyState size="compact" title={t('physio.appointments_page.no_requests_waiting')} description={t('physio.appointments_page.new_online_booking_requests_show_up_here')} icon={InboxIcon} />
-            ) : requests.data?.rows.map((row, index) => (
-              <div key={row.id} className="flex flex-col gap-2">
-                {index > 0 ? <Separator /> : null}
-                {waiting.length > 1
-                  ? <Checkbox id={`request-${row.id}`} label={row.name} checked={ticked.includes(row.id)} onCheckedChange={(on) => tick(row.id, on)} />
-                  : <p>{row.name}</p>}
-                <p>{row.typeLabel} · {row.dateLabel} · {row.timeLabel} · {row.durationLabel}</p>
-                {row.locationName ? <p>{row.locationName}</p> : null}
-                {row.conflictText ? <p>{row.conflictText}</p> : null}
-                {row.blockedText ? <p role="alert">{row.blockedText}</p> : null}
-                {row.forText ? <p data-booking-for>{row.forText}</p> : null}
-                {row.limitWarning ? <p data-limit-warning>{row.limitWarning}</p> : null}
+            ) : (
+              <BoxList label={t('physio.appointments_page.booking_requests')}>
+              {requests.data?.rows.map((row) => (
+              <BoxRow key={row.id} variant="muted">
+              <div className="flex flex-col gap-3" data-request-row>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    {waiting.length > 1
+                      ? <Checkbox id={`request-${row.id}`} label={row.name} checked={ticked.includes(row.id)} onCheckedChange={(on) => tick(row.id, on)} />
+                      : <Text weight="semibold">{row.name}</Text>}
+                    <Text size="caption" tone="muted">{row.typeLabel} · {row.dateLabel} · {row.timeLabel} · {row.durationLabel}</Text>
+                    {row.locationName ? <Text size="caption" tone="muted">{row.locationName}</Text> : null}
+                  </div>
+                  {row.timeLeft ? <Badge tone="neutral">{row.timeLeft}</Badge> : null}
+                </div>
+                {row.forText ? <div data-booking-for><Text size="caption">{row.forText}</Text></div> : null}
+                {row.conflictText ? <Text size="caption" tone="warning">{row.conflictText}</Text> : null}
+                {row.limitWarning ? <div data-limit-warning><Text size="caption" tone="warning">{row.limitWarning}</Text></div> : null}
+                {row.blockedText ? <Text size="caption" tone="danger" role="alert">{row.blockedText}</Text> : null}
                 <Cluster>
-                  <p>{t('physio.appointment_status.missed_bookings')}: {row.strikesLabel}</p>
+                  <Text size="caption" tone="muted">{t('physio.appointment_status.missed_bookings')}: {row.strikesLabel}</Text>
                   {row.strikes > 0 ? <Button writes variant="secondary" size="sm" type="button" disabled={resetStrikes.isPending} onClick={() => resetStrikes.mutate(row.id)}>{t('physio.appointment_status.reset')}</Button> : null}
                 </Cluster>
-                <p>{row.timeLeft}</p>
                 <RequestContact
                   phone={row.phone}
                   whatsAppUrl={row.whatsAppUrl}
@@ -582,7 +589,7 @@ export function AppointmentsPage(): ReactNode {
                   whatsAppLabel={t('physio.appointments_page.whatsapp')}
                   callLabel={t('physio.appointments_page.call')}
                 />
-                {row.ownerPatientName ? <p data-owner-file>{t('physio.appointments_page.number_on_file', { name: row.ownerPatientName })}</p> : null}
+                {row.ownerPatientName ? <div data-owner-file><Text size="caption" tone="muted">{t('physio.appointments_page.number_on_file', { name: row.ownerPatientName })}</Text></div> : null}
                 <div className="flex flex-wrap items-center gap-2">
                   {row.canAccept ? (
                     <Button writes
@@ -598,7 +605,10 @@ export function AppointmentsPage(): ReactNode {
                   <Button writes variant="danger" type="button" onClick={() => setRejecting([row.id])}>{t('physio.appointments_page.reject')}</Button>
                 </div>
               </div>
-            ))}
+              </BoxRow>
+              ))}
+              </BoxList>
+            )}
             <RecentlyBooked title={t('physio.appointments_page.recently_booked')} rows={requests.data?.recent ?? []} />
           </Stack>
         </Drawer>

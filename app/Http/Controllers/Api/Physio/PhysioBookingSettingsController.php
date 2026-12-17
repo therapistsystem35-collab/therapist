@@ -8,8 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Booking\Actions\CreateBlockAndRejectRequestsAction;
 use App\Domains\Booking\Actions\CreateBookingBlockAction;
 use App\Domains\Booking\Actions\DeleteBookingBlockAction;
-use App\Domains\Booking\Actions\MigrateBookingSlugToCodeAction;
-use App\Domains\Booking\Actions\ResetBookingLinkAction;
+use App\Domains\Booking\Actions\MoveBookingLinkToNameFormatAction;
 use App\Domains\Booking\Actions\SaveLocationSettingsAction;
 use App\Domains\Booking\Actions\SaveWorkingHoursAction;
 use App\Domains\Booking\Actions\UpdateBookingSettingsAction;
@@ -52,7 +51,7 @@ final class PhysioBookingSettingsController
         UpdateBookingSettingsAction $settingsAction,
         SaveLocationSettingsAction $locationsAction,
         SaveWorkingHoursAction $hoursAction,
-        MigrateBookingSlugToCodeAction $migrateLink,
+        MoveBookingLinkToNameFormatAction $migrateLink,
         BookingSetupService $setup,
     ): JsonResponse {
         $user = PhysioRecords::therapist(requireActive: true);
@@ -60,7 +59,7 @@ final class PhysioBookingSettingsController
 
         // One transaction: a refused setting (enabling with no hours) must leave the locations and hours as they were.
         DB::transaction(function () use ($user, $payload, $migrateLink, $setup, $locationsAction, $hoursAction, $settingsAction): void {
-            // An older link made of a name moves to a random code on the next save. The old one redirects.
+            // An older link (XXXX-XXXX code or a bare name) moves to the name and digits format on the next save. The old one redirects.
             $migrateLink->execute($setup->bootstrap($user), (int) $user->id);
 
             $locationsAction->execute(array_map(static fn (array $row): array => [
@@ -91,14 +90,6 @@ final class PhysioBookingSettingsController
         });
 
         return (new BookingSettingsResource($this->tab->for($user)))->response();
-    }
-
-    /** Answers the new link: `{url, display}`. */
-    public function resetLink(ResetBookingLinkAction $action): JsonResponse
-    {
-        PhysioRecords::therapist(requireActive: true);
-
-        return MutationResultResource::of($this->tab->link((string) $action->execute()->slug));
     }
 
     public function storeBlock(Request $request, CreateBookingBlockAction $action): JsonResponse

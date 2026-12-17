@@ -73,6 +73,28 @@ describe('admin PatientsPage: list', () => {
     expect(hasText(page.root, '+961 70 123 456Guardian')).toBe(true);
   });
 
+  it('combines case and account shortcuts and clears them with Total patients', async () => {
+    const page = await loaded();
+    await press(byRole(page.root, 'button', 'Open cases'));
+    await press(byRole(page.root, 'button', 'Active accounts'));
+    await waitFor(() => page.api.last(`GET ${PATIENTS}`)?.params?.account_status === 'active');
+    expect(page.api.last(`GET ${PATIENTS}`)?.params).toMatchObject({ case_status: 'open', page: 1 });
+    await press(byRole(page.root, 'button', 'Total patients'));
+    await waitFor(() => page.api.last(`GET ${PATIENTS}`)?.params?.account_status === 'all');
+    expect(page.api.last(`GET ${PATIENTS}`)?.params?.case_status).toBe('all');
+  });
+
+  it('allows hiding a column and restoring the table without losing the patient link', async () => {
+    const page = await loaded();
+    await press(byRole(page.root, 'button', 'Display'));
+    const contact = await waitFor(() => byRole(page.root, 'checkbox', 'Contact'));
+    await press(contact);
+    expect(page.root.querySelector('thead')?.textContent).not.toContain('Contact');
+    expect(byRole(page.root, 'link', 'Rana Haddad')).not.toBeNull();
+    await press(byRole(page.root, 'button', 'Reset view'));
+    expect(page.root.querySelector('thead')?.textContent).toContain('Contact');
+  });
+
   it('opens the patient when the row is clicked', async () => {
     const page = await loaded();
 
@@ -80,6 +102,16 @@ describe('admin PatientsPage: list', () => {
 
     expect(page.location().pathname).toBe('/admin-dashboard/patient-detail');
     expect(page.location().search).toBe('?patient=p1');
+  });
+
+  it('previews a patient without leaving the list', async () => {
+    const page = await loaded({
+      'GET /admin/patients/:id': { data: { name: 'Rana Haddad', email: 'rana@example.test', phone_display: '70123456', last_login_at: 'Yesterday', is_active: true, therapists: [], guardians: [] } },
+    });
+    await key(byRole(page.root, 'button', 'More actions for Rana Haddad'), 'Enter');
+    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Quick preview')));
+    await waitFor(() => hasText(page.root, 'Yesterday'));
+    expect(page.location().pathname).toBe('/admin-dashboard/patients');
   });
 
   it('labels the two search boxes and filters at once', async () => {
@@ -94,6 +126,15 @@ describe('admin PatientsPage: list', () => {
     await press(byRole(page.root, 'button', 'Export Excel'));
     await waitFor(() => page.api.calls('POST /admin-dashboard/exports/patients').length === 1);
     expect(page.api.last('POST /admin-dashboard/exports/patients')?.data).toBeDefined();
+  });
+
+  it('exports the visible input even before the search debounce finishes', async () => {
+    const route = 'POST /admin-dashboard/exports/patients';
+    const page = await loaded({ [route]: { status: 'queued', title: 'Export queued' } });
+    await typeInto(byLabel(page.root, 'Search patients'), 'Rana');
+    await press(byRole(page.root, 'button', 'Export Excel'));
+    await waitFor(() => page.api.last(route));
+    expect(bodyOf(page.api.last(route))).toMatchObject({ search: 'Rana' });
   });
 
   it('waits for a pause before searching by name or by therapist', async () => {

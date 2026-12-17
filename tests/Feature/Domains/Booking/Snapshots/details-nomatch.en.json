@@ -39,6 +39,7 @@
                 "changeUrl": "/book/{slug}/time?date=2026-11-05"
             },
             "returning": true,
+            "newPaused": false,
             "countries": [
                 {
                     "code": "LB",

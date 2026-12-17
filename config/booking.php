@@ -80,6 +80,42 @@ return [
 
     'patient_code_length' => 8,
 
+    /*
+    |---------------------------------------------------------------------------
+    | Public booking link (HUS-81, spec 5.3)
+    |---------------------------------------------------------------------------
+    |
+    | The therapist's name in Latin letters, then `digits` random digits
+    | (rana-haddad-48213907). A name with Arabic or other non-Latin letters, or
+    | with fewer than two letters, uses `fallback_name` instead. The name part
+    | is cut at a whole word to `name_max` characters. Changing `digits` makes
+    | `booking:regenerate-links` move every link again, so leave it.
+    |
+    */
+
+    /*
+    |---------------------------------------------------------------------------
+    | Stopped expiry job alert (BookingExpiryWatchdog)
+    |---------------------------------------------------------------------------
+    |
+    | The expiry sweep runs every five minutes. A pending request still past
+    | its expiry `overdue_minutes` later, or (heartbeat only) no sweep for that
+    | long, is reported as booking.expiry_job_stopped, at most once every
+    | `report_every_minutes`.
+    |
+    */
+
+    'expiry_watchdog' => [
+        'overdue_minutes' => 15,
+        'report_every_minutes' => 60,
+    ],
+
+    'link' => [
+        'digits' => 8,
+        'name_max' => 32,
+        'fallback_name' => 'therapist',
+    ],
+
     // WhatsApp updates to the patient (accepted, rejected, expired, changed, cancelled). Turn on only
     // after the booking_* templates are approved in WhatsApp Manager (docs/whatsapp-booking-templates.md).
     'patient_updates' => (bool) env('BOOKING_PATIENT_UPDATES', false),

@@ -31,12 +31,19 @@ final class TherapistLeadImportPreviewResource extends JsonResource
         $preview = $this->preview;
         $limit = max(1, (int) config('therapist_leads.import.preview_list_limit', 50));
 
+        $warnings = array_values(array_filter(
+            $preview->new,
+            static fn (TherapistLeadImportRowData $row): bool => $row->warnings !== [],
+        ));
+
         return [
             'token' => $this->token,
             'file_name' => $preview->fileName,
             'batch' => $preview->batch,
             'counts' => $preview->counts(),
             'list_limit' => $limit,
+            'warning_count' => count($warnings),
+            'warnings' => array_map(self::row(...), array_slice($warnings, 0, $limit)),
             'new' => array_map(self::row(...), array_slice($preview->new, 0, $limit)),
             'duplicates' => array_map(
                 static fn (TherapistLeadImportDuplicateData $duplicate): array => [

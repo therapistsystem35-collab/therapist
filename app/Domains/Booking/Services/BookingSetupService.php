@@ -33,7 +33,7 @@ final class BookingSetupService
         $existing = $this->settings->findForTherapist($therapist->id);
         $isFirstAccess = $existing === null;
 
-        $settings = $existing ?? $this->settings->getOrCreate($therapist->id, $this->slugs->generateCode());
+        $settings = $existing ?? $this->settings->getOrCreate($therapist->id, $this->slugs->generateFor($therapist));
 
         $known = $this->locations->settingsByLocation($therapist->id);
 

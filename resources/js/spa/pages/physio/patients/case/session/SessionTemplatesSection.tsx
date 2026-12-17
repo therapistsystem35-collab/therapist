@@ -36,6 +36,7 @@ export function SessionTemplatesSection({ patientId, caseId, session, closed }: 
           label={title}
           rows={rows}
           closed={closed}
+          editFilled
           deleteUnfilled
           viewWhenClosedUnfilled
           onFill={(row) => setTarget({ entryId: row.id, mode: 'fill' })}

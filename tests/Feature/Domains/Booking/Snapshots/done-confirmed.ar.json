@@ -16,7 +16,7 @@
             "slug": "{slug}",
             "therapist": {
                 "id": "{id}",
-                "name": "Dr. Margarete Carter",
+                "name": "د. Margarete Carter",
                 "initials": "MC"
             },
             "headerMode": "none",
@@ -34,7 +34,7 @@
                 "token": "{token}"
             },
             "summary": {
-                "therapist": "Dr. Margarete Carter",
+                "therapist": "د. Margarete Carter",
                 "date": {
                     "date": "2026-11-05",
                     "day": "الخميس 5 تشرين الثاني",
@@ -57,7 +57,7 @@
             },
             "clinicPhone": "+961 1 345 678",
             "saveUrl": "https://wa.me/?text=%D9%85%D9%88%D8%B9%D8%AF%D9%8A%3A%20%D8%A7%D9%84%D8%AE%D9%85%D9%8A%D8%B3%205%20%D8%AA%D8%B4%D8%B1%D9%8A%D9%86%20%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%8A%202026%D8%8C%2011%3A00%20%D8%B5%D8%A8%D8%A7%D8%AD%D8%A7%D9%8B%D8%8C%20Hamra%20Clinic.%20%D9%84%D9%84%D8%AA%D8%BA%D9%8A%D9%8A%D8%B1%20%D8%A3%D9%88%20%D8%A7%D9%84%D8%A5%D9%84%D8%BA%D8%A7%D8%A1%3A%20https%3A%2F%2Ftheralink.test%2Fbooking%2F{token}",
-            "therapistName": "Dr. Margarete Carter",
+            "therapistName": "د. Margarete Carter",
             "header": {
                 "mode": "none",
                 "photoUrl": null,

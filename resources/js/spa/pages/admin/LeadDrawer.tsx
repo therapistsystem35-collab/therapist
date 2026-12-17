@@ -1,81 +1,106 @@
-import { Badge } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
-import { DescriptionList } from '@/components/common/DescriptionList';
-import { Drawer } from '@/components/common/Drawer';
-import { InlineLink } from '@/components/common/InlineLink';
-import { Text } from '@/components/common/Text';
-import { Icon, PencilIcon, Trash2Icon } from '@/components/common/icons';
-import { Cluster, Stack } from '@/components/common/layout/layout';
+import type { ComponentType, SVGProps } from 'react';
+import { Dialog } from 'radix-ui';
+import { GlobeIcon, MailIcon, MessagesSquareIcon, PencilIcon, PhoneIcon, XIcon } from '@/components/common/icons';
 import type { Lead } from '@/lib/api/admin/leads';
-import { StatusBadge } from '@/components/common/admin/StatusBadge';
-import { t } from '@/lib/i18n/t';
+import { CameraIcon } from './leads/icons';
+import { drawerMeta, formatCount, formatDate, notRecorded } from './leads/leadFormat';
 
-const DASH = '—';
+/** A lead's details as a right side drawer (a full height sheet on phones). Read only, apart from Edit lead. */
+export function LeadDrawer({ lead, onClose, onEdit }: { lead: Lead | null; onClose: () => void; onEdit: (lead: Lead) => void }) {
+  return (
+    <Dialog.Root open={lead !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        {lead === null ? null : <Panel lead={lead} onClose={onClose} onEdit={onEdit} />}
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
 
-/** A lead in full: every field, the contact links the server built, and the notes. */
-export function LeadDrawer({ lead, onClose, onEdit, onDelete }: { lead: Lead | null; onClose: () => void; onEdit: (lead: Lead) => void; onDelete: (lead: Lead) => void }) {
-  const links = lead?.contact_links;
-  const contacts = lead === null || links === undefined ? [] : [
-    { label: t('admin.leads.call'), href: links.tel, text: lead.phone_display },
-    { label: t('admin.leads.whatsapp'), href: links.whatsapp, text: lead.phone_display },
-    { label: t('admin.leads.instagram'), href: links.instagram, text: lead.instagram_handle === '' ? '' : `@${lead.instagram_handle}` },
-    { label: t('admin.leads.email'), href: links.email, text: lead.email },
-    { label: t('admin.leads.website'), href: links.website, text: lead.website },
-  ].filter((contact) => contact.href !== null);
+function Panel({ lead, onClose, onEdit }: { lead: Lead; onClose: () => void; onEdit: (lead: Lead) => void }) {
+  const links = lead.contact_links;
+  const actions: { label: string; href: string | null; icon: ComponentType<SVGProps<SVGSVGElement>>; newTab?: boolean; tone?: string }[] = [
+    { label: 'WhatsApp', href: links.whatsapp, icon: MessagesSquareIcon, newTab: true, tone: ' leads-page__quick-action--whatsapp' },
+    { label: 'Instagram', href: links.instagram, icon: CameraIcon, newTab: true },
+    { label: 'Email', href: links.email, icon: MailIcon },
+    { label: 'Website', href: links.website, icon: GlobeIcon, newTab: true },
+    { label: 'Call', href: links.tel, icon: PhoneIcon },
+  ];
+  const rows: [string, string][] = [
+    ['Phone', lead.phone_display],
+    ['Instagram', lead.instagram_handle === '' ? '' : `@${lead.instagram_handle}`],
+    ['Email', lead.email],
+    ['Website', lead.website],
+    ['Follow-up', formatDate(lead.follow_up_date)],
+    ['Last contacted', lead.last_contacted_at_label ?? ''],
+    ['Found', formatDate(lead.found_at)],
+    ['Followers', lead.followers === null ? '' : formatCount(lead.followers)],
+  ];
+  const meta = drawerMeta(lead);
+  const missing = notRecorded(lead);
 
   return (
-    <Drawer
-      open={lead !== null}
-      title={lead?.name ?? ''}
-      subtitle={t('admin.leads.lead_details')}
-      size="lg"
-      onClose={onClose}
-      footer={lead === null ? undefined : (
-        <Cluster>
-          <Button variant="secondary" type="button" icon={<Icon icon={PencilIcon} />} onClick={() => onEdit(lead)}>{t('admin.leads.edit')}</Button>
-          <Button variant="danger-outline" type="button" icon={<Icon icon={Trash2Icon} />} onClick={() => onDelete(lead)}>{t('admin.leads.delete')}</Button>
-        </Cluster>
-      )}
-    >
-      {lead === null ? null : (
-        <Stack gap="6">
-          <DescriptionList
-            columns={2}
-            wrap
-            items={[
-              { label: t('admin.leads.status'), value: <StatusBadge status={lead.status} label={lead.status_label} /> },
-              { label: t('admin.leads.source'), value: lead.source_label ?? DASH },
-              { label: t('admin.leads.type'), value: lead.type_label ?? DASH },
-              { label: t('admin.leads.city'), value: lead.city || DASH },
-              { label: t('admin.leads.region'), value: lead.region || DASH },
-              { label: t('admin.leads.followers'), value: lead.followers === null ? DASH : lead.followers.toLocaleString('en-US') },
-              { label: t('admin.leads.found_on'), value: lead.found_at_label ?? DASH },
-              { label: t('admin.leads.import_batch'), value: lead.import_batch ?? DASH },
-              { label: t('admin.leads.follow_up_date'), value: lead.follow_up_label === null ? DASH : <Badge tone={lead.overdue ? 'danger' : 'neutral'}>{lead.follow_up_label}</Badge> },
-              { label: t('admin.leads.last_contacted'), value: lead.last_contacted_label ?? DASH },
-              { label: t('admin.leads.added_on'), value: lead.created_label ?? DASH },
-            ]}
-          />
-          <Stack gap="2">
-            <Text as="h3" weight="semibold">{t('admin.leads.contact_details')}</Text>
-            {contacts.length === 0 ? (
-              <Text tone="muted">{DASH}</Text>
-            ) : (
-              <Stack gap="2">
-                {contacts.map((contact) => (
-                  <Text as="div" key={contact.label}>
-                    <InlineLink href={contact.href ?? '#'} dir="ltr">{contact.label}: {contact.text}</InlineLink>
-                  </Text>
-                ))}
-              </Stack>
-            )}
-          </Stack>
-          <Stack gap="2">
-            <Text as="h3" weight="semibold">{t('admin.leads.notes')}</Text>
-            <Text tone={lead.notes === '' ? 'muted' : 'default'} preWrap>{lead.notes === '' ? DASH : lead.notes}</Text>
-          </Stack>
-        </Stack>
-      )}
-    </Drawer>
+    <div className="leads-page__drawer">
+      <Dialog.Overlay className="leads-page__drawer-backdrop" />
+      <Dialog.Content className="leads-page__drawer-panel" aria-describedby={undefined}>
+        <header className="leads-page__drawer-header">
+          <div className="leads-page__drawer-heading">
+            <Dialog.Title className="leads-page__drawer-title">{lead.name}</Dialog.Title>
+            {meta !== '' ? <p className="leads-page__drawer-meta">{meta}</p> : null}
+            <div className="leads-page__drawer-badges">
+              <span className={`leads-page__badge leads-page__badge--${lead.badge}`}>{lead.status_label}</span>
+              {lead.source_label ? <span className="leads-page__badge leads-page__badge--source">{lead.source_label}</span> : null}
+            </div>
+          </div>
+          <button type="button" className="leads-page__drawer-close" onClick={onClose} aria-label="Close lead details">
+            <XIcon className="leads-page__drawer-close-icon" aria-hidden="true" />
+          </button>
+        </header>
+
+        <div className="leads-page__drawer-body">
+          {actions.some((action) => action.href) ? (
+            <div className="leads-page__quick-actions" role="group" aria-label="Contact this lead">
+              {actions.map(({ label, href, icon: ActionIcon, newTab, tone }) => (href ? (
+                <a key={label} className={`leads-page__quick-action${tone ?? ''}`} href={href} target={newTab ? '_blank' : undefined} rel={newTab ? 'noopener noreferrer' : undefined}>
+                  <ActionIcon className="leads-page__quick-action-icon" aria-hidden="true" />
+                  <span>{label}</span>
+                  {newTab ? <span className="leads-page__sr-only">(opens in a new tab)</span> : null}
+                </a>
+              ) : null))}
+            </div>
+          ) : null}
+
+          <dl className="leads-page__dl">
+            {rows.map(([label, value]) => (value !== '' ? (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd className="leads-page__dl-number">
+                  {value}
+                  {label === 'Follow-up' && lead.overdue ? <span className="leads-page__overdue-tag">Overdue</span> : null}
+                </dd>
+              </div>
+            ) : null))}
+          </dl>
+
+          <section className="leads-page__drawer-section" aria-labelledby="lead-details-notes-title">
+            <h3 id="lead-details-notes-title" className="leads-page__drawer-section-title">Notes</h3>
+            {lead.notes !== '' ? <p className="leads-page__drawer-notes">{lead.notes}</p> : <p className="leads-page__drawer-empty">No notes yet.</p>}
+          </section>
+
+          <div className="leads-page__drawer-record">
+            {missing !== '' ? <p>{missing}</p> : null}
+            {lead.record_line !== '' ? <p>{lead.record_line}</p> : null}
+            {lead.converted_user_id !== null ? <p>Linked to a therapist account (user ID {lead.converted_user_id})</p> : null}
+          </div>
+        </div>
+
+        <footer className="leads-page__drawer-footer">
+          <button type="button" className="leads-page__toggle" onClick={onClose}>Close</button>
+          <button type="button" className="leads-page__toggle leads-page__drawer-edit" onClick={() => onEdit(lead)}>
+            <PencilIcon className="leads-page__drawer-btn-icon" aria-hidden="true" />
+            Edit lead
+          </button>
+        </footer>
+      </Dialog.Content>
+    </div>
   );
 }

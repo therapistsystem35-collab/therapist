@@ -33,11 +33,12 @@ type Tone = 'records' | 'documents';
 /*
  * Production only ships the `w-10` utility (responsive-utils.css): the records table's `w-[180px]` … `w-[190px]` heads
  * are never compiled, so under `table-layout: fixed` at 100% the other columns share what the 40px index leaves equally.
- * The health profile applies only the index width to records; the documents table (auto layout) keeps its 130px
- * actions column. The case page sizes every column but one (`number` … `icon-actions`), so its unsized column (the
- * name) takes the free width: `count` for a small number (sets), `icon-actions` for two 32px outlined squares.
+ * The health profile applies only the index width to records; the documents table (auto layout) sizes its actions
+ * column for four 32px outlined squares (View, Download, Edit, Delete: 4 x 32 + 3 x 6 gap + 24 padding = 170px). The case page sizes every column but one (`number` … `icon-actions`), so its unsized column (the
+ * name) takes the free width: `count` for a small number (sets), `icon-actions` for two 36px outlined squares
+ * (`icon-actions-3` for three: View, Download, Delete on the case files).
  */
-export type RecordTableWidth = 'index' | 'number' | 'count' | 'date' | 'short' | 'actions' | 'row-actions' | 'icon-actions' | 'doc-actions';
+export type RecordTableWidth = 'index' | 'number' | 'count' | 'date' | 'short' | 'actions' | 'row-actions' | 'icon-actions' | 'icon-actions-3' | 'doc-actions';
 
 const WIDTH: Record<RecordTableWidth, string> = {
   index: 'w-10',
@@ -48,7 +49,8 @@ const WIDTH: Record<RecordTableWidth, string> = {
   actions: 'w-44',
   'row-actions': 'w-[13.5rem]',
   'icon-actions': 'w-28',
-  'doc-actions': 'w-[130px]',
+  'icon-actions-3': 'w-40',
+  'doc-actions': 'w-[170px]',
 };
 
 /*

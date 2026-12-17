@@ -10,7 +10,7 @@ import {
   SidebarMenuItem,
   useSidebarCollapsed,
 } from '@/components/common/layout/Sidebar';
-import { adminNavLabel, splitDeveloperItems } from '@/lib/admin/nav';
+import { adminSectionPath, adminNavLabel, splitDeveloperItems } from '@/lib/admin/nav';
 import { shellPath, isActivePath } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { ContactSubmissionBadge, NotificationBadge } from './NavBadges';
@@ -24,7 +24,8 @@ import { t } from '@/lib/i18n/t';
  * On the collapsed rail every group renders open, so every item keeps its icon.
  */
 export function SidebarNavGroups({ shell }: { shell: ShellData }) {
-  const currentPath = shellPath(useLocation().pathname);
+  const path = shellPath(useLocation().pathname);
+  const currentPath = shell.panel === 'admin' ? adminSectionPath(path) : path;
   const collapsed = useSidebarCollapsed();
   // Admin only: Whish Pay and Seeds sit at the end of System under a "Developer" label.
   const { groups, developer, hostIndex } = shell.panel === 'admin' ? splitDeveloperItems(shell.navigation) : { groups: shell.navigation, developer: [], hostIndex: -1 };

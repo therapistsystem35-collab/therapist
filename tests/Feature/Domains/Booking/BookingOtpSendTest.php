@@ -107,7 +107,7 @@ it('refuses an invalid phone with its reason', function (string $phone, string $
 ]);
 
 it('sends a code to a phone with many missed appointments like any other and refuses nothing', function (): void {
-    $therapist = otpTherapist(['strike_limit' => 2]);
+    $therapist = otpTherapist();
     BookingStrike::factory()->count(2)->create(['therapist_id' => $therapist->id, 'phone_hash' => otpHashOf('71 123 456')]);
 
     $code = otpSendAndCapture($therapist->id, '71 123 456');

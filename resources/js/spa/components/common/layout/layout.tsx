@@ -1,10 +1,12 @@
+import { useCompactAdmin } from '@/lib/kit/adminKit';
 import type { ReactNode } from 'react';
 
 const GAP = { '2': 'gap-2', '3': 'gap-3', '4': 'gap-4', '6': 'gap-6' } as const;
 
 /** Vertical rhythm. Gap is a token step. */
 export function Stack({ gap = '4', children }: { gap?: '2' | '3' | '4' | '6'; children?: ReactNode }) {
-  return <div className={`flex flex-col ${GAP[gap]}`}>{children}</div>;
+  const compact = useCompactAdmin();
+  return <div className={`flex flex-col ${compact && gap === '6' ? 'gap-3' : GAP[gap]}`}>{children}</div>;
 }
 
 const GRID_GAP = { '3': 'gap-3', '4': 'gap-4' } as const;

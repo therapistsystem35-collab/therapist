@@ -35,8 +35,11 @@ import {
 } from "@/components/common/icons";
 import { useLocale } from "@/lib/i18n/I18nProvider";
 import { t } from "@/lib/i18n/t";
-import type { BookingHourRange } from "../../../../lib/api/physio/settings";
+import { whenText } from "./TimeOffCard";
+import type { BookingHourRange, BookingSettingsPayload } from "../../../../lib/api/physio/settings";
 import {
+    blockWhen,
+    serverLocationAt,
     copyToAllDays,
     copyWeekFrom,
     MAX_RANGES_PER_DAY,
@@ -62,10 +65,14 @@ const problemKey = {
 /** "Where and when": each place with its offered switch, Quick fill and, when offered, its week of hours. */
 export function WhereWhenCard({
     draft,
+    server,
+    onTimeOff,
     timezone,
     onEdit,
 }: {
     draft: BookingDraft;
+    server: BookingSettingsPayload;
+    onTimeOff: (locationId: string) => void;
     timezone: string | undefined;
     onEdit: (change: (current: BookingDraft) => BookingDraft) => void;
 }) {
@@ -202,6 +209,9 @@ export function WhereWhenCard({
             ) : (
                 draft.locations.map((location) => {
                     const problems = hasProblems(location.id);
+                    const saved = serverLocationAt(draft, server, location);
+                    const block = server.blocks.find((row) => !row.location_id || row.location_id === saved?.id);
+                    const custom = location.new_duration_min != null || location.returning_duration_min != null || location.min_notice_hours != null || location.daily_cap != null;
                     // A broken range keeps its place open, so the red text is never hidden behind a summary.
                     const expanded =
                         location.offered &&
@@ -280,40 +290,70 @@ export function WhereWhenCard({
                             }
                             toggle={
                                 location.offered ? (
-                                    <Button
-                                        variant="secondary"
-                                        disabled={expanded && problems}
-                                        aria-expanded={expanded}
-                                        aria-label={t(
-                                            expanded
-                                                ? "physio.settings_booking_tab.done_hours_label"
-                                                : "physio.settings_booking_tab.edit_hours_label",
-                                            { name: location.name },
-                                        )}
-                                        faceClassName={`${BOOKING_BTN} ${BOOKING_BTN_QUIET} ${BOOKING_BTN_SMALL}`}
-                                        onClick={() =>
-                                            setEditing((current) => ({
-                                                ...current,
-                                                [location.id]: !expanded,
-                                            }))
-                                        }
-                                    >
-                                        {t(
-                                            expanded
-                                                ? "physio.settings_booking_tab.done_hours"
-                                                : "physio.settings_booking_tab.edit_hours",
-                                        )}
-                                        <Icon
-                                            icon={
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Button
+                                            variant="secondary"
+                                            disabled={expanded && problems}
+                                            aria-expanded={expanded}
+                                            aria-label={t(
                                                 expanded
-                                                    ? ChevronUpIcon
-                                                    : ChevronDownIcon
+                                                    ? "physio.settings_booking_tab.done_hours_label"
+                                                    : "physio.settings_booking_tab.edit_hours_label",
+                                                { name: location.name },
+                                            )}
+                                            faceClassName={`${BOOKING_BTN} ${BOOKING_BTN_QUIET} ${BOOKING_BTN_SMALL}`}
+                                            onClick={() =>
+                                                setEditing((current) => ({
+                                                    ...current,
+                                                    [location.id]: !expanded,
+                                                }))
                                             }
-                                        />
-                                    </Button>
+                                        >
+                                            {t(
+                                                expanded
+                                                    ? "physio.settings_booking_tab.done_hours"
+                                                    : "physio.settings_booking_tab.edit_hours",
+                                            )}
+                                            <Icon
+                                                icon={
+                                                    expanded
+                                                        ? ChevronUpIcon
+                                                        : ChevronDownIcon
+                                                }
+                                            />
+                                        </Button>
+                                        {saved ? (
+                                            <Button
+                                                variant="secondary"
+                                                faceClassName={`${BOOKING_BTN} ${BOOKING_BTN_QUIET} ${BOOKING_BTN_SMALL}`}
+                                                aria-label={t("physio.settings_booking_tab.add_at", { name: location.name })}
+                                                onClick={() => onTimeOff(saved.id)}
+                                            >
+                                                {t("physio.settings_booking_tab.add_time_off")}
+                                            </Button>
+                                        ) : null}
+                                    </div>
                                 ) : undefined
                             }
                         >
+                            {location.offered ? (
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-small text-muted-foreground">
+                                    <span>{t("physio.settings_booking_tab.location_times", {
+                                        first: location.new_duration_min ?? draft.form.new_duration_min,
+                                        repeat: location.returning_duration_min ?? draft.form.returning_duration_min,
+                                    })}</span>
+                                    {custom ? (
+                                        <a href="#booking-overrides" className="font-semibold text-primary underline">
+                                            {t("physio.settings_booking_tab.overrides")}
+                                        </a>
+                                    ) : null}
+                                    {block ? (
+                                        <a href="#booking-time-off" className="basis-full rounded-lg bg-muted px-3 py-2 text-foreground hover:underline">
+                                            <strong>{t("physio.settings_booking_tab.time_off")}</strong> · {whenText(blockWhen(block, locale))}
+                                        </a>
+                                    ) : null}
+                                </div>
+                            ) : null}
                             {expanded ? (
                                 <>
                                     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2.5">

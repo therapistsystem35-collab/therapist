@@ -135,64 +135,23 @@ export function BookingSteps({
     );
 }
 
-/** The link, read-only, always left to right, on one line. `shown` may be shortened in the middle; `full` is its title and its name for a screen reader. */
-export function BookingLinkBox({
-    label,
-    shown,
-    full,
-}: {
-    label: string;
-    shown: string;
-    full: string;
-}) {
+/** Keep the exact URL available for manual copying, including on narrow screens. */
+export function BookingLinkBox({ label, full }: { label: string; full: string }) {
     return (
-        <div className="flex min-h-10 min-w-0 items-center gap-2 rounded-[0.625rem] border border-border bg-muted px-3 py-1.5 text-sm text-foreground">
+        <div className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-border bg-muted px-3 py-2 text-sm text-foreground">
             <Icon icon={LinkIcon} />
             <span
+                id="booking-public-link"
                 dir="ltr"
                 title={full}
-                aria-hidden="true"
-                className="min-w-0 truncate"
+                aria-label={label}
+                role="textbox"
+                aria-readonly="true"
+                tabIndex={0}
+                className="min-w-0 select-all [overflow-wrap:anywhere]"
             >
-                {shown}
+                {full}
             </span>
-            <span className="sr-only">
-                {label}: {full}
-            </span>
-        </div>
-    );
-}
-
-/** The link card's body: the link, then Copy (primary) and the secondary group, the "save first" hint, and the stats. */
-export function BookingLinkBlock({
-    box,
-    copy,
-    actions,
-    hint,
-    children,
-}: {
-    box: ReactNode;
-    copy: ReactNode;
-    actions: ReactNode;
-    hint?: ReactNode;
-    children?: ReactNode;
-}) {
-    return (
-        <div className="flex flex-col gap-2.5">
-            {box}
-            <div className="flex flex-col gap-2 @xl:flex-row @xl:flex-wrap">
-                <div className="flex flex-col [&>*]:max-lg:h-11 @xl:[&>*]:min-w-40">
-                    {copy}
-                </div>
-                <div
-                    role="group"
-                    className="flex flex-wrap gap-2 @xl:flex-nowrap [&>*]:flex-[1_1_7rem] @xl:[&>*]:flex-none"
-                >
-                    {actions}
-                </div>
-            </div>
-            {hint}
-            {children}
         </div>
     );
 }
@@ -263,6 +222,7 @@ export function BookingCopyButton({
     copiedLabel,
     disabled = false,
     describedBy,
+    onResult,
     quiet = false,
 }: {
     text: string;
@@ -272,6 +232,7 @@ export function BookingCopyButton({
     describedBy?: string;
     /** The outlined secondary look instead of the filled primary one. */
     quiet?: boolean;
+    onResult: (success: boolean) => void;
 }) {
     const [copied, setCopied] = useState(false);
     const timer = useRef<number | undefined>(undefined);
@@ -279,8 +240,9 @@ export function BookingCopyButton({
     useEffect(() => () => window.clearTimeout(timer.current), []);
 
     async function copy() {
-        await copyText(text);
-        setCopied(true);
+        const success = await copyText(text);
+        onResult(success);
+        setCopied(success);
         window.clearTimeout(timer.current);
         timer.current = window.setTimeout(() => setCopied(false), 2000);
     }

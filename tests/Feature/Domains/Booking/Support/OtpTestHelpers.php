@@ -39,7 +39,7 @@ if (! function_exists('otpTherapist')) {
     {
         $user = User::factory()->therapist()->create(['phone' => '+9617'.random_int(1000000, 9999999)]);
         TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-        BookingSettings::factory()->create(array_merge(['therapist_id' => $user->id, 'enabled' => true, 'strike_limit' => 2], $settings));
+        BookingSettings::factory()->create(array_merge(['therapist_id' => $user->id, 'enabled' => true], $settings));
 
         return $user;
     }

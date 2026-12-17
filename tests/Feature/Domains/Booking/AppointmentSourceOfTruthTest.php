@@ -208,7 +208,7 @@ it('moves the upcoming count to the new patient phone and audits the change with
 });
 
 it('keys the strike by the new patient phone when the appointment is missed after the change', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [, $appointment] = truthConfirmed($therapist, $location);
     $other = createRequestPatient($therapist, '71 999 888', 'Other', 'Person');
     bookingEditAppointment($therapist, $appointment, ['patientId' => $other->id]);
@@ -220,7 +220,7 @@ it('keys the strike by the new patient phone when the appointment is missed afte
 });
 
 it('moves an existing strike to the new patient phone when the patient changes after the no-show', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [, $appointment] = truthConfirmed($therapist, $location);
     $other = createRequestPatient($therapist, '71 999 888', 'Other', 'Person');
 

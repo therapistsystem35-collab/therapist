@@ -265,7 +265,7 @@ export function CaseCompare({ closed, patientId, caseId, caseTitle, patientName,
               >
                 <thead className="text-xs text-field-label-foreground">
                   <tr>
-                    <th scope="col" className="w-[33%] max-sm:rtl:w-[28%]">
+                    <th scope="col" className="max-sm:w-[33%] max-sm:rtl:w-[28%]">
                       {text('compare_measure')}
                     </th>
                     <th scope="col" className={visitTone[0].header}>

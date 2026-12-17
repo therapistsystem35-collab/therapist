@@ -59,7 +59,15 @@ const row = (id: string, extra: Partial<BookingRow> = {}): BookingRow => ({
   insideCutoff: false,
   canCancelRequest: true,
   canCancelAppointment: false,
+  canChange: false,
+  changeLimitReached: false,
+  change: null,
   ...extra,
+});
+
+const changeable = row('r3', {
+  state: 'confirmed', statusText: 'Confirmed', canCancelRequest: false, canCancelAppointment: true, canChange: true,
+  change: { therapistId: 't1', locationId: 'loc1', date: '2026-11-09', time: '10:00' },
 });
 
 const open = (routes: Record<string, Handler> = {}) =>
@@ -164,6 +172,65 @@ describe('patient BookAppointmentPage', () => {
     await press(byRole(dialog, 'button', 'Cancel appointment'));
     await waitFor(() => page.api.calls(`POST ${BOOKING}/requests/:id/cancel-appointment`).length === 1);
     expect(page.api.last(`POST ${BOOKING}/requests/:id/cancel-appointment`)?.url).toBe(`${BOOKING}/requests/r2/cancel-appointment`);
+  });
+
+  it('changes a confirmed appointment to a new day and time at the same place (Phase 3.2)', async () => {
+    const page = await loaded({
+      [`GET ${BOOKING}/mine`]: { data: { rows: [changeable, row('r4', { state: 'confirmed', statusText: 'Confirmed', canCancelRequest: false, canCancelAppointment: true, changeLimitReached: true })] } },
+      [`POST ${BOOKING}/requests/:id/change`]: { data: { title: 'Your appointment time has changed. The clinic has been told.', status: 'success', retry: false } },
+    });
+    await waitFor(() => hasText(page.root, 'Your bookings'));
+    expect(page.root.querySelectorAll('[data-change-time]')).toHaveLength(1);
+    expect(hasText(page.root, 'To change this time again, please contact the clinic.')).toBe(true);
+
+    await press(byRole(page.root, 'button', 'Change time'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog'), 'the change dialog');
+    expect(hasText(dialog, 'Now: Mon, Nov 9 · 10:00 AM')).toBe(true);
+    await choose(await waitFor(() => byLabel(dialog, 'New day'), 'the days'), '2026-11-10');
+    await press(await waitFor(() => byRole(dialog, 'radio', '11:00 AM'), 'the times'));
+    expect(page.api.last(`GET ${BOOKING}/slots`)?.params).toEqual({ therapistId: 't1', locationId: 'loc1', date: '2026-11-10' });
+    await press(byRole(dialog, 'button', 'Save the new time'));
+
+    await waitFor(() => page.api.calls(`POST ${BOOKING}/requests/:id/change`).length === 1);
+    const call = page.api.last(`POST ${BOOKING}/requests/:id/change`);
+    expect(call?.url).toBe(`${BOOKING}/requests/r3/change`);
+    expect(bodyOf(call)).toEqual({ locationId: 'loc1', date: '2026-11-10', time: '11:00' });
+    await waitFor(() => !byRole(page.root, 'dialog'), 'the dialog to close');
+  });
+
+  it('keeps the dialog open and asks again when the new time was just taken', async () => {
+    const page = await loaded({
+      [`GET ${BOOKING}/mine`]: { data: { rows: [changeable] } },
+      [`POST ${BOOKING}/requests/:id/change`]: { data: { title: 'That time was just taken. Your appointment is unchanged. Pick another time.', status: 'warning', retry: true } },
+    });
+    await press(await waitFor(() => byRole(page.root, 'button', 'Change time')));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog'));
+    await choose(await waitFor(() => byLabel(dialog, 'New day')), '2026-11-09');
+    await press(await waitFor(() => byRole(dialog, 'radio', '11:00 AM')));
+    await press(byRole(dialog, 'button', 'Save the new time'));
+
+    await waitFor(() => hasText(dialog, 'That time was just taken. Your appointment is unchanged. Pick another time.'));
+    expect(byRole(page.root, 'dialog')).not.toBeNull();
+    expect(byRole(dialog, 'radio', '11:00 AM')?.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('offers Change time in Arabic', async () => {
+    const page = await renderPage(<BookAppointmentPage />, {
+      path: '/patient-dashboard/book-appointment',
+      panel: 'patient',
+      locale: 'ar',
+      routes: {
+        [`GET ${BOOKING}/options`]: options([maya]),
+        [`GET ${BOOKING}/days`]: days,
+        [`GET ${BOOKING}/slots`]: slots,
+        [`GET ${BOOKING}/mine`]: { data: { rows: [changeable, row('r4', { changeLimitReached: true })] } },
+      },
+    });
+    await press(await waitFor(() => byRole(page.root, 'button', 'تغيير الموعد'), 'the Arabic button'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog'));
+    expect(hasText(dialog, 'تغيير موعدك')).toBe(true);
+    expect(byRole(dialog, 'button', 'حفظ الموعد الجديد')).not.toBeNull();
+    expect(hasText(page.root, 'لتغيير هذا الموعد مرة أخرى، يرجى التواصل مع العيادة.')).toBe(true);
   });
 
   it('shows a retryable error when the options fail', async () => {

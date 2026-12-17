@@ -32,6 +32,7 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
   const url = location.pathname + location.search;
   const [payload, setPayload] = useState<BookingPayload | null>(takeEmbedded);
   const [pending, setPending] = useState(false);
+  const timesRequest = useRef(0);
   const [timesLoading, setTimesLoading] = useState(false);
   const [offline, setOffline] = useState<{ retry: () => void; server?: boolean } | null>(null);
   const submitRef = useRef<((target: string, body: Record<string, unknown>) => Promise<void>) | null>(null);
@@ -85,6 +86,8 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
     }
 
     shownKey.current = location.key;
+    timesRequest.current++;
+    setTimesLoading(false);
     let cancelled = false;
 
     const show = (): void => {
@@ -122,8 +125,11 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
       const slug = typeof payload?.props.slug === 'string' ? payload.props.slug : '';
       const page = `/book/${slug}/time?date=${encodeURIComponent(date)}&month=${encodeURIComponent(month)}`;
 
+      // Rapid date changes can complete out of order. Only the latest may update slots or history.
+      const request = ++timesRequest.current;
       setTimesLoading(true);
       const answer = await bookingRequest('get', `/book/${slug}/times?date=${encodeURIComponent(date)}`);
+      if (request !== timesRequest.current) return;
       setTimesLoading(false);
 
       if (answer.kind === 'offline' || answer.kind === 'server_error') {

@@ -1,3 +1,4 @@
+import { useListState } from '@/lib/admin/listState';
 import { useState } from 'react';
 import { Text } from '@/components/common/Text';
 import { Icon, PencilIcon, PlusIcon, SparklesIcon } from '@/components/common/icons';
@@ -32,9 +33,9 @@ type Row = CaseBriefLimit;
 
 export function CaseBriefLimitsPage() {
   usePageMeta({ title: t('admin.case_brief_limits.ai_brief_limits'), breadcrumbs: [{ url: null, label: t('admin.case_brief_limits.ai_brief_limits') }] });
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('all');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useListState('search', '');
+  const [status, setStatus] = useListState('status', 'all');
+  const [page, setPage] = useListState('page', 1);
   const [toggling, setToggling] = useState<Row | null>(null);
 
   const query = useCaseBriefLimits({ search: search.trim(), status, page });

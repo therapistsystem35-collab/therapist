@@ -1,3 +1,4 @@
+import { useCompactAdmin } from '@/lib/kit/adminKit';
 import type { ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -29,6 +30,7 @@ export interface PageHeaderProps {
 
 /** Page title row. Title, subtitle, actions, and an optional breadcrumb. */
 export function PageHeader({ title = '', heading, subtitle, leading, meta, actions, breadcrumb, hideTitle = false, subtitleLabel, subtitleLoading = false, layout = 'default' }: PageHeaderProps) {
+  const compact = useCompactAdmin();
   const admin = layout === 'admin';
   const hasSubtitle = subtitleLoading || (subtitle !== undefined && subtitle !== null && subtitle !== '');
   const subtitleA11y = subtitleLabel !== undefined ? { role: 'group' as const, 'aria-label': subtitleLabel } : {};
@@ -40,7 +42,7 @@ export function PageHeader({ title = '', heading, subtitle, leading, meta, actio
         <div className="min-w-0">
           {breadcrumb !== undefined && <div className="mb-1">{breadcrumb}</div>}
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className={hideTitle ? 'sr-only' : 'text-page-title font-semibold text-foreground'}>{heading !== undefined ? heading : title}</h1>
+            <h1 className={hideTitle ? 'sr-only' : compact ? 'text-2xl leading-tight font-bold tracking-tight text-foreground [overflow-wrap:anywhere]' : 'text-page-title font-semibold text-foreground'}>{heading !== undefined ? heading : title}</h1>
             {meta !== undefined && <div className="flex flex-wrap items-center gap-2">{meta}</div>}
           </div>
           {hasSubtitle &&
@@ -51,8 +53,8 @@ export function PageHeader({ title = '', heading, subtitle, leading, meta, actio
             ) : (
               // A string subtitle stays a <p>; a node (chips) goes in a <div> so block children stay valid.
               typeof subtitle === 'string' ? (
-                <p className={admin ? 'mt-1 text-sm text-muted-foreground max-lg:line-clamp-2 lg:truncate' : 'mt-1 text-sm text-muted-foreground'} {...subtitleA11y}>
-                  {subtitle}
+                <p className={admin && !compact ? 'mt-1 text-sm text-muted-foreground max-lg:line-clamp-2 lg:truncate' : 'mt-1 text-sm text-muted-foreground'} {...subtitleA11y}>
+                  {compact ? <bdi>{subtitle}</bdi> : subtitle}
                 </p>
               ) : (
                 <div className="mt-1 text-sm text-muted-foreground" {...subtitleA11y}>
@@ -62,7 +64,7 @@ export function PageHeader({ title = '', heading, subtitle, leading, meta, actio
             ))}
         </div>
       </div>
-      {actions !== undefined && <div className={admin ? 'flex shrink-0 flex-wrap items-center justify-end gap-2 max-sm:w-full max-sm:flex-col-reverse max-sm:items-stretch' : 'flex flex-wrap items-center gap-2'}>{actions}</div>}
+      {actions !== undefined && <div className={compact ? 'flex min-w-0 flex-wrap items-center gap-2' : admin ? 'flex shrink-0 flex-wrap items-center justify-end gap-2 max-sm:w-full max-sm:flex-col-reverse max-sm:items-stretch' : 'flex flex-wrap items-center gap-2'}>{actions}</div>}
     </header>
   );
 }

@@ -1,6 +1,9 @@
+import { Link } from 'react-router-dom';
 import { useState, useSyncExternalStore } from 'react';
 import {
   BanknoteIcon,
+  ChevronRightIcon,
+  RefreshCwIcon,
   CircleCheckIcon,
   ClipboardListIcon,
   ClockIcon,
@@ -19,7 +22,7 @@ import {
   UsersRoundIcon,
 } from '@/components/common/icons';
 import { Page } from '@/components/common/layout/Page';
-import { ButtonLink } from '@/components/common/Button';
+import { Button, ButtonLink } from '@/components/common/Button';
 import { Badge } from '@/components/common/Badge';
 import { Card } from '@/components/common/Card';
 import { DataTable } from '@/components/common/DataTable';
@@ -32,7 +35,7 @@ import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
 import { StatusBadge } from '@/components/common/admin/StatusBadge';
 import { Text } from '@/components/common/Text';
 import { ActivityFeed } from '@/components/common/ActivityFeed';
-import { Grid, Inline, OrderedSection } from '@/components/common/layout/layout';
+import { Inline, OrderedSection } from '@/components/common/layout/layout';
 import { PulseDot } from '@/components/common/StatusDot';
 import {
   useAdminDashboard,
@@ -103,6 +106,14 @@ export function AdminDashboard() {
     <PageHeader
       layout="admin"
       title={t('admin.dashboard.admin_dashboard')}
+      actions={
+        <>
+          <ButtonLink to="/admin-dashboard/settings" variant="secondary" icon={<Icon icon={SettingsIcon} />}>{t('admin.dashboard.open_settings')}</ButtonLink>
+          <Button type="button" variant="secondary" icon={<Icon icon={RefreshCwIcon} />} busy={dashboard.isFetching} onClick={() => void dashboard.refetch()}>
+            {t('admin.ui.refresh_dashboard')}
+          </Button>
+        </>
+      }
       subtitle={t('admin.dashboard.central_control_center_for_therapists_patients_billing_storage')}
     />
   );
@@ -121,9 +132,13 @@ export function AdminDashboard() {
       {header}
 
       <Metrics data={data} loading={loading} online={online} connected={connected} onViewOnline={() => setSheetOpen(true)} />
-      <AttentionBlock stats={data?.attention_stats} loading={loading} />
-      <QuickActions />
-      <RecentActivity items={data?.recent_activity} loading={loading} />
+      <div className="contents xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] xl:items-start xl:gap-4">
+        <AttentionBlock stats={data?.attention_stats} loading={loading} />
+        <div className="contents xl:grid xl:gap-4">
+          <QuickActions />
+          <RecentActivity items={data?.recent_activity} loading={loading} />
+        </div>
+      </div>
 
       <Drawer open={sheetOpen} title={t('admin.dashboard.online_accounts')} subtitle={t('admin.dashboard.admins_and_therapists_connected_now')} onClose={() => setSheetOpen(false)}>
         <DataTable
@@ -185,14 +200,20 @@ function Metrics({
       <StatGrid columns="auto">
         <AdminStatCard
           loading={loading}
+          tone="primary"
           label={t('admin.dashboard.total_therapists')}
+          to="/admin-dashboard/therapists"
+          actionLabel={t('admin.dashboard.total_therapists')}
           value={formatCount(data?.therapist_stats.total ?? 0)}
           helper={t('admin.dashboard.across_all_clinics')}
           icon={<Icon icon={UsersIcon} size="md" />}
         />
         <AdminStatCard
           loading={loading}
+          tone="primary"
           label={t('admin.dashboard.total_patients')}
+          to="/admin-dashboard/patients"
+          actionLabel={t('admin.dashboard.total_patients')}
           value={formatCount(data?.patient_stats.total ?? 0)}
           helper={t('admin.dashboard.value_active_value_2_disabled', { value: formatCount(data?.patient_stats.active ?? 0), value_2: formatCount(data?.patient_stats.disabled ?? 0) })}
           icon={<Icon icon={HeartIcon} size="md" />}
@@ -227,7 +248,10 @@ function Metrics({
         />
         <AdminStatCard
           loading={loading}
+          tone="success"
           label={t('admin.dashboard.active_subscriptions')}
+          to="/admin-dashboard/therapists?ending=current"
+          actionLabel={t('admin.dashboard.active_subscriptions')}
           value={formatCount(data?.subscription_stats.active_count ?? 0)}
           icon={<Icon icon={CircleCheckIcon} size="md" />}
         />
@@ -235,6 +259,8 @@ function Metrics({
           <AdminStatCard
             loading={loading}
             label={t('admin.dashboard.monthly_revenue')}
+            to="/admin-dashboard/billing"
+            actionLabel={t('admin.dashboard.monthly_revenue')}
             value={revenue.current_label}
             helper={t('admin.dashboard.revenue_period')}
             delta={revenue.change_label}
@@ -246,6 +272,8 @@ function Metrics({
           <AdminStatCard
             loading={loading}
             label={t('admin.dashboard.monthly_revenue')}
+            to="/admin-dashboard/billing"
+            actionLabel={t('admin.dashboard.monthly_revenue')}
             value={revenue?.current_label ?? ''}
             helper={t('admin.dashboard.revenue_period_no_prior')}
             icon={<Icon icon={BanknoteIcon} size="md" />}
@@ -253,7 +281,10 @@ function Metrics({
         )}
         <AdminStatCard
           loading={loading}
+          tone="primary"
           label={t('admin.dashboard.total_storage_used')}
+          to="/admin-dashboard/storage"
+          actionLabel={t('admin.dashboard.total_storage_used')}
           value={data?.storage_labels.total ?? ''}
           helper={t('admin.dashboard.average_avg_across_value_therapists', { average: data?.storage_labels.average ?? '', value: formatCount(data?.storage_therapist_count ?? 0) })}
           icon={<Icon icon={ServerIcon} size="md" />}
@@ -261,6 +292,8 @@ function Metrics({
         <AdminStatCard
           loading={loading}
           label={t('admin.dashboard.subscriptions_expiring_in_7_days')}
+          to="/admin-dashboard/therapists?ending=reminder"
+          actionLabel={t('admin.dashboard.subscriptions_expiring_in_7_days')}
           value={formatCount(expiring)}
           helper={
             <span className="flex flex-wrap items-center gap-2">
@@ -292,6 +325,13 @@ function Metrics({
 
 type AttentionCard = { key: keyof Attention; title: string; hint: string; status: AdminStatusKey; tone: StatTone; icon: IconComponent };
 
+const attentionPages: Record<keyof Attention, string> = {
+  expired_subscriptions: 'therapists?ending=expired',
+  payment_alerts: 'billing',
+  high_storage_users: 'storage',
+  pending_activations: 'therapists?status=pending',
+};
+
 function AttentionBlock({ stats, loading }: { stats: Attention | undefined; loading: boolean }) {
   const cards: AttentionCard[] = [
     { key: 'expired_subscriptions', title: t('admin.dashboard.expired_subscriptions'), hint: t('admin.dashboard.expired_subscriptions_hint'), status: 'expired', tone: 'danger', icon: TriangleAlertIcon },
@@ -302,31 +342,34 @@ function AttentionBlock({ stats, loading }: { stats: Attention | undefined; load
 
   return (
     <OrderedSection phoneOrder={1} stack labelledBy="ops-dash-insights-heading">
-      <SectionTitle id="ops-dash-insights-heading">{t('admin.dashboard.needs_attention')}</SectionTitle>
-      {/* One column on phones (a badge beside the title and a helper line need the full width), two from 640px. */}
-      <Grid columns={2} gap="3">
-        {cards.map((card) => {
-          const count = stats?.[card.key] ?? 0;
-          const raised = count > 0;
-
-          return (
-            <AdminStatCard
-              key={card.key}
-              loading={loading}
-              label={
-                <span className="flex items-start justify-between gap-2">
-                  <Text as="span" tone="inherit">{card.title}</Text>
-                  {raised ? <StatusBadge status={card.status} /> : null}
+      <Card title={<span id="ops-dash-insights-heading">{t('admin.dashboard.needs_attention')}</span>}>
+        <div className="-my-3 divide-y">
+          {cards.sort((a, b) => Number(!!stats?.[b.key]) - Number(!!stats?.[a.key])).map(card => {
+            const count = stats?.[card.key] ?? 0;
+            const raised = count > 0;
+            const content = (
+              <>
+                <span aria-hidden="true" className={`hidden size-9 shrink-0 items-center justify-center rounded-lg sm:flex ${!raised ? 'bg-muted text-muted-foreground' : card.tone === 'danger' ? 'bg-destructive/10 text-destructive' : 'bg-warning/10 text-warning'}`}>
+                  <Icon icon={card.icon} size="md" />
                 </span>
-              }
-              value={formatCount(count)}
-              helper={card.hint}
-              tone={raised ? card.tone : 'neutral'}
-              icon={<Icon icon={card.icon} size="md" />}
-            />
-          );
-        })}
-      </Grid>
+                <span className="grid min-w-0 flex-1 gap-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
+                    {card.title}{raised && <StatusBadge status={card.status} />}
+                    <strong className="ms-auto text-lg font-bold tabular-nums">{loading ? '…' : formatCount(count)}</strong>
+                  </span>
+                  <span className="text-label text-muted-foreground"><bdi>{card.hint}</bdi></span>
+                </span>
+                {raised && <span className="text-muted-foreground group-hover:text-primary rtl:rotate-180"><Icon icon={ChevronRightIcon} /></span>}
+              </>
+            );
+            const row = 'group -mx-4 flex items-center gap-3 px-4 py-3';
+            return raised ? (
+              <Link key={card.key} className={row + ' hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary'}
+                to={`/admin-dashboard/${attentionPages[card.key]}`}>{content}</Link>
+            ) : <div key={card.key} className={row} aria-busy={loading}>{content}</div>;
+          })}
+        </div>
+      </Card>
     </OrderedSection>
   );
 }
@@ -364,15 +407,14 @@ function QuickActions() {
     { to: '/admin-dashboard/billing', label: t('admin.dashboard.view_billing'), icon: BanknoteIcon },
     { to: '/admin-dashboard/system-errors', label: t('admin.dashboard.system_errors'), icon: TriangleAlertIcon },
     { to: '/admin-dashboard/system-activity', label: t('admin.dashboard.system_activity'), icon: FileTextIcon },
-    { to: '/admin-dashboard/settings', label: t('admin.dashboard.open_settings'), icon: SettingsIcon },
   ];
 
   return (
     <OrderedSection phoneOrder={1} stack labelledBy="ops-dash-quick-heading">
-      <SectionTitle id="ops-dash-quick-heading">{t('admin.dashboard.quick_actions')}</SectionTitle>
-      <div className="flex flex-wrap gap-2">
+      <h2 id="ops-dash-quick-heading" className="sr-only">{t('admin.dashboard.quick_actions')}</h2>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
         {links.map((link) => (
-          <ButtonLink key={link.to} to={link.to} variant="secondary" size="md" icon={<Icon icon={link.icon} />}>
+          <ButtonLink key={link.to} to={link.to} variant="secondary" size="sm" icon={<Icon icon={link.icon} />}>
             {link.label}
           </ButtonLink>
         ))}

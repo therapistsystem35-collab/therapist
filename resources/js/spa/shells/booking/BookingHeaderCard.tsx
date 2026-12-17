@@ -30,7 +30,7 @@ export function BookingHeaderCard({ payload }: { payload: BookingPayload }) {
           </span>
         )}
         <div className="min-w-0">
-          <p className="m-0 truncate text-lg leading-tight font-bold" data-therapist-name>
+          <p className="m-0 break-words text-lg leading-tight font-bold" data-therapist-name>
             {name}
           </p>
           {mode === 'chosen' && location ? (
@@ -55,14 +55,14 @@ export function BookingHeaderCard({ payload }: { payload: BookingPayload }) {
       </div>
       {mode === 'auto' && location ? (
         <div
-          className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-2.5 sm:rounded-brand-control sm:border sm:border-tl-border sm:bg-tl-tint sm:px-3.5 sm:py-2.5"
+          className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 text-sm rounded-brand-control bg-tl-tint px-3 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
           data-header-location
         >
-          <MapPinIcon className="size-5 flex-none text-tl-blue sm:row-span-3 sm:self-start" aria-hidden="true" />
-          <p className="m-0 truncate font-bold">{location.name}</p>
-          {location.address.trim() !== '' ? <p className="m-0 hidden text-tl-muted sm:col-start-2 sm:block">{location.address}</p> : null}
+          <MapPinIcon className="size-5 flex-none text-tl-blue row-span-2 self-start" aria-hidden="true" />
+          <p className="m-0 break-words font-bold">{location.name}</p>
+          {location.address.trim() !== '' ? <p className="m-0 col-start-2 break-words text-tl-muted">{location.address}</p> : null}
           {header?.directions ? (
-            <a className={cn(bookingTapLinkClass, '-my-2 font-semibold sm:col-start-2')} href={header.directions} rel="noopener noreferrer" target="_blank">
+            <a className={cn(bookingTapLinkClass, '-my-2 col-start-2 justify-self-start font-semibold sm:col-start-3 sm:row-start-1 sm:row-span-2')} href={header.directions} rel="noopener noreferrer" target="_blank">
               {t('booking.get_directions')}
             </a>
           ) : null}

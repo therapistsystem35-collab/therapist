@@ -169,8 +169,9 @@ const BASE = '/admin/therapists';
 const therapistUrl = (id: string) => apiUrl(BASE, id);
 const refreshArea = [queryKeys.admin.therapistsRoot] as const;
 
-export function useTherapists(filters: TherapistFilters) {
+export function useTherapists(filters: TherapistFilters, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: queryKeys.admin.therapists(filters),
     queryFn: async () => (await api.get<TherapistList>(BASE, {
       params: {

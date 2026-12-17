@@ -385,3 +385,25 @@ it('forbids a therapist from every new lead endpoint', function (): void {
     $this->postJson('/api/admin/leads/import/confirm', ['token' => str_repeat('a', 40)])->assertForbidden();
     expect(TherapistLead::query()->count())->toBe(1);
 });
+
+it('answers the drawer and card fields, and counts a follow-up as overdue only after its day', function (): void {
+    Carbon::setTestNow('2026-11-01 12:00:00');
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)->postJson('/api/admin/leads', [
+        'name' => 'Due Today',
+        'phone' => '+96170123456',
+        'status' => 'contacted',
+        'follow_up_date' => '2026-11-01',
+    ])->assertCreated();
+
+    $this->getJson('/api/admin/leads')
+        ->assertOk()
+        ->assertJsonPath('data.rows.0.overdue', false)
+        ->assertJsonPath('data.rows.0.record_line', 'Added 1 Nov 2026 · Updated 1 Nov 2026')
+        ->assertJsonPath('data.rows.0.converted_user_id', null)
+        ->assertJsonPath('data.rows.0.last_contacted_at_label', TherapistLead::query()->firstOrFail()->last_contacted_at?->format('j M Y, g:i A'))
+        ->assertJsonPath('data.new_this_week_days', 7)
+        ->assertJsonPath('data.import.sheet', 'New leads')
+        ->assertJsonPath('data.import.max_file_kb', 5120);
+});

@@ -37,7 +37,6 @@ class BookingSettingsFactory extends Factory
             'daily_cap' => null,
             'response_window_hours' => 24,
             'cancel_cutoff_hours' => 12,
-            'strike_limit' => 2,
             'max_upcoming_per_phone' => 2,
             'notify_email' => true,
         ];

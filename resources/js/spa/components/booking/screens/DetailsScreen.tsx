@@ -1,6 +1,6 @@
 import { toAsciiDigits } from '@/lib/booking/digits';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CircleAlertIcon, MessagesSquareIcon } from '@/components/common/icons';
+import { CircleAlertIcon } from '@/components/common/icons';
 import { BookingCountryButton } from '@/components/common/BookingCountryButton';
 import { cn } from '@/lib/cn';
 import { bookingAlertClass, bookingButtonClass, bookingChoiceClass, bookingChoiceInputClass, bookingFormClass, bookingInputClass, bookingLabelClass } from '@/lib/booking/classes';
@@ -30,6 +30,7 @@ export interface DetailsProps extends BookingProps {
   /** The day and time picked on the time step, for the summary bar. */
   slot?: ChosenSlot | null;
   returning: boolean;
+  newPaused?: boolean;
   countries: Country[];
   phoneNational: string | null;
   fullName: string | null;
@@ -327,6 +328,19 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
   const forSomeoneElse = answers.booking_for !== 'me';
   const describe = (name: string, hint: string | null, error: string | null) => [hint, error ? `${name}-error` : null].filter(Boolean).join(' ') || undefined;
 
+  const continueNew = props.newPaused ? (
+    <p role="status" className="text-sm text-tl-muted">{t('booking.notice.link_paused_title')}</p>
+  ) : (
+    <button
+      type="button"
+      className={noMatch || locked ? bookingButtonClass('secondary', 'w-full sm:w-auto') : 'inline-flex min-h-11 items-center text-start text-sm font-semibold text-tl-primary underline underline-offset-4'}
+      disabled={pending}
+      onClick={() => void submit(`/book/${props.slug}/details/new`, {})}
+      data-continue-new
+    >
+      {t(noMatch || locked ? 'booking.details.continue_new' : 'booking.details.no_code')}
+    </button>
+  );
   // Keys drawn under their field; the summary lists the rest.
   const formShown = !(returning && (noMatch || locked));
   const detailsInline = formShown ? [returning ? 'booking_code' : 'full_name', 'phone', ...(!returning && forSomeoneElse ? ['booker_name'] : []), ...(turnstileOn() ? ['turnstile'] : [])] : [];
@@ -337,7 +351,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
         progress={props.progress}
         above={<BookingSummaryBar slot={props.slot} />}
         title={t(returning ? 'booking.details.title_returning' : 'booking.details.title_new')}
-        lead={t(returning ? 'booking.details.lead_returning' : 'booking.details.lead_new')}
+        lead={!returning && otp ? <span id="phone-hint">{t('booking.details.code_note')}</span> : t(returning ? 'booking.details.lead_returning' : 'booking.details.lead_new')}
       />
       <ErrorSummary props={props} inline={detailsInline} />
 
@@ -362,15 +376,7 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
                 {t('booking.details.try_again')}
               </a>
             ) : null}
-            <button
-              type="button"
-              className={bookingButtonClass('secondary', 'w-full sm:w-auto')}
-              aria-busy={pending ? 'true' : undefined}
-              onClick={() => void submit(`/book/${props.slug}/details/new`, {})}
-              data-continue-new
-            >
-              {t('booking.details.continue_new')}
-            </button>
+            {continueNew}
           </div>
         </>
       ) : null}
@@ -418,13 +424,13 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
                 maxLength={100}
                 value={answers.full_name}
                 onChange={(event) => set('full_name')(event.target.value)}
-                aria-describedby={describe('full_name', 'full_name-hint', nameError)}
+                aria-describedby={describe('full_name', answers.booking_for === 'child' ? 'full_name-hint' : null, nameError)}
                 aria-invalid={nameError ? 'true' : undefined}
                 required
               />
-              <p className="mt-2 mb-0 text-[0.8125rem] text-tl-muted" id="full_name-hint">
-                {t('booking.details.name_hint')}
-              </p>
+              {answers.booking_for === 'child' ? (
+                <p className="mt-2 mb-0 text-[0.8125rem] text-tl-muted" id="full_name-hint">{t('booking.details.name_hint')}</p>
+              ) : null}
               <BookingFieldError name="full_name" error={nameError} />
               {forSomeoneElse ? (
                 <>
@@ -497,19 +503,15 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
                 {t('booking.details.booking_code_hint')}
               </p>
               <BookingFieldError name="booking_code" error={codeError} />
+              {!noMatch && !locked ? continueNew : null}
             </>
-          ) : otp ? (
-            <p className="mt-2 mb-0 flex items-center gap-1.5 text-[0.8125rem] text-tl-muted" id="phone-hint">
-              <MessagesSquareIcon className="size-4 flex-none" aria-hidden="true" />
-              {t('booking.details.code_note')}
-            </p>
           ) : null}
 
           <BotTrap inputRef={trap} />
           <div className="mt-4">
             <TurnstileBox id="details-turnstile" failed={failed} error={fieldError(props, 'turnstile')} />
           </div>
-          <BookingActionBar>
+          <BookingActionBar sticky={false}>
             <TurnstileSubmit label={otp && !returning ? t('booking.details.send_code') : t('booking.continue')} token={token} onSubmit={send} />
           </BookingActionBar>
         </form>

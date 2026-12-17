@@ -4,7 +4,7 @@ import { EllipsisIcon, Icon, LockIcon, LogOutIcon } from '@/components/common/ic
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Drawer } from '@/components/common/Drawer';
-import { adminNavLabel } from '@/lib/admin/nav';
+import { adminSectionPath, adminNavLabel } from '@/lib/admin/nav';
 import { shellPath, isActivePath, pathMatches } from '../../lib/shell/paths';
 import type { ShellData, ShellNavItem } from '../../lib/shell/types';
 import { LogoutForm } from './LogoutForm';
@@ -31,7 +31,8 @@ export function MobileNav({
   primaryUrls?: string[];
   homeLabel?: string;
 }) {
-  const currentPath = shellPath(useLocation().pathname);
+  const path = shellPath(useLocation().pathname);
+  const currentPath = shell.panel === 'admin' ? adminSectionPath(path) : path;
   const physio = shell.panel === 'physio';
   const labelOf = (item: Item) => (shell.panel === 'admin' ? adminNavLabel(item, t) : item.label);
   const planLock = usePlanLock();

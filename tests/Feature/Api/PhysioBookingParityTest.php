@@ -159,8 +159,4 @@ it('adds and removes time off, resets the link and rejects a bad settings form',
     $this->deleteJson('/api/physio/settings/booking/blocks/'.$id)
         ->assertOk()
         ->assertJsonPath('data.blocks', []);
-
-    $this->postJson('/api/physio/settings/booking/link/reset')
-        ->assertOk()
-        ->assertJsonStructure(['data' => ['url', 'display']]);
 });

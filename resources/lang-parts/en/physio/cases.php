@@ -407,6 +407,8 @@ return [
         'type' => 'Type',
         'size' => 'Size',
         'date' => 'Date',
+        'view' => 'View',
+        'view_file_name' => 'View :file_name',
         'download_file_name' => 'Download :file_name',
         'delete_file_name' => 'Delete :file_name',
         'files_attached_to_value' => 'Files attached to :value',

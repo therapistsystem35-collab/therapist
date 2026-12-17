@@ -96,11 +96,11 @@ describe('time', () => {
 });
 
 describe('details', () => {
-  it('asks a new patient for the name, with the child hint', () => {
+  it('asks a new patient for the name, without a child hint for self', () => {
     const details = text(recorded('details-new'));
 
     expect(details).toContain('Full name');
-    expect(details).toContain("Booking for a child? Enter the child's name.");
+    expect(details).not.toContain("Booking for a child? Enter the child's name.");
     expect(details).not.toContain("We'll send a code on WhatsApp.");
   });
 

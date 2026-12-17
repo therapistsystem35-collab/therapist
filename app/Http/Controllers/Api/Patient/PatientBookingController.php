@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\Actions\CancelAppointmentByPatientAction;
 use App\Domains\Booking\Actions\CancelBookingRequestByPatientAction;
+use App\Domains\Booking\Actions\ChangeAppointmentByPatientAction;
 use App\Domains\Booking\Actions\CreateBookingRequestAction;
 use App\Domains\Booking\DTO\CreateBookingRequestData;
 use App\Domains\Booking\DTO\SlotQueryData;
@@ -104,11 +105,33 @@ final class PatientBookingController
         return MutationResultResource::of([...BookingPortalCopy::outcome($result), 'saved' => BookingPortalCopy::saved($result)]);
     }
 
-    public function mine(BookingPortalService $portal): JsonResponse
+    public function mine(BookingPortalService $portal, ChangeAppointmentByPatientAction $change): JsonResponse
     {
         $viewer = PatientRecords::viewer();
 
-        return (new BookingRowsResource($portal->requestsFor($viewer), $viewer->fullName()))->response();
+        // "Change time" follows the manage link's rules (cutoff, returning, not blocked, change limit).
+        $rows = array_map(static fn (array $row): array => [
+            ...$row,
+            'canChange' => ! $row['readOnly'] && $change->allowed($row['view']),
+            'changeLimitReached' => ! $row['readOnly'] && $change->limitReached($row['view']),
+        ], $portal->requestsFor($viewer));
+
+        return (new BookingRowsResource($rows, $viewer->fullName()))->response();
+    }
+
+    /** Answers the toast (`title`, `status` success / warning) and `retry` when the old time was kept. */
+    public function changeAppointment(Request $request, string $bookingRequest, ChangeAppointmentByPatientAction $change): JsonResponse
+    {
+        $viewer = PatientRecords::viewer();
+        $validated = $request->validate(PatientBookingRules::change());
+
+        return MutationResultResource::of(BookingPortalCopy::changeToast($change->executeForPortal(
+            EncryptedId::decode($bookingRequest),
+            $viewer,
+            EncryptedId::decode($validated['locationId']),
+            $validated['date'],
+            $validated['time'],
+        )));
     }
 
     /** Answers the toast (`title`, `status` success / warning). */

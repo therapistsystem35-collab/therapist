@@ -188,8 +188,9 @@ export function useExportAdminPatients() {
   }));
 }
 
-export function useAdminPatients(filters: AdminPatientFilters) {
+export function useAdminPatients(filters: AdminPatientFilters, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: queryKeys.admin.patients(filters),
     queryFn: async () => {
       try {

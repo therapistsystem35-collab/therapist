@@ -8,7 +8,6 @@ import {
 } from "@/components/common/booking-settings/BookingControls";
 import {
     BookingDisclosure,
-    BookingSubsection,
 } from "@/components/common/booking-settings/BookingTimeOff";
 import { t, tChoice } from "@/lib/i18n/t";
 import type {
@@ -52,7 +51,7 @@ type Setting = {
     hint: string;
 };
 
-/** "More options": a card that starts closed, with the booking window, the session rules and the email switch. */
+/** Each settings group can be reviewed and edited independently. */
 export function MoreOptionsCard({
     draft,
     server,
@@ -103,6 +102,7 @@ export function MoreOptionsCard({
         describe: (count: number) => string,
     ) => {
         const value = location[key] ?? null;
+        const inherited = key === "daily_cap" ? emptyLabel : `${emptyLabel} · ${describe(draft.form[key])}`;
 
         return (
             <BookingSelect
@@ -111,7 +111,7 @@ export function MoreOptionsCard({
                 infoLabel={info(label)}
                 value={value === null ? "" : String(value)}
                 choices={[
-                    { value: "", label: emptyLabel },
+                    { value: "", label: inherited },
                     ...choices(base, describe, ...(value === null ? [] : [value])),
                 ]}
                 onChange={(next) =>
@@ -156,15 +156,16 @@ export function MoreOptionsCard({
     );
 
     return (
-        <BookingDisclosure
-            title={t("physio.settings_booking_tab.more_options")}
-            hint={t("physio.settings_booking_tab.more_hint")}
-        >
-            <BookingSubsection
+        <>
+            <BookingDisclosure
                 title={t("physio.settings_booking_tab.window_title")}
-                help={t("physio.settings_booking_tab.window_help")}
+                hint={t("physio.settings_booking_tab.window_summary", {
+                    notice: hours(draft.form.min_notice_hours),
+                    days: days(draft.form.horizon_days),
+                })}
             >
-                <BookingFields cols3>
+                <p className="text-small text-muted-foreground">{t("physio.settings_booking_tab.window_help")}</p>
+                <BookingFields>
                     {select({
                         key: "min_notice_hours",
                         label: t("physio.settings_booking_tab.notice_label"),
@@ -181,6 +182,16 @@ export function MoreOptionsCard({
                         suffix: t("physio.settings_booking_tab.horizon_suffix"),
                         hint: t("physio.settings_booking_tab.horizon_hint"),
                     })}
+                </BookingFields>
+            </BookingDisclosure>
+            <BookingDisclosure
+                title={t("physio.settings_booking_tab.changes_title")}
+                hint={t(draft.form.cancel_cutoff_hours ? "physio.settings_booking_tab.changes_summary" : "physio.settings_booking_tab.changes_anytime", {
+                    cutoff: hours(draft.form.cancel_cutoff_hours),
+                    changes: draft.form.max_patient_changes,
+                })}
+            >
+                <BookingFields>
                     {select({
                         key: "cancel_cutoff_hours",
                         label: t("physio.settings_booking_tab.cutoff_label"),
@@ -189,12 +200,26 @@ export function MoreOptionsCard({
                         suffix: t("physio.settings_booking_tab.cutoff_suffix"),
                         hint: t("physio.settings_booking_tab.cutoff_hint"),
                     })}
+                    <BookingNumber
+                        id="booking-max_patient_changes"
+                        label={t("physio.settings_booking_tab.changes_label")}
+                        hint={t("physio.settings_booking_tab.changes_hint")}
+                        infoLabel={info(t("physio.settings_booking_tab.changes_label"))}
+                        min={0}
+                        max={10}
+                        value={draft.form.max_patient_changes}
+                        onChange={(value) => onForm({ max_patient_changes: value })}
+                    />
                 </BookingFields>
-            </BookingSubsection>
-            <BookingSubsection
+            </BookingDisclosure>
+            <BookingDisclosure
                 title={t("physio.settings_booking_tab.sessions_title")}
-                help={t("physio.settings_booking_tab.sessions_help")}
+                hint={t("physio.settings_booking_tab.limits_summary", {
+                    buffer: minutes(draft.form.buffer_min),
+                    visits: draft.form.max_upcoming_per_phone,
+                })}
             >
+                <p className="text-small text-muted-foreground">{t("physio.settings_booking_tab.sessions_help")}</p>
                 <BookingFields cols3>
                     {select({
                         key: "buffer_min",
@@ -216,16 +241,6 @@ export function MoreOptionsCard({
                         onChange={(value) =>
                             onForm({ max_upcoming_per_phone: value })
                         }
-                    />
-                    <BookingNumber
-                        id="booking-max_patient_changes"
-                        label={t("physio.settings_booking_tab.changes_label")}
-                        hint={t("physio.settings_booking_tab.changes_hint")}
-                        infoLabel={info(t("physio.settings_booking_tab.changes_label"))}
-                        min={0}
-                        max={10}
-                        value={draft.form.max_patient_changes}
-                        onChange={(value) => onForm({ max_patient_changes: value })}
                     />
                     {offered.length > 1 ? (
                         <BookingGroup
@@ -253,12 +268,14 @@ export function MoreOptionsCard({
                         )
                     )}
                 </BookingFields>
-            </BookingSubsection>
+            </BookingDisclosure>
             {offered.length > 0 ? (
-                <BookingSubsection
+                <BookingDisclosure
+                    id="booking-overrides"
                     title={t("physio.settings_booking_tab.per_location_title")}
-                    help={t("physio.settings_booking_tab.per_location_help")}
+                    hint={offered.map((location) => location.name).join(t("physio.settings_booking_tab.list_separator"))}
                 >
+                    <p className="text-small text-muted-foreground">{t("physio.settings_booking_tab.per_location_help")}</p>
                     {offered.map((location) => (
                         <BookingGroup
                             key={location.id}
@@ -272,12 +289,13 @@ export function MoreOptionsCard({
                             {own(location, "daily_cap", t("physio.settings_booking_tab.daily_cap_label"), t("physio.settings_booking_tab.daily_cap_none"), DAILY_CAPS, plain)}
                         </BookingGroup>
                     ))}
-                </BookingSubsection>
+                </BookingDisclosure>
             ) : null}
-            <BookingSubsection
+            <BookingDisclosure
                 title={t("physio.settings_booking_tab.emails_title")}
-                help={t("physio.settings_booking_tab.emails_help")}
+                hint={t(draft.form.notify_email ? "physio.settings_booking_tab.notify_on" : "physio.settings_booking_tab.notify_off")}
             >
+                <p className="text-small text-muted-foreground">{t("physio.settings_booking_tab.emails_help")}</p>
                 <BookingSwitchRow
                     id="booking-notify-email"
                     label={t("physio.settings_booking_tab.notify_label")}
@@ -288,7 +306,7 @@ export function MoreOptionsCard({
                     checked={draft.form.notify_email}
                     onChange={(notify_email) => onForm({ notify_email })}
                 />
-            </BookingSubsection>
-        </BookingDisclosure>
+            </BookingDisclosure>
+        </>
     );
 }

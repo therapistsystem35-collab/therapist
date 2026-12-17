@@ -52,14 +52,4 @@ final class BookingSlugRepository
             'created_at' => now(),
         ]);
     }
-
-    /**
-     * Turns every redirect row of this therapist into a dead one.
-     */
-    public function markAllHistoryDead(int $therapistUserId): void
-    {
-        BookingSlugHistory::query()
-            ->where('therapist_id', $therapistUserId)
-            ->update(['mode' => BookingSlugHistory::MODE_DEAD]);
-    }
 }

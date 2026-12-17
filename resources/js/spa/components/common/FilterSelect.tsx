@@ -1,3 +1,4 @@
+import { useCompactAdmin } from '@/lib/kit/adminKit';
 import { useId } from 'react';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -21,6 +22,7 @@ export function FilterSelect({
   onChange,
   label,
   compact = false,
+  grow = false,
   valuePrefix,
   defaultValue,
   touch = false,
@@ -30,15 +32,19 @@ export function FilterSelect({
   onChange: (value: string) => void;
   label?: string;
   compact?: boolean;
+  grow?: boolean;
   valuePrefix?: string;
   defaultValue?: string;
   /** 44px tall below lg (the default is unchanged). */
   touch?: boolean;
 }) {
+  const dense = useCompactAdmin();
+  grow ||= dense;
   const id = useId();
   const { t } = useT();
   const accessibleName = label ?? t('kit.filter');
 
+  defaultValue ??= dense && (options[0]?.value === 'all' || options[0]?.value === '') ? options[0].value : undefined;
   const active = defaultValue !== undefined && value !== defaultValue;
   const select = (
     <NativeSelect
@@ -62,9 +68,9 @@ export function FilterSelect({
   );
 
   return (
-    <div className="grid gap-1">
+    <div className={grow ? 'grid gap-1 md:grow' : 'grid gap-1'}>
       {label !== undefined ? (
-        <label htmlFor={id} className={compact ? 'sr-only' : 'text-label text-muted-foreground'}>
+        <label htmlFor={id} className={compact ? 'sr-only' : dense ? 'text-label font-medium text-muted-foreground' : 'text-label text-muted-foreground'}>
           {label}
         </label>
       ) : null}

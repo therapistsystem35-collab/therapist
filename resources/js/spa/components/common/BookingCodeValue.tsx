@@ -16,8 +16,7 @@ export function BookingCodeValue({ code, copyLabel, copiedLabel }: { code: strin
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   async function copy() {
-    await copyText(code);
-    setCopied(true);
+    setCopied(await copyText(code));
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setCopied(false), 2000);
   }

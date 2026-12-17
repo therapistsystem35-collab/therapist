@@ -11,7 +11,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
 /**
- * Catalog seeds. A row is the seeder's name and its run button; what it creates is told only in the confirmation.
+ * Catalog seeds. A row is the seeder's name and its run button; show the scope before opening the confirmation.
  */
 export function SeedsPage() {
   usePageMeta({ title: t('admin.seeds.seeds'), breadcrumbs: [{ url: null, label: t('admin.seeds.seeds') }] });
@@ -30,6 +30,7 @@ export function SeedsPage() {
               <ListRow
                 key={item.key}
                 title={item.label}
+                meta={item.description}
                 actions={<Button size="sm" variant="secondary" onClick={() => setPending(item)}>{item.button_label}</Button>}
               />
             ))}

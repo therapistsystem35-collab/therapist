@@ -1,3 +1,6 @@
+import { useTableView } from './useTableView';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
+import { useListState } from '@/lib/admin/listState';
 import { useState } from 'react';
 import { Text } from '@/components/common/Text';
 import { DownloadIcon, EyeIcon, Icon, InboxIcon } from '@/components/common/icons';
@@ -52,12 +55,13 @@ const ENQUIRY_TYPES: EnquiryOption[] = [
 export function ContactSubmissionsPage() {
   usePageMeta({ title: t('admin.contact_submissions.contact_submissions'), breadcrumbs: [{ url: null, label: t('admin.contact_submissions.contact_submissions') }] });
 
-  const [search, setSearch] = useState('');
-  const [enquiry, setEnquiry] = useState('all');
-  const [datePreset, setDatePreset] = useState('all');
-  const [appliedFrom, setAppliedFrom] = useState('');
-  const [appliedTo, setAppliedTo] = useState('');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useListState('search', '');
+  const [enquiry, setEnquiry] = useListState('enquiry', 'all');
+  const [datePreset, setDatePreset] = useListState('datePreset', 'all');
+  const [appliedFrom, setAppliedFrom] = useListState('appliedFrom', '');
+  const [appliedTo, setAppliedTo] = useListState('appliedTo', '');
+  const [page, setPage] = useListState('page', 1);
+  const [settledSearch, settleSearch] = useDebouncedValue(search, () => setPage(1));
   const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState<Detail | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -65,7 +69,7 @@ export function ContactSubmissionsPage() {
   const dateActive = datePreset !== 'all' && (datePreset !== 'custom' || (appliedFrom !== '' && appliedTo !== ''));
   const filtered = search.trim() !== '' || enquiry !== 'all' || dateActive;
 
-  const list = useContactSubmissions({ search: search.trim(), enquiry, datePreset, dateFrom: appliedFrom, dateTo: appliedTo, page });
+  const list = useContactSubmissions({ search: settledSearch.trim(), enquiry, datePreset, dateFrom: appliedFrom, dateTo: appliedTo, page });
 
   const rows = list.data?.data ?? [];
   const meta = list.data?.meta;
@@ -103,6 +107,7 @@ export function ContactSubmissionsPage() {
 
   function clearFilters(): void {
     setSearch('');
+    settleSearch('');
     setEnquiry('all');
     setDatePreset('all');
     setAppliedFrom('');
@@ -145,6 +150,7 @@ export function ContactSubmissionsPage() {
       render: actionsFor,
     },
   ];
+  const tableView = useTableView('ContactSubmissions', columns);
 
   return (
     <Page>
@@ -153,7 +159,10 @@ export function ContactSubmissionsPage() {
         title={t('admin.contact_submissions.contact_submissions')}
         subtitle={t('admin.contact_submissions.review_enquiries_received_through_the_public_contact_form')}
         actions={
-          <Button type="button" variant="secondary" disabled={exporting} busy={exporting} busyLabel={t('admin.contact_submissions.queuing')} icon={<Icon icon={DownloadIcon} />} onClick={exportCsv}>{t('admin.contact_submissions.export_csv')}</Button>
+          <>
+            {tableView.control}
+            <Button type="button" variant="secondary" disabled={exporting} busy={exporting} busyLabel={t('admin.contact_submissions.queuing')} icon={<Icon icon={DownloadIcon} />} onClick={exportCsv}>{t('admin.contact_submissions.export_csv')}</Button>
+          </>
         }
       />
 
@@ -162,7 +171,7 @@ export function ContactSubmissionsPage() {
       </StatGrid>
 
       <FilterBar
-        search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: t('admin.contact_submissions.name_or_email'), debounceMs: 300 }}
+        search={{ value: search, onChange: setSearch, placeholder: t('admin.contact_submissions.name_or_email') }}
         filters={
           <>
             <FilterSelect
@@ -195,7 +204,7 @@ export function ContactSubmissionsPage() {
       />
 
       <DataTable
-        columns={columns}
+        columns={tableView.columns} density={tableView.density}
         rows={rows}
         rowKey={(row) => row.id}
         appearance="admin"

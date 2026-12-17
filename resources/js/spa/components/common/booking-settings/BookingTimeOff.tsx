@@ -6,7 +6,6 @@ import {
     Trash2Icon,
 } from "@/components/common/icons";
 import { Collapsible } from "@/components/common/Collapsible";
-import { Subsection } from "@/components/common/Subsection";
 import { CollapsibleTrigger } from "@/components/ui/collapsible";
 
 /** The list of time off. */
@@ -76,19 +75,21 @@ export function BookingTimeOffRow({
 
 /** A card that opens and closes ("More options"): the title and a one-line hint are the button. Closed to start with. */
 export function BookingDisclosure({
+    id,
     title,
     hint,
     children,
 }: {
+    id?: string;
     title: string;
     hint: string;
     children?: ReactNode;
 }) {
     return (
-        <section className="rounded-2xl border border-border bg-card px-6 py-5 shadow-xs">
+        <section id={id} className="scroll-mt-4 rounded-2xl border border-border bg-card px-4 py-4 shadow-xs @md:px-6 @md:py-5">
             <Collapsible>
                 <CollapsibleTrigger className="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                    <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="flex min-w-0 flex-col gap-0.5 [overflow-wrap:anywhere]">
                         <span className="text-body-lg leading-normal font-[650] tracking-[-0.01em] text-foreground">
                             {title}
                         </span>
@@ -107,25 +108,5 @@ export function BookingDisclosure({
                 </Collapsible.Content>
             </Collapsible>
         </section>
-    );
-}
-
-/** A group of fields in More options: the kit Subsection title, one helper line, then the fields; groups after the first are divided by a line. */
-export function BookingSubsection({
-    title,
-    help,
-    children,
-}: {
-    title: string;
-    help: string;
-    children?: ReactNode;
-}) {
-    return (
-        <Subsection title={title} divided>
-            <p className="text-small leading-[1.45] text-muted-foreground">
-                {help}
-            </p>
-            {children}
-        </Subsection>
     );
 }

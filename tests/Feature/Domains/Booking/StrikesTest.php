@@ -43,7 +43,7 @@ function markMissed(AppointmentSchedule $appointment, App\Domains\Users\Models\U
 // ─── Strike recording (spec 14.2, 14.3) ────────────────────────────────────
 
 it('records a strike when an online appointment is marked missed within 7 days after it ended', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [$appointment, $request, $hash] = strikeAppointment($therapist, $location);
 
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
@@ -61,7 +61,7 @@ it('records a strike when an online appointment is marked missed within 7 days a
 });
 
 it('removes the strike when the appointment is moved off missed', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [$appointment] = strikeAppointment($therapist, $location);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
     markMissed($appointment, $therapist);
@@ -74,7 +74,7 @@ it('removes the strike when the appointment is moved off missed', function (): v
 });
 
 it('does not double a strike when the same status is written twice', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [$appointment] = strikeAppointment($therapist, $location);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
     markMissed($appointment, $therapist);
@@ -86,7 +86,7 @@ it('does not double a strike when the same status is written twice', function ()
 });
 
 it('records no strike when the appointment is marked missed more than 7 days after it ended (edge 40)', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [$appointment] = strikeAppointment($therapist, $location);
 
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 14)->setTime(12, 0));
@@ -98,7 +98,7 @@ it('records no strike when the appointment is marked missed more than 7 days aft
 
 it('reads the window from booking.strike_window_days', function (): void {
     config()->set('booking.strike_window_days', 2);
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 5], [2]);
+    [$therapist, [$location]] = acceptSetUp([], [2]);
     [$a] = strikeAppointment($therapist, $location, '71 111 111');
     [$b] = strikeAppointment($therapist, $location, '71 222 222');
 
@@ -112,7 +112,7 @@ it('reads the window from booking.strike_window_days', function (): void {
 });
 
 it('counts the window to the minute: end plus 7 days is in, a minute later is out', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 5], [2]);
+    [$therapist, [$location]] = acceptSetUp([], [2]);
     [$a] = strikeAppointment($therapist, $location, '71 111 111');
     [$b] = strikeAppointment($therapist, $location, '71 222 222');
 
@@ -126,7 +126,7 @@ it('counts the window to the minute: end plus 7 days is in, a minute later is ou
 });
 
 it('never records a strike for a manual appointment or a missed one of another source', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     $manual = availabilityAppointment($therapist, $location, '2026-11-04', '10:00', 45);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
 
@@ -136,7 +136,7 @@ it('never records a strike for a manual appointment or a missed one of another s
 });
 
 it('does not record strikes for other statuses', function (string $to): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [$appointment] = strikeAppointment($therapist, $location);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
 
@@ -149,7 +149,7 @@ it('does not record strikes for other statuses', function (string $to): void {
 })->with(['completed', 'cancelled']);
 
 it('removes the strike with the appointment when it is hard deleted', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [$appointment] = strikeAppointment($therapist, $location);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
     markMissed($appointment, $therapist);
@@ -160,7 +160,7 @@ it('removes the strike with the appointment when it is hard deleted', function (
 });
 
 it('audits the strike a hard delete removes, with the therapist who deleted it, before the row goes', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [$appointment, $request, $hash] = strikeAppointment($therapist, $location);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
     markMissed($appointment, $therapist);
@@ -179,7 +179,7 @@ it('audits the strike a hard delete removes, with the therapist who deleted it, 
 });
 
 it('audits the removed strike on delete even while the feature flag is off, and nothing for an appointment without one', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3], [2]);
+    [$therapist, [$location]] = acceptSetUp([], [2]);
     [$struck] = strikeAppointment($therapist, $location, '71 111 111');
     [$clean] = strikeAppointment($therapist, $location, '71 222 222');
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
@@ -195,7 +195,7 @@ it('audits the removed strike on delete even while the feature flag is off, and 
 });
 
 it('rolls the strike audit back with a delete that rolls back', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [$appointment] = strikeAppointment($therapist, $location);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
     markMissed($appointment, $therapist);
@@ -215,7 +215,7 @@ it('rolls the strike audit back with a delete that rolls back', function (): voi
 });
 
 it('never stops the delete when the strike audit fails', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [$appointment] = strikeAppointment($therapist, $location);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
     markMissed($appointment, $therapist);
@@ -246,7 +246,7 @@ it('dispatches the deleting event inside the delete, carrying the actor, before 
 });
 
 it('records a system change of status as the system, not the therapist', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [$appointment] = strikeAppointment($therapist, $location);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
     markMissed($appointment, $therapist);
@@ -259,7 +259,7 @@ it('records a system change of status as the system, not the therapist', functio
 });
 
 it('records the therapist who moved the appointment off missed', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [$appointment] = strikeAppointment($therapist, $location);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
     markMissed($appointment, $therapist);
@@ -271,7 +271,7 @@ it('records the therapist who moved the appointment off missed', function (): vo
 });
 
 it('does nothing while the feature flag is off', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 3]);
+    [$therapist, [$location]] = acceptSetUp();
     [$appointment] = strikeAppointment($therapist, $location);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
     config()->set('booking.enabled', false);
@@ -295,7 +295,7 @@ it('dispatches the status changed event after commit for every status write', fu
 // ─── The strike limit blocks online booking (spec 14.3, edge 22) ───────────
 
 it('never blocks for missed appointments, however many, pending or direct', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 2], [3]);
+    [$therapist, [$location]] = acceptSetUp([], [3]);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 2)->setTime(10, 0));
 
     foreach (['2026-11-03', '2026-11-04'] as $date) {
@@ -317,7 +317,7 @@ it('never blocks for missed appointments, however many, pending or direct', func
 });
 
 it('treats a phone at the old strike limit like any other after its code', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 1]);
+    [$therapist, [$location]] = acceptSetUp();
     otpSetUp();
     $phone = app(BookingPhoneService::class)->parse('71 123 456');
     $appointment = availabilityAppointment($therapist, $location, '2026-10-01', '10:00');
@@ -330,7 +330,7 @@ it('treats a phone at the old strike limit like any other after its code', funct
 });
 
 it('never affects manual booking by the therapist (spec 14.6)', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 1]);
+    [$therapist, [$location]] = acceptSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
     $hash = app(BookingPhoneService::class)->parse('71 123 456')->hash;
     $appointment = availabilityAppointment($therapist, $location, '2026-10-01', '10:00');
@@ -348,7 +348,7 @@ it('never affects manual booking by the therapist (spec 14.6)', function (): voi
 // ─── Reset ─────────────────────────────────────────────────────────────────
 
 it('resets the missed count of one phone and audits it', function (): void {
-    [$therapist, [$location]] = acceptSetUp(['strike_limit' => 1]);
+    [$therapist, [$location]] = acceptSetUp();
     $hash = app(BookingPhoneService::class)->parse('71 123 456')->hash;
     $otherHash = app(BookingPhoneService::class)->parse('71 999 999')->hash;
     $a = availabilityAppointment($therapist, $location, '2026-10-01', '10:00');

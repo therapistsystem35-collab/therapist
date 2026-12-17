@@ -16,7 +16,7 @@
             "slug": "{slug}",
             "therapist": {
                 "id": "{id}",
-                "name": "Dr. Margarete Carter",
+                "name": "د. Margarete Carter",
                 "initials": "MC"
             },
             "locationCount": 2,
@@ -28,7 +28,7 @@
             "newPaused": false,
             "clinicPhone": "+961 71 123 456",
             "chosen": null,
-            "therapistName": "Dr. Margarete Carter",
+            "therapistName": "د. Margarete Carter",
             "header": {
                 "mode": "auto",
                 "photoUrl": null,

@@ -161,7 +161,7 @@ Unit result: PASS means the named test ran and passed (booking suite, `therapist
 | F17 | Grown dependent gets their own account | PASS (BookingGuardianScenarioTest: "F17 a grown up dependent") | PASS: the grown dependent booked with their own number and file number (done) |  |
 | F18 | Guardian sees child appointment in patient panel | PASS (BookingGuardianScenarioTest: "F18 F19 the guardian sees") | PASS: guardian's portal lists the child's visit |  |
 | F19 | Stranger never sees another family | PASS (BookingGuardianScenarioTest: "F18 F19 the guardian sees") | PASS: another family's account sees nothing of this child |  |
-| F20 | Child messages go to the guardian | PASS (BookingPatientMessagesTest: "F20 a message for a child") | PASS: "accepted" WhatsApp logged to the guardian's number; the child has none |  |
+| F20 | Child messages go to the guardian | PASS (BookingPatientMessagesTest: "F20 a new child booked by a parent: the accepted message goes to the parent number, the child file has no phone" and "F20 a returning child booking sends nothing to the guardian number"; BookingMessageCostTest: "a child appointment is messaged on the guardian number". Citation fixed 17 Dec: the old name did not exist.) | PASS: "accepted" WhatsApp logged to the guardian's number; the child has none |  |
 
 ## G. Accept and reject
 

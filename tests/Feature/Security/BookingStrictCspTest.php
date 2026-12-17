@@ -53,10 +53,12 @@ function assertStrictCsp(TestResponse $response): void
     }
 }
 
-it('enforces the strict policy on every step of the public booking flow', function (): void {
+it('enforces the strict policy on every step of the public booking flow', function (string $locale): void {
     [, , $slug] = publicFlowSetUp(capacities: [1, 1]);
+    $this->withCookie('tl_locale', $locale);
 
-    assertStrictCsp($this->get("/book/{$slug}")->assertOk());
+    $landing = $this->get("/book/{$slug}")->assertOk()->assertSee('dir="'.($locale === 'ar' ? 'rtl' : 'ltr').'"', false);
+    assertStrictCsp($landing);
 
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
     assertStrictCsp($this->get("/book/{$slug}/location")->assertOk());
@@ -78,7 +80,7 @@ it('enforces the strict policy on every step of the public booking flow', functi
 
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     assertStrictCsp($this->get("/book/{$slug}/review")->assertOk());
-});
+})->with(['en', 'ar']);
 
 it('enforces the strict policy on the rate limit notice', function (): void {
     [, , $slug] = publicFlowSetUp();
@@ -88,8 +90,9 @@ it('enforces the strict policy on the rate limit notice', function (): void {
     assertStrictCsp($this->get("/book/{$slug}")->assertStatus(429));
 });
 
-it('enforces the strict policy on the manage link pages', function (): void {
+it('enforces the strict policy on the manage link pages', function (string $locale): void {
     [$therapist, [$location]] = acceptSetUp();
+    $this->withCookie('tl_locale', $locale);
     $request = acceptPending($therapist, $location);
     $token = app(BookingTokenService::class)->forRequest($request->uuid);
     auth()->logout();
@@ -97,7 +100,7 @@ it('enforces the strict policy on the manage link pages', function (): void {
     assertStrictCsp($this->get('/booking/'.$token)->assertOk());
     assertStrictCsp($this->get('/booking/'.$token.'/cancel/request')->assertOk());
     assertStrictCsp($this->get('/booking/'.str_repeat('z', 48)));
-});
+})->with(['en', 'ar']);
 
 it('enforces the strict policy on the map and contact pages', function (): void {
     assertStrictCsp($this->get('/map/'.str_repeat('a', 22))->assertNotFound());

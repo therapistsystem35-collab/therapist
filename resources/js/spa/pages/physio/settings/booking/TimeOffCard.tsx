@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useImperativeHandle, useState, type Ref } from "react";
 import {
     BookingCard,
     BookingNote,
@@ -58,7 +58,7 @@ function blockStartKey(kind: string): string {
 }
 
 /** How a block reads in a row and in the remove question. */
-function whenText(when: BlockWhen): string {
+export function whenText(when: BlockWhen): string {
     if (when.kind === "span") {
         return t(key("block_span"), {
             start: t(key("block_when_time"), {
@@ -83,9 +83,11 @@ function whenText(when: BlockWhen): string {
 
 /** "Time off": the list, "Add time off" and its modal (with what the block runs into), and the remove question. */
 export function TimeOffCard({
+    ref,
     blocks,
     locations,
 }: {
+    ref?: Ref<{ addAt: (locationId: string) => void }>;
     blocks: BookingBlock[];
     locations: BookingLocation[];
 }) {
@@ -115,15 +117,18 @@ export function TimeOffCard({
             },
         });
 
+    const addAt = (locationId: string) => {
+        setPreview(null);
+        block.openWith({ ...BLANK_BLOCK, location_id: locationId });
+    };
+    useImperativeHandle(ref, () => ({ addAt }));
+
     const addButton = (
         <Button
             variant="secondary"
             faceClassName={`${BOOKING_BTN} ${BOOKING_BTN_QUIET} ${BOOKING_BTN_SMALL} [&_svg]:size-[1.0625rem]`}
             icon={<Icon icon={PlusIcon} />}
-            onClick={() => {
-                setPreview(null);
-                block.openWith();
-            }}
+            onClick={() => addAt("")}
         >
             {t(key("add_time_off"))}
         </Button>
@@ -131,6 +136,8 @@ export function TimeOffCard({
 
     return (
         <BookingCard
+            id="booking-time-off"
+            description={t(key("time_off_save"))}
             title={t(key("time_off"))}
             tip={
                 <BookingInfo

@@ -1,3 +1,4 @@
+import { copyAdminValue } from '@/lib/admin/copy';
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { BanknoteIcon, CheckIcon, CopyIcon, Icon, InboxIcon } from '@/components/common/icons';
@@ -32,11 +33,10 @@ const COPIED_MS = 2000;
 function CopyValue({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
+    if (await copyAdminValue(value)) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), COPIED_MS);
-    } catch {
+    } else {
       setCopied(false);
     }
   };
@@ -52,7 +52,7 @@ function CopyValue({ value, label }: { value: string; label: string }) {
 function IntentDetail({ intent }: { intent: WhishIntentDetail }) {
   return (
     <div className="flex flex-col gap-4">
-      <DescriptionList
+      <DescriptionList columns={2} wrap
         items={[
           { label: t('admin.whish_pay.external_id'), value: <code>{intent.external_id}</code> },
           { label: t('admin.whish_pay.status'), value: <StatusBadge status={intent.status} /> },
@@ -64,7 +64,7 @@ function IntentDetail({ intent }: { intent: WhishIntentDetail }) {
               intent.collect_url !== '' ? (
                 <span className="flex items-center gap-1">
                   <a href={intent.collect_url} target="_blank" rel="noopener noreferrer">{t('admin.whish_pay.open_payment_link')}</a>
-                  <IconButton size="sm" label={t('admin.whish_pay.copy_payment_link')} icon={<Icon icon={CopyIcon} />} onClick={() => void navigator.clipboard?.writeText(intent.collect_url).catch(() => undefined)} />
+                  <IconButton size="sm" label={t('admin.whish_pay.copy_payment_link')} icon={<Icon icon={CopyIcon} />} onClick={() => void copyAdminValue(intent.collect_url, t('admin.whish_pay.copied'))} />
                 </span>
               ) : (
                 '—'

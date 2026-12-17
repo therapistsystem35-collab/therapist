@@ -1,3 +1,4 @@
+import { useCompactAdmin } from '@/lib/kit/adminKit';
 import { Icon, LogOutIcon } from '@/components/common/icons';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
@@ -11,6 +12,7 @@ import { t } from '@/lib/i18n/t';
 
 /** Name, email, and sign out at the bottom of the sidebar. The copy hides when the sidebar is collapsed. */
 export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
+  const compact = useCompactAdmin();
   const collapsed = useSidebarCollapsed();
   const { user, urls } = shell;
   const fallback = user.name.slice(0, 1).toUpperCase();
@@ -55,8 +57,8 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
                 {collapsed ? null : signOutLabel}
               </Button>
             </div>
-          ) : collapsed ? (
-            <Button variant="ghost" size="sm" iconOnly type="submit" aria-label={signOutLabel} icon={<Icon icon={LogOutIcon} />}>{signOutLabel}</Button>
+          ) : collapsed || compact ? (
+            <Button variant="ghost" size="sm" iconOnly type="submit" title={signOutLabel} aria-label={signOutLabel} icon={<Icon icon={LogOutIcon} />}>{signOutLabel}</Button>
           ) : (
             <Button variant="ghost" size="sm" type="submit" aria-label={signOutLabel} icon={<Icon icon={LogOutIcon} />}>{signOutLabel}</Button>
           )}

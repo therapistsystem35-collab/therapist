@@ -30,7 +30,8 @@ export function TemplateFillModal({ patientId, caseId, sessionId, closed, target
   const data = entry.data;
   const readOnly = target?.mode === 'view' || closed || data?.read_only === true;
   const errors = Object.fromEntries(Object.entries(fill.fieldErrors).map(([key, message]) => [key.replace(/^answers\./, ''), message]));
-  const subtitle = readOnly ? (closed ? panelText('view_subtitle_closed') : panelText('view_subtitle')) : panelText('fill_subtitle');
+  const editing = !readOnly && data?.filled;
+  const subtitle = readOnly ? (closed ? panelText('view_subtitle_closed') : panelText('view_subtitle')) : editing ? undefined : panelText('fill_subtitle');
   const close = () => {
     fill.reset();
     onClose();
@@ -43,8 +44,8 @@ export function TemplateFillModal({ patientId, caseId, sessionId, closed, target
 
   return (
     <FormModal
-      title={data?.name ?? panelText('template_details')}
-      subtitle={visitLabel ? [visitLabel, subtitle].join(' · ') : subtitle}
+      title={editing ? [panelText('edit'), data.name].join(' · ') : data?.name ?? panelText('template_details')}
+      subtitle={visitLabel ? [visitLabel, subtitle].filter(Boolean).join(' · ') : subtitle}
       dialogId="fill-template"
       size="lg"
       frame="physio"

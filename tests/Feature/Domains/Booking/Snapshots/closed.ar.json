@@ -15,7 +15,7 @@
         "props": {
             "therapist": {
                 "id": "{id}",
-                "name": "Dr. Margarete Carter",
+                "name": "د. Margarete Carter",
                 "initials": "MC"
             },
             "closedKind": "off",
@@ -34,7 +34,7 @@
                     "whatsApp": "https://wa.me/9611876543"
                 }
             ],
-            "therapistName": "Dr. Margarete Carter",
+            "therapistName": "د. Margarete Carter",
             "header": {
                 "mode": "auto",
                 "photoUrl": null,

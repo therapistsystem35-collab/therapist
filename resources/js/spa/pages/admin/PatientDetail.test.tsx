@@ -125,12 +125,12 @@ describe('admin patient detail: loading', () => {
     expect(view).toHaveLength(1);
     expect(view[0].getAttribute('href')).toBe('/admin-dashboard/therapist-details?therapist_id=T1');
     expect(view[0].getAttribute('target')).toBe('_blank');
-    expect(byRole(linked.root, 'link', 'View in therapist panel')?.getAttribute('href')).toBe('/admin-dashboard/therapist-details?therapist_id=T1');
+    expect(byRole(linked.root, 'link', 'View therapist profile')?.getAttribute('href')).toBe('/admin-dashboard/therapist-details?therapist_id=T1');
     linked.unmount();
 
     const none = await open({ therapist: null, therapists: [] });
     expect(hasText(none.root, 'No therapist assigned yet.')).toBe(true);
-    expect(byRole(none.root, 'link', 'View in therapist panel')).toBeNull();
+    expect(byRole(none.root, 'link', 'View therapist profile')).toBeNull();
   });
 });
 
@@ -211,12 +211,23 @@ describe('admin patient detail: identity', () => {
     expect(byLabel(page.root, 'First name')).not.toBeNull();
   });
 
+  it('protects edited identity fields when navigating away', async () => {
+    const page = await open({}, {}, `${URL}&edit=identity`);
+    await typeInto(byLabel(page.root, 'Last name'), 'Test edit');
+    await page.visit('/admin-dashboard/patients');
+    const prompt = await waitFor(() => byRole(page.root, 'alertdialog'));
+    await press(byRole(prompt, 'button', 'Keep editing'));
+    expect((byLabel(page.root, 'Last name') as HTMLInputElement).value).toBe('Test edit');
+  });
+
   it('leaves the form without saving on Cancel', async () => {
     const page = await open({}, {}, `${URL}&edit=identity`);
 
     await press(byRole(page.root, 'button', 'Cancel'));
 
     expect(byLabel(page.root, 'First name')).toBeNull();
+    expect(new URLSearchParams(page.location().search).get('patient')).toBe(PID);
+    expect(new URLSearchParams(page.location().search).has('edit')).toBe(false);
     expect(page.api.calls('PUT /admin/patients/:id')).toHaveLength(0);
   });
 });

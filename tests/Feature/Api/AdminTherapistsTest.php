@@ -228,3 +228,27 @@ it('redirects the therapists page to the react preview', function (): void {
         ->get('/admin-dashboard/therapists')
         ->assertOk()->assertSee('id="root"', false);
 });
+
+it('opens the therapist directory with the same expiry and activation criteria as the dashboard', function (): void {
+    $this->freezeTime();
+    $this->actingAs(User::factory()->admin()->create());
+    $profiles = [];
+    foreach ([-1, 1, 2, 7, 8, 30, 31] as $day) {
+        $profile = TherapistProfile::factory()->create(['subscription_ends_at' => now()->addDays($day)]);
+        $profile->user->forceFill(['account_claimed_at' => $day === 8 ? null : now(), 'blocked_at' => null, 'is_active' => true])->save();
+        $profiles[$day] = $profile->user->email;
+    }
+
+    foreach ([
+        'ending_within=expired' => [-1],
+        'ending_within=current' => [1, 2, 7, 8, 30, 31],
+        'ending_within=reminder' => [2, 7],
+        'ending_within=next30&status=active' => [1, 2, 7, 8, 30],
+        'status=pending' => [8],
+    ] as $query => $days) {
+        $response = $this->getJson('/api/admin/therapists?'.$query)->assertOk();
+        expect(array_column($response->json('data'), 'email'))->toEqualCanonicalizing(
+            array_map(fn ($day) => $profiles[$day], $days)
+        );
+    }
+});

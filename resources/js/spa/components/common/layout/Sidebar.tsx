@@ -1,3 +1,4 @@
+import { useCompactAdmin } from '@/lib/kit/adminKit';
 import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { cn } from '@/lib/cn';
@@ -117,6 +118,7 @@ export function SidebarProvider({
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(() => initialOpen(cookieName, tabletCollapsed));
+  const compact = useCompactAdmin();
   const onTablet = useMediaQuery(TABLET_QUERY) && tabletRail;
   const [tabletOpen, setTabletOpen] = useState(false);
   const onOpenChange = useCallback(
@@ -137,7 +139,7 @@ export function SidebarProvider({
       className={
         variant === 'inset'
           ? INSET_FRAME
-          : 'h-svh min-h-0 overflow-hidden bg-background text-foreground'
+          : compact ? 'h-svh min-h-0 overflow-hidden bg-background text-foreground [--shell-sidebar-w:14.5rem]' : 'h-svh min-h-0 overflow-hidden bg-background text-foreground'
       }
     >
       <CloseMobileOnNavigate />

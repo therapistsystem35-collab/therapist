@@ -229,7 +229,7 @@ it('rejects a session whose stored hash does not match its phone', function (): 
 });
 
 it('does not block a phone below the strike limit', function (): void {
-    [$therapist, [$location]] = createRequestSetUp(['strike_limit' => 2]);
+    [$therapist, [$location]] = createRequestSetUp();
     $phone = createRequestPhone($therapist);
     $appointment = availabilityAppointment($therapist, $location, '2026-10-01', '10:00');
     BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $phone->hash, 'appointment_schedule_id' => $appointment->id]);

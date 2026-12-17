@@ -1,3 +1,4 @@
+import { useListState } from '@/lib/admin/listState';
 import { useMemo, useState } from 'react';
 import { Text } from '@/components/common/Text';
 import { Badge } from '@/components/common/Badge';
@@ -54,12 +55,12 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
     breadcrumbs: [{ url: null, label: t('admin.exercises.exercises') }],
   });
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useListState('search', '');
   const [debounced] = useDebouncedValue(search);
-  const [library, setLibrary] = useState('all');
-  const [bodyArea, setBodyArea] = useState('');
-  const [difficulty, setDifficulty] = useState('');
-  const [status, setStatus] = useState('all');
+  const [library, setLibrary] = useListState('library', 'all');
+  const [bodyArea, setBodyArea] = useListState('bodyArea', '');
+  const [difficulty, setDifficulty] = useListState('difficulty', '');
+  const [status, setStatus] = useListState('status', 'all');
   const [loadingEdit, setLoadingEdit] = useState<string | null>(null);
 
   const list = useAdminExercises({ search: debounced, bodyArea, difficulty, activeStatus: status, defaultFilter: library });

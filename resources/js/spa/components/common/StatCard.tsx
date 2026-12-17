@@ -4,7 +4,7 @@ import { PanelLink } from '@/lib/navigation/PanelLink';
 import { Skeleton as UiSkeleton } from '@/components/ui/skeleton';
 import { ADMIN_STAT_LABEL } from '@/components/ui/adminLooks';
 import { cn } from '@/lib/cn';
-import { useAdminKit } from '@/lib/kit/adminKit';
+import { useAdminKit, useCompactAdmin } from '@/lib/kit/adminKit';
 
 /**
  * KPI tile and the grid that holds it, on shadcn's Card and Skeleton.
@@ -154,6 +154,7 @@ export function StatCard({
   children,
 }: StatCardProps) {
   const admin = useAdminKit();
+  const dense = useCompactAdmin();
   const showDelta = delta !== undefined && delta !== null && delta !== '';
   const showHint = hint !== undefined && hint !== null && hint !== '';
   const showFooter = showDelta || showHint;
@@ -165,7 +166,7 @@ export function StatCard({
     const valueTitle = typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
 
     const card = (
-      <UiCard className="h-full gap-0 p-3 shadow-card sm:p-4" aria-busy={loading ? true : undefined}>
+      <UiCard className={dense ? 'h-full min-w-0 gap-0 rounded-xl px-3 py-3 shadow-card sm:px-4' : 'h-full gap-0 p-3 shadow-card sm:p-4'} aria-busy={loading ? true : undefined}>
         {loading ? (
           <>
             <span className="sr-only">{label}</span>
@@ -181,14 +182,14 @@ export function StatCard({
         ) : (
           <>
             <div className="flex items-start justify-between gap-3">
-              <div className="grid min-w-0 flex-1 gap-1">
-                <p data-slot="stat-card-label" className={cn('text-xs text-muted-foreground', admin && ADMIN_STAT_LABEL)}>{label}</p>
-                {hasEmpty ? <p className="text-sm text-muted-foreground">{emptyText}</p> : <p className="truncate text-xl leading-7 font-semibold tracking-tight tabular-nums" title={valueTitle}>{value}</p>}
+              <div className={dense ? 'grid min-w-0 flex-1 gap-0.5' : 'grid min-w-0 flex-1 gap-1'}>
+                <p data-slot="stat-card-label" className={cn('text-xs text-muted-foreground', dense ? 'text-label font-semibold text-foreground' : admin && ADMIN_STAT_LABEL)}>{label}</p>
+                {hasEmpty ? <p className="text-sm text-muted-foreground">{emptyText}</p> : <p className={dense ? 'text-[1.45rem] leading-tight font-bold tracking-tight tabular-nums [overflow-wrap:anywhere]' : 'truncate text-xl leading-7 font-semibold tracking-tight tabular-nums'} title={valueTitle}>{value}</p>}
                 {showDelta ? <p className={`text-xs font-medium ${INSIGHT_DELTA[tone]}`}>{delta}</p> : null}
                 {showHint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
               </div>
               {hasIcon ? (
-                <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-md max-sm:hidden [&_svg:not([class*='size-'])]:size-5 ${ICON_TONE[tone]}`} aria-hidden="true">
+                <span className={`inline-flex ${dense ? 'size-8 rounded-lg' : 'size-9'} shrink-0 items-center justify-center rounded-md max-sm:hidden [&_svg:not([class*='size-'])]:size-5 ${dense && tone === 'primary' ? 'bg-primary-soft text-primary-ink' : ICON_TONE[tone]}`} aria-hidden="true">
                   {icon}
                 </span>
               ) : null}
@@ -394,7 +395,7 @@ export function StatCard({
             {showHint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
           </div>
           {icon !== undefined && icon !== null ? (
-            <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-md [&_svg:not([class*='size-'])]:size-5 ${ICON_TONE[tone]}`} aria-hidden="true">
+            <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-md [&_svg:not([class*='size-'])]:size-5 ${dense && tone === 'primary' ? 'bg-primary-soft text-primary-ink' : ICON_TONE[tone]}`} aria-hidden="true">
               {icon}
             </span>
           ) : null}
@@ -441,6 +442,7 @@ const AUTO_ODD_LAST = '[&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-c
  * Cells stretch to the row's height. Default: auto-fit from 12rem (unchanged).
  */
 export function StatGrid({ children, variant = 'default', columns }: { children?: ReactNode; variant?: 'default' | 'strip'; columns?: 2 | 3 | 4 | 'auto' }) {
+  const gap = useCompactAdmin() ? 'gap-2.5' : 'gap-3 sm:gap-4';
   if (variant === 'strip') {
     return (
       <div className="grid grid-cols-3 gap-3 max-md:gap-0 max-md:overflow-hidden max-md:rounded-lg max-md:border max-md:border-border max-md:bg-card">
@@ -453,11 +455,11 @@ export function StatGrid({ children, variant = 'default', columns }: { children?
     const count = Children.toArray(children).filter((child) => isValidElement(child)).length;
     const cols = autoColumnCount(count);
 
-    return <div className={`grid gap-3 sm:gap-4 ${AUTO_COLUMNS[cols]} ${cols === 1 ? '' : AUTO_ODD_LAST}`}>{children}</div>;
+    return <div className={`grid ${gap} ${AUTO_COLUMNS[cols]} ${cols === 1 ? '' : AUTO_ODD_LAST}`}>{children}</div>;
   }
 
   if (columns !== undefined) {
-    return <div className={`grid gap-3 sm:gap-4 ${FIXED_COLUMNS[columns]}`}>{children}</div>;
+    return <div className={`grid ${gap} ${FIXED_COLUMNS[columns]}`}>{children}</div>;
   }
 
   return <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-4">{children}</div>;

@@ -22,21 +22,21 @@ export function ProfilePanel({ row }: { row: TherapistDetail }) {
   const identity = useSetPatientIdentityPermission();
 
   return (
-    <Stack gap="4">
+    <Stack gap="3">
       <Card title={t('admin.therapist_details.profile_details')}>
-        <Stack gap="4">
+        <Stack gap="3">
           <DescriptionGroup
             title={t('admin.therapist_details.group_contact')}
             items={[
               {
                 label: t('admin.therapist_details.email'),
                 value: (
-                  <Stack gap="2">
+                  <div className="grid gap-0.5">
                     <Text as="span"><Ltr>{row.email}</Ltr></Text>
                     <Text as="span" size="caption" tone="muted" weight="regular">
                       {t('admin.therapist_details.official_email_for_account_and_verification')}
                     </Text>
-                  </Stack>
+                  </div>
                 ),
               },
               { label: t('admin.therapist_details.phone_number'), value: row.phone_display ? <Ltr>{row.phone_display}</Ltr> : orNone('') },
@@ -51,12 +51,12 @@ export function ProfilePanel({ row }: { row: TherapistDetail }) {
               {
                 label: t('admin.therapist_details.password'),
                 value: row.has_known_password ? (
-                  <Stack gap="2">
+                  <div className="grid gap-0.5">
                     <Text as="span" dir="ltr">{'••••••••'}</Text>
                     <Text as="span" size="caption" tone="muted" weight="regular">
                       {t('admin.therapist_details.hidden_from_admins')}
                     </Text>
-                  </Stack>
+                  </div>
                 ) : orNone(''),
               },
             ]}

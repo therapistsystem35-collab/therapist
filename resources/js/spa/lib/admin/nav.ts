@@ -82,3 +82,18 @@ export function adminNavLabel(item: ShellNavItem, translate: (key: string) => st
 
   return key !== null && ADMIN_NAV_LABEL_KEYS.includes(key) ? translate(`admin.shell.nav.${key}`) : item.label;
 }
+
+/** Detail and edit routes belong to their directory in the sidebar and mobile menu. */
+export function adminSectionPath(path: string) {
+  const section = path.replace(/^\/admin-dashboard\//, '').split('/')[0];
+  const parent: Record<string, string> = {
+    'patient-detail': 'patients',
+    'therapist-details': 'therapists',
+    'exercise-details': 'exercises',
+    'plan-details': 'subscription-plans',
+    'subscription-plans': 'subscription-plans',
+    'blog-posts': 'blog-posts',
+    'blog-categories': 'blog-categories',
+  };
+  return parent[section] ? `/admin-dashboard/${parent[section]}` : path;
+}

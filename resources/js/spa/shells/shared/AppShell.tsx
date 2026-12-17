@@ -1,3 +1,4 @@
+import { useCompactAdmin } from '@/lib/kit/adminKit';
 import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 import { ContentLoader } from '@/components/common/loading/ContentLoader';
@@ -22,7 +23,7 @@ import { AccountMenu } from './AccountMenu';
 import { HeaderBreadcrumb } from './HeaderBreadcrumb';
 import { MobileNav } from './MobileNav';
 import { PageBreadcrumb } from './PageBreadcrumb';
-import { PanelPageSearch } from './PanelPageSearch';
+import { PanelPageSearch, type SearchDialog } from './PanelPageSearch';
 import { SidebarAccountFooter } from './SidebarAccountFooter';
 import { SidebarBrandHeader } from './SidebarBrandHeader';
 import { SidebarNavGroups } from './SidebarNavGroups';
@@ -67,6 +68,7 @@ export function AppShell({
   header = 'full',
   variant = 'sidebar',
   sidebarExtra,
+  sidebarSearch,
   headerStart,
   headerEnd,
   accountBefore,
@@ -90,6 +92,7 @@ export function AppShell({
   /** `inset` = floating page card inside a sidebar-colored frame (Physio). */
   variant?: SidebarVariant;
   sidebarExtra?: ReactNode;
+  sidebarSearch?: SearchDialog;
   headerStart?: ReactNode;
   headerEnd?: ReactNode;
   accountBefore?: ReactNode;
@@ -121,6 +124,7 @@ export function AppShell({
         header={header}
         variant={variant}
         sidebarExtra={sidebarExtra}
+        sidebarSearch={sidebarSearch}
         headerStart={headerStart}
         headerEnd={headerEnd}
         accountBefore={accountBefore}
@@ -145,6 +149,7 @@ function AppShellLayout(props: {
   header: 'full' | 'compact' | 'none';
   variant: SidebarVariant;
   sidebarExtra?: ReactNode;
+  sidebarSearch?: SearchDialog;
   headerStart?: ReactNode;
   headerEnd?: ReactNode;
   accountBefore?: ReactNode;
@@ -159,6 +164,7 @@ function AppShellLayout(props: {
   notice?: ReactNode;
 }) {
   const { shell, width, showSearch, header, variant, sidebarExtra, headerStart, headerEnd, accountBefore, relabel, mobile, mobilePrimary, homeLabel, patientFlow, fill, sidebarToggle, themeControl, notice } = props;
+  const compactAdmin = useCompactAdmin();
   const collapsed = useSidebarCollapsed();
   const crumbs = headerCrumbs(useCurrentPageMeta(), shell.panel_label);
   const physio = shell.panel === 'physio';
@@ -178,6 +184,7 @@ function AppShellLayout(props: {
         <Sidebar variant={variant}>
           <SidebarHeader>
             <SidebarBrandHeader shell={shell} toggle={header === 'none' || sidebarToggle === 'sidebar'} />
+            {props.sidebarSearch && shell.search.length > 0 ? <PanelPageSearch shell={shell} sidebar={props.sidebarSearch} collapsed={collapsed} /> : null}
           </SidebarHeader>
           <SidebarContent panel={sidebarPanel}>
             <SidebarNavGroups shell={shell} />
@@ -247,7 +254,7 @@ function AppShellLayout(props: {
           )}
 
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <div data-shell-body className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain bg-(--shell-body-bg)', physio ? 'pb-[calc(var(--shell-bottom-nav-h)+env(safe-area-inset-bottom))]' : 'pb-16', 'md:pb-0', fill && 'lg:flex lg:flex-col', BODY_WIDTH[width])}>
+            <div data-shell-body className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', compactAdmin ? 'bg-subtle dark:bg-background' : 'bg-(--shell-body-bg)', physio ? 'pb-[calc(var(--shell-bottom-nav-h)+env(safe-area-inset-bottom))]' : 'pb-16', 'md:pb-0', fill && 'lg:flex lg:flex-col', BODY_WIDTH[width])}>
               <div className={`box-border w-full min-w-0 ${physio ? 'px-(--shell-page-pad-x) pt-(--shell-page-pad-top) pb-(--shell-page-pad-bottom)' : 'px-page-gutter py-4'}${fill ? ` lg:flex lg:flex-1 lg:flex-col${physio ? '' : ' lg:pt-3'}` : ''}`}>
                 {notice}
                 {header === 'none' ? <PageBreadcrumb /> : null}

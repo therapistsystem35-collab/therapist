@@ -1,3 +1,4 @@
+import { useListState } from '@/lib/admin/listState';
 import { useState, type FormEvent } from 'react';
 import { Text } from '@/components/common/Text';
 import { Numeric } from '@/components/common/layout/layout';
@@ -39,7 +40,7 @@ const postsLabel = (count: number) => `${count} ${count === 1 ? t('admin.blog_ca
 
 export function BlogCategoriesPage() {
   usePageMeta({ title: t('admin.blog_categories.blog_categories'), breadcrumbs: [{ url: null, label: t('admin.blog_categories.blog_categories') }] });
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useListState('search', '');
   const [pendingDelete, setPendingDelete] = useState<Category | null>(null);
 
   const list = useBlogCategories(search.trim());
@@ -227,7 +228,7 @@ export function BlogCategoryFormPage() {
       />
       <QueryBoundary<unknown> query={source} variant="form">
         {() => (
-          <form id={formId} className="flex flex-col gap-6" onSubmit={submit}>
+          <form id={formId} className="flex flex-col gap-3" onSubmit={submit}>
             <FormSection title={t('admin.blog_categories.names')} columns={2}>
               <Field id="category-name-en" label={t('admin.blog_categories.name_english')} required error={errors.name_en}>
                 <Input id="category-name-en" invalid={Boolean(errors.name_en)} required maxLength={120} value={nameEn} onChange={(event) => setNameEn(event.target.value)} />

@@ -148,6 +148,14 @@ Schedule::job(new ExpireBookingRequestsJob)
     ->withoutOverlapping()
     ->onOneServer();
 
+// Reports a stopped expiry sweep (BookingExpiryWatchdog). A command, so it runs in the scheduler itself and
+// works with no web traffic and with the queue worker down.
+Schedule::command('booking:expiry-heartbeat')
+    ->everyFiveMinutes()
+    ->name('booking-expiry-heartbeat')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Purge names and phone numbers 30 days after a request closed, and delete booking OTPs older than 24 hours.
 Schedule::job(new PurgeBookingRequestDataJob)
     ->dailyAt('03:15')

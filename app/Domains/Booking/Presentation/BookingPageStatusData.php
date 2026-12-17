@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Presentation;
 
+use App\Domains\Appointments\Services\AppointmentClock;
+use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Services\BookingLinkPause;
 use App\Domains\Booking\Services\BookingLinkStatsService;
 use App\Domains\Booking\Services\BookingPageStatusService;
+use App\Domains\Booking\Services\BookingPublicPageService;
+use App\Domains\Booking\Support\BookingNextAvailable;
 use App\Domains\Users\Models\User;
 
 /**
@@ -19,10 +23,12 @@ final class BookingPageStatusData
         private readonly BookingPageStatusService $status,
         private readonly BookingLinkStatsService $stats,
         private readonly BookingLinkPause $pause,
+        private readonly BookingPublicPageService $pages,
+        private readonly AppointmentClock $clock,
     ) {}
 
     /**
-     * @return array{state: string, tone: string, text: string, link_label: string|null, month_line: string, month: array{visits: int, bookings: int, waiting: int, declined: int, conversion: int|null, sources: list<array{key: string, visits: int}>}, paused: bool}
+     * @return array{state: string, tone: string, text: string, link_label: string|null, month_line: string, month: array{visits: int, bookings: int, waiting: int, declined: int, conversion: int|null, sources: list<array{key: string, visits: int}>}, paused: bool, next_available: string|null}
      */
     public function for(User $therapist): array
     {
@@ -37,6 +43,10 @@ final class BookingPageStatusData
         };
         $month = $this->stats->thisMonth((int) $therapist->id);
 
+        $live = $state === BookingPageStatusService::LIVE;
+        $paused = $live && $this->pause->isPaused((int) $therapist->id);
+        $next = $live ? $this->pages->landingNextAvailable((int) $therapist->id, $paused ? [BookingPatientType::New] : [])['soonest'] : null;
+
         return [
             'state' => $state,
             'tone' => $tone,
@@ -44,7 +54,11 @@ final class BookingPageStatusData
             'link_label' => $link !== null ? (string) __('booking.settings.'.$link) : null,
             'month_line' => $this->monthLine($month),
             'month' => $month,
-            'paused' => $state === BookingPageStatusService::LIVE && $this->pause->isPaused((int) $therapist->id),
+            'paused' => $paused,
+            'next_available' => $next === null ? null : __('booking.landing.next_available_at', [
+                'when' => BookingNextAvailable::when($next['date'], $next['time'], now($this->clock->practiceZone((int) $therapist->id))->toDateString()),
+                'location' => $next['location']->name,
+            ]),
         ];
     }
 

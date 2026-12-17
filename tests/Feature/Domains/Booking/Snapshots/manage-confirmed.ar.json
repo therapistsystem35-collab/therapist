@@ -53,7 +53,7 @@
             },
             "therapist": {
                 "id": "{id}",
-                "name": "Dr. Margarete Carter",
+                "name": "د. Margarete Carter",
                 "initials": "MC"
             },
             "headerMode": "none",
@@ -69,7 +69,7 @@
                 "day_with_year": "الخميس 5 تشرين الثاني 2026"
             },
             "summary": {
-                "therapist": "Dr. Margarete Carter",
+                "therapist": "د. Margarete Carter",
                 "date": {
                     "date": "2026-11-05",
                     "day": "الخميس 5 تشرين الثاني",
@@ -95,7 +95,7 @@
                 "google": "https://theralink.test/booking/{token}/calendar/google"
             },
             "notice": null,
-            "therapistName": "Dr. Margarete Carter",
+            "therapistName": "د. Margarete Carter",
             "header": {
                 "mode": "none",
                 "photoUrl": null,

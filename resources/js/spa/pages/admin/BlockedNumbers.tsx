@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
-import { ErrorState } from '@/components/common/ErrorState';
 import { Field } from '@/components/common/Field';
 import { BanIcon } from '@/components/common/icons';
 import { Input } from '@/components/common/Input';
@@ -10,9 +9,11 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Ltr } from '@/components/common/Ltr';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Select } from '@/components/common/Select';
-import { Table } from '@/components/common/Table';
+import { DataTable } from '@/components/common/DataTable';
+import { FilterBar } from '@/components/common/FilterBar';
+import { ListRow } from '@/components/common/List';
+import { useListState } from '@/lib/admin/listState';
 import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';
 import { useBlockedNumbers, useBlockNumber, useUnblockNumber, type BlockedNumberRow } from '@/lib/api/admin/blockedNumbers';
@@ -35,7 +36,17 @@ export function BlockedNumbersPage() {
   const [removing, setRemoving] = useState<BlockedNumberRow | null>(null);
   const form = useFormModal(block, { empty: () => ({ phone: '', therapist_id: '', reason: '' }), variables: (fields) => fields });
 
-  const rows = list.data?.numbers ?? [];
+  const [search, setSearch] = useListState('search', '');
+  const needle = search.trim().toLowerCase();
+  const numbers = list.data?.numbers ?? [];
+  const rows = numbers.filter((row) => [row.number, row.therapist ?? t('admin.blocked_numbers.all_therapists'), row.reason, row.blocked_by]
+    .some((value) => value?.toLowerCase().includes(needle)) ||
+    (/\d/.test(needle) && /^[+\d ().-]+$/.test(needle) && row.number.replace(/\D/g, '').includes(needle.replace(/\D/g, ''))));
+  const actions = (row: BlockedNumberRow) => (
+    <Button variant="secondary" size="sm" type="button" onClick={() => setRemoving(row)}>
+      {t('admin.blocked_numbers.unblock')}
+    </Button>
+  );
 
   return (
     <Page>
@@ -45,36 +56,40 @@ export function BlockedNumbersPage() {
         actions={<Button variant="primary" type="button" onClick={() => form.openWith()}>{t('admin.blocked_numbers.block')}</Button>}
       />
 
-      {list.isError && list.data === undefined ? (
-        <ErrorState onRetry={() => void list.refetch()} retrying={list.isFetching} />
-      ) : list.data === undefined ? (
-        <PageSkeleton />
-      ) : rows.length === 0 ? (
-        <EmptyState title={t('admin.blocked_numbers.empty')} description={t('admin.blocked_numbers.empty_hint')} icon={BanIcon} />
-      ) : (
-          <Table
-            columns={[
-              { key: 'number', header: t('admin.blocked_numbers.number') },
-              { key: 'therapist', header: t('admin.blocked_numbers.scope') },
-              { key: 'reason', header: t('admin.blocked_numbers.reason') },
-              { key: 'by', header: t('admin.blocked_numbers.who') },
-              { key: 'at', header: t('admin.blocked_numbers.when') },
-              { key: 'actions', header: <span className="sr-only">{t('admin.blocked_numbers.actions')}</span> },
-            ]}
-            rows={rows.map((row) => ({
-              number: <Ltr>{row.number}</Ltr>,
-              therapist: row.therapist ?? t('admin.blocked_numbers.all_therapists'),
-              reason: <Text as="span" size="inherit" block preWrap>{row.reason || '—'}</Text>,
-              by: row.blocked_by,
-              at: <Ltr>{row.blocked_at}</Ltr>,
-              actions: (
-                <Button variant="secondary" size="sm" type="button" onClick={() => setRemoving(row)}>
-                  {t('admin.blocked_numbers.unblock')}
-                </Button>
-              ),
-            }))}
-          />
+      {numbers.length > 0 && (
+        <FilterBar
+          appearance="admin"
+          search={{ value: search, onChange: setSearch, placeholder: t('admin.ui.search_blocked') }}
+          active={needle !== ''}
+          onClear={() => setSearch('')}
+        />
       )}
+      <DataTable
+        appearance="admin"
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={list.isPending}
+        error={list.isError && list.data === undefined}
+        onRetry={() => void list.refetch()}
+        columns={[
+          { key: 'number', header: t('admin.blocked_numbers.number'), primary: true, render: (row) => <Ltr>{row.number}</Ltr> },
+          { key: 'therapist', header: t('admin.blocked_numbers.scope'), render: (row) => row.therapist ?? t('admin.blocked_numbers.all_therapists') },
+          { key: 'reason', header: t('admin.blocked_numbers.reason'), wrap: true, render: (row) => <Text as="span" preWrap>{row.reason || '—'}</Text> },
+          { key: 'by', header: t('admin.blocked_numbers.who'), render: (row) => row.blocked_by },
+          { key: 'at', header: t('admin.blocked_numbers.when'), render: (row) => <Ltr>{row.blocked_at}</Ltr> },
+          { key: 'actions', align: 'end', sticky: 'end', header: <span className="sr-only">{t('admin.blocked_numbers.actions')}</span>, render: actions },
+        ]}
+        mobile={(row) => (
+          <ListRow title={<Ltr>{row.number}</Ltr>} actions={actions(row)} meta={
+            <span className="grid gap-1 [overflow-wrap:anywhere]">
+              <strong>{row.therapist ?? t('admin.blocked_numbers.all_therapists')}</strong>
+              <span>{row.reason || '—'}</span>
+              <span>{row.blocked_by} · <Ltr>{row.blocked_at}</Ltr></span>
+            </span>
+          } />
+        )}
+        empty={needle ? <EmptyState icon={BanIcon} title={t('kit.no_results')} /> : <EmptyState title={t('admin.blocked_numbers.empty')} description={t('admin.blocked_numbers.empty_hint')} icon={BanIcon} />}
+      />
 
       <FormModal
         title={t('admin.blocked_numbers.block')}

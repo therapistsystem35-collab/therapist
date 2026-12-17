@@ -11,9 +11,9 @@ const shell = shellData('admin', {
   badges: { notifications: null, contact_submissions: 3 },
 });
 
-const open = (unviewed: number, data = shell) =>
+const open = (unviewed: number, data = shell, path = '/admin-dashboard') =>
   renderPage(<AdminShell />, {
-    path: '/admin-dashboard',
+    path,
     route: '/admin-dashboard/*',
     panel: 'admin',
     routes: {
@@ -24,6 +24,20 @@ const open = (unviewed: number, data = shell) =>
   });
 
 describe('AdminShell', () => {
+  it.each(['leads', 'whatsapp-messages', 'patients'])('scopes sidebar search on %s', async (route) => {
+    const data = { ...shell, search: [{ label: 'Dashboard', url: '/admin-dashboard', group: null, icon: null }] };
+    const page = await open(0, data, `/admin-dashboard/${route}`);
+    await waitFor(() => byRole(page.root, 'link', /^Contact submissions/));
+    expect(!!byRole(page.root, 'button', /^Search/)).toBe(route === 'patients');
+  });
+
+  it('keeps the patients navigation item active while reading a patient', async () => {
+    const data = { ...shell, navigation: [navGroup(null, [navItem('Patients', '/admin-dashboard/patients')])] };
+    const page = await open(0, data, '/admin-dashboard/patient-detail?patient=1');
+    const link = await waitFor(() => byRole(page.root, 'link', 'Patients'));
+    expect(link.getAttribute('aria-current')).toBe('page');
+  });
+
   it('has no top bar, and shows the unviewed contact submissions count', async () => {
     const page = await open(3);
     await waitFor(() => byRole(page.root, 'link', /^Contact submissions/));

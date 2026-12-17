@@ -1,3 +1,4 @@
+import { UnsavedChanges } from './UnsavedChanges';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Field } from '@/components/common/Field';
@@ -61,10 +62,15 @@ const dayLabel = (label: string | null): string => (label === null ? '—' : SER
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 export function PatientDetailPage() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const id = params.get('patient') ?? '';
-  const startEditing = params.get('edit') === 'identity';
-  const [editing, setEditing] = useState(startEditing);
+  const editing = params.get('edit') === 'identity';
+  const setEditing = (open: boolean) => {
+    const next = new URLSearchParams(params);
+    if (open) next.set('edit', 'identity');
+    else next.delete('edit');
+    setParams(next, { replace: true });
+  };
   const [removeId, setRemoveId] = useState<string | null>(null);
   // The dialog keeps the state it was opened for, so it does not flip when the refetch changes `is_active`.
   const [account, setAccount] = useState<{ open: boolean; enable: boolean }>({ open: false, enable: false });
@@ -83,12 +89,12 @@ export function PatientDetailPage() {
     variables: (fields, link: AdminGuardian | null) => ({ guardianId: link?.id ?? '', ...fields }),
   });
 
-  if (id === '') return <Page><Text>{t('admin.patient_detail.patient_not_found')}</Text></Page>;
+  if (id === '') return <Page fill><Text>{t('admin.patient_detail.patient_not_found')}</Text></Page>;
 
   const accountVariant = account.enable ? 'confirm' : 'danger';
 
   return (
-    <Page>
+    <Page fill>
       <QueryBoundary query={detail} variant="detail">
         {(row) => (
           <>
@@ -102,24 +108,24 @@ export function PatientDetailPage() {
                 <>
                   <AdminSwitch checked={row.is_active} disabled={toggle.isPending} onChange={(checked) => setAccount({ open: true, enable: checked })} label={t('admin.patient_detail.account_active')} />
                   {row.therapist?.id ? (
-                    <ButtonAnchor variant="secondary" href={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist.id)}`} target="_blank" rel="noopener noreferrer">{t('admin.patient_detail.view_in_therapist_panel')}</ButtonAnchor>
+                    <ButtonAnchor variant="secondary" href={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist.id)}`} target="_blank" rel="noopener noreferrer">{t('admin.patient_detail.view_therapist_profile')}</ButtonAnchor>
                   ) : null}
                 </>
               }
             />
 
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="flex flex-col gap-4">
+            <div className="grid items-start gap-3 lg:grid-cols-2">
+              <div className="flex min-w-0 flex-col gap-3">
                 <Card
                   title={t('admin.patient_detail.identity_contact')}
                   subtitle={t('admin.patient_detail.admins_can_update_all_portal_identity_fields_clinical')}
                   stackHeaderActions
-                  actions={!editing ? <Button variant="secondary" type="button" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditing(true)}>{t('admin.patient_detail.edit')}</Button> : undefined}
+                  headerActions={!editing ? <Button size="sm" variant="secondary" type="button" icon={<Icon icon={SquarePenIcon} />} onClick={() => setEditing(true)}>{t('admin.patient_detail.edit')}</Button> : undefined}
                 >
                   {editing ? (
                     <IdentityForm row={row} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />
                   ) : (
-                    <DescriptionList
+                    <DescriptionList compact wrap
                       columns={2}
                       items={[
                         { label: t('admin.patient_detail.full_name'), value: row.full_name },
@@ -161,6 +167,25 @@ export function PatientDetailPage() {
                     </Stack>
                   </Card>
                 ) : null}
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-3">
+                <Card title={t('admin.patient_detail.account')}>
+                  <Stack gap="4">
+                    <DescriptionList compact wrap
+                      columns={2}
+                      items={[
+                        { label: t('admin.patient_detail.status'), value: <StatusBadge status={row.is_active ? 'active' : 'disabled'} /> },
+                        { label: t('admin.patient_detail.account_type'), value: row.account.account_type },
+                        { label: t('admin.patient_detail.portal_access'), value: <StatusBadge status={PORTAL_STATUS[row.portal.badge]} /> },
+                        { label: t('admin.patient_detail.created_by'), value: row.account.created_by ?? '—' },
+                        { label: t('admin.patient_detail.created_on'), value: dayLabel(row.created_on) },
+                        { label: t('admin.patient_detail.last_login'), value: row.last_login_at },
+                      ]}
+                    />
+                    {row.portal.can_send ? <ActivationSection key={row.portal.phone} patientId={row.id} portal={row.portal} phoneCountries={row.phone_countries} /> : null}
+                  </Stack>
+                </Card>
 
                 <Card title={t('admin.patient_detail.assigned_therapists')}>
                   {/* The patients list links here with #linked-clinicians, so the id stays. */}
@@ -170,9 +195,11 @@ export function PatientDetailPage() {
                     ) : (
                       <Stack gap="4">
                         {row.therapists.map((therapist, index) => (
-                          <Stack key={`${therapist.id ?? 'none'}-${index}`} gap="2">
-                            {therapist.name !== '' ? <Text weight="medium">{t('admin.patient_detail.dr_name', { name: therapist.name })}</Text> : <Text tone="muted">—</Text>}
-                            {therapist.id ? <span><ButtonAnchor variant="secondary" size="sm" href={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(therapist.id)}`} target="_blank" rel="noopener noreferrer">{t('admin.patient_detail.view_therapist')}</ButtonAnchor></span> : null}
+                          <div key={`${therapist.id ?? 'none'}-${index}`} className="grid gap-1 border-t border-border pt-3 first:border-0 first:pt-0">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              {therapist.name !== '' ? <Text weight="medium">{t('admin.patient_detail.dr_name', { name: therapist.name })}</Text> : <Text tone="muted">—</Text>}
+                              {therapist.id ? <span><ButtonAnchor variant="secondary" size="sm" href={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(therapist.id)}`} target="_blank" rel="noopener noreferrer">{t('admin.patient_detail.view_therapist')}</ButtonAnchor></span> : null}
+                            </div>
                             <Text tone="muted">{[therapist.type ?? '—', therapist.plan].filter((part) => part !== null && part !== '').join(' · ')}</Text>
                             <Text tone="muted">{t('admin.patient_detail.file_no')}{therapist.file_no}</Text>
                             {therapist.booking_code ? (
@@ -182,30 +209,13 @@ export function PatientDetailPage() {
                               </Text>
                             ) : null}
                             <Text tone="muted">{t('admin.patient_detail.first_visit')}{dayLabel(therapist.first_visit)}</Text>
-                          </Stack>
+                          </div>
                         ))}
                       </Stack>
                     )}
                   </div>
                 </Card>
               </div>
-
-              <Card title={t('admin.patient_detail.account')}>
-                <Stack gap="4">
-                  <DescriptionList
-                    columns={2}
-                    items={[
-                      { label: t('admin.patient_detail.status'), value: <StatusBadge status={row.is_active ? 'active' : 'disabled'} /> },
-                      { label: t('admin.patient_detail.account_type'), value: row.account.account_type },
-                      { label: t('admin.patient_detail.portal_access'), value: <StatusBadge status={PORTAL_STATUS[row.portal.badge]} /> },
-                      { label: t('admin.patient_detail.created_by'), value: row.account.created_by ?? '—' },
-                      { label: t('admin.patient_detail.created_on'), value: dayLabel(row.created_on) },
-                      { label: t('admin.patient_detail.last_login'), value: row.last_login_at },
-                    ]}
-                  />
-                  {row.portal.can_send ? <ActivationSection key={row.portal.phone} patientId={row.id} portal={row.portal} phoneCountries={row.phone_countries} /> : null}
-                </Stack>
-              </Card>
             </div>
           </>
         )}
@@ -325,16 +335,18 @@ function relationshipOptions(stored: string): readonly string[] {
 function IdentityForm({ row, onDone, onCancel }: { row: AdminPatientDetail; onDone: () => void; onCancel: () => void }) {
   const [fields, setFields] = useState({ ...row.edit, password: '', password_confirmation: '' });
   const [formRow, setFormRow] = useState(row);
-  if (row !== formRow) {
+  if (row.id !== formRow.id) {
     setFormRow(row);
     setFields({ ...row.edit, password: '', password_confirmation: '' });
   }
+  const dirty = Object.entries(fields).some(([key, value]) => value !== (formRow.edit[key as keyof typeof formRow.edit] ?? ''));
   const save = useUpdateAdminPatient(row.id);
   const errors = save.fieldErrors;
   const set = (key: string, value: string) => setFields((current) => ({ ...current, [key]: value }));
 
   return (
     <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); save.mutate(fields, { onSuccess: onDone }); }}>
+      <UnsavedChanges dirty={dirty} />
       <Grid>
         <Field id="edit-first-name" label={t('admin.patient_detail.first_name')} error={errors.first_name}><Input id="edit-first-name" value={fields.first_name} onChange={(event) => set('first_name', event.target.value)} /></Field>
         <Field id="edit-last-name" label={t('admin.patient_detail.last_name')} error={errors.last_name}><Input id="edit-last-name" value={fields.last_name} onChange={(event) => set('last_name', event.target.value)} /></Field>

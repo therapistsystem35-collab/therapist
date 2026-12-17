@@ -1,3 +1,4 @@
+import { useCompactAdmin } from '@/lib/kit/adminKit';
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Drawer } from '@/components/common/Drawer';
@@ -17,8 +18,9 @@ export type { FilterBarProps, FilterBarSearch } from './filterBarTypes';
  * list's own actions. Immediate mode (no `onApply`) is the default for new lists; apply mode exists so a page can
  * move over without changing its behaviour in the same step.
  */
-export function FilterBar({ search, searchWide = false, filters, more, moreCount = 0, moreWidth = 'md', moreContentClassName, moreIconOnly = false, moreIcon = FunnelIcon, moreLook = 'default', collapseOnMobile = false, active = false, clearLabel, onClear, onApply, busy = false, actions, touch = false, appearance = 'default', activeCount }: FilterBarProps) {
+export function FilterBar({ search, searchWide = false, stretch, filters, more, moreCount = 0, moreWidth = 'md', moreContentClassName, moreIconOnly = false, moreIcon = FunnelIcon, moreLook = 'default', collapseOnMobile = false, active = false, clearLabel, onClear, onApply, busy = false, actions, touch = false, appearance = 'default', activeCount }: FilterBarProps) {
   const admin = appearance === 'admin';
+  const compact = useCompactAdmin();
   collapseOnMobile = collapseOnMobile || admin;
   touch = touch || admin;
   const count = activeCount ?? moreCount;
@@ -48,11 +50,20 @@ export function FilterBar({ search, searchWide = false, filters, more, moreCount
     </Button>
   );
 
+  const searchField = search ? <FilterSearch key={cleared} search={search} onSubmit={onApply} touch={touch} /> : undefined;
+
   return (
     <Toolbar
       align={moreLook === 'notif' ? 'center' : 'end'}
-      search={search ? <FilterSearch key={cleared} search={search} onSubmit={onApply} touch={touch} /> : undefined}
-      searchWide={searchWide}
+      search={search?.label ? (
+        <div className="grid gap-1">
+          <span className="text-label font-medium text-muted-foreground">{search.label}</span>
+          {searchField}
+        </div>
+      ) : searchField}
+      searchWide={searchWide || compact}
+      stretch={stretch ?? (compact && !!filters)}
+      compact={compact}
       filters={
         <>
           {collapsed ? null : filters}

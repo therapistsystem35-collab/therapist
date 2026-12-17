@@ -408,6 +408,8 @@ return [
         'type' => 'النوع',
         'size' => 'الحجم',
         'date' => 'التاريخ',
+        'view' => 'عرض',
+        'view_file_name' => 'عرض :file_name',
         'download_file_name' => 'تنزيل :file_name',
         'delete_file_name' => 'حذف :file_name',
         'files_attached_to_value' => 'الملفات المرفقة بـ :value',

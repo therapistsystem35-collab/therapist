@@ -1,3 +1,4 @@
+import { copyAdminValue } from '@/lib/admin/copy';
 import { useState, type ReactNode } from 'react';
 import { PlainList } from '@/components/common/layout/layout';
 import { CalendarIcon, CheckIcon, CopyIcon, Icon, MailIcon, PhoneIcon, StethoscopeIcon, type IconComponent } from '@/components/common/icons';
@@ -23,11 +24,10 @@ export function HeaderFacts({ therapist }: { therapist: TherapistDetail }) {
   const [copied, setCopied] = useState(false);
 
   const copyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(therapist.email);
+    if (await copyAdminValue(therapist.email)) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
-    } catch {
+    } else {
       setCopied(false);
     }
   };

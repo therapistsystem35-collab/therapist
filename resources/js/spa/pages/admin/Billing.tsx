@@ -1,7 +1,10 @@
+import { useTableView } from './useTableView';
+import { copyAdminValue } from '@/lib/admin/copy';
+import { useListState } from '@/lib/admin/listState';
 import { useState } from 'react';
 import { Text } from '@/components/common/Text';
 import { Clipped, Inline } from '@/components/common/layout/layout';
-import { BanknoteIcon, Icon, PencilIcon, CircleUserIcon } from '@/components/common/icons';
+import { BanknoteIcon, CopyIcon, Icon, PencilIcon, CircleUserIcon } from '@/components/common/icons';
 import { Field } from '@/components/common/Field';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { FormFieldError } from '@/components/common/FormFieldError';
@@ -45,11 +48,11 @@ function amountText(row: Payment): string {
 
 export function BillingPage() {
   usePageMeta({ title: t('admin.billing.billing'), breadcrumbs: [{ url: null, label: t('admin.billing.billing') }] });
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('all');
-  const [plan, setPlan] = useState('all');
-  const [order, setOrder] = useState('newest');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useListState('search', '');
+  const [status, setStatus] = useListState('status', 'all');
+  const [plan, setPlan] = useListState('plan', 'all');
+  const [order, setOrder] = useListState('order', 'newest');
+  const [page, setPage] = useListState('page', 1);
   const filterKey = JSON.stringify([search.trim(), status, plan, order]);
   const [pageFilterKey, setPageFilterKey] = useState(filterKey);
   if (filterKey !== pageFilterKey) {
@@ -99,8 +102,23 @@ export function BillingPage() {
           name={<span title={row.therapist_name_title || undefined}>{row.therapist_name}</span>}
           subtitle={<Clipped title={row.therapist_email_title || row.therapist_email}><Ltr>{row.therapist_email}</Ltr></Clipped>}
           initials={row.therapist_initials}
+          to={row.therapist_id ? `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.therapist_id)}` : undefined}
         />
       ),
+    },
+    {
+      key: 'invoice',
+      header: t('admin.billing.invoice_2'),
+      hideBelow: 'xl',
+      render: (row) => {
+        const number = row.invoice_number_title || row.invoice_number;
+        return number && number !== '—' ? (
+          <Inline>
+            <Text as="span" size="label" tabular title={number}><Ltr>{row.invoice_number}</Ltr></Text>
+            <IconButton size="sm" label={t('admin.ui.copy_invoice', { number })} icon={<Icon icon={CopyIcon} />} onClick={() => void copyAdminValue(number, t('admin.ui.invoice_copied'))} />
+          </Inline>
+        ) : '—';
+      },
     },
     {
       key: 'plan',
@@ -134,16 +152,17 @@ export function BillingPage() {
       render: actionsFor,
     },
   ];
+  const tableView = useTableView('Billing', columns);
 
   const payment = edit.target;
 
   return (
     <Page>
-      <PageHeader layout="admin" title={t('admin.billing.billing')} subtitle={t('admin.billing.track_therapist_payments_and_subscription_charges_across_the')} />
+      <PageHeader actions={tableView.control} layout="admin" title={t('admin.billing.billing')} subtitle={t('admin.billing.track_therapist_payments_and_subscription_charges_across_the')} />
       <StatGrid columns="auto">
         <AdminStatCard label={t('admin.billing.total_paid')} value={stats?.total_paid_formatted ?? '—'} loading={list.isPending} />
-        <AdminStatCard label={t('admin.billing.paid_payments')} value={stats ? formatCount(stats.paid_count) : '—'} loading={list.isPending} />
-        <AdminStatCard label={t('admin.billing.failed_payments')} value={stats ? formatCount(stats.failed_count) : '—'} tone={stats && stats.failed_count > 0 ? 'danger' : undefined} loading={list.isPending} />
+        <AdminStatCard label={t('admin.billing.paid_payments')} actionLabel={t('admin.billing.paid_payments')} pressed={status === 'paid'} onClick={() => setStatus(status === 'paid' ? 'all' : 'paid')} value={stats ? formatCount(stats.paid_count) : '—'} loading={list.isPending} />
+        <AdminStatCard label={t('admin.billing.failed_payments')} actionLabel={t('admin.billing.failed_payments')} pressed={status === 'failed'} onClick={() => setStatus(status === 'failed' ? 'all' : 'failed')} value={stats ? formatCount(stats.failed_count) : '—'} tone={stats && stats.failed_count > 0 ? 'danger' : undefined} loading={list.isPending} />
         <AdminStatCard label={t('admin.billing.outstanding')} value={stats ? formatCount(stats.outstanding_count) : '—'} tone={stats && stats.outstanding_count > 0 ? 'warning' : undefined} loading={list.isPending} />
       </StatGrid>
       {(meta?.unfiltered ?? 0) > 0 ? (
@@ -196,7 +215,7 @@ export function BillingPage() {
       />
 
       <DataTable
-        columns={columns}
+        columns={tableView.columns} density={tableView.density}
         rows={rows}
         rowKey={(row) => row.id}
         appearance="admin"

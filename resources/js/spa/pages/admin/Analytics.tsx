@@ -1,3 +1,4 @@
+import { useListState } from '@/lib/admin/listState';
 import { axiosMessageOr } from '@/lib/api/errors';
 import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -182,12 +183,12 @@ function Switcher({ label, value, options, onChange }: { label: string; value: s
 
 export function AnalyticsPage() {
   usePageMeta({ title: t('admin.analytics.analytics'), breadcrumbs: [{ url: null, label: t('admin.analytics.analytics') }] });
-  const [applied, setApplied] = useState<AnalyticsFilters>(initialFilters);
+  const [applied, setApplied] = useListState<AnalyticsFilters>('applied', initialFilters);
   const [customOpen, setCustomOpen] = useState(false);
   const [slice, setSlice] = useState<Payload.Slice | null>(null);
   const [query, setQuery] = useState('');
   const [term] = useDebouncedValue(query.trim());
-  const [therapistName, setTherapistName] = useState('');
+  const [therapistName, setTherapistName] = useListState('therapistName', '');
   const exporter = useAnalyticsExport();
   const [params, setParams] = useSearchParams();
   const requestedTab = params.get('tab');
@@ -247,7 +248,7 @@ export function AnalyticsPage() {
         }
       />
 
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
         <Stack gap="3">
           <DateRangeFilter
             value={periodValue}
@@ -312,9 +313,9 @@ export function AnalyticsPage() {
           onChange={openTab}
           tabs={TABS.map((item) => ({ id: item.id, label: item.label() }))}
         >
-          <div className="flex flex-col gap-8" data-tab={tab.id}>
+          <div className="flex flex-col gap-4" data-tab={tab.id}>
             {tab.id === 'overview' ? (
-              <section className="flex flex-col gap-6" aria-labelledby="aa-overview-title">
+              <section className="flex flex-col gap-3" aria-labelledby="aa-overview-title">
                 <SectionHeading id="aa-overview-title" title={t('admin.analytics.overview')} description={t('admin.analytics.the_platform_at_a_glance_for_the_selected')} />
                 <KpiRow label={t('admin.analytics.key_metrics')} data={sections.kpi_primary} />
                 <div className="flex flex-col gap-3">
@@ -378,11 +379,33 @@ const KpiRow = memo(function KpiRow({ label, data, compact = false }: { label: s
   );
 });
 
-function BridgeRow({ tone, amount, label, sub, value }: { tone: 'gain' | 'loss'; amount: number; label: string; sub: string; value: string }) {
+function MetricTip({ name, label, fallback }: { name: string; label: string; fallback?: string | null }) {
+  const help = ['mrr', 'arr', 'net_new_mrr', 'paying', 'arpu', 'nrr', 'revenue_churn', 'trial_conversion',
+    'grr', 'logo_churn', 'mrr_bridge', 'mrr_movements', 'starting_mrr', 'new', 'expansion', 'reactivation',
+    'contraction', 'churn', 'cash_collected', 'refunded'].includes(name) ? t(`admin.analytics.metric_help.${name}`) : fallback;
+
+  return help ? (
+    <InfoTip appearance="card" side="top" label={t('admin.analytics.about_metric', { label })}>
+      <span className="block font-semibold">{label}</span>
+      <span className="mt-1 block">{help}</span>
+    </InfoTip>
+  ) : null;
+}
+
+function MetricLabel({ name, label, fallback }: { name: string; label: string; fallback?: string | null }) {
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 align-middle">
+      <bdi>{label}</bdi>
+      <MetricTip name={name} label={label} fallback={fallback} />
+    </span>
+  );
+}
+
+function BridgeRow({ name, tone, amount, label, sub, value }: { name: string; tone: 'gain' | 'loss'; amount: number; label: string; sub: string; value: string }) {
   const colour = amount === 0 ? 'muted' : tone === 'gain' ? 'success' : 'danger';
   return (
     <div className="flex items-center justify-between gap-2">
-      <dt>{label} <Text as="span" tone="muted" size="caption">{sub}</Text></dt>
+      <dt><MetricLabel name={name} label={label} /> <Text as="span" tone="muted" size="caption">{sub}</Text></dt>
       <dd><Text as="span" tone={colour} weight="semibold">{value}</Text></dd>
     </div>
   );
@@ -409,12 +432,7 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
               const delta = card.change ? (card.format === 'money' && card.signed ? formatMoney(card.change.absolute, currency, true) : tidyChange(card.change.label, card.change.direction)) : undefined;
               const previous = formatPrevious(card, currency);
               const props = {
-                label: (
-                  <>
-                    {card.label}
-                    {card.hint ? <InfoTip label={t('admin.analytics.about_metric', { label: card.label })}>{card.hint}</InfoTip> : null}
-                  </>
-                ),
+                label: <MetricLabel name={card.key} label={card.label} fallback={card.hint} />,
                 value: formatRevenueCard(card, currency),
                 tone: card.change?.tone === 'bad' || card.change?.direction === 'down' ? 'danger' : card.change?.direction === 'up' ? 'success' : 'neutral',
                 sparkline: index < 4 && card.spark ? <Sparkline card={card} label={card.label} /> : undefined,
@@ -426,41 +444,41 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
               );
             })}
           </StatGrid>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-3 xl:grid-cols-2">
             <div className="flex flex-col gap-4">
-              <PanelChart title={t('admin.analytics.mrr_movements')} description={t('admin.analytics.what_changed_recurring_revenue_in_each')} ready empty={data.movements.empty} emptyTitle={t('admin.analytics.no_mrr_movement')} emptyText={t('admin.analytics.no_paid_subscription_started_changed_or_ended_in')} icon={ArrowUpDownIcon}>
+              <PanelChart title={t('admin.analytics.mrr_movements')} actions={<MetricTip name="mrr_movements" label={t('admin.analytics.mrr_movements')} />} description={t('admin.analytics.what_changed_recurring_revenue_in_each')} ready empty={data.movements.empty} emptyTitle={t('admin.analytics.no_mrr_movement')} emptyText={t('admin.analytics.no_paid_subscription_started_changed_or_ended_in')} icon={ArrowUpDownIcon}>
                 <AnalyticsChart build={mrrChart} data={data} label={t('admin.analytics.mrr_movements_and_mrr_over_time')} height="xl" />
               </PanelChart>
             </div>
-            <Card title={t('admin.analytics.mrr_bridge')} subtitle={t('admin.analytics.from_mrr_at_the_start_of_the_period')}>
+            <Card title={t('admin.analytics.mrr_bridge')} headerActions={<MetricTip name="mrr_bridge" label={t('admin.analytics.mrr_bridge')} />} subtitle={t('admin.analytics.from_mrr_at_the_start_of_the_period')}>
               <Stack gap="2">
               <dl className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2"><dt><Text as="span" weight="semibold">{t('admin.analytics.starting_mrr')}</Text></dt><dd><Text as="span" weight="semibold">{formatMoney(data.retention.opening_mrr, currency)}</Text></dd></div>
-                <BridgeRow tone="gain" amount={data.movements.totals.new} label={t('admin.analytics.new')} sub={people(data.movements.counts.new, 'therapist', 'therapists')} value={formatMoney(data.movements.totals.new, currency, true)} />
-                <BridgeRow tone="gain" amount={data.movements.totals.expansion} label={t('admin.analytics.expansion')} sub={t('admin.analytics.upgrades')} value={formatMoney(data.movements.totals.expansion, currency, true)} />
-                <BridgeRow tone="gain" amount={data.movements.totals.reactivation} label={t('admin.analytics.reactivation')} sub={people(data.movements.counts.reactivation, 'therapist', 'therapists')} value={formatMoney(data.movements.totals.reactivation, currency, true)} />
-                <BridgeRow tone="loss" amount={data.movements.totals.contraction} label={t('admin.analytics.contraction')} sub={t('admin.analytics.downgrades')} value={formatMoney(-data.movements.totals.contraction, currency)} />
-                <BridgeRow tone="loss" amount={data.movements.totals.churn} label={t('admin.analytics.churn')} sub={people(data.movements.counts.churn, 'therapist', 'therapists')} value={formatMoney(-data.movements.totals.churn, currency)} />
+                <div className="flex items-center justify-between gap-2"><dt><Text as="span" weight="semibold"><MetricLabel name="starting_mrr" label={t('admin.analytics.starting_mrr')} /></Text></dt><dd><Text as="span" weight="semibold">{formatMoney(data.retention.opening_mrr, currency)}</Text></dd></div>
+                <BridgeRow tone="gain" name="new" amount={data.movements.totals.new} label={t('admin.analytics.new')} sub={people(data.movements.counts.new, 'therapist', 'therapists')} value={formatMoney(data.movements.totals.new, currency, true)} />
+                <BridgeRow tone="gain" name="expansion" amount={data.movements.totals.expansion} label={t('admin.analytics.expansion')} sub={t('admin.analytics.upgrades')} value={formatMoney(data.movements.totals.expansion, currency, true)} />
+                <BridgeRow tone="gain" name="reactivation" amount={data.movements.totals.reactivation} label={t('admin.analytics.reactivation')} sub={people(data.movements.counts.reactivation, 'therapist', 'therapists')} value={formatMoney(data.movements.totals.reactivation, currency, true)} />
+                <BridgeRow tone="loss" name="contraction" amount={data.movements.totals.contraction} label={t('admin.analytics.contraction')} sub={t('admin.analytics.downgrades')} value={formatMoney(-data.movements.totals.contraction, currency)} />
+                <BridgeRow tone="loss" name="churn" amount={data.movements.totals.churn} label={t('admin.analytics.churn')} sub={people(data.movements.counts.churn, 'therapist', 'therapists')} value={formatMoney(-data.movements.totals.churn, currency)} />
               </dl>
               <Separator />
               <dl>
-                <div className="flex items-center justify-between gap-2"><dt><Text as="span" weight="semibold">{t('admin.analytics.mrr_now')}</Text></dt><dd><Text as="span" weight="semibold">{formatMoney(data.cards[0]?.value ?? null, currency)}</Text></dd></div>
+                <div className="flex items-center justify-between gap-2"><dt><Text as="span" weight="semibold"><MetricLabel name="mrr" label={t('admin.analytics.mrr_now')} /></Text></dt><dd><Text as="span" weight="semibold">{formatMoney(data.cards[0]?.value ?? null, currency)}</Text></dd></div>
               </dl>
               </Stack>
               <div className="grid grid-cols-2 gap-3">
                 <Stack gap="2">
-                  <Text tone="muted" size="caption">{t('admin.analytics.cash_collected')}</Text>
+                  <Text tone="muted" size="caption"><MetricLabel name="cash_collected" label={t('admin.analytics.cash_collected')} /></Text>
                   <Text as="strong" weight="semibold" size="base">{formatMoney(data.cash.amount, currency)}</Text>
                   {data.cash.change ? <Text tone="muted" size="caption">{data.cash.change.label}{t('admin.analytics.vs')}{formatMoney(data.cash.previous, currency)}</Text> : null}
                 </Stack>
                 <Stack gap="2">
-                  <Text tone="muted" size="caption">{t('admin.analytics.refunded')}</Text>
+                  <Text tone="muted" size="caption"><MetricLabel name="refunded" label={t('admin.analytics.refunded')} /></Text>
                   <Text as="strong" weight="semibold" size="base" tone={data.cash.refunded > 0 ? 'danger' : 'default'}>{formatMoney(data.cash.refunded, currency)}</Text>
                 </Stack>
               </div>
             </Card>
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-3 xl:grid-cols-2">
             <PanelChart title={t('admin.analytics.plan_mix')} description={t('admin.analytics.paying_therapists_and_mrr_by_plan_and')} ready empty={data.plan_mix.rows.length === 0} emptyTitle={t('admin.analytics.no_paying_therapists')} emptyText={t('admin.analytics.nobody_is_on_a_paid_plan_right_now')} icon={LayersIcon}>
               <DataTable
                 appearance="admin"
@@ -471,10 +489,10 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
             </PanelChart>
             <PanelChart title={t('admin.analytics.retention_and_conversion')} description={t('admin.analytics.how_the_therapists_paying_at_the_start_of')} ready empty={false} emptyTitle="" emptyText="" icon={ChartColumnIcon}>
               <StatGrid columns="auto">
-                <AdminStatCard label={t('admin.analytics.net_revenue_retention')} value={data.retention.nrr === null ? '—' : `${formatCount(data.retention.nrr, 1)}%`} helper={t('admin.analytics.includes_upgrades_and_downgrades')} />
-                <AdminStatCard label={t('admin.analytics.gross_revenue_retention')} value={data.retention.grr === null ? '—' : `${formatCount(data.retention.grr, 1)}%`} helper={t('admin.analytics.upgrades_left_out_100_means_nothing_lost')} />
-                <AdminStatCard label={t('admin.analytics.therapist_churn')} value={data.retention.logo_churn === null ? '—' : `${formatCount(data.retention.logo_churn, 1)}%`} helper={data.retention.paying_open > 0 ? `${data.retention.churned} of ${data.retention.paying_open} who were paying at the start` : t('admin.analytics.nobody_was_paying_at_the_start')} />
-                <AdminStatCard label={t('admin.analytics.trial_to_paid')} value={data.trial.rate === null ? '—' : `${formatCount(data.trial.rate, 1)}%`} helper={data.trial.started > 0 ? `${data.trial.converted} of ${data.trial.started} trials started in this period${data.trial.median_days !== null ? ` · median ${people(data.trial.median_days, 'day', 'days')} to pay` : ''}` : t('admin.analytics.no_trial_started_in_this_period')} />
+                <AdminStatCard label={<MetricLabel name="nrr" label={t('admin.analytics.net_revenue_retention')} />} value={data.retention.nrr === null ? '—' : `${formatCount(data.retention.nrr, 1)}%`} helper={t('admin.analytics.includes_upgrades_and_downgrades')} />
+                <AdminStatCard label={<MetricLabel name="grr" label={t('admin.analytics.gross_revenue_retention')} />} value={data.retention.grr === null ? '—' : `${formatCount(data.retention.grr, 1)}%`} helper={t('admin.analytics.upgrades_left_out_100_means_nothing_lost')} />
+                <AdminStatCard label={<MetricLabel name="logo_churn" label={t('admin.analytics.therapist_churn')} />} value={data.retention.logo_churn === null ? '—' : `${formatCount(data.retention.logo_churn, 1)}%`} helper={data.retention.paying_open > 0 ? `${data.retention.churned} of ${data.retention.paying_open} who were paying at the start` : t('admin.analytics.nobody_was_paying_at_the_start')} />
+                <AdminStatCard label={<MetricLabel name="trial_conversion" label={t('admin.analytics.trial_to_paid')} />} value={data.trial.rate === null ? '—' : `${formatCount(data.trial.rate, 1)}%`} helper={data.trial.started > 0 ? `${data.trial.converted} of ${data.trial.started} trials started in this period${data.trial.median_days !== null ? ` · median ${people(data.trial.median_days, 'day', 'days')} to pay` : ''}` : t('admin.analytics.no_trial_started_in_this_period')} />
               </StatGrid>
             </PanelChart>
           </div>
@@ -497,7 +515,7 @@ const GrowthSection = memo(function GrowthSection({ data, selected, onSlice, onS
   return (
     <section className="flex flex-col gap-4" aria-labelledby="aa-growth-title">
       <SectionHeading id="aa-growth-title" title={t('admin.analytics.growth_subscriptions')} description={t('admin.analytics.how_the_therapist_and_patient_base_is')} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 xl:grid-cols-2">
         <div className="flex flex-col gap-4">
           <PanelChart title={t('admin.analytics.platform_growth')} description={t('admin.analytics.cumulative_therapists_and_patients_lines_and')} ready={data != null} empty={data?.growth?.empty} emptyTitle={t('admin.analytics.no_growth_data')} emptyText={t('admin.analytics.nothing_was_recorded_in_this_period')} icon={ChartColumnIcon}>
             {data?.growth ? <AnalyticsChart build={growthChart} data={data.growth} label={t('admin.analytics.platform_growth_cumulative_therapists')} height="xl" /> : null}
@@ -539,7 +557,7 @@ const EngagementSection = memo(function EngagementSection({ data, distributions 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="aa-engagement-title">
       <SectionHeading id="aa-engagement-title" title={t('admin.analytics.activation_engagement')} description={t('admin.analytics.whether_new_therapists_get_started_how_often')} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 xl:grid-cols-2">
         <PanelChart title={t('admin.analytics.therapist_funnel')} description={t('admin.analytics.leads_and_therapists_created_in_this_period')} ready={data != null} empty={data?.funnel?.empty} emptyTitle={t('admin.analytics.no_funnel_data')} emptyText={t('admin.analytics.no_leads_or_sign_ups_were_created_in')} icon={FunnelIcon}>
           {data?.funnel ? <AnalyticsChart build={funnelChart} data={data.funnel} label={t('admin.analytics.funnel_from_leads_to_paying_therapists')} /> : null}
           {data?.funnel?.note ? <Text tone="muted" size="caption">{data.funnel.note}</Text> : null}
@@ -569,7 +587,7 @@ const EngagementSection = memo(function EngagementSection({ data, distributions 
           )}
         </PanelChart>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 xl:grid-cols-2">
         <PanelChart title={t('admin.analytics.patients_per_therapist')} description={t('admin.analytics.subscribed_therapists_grouped_by_how_many')} ready={distributions != null} empty={distributions?.patients?.total === 0} emptyTitle={t('admin.analytics.no_subscribed_therapists')} emptyText={t('admin.analytics.no_subscribed_therapist_matches_these_filters')} icon={UsersIcon}>
           {distributions?.patients ? <AnalyticsChart build={histogramChart} data={distributions.patients} label={t('admin.analytics.histogram_of_patients_per_therapist')} /> : null}
         </PanelChart>
@@ -585,7 +603,7 @@ const ActivitySection = memo(function ActivitySection({ usage }: { usage: Payloa
   return (
     <section className="flex flex-col gap-4" aria-labelledby="aa-activity-title">
       <SectionHeading id="aa-activity-title" title={t('admin.analytics.activity_heading')} description={t('admin.analytics.therapist_activity_by_weekday_and_hour_in')} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 xl:grid-cols-2">
         {usage?.empty ? (
           <div className="flex flex-col gap-4">
             <PanelChart title={usage.title ?? t('admin.analytics.when_therapists_use_thera_link')} description={t('admin.analytics.therapist_activity_by_weekday_and_hour_in')} ready empty emptyTitle={t('admin.analytics.no_activity_recorded_in_this_period')} emptyText={t('admin.analytics.activity_is_recorded_from_the_first_visit_after')} icon={ClockIcon} />
@@ -617,7 +635,7 @@ const SessionsSection = memo(function SessionsSection({ sessions, heat }: { sess
   return (
     <section className="flex flex-col gap-4" aria-labelledby="aa-sessions-title">
       <SectionHeading id="aa-sessions-title" title={t('admin.analytics.sessions')} description={t('admin.analytics.appointments_run_through_theralink_and_when')} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 xl:grid-cols-2">
         <PanelChart title={t('admin.analytics.sessions')} description={t('admin.analytics.appointments_by_date_confirmed_by_the')} ready={sessions != null} empty={sessions?.series?.empty} emptyTitle={t('admin.analytics.no_sessions')} emptyText={t('admin.analytics.no_appointments_fall_in_this_period')} icon={CalendarDaysIcon}>
           {sessions?.series ? <AnalyticsChart build={sessionsChart} data={sessions.series} label={t('admin.analytics.sessions_per_bucket_stacked_by_outcome')} /> : null}
         </PanelChart>
@@ -640,7 +658,7 @@ const ChannelsSection = memo(function ChannelsSection({ data }: { data: Payload.
   return (
     <section className="flex flex-col gap-4" aria-labelledby="aa-channels-title">
       <SectionHeading id="aa-channels-title" title={t('admin.analytics.messaging_ai')} description={t('admin.analytics.whatsapp_messages_and_ai_requests_which_are')} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 xl:grid-cols-2">
         <PanelChart title={t('admin.analytics.whatsapp_messages')} description={t('admin.analytics.messages_handed_to_whatsapp_delivered_and')} ready={data != null} empty={data?.whatsapp?.empty} emptyTitle={t('admin.analytics.no_messages')} emptyText={t('admin.analytics.no_whats_app_message_was_sent_in_this')} icon={MessagesSquareIcon} actions={<Switcher label={t('admin.analytics.template_group')} value={group} options={whatsappOptions()} onChange={setGroup} />}>
           {data && (
             <>

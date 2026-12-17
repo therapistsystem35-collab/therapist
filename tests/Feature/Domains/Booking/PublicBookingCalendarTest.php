@@ -205,13 +205,39 @@ it('counts the steps for new and returning patients and for one or many location
 
 // ─── Title ─────────────────────────────────────────────────────────────────
 
-it('always shows Dr. before the therapist name on the booking pages, the same way as in reminders', function (): void {
+it('always shows Dr. before the therapist name on the English booking pages, the same way as in reminders', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
 
-    expect(bookingProps($this->get("/book/{$slug}")->assertOk())['therapistName'])->toBe('Dr. '.$therapist->fullName());
+    expect(bookingProps($this->withCookie('tl_locale', 'en')->get("/book/{$slug}")->assertOk())['therapistName'])->toBe('Dr. '.$therapist->fullName());
 
     expect(App\Domains\Booking\Support\BookingTherapistName::for($therapist->fresh()))
         ->toBe(App\Domains\Therapists\Presenters\TherapistProfilePresenter::reminderDisplayName($therapist->fresh()->therapistProfile, $therapist->fresh()));
+});
+
+it('shows "د." and never the Latin "Dr." on the Arabic booking pages, landing to done and the manage page (HUS-173)', function (): void {
+    [$therapist, , $slug] = publicFlowSetUp();
+    $this->withCookie('tl_locale', 'ar');
+    $arabic = 'د. '.$therapist->fullName();
+
+    $landing = $this->get("/book/{$slug}")->assertOk();
+    expect(bookingProps($landing)['therapistName'])->toBe($arabic);
+
+    publicFlowPickSlot($slug);
+    publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    $review = $this->get("/book/{$slug}/review")->assertOk();
+    expect(bookingProps($review)['summary']['therapist'])->toBe($arabic);
+
+    $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])
+        ->assertRedirect(route('booking.public.done', ['slug' => $slug]));
+    $done = $this->get("/book/{$slug}/done")->assertOk();
+    expect(bookingProps($done)['summary']['therapist'])->toBe($arabic);
+
+    $manage = $this->get((string) bookingProps($done)['manageUrl'])->assertOk();
+
+    foreach ([$landing, $review, $done, $manage] as $page) {
+        expect(bookingScreenText($page))->toContain('د. ')->not->toContain('Dr.')
+            ->and((string) $page->getContent())->not->toContain('Dr.');
+    }
 });
 
 it('never doubles the title when the name already starts with Dr', function (): void {

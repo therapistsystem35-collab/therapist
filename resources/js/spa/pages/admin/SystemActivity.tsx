@@ -1,3 +1,5 @@
+import { useTableView } from './useTableView';
+import { useListState } from '@/lib/admin/listState';
 import { useEffect, useRef, useState } from 'react';
 import { FilterSlot, Stack } from '@/components/common/layout/layout';
 import { Disclosure } from '@/components/common/Disclosure';
@@ -60,17 +62,17 @@ export function SystemActivityPage() {
   usePageMeta({ title: t('admin.system_activity.system_activity'), breadcrumbs: [{ url: null, label: t('admin.system_activity.system_activity') }] });
 
   const feedRef = useRef<HTMLDivElement>(null);
-  const [search, setSearch] = useState('');
-  const [panel, setPanel] = useState('all');
-  const [action, setAction] = useState('all');
-  const [actor, setActor] = useState('all');
-  const [entity, setEntity] = useState('all');
-  const [datePreset, setDatePreset] = useState('all');
-  const [appliedFrom, setAppliedFrom] = useState('');
-  const [appliedTo, setAppliedTo] = useState('');
-  const [perPage, setPerPage] = useState(100);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [offset, setOffset] = useState(0);
+  const [search, setSearch] = useListState('search', '');
+  const [panel, setPanel] = useListState('panel', 'all');
+  const [action, setAction] = useListState('action', 'all');
+  const [actor, setActor] = useListState('actor', 'all');
+  const [entity, setEntity] = useListState('entity', 'all');
+  const [datePreset, setDatePreset] = useListState('datePreset', 'all');
+  const [appliedFrom, setAppliedFrom] = useListState('appliedFrom', '');
+  const [appliedTo, setAppliedTo] = useListState('appliedTo', '');
+  const [perPage, setPerPage] = useListState('perPage', 100);
+  const [cursor, setCursor] = useListState<string | null>('cursor', null);
+  const [offset, setOffset] = useListState('offset', 0);
   const [viewing, setViewing] = useState<ActivityRow | null>(null);
 
   const resetCursor = () => {
@@ -215,11 +217,12 @@ export function SystemActivityPage() {
       render: actionsFor,
     },
   ];
+  const tableView = useTableView('SystemActivity', columns, 'xl');
 
   return (
     <Page>
       <div data-ops-activity="" className="flex flex-col gap-4">
-        <PageHeader layout="admin" title={t('admin.system_activity.system_activity')} subtitle={t('admin.system_activity.readable_business_and_security_events_with_technical_audit')} />
+        <PageHeader actions={tableView.control} layout="admin" title={t('admin.system_activity.system_activity')} subtitle={t('admin.system_activity.readable_business_and_security_events_with_technical_audit')} />
 
         <div className="flex flex-col gap-4" ref={feedRef}>
           {list.data ? (
@@ -269,7 +272,7 @@ export function SystemActivityPage() {
           {list.isFetching && !list.isPending ? <output className="sr-only">{t('admin.system_activity.updating_activity')}</output> : null}
 
           <DataTable
-            columns={columns}
+            columns={tableView.columns} density={tableView.density}
             rows={rows}
             rowKey={(row) => row.id}
             appearance="admin"

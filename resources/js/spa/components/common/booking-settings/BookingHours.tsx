@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import {
     CheckIcon,
     GlobeIcon,
@@ -195,6 +195,7 @@ export function BookingRange({
     problem?: string;
 }) {
     const invalid = problem !== undefined;
+    const errorId = useId();
     const time = cn(
         BOOKING_CONTROL,
         "min-w-0 w-full px-2 tabular-nums @xl:w-[8.25rem] @xl:px-[0.85rem] max-[480px]:[&::-webkit-calendar-picker-indicator]:hidden",
@@ -209,6 +210,7 @@ export function BookingRange({
                     dir="ltr"
                     aria-label={startLabel}
                     aria-invalid={invalid || undefined}
+                    aria-describedby={invalid ? errorId : undefined}
                     value={start}
                     onChange={(event) => onStart(event.target.value)}
                     className={time}
@@ -222,6 +224,7 @@ export function BookingRange({
                     dir="ltr"
                     aria-label={endLabel}
                     aria-invalid={invalid || undefined}
+                    aria-describedby={invalid ? errorId : undefined}
                     value={end}
                     onChange={(event) => onEnd(event.target.value)}
                     className={time}
@@ -238,6 +241,7 @@ export function BookingRange({
             </div>
             {problem !== undefined ? (
                 <p
+                    id={errorId}
                     role="alert"
                     className="max-w-md text-small text-destructive"
                 >

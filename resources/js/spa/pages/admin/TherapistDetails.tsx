@@ -80,7 +80,7 @@ export function TherapistDetailsPage() {
 
   if (id === '') {
     return (
-      <Page>
+      <Page fill>
         <EmptyState
           size="compact"
           title={t('admin.therapist_details.therapist_not_found')}
@@ -94,7 +94,7 @@ export function TherapistDetailsPage() {
   const suspending = account.suspend;
 
   return (
-    <Page>
+    <Page fill>
       <QueryBoundary query={detail} variant="detail">
         {(therapist) => {
           const exportStatus = therapist.export.status ?? null;
@@ -133,6 +133,7 @@ export function TherapistDetailsPage() {
               <KeyFacts therapist={therapist} />
 
               <Tabs
+                appearance="record"
                 label={t('admin.therapist_details.therapist_detail_sections')}
                 value={tab}
                 onChange={openTab}

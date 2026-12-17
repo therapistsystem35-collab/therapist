@@ -16,7 +16,7 @@
             "slug": "{slug}",
             "therapist": {
                 "id": "{id}",
-                "name": "Dr. Margarete Carter",
+                "name": "د. Margarete Carter",
                 "initials": "MC"
             },
             "headerMode": "none",
@@ -34,7 +34,7 @@
                 "token": "{token}"
             },
             "summary": {
-                "therapist": "Dr. Margarete Carter",
+                "therapist": "د. Margarete Carter",
                 "date": {
                     "date": "2026-11-04",
                     "day": "الأربعاء 4 تشرين الثاني",
@@ -55,7 +55,7 @@
             "calendarUrls": null,
             "clinicPhone": "+961 1 345 678",
             "saveUrl": null,
-            "therapistName": "Dr. Margarete Carter",
+            "therapistName": "د. Margarete Carter",
             "header": {
                 "mode": "none",
                 "photoUrl": null,

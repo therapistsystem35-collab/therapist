@@ -433,12 +433,13 @@ final class PhysioMedicalHistoryController
         return MutationResultResource::deleted();
     }
 
-    public function documentUrl(string $patient, string $document): JsonResponse
+    /** `?inline=1` returns a link the browser shows in the tab (View) instead of saving (Download). */
+    public function documentUrl(Request $request, string $patient, string $document): JsonResponse
     {
         $record = $this->patient($patient);
         $row = $this->ownedDocument($record, $document);
 
-        return (new DocumentUrlResource($this->documents->temporaryDownloadUrl($row)))->response();
+        return (new DocumentUrlResource($this->documents->temporaryDownloadUrl($row, inline: $request->boolean('inline'))))->response();
     }
 
     private function patient(string $encrypted, bool $update = false): Patient

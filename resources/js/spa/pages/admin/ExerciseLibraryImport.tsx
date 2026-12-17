@@ -125,7 +125,7 @@ export function ExerciseLibraryImportPage() {
         title={t('admin.exercise_library_import.danger_zone')}
         subtitle={t('admin.exercise_library_import.danger_zone_help')}
       >
-        <Stack gap="6">
+        <Stack gap="3">
           <Subsection title={t('admin.exercise_library_import.delete_one_exercise')}>
             <Text tone="muted">{t('admin.exercise_library_import.delete_by_name_subtitle')}</Text>
             <Cluster>

@@ -36,7 +36,7 @@ export interface RowActionsProps {
   /** Everything else, in the ⋯ menu. Destructive items always end up last, after a separator. */
   items?: RowAction[];
   /**
-   * `variant="outlined"` only: more inline squares after `secondary` (the health profile documents' download, edit and
+   * `variant="outlined"` only: more inline squares after `secondary` (the health profile documents' edit and
    * delete). Default none (unchanged).
    */
   more?: RowAction[];

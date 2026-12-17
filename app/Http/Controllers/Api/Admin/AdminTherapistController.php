@@ -74,9 +74,9 @@ final class AdminTherapistController
 
         $page = $therapists->getFilteredTherapists(new FilterTherapistsDTO(
             search: BlankToNull::string($validated['search'] ?? null),
-            status: in_array($status, ['active', 'suspended'], true) ? $status : null,
+            status: $status === 'all' ? null : $status,
             planId: $planId,
-            endingWithin: in_array($ending, ['today', 'week', 'month'], true) ? $ending : null,
+            endingWithin: $ending === 'all' ? null : $ending,
             planState: in_array($validated['plan_state'] ?? null, SubscriptionPlanState::FILTERABLE, true) ? $validated['plan_state'] : null,
         ), (int) ($validated['page'] ?? 1));
 

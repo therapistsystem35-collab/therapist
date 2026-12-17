@@ -35,6 +35,7 @@ export type TemplateEntryTableProps<Row extends TemplateEntryRow = TemplateEntry
   /** An unfilled template may be deleted while open (session: true, case: false). */
   deleteUnfilled: boolean;
   menuActions?: boolean;
+  editFilled?: boolean;
   /** An unfilled template of a closed owner still offers View (session: true, case: false). */
   viewWhenClosedUnfilled: boolean;
   onFill: (row: Row) => void;
@@ -55,6 +56,7 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
   closed,
   deleteUnfilled,
   menuActions = false,
+  editFilled = false,
   viewWhenClosedUnfilled,
   onFill,
   onView,
@@ -72,7 +74,7 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
           { key: 'assigned', header: text('assigned'), width: 'date', hideBelow: FOLD_DATES },
           { key: 'status', header: text('status'), width: 'short' },
           { key: 'filled', header: text('last_filled_column'), width: 'date', hideBelow: FOLD_DATES },
-          { key: 'actions', header: '', width: 'actions' },
+          { key: 'actions', header: '', width: editFilled && !closed ? 'row-actions' : 'actions' },
         ]}
       >
         {rows.map((row) => {
@@ -80,6 +82,7 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
             row.assigned_at_label
               ? text('template_action_assigned', { action, name: row.name, date: day(row.assigned_at_label) })
               : text('template_action', { action, name: row.name });
+          const canEdit = editFilled && row.filled && !closed;
           const canFill = !row.filled && !closed;
           const partial = !row.filled && !!row.filled_at_label;
           const canView = row.filled || (closed && partial) || (closed && viewWhenClosedUnfilled);
@@ -125,7 +128,7 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
                 )}
               </RecordTableCell>
               <RecordTableCell label="">
-                <RecordTableActions spacing="comfortable">
+                <RecordTableActions spacing="comfortable" wrap={canEdit}>
                   {canFill ? (
                     <Button
                       writes
@@ -140,7 +143,16 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
                       {text('fill')}
                     </Button>
                   ) : null}
-                  {canView ? (
+                  {canEdit ? (
+                    <>
+                      <RecordTableButton tone="secondary" label={name(text('view'))} onClick={() => onView(row)}>
+                        {text('view')}
+                      </RecordTableButton>
+                      <RecordTableButton writes tone="secondary" label={name(text('edit'))} onClick={() => onFill(row)}>
+                        {text('edit')}
+                      </RecordTableButton>
+                    </>
+                  ) : canView ? (
                     <Button
                       type="button"
                       size="record"

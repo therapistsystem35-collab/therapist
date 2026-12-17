@@ -1,3 +1,5 @@
+import { useTableView } from './useTableView';
+import { useListState } from '@/lib/admin/listState';
 import { useState } from 'react';
 import { EyeIcon, Icon, TriangleAlertIcon, Trash2Icon } from '@/components/common/icons';
 import { MoreActionsMenu } from '@/components/common/admin/MoreActionsMenu';
@@ -50,8 +52,8 @@ function whenOf(row: ErrorRow): string {
 export function SystemErrorsPage() {
   usePageMeta({ title: t('admin.system_errors.system_errors'), breadcrumbs: [{ url: null, label: t('admin.system_errors.system_errors') }] });
 
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useListState('search', '');
+  const [page, setPage] = useListState('page', 1);
   const [viewing, setViewing] = useState<ErrorRow | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ErrorRow | null>(null);
   const [clearOpen, setClearOpen] = useState(false);
@@ -109,6 +111,7 @@ export function SystemErrorsPage() {
       render: actionsFor,
     },
   ];
+  const tableView = useTableView('SystemErrors', columns, 'xl');
 
   return (
     <Page>
@@ -117,9 +120,12 @@ export function SystemErrorsPage() {
         title={t('admin.system_errors.system_errors')}
         subtitle={t('admin.system_errors.operational_exceptions_and_failure_events_persisted_in_the')}
         actions={
-          <MoreActionsMenu
-            items={[{ label: t('admin.system_errors.clear_all_errors_action'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', disabled: total === 0, onSelect: () => setClearOpen(true) }]}
-          />
+          <>
+            {tableView.control}
+            <MoreActionsMenu
+              items={[{ label: t('admin.system_errors.clear_all_errors_action'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', disabled: total === 0, onSelect: () => setClearOpen(true) }]}
+            />
+          </>
         }
       />
 
@@ -134,7 +140,7 @@ export function SystemErrorsPage() {
 
       <DataTable
         appearance="admin"
-        columns={columns}
+        columns={tableView.columns} density={tableView.density}
         rows={rows}
         rowKey={(row) => row.id}
         loading={list.isPending}

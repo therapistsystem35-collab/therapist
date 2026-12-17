@@ -188,10 +188,14 @@ export function useDeleteHealthDocument(patientId: string) {
   });
 }
 
-/** A short-lived link to one health document. Not an edit: no success toast, nothing to refresh. */
-export function useHealthDocumentUrl(patientId: string) {
+/**
+ * A short-lived link to one health document. Not an edit: no success toast, nothing to refresh. `inline` asks for a
+ * link the browser shows in the tab (View) instead of saving (Download).
+ */
+export function useHealthDocumentUrl(patientId: string, { inline = false }: { inline?: boolean } = {}) {
   return useDocumentUrl(
-    async (id: string) => (await api.get<{ data: { url: string } }>(apiUrl(historyUrl(patientId, 'documents'), id, 'url'))).data.data.url,
+    async (id: string) =>
+      (await api.get<{ data: { url: string } }>(apiUrl(historyUrl(patientId, 'documents'), id, 'url'), inline ? { params: { inline: 1 } } : undefined)).data.data.url,
     t('physio.patient_record_toasts.could_not_open_document'),
   );
 }

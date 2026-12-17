@@ -8,15 +8,16 @@ use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Users\Models\User;
 
 /**
- * The therapist's name as patients see it on the booking pages and in booking messages. It is exactly
- * the WhatsApp reminder display name (variable 4): the custom reminder name when set, otherwise the
- * optional title and the account name.
+ * The therapist's name as patients see it on the booking pages and in booking messages. It is the
+ * WhatsApp reminder display name (variable 4): the custom reminder name when set, otherwise the
+ * optional title and the account name. In Arabic the leading "Dr." becomes "د." (HUS-173).
  */
 final class BookingTherapistName
 {
+    /** The name in the language of the current page. */
     public static function for(User $therapist): string
     {
-        return TherapistProfilePresenter::reminderDisplayName($therapist->therapistProfile, $therapist);
+        return self::forLocale($therapist, app()->getLocale());
     }
 
     /**
@@ -25,7 +26,7 @@ final class BookingTherapistName
      */
     public static function forLocale(User $therapist, string $locale): string
     {
-        $name = self::for($therapist);
+        $name = TherapistProfilePresenter::reminderDisplayName($therapist->therapistProfile, $therapist);
 
         if (BookingMessageText::normalizeLocale($locale) !== 'ar') {
             return $name;

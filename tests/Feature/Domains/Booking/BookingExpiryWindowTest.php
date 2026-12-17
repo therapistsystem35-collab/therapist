@@ -90,6 +90,64 @@ it('H07 a stopped expiry job is reported to the admin once an hour', function ()
     expect(SystemError::query()->count())->toBe(1);
 });
 
+it('H07 with no web traffic at all, the scheduled heartbeat reports overdue requests once an hour', function (): void {
+    [$therapist, $location] = expirySetUp(['response_window_hours' => 2]);
+    expiryRequest($therapist, $location);
+
+    test()->travelTo(now()->addHours(2)->addMinutes(20));
+    test()->artisan('booking:expiry-heartbeat')->assertSuccessful();
+
+    $error = SystemError::query()->sole();
+    expect((string) $error->message_stack_trace)->toContain('booking.expiry_job_stopped');
+
+    test()->travelTo(now()->addMinutes(5));
+    test()->artisan('booking:expiry-heartbeat')->assertSuccessful();
+    expect(SystemError::query()->count())->toBe(1);
+
+    test()->travelTo(now()->addMinutes(61));
+    test()->artisan('booking:expiry-heartbeat')->assertSuccessful();
+    expect(SystemError::query()->count())->toBe(2);
+});
+
+it('H07 the heartbeat reports a job that has not run for a while, even with no request waiting', function (): void {
+    expirySetUp();
+    app()->call([new App\Domains\Booking\Jobs\ExpireBookingRequestsJob, 'handle']);
+
+    test()->travelTo(now()->addMinutes(4));
+    test()->artisan('booking:expiry-heartbeat')->assertSuccessful();
+    expect(SystemError::query()->count())->toBe(0);
+
+    test()->travelTo(now()->addMinutes(20));
+    test()->artisan('booking:expiry-heartbeat')->assertSuccessful();
+    expect((string) SystemError::query()->sole()->message_stack_trace)->toContain('booking.expiry_job_stopped', 'minutes_since_last_run');
+});
+
+it('H07 the heartbeat starts counting on its first run when the job never ran, and is silent while booking is off', function (): void {
+    expirySetUp();
+
+    test()->artisan('booking:expiry-heartbeat')->assertSuccessful();
+    test()->travelTo(now()->addMinutes(10));
+    test()->artisan('booking:expiry-heartbeat')->assertSuccessful();
+    expect(SystemError::query()->count())->toBe(0);
+
+    test()->travelTo(now()->addMinutes(10));
+    config()->set('booking.enabled', false);
+    test()->artisan('booking:expiry-heartbeat')->assertSuccessful();
+    expect(SystemError::query()->count())->toBe(0);
+
+    config()->set('booking.enabled', true);
+    test()->artisan('booking:expiry-heartbeat')->assertSuccessful();
+    expect(SystemError::query()->count())->toBe(1);
+});
+
+it('H07 the heartbeat is scheduled every five minutes as a command, so it does not need the queue', function (): void {
+    $event = collect(app(Illuminate\Console\Scheduling\Schedule::class)->events())
+        ->first(fn ($event): bool => str_contains((string) $event->command, 'booking:expiry-heartbeat'));
+
+    expect($event)->not->toBeNull()
+        ->and($event->expression)->toBe('*/5 * * * *');
+});
+
 it('H08 the job started again closes every overdue request in one run', function (): void {
     [$therapist, $location] = expirySetUp(['response_window_hours' => 2], [3]);
 

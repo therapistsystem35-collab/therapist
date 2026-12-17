@@ -46,7 +46,7 @@ it('lets a phone use public OTP, details, submit and patient portal booking norm
 });
 
 it('does not block a phone at the old strike limit', function (): void {
-    [$therapist, [$location]] = createRequestSetUp(['strike_limit' => 1]);
+    [$therapist, [$location]] = createRequestSetUp();
     $phone = createRequestPhone($therapist);
     $appointment = availabilityAppointment($therapist, $location, '2026-10-01', '10:00');
     BookingStrike::query()->create([

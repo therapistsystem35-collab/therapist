@@ -18,9 +18,9 @@ final class AdminTherapistRules
         return [
             'page' => ['sometimes', 'integer', 'min:1'],
             'search' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'status' => ['sometimes', 'string', 'in:all,active,suspended'],
+            'status' => ['sometimes', 'string', 'in:all,active,suspended,pending'],
             'plan_id' => ['sometimes', 'nullable', 'string'],
-            'ending_within' => ['sometimes', 'string', 'in:all,today,week,month'],
+            'ending_within' => ['sometimes', 'string', 'in:all,today,week,month,expired,current,reminder,next30'],
             'plan_state' => ['sometimes', 'string', 'in:all,active,expiring,grace,read_only,cancelled'],
         ];
     }

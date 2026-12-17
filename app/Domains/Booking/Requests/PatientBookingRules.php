@@ -32,6 +32,20 @@ final class PatientBookingRules
     }
 
     /**
+     * "Change time" on a confirmed booking: the new place, day and time at the same therapist.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function change(): array
+    {
+        return [
+            'locationId' => ['required', 'string'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'time' => ['required', 'date_format:H:i'],
+        ];
+    }
+
+    /**
      * @return array<string, list<string>>
      */
     public static function store(): array

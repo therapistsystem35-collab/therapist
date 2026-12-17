@@ -1,3 +1,4 @@
+import { useListState } from '@/lib/admin/listState';
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar } from '@/components/common/Avatar';
@@ -51,7 +52,7 @@ const AuthorAvatar = ({ author, size = 'sm' }: { author: Author; size?: 'sm' | '
 
 export function BlogAuthorsPage() {
   usePageMeta({ title: t('admin.blog_authors.blog_authors'), breadcrumbs: [POSTS_CRUMB, { url: null, label: t('admin.blog_authors.authors') }] });
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useListState('search', '');
   const [pendingDelete, setPendingDelete] = useState<Author | null>(null);
 
   const list = useBlogAuthors(search.trim());
@@ -240,7 +241,7 @@ export function BlogAuthorFormPage() {
       <PageHeader layout="admin" title={editing ? t('admin.blog_authors.edit_author') : t('admin.blog_authors.add_author')} subtitle={t('admin.blog_authors.authors_subtitle')} />
       <QueryBoundary<unknown> query={source} variant="form">
         {() => (
-          <form id={formId} className="flex flex-col gap-6" onSubmit={submit}>
+          <form id={formId} className="flex flex-col gap-3" onSubmit={submit}>
             <FormSection title={t('admin.blog_authors.profile')} columns={2}>
               <Field id="author-name" label={t('admin.blog_authors.name')} info={t('admin.blog_authors.tips.name')} required error={errors.name}>
                 <Input id="author-name" invalid={Boolean(errors.name)} required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />

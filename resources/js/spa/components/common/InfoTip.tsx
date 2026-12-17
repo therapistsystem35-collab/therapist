@@ -11,7 +11,7 @@ import { useTipState } from './useTipState';
  * outside, closes it.
  * `appearance="card"` is the Settings page's tip (Filament's `ui-info-tip`): a 24px button and a white 18rem card with no arrow, left-aligned under it.
  */
-export function InfoTip({ label, children, align = 'center', appearance = 'dark' }: { label: string; children: ReactNode; align?: 'start' | 'center' | 'end'; appearance?: 'dark' | 'card' }) {
+export function InfoTip({ label, children, align = 'center', side = 'bottom', appearance = 'dark' }: { label: string; children: ReactNode; align?: 'start' | 'center' | 'end'; side?: 'top' | 'bottom'; appearance?: 'dark' | 'card' }) {
   const card = appearance === 'card';
   const { open, setOpen, trigger, onClick } = useTipState<HTMLButtonElement>();
 
@@ -30,7 +30,8 @@ export function InfoTip({ label, children, align = 'center', appearance = 'dark'
           </button>
         </TooltipTrigger>
         <TooltipContent
-          side="bottom"
+          side={side}
+          collisionPadding={side === 'top' ? 12 : undefined}
           align={card ? 'start' : align}
           sideOffset={card ? 4 : 6}
           className={card ? 'w-72 max-w-[min(18rem,calc(100vw-3rem))] rounded-[0.625rem] border border-border bg-card px-3 py-[0.6rem] text-start text-[0.8125rem] leading-[1.45] font-normal tracking-normal text-foreground normal-case shadow-[0_8px_24px_rgba(15,23,42,0.12)] [&>svg]:hidden' : 'w-[220px] text-start text-xs leading-snug font-normal normal-case tracking-normal'}

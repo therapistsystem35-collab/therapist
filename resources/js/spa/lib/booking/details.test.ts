@@ -8,13 +8,13 @@ afterEach(() => {
 });
 
 describe('details screen', () => {
-  it('new patient: name with its hint and the phone, no booking code', () => {
+  it('new patient: name without a child hint and the phone, no booking code', () => {
     const html = renderBookingScreen(recorded('details-new'));
     const text = textOf(html);
 
     expect(text).toContain('Step 3 of 4');
     expect(html).toContain('id="full_name"');
-    expect(text).toContain("Booking for a child? Enter the child's name.");
+    expect(text).not.toContain("Booking for a child? Enter the child's name.");
     expect(html).toContain('id="phone-local"');
     expect(html).not.toContain('id="booking_code"');
     expect(text).not.toContain("We'll send a code on WhatsApp.");
@@ -31,7 +31,7 @@ describe('details screen', () => {
     expect(text).toContain('Booking code');
     expect(text).not.toMatch(/file number/i);
     expect(text).not.toMatch(/whatsapp/i);
-    expect(text).toContain('Find your booking code in your patient portal. No code? Book as a new patient.');
+    expect(text).toContain('Your booking code is in your patient portal.');
     expect(text).not.toContain("Don't know your booking code?");
   });
 
@@ -39,9 +39,20 @@ describe('details screen', () => {
     const text = textOf(renderBookingScreen(recorded('details-returning', 'ar')));
 
     expect(text).toContain('رمز الحجز');
-    expect(text).toContain('تجد رمز الحجز في بوابة المريض. ليس لديك رمز؟ احجز كمريض جديد.');
+    expect(text).toContain('تجد رمز الحجز في بوابة المريض.');
     expect(text).not.toContain('رقم ملف');
     expect(text).not.toContain('واتساب');
+  });
+
+  it('can switch before lookup unless new bookings are paused', async () => {
+    const submit = vi.fn(async () => undefined);
+    const payload = recorded('details-returning');
+    const { root, unmount } = await mountBookingScreen(payload, { submit });
+    await press(root.querySelector('[data-continue-new]'));
+    expect(submit).toHaveBeenCalledWith('/book/{slug}/details/new', {});
+    unmount();
+    payload.props.newPaused = true;
+    expect(renderBookingScreen(payload)).not.toContain('data-continue-new');
   });
 
   it('posts the booking code under its own name, never as a file number', async () => {
@@ -151,6 +162,7 @@ describe('details screen after Back from the review (HUS-170)', () => {
     const { root, unmount } = await mountBookingScreen(afterBack());
 
     expect(root.querySelector<HTMLInputElement>('#full_name')?.value).toBe('Lina Khoury');
+    expect(root.querySelector('#full_name-hint')?.textContent).toContain("Enter the child's name");
     expect(root.querySelector<HTMLInputElement>('input[name="booking_for"][value="child"]')?.checked).toBe(true);
     expect(root.querySelector<HTMLInputElement>('#booker_name')?.value).toBe('Rima Khoury');
     expect(root.querySelector<HTMLInputElement>('#phone')?.value).toBe('+96171123456');
@@ -176,4 +188,31 @@ describe('details screen after Back from the review (HUS-170)', () => {
     expect(root.querySelector<HTMLInputElement>('#booker_name')?.value).toBe('Rima Khoury');
     unmount();
   });
+
+  it('offers only the countries the server allows in the phone country picker (HUS-174)', async () => {
+    const payload = recorded('details-new');
+    const all = (payload.props.countries as { code: string }[]);
+    const lb = all.find((country) => country.code === 'LB');
+    expect(lb).toBeDefined();
+    payload.props.countries = [lb, { ...lb, code: 'AE', name: 'United Arab Emirates', dial: '971', flag: '🇦🇪', example: '50 123 4567' }];
+    // jsdom has no scrollIntoView; the open list scrolls the selected country into view.
+    Element.prototype.scrollIntoView ??= vi.fn();
+    const { root, unmount } = await mountBookingScreen(payload);
+
+    await press(root.querySelector('#country'));
+    const { act } = await import('react');
+    let options: Element[] = [];
+    for (let i = 0; i < 50 && options.length === 0; i++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      const list = Array.from(document.querySelectorAll('[role="listbox"]')).find((box) => (box.textContent ?? '').includes('+961'));
+      options = list ? Array.from(list.querySelectorAll('[role="option"]')) : [];
+    }
+
+    expect(options).toHaveLength(2);
+    expect(options.map((option) => option.textContent ?? '').join(' ')).toContain('United Arab Emirates');
+    unmount();
+  });
 });
+

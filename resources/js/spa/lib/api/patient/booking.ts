@@ -73,7 +73,15 @@ export type BookingRow = {
   insideCutoff: boolean;
   canCancelRequest: boolean;
   canCancelAppointment: boolean;
+  /** "Change time" is offered (manage link rules: before the cutoff, returning, within the change limit). */
+  canChange: boolean;
+  /** It would be offered, but the change limit is used up. */
+  changeLimitReached: boolean;
+  /** What the change picker looks up, set only when `canChange`. */
+  change: { therapistId: string; locationId: string; date: string; time: string } | null;
 };
+
+export type BookingChangeResult = { title: string; status: 'success' | 'warning'; retry: boolean };
 
 export type BookingFields = {
   therapistId: string;
@@ -147,5 +155,19 @@ export function useCancelBooking() {
     invalidates: refreshArea,
     success: (_variables, { title, status }) => ({ title, status: status === 'success' ? 'success' : 'warning' }),
     failure: t('patient.book_appointment_page.could_not_cancel'),
+  });
+}
+
+/**
+ * Moves a confirmed appointment to a new day and time at the same place. The server answers the toast; on
+ * `retry` the old time is kept and the patient picks another.
+ */
+export function useChangeBooking() {
+  return useApiMutation({
+    mutationFn: async ({ requestId, locationId, date, time }: { requestId: string; locationId: string; date: string; time: string }) =>
+      (await api.post<{ data: BookingChangeResult }>(apiUrl(`${BOOKING}/requests`, requestId, 'change'), { locationId, date, time })).data.data,
+    invalidates: refreshArea,
+    success: (_variables, { title, status }) => ({ title, status: status === 'success' ? 'success' : 'warning' }),
+    failure: t('patient.book_appointment_page.could_not_change'),
   });
 }

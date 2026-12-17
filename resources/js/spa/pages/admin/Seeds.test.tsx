@@ -18,7 +18,7 @@ describe('SeedsPage', () => {
     const page = await open();
     await waitFor(() => hasText(page.root, 'Exercise library'));
 
-    expect(hasText(page.root, 'Default exercises for every therapist.')).toBe(false);
+    expect(hasText(page.root, 'Default exercises for every therapist.')).toBe(true);
     expect(byRole(page.root, 'button', 'Seed templates')).not.toBeNull();
   });
 

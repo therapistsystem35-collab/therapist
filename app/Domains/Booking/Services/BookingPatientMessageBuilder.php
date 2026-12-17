@@ -15,8 +15,8 @@ use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
 use App\Domains\Booking\Enums\BookingPatientMessage;
 use App\Domains\Booking\Enums\BookingRejectReason;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Therapists\Models\TherapistLocation;
-use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use Carbon\CarbonImmutable;
 
 /**
@@ -44,12 +44,14 @@ final class BookingPatientMessageBuilder
         string $time,
     ): WhatsAppTemplateMessage {
         $therapist = $request->therapist;
-        $therapistName = $therapist !== null ? TherapistProfilePresenter::reminderDisplayName($therapist->therapistProfile, $therapist) : '';
+        // "Dr." in the English half, "د." in the Arabic half (HUS-173).
+        $therapistEn = $therapist !== null ? BookingTherapistName::forLocale($therapist, 'en') : '';
+        $therapistAr = $therapist !== null ? BookingTherapistName::forLocale($therapist, 'ar') : '';
         $day = CarbonImmutable::parse($date);
         $clock = CarbonImmutable::createFromFormat('H:i', $time);
 
-        $english = [$name, $day->format('M j, Y'), $clock->format('g:i A'), $therapistName];
-        $arabic = [$name, LevantineArabicDate::date($day), LevantineArabicDate::time($clock), $therapistName];
+        $english = [$name, $day->format('M j, Y'), $clock->format('g:i A'), $therapistEn];
+        $arabic = [$name, LevantineArabicDate::date($day), LevantineArabicDate::time($clock), $therapistAr];
         $fallbacksEn = ['Patient', 'soon', 'soon', 'Therapist'];
         $fallbacksAr = ['Patient', 'قريباً', 'قريباً', 'Therapist'];
 

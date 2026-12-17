@@ -93,7 +93,9 @@ async function quickFill(root: HTMLElement, item: string) {
 }
 
 async function openMore(root: HTMLElement) {
-    await press(byRole(root, "button", /More options/));
+    for (const name of [/^Booking window/, /^Cancellation and rescheduling/, /^Capacity and limits/, /^Email notifications/]) {
+        await press(byRole(root, "button", name));
+    }
     await waitFor(() => byLabel(root, /^Booking closes/), "the more options");
 }
 
@@ -147,9 +149,10 @@ describe("BookingPanel", () => {
         );
         expect(live?.getAttribute("target")).toBe("_blank");
         expect(hasText(page.root, "theralink.test/book/maya")).toBe(true);
+        await press(byRole(page.root, "button", /^Booking statistics/));
         expect(byRole(page.root, "group", "People who visited 38")).not.toBeNull();
         expect(byRole(page.root, "group", "Bookings 12")).not.toBeNull();
-        expect(byRole(page.root, "group", "Booked 32%")).not.toBeNull();
+        expect(byRole(page.root, "group", "Booking rate 32%")).not.toBeNull();
         expect(hasText(page.root, "Each person counted once this month")).toBe(true);
         expect(hasText(page.root, "2 waiting for you, 1 declined")).toBe(true);
         expect(
@@ -163,11 +166,20 @@ describe("BookingPanel", () => {
         expect(byRole(page.root, "list", "Setup steps")).toBeNull();
     });
 
+    it("offers manual copying when clipboard access fails", async () => {
+        const page = await loaded(await open());
+        writeText.mockRejectedValueOnce(new Error("denied"));
+        await press(byRole(page.root, "button", "Copy link"));
+        expect(hasText(page.root, "Copy failed")).toBe(true);
+        expect(byRole(page.root, "button", "Copied")).toBeNull();
+    });
+
     it("shares the link on WhatsApp", async () => {
         const page = await loaded(await open());
 
+        await press(byRole(page.root, "button", "Share"));
         expect(
-            byRole(page.root, "link", "Share on WhatsApp")?.getAttribute(
+            byRole(document.body, "link", "Share on WhatsApp")?.getAttribute(
                 "href",
             ),
         ).toBe(
@@ -196,6 +208,7 @@ describe("BookingPanel", () => {
         };
 
         const none = await loaded(await open(month({ waiting: 0, declined: 0 })));
+        await press(byRole(none.root, "button", /^Booking statistics/));
         expect(hasText(none.root, "waiting for you")).toBe(false);
         expect(hasText(none.root, "declined")).toBe(false);
         none.unmount();
@@ -203,6 +216,7 @@ describe("BookingPanel", () => {
         const declined = await loaded(
             await open(month({ waiting: 0, declined: 1 })),
         );
+        await press(byRole(declined.root, "button", /^Booking statistics/));
         expect(hasText(declined.root, "1 declined")).toBe(true);
         expect(hasText(declined.root, "waiting for you")).toBe(false);
         declined.unmount();
@@ -219,7 +233,8 @@ describe("BookingPanel", () => {
                 }),
             ),
         );
-        expect(byRole(few.root, "group", "Booked \u2014")).not.toBeNull();
+        await press(byRole(few.root, "button", /^Booking statistics/));
+        expect(byRole(few.root, "group", "Booking rate \u2014")).not.toBeNull();
         expect(hasText(few.root, "Not enough visits yet")).toBe(true);
         expect(hasText(few.root, "%")).toBe(false);
         expect(hasText(few.root, "From Direct or WhatsApp 5")).toBe(true);
@@ -238,6 +253,7 @@ describe("BookingPanel", () => {
             }),
         );
 
+        await press(byRole(page.root, "button", /^إحصاءات الحجز/));
         expect(hasText(page.root, "زوار الصفحة")).toBe(true);
         expect(hasText(page.root, "الحجوزات")).toBe(true);
         expect(hasText(page.root, "نسبة الحجز")).toBe(true);
@@ -247,17 +263,17 @@ describe("BookingPanel", () => {
         ).toBe(true);
     });
 
-    it("keeps the QR code closed, then shows a 96px preview and the PNG and SVG downloads behind the QR button", async () => {
+    it("keeps the QR code closed, then shows a 96px preview and the PNG and SVG downloads behind Share", async () => {
         const page = await loaded(await open());
 
         expect(document.querySelector('img[src*="/booking/qr"]')).toBeNull();
-        await press(byRole(page.root, "button", "QR code"));
+        await press(byRole(page.root, "button", "Share"));
         const panel = await waitFor(
             () =>
                 byRole(
                     document.body,
                     "dialog",
-                    "QR code for your booking link",
+                    "Share",
                 ),
             "the QR panel",
         );
@@ -285,7 +301,7 @@ describe("BookingPanel", () => {
         expect(hasText(page.root, "Reset link")).toBe(false);
     });
 
-    it("shows a long link cut in the middle on one line, with the full link in its title, and copies the full link", async () => {
+    it("displays and copies the full selectable URL", async () => {
         const url =
             "https://theralink.test/book/dr-maya-haddad-physiotherapy-q5fngsb";
         const page = await loaded(
@@ -301,10 +317,10 @@ describe("BookingPanel", () => {
         );
 
         const shown = page.root.querySelector<HTMLElement>(
-            '[title="theralink.test/book/dr-maya-haddad-physiotherapy-q5fngsb"]',
+            '#booking-public-link',
         );
-        expect(shown?.textContent).toBe("theralink.test/book/…5fngsb");
-        expect(shown?.className).toContain("truncate");
+        expect(shown?.textContent).toBe(url);
+        expect(shown?.className).toContain("select-all");
         await press(byRole(page.root, "button", "Copy link"));
 
         expect(writeText).toHaveBeenCalledWith(url);
@@ -316,8 +332,7 @@ describe("BookingPanel", () => {
 
         for (const name of [
             "Copy link",
-            "Share on WhatsApp",
-            "QR code",
+            "Share",
             "Open page",
         ]) {
             const control = byRole(page.root, "button", name);
@@ -347,9 +362,10 @@ describe("BookingPanel", () => {
         };
         const page = await loaded(await open(empty));
 
+        await press(byRole(page.root, "button", /^Booking statistics/));
         expect(byRole(page.root, "group", "People who visited 0")).not.toBeNull();
         expect(byRole(page.root, "group", "Bookings 0")).not.toBeNull();
-        expect(byRole(page.root, "group", /^Booked/)).not.toBeNull();
+        expect(byRole(page.root, "group", /^Booking rate/)).not.toBeNull();
         expect(hasText(page.root, "Not enough visits yet")).toBe(true);
         expect(hasText(page.root, "%")).toBe(false);
         expect(hasText(page.root, "This month")).toBe(true);
@@ -371,6 +387,7 @@ describe("BookingPanel", () => {
             },
         };
         const next = await loaded(await open(busy));
+        await press(byRole(next.root, "button", /^Booking statistics/));
         expect(byRole(next.root, "group", "People who visited 1,245")).not.toBeNull();
         expect(hasText(next.root, "From Facebook 7, Direct or WhatsApp 1,238")).toBe(
             true,
@@ -580,6 +597,7 @@ describe("BookingPanel", () => {
         ).toBe(true);
         await press(saveButton(page.root));
 
+        expect(document.activeElement?.getAttribute("aria-invalid")).toBe("true");
         expect(page.api.calls(`PUT ${BOOKING}`)).toHaveLength(0);
         expect(
             hasText(
@@ -667,7 +685,7 @@ describe("BookingPanel", () => {
         });
     });
 
-    it("keeps the options of More options hidden until opened, then saves a changed option", async () => {
+    it("keeps booking rules hidden until opened, then saves a changed option", async () => {
         const page = await loaded(await open());
 
         expect(byLabel(page.root, /^Booking closes/)).toBeNull();
@@ -881,6 +899,16 @@ describe("BookingPanel", () => {
 
         await press(byRole(page.root, "button", "Go to Practice"));
         expect(page.location().search).toBe("?section=practice");
+    });
+
+    it("prefills the chosen location when adding time off from its hours", async () => {
+        const page = await loaded(await open());
+        await press(byRole(page.root, "button", "Add time off at Hamra Clinic"));
+        const location = await waitFor(
+            () => document.querySelector<HTMLSelectElement>("#block-location"),
+            "the location selector",
+        );
+        expect(location.value).toBe("loc1");
     });
 
     it("adds time off at once when it runs into nothing", async () => {
@@ -1261,23 +1289,23 @@ describe("BookingPanel", () => {
         expect(saved.loc2["2"]).toEqual([{ start: "08:00", end: "12:00" }]);
     });
 
-    it("titles the More options groups in the kit style, with a helper line each", async () => {
+    it("titles the settings groups in the kit style, with a helper line each", async () => {
         const page = await loaded(await open());
         await openMore(page.root);
 
         for (const [title, help] of [
             ["Booking window", "When patients can book and how far ahead."],
             [
-                "Sessions",
+                "Capacity and limits",
                 "Breaks, limits and how many patients fit in one slot.",
             ],
-            ["Emails", "Choose whether we email you about new bookings."],
+            ["Email notifications", "Choose whether we email you about new bookings."],
         ]) {
-            const heading = byRole(page.root, "heading", title);
+            const heading = byRole(page.root, "button", new RegExp("^" + title));
             expect(heading, title).not.toBeNull();
             expect(heading?.className).not.toContain("uppercase");
             expect(
-                hasText(heading!.parentElement!.parentElement!, help),
+                hasText(heading!.closest("section")!, help),
                 help,
             ).toBe(true);
         }
@@ -1365,5 +1393,76 @@ describe("BookingPanel", () => {
                 ),
             ).toBe(true);
         });
+    });
+});
+
+describe("BookingPanel: per-location daily limit and blocked numbers (Flow 1, HUS-174 E3, Phase 4.7)", () => {
+    const twoPlaces = () =>
+        bookingSettings({
+            locations: [
+                { id: "loc1", name: "Hamra Clinic", address: "Hamra Street", offered: true, capacity: 1 },
+                { id: "loc2", name: "Verdun Clinic", address: "Verdun Street", offered: true, capacity: 1 },
+            ],
+            hours: { loc1: { "1": [{ start: "10:00", end: "14:00" }] }, loc2: { "2": [{ start: "10:00", end: "14:00" }] } },
+        });
+
+    it("E3: sets a daily online limit for one location only and saves it with that location", async () => {
+        const page = await loaded(await open(twoPlaces()));
+        await press(page.root.querySelector("#booking-overrides button"));
+
+        const select = await waitFor(
+            () => page.root.querySelector<HTMLSelectElement>("#booking-daily_cap-loc2"),
+            "the Verdun daily limit",
+        );
+        expect(page.root.querySelector("#booking-daily_cap-loc1")).not.toBeNull();
+        await choose(select, "5");
+        await press(saveButton(page.root));
+
+        await waitFor(() => page.api.calls(`PUT ${BOOKING}`).length === 1);
+        const body = bodyOf<Pick<BookingSettingsPayload, "locations">>(page.api.last(`PUT ${BOOKING}`));
+        const sent = Object.fromEntries(body.locations.map((row) => [row.id, row.daily_cap ?? null]));
+        expect(sent).toEqual({ loc1: null, loc2: 5 });
+    });
+
+    it("lists the numbers the administrator blocked, read only, and says to contact the administrator", async () => {
+        const page = await loaded(
+            await open(
+                bookingSettings({
+                    blocked_numbers: [
+                        { id: "b1", hint: "456", blocked_on: "Dec 12, 2026", everyone: true },
+                        { id: "b2", hint: "789", blocked_on: "Dec 14, 2026" },
+                    ],
+                }),
+            ),
+        );
+        const card = await waitFor(
+            () => page.root.querySelector<HTMLElement>("#booking-blocked-numbers"),
+            "the blocked numbers card",
+        );
+
+        expect(hasText(card, "To block a number, contact your administrator.")).toBe(true);
+        expect(hasText(card, "Number ending in 456 · Dec 12, 2026 · all clinics")).toBe(true);
+        expect(hasText(card, "Number ending in 789 · Dec 14, 2026")).toBe(true);
+        expect(card.querySelectorAll("input, select, textarea")).toHaveLength(0);
+        const buttons = Array.from(card.querySelectorAll("button")).map((button) => button.textContent ?? "");
+        expect(buttons.filter((label) => /block|unblock|remove|add/i.test(label))).toEqual([]);
+    });
+
+    it("says when no number is blocked, and reads in Arabic", async () => {
+        const page = await renderPage(<BookingPanel />, {
+            path: SECTION,
+            locale: "ar",
+            routes: {
+                [`GET ${BOOKING}`]: { data: bookingSettings() },
+                "GET /physio/settings": { data: settingsPayload() },
+            },
+        });
+        const card = await waitFor(
+            () => page.root.querySelector<HTMLElement>("#booking-blocked-numbers"),
+            "the blocked numbers card",
+        );
+
+        expect(hasText(card, "لحظر رقم، تواصل مع المسؤول.")).toBe(true);
+        expect(hasText(card, "لا توجد أرقام محظورة.")).toBe(true);
     });
 });

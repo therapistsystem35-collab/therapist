@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { RecordTable, RecordTableActions, RecordTableCell, RecordTableFolded, RecordTableFoldedLine, RecordTableRow, RecordTag } from '@/components/common/RecordTable';
 import { CaseCardTitle, CaseEmptyLine, CaseFileName } from '@/components/common/casepage/CaseRead';
-import { DownloadIcon, FolderOpenIcon, Icon, Trash2Icon, UploadIcon } from '@/components/common/icons';
+import { DownloadIcon, EyeIcon, FolderOpenIcon, Icon, Trash2Icon, UploadIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { formatServerDay } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
@@ -31,7 +31,8 @@ function categoryLabel(category: string): string {
 
 /**
  * Files: one card with the case's documents (name with its type mark, category, type, size, upload date), each
- * downloadable through a short-lived link and deletable (after a danger confirm) while the case is open, and Upload
+ * viewable in a new tab (an inline short-lived link: the browser's PDF viewer or the image), downloadable through a
+ * short-lived link and deletable (after a danger confirm) while the case is open, and Upload
  * document on the end side of its first row; with no files, the empty state centred in the card, with the upload.
  * No heading: the tab names it. The list
  * is the page's `useCaseDocuments` query; upload and delete answer with the new list, which replaces the cache.
@@ -51,6 +52,7 @@ export function CaseFilesTab({
 }) {
   const { locale } = useLocale();
   const fileUrl = useCaseDocumentUrl(patientId, caseId);
+  const viewUrl = useCaseDocumentUrl(patientId, caseId, { inline: true });
   const remove = useDeleteCaseDocument(patientId, caseId);
   const [deleting, setDeleting] = useState<CaseDocument | null>(null);
   const uploadButton = (variant: 'primary' | 'tinted') => closed ? null : (
@@ -60,6 +62,23 @@ export function CaseFilesTab({
 
   const download = (doc: CaseDocument) => {
     fileUrl.mutate(doc.id, { onSuccess: (url) => window.open(url, '_blank', 'noopener') });
+  };
+
+  /*
+   * The link is fetched after the click, and a popup blocker refuses a tab opened later; so the tab opens blank on
+   * the click (cut from this page, as noopener would) and is sent to the link once it arrives, or closed on a failure.
+   * A blocked blank tab falls back to opening the link itself.
+   */
+  const view = (doc: CaseDocument) => {
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    viewUrl.mutate(doc.id, {
+      onSuccess: (url) => {
+        if (tab && !tab.closed) tab.location.href = url;
+        else window.open(url, '_blank', 'noopener');
+      },
+      onError: () => tab?.close(),
+    });
   };
 
   let body;
@@ -79,7 +98,7 @@ export function CaseFilesTab({
           { key: 'type', header: docText('type'), width: 'short', hideBelow: FOLD_TYPE },
           { key: 'size', header: docText('size'), width: 'short', hideBelow: FOLD_SIZE },
           { key: 'date', header: docText('date'), width: 'date' },
-          { key: 'actions', header: '', width: 'icon-actions' },
+          { key: 'actions', header: '', width: closed ? 'icon-actions' : 'icon-actions-3' },
         ]}
       >
         {list.map((doc) => (
@@ -101,6 +120,18 @@ export function CaseFilesTab({
             <RecordTableCell label={docText('date')} tone={doc.date ? 'default' : 'faint'}>{doc.date ? formatServerDay(doc.date, locale) : '—'}</RecordTableCell>
             <RecordTableCell label="">
               <RecordTableActions spacing="comfortable">
+                <Button
+                  variant="outlined"
+                  size="record" faceClassName={caseIconAction}
+                  iconOnly
+                  aria-label={docText('view_file_name', { file_name: doc.file_name })}
+                  icon={<Icon icon={EyeIcon} />}
+                  busy={viewUrl.isPending && viewUrl.variables === doc.id}
+                  busyLabel={docText('view')}
+                  onClick={() => view(doc)}
+                >
+                  {docText('view')}
+                </Button>
                 <Button
                   variant="outlined"
                   size="record" faceClassName={caseIconAction}

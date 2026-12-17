@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { t } from '../../i18n/t';
 import type { PhoneCountryOption } from '../../phone';
@@ -51,6 +51,9 @@ export type Lead = {
   overdue: boolean;
   notes: string;
   notes_preview: string | null;
+  last_contacted_at_label: string | null;
+  record_line: string;
+  converted_user_id: number | null;
   contact_links: LeadContactLinks;
 };
 
@@ -68,6 +71,8 @@ export type LeadList = {
     region_options: Option[];
     batch_options: Option[];
     per_page_options: number[];
+    new_this_week_days: number;
+    import: { sheet: string; max_file_kb: number };
     phone_countries: PhoneCountryOption[];
     filters: {
       search: string;
@@ -134,6 +139,8 @@ export type LeadImportPreview = {
   batch: string;
   counts: LeadImportCounts;
   list_limit: number;
+  warning_count: number;
+  warnings: LeadImportRow[];
   new: LeadImportRow[];
   duplicates: (LeadImportRow & { reason: string })[];
   already_therapist: LeadImportRow[];
@@ -230,7 +237,7 @@ export function useUpdateLeadStatus() {
     mutationFn: async ({ id, status }: { id: string; status: string }) => (await api.patch<Updated>(`${leadUrl(id)}/status`, { status })).data,
     invalidates: refreshArea,
     success: t('admin.leads.status_updated'),
-    failure: t('admin.leads.could_not_update_status'),
+    failure: 'Could not update status',
   });
 }
 
@@ -240,9 +247,11 @@ export function useUpdateLeadFollowUp() {
     mutationFn: async ({ id, date }: { id: string; date: string }) => (await api.patch<Updated>(`${leadUrl(id)}/follow-up`, { follow_up_date: date || null })).data,
     invalidates: refreshArea,
     success: t('admin.leads.follow_up_updated'),
-    failure: t('admin.leads.could_not_update_follow_up'),
+    failure: 'Could not update follow-up date',
   });
 }
+
+const counted = (count: number) => `${count} ${count === 1 ? 'lead' : 'leads'}`;
 
 type BulkAnswer = { data: { updated?: true; deleted?: true; count: number } };
 
@@ -250,9 +259,8 @@ export function useBulkUpdateLeads() {
   return useApiMutation({
     mutationFn: async (change: LeadBulkChange) => (await api.post<BulkAnswer>(`${LEADS}/bulk-update`, change)).data,
     invalidates: refreshArea,
-    success: (_change, answer) => t('admin.leads.leads_updated_count', { count: answer.data.count }),
-    failure: t('admin.leads.could_not_update_leads'),
-    form: true,
+    success: (_change, answer) => `${counted(answer.data.count)} updated`,
+    failure: 'Could not update leads',
   });
 }
 
@@ -260,8 +268,8 @@ export function useBulkDeleteLeads() {
   return useApiMutation({
     mutationFn: async (ids: string[]) => (await api.post<BulkAnswer>(`${LEADS}/bulk-delete`, { ids })).data,
     invalidates: refreshArea,
-    success: (_ids, answer) => t('admin.leads.leads_deleted_count', { count: answer.data.count }),
-    failure: t('admin.leads.could_not_delete_leads'),
+    success: (_ids, answer) => `${counted(answer.data.count)} deleted`,
+    failure: 'Could not delete leads',
   });
 }
 
@@ -289,28 +297,27 @@ export function useExportLeads() {
           // Not JSON: keep the generic body.
         }
       }
-      toast({ title: t('admin.leads.export_failed'), body: message, status: 'danger' });
+      toast({ title: 'Could not export leads', body: message, status: 'danger' });
     },
   });
 }
 
-/** Import step one: uploads the .xlsx and answers what confirming would do. Nothing is saved yet, so only a failure toasts. */
+/** Import step one: uploads the .xlsx and answers what confirming would do. Nothing is saved; a refusal shows in the modal. */
 export function usePreviewLeadImport() {
-  return useApiMutation({
+  return useMutation({
     mutationFn: async (file: File) => (await api.post<{ data: LeadImportPreview }>(`${LEADS}/import/preview`, toFormData({ file }))).data.data,
-    success: null,
-    failure: t('admin.leads.could_not_read_the_file'),
-    form: true,
   });
 }
 
-/** Import step two: the server reads the file it kept (by `token`) again and saves. */
+/** Import step two: the server reads the file it kept (by `token`) again and saves. A refusal shows in the modal. */
 export function useConfirmLeadImport() {
-  return useApiMutation({
+  const queryClient = useQueryClient();
+
+  return useMutation({
     mutationFn: async (variables: { token: string; file_name: string }) => (await api.post<{ data: LeadImportResult }>(`${LEADS}/import/confirm`, variables)).data.data,
-    invalidates: refreshArea,
-    success: (_variables, result) => t('admin.leads.import_done', { created: result.counts.created }),
-    failure: t('admin.leads.could_not_import_leads'),
-    form: true,
+    onSuccess: (result) => {
+      toast({ title: 'Leads imported', body: `${counted(result.counts.created)} added.`, status: 'success' });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.leadsRoot });
+    },
   });
 }

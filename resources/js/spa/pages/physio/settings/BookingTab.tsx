@@ -1,5 +1,5 @@
 import { WriteArea } from '@/components/common/WriteArea';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { BookingSaveBar } from '@/components/common/booking-settings/BookingSaveBar';
 import { BookingSkeleton } from '@/components/common/booking-settings/BookingSkeleton';
@@ -12,7 +12,8 @@ import { allOfferedClosed, hasRangeProblems, snapshot } from './booking/logic';
 import { BlockedNumbersCard } from './booking/BlockedNumbersCard';
 import { MoreOptionsCard } from './booking/MoreOptionsCard';
 import { SessionCard } from './booking/SessionCard';
-import { StatusCard } from './booking/StatusCard';
+import { BookingDisclosure } from '@/components/common/booking-settings/BookingTimeOff';
+import { MonthStats, StatusCard } from './booking/StatusCard';
 import { TimeOffCard } from './booking/TimeOffCard';
 import { useBookingDraft } from './booking/useBookingDraft';
 import { WhereWhenCard } from './booking/WhereWhenCard';
@@ -21,6 +22,7 @@ const sectionOf = (search: string) => new URLSearchParams(search).get('section')
 
 /** Settings, Booking: one form (status, places and hours, session length, time off, more options) and one save bar. */
 export function BookingPanel() {
+  const timeOff = useRef<{ addAt: (locationId: string) => void }>(null);
   const booking = useBookingSettings();
   const settings = useSettings();
   const save = useSaveBookingSettings();
@@ -52,6 +54,9 @@ export function BookingPanel() {
   const onSave = () => {
     if (problems) {
       setBlockedAt(now);
+      const invalid = document.querySelector<HTMLElement>('#booking-where-and-when input[aria-invalid="true"]');
+      invalid?.focus({ preventScroll: true });
+      invalid?.scrollIntoView?.({ block: 'center' });
       return;
     }
     setBlockedAt(null);
@@ -68,12 +73,15 @@ export function BookingPanel() {
       <StatusCard server={server} draft={draft} dirty={dirty} onEnabled={(enabled) => form({ enabled })} />
       {/* Each card on its own: the status card's link actions (copy, share, QR) stay usable. */}
       <WriteArea>
-        <WhereWhenCard draft={draft} timezone={settings.data?.timezone} onEdit={edit} />
+        <WhereWhenCard draft={draft} server={server} onTimeOff={(id) => timeOff.current?.addAt(id)} timezone={settings.data?.timezone} onEdit={edit} />
+        <TimeOffCard ref={timeOff} blocks={server.blocks} locations={server.locations} />
         <SessionCard draft={draft} onForm={form} />
-        <TimeOffCard blocks={server.blocks} locations={draft.locations} />
         <BlockedNumbersCard numbers={server.blocked_numbers ?? []} />
         <MoreOptionsCard draft={draft} server={server} onForm={form} onEdit={edit} />
       </WriteArea>
+      <BookingDisclosure title={t('physio.settings_booking_tab.stats_title')} hint={server.page_status.month_line || t('physio.settings_booking_tab.stats_month')}>
+        <MonthStats month={server.page_status.month} />
+      </BookingDisclosure>
       {dirty ? (
         <BookingSaveBar
           id="booking-savebar"

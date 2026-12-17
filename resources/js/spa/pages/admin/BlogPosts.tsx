@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useTableView } from './useTableView';
+import { useListState } from '@/lib/admin/listState';
 import { ArrowUpRightIcon, EyeIcon, Icon, NewspaperIcon, PencilIcon, RotateCcwIcon } from '@/components/common/icons';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { Badge } from '@/components/common/Badge';
@@ -44,11 +45,11 @@ const languageBadge = (row: PostRow) => <Badge tone="neutral">{row.locale}</Badg
 
 export function BlogPostsPage() {
   usePageMeta({ title: t('admin.blog_posts.blog_posts'), breadcrumbs: [{ url: null, label: t('admin.blog_posts.blog_posts') }] });
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [locale, setLocale] = useState('');
-  const [category, setCategory] = useState('');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useListState('search', '');
+  const [status, setStatus] = useListState('status', '');
+  const [locale, setLocale] = useListState('locale', '');
+  const [category, setCategory] = useListState('category', '');
+  const [page, setPage] = useListState('page', 1);
 
   const list = useBlogPosts({ search: search.trim(), status, locale, category, page });
   const restore = useRestoreBlogPost();
@@ -115,6 +116,7 @@ export function BlogPostsPage() {
       render: actionsFor,
     },
   ];
+  const tableView = useTableView('BlogPosts', columns, 'xl');
 
   return (
     <Page>
@@ -124,6 +126,7 @@ export function BlogPostsPage() {
         subtitle={t('admin.blog_posts.posts_appear_on_the_public_blog_at_en')}
         actions={
           <>
+            {tableView.control}
             <ButtonLink to="/admin-dashboard/blog-posts/authors" variant="secondary">{t('admin.blog_posts.manage_authors')}</ButtonLink>
             {list.data?.blog_url ? <ButtonAnchor href={list.data.blog_url} target="_blank" rel="noreferrer" variant="secondary">{t('admin.blog_posts.view_blog')}</ButtonAnchor> : null}
             <ButtonLink to="/admin-dashboard/blog-posts/create" variant="primary">{t('admin.blog_posts.write_a_post')}</ButtonLink>
@@ -175,7 +178,7 @@ export function BlogPostsPage() {
 
       <DataTable
         appearance="admin"
-        columns={columns}
+        columns={tableView.columns} density={tableView.density}
         rows={rows}
         rowKey={(row) => row.id}
         loading={list.isPending}

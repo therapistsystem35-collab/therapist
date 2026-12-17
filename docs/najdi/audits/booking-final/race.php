@@ -116,7 +116,7 @@ function submit(User $therapist, TherapistLocation $location, string $rawPhone, 
         honeypot: null,
         ip: '203.0.113.'.random_int(1, 250),
         utm: null,
-        fileNumber: $patient?->file_no,
+        bookingCode: $patient?->booking_code,
     ));
 }
 

@@ -1,7 +1,11 @@
+import { useTableView } from './useTableView';
+import { TherapistPreview } from './PersonPreview';
+import { copyAdminValue } from '@/lib/admin/copy';
+import { useListState } from '@/lib/admin/listState';
 import { useState } from 'react';
 import { Text } from '@/components/common/Text';
 import { useT } from '@/lib/i18n/I18nProvider';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BanIcon, CheckIcon, CircleCheckIcon, ClipboardIcon, ClockIcon, EyeIcon, Icon, PlusIcon, Trash2Icon, UsersIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -15,8 +19,7 @@ import { FilterBar } from '@/components/common/FilterBar';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
-import { StatGrid } from '@/components/common/StatCard';
-import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
+import { PeopleSummary, PeopleFact } from './PeopleSummary';
 import { NoneText, StatusBadge } from '@/components/common/admin/StatusBadge';
 import { Tooltip } from '@/components/common/Tooltip';
 import { useDeleteTherapist, useSetTherapistActive, useTherapists, type TherapistFilters, type TherapistRow } from '../../lib/api/admin/therapists';
@@ -41,7 +44,7 @@ const PLAN_STATES = ['active', 'expiring', 'grace', 'read_only', 'cancelled'] as
 
 const PLAN_STATE_TONE = { active: 'success', expiring: 'warning', grace: 'warning', read_only: 'danger', cancelled: 'neutral' } as const;
 
-/** Where the plan stands and the time left, under the plan name. */
+/** Where the plan stands and the time left, beside the plan name. */
 function PlanState({ planState }: { planState: TherapistRow['plan_state'] }) {
   const t = useT().t;
 
@@ -70,7 +73,14 @@ export function TherapistsPage() {
   usePageMeta({ title: t('admin.therapists.therapists'), breadcrumbs: [{ url: null, label: t('admin.therapists.therapists') }] });
 
   // Every filter applies at once, and a new filter starts again at page one.
-  const [applied, setApplied] = useState(EMPTY);
+  const [params] = useSearchParams();
+  const ending = params.get('ending') ?? '';
+  const [applied, setApplied] = useListState<TherapistFilters>('applied', {
+    ...EMPTY,
+    planState: params.get('plan_state') === 'active' ? 'active' : 'all',
+    ending: ['week', 'reminder', 'expired', 'current'].includes(ending) ? ending : 'all',
+    status: params.get('status') === 'pending' ? 'pending' : 'all',
+  });
   const change = (patch: Partial<TherapistFilters>) => setApplied((current) => ({ ...current, ...patch, page: 1 }));
   const navigate = useNavigate();
   const [copied, setCopied] = useState('');
@@ -91,23 +101,24 @@ export function TherapistsPage() {
   const stats = list.data?.stats;
 
   const copyEmail = async (email: string) => {
-    try {
-      await navigator.clipboard.writeText(email);
+    if (await copyAdminValue(email)) {
       setCopied(email);
       window.setTimeout(() => setCopied((current) => (current === email ? '' : current)), COPIED_MS);
-    } catch {
+    } else {
       setCopied('');
     }
   };
 
   const viewUrl = (row: TherapistRow) => `/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(row.id)}`;
 
+  const [preview, setPreview] = useState<TherapistRow | null>(null);
   const actionsFor = (row: TherapistRow) => (
     <RowActions
       appearance="admin"
       label={row.name}
       primary={{ label: t('admin.therapists.view'), icon: <Icon icon={EyeIcon} />, to: viewUrl(row) }}
       items={[
+        { label: t('admin.ui.quick_preview'), icon: <Icon icon={EyeIcon} />, onSelect: () => setPreview(row) },
         row.is_active
           ? { label: t('admin.therapists.suspend_account'), icon: <Icon icon={BanIcon} />, tone: 'danger', disabled: toggle.isPending, onSelect: () => setPendingAccount({ id: row.id, name: row.name, suspend: true }) }
           : { label: t('admin.therapists.activate_account'), icon: <Icon icon={CircleCheckIcon} />, disabled: toggle.isPending, onSelect: () => setPendingAccount({ id: row.id, name: row.name, suspend: false }) },
@@ -150,7 +161,7 @@ export function TherapistsPage() {
       key: 'subscription',
       header: t('admin.therapists.subscription'),
       render: (row) => (
-        <span className="flex flex-col items-start gap-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <SubscriptionPill subscription={row.subscription} />
           <PlanState planState={row.plan_state} />
         </span>
@@ -169,51 +180,73 @@ export function TherapistsPage() {
       render: actionsFor,
     },
   ];
+  const tableView = useTableView('Therapists', columns, 'xl');
 
   const activating = pendingAccount?.suspend === false;
   const accountVariant = activating ? 'confirm' : 'danger';
 
   return (
-    <Page>
+    <Page fill>
       <PageHeader
         title={t('admin.therapists.therapists')}
         subtitle={t('admin.therapists.manage_therapist_accounts_subscriptions_and_platform_access')}
-        actions={<Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.therapists.add_therapist')}</Button>}
+        actions={<>{tableView.control}<Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.therapists.add_therapist')}</Button></>}
       />
 
-      <StatGrid columns="auto">
-        <AdminStatCard tone="primary" loading={list.isPending} label={t('admin.therapists.total_therapists')} value={formatCount(stats?.total ?? 0)} helper={t('admin.therapists.all_therapists_on_the_platform')} icon={<Icon icon={UsersIcon} />} />
-        <AdminStatCard tone="success" loading={list.isPending} label={t('admin.therapists.active_therapists')} value={formatCount(stats?.active ?? 0)} helper={t('admin.therapists.accounts_currently_active')} icon={<Icon icon={CircleCheckIcon} />} />
-        <AdminStatCard tone="warning" loading={list.isPending} label={t('admin.therapists.expiring_soon')} value={formatCount(stats?.expiring_soon ?? 0)} helper={t('admin.therapists.subscriptions_expiring_within_30_days')} icon={<Icon icon={ClockIcon} />} />
-      </StatGrid>
+      <PeopleSummary columns={3}>
+        <PeopleFact
+          selected={activeCount === 0}
+          onSelect={() => setApplied(EMPTY)}
+          tone="primary" loading={list.isPending} label={t('admin.therapists.total_therapists')} value={formatCount(stats?.total ?? 0)} hint={t('admin.therapists.all_therapists_on_the_platform')} icon={<Icon icon={UsersIcon} />} />
+        <PeopleFact
+          selected={applied.status === 'active'}
+          onSelect={() => change({ status: applied.status === 'active' ? 'all' : 'active' })}
+          tone="success" loading={list.isPending} label={t('admin.therapists.active_therapists')} value={formatCount(stats?.active ?? 0)} hint={t('admin.therapists.accounts_currently_active')} icon={<Icon icon={CircleCheckIcon} />} />
+        <PeopleFact
+          selected={applied.ending === 'next30' && applied.status === 'active'}
+          onSelect={() => change(applied.ending === 'next30' && applied.status === 'active' ? { ending: 'all', status: 'all' } : { ending: 'next30', status: 'active' })}
+          tone="warning" loading={list.isPending} label={t('admin.therapists.expiring_soon')} value={formatCount(stats?.expiring_soon ?? 0)} hint={t('admin.therapists.subscriptions_expiring_within_30_days')} icon={<Icon icon={ClockIcon} />} />
+      </PeopleSummary>
 
       <FilterBar
+        stretch
         appearance="admin"
         activeCount={activeCount}
         search={{ value: applied.search, onChange: (value) => change({ search: value }), placeholder: t('admin.therapists.search_by_name_or_email'), debounceMs: 300 }}
         filters={
           <>
             <FilterSelect
+              grow
               label={t('admin.therapists.filter_status')}
+              defaultValue="all"
               value={applied.status}
               options={[
                 { value: 'all', label: t('admin.therapists.all_account_statuses') },
                 { value: 'active', label: t('admin.therapists.active') },
+                { value: 'pending', label: t('admin.dashboard.pending_activations') },
                 { value: 'suspended', label: t('admin.therapists.suspended') },
               ]}
               onChange={(value) => change({ status: value })}
             />
             <FilterSelect
+              grow
               label={t('admin.therapists.filter_plan')}
+              defaultValue=""
               value={applied.planId}
               options={[{ value: '', label: t('admin.therapists.all_plans') }, ...(list.data?.plans ?? []).map((plan) => ({ value: plan.id, label: plan.name }))]}
               onChange={(value) => change({ planId: value })}
             />
             <FilterSelect
+              grow
               label={t('admin.therapists.filter_ending')}
+              defaultValue="all"
               value={applied.ending}
               options={[
                 { value: 'all', label: t('admin.therapists.any_time') },
+                { value: 'expired', label: t('admin.dashboard.expired_subscriptions') },
+                { value: 'current', label: t('admin.dashboard.active_subscriptions') },
+                { value: 'reminder', label: t('admin.dashboard.expires_in_2_7_days') },
+                { value: 'next30', label: t('admin.therapists.next_30_days') },
                 { value: 'today', label: t('admin.therapists.ends_today') },
                 { value: 'week', label: t('admin.therapists.ends_this_week') },
                 { value: 'month', label: t('admin.therapists.ends_this_month') },
@@ -221,7 +254,9 @@ export function TherapistsPage() {
               onChange={(value) => change({ ending: value })}
             />
             <FilterSelect
+              grow
               label={t('admin.therapists.filter_plan_state')}
+              defaultValue="all"
               value={applied.planState ?? 'all'}
               options={[
                 { value: 'all', label: t('admin.therapists.all_plan_states') },
@@ -238,7 +273,7 @@ export function TherapistsPage() {
 
       <DataTable
         appearance="admin"
-        columns={columns}
+        columns={tableView.columns} density={tableView.density}
         rows={rows}
         rowKey={(row) => row.id}
         onRowClick={(row) => navigate(viewUrl(row))}
@@ -265,6 +300,8 @@ export function TherapistsPage() {
         pagination={meta && meta.last_page > 1 ? { page: meta.current_page, lastPage: meta.last_page, total: meta.total, perPage: meta.per_page, onPage: (page) => setApplied((current) => ({ ...current, page })) } : undefined}
         empty={<EmptyState size="compact" icon={UsersIcon} title={t('admin.therapists.no_therapists_found')} description={t('admin.therapists.try_adjusting_your_filters_or_add_a_new')} />}
       />
+
+      {preview?.id ? <TherapistPreview id={preview.id} name={preview.name} to={viewUrl(preview)} onClose={() => setPreview(null)} /> : null}
 
       <TherapistCreateModal form={create} countries={list.data?.phone_countries ?? []} />
 

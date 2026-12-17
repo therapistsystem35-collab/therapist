@@ -56,6 +56,7 @@ return [
         'delete_document' => 'حذف المستند؟',
         'download_label' => 'تنزيل :name',
         'edit' => 'تعديل',
+        'view' => 'عرض',
         'download' => 'تنزيل',
         'could_not_open_document' => 'تعذّر فتح المستند.',
         'file_name' => 'اسم الملف',

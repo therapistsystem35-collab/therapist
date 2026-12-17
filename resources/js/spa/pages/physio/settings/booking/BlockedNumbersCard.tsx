@@ -17,6 +17,7 @@ export function BlockedNumbersCard({
 }) {
     return (
         <BookingCard
+            id="booking-blocked-numbers"
             title={t(key("blocked_numbers"))}
             tip={
                 <BookingInfo

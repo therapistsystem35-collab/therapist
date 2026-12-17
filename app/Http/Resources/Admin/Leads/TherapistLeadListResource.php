@@ -61,6 +61,11 @@ final class TherapistLeadListResource extends JsonResource
             'region_options' => array_map(static fn (string $region): array => ['value' => $region, 'label' => $region], $this->regions),
             'batch_options' => array_map(static fn (string $batch): array => ['value' => $batch, 'label' => $batch], $this->batches),
             'per_page_options' => TherapistLeadFilterData::perPageOptions(),
+            'new_this_week_days' => max(1, (int) config('therapist_leads.new_this_week_days', 7)),
+            'import' => [
+                'sheet' => (string) config('therapist_leads.import.sheet', 'New leads'),
+                'max_file_kb' => max(1, (int) config('therapist_leads.import.max_file_kb', 5120)),
+            ],
             'phone_countries' => PhoneCountryHelper::options(),
             'filters' => [
                 'search' => $filters->search ?? '',

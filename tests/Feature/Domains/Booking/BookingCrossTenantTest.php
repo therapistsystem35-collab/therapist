@@ -33,7 +33,7 @@ const CROSS_TENANT_MISSING_ID = 987654321;
  */
 function crossTenantSheetSetUp(): array
 {
-    [$a, [$location]] = acceptSetUp(['strike_limit' => 3], [2]);
+    [$a, [$location]] = acceptSetUp([], [2]);
     $request = acceptPending($a, $location);
     $appointment = availabilityAppointment($a, $location, '2026-11-05', '10:00');
     $strike = BookingStrike::query()->create([

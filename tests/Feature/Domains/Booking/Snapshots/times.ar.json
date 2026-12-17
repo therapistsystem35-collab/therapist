@@ -22,7 +22,7 @@
             },
             "therapist": {
                 "id": "{id}",
-                "name": "Dr. Margarete Carter",
+                "name": "د. Margarete Carter",
                 "initials": "MC"
             },
             "location": {
@@ -887,7 +887,7 @@
             "horizonDays": 30,
             "clinicPhone": "+961 1 345 678",
             "notice": null,
-            "therapistName": "Dr. Margarete Carter",
+            "therapistName": "د. Margarete Carter",
             "header": {
                 "mode": "chosen",
                 "photoUrl": null,

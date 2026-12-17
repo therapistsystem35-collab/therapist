@@ -97,6 +97,28 @@ it('M01 BUG-6 the accepted message uses the name the therapist corrected', funct
     expect(implode('|', $channel->sent[array_key_last($channel->sent)]->template->bodyParameters))->toContain('Rami El Khoury');
 });
 
+it('names the therapist "Dr." in the English half and "د." in the Arabic half of every patient message (HUS-173)', function (): void {
+    [$therapist, [$location], $channel] = patientMessageSetUp();
+    $name = $therapist->fullName();
+
+    $rejected = patientMessagePending($therapist, $location);
+    app(RejectBookingRequestAction::class)->execute(new RejectBookingRequestData([$rejected->id], 'time_unavailable'));
+    patientMessageAccept(patientMessagePending($therapist, $location));
+
+    $sent = array_values(array_filter($channel->sent, static fn ($message): bool => str_starts_with((string) $message->template?->template->metaName(), 'booking_')));
+    expect($sent)->toHaveCount(2);
+
+    foreach ($sent as $message) {
+        // The Arabic half wraps each value in Unicode direction isolates.
+        $vars = array_map(static fn (string $v): string => str_replace(["\u{2068}", "\u{2069}"], '', $v), $message->template->bodyParameters);
+        $half = intdiv(count($vars), 2);
+
+        expect($vars[3])->toBe('Dr. '.$name)
+            ->and($vars[$half + 3])->toBe('د. '.$name)
+            ->and(implode('|', array_slice($vars, $half)))->not->toContain('Dr.');
+    }
+});
+
 it('M02 rejected with a listed reason carries the reason in both languages', function (): void {
     [$therapist, [$location], $channel] = patientMessageSetUp();
     $request = patientMessagePending($therapist, $location);
@@ -248,6 +270,24 @@ it('M19 clinical notes on the appointment never reach the patient message', func
 
     expect(patientTemplates($channel))->toBe(['booking_cancelled'])
         ->and(json_encode($channel->sent[array_key_last($channel->sent)]->template->bodyParameters))->not->toContain('SECRET-LUMBAR-PAIN');
+});
+
+it('F20 a new child booked by a parent: the accepted message goes to the parent number, the child file has no phone', function (): void {
+    [$therapist, [$location], $channel] = patientMessageSetUp();
+    $request = patientMessagePending($therapist, $location, ['fullName' => 'Lina Nasser', 'bookingFor' => 'child', 'bookerName' => 'Maya Nasser']);
+
+    // The therapist's dialog: "Create as dependent", the parent named from the booker.
+    app(AcceptBookingRequestAction::class)->execute(new AcceptBookingRequestData(
+        $request->id, BookingAcceptResolution::CreateDependent, relationship: 'mother', fullName: 'Lina Nasser', guardianName: 'Maya Nasser',
+    ));
+
+    expect(patientTemplates($channel))->toBe(['booking_accepted']);
+    $message = $channel->sent[array_key_last($channel->sent)];
+    $child = App\Domains\Patients\Models\Patient::query()->with('user')->findOrFail($request->refresh()->patient_id);
+
+    expect($message->to)->toBe('+96171123456')
+        ->and($message->template->bodyParameters[0])->toContain('Lina')
+        ->and($child->user?->phone)->toBeNull();
 });
 
 it('F20 a returning child booking sends nothing to the guardian number', function (): void {

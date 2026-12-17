@@ -341,7 +341,6 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::middleware(EnsureBookingEnabled::class)->group(function (): void {
                 Route::get('/settings/booking', [PhysioBookingSettingsController::class, 'show'])->name('settings.booking');
                 Route::put('/settings/booking', [PhysioBookingSettingsController::class, 'update'])->name('settings.booking.update');
-                Route::post('/settings/booking/link/reset', [PhysioBookingSettingsController::class, 'resetLink'])->name('settings.booking.link.reset');
                 Route::post('/settings/booking/blocks', [PhysioBookingSettingsController::class, 'storeBlock'])->name('settings.booking.blocks.store');
                 Route::post('/settings/booking/blocks/preview', [PhysioBookingSettingsController::class, 'previewBlock'])->name('settings.booking.blocks.preview');
                 Route::post('/settings/booking/blocks/reject-all', [PhysioBookingSettingsController::class, 'storeBlockAndReject'])->name('settings.booking.blocks.reject-all');
@@ -517,6 +516,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
                 Route::post('/booking', [PatientBookingController::class, 'store'])->name('booking.store');
                 Route::post('/booking/requests/{bookingRequest}/cancel', [PatientBookingController::class, 'cancelRequest'])->name('booking.requests.cancel');
                 Route::post('/booking/requests/{bookingRequest}/cancel-appointment', [PatientBookingController::class, 'cancelAppointment'])->name('booking.requests.cancel-appointment');
+                Route::post('/booking/requests/{bookingRequest}/change', [PatientBookingController::class, 'changeAppointment'])->name('booking.requests.change');
             });
         });
 });

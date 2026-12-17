@@ -1,5 +1,5 @@
+import { useListState } from '@/lib/admin/listState';
 import { cn } from '@/lib/cn';
-import { useState } from 'react';
 import { Stack } from '@/components/common/layout/layout';
 import { Text } from '@/components/common/Text';
 import { EyeIcon, FunnelIcon, Icon, LayersIcon, PlusIcon, SquarePenIcon } from '@/components/common/icons';
@@ -63,8 +63,8 @@ function cardGridClass(count: number): string {
 
 export function SubscriptionPlansPage() {
   usePageMeta({ title: t('admin.subscription_plans.subscription_plans'), breadcrumbs: [{ url: null, label: t('admin.subscription_plans.subscription_plans') }] });
-  const [status, setStatus] = useState('all');
-  const [billing, setBilling] = useState('all');
+  const [status, setStatus] = useListState('status', 'all');
+  const [billing, setBilling] = useListState('billing', 'all');
   const list = useSubscriptionPlans({ status, billing });
   const plan = useFormModal(useSavePlan(), {
     empty: () => blankPlan(list.data?.meta.feature_catalog.defaults),

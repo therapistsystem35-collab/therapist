@@ -98,13 +98,14 @@ final class PhysioCaseDocumentsController
         return $this->list($record)->response();
     }
 
-    public function download(string $patient, string $case, string $document): JsonResponse
+    /** `?inline=1` returns a link the browser shows in the tab (View) instead of saving (Download). */
+    public function download(Request $request, string $patient, string $case, string $document): JsonResponse
     {
         $record = $this->records->case($patient, $case);
         $row = $this->document($record, $document);
 
         try {
-            $url = $this->documents->temporaryDownloadUrl((int) $row->id);
+            $url = $this->documents->temporaryDownloadUrl((int) $row->id, $request->boolean('inline'));
         } catch (InjuryDocumentFileNotFoundException) {
             abort(404);
         }

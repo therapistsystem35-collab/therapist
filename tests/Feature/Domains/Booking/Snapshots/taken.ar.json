@@ -16,7 +16,7 @@
             "slug": "{slug}",
             "therapist": {
                 "id": "{id}",
-                "name": "Dr. Margarete Carter",
+                "name": "د. Margarete Carter",
                 "initials": "MC"
             },
             "slots": [
@@ -52,7 +52,7 @@
             "zoneLabel": "توقيت بيروت",
             "clinicPhone": "+961 1 345 678",
             "switchUrl": "/book/{slug}/screen",
-            "therapistName": "Dr. Margarete Carter",
+            "therapistName": "د. Margarete Carter",
             "header": {
                 "mode": "auto",
                 "photoUrl": null,

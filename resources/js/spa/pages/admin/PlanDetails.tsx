@@ -1,3 +1,4 @@
+import { useListState } from '@/lib/admin/listState';
 import { isAxiosError } from 'axios';
 import { Text } from '@/components/common/Text';
 import { Cluster } from '@/components/common/layout/layout';
@@ -60,9 +61,9 @@ export function PlanDetailsPage() {
   const [params] = useSearchParams();
   const planId = params.get('plan_id') ?? '';
   const navigate = useNavigate();
-  const [type, setType] = useState('all');
-  const [status, setStatus] = useState('all');
-  const [subscriptionPage, setSubscriptionPage] = useState(1);
+  const [type, setType] = useListState('type', 'all');
+  const [status, setStatus] = useListState('status', 'all');
+  const [subscriptionPage, setSubscriptionPage] = useListState('subscriptionPage', 1);
   const [deleting, setDeleting] = useState(false);
   const [subscription, setSubscription] = useState<SubscriptionRow | null>(null);
   const [discount, setDiscount] = useState<DiscountRow | null>(null);
@@ -140,7 +141,7 @@ export function PlanDetailsPage() {
     <Page>
       <QueryBoundary query={details} variant="detail">
         {(plan) => (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-3">
             <EntityHeader
               layout="identity"
               back={{ to: '/admin-dashboard/subscription-plans', label: t('admin.plan_details.back_to_plans') }}

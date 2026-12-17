@@ -6,6 +6,7 @@ import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { SavedBookingDialog } from '@/components/common/SavedBookingDialog';
 import { Alert } from '@/components/common/Alert';
 import { Badge } from '@/components/common/Badge';
+import { Text } from '@/components/common/Text';
 import { Card } from '@/components/common/Card';
 import { ErrorState } from '@/components/common/ErrorState';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
@@ -13,6 +14,7 @@ import { List, ListRow } from '@/components/common/List';
 import { BackLink } from '@/components/common/layout/EntityHeader';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { PatientPageHeader } from '@/components/patient/PatientPageHeader';
+import { ChangeBookingModal } from '@/components/patient/ChangeBookingModal';
 import {
   useBookAppointment,
   useBookingDays,
@@ -81,6 +83,7 @@ export function BookAppointmentPage() {
   const [outcome, setOutcome] = useState<BookingOutcome | null>(null);
   const [saved, setSaved] = useState<BookingResult['saved']>(null);
   const [cancelTarget, setCancelTarget] = useState<{ row: BookingRow; appointment: boolean } | null>(null);
+  const [changeTarget, setChangeTarget] = useState<BookingRow | null>(null);
   const book = useBookAppointment();
   const cancel = useCancelBooking();
   const booking = book.isPending;
@@ -328,10 +331,18 @@ export function BookAppointmentPage() {
                         {copy.cancelRequest}
                       </button>
                     ) : null}
+                    {row.canChange && row.change ? (
+                      <button type="button" className={`tm-btn tm-btn--ghost ${bookBtnGhostClass}`} data-change-time onClick={() => setChangeTarget(row)}>
+                        {t('patient.book_appointment_page.change_time')}
+                      </button>
+                    ) : null}
                     {row.canCancelAppointment ? (
                       <button type="button" className={`tm-btn tm-btn--ghost ${bookBtnGhostClass}`} onClick={() => setCancelTarget({ row, appointment: true })}>
                         {copy.cancelAppointment}
                       </button>
+                    ) : null}
+                    {row.changeLimitReached ? (
+                      <Text size="caption" tone="muted">{t('patient.book_appointment_page.change_limit_reached')}</Text>
                     ) : null}
                   </div>
                 }
@@ -352,6 +363,8 @@ export function BookAppointmentPage() {
           labels={{ title: copy.savedTitle, hint: copy.savedLink, copy: copy.savedCopy, copied: copy.savedCopied, whatsApp: copy.savedWhatsApp, done: copy.savedDone }}
         />
       ) : null}
+
+      {changeTarget?.change ? <ChangeBookingModal row={{ ...changeTarget, change: changeTarget.change }} onClose={() => setChangeTarget(null)} /> : null}
 
       <ConfirmModal
         title={cancelTarget?.appointment ? copy?.cancelAppointment ?? t('patient.book_appointment_page.cancel_appointment') : copy?.cancelRequest ?? t('patient.book_appointment_page.cancel_request')}

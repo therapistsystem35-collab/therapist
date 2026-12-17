@@ -19,6 +19,8 @@ export function CommandPalette({
   open,
   onOpenChange,
   items,
+  results,
+  onQueryChange,
   onSelect,
   title,
   placeholder,
@@ -27,6 +29,9 @@ export function CommandPalette({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: CommandPaletteItem[];
+  /** Already filtered by the server, e.g. a phone match with only the name displayed. */
+  results?: CommandPaletteItem[];
+  onQueryChange?: (value: string) => void;
   onSelect: (item: CommandPaletteItem) => void;
   title: string;
   placeholder: string;
@@ -40,12 +45,12 @@ export function CommandPalette({
   const groups = useMemo(() => {
     const matches = needle === '' ? items : items.filter((item) => item.label.toLowerCase().includes(needle) || (item.group ?? '').toLowerCase().includes(needle));
     const byGroup = new Map<string, CommandPaletteItem[]>();
-    for (const item of matches) {
+    for (const item of results ? [...matches, ...results] : matches) {
       const group = item.group ?? '';
       byGroup.set(group, [...(byGroup.get(group) ?? []), item]);
     }
     return [...byGroup.entries()];
-  }, [items, needle]);
+  }, [items, needle, results]);
 
   const change = (next: boolean) => {
     if (!next) {
@@ -65,7 +70,7 @@ export function CommandPalette({
           shouldFilter={false}
           className="**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-2 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3"
         >
-          <CommandInput value={query} onValueChange={setQuery} placeholder={placeholder} />
+          <CommandInput value={query} onValueChange={(value) => { setQuery(value); onQueryChange?.(value); }} placeholder={placeholder} />
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
             {groups.map(([group, groupItems]) => (

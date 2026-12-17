@@ -21,16 +21,21 @@ use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingManageLinkService;
+use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingPatientOverlap;
 use App\Domains\Booking\Services\BookingPhoneStanding;
+use App\Domains\Booking\Services\BookingPortalService;
 use App\Domains\Booking\Support\BookingRateLimits;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * "Change time" on the manage page (decision 10). A returning patient moves their own appointment before
- * the cancel cutoff, under the same rules as a new booking. The one appointment is moved, under the
- * therapist lock, so the patient never holds none or two, and a time that cannot be taken leaves the old
- * one as it was. A blocked number cannot change (it can still cancel).
+ * "Change time" on the manage page (decision 10) and in the patient account. A returning patient moves
+ * their own appointment before the cancel cutoff, under the same rules as a new booking, within the
+ * therapist's change limit. The one appointment is moved, under the therapist lock, so the patient never
+ * holds none or two, and a time that cannot be taken leaves the old one as it was. A blocked number cannot
+ * change (it can still cancel). The manage link and the account share every rule below; the account also
+ * checks, under the lock, that the viewer still sees the appointment's patient.
  */
 final class ChangeAppointmentByPatientAction
 {
@@ -45,6 +50,8 @@ final class ChangeAppointmentByPatientAction
         private readonly BookingPhoneStanding $standing,
         private readonly AuditLogService $audit,
         private readonly BookingSettingsRepository $settings,
+        private readonly BookingPortalService $portal,
+        private readonly BookingOpenGate $gate,
     ) {}
 
     /** Whether the page offers it; execute() decides again under the lock. */
@@ -85,10 +92,35 @@ final class ChangeAppointmentByPatientAction
             return new ManageChangeResult(ManageChangeResult::GONE);
         }
 
-        $requestId = (int) $view->request->id;
-        $therapistId = (int) $view->request->therapist_id;
+        return $this->change((int) $view->request->id, (int) $view->request->therapist_id, $locationId, $date, $time);
+    }
 
-        return DB::transaction(function () use ($requestId, $therapistId, $locationId, $date, $time): ManageChangeResult {
+    /**
+     * The patient account's "Change time". The viewer must see the appointment's patient (own file or an
+     * active dependent); anything else answers GONE, like an unknown request.
+     */
+    public function executeForPortal(int $requestId, User $viewer, int $locationId, string $date, string $time): ManageChangeResult
+    {
+        $request = $this->requests->findById($requestId);
+        $appointment = $request?->appointment_schedule_id !== null ? AppointmentSchedule::query()->find($request->appointment_schedule_id) : null;
+
+        if ($request === null || $appointment === null || ! $this->portal->holdsAppointment($viewer, $appointment)) {
+            return new ManageChangeResult(ManageChangeResult::GONE);
+        }
+
+        if ($this->gate->readOnly((int) $request->therapist_id)) {
+            return new ManageChangeResult(ManageChangeResult::NOT_ALLOWED);
+        }
+
+        return $this->change($requestId, (int) $request->therapist_id, $locationId, $date, $time, $viewer);
+    }
+
+    /**
+     * @param  User|null  $viewer  the account user, checked again on the locked rows; null for the manage link
+     */
+    private function change(int $requestId, int $therapistId, int $locationId, string $date, string $time, ?User $viewer = null): ManageChangeResult
+    {
+        return DB::transaction(function () use ($requestId, $therapistId, $locationId, $date, $time, $viewer): ManageChangeResult {
             $this->lock->acquireForTherapist($therapistId);
 
             $request = $this->requests->findForUpdate($requestId);
@@ -96,7 +128,11 @@ final class ChangeAppointmentByPatientAction
                 ? AppointmentSchedule::query()->lockForUpdate()->find($request->appointment_schedule_id)
                 : null;
 
-            $view = $request !== null ? $this->links->viewForRequest($request) : null;
+            if ($viewer !== null && ($appointment === null || ! $this->portal->holdsAppointment($viewer, $appointment))) {
+                return new ManageChangeResult(ManageChangeResult::GONE);
+            }
+
+            $view = $request !== null ? $this->links->viewForRequest($request, viewerHoldsAppointment: $viewer !== null) : null;
 
             if ($view === null || $appointment === null || ! $this->offered($view)) {
                 return new ManageChangeResult(ManageChangeResult::NOT_ALLOWED);

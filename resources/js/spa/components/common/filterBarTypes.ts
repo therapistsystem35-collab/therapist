@@ -6,6 +6,7 @@ export interface FilterBarSearch {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  label?: string;
   /**
    * Wait this long after the last keystroke before calling `onChange` (immediate mode). Enter sends it at once.
    * Leave it 0 in apply mode: `onChange` then just updates the draft and `onApply` sends it.
@@ -17,6 +18,8 @@ export interface FilterBarProps {
   search?: FilterBarSearch;
   /** Give search more room than a standard filter input in dense patient lists. */
   searchWide?: boolean;
+  /** Spread inline fields across the available toolbar width. */
+  stretch?: boolean;
   /** Up to three filters shown inline. The rest go in `more`. */
   filters?: ReactNode;
   /** The remaining filters: a popover on desktop, a bottom drawer on phones. */

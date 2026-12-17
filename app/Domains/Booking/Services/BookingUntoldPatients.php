@@ -11,9 +11,9 @@ use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Support\BookingContactLinks;
 use App\Domains\Booking\Support\BookingKnownState;
 use App\Domains\Booking\Support\BookingPatientDate;
+use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistLocation;
-use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Support\Localization\PublicLocale;
 use Carbon\CarbonImmutable;
 
@@ -93,7 +93,7 @@ final class BookingUntoldPatients
         $locale = PublicLocale::normalize($request->locale);
         $text = __('booking.share.'.($cancelled ? 'cancelled' : 'changed'), [
             'name' => $name,
-            'therapist' => $therapist !== null ? TherapistProfilePresenter::reminderDisplayName($therapist->therapistProfile, $therapist) : '',
+            'therapist' => $therapist !== null ? BookingTherapistName::forLocale($therapist, $locale) : '',
             'date' => $locale === 'ar' ? LevantineArabicDate::date($date) : $date->format('D, M j'),
             'time' => BookingPatientDate::time($slot['time'], $locale),
             'location' => $location,

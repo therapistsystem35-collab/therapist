@@ -77,6 +77,25 @@ describe('admin analytics: loading', () => {
     expect(page.location().search).toBe('?tab=revenue');
   });
 
+  it('explains revenue metrics and bridge rows even when the API omits a hint', async () => {
+    const names = { mrr: 'MRR', arr: 'ARR', net_new_mrr: 'Net new MRR', paying: 'Paying therapists', arpu: 'ARPU', nrr: 'Net revenue retention', revenue_churn: 'Revenue churn', trial_conversion: 'Trial to paid' };
+    const revenue = {
+      cards: Object.entries(names).map(([key, label]) => ({ key, label, value: 0, previous: null })),
+      movements: { empty: true, totals: { new: 0, expansion: 0, reactivation: 0, contraction: 0, churn: 0 }, counts: { new: 0, reactivation: 0, churn: 0 } },
+      retention: { opening_mrr: 0, paying_open: 0, nrr: null, grr: null, logo_churn: null },
+      trial: { started: 0, rate: null }, cash: { amount: 0, refunded: 0 },
+      plan_mix: { rows: [] }, cohorts: { rows: [], columns: [] },
+    };
+    const page = await open({ [SECTION]: (request: { url: string }) => request.url.endsWith('/revenue') ? { data: revenue } : sectionAnswer(request) });
+    await press(byRole(page.root, 'tab', 'Revenue'));
+    await waitFor(() => byRole(page.root, 'button', 'About MRR'));
+    for (const label of [...Object.values(names), 'MRR movements', 'MRR bridge', 'Churn']) {
+      expect(byRole(page.root, 'button', 'About ' + label), label).not.toBeNull();
+    }
+    await press(byRole(page.root, 'button', 'About MRR'));
+    expect(byRole(page.root, 'tooltip')?.textContent).toContain('Monthly recurring revenue');
+  });
+
   it('shows the summary, with the cache age behind an info button, and a tab for every group', async () => {
     const page = await open();
 

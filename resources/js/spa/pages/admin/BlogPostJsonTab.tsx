@@ -1,3 +1,4 @@
+import { copyAdminValue } from '@/lib/admin/copy';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -20,7 +21,6 @@ import {
   stripFence,
   type BlogJsonIssue,
 } from '../../lib/admin/blogPostJson';
-import { toast } from '../../lib/toast/toast';
 import { t } from '@/lib/i18n/t';
 
 const IMAGE_TYPES = 'image/jpeg,image/png,image/webp';
@@ -81,8 +81,7 @@ export function BlogPostJsonTab({
   const ready = draft !== null && missing.length === 0 && categoryId !== '';
 
   const copyPrompt = async () => {
-    await navigator.clipboard.writeText(prompt);
-    toast({ title: t('admin.blog_post_json.prompt_copied'), status: 'success' });
+    await copyAdminValue(prompt, t('admin.blog_post_json.prompt_copied'));
   };
 
   const format = () => {

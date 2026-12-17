@@ -34,6 +34,7 @@ import { Textarea } from '@/components/common/Textarea';
 import {
   CircleAlertIcon,
   DownloadIcon,
+  EyeIcon,
   FileIcon,
   FileTextIcon,
   FilesIcon,
@@ -731,6 +732,7 @@ function DocumentsSection({
   const update = useUpdateHealthDocument(patientId);
   const remove = useDeleteHealthDocument(patientId);
   const download = useHealthDocumentUrl(patientId);
+  const viewUrl = useHealthDocumentUrl(patientId, { inline: true });
 
   const uploadDirty = uploading && (file !== null || category !== '');
   const editDirty = editing !== null && (editFileName !== editing.stem || editCategory !== (editing.category ?? ''));
@@ -768,6 +770,23 @@ function DocumentsSection({
     remove.reset();
     setDeletingId(row.id);
   });
+
+  /*
+   * The link is fetched after the click, and a popup blocker refuses a tab opened later; so the tab opens blank on
+   * the click (cut from this page, as noopener would) and is sent to the link once it arrives, or closed on a failure
+   * (the hook shows the error toast). A blocked blank tab falls back to opening the link itself.
+   */
+  const view = (row: HealthDocumentRow) => {
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    viewUrl.mutate(row.id, {
+      onSuccess: (url) => {
+        if (tab && !tab.closed) tab.location.href = url;
+        else window.open(url, '_blank', 'noopener');
+      },
+      onError: () => tab?.close(),
+    });
+  };
 
   const categoryOptions = categories.map((item) => <option key={item} value={item}>{item}</option>);
   const columns: RecordTableColumn[] = [
@@ -905,6 +924,14 @@ function DocumentsSection({
                     variant="outlined"
                     label={row.file_name}
                     primary={{
+                      label: tr('view'),
+                      icon: <Icon icon={EyeIcon} />,
+                      tone: 'view',
+                      title: tr('view'),
+                      disabled: viewUrl.isPending && viewUrl.variables === row.id,
+                      onSelect: () => view(row),
+                    }}
+                    secondary={{
                       label: tr('download'),
                       icon: <Icon icon={DownloadIcon} />,
                       tone: 'view',
@@ -912,8 +939,10 @@ function DocumentsSection({
                       disabled: download.isPending && download.variables === row.id,
                       onSelect: () => download.mutate(row.id, { onSuccess: (url) => window.open(url, '_blank', 'noopener') }),
                     }}
-                    secondary={{ writes: true, label: tr('edit'), icon: <Icon icon={PencilIcon} />, tone: 'view', title: tr('edit'), onSelect: () => startEdit(row) }}
-                    more={[{ writes: true, label: tr('delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: tr('delete'), onSelect: () => startDelete(row) }]}
+                    more={[
+                      { writes: true, label: tr('edit'), icon: <Icon icon={PencilIcon} />, tone: 'view', title: tr('edit'), onSelect: () => startEdit(row) },
+                      { writes: true, label: tr('delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: tr('delete'), onSelect: () => startDelete(row) },
+                    ]}
                   />
                 </RecordTableCell>
               </RecordTableRow>

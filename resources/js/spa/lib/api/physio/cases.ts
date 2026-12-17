@@ -529,11 +529,14 @@ export function useDeleteCaseDocument(patientId: string, caseId: string) {
   });
 }
 
-/** A short-lived link to one case document. Not an edit: no success toast, nothing to refresh. */
-export function useCaseDocumentUrl(patientId: string, caseId: string) {
+/**
+ * A short-lived link to one case document. Not an edit: no success toast, nothing to refresh.
+ * `inline` asks for a link the browser shows in the tab (View) instead of saving the file (Download).
+ */
+export function useCaseDocumentUrl(patientId: string, caseId: string, { inline = false }: { inline?: boolean } = {}) {
   return useDocumentUrl(
     async (documentId: string) =>
-      (await api.get<{ data: { url: string } }>(apiUrl(caseUrl(patientId, caseId), 'documents', documentId, 'url'))).data.data.url,
+      (await api.get<{ data: { url: string } }>(apiUrl(caseUrl(patientId, caseId), 'documents', documentId, 'url'), inline ? { params: { inline: 1 } } : undefined)).data.data.url,
     t('physio.case_toasts.could_not_open_document'),
   );
 }

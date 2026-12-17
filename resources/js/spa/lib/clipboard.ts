@@ -2,9 +2,10 @@
  * Puts `text` on the clipboard. Falls back to a hidden text area and execCommand where the async clipboard
  * is refused (http pages, some in-app browsers). Never throws.
  */
-export async function copyText(text: string): Promise<void> {
+export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
+    return true;
   } catch {
     const field = document.createElement('textarea');
     field.value = text;
@@ -14,10 +15,11 @@ export async function copyText(text: string): Promise<void> {
     document.body.appendChild(field);
     field.select();
     try {
-      document.execCommand('copy');
+      return document.execCommand('copy') === true;
     } catch {
-      /* nothing more to try */
+      return false;
+    } finally {
+      document.body.removeChild(field);
     }
-    document.body.removeChild(field);
   }
 }

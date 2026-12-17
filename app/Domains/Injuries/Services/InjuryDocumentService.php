@@ -62,7 +62,11 @@ class InjuryDocumentService
         $this->injuryDocumentRepository->delete($document);
     }
 
-    public function temporaryDownloadUrl(int $documentId): string
+    /**
+     * A five-minute link to the stored file. `$inline` asks the browser to show it in the tab (with the
+     * content type taken from the file extension, so the PDF viewer or image opens) instead of saving it.
+     */
+    public function temporaryDownloadUrl(int $documentId, bool $inline = false): string
     {
         $document = $this->injuryDocumentRepository->findById($documentId);
 
@@ -79,9 +83,7 @@ class InjuryDocumentService
         return PatientDocumentStorage::disk()->temporaryUrl(
             $path,
             now()->addMinutes(5),
-            [
-                'ResponseContentDisposition' => ContentDispositionFilename::attachment((string) $document->file_name),
-            ],
+            ContentDispositionFilename::responseOverrides((string) $document->file_name, $path, $inline),
         );
     }
 

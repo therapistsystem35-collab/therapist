@@ -234,21 +234,6 @@ export function needsAttention(
     );
 }
 
-/** The link shortened in the middle: the host, the first part of the path, "…" and the last six characters. Whole when that is not shorter. */
-export function truncateLink(display: string, tail = 6): string {
-    const scheme = /^[a-z][a-z0-9+.-]*:\/\//i.exec(display)?.[0] ?? "";
-    const bare = display.slice(scheme.length);
-    const slash = bare.indexOf("/");
-    if (slash === -1) return display;
-    const host = bare.slice(0, slash);
-    const path = bare.slice(slash);
-    const second = path.indexOf("/", 1);
-    const head = second === -1 ? "/" : path.slice(0, second + 1);
-    const short = `${scheme}${host}${head}…${path.slice(-tail)}`;
-
-    return short.length < display.length ? short : display;
-}
-
 /** The text pieces of the weekly summary, so the function stays pure and the page brings its own words. */
 export type WeekSummaryLabels = {
     /** Short name of a day ('0' Sunday). */
