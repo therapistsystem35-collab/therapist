@@ -82,3 +82,11 @@ None. There is no count check in the controller, rules or service. The only rule
 1. Approval to start Phase 2.
 2. Option (a) or (b) for the Add form.
 3. Confirmation that showing the raw guardian phone (no backend formatting) is fine.
+
+## Phase 2 scope changes (added during Phase 2, at the user's request)
+
+- `phone_display` added to the guardians list (same formatter as the patient's phone); raw `phone` kept.
+- The guardians list now also returns `phone_countries`, so the add/edit form uses the country flag picker (`PhoneCountryInput`) like the other phone fields.
+- Guardian phone validation now uses the shared `PhoneNumberRules` (Lebanon: 7 digits starting with 3, or 8 digits; other countries E.164 up to 15 digits), the same rule as the add-patient guardian phone. The picker also stops typing at 8 Lebanese digits.
+- **Edit now exists for therapists**: `PUT /api/physio/patients/{patient}/guardians/{guardian}`. It reuses the admin's `UpdateGuardianContactAction` (name, phone, relationship; audit and pending-activation reset on a new phone; a number owned by another account is refused). Only an active guardian of the therapist's own patient can be edited. Note: it changes the guardian's own account, which may be linked to other patients.
+- Add and Edit use the New appointment modal frame (physio `FormModal` + `PhysioModalForm`, patient card, two-column fields), not the old plain modal.

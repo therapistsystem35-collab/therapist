@@ -46,7 +46,7 @@ const APPOINTMENTS = '/physio-dashboard/appointments';
 const NOTIFICATIONS = '/physio-dashboard/notifications';
 /** Bump ?v= whenever the art changes: /Images is served with a 7-day cache. */
 const HERO_ART = '/Images/theralink-hero.svg?v=4';
-const HERO_ART_AR = '/Images/theralink-hero-ar.svg?v=1';
+const HERO_ART_AR = '/Images/theralink-hero-ar.svg?v=2';
 
 /** The server caps follow-ups at five and sends no total, so five means "at least five". */
 const FOLLOW_UP_CAP = 5;

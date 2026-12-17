@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Drawer } from '@/components/common/Drawer';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Field } from '@/components/common/Field';
 import { GuardianConfirm } from '@/components/common/GuardianConfirm';
+import { InfoTextAction, InfoValueLine } from '@/components/common/InfoValueLine';
 import { InlineLink } from '@/components/common/InlineLink';
 import { List, ListRow } from '@/components/common/List';
 import { Input } from '@/components/common/Input';
@@ -15,7 +16,6 @@ import { SoftButton } from '@/components/common/SoftButton';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { ModalFieldGrid, ModalPatientCard, PhysioModalForm } from '@/components/common/modal/PhysioModalForm';
-import { useWriteLock } from '@/components/common/readOnly';
 import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import {
   useAddGuardian,
@@ -61,22 +61,12 @@ function relationshipText(stored: string): string {
   return `${t(`physio.patients.${match[1]}`)}${stored.slice(match[0].length)}`;
 }
 
-/** The record pages' value link look (InlineLink variant="info") on a button: "+ Add guardian", "+2 more". */
-const TEXT_ACTION =
-  'cursor-pointer border-0 bg-transparent p-0 text-start text-[13px] leading-[1.4] font-semibold text-primary transition-colors duration-150 ease-[ease] outline-none hover:text-primary-ink focus-visible:rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11';
-
-function TextAction({ writes = false, onClick, children }: { writes?: boolean; onClick: () => void; children: ReactNode }) {
-  const lock = useWriteLock(writes);
-
-  return <button type="button" className={TEXT_ACTION} {...lock} onClick={onClick}>{children}</button>;
-}
-
 function GuardianPhone({ guardian }: { guardian: PatientGuardian }) {
   const tel = guardian.phone.trim().replace(/\s+/g, '');
   const shown = guardian.phone_display || guardian.phone;
   if (tel === '') return null;
 
-  return <span className="shrink-0 whitespace-nowrap"><InlineLink variant="info" dir="ltr" href={`tel:${tel}`}>{shown}</InlineLink></span>;
+  return <InlineLink variant="info" dir="ltr" href={`tel:${tel}`}>{shown}</InlineLink>;
 }
 
 type GuardianActions = { onEdit: (guardian: PatientGuardian) => void; onRemove: (guardian: PatientGuardian) => void };
@@ -95,27 +85,16 @@ function GuardianMenu({ guardian, onEdit, onRemove }: { guardian: PatientGuardia
   );
 }
 
-/**
- * One guardian in the Contact box: "Rana Khoury (Mother)  +961 71 111 333  ⋮". The name truncates first; when the
- * box is too narrow for one line the phone wraps under the name, and the menu always stays at the end.
- */
+/** One guardian in the Contact box: name (relationship), phone, ⋮. */
 function GuardianLine({ guardian, ...actions }: { guardian: PatientGuardian } & GuardianActions) {
-  const relationship = relationshipText(guardian.relationship);
-
   return (
-    <div className="flex min-w-0 items-center gap-1.5" data-testid="contact-guardian">
-      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-        {/* dir="auto" here, not on the name: the ellipsis then cuts the end of the name in its own direction. */}
-        <span dir="auto" className="max-w-full truncate" title={`${guardian.name} (${relationship})`}>
-          {guardian.name}{' '}
-          <span className="font-normal text-muted-foreground">(<span dir="auto">{relationship}</span>)</span>
-        </span>
-        <GuardianPhone guardian={guardian} />
-      </div>
-      <span className="-my-1.5 shrink-0">
-        <GuardianMenu guardian={guardian} {...actions} />
-      </span>
-    </div>
+    <InfoValueLine
+      testId="contact-guardian"
+      title={guardian.name}
+      note={relationshipText(guardian.relationship)}
+      detail={<GuardianPhone guardian={guardian} />}
+      actions={<GuardianMenu guardian={guardian} {...actions} />}
+    />
   );
 }
 
@@ -241,10 +220,10 @@ export function ContactGuardians({ patientId, patient }: { patientId: string; pa
       {all.slice(0, VISIBLE).map((guardian) => <GuardianLine key={guardian.id} guardian={guardian} {...actions} />)}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {hidden > 0 ? <TextAction onClick={() => setListOpen(true)}>{t('physio.guardians.more', { count: hidden })}</TextAction> : null}
-        <TextAction writes onClick={() => adding.openWith(blank())}>
+        {hidden > 0 ? <InfoTextAction onClick={() => setListOpen(true)}>{t('physio.guardians.more', { count: hidden })}</InfoTextAction> : null}
+        <InfoTextAction writes onClick={() => adding.openWith(blank())}>
           <span aria-hidden="true">+ </span>{all.length === 0 ? t('physio.guardians.add') : t('physio.guardians.add_another')}
-        </TextAction>
+        </InfoTextAction>
       </div>
 
       <Drawer open={listOpen} title={t('physio.guardians.title')} onClose={() => setListOpen(false)}>
