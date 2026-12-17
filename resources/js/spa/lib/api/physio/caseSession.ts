@@ -6,7 +6,7 @@ import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl, physioPatientUrl } from '../url';
 import type { Created, Deleted, NamedOption, Updated } from '../types';
-import { clearCaseSessions, rememberSessionOrdinal, sessionCacheKey, type CaseDetail, type CaseSession } from './cases';
+import { savedTemplateMessage, submitTemplate, clearCaseSessions, rememberSessionOrdinal, sessionCacheKey, type CaseDetail, type CaseSession } from './cases';
 
 /**
  * The session panel of the physio case page (PhysioCaseSessionController, PhysioAssignedTemplateController;
@@ -79,8 +79,8 @@ export type SessionEditFields = {
   sessionEdit_date: string;
   sessionEdit_duration: string;
   sessionEdit_progression: string;
-  sessionEdit_pain_before: number;
-  sessionEdit_pain_after: number;
+  sessionEdit_pain_before: number | null;
+  sessionEdit_pain_after: number | null;
   sessionEdit_notes: string;
   sessionEdit_feedback: string;
   sessionEdit_treatment: string;
@@ -255,7 +255,7 @@ function useSessionSave<TVariables, TData>(
   caseId: string,
   sessionId: string,
   request: (variables: TVariables) => Promise<TData>,
-  copy: { success: string; failure: string; form?: boolean },
+  copy: { success: string | ((variables: TVariables, response: TData) => string); failure: string; form?: boolean },
   progress = false,
   extra?: (queryClient: QueryClient) => void,
 ) {
@@ -396,8 +396,8 @@ export function useFillSessionTemplate(patientId: string, caseId: string, sessio
     caseId,
     sessionId,
     async ({ entryId, answers }: { entryId: string; answers: Record<string, unknown> }) =>
-      (await api.put<Updated>(apiUrl(sessionUrl(patientId, caseId, sessionId), 'templates', entryId), { answers })).data,
-    { success: t('physio.case_session_panel.template_saved'), failure: saveFailed(), form: true },
+      submitTemplate(apiUrl(sessionUrl(patientId, caseId, sessionId), 'templates', entryId), answers),
+    { success: savedTemplateMessage, failure: saveFailed(), form: true },
     true,
     (queryClient) => void queryClient.invalidateQueries({ queryKey: sessionTemplatesPrefix(patientId, caseId) }),
   );

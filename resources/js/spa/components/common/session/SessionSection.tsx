@@ -1,4 +1,4 @@
-import { Fragment, useId, type ReactNode, type Ref } from 'react';
+import { useId, type ReactNode, type Ref } from 'react';
 import { SectionOverlay } from '@/components/common/loading/SectionOverlay';
 
 /*
@@ -12,7 +12,15 @@ function hasContent(node: ReactNode): boolean {
 }
 
 /** The panel's column, positioned so its loading overlay covers it; the heading row and the cards sit 16px apart. */
-export function SessionPanelFrame({ loading = false, loadingLabel, children }: { loading?: boolean; loadingLabel?: ReactNode; children?: ReactNode }) {
+export function SessionPanelFrame({
+  loading = false,
+  loadingLabel,
+  children,
+}: {
+  loading?: boolean;
+  loadingLabel?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
     <div className="relative flex min-h-40 min-w-0 flex-col gap-4">
       <SectionOverlay show={loading} variant="spinner" message={loadingLabel} />
@@ -21,51 +29,35 @@ export function SessionPanelFrame({ loading = false, loadingLabel, children }: {
   );
 }
 
-/**
- * The session heading row. `title` is the h2 ("Session 7"): focusable from script (`tabIndex=-1`) so the page can move
- * focus to it when a session opens, with a ring for keyboard focus only. Its scroll margin clears the sticky case
- * header and tab bar. `meta` is the quiet line under it; `actions` sit on the end side and wrap under it when narrow.
- */
-export function SessionHeader({ title, headingRef, meta, actions }: { title: ReactNode; headingRef?: Ref<HTMLHeadingElement>; meta?: ReactNode; actions?: ReactNode }) {
+/** Keep the heading focusable on navigation and the actions separate from the clinical values. */
+export function SessionHeader({
+  title,
+  headingRef,
+  meta,
+  actions,
+  children,
+}: {
+  title: ReactNode;
+  headingRef?: Ref<HTMLHeadingElement>;
+  meta: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className="m-0 scroll-mt-[calc(var(--sticky-header-h,0px)+3.5rem)] rounded-sm text-lg leading-snug font-semibold whitespace-nowrap text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          {title}
-        </h2>
-        {meta}
+    <div data-session-header="" className="@container min-w-0 overflow-hidden rounded-lg border border-border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="m-0 scroll-mt-[calc(var(--sticky-header-h,0px)+4rem)] rounded-sm text-lg font-semibold text-foreground outline-none focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            {title}
+          </h2>
+          <span className="text-sm text-muted-foreground tabular-nums">{meta}</span>
+        </div>
+        {hasContent(actions) && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {hasContent(actions) ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-    </div>
-  );
-}
-
-/**
- * The quiet line under the session heading: the text `items` ("Nov 5, 2026", "45 min") with a dot between them that
- * screen readers skip, then `children` (the pain chips, the payment pill). Wraps on narrow screens.
- */
-export function SessionMeta({ items, children }: { items: string[]; children?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm leading-snug text-muted-foreground">
-      {items.length > 0 ? (
-        <span className="whitespace-nowrap">
-          {items.map((item, index) => (
-            <Fragment key={`${index}-${item}`}>
-              {index > 0 ? (
-                <>
-                  {' '}
-                  <span aria-hidden="true" className="text-faint-foreground">·</span>{' '}
-                </>
-              ) : null}
-              {item}
-            </Fragment>
-          ))}
-        </span>
-      ) : null}
       {children}
     </div>
   );
@@ -96,11 +88,11 @@ export function SessionTextColumns({ single = false, children }: { single?: bool
   return <div className={single ? 'grid min-w-0 grid-cols-1 gap-4' : 'grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2'}>{children}</div>;
 }
 
-/** One labelled text block of a card: a small muted label over the text. */
+/** One labelled text block of a card: an accent label over the text. */
 export function SessionTextBlock({ label, children }: { label: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <h4 className="m-0 text-label font-medium text-muted-foreground">{label}</h4>
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-md border border-border bg-band p-3">
+      <h4 className="m-0 text-[13px] font-semibold text-primary-ink">{label}</h4>
       {children}
     </div>
   );

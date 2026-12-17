@@ -75,7 +75,7 @@ final class PhysioDashboardResource extends JsonResource
                 'case_id' => EncryptedId::encode((int) $followUp->caseId),
                 'patient_name' => $followUp->patientName,
                 'initials' => $followUp->patientInitials,
-                'case_title' => $followUp->caseTitle !== '' ? $followUp->caseTitle : 'Untitled case',
+                'case_title' => $followUp->caseTitle !== '' ? $followUp->caseTitle : null,
                 'last_session_date' => $followUp->lastSessionDate?->format(DisplayDate::FORMAT),
                 'days_since_last_session' => $followUp->daysSinceLastSession,
             ])->values()->all(),

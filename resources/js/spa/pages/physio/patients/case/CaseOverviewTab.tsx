@@ -1,3 +1,4 @@
+import { caseAction } from '@/components/common/casepage/CaseControls';
 import { useMemo, type ReactNode } from 'react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -43,7 +44,7 @@ import { t } from '@/lib/i18n/t';
 import type { CaseProgress } from '../../../../lib/api/physio/caseProgress';
 import type { CaseDetail } from '../../../../lib/api/physio/cases';
 import { largestChange } from './progress/progressModel';
-import { noteBlockTitles, noteLabelSets, painTrendSummary, SEVERITY_KEYS, sessionDay, sessionsNewestFirst } from './caseFormat';
+import { noteBlockTitles, noteLabelSets, painTrendSummary, painSeverityCounts, sessionDay, sessionsNewestFirst } from './caseFormat';
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
 
@@ -122,9 +123,7 @@ export function CaseOverviewTab({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the labels are rebuilt each render; their strings only change with the locale
   const { alerts, rest } = useMemo(() => hoistAlerts(parseNotes(data.notes, noteLabelSets())), [data.notes, locale]);
   const noteTitles = noteBlockTitles();
-  const severityCounts = Object.keys(SEVERITY_KEYS)
-    .map((severity) => ({ severity, label: text(SEVERITY_KEYS[severity]), count: data.pain_points.filter((point) => point.severity === severity).length }))
-    .filter((entry) => entry.count > 0);
+  const severityCounts = painSeverityCounts(data.pain_points);
   let painMapCaption = text('many_points_marked', { count: pointCount });
   if (pointCount === 0) {
     painMapCaption = text('not_yet_assessed');
@@ -160,7 +159,7 @@ export function CaseOverviewTab({
   const painTrend = (
     <Card spacing="relaxed" key="trend" header={<CaseCardTitle icon={TrendingDownIcon}>{text('pain_trend')}</CaseCardTitle>} divided={false}>
       <PainProgressionCard
-        summary={trend ? text('pain_trend_summary', { from: trend.from ?? '—', to: trend.to ?? '—', count: trend.count }) : undefined}
+        summary={trend && <span className="whitespace-pre-line">{trend}</span>}
         chartLabel={text('pain_chart_label')}
         points={progression.points}
         hasChart={progression.hasChart}
@@ -185,7 +184,7 @@ export function CaseOverviewTab({
           icon={CalendarDaysIcon}
           title={text('no_sessions_yet')}
           action={closed ? undefined : (
-            <Button writes variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
+            <Button writes variant="primary" size="record" faceClassName={caseAction} type="button" icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
           )}
         />
       ) : (
@@ -200,7 +199,7 @@ export function CaseOverviewTab({
             />
           </div>
           <Cluster>
-            <Button variant="outlined" size="record" type="button" aria-label={openSessionLabel} onClick={() => onOpenSession(last.id)}>
+            <Button variant="outlined" size="record" faceClassName={caseAction} type="button" aria-label={openSessionLabel} onClick={() => onOpenSession(last.id)}>
               {text('open_session')}
             </Button>
           </Cluster>
@@ -222,7 +221,7 @@ export function CaseOverviewTab({
           {isFilled(data.diagnose) ? (
             <CaseLongText text={data.diagnose} lead />
           ) : (
-            <CaseFieldEmpty hint={data.assessment_completed ? undefined : text('assign_and_fill_a_physical_examination')}>
+            <CaseFieldEmpty hint={closed || data.assessment_completed ? undefined : text('assign_and_fill_a_physical_examination')}>
               {text('no_diagnosis_yet')}
             </CaseFieldEmpty>
           )}
@@ -249,7 +248,7 @@ export function CaseOverviewTab({
       headerActions={closed ? undefined : <CaseEditButton label={text('edit_notes')} onClick={onEditNotes}>{text('edit')}</CaseEditButton>}
     >
       {rest.length > 0 ? (
-        <CaseNoteText blocks={rest} titles={noteTitles} />
+        <div className="rounded-md border border-border bg-band p-3"><CaseNoteText blocks={rest} titles={noteTitles} /></div>
       ) : (
         <CaseEmptyLine action={closed ? undefined : text('add')} actionLabel={text('add_notes')} onAction={closed ? undefined : onEditNotes}>{text('no_notes')}</CaseEmptyLine>
       )}

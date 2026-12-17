@@ -462,8 +462,8 @@ export function SubjectiveInfoPage(): ReactNode {
       >
         {handoff ? (
           <Stack gap="2">
-            <Text>{t('physio.patients_subjective_info_page.guardian')}<Text as="strong" weight="semibold">{handoff.guardian_name}</Text> ({handoff.relationship}{t('physio.patients_subjective_info_page.will_lose_portal_access_to_this_patient')}</Text>
-            <Text><Text as="strong" weight="semibold">{handoff.patient_name}</Text>{t('physio.patients_subjective_info_page.will_sign_in_with_their_own_phone_number')}</Text>
+            <Text>{t('physio.patients_subjective_info_page.guardian')}<Text as="strong" weight="semibold">{handoff.guardian_name ?? t('physio.patients_subjective_info_page.handoff_guardian_fallback')}</Text> ({handoff.relationship}{t('physio.patients_subjective_info_page.will_lose_portal_access_to_this_patient')}</Text>
+            <Text><Text as="strong" weight="semibold">{handoff.patient_name ?? t('physio.patients_subjective_info_page.handoff_patient_fallback')}</Text>{t('physio.patients_subjective_info_page.will_sign_in_with_their_own_phone_number')}</Text>
             <Text tone="muted">{t('physio.patients_subjective_info_page.the_guardian_relationship_stays_on_file_only')}</Text>
           </Stack>
         ) : null}

@@ -98,14 +98,38 @@ function CaseDetailContent() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [templateTarget, setTemplateTarget] = useState<TemplateTarget | null>(null);
   const [removeTarget, setRemoveTarget] = useState<CaseAssessment | null>(null);
-  const [assignedOpen, setAssignedOpen] = useState(false);
+
   const wide = useMediaQuery('(min-width: 1024px)');
   // From 1280px the Sessions tab is list and session side by side; below, one of them at a time.
   const split = useMediaQuery('(min-width: 1280px)');
   // The session row to give focus back to as the one-pane list returns (Back to sessions).
   const [returnId, setReturnId] = useState<string | null>(null);
-  const view = tab === 'sessions' && !split ? `sessions:${compare !== null ? 'compare' : sessionId === '' ? 'list' : 'session'}` : tab;
+  const comparisonOrigin = useRef<string | null>(null);
+  const view = compare !== null ? 'compare' : tab === 'sessions' && !split ? `sessions:${sessionId === '' ? 'list' : 'session'}` : tab;
   const sentinel = useScrollToTabTop(view, returnId !== null);
+
+  const listPosition = useRef<{ body: number; list: number } | null>(null);
+  const restoringList = useRef(false);
+  const rememberList = () => {
+    const body = sentinel.current?.closest<HTMLElement>('[data-shell-body]');
+    if (body) listPosition.current = {
+      body: body.scrollTop,
+      list: body.querySelector('[data-case-list-pane] ul')?.scrollTop ?? 0,
+    };
+  };
+  useEffect(() => {
+    if (view === 'compare' || !restoringList.current) return;
+    const frame = requestAnimationFrame(() => {
+      restoringList.current = false;
+      const body = sentinel.current?.closest<HTMLElement>('[data-shell-body]');
+      const position = listPosition.current;
+      if (!body || !position) return;
+      body.scrollTop = position.body;
+      const list = body.querySelector('[data-case-list-pane] ul');
+      if (list) list.scrollTop = position.list;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [view, sentinel]);
 
   const detail = useCaseDetail(patientId, caseId);
   // Fetched with the case, for the Files tab's count; upload and delete replace it in the cache.
@@ -142,7 +166,6 @@ function CaseDetailContent() {
   );
 
   const forms = useCaseForms(patientId, caseId, {
-    onAssigned: () => setAssignedOpen(true),
     onSessionAdded: (id) => {
       reveal.current = true;
       openSession(id);
@@ -236,8 +259,8 @@ function CaseDetailContent() {
   const digits = (value: number): string => formatNumber(value);
   // A tab's count is hidden at zero.
   const count = (value: number): string | undefined => (value > 0 ? digits(value) : undefined);
-  const filled = data.assessments.filter((entry) => entry.filled).length;
-  const assigned = data.assessments.length;
+
+  const pendingCount = data.assessments.filter((item) => !item.filled).length;
 
   const sessions = sessionsNewestFirst(data.sessions);
   // Ignore a previous session's ordinal while the panel is still showing keepPreviousData.
@@ -254,11 +277,20 @@ function CaseDetailContent() {
       openSession(id, options);
     });
 
+  const compareSessions = (ids: [string, string]) => guard(() => {
+    if (compare === null) {
+      comparisonOrigin.current = current?.id ?? ids[0];
+      if (tab !== 'sessions') listPosition.current = null;
+      else if (split || !sessionId) rememberList();
+    }
+    openCompare(ids, { replace: compare !== null });
+  });
+
   const tabs: TabItem[] = [
     { id: 'overview', label: text('overview') },
     { id: 'sessions', label: text('sessions'), hint: count(data.sessions.length) },
     { id: 'progress', label: text('progress') },
-    { id: 'assessments', label: text('assessments'), hint: assigned > 0 ? `${digits(filled)}/${digits(assigned)}` : undefined },
+    { id: 'assessments', label: text('assessments'), hintTone: 'danger', hint: pendingCount > 0 ? text('pending_short', { count: pendingCount }) : undefined },
     { id: 'background', label: text('background') },
     { id: 'files', label: text('files'), hint: count(documents.data?.documents.length ?? 0) },
   ];
@@ -295,6 +327,7 @@ function CaseDetailContent() {
             showHeading(sessionHeading.current);
             return;
           }
+          if (!split) rememberList();
           showSession(id);
         }}
         onBack={() =>
@@ -307,10 +340,15 @@ function CaseDetailContent() {
         onAddSession={() => addSession.openWith()}
         onPrefetch={prefetchSession}
         compare={compare}
-        onCompare={(ids) => guard(() => openCompare(ids))}
-        onCloseCompare={() => guard(() => openCompare(null))}
+        onCompare={compareSessions}
+        onCloseCompare={() => guard(() => {
+          restoringList.current = true;
+          const origin = sessions.find((row) => row.id === comparisonOrigin.current);
+          if (!split) setReturnId(origin?.id ?? null);
+          openSession(split ? origin?.id ?? null : null);
+        })}
         panel={sessionId === '' ? null : (
-          <SessionCompareContext.Provider value={previous === undefined || current === undefined ? null : () => guard(() => openCompare([previous.id, current.id]))}>
+          <SessionCompareContext.Provider value={previous === undefined || current === undefined ? null : () => compareSessions([previous.id, current.id])}>
             <CaseSessionPanel
               patientId={patientId}
               caseId={caseId}
@@ -326,7 +364,7 @@ function CaseDetailContent() {
     ),
     progress: () => (
       <Suspense fallback={<PageSkeleton variant="detail" />}>
-        <CaseProgressTab data={data} progress={progress} onAssign={(id) => template.openWith({ template_id: id })} onOpenAssessments={() => goTab('assessments')} />
+        <CaseProgressTab onFill={(entry) => setTemplateTarget({ entry, mode: 'fill' })} onCompare={compareSessions} data={data} progress={progress} onAssign={(id) => template.openWith({ template_id: id })} onOpenAssessments={() => goTab('assessments')} />
       </Suspense>
     ),
     assessments: () => (
@@ -401,8 +439,13 @@ function CaseDetailContent() {
       />
       <NewSessionModal form={addSession} />
       <PainMapModal data={data} painMap={painMap} />
-      <UploadDocModal patientId={patientId} caseId={caseId} open={uploadOpen} onClose={() => setUploadOpen(false)} onViewDocuments={() => goTab('files')} />
-      <AssignTemplateModal data={data} form={template} successOpen={assignedOpen} onSuccessClose={() => setAssignedOpen(false)} onViewTemplates={() => goTab('assessments')} />
+      <UploadDocModal patientId={patientId} caseId={caseId} open={uploadOpen} onClose={() => setUploadOpen(false)} />
+      <AssignTemplateModal data={data} form={template} onFill={async (name) => {
+        const updated = await detail.refetch();
+        const entry = updated.data?.assessments.find((item) => item.name === name && !item.filled);
+        if (!updated.isError && entry) setTemplateTarget({ entry, mode: 'fill' });
+        else goTab('assessments');
+      }} />
       <TemplateEntryModal patientId={patientId} caseId={caseId} target={templateTarget} onClose={() => setTemplateTarget(null)} />
       <RemoveTemplateModal patientId={patientId} caseId={caseId} entry={removeTarget} onClose={() => setRemoveTarget(null)} />
 

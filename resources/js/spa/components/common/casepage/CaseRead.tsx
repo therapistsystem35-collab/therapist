@@ -1,3 +1,4 @@
+import { caseAction } from '@/components/common/casepage/CaseControls';
 import { useWriteLock } from '@/components/common/readOnly';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/common/Badge';
@@ -24,7 +25,7 @@ function hasContent(node: ReactNode): boolean {
  */
 export function CaseEditButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
-    <Button writes variant="ghost" size="record" type="button" aria-label={label} icon={<Icon icon={PencilIcon} />} onClick={onClick}>
+    <Button writes variant="ghost" size="record" faceClassName={caseAction} type="button" aria-label={label} icon={<Icon icon={PencilIcon} />} onClick={onClick}>
       {children}
     </Button>
   );
@@ -53,17 +54,23 @@ export function CaseTabGrid({
   side,
   from = 'lg',
   split = 'main-side',
+  stickyRail = false,
 }: {
   main: ReactNode;
   side?: ReactNode;
   from?: 'lg' | 'xl';
   split?: 'main-side' | 'two-thirds' | 'rail';
+  /** Pin the rail below the measured case header, tab bar and panel gap only when columns are side by side. */
+  stickyRail?: boolean;
 }) {
   const hasSide = hasContent(side);
+  const railPosition = split === 'rail' && stickyRail
+    ? '@min-[68rem]:sticky @min-[68rem]:top-[calc(var(--sticky-header-h,0px)+3.75rem+1px)]'
+    : '';
   const columns = (
     <>
       <div className="flex min-w-0 flex-col gap-4">{main}</div>
-      {hasSide ? <div className="flex min-w-0 flex-col gap-4">{side}</div> : null}
+      {hasSide ? <div className={`flex min-w-0 flex-col gap-4 ${railPosition}`}>{side}</div> : null}
     </>
   );
 

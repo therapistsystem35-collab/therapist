@@ -226,6 +226,7 @@ return [
         'view_patient' => 'عرض المريض',
         'delete' => 'حذف',
         'time_zone' => 'المنطقة الزمنية',
+        'timezone_mismatch_note' => 'تم الحجز بتوقيت :booked — عيادتك مضبوطة الآن على :current.',
         'type' => 'النوع',
         'location' => 'المكان',
         'status' => 'الحالة',

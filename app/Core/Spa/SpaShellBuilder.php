@@ -32,7 +32,7 @@ final class SpaShellBuilder
         ],
         'physio' => [
             'logo' => 'Images/white-logo-dashbaord.png',
-            'logo_light' => 'Images/Logo-dashboards.webp',
+            'logo_light' => 'Images/Logo-dashboards.svg',
             'icon' => 'Images/white icon.png',
             'icon_light' => 'Images/black icon.png',
         ],

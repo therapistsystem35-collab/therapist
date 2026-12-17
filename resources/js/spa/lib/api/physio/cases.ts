@@ -419,12 +419,22 @@ export function useCaseTemplateEntry(patientId: string, caseId: string, entryId:
 }
 
 /** The whole answers object (`field_{id}` → value); an empty value on an optional field deletes it. 422 keys are `answers.field_{id}`. */
+export async function submitTemplate(url: string, answers: Record<string, unknown>) {
+  const response = await api.put<Updated>(url, { answers });
+  return { ...response.data, savedCount: response.headers?.['x-saved-values'] };
+}
+
+export function savedTemplateMessage(_: unknown, response: { savedCount?: string }) {
+  return response.savedCount == null ? t('physio.case_toasts.template_saved')
+    : t('physio.patients_case_detail_page.saved_values', { count: response.savedCount });
+}
+
 export function useSaveCaseTemplateEntry(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async ({ entryId, answers }: { entryId: string; answers: Record<string, unknown> }) =>
-      (await api.put<Updated>(apiUrl(caseUrl(patientId, caseId), 'templates', entryId), { answers })).data,
+      submitTemplate(apiUrl(caseUrl(patientId, caseId), 'templates', entryId), answers),
     invalidates: [...progressArea(patientId, caseId), caseEntryPrefix(patientId, caseId)],
-    success: t('physio.case_toasts.template_saved'),
+    success: savedTemplateMessage,
     failure: saveFailed,
     form: true,
   });
@@ -468,8 +478,8 @@ export function useAddCaseSession(patientId: string, caseId: string) {
       const created = (await api.post<Created>(`${caseUrl(patientId, caseId)}/sessions`, {
         sessionForm_date: fields.sessionForm_date,
         sessionForm_duration: fields.sessionForm_duration === '' ? null : Number(fields.sessionForm_duration),
-        sessionForm_pain_before: Number(fields.sessionForm_pain_before),
-        sessionForm_pain_after: Number(fields.sessionForm_pain_after),
+        sessionForm_pain_before: fields.sessionForm_pain_before === '' ? null : Number(fields.sessionForm_pain_before),
+        sessionForm_pain_after: fields.sessionForm_pain_after === '' ? null : Number(fields.sessionForm_pain_after),
         sessionForm_progression: fields.sessionForm_progression,
         sessionForm_notes: fields.sessionForm_notes,
         sessionForm_feedback: fields.sessionForm_feedback,

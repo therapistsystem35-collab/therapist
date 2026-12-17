@@ -1,3 +1,4 @@
+import { caseAction } from '@/components/common/casepage/CaseControls';
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { CaseEditButton, CaseEmptyLine } from '@/components/common/casepage/CaseRead';
@@ -59,8 +60,8 @@ export function SessionTreatmentSection({ patientId, caseId, session, closed }: 
           />
           <FormFieldError field={FIELD_ID} error={save.fieldErrors.sessionTreatmentDraft} />
           <TreatmentEditorFooter>
-            <Button variant="ghost" size="record" disabled={save.isPending} onClick={cancel}>{panelText('cancel')}</Button>
-            <Button writes variant="primary" size="record" busy={save.isPending} busyLabel={panelText('saving')} onClick={submit}>{panelText('save_treatment')}</Button>
+            <Button variant="ghost" size="record" faceClassName={caseAction} disabled={save.isPending} onClick={cancel}>{panelText('cancel')}</Button>
+            <Button writes variant="primary" size="record" faceClassName={caseAction} busy={save.isPending} busyLabel={panelText('saving')} onClick={submit}>{panelText('save_treatment')}</Button>
           </TreatmentEditorFooter>
         </TreatmentBody>
       ) : treatment !== null ? (

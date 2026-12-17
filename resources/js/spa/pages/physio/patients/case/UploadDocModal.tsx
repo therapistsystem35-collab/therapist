@@ -2,11 +2,9 @@ import { useState } from 'react';
 import { Field } from '@/components/common/Field';
 import { FileField } from '@/components/common/FileField';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { ModalFieldCell, ModalFieldGrid, PhysioModalForm } from '@/components/common/modal/PhysioModalForm';
 import { ModalSection } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
-import { Text } from '@/components/common/Text';
 import { t } from '@/lib/i18n/t';
 import { useUploadCaseDocument } from '../../../../lib/api/physio/cases';
 import { DOCUMENT_CATEGORIES } from './caseForms';
@@ -16,20 +14,19 @@ const FORM_ID = 'case-upload-document-form';
 
 /**
  * "Upload document" (Filament upload-case-document-modal): a required file (PDF, JPG, PNG, WebP up to 20MB) and an
- * optional category, then "Document uploaded" offering the case documents (`onViewDocuments`: the Files tab).
+ * optional category.
  */
-export function UploadDocModal({ patientId, caseId, open, onClose, onViewDocuments }: {
+export function UploadDocModal({ patientId, caseId, open, onClose }: {
   patientId: string;
   caseId: string;
   open: boolean;
   onClose: () => void;
-  onViewDocuments: () => void;
 }) {
   const upload = useUploadCaseDocument(patientId, caseId);
   const [file, setFile] = useState<File | null>(null);
   const [category, setCategory] = useState('');
   const [fileKey, setFileKey] = useState(0);
-  const [success, setSuccess] = useState(false);
+
   const pending = upload.isPending;
 
   const reset = () => {
@@ -52,7 +49,7 @@ export function UploadDocModal({ patientId, caseId, open, onClose, onViewDocumen
       onSuccess: () => {
         reset();
         onClose();
-        setSuccess(true);
+
       },
     });
   };
@@ -96,22 +93,6 @@ export function UploadDocModal({ patientId, caseId, open, onClose, onViewDocumen
         </PhysioModalForm>
       </FormModal>
 
-      <ConfirmModal
-        title={text('document_uploaded')}
-        subtitle={text('document_uploaded_subtitle')}
-        dialogId="case-upload-document-success"
-        variant="celebration"
-        open={success}
-        onClose={() => setSuccess(false)}
-        cancelLabel={text('no_thank_you')}
-        confirmLabel={text('view_it_now')}
-        onConfirm={() => {
-          setSuccess(false);
-          onViewDocuments();
-        }}
-      >
-        <Text>{text('view_documents_question')}</Text>
-      </ConfirmModal>
     </>
   );
 }

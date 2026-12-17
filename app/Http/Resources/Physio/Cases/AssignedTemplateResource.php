@@ -42,7 +42,7 @@ final class AssignedTemplateResource extends JsonResource
         return [
             'id' => EncryptedId::encode((int) $entry->id),
             'name' => $name,
-            'filled' => $entry->filled_at !== null,
+            'filled' => $entries->isComplete($entry),
             'filled_at' => $entry->filled_at?->toIso8601String(),
             'filled_at_label' => $entry->filled_at?->format(DisplayDate::PADDED_TIME),
             'assigned_at' => $entry->assigned_at?->toIso8601String(),

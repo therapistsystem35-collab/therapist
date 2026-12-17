@@ -378,6 +378,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::get('/patients/{patient}/profile', [PhysioPatientProfileController::class, 'show'])->name('patients.profile.show');
             Route::get('/patients/{patient}/guardians', [PhysioPatientGuardiansController::class, 'index'])->name('patients.guardians.index');
             Route::post('/patients/{patient}/guardians', [PhysioPatientGuardiansController::class, 'store'])->name('patients.guardians.store');
+            Route::put('/patients/{patient}/guardians/{guardian}', [PhysioPatientGuardiansController::class, 'update'])->name('patients.guardians.update');
             Route::delete('/patients/{patient}/guardians/{guardian}', [PhysioPatientGuardiansController::class, 'destroy'])->name('patients.guardians.destroy');
             Route::put('/patients/{patient}/reminders', [PhysioPatientProfileController::class, 'updateReminders'])->name('patients.reminders');
             Route::post('/patients/{patient}/unlink', [PhysioPatientProfileController::class, 'destroy'])->name('patients.unlink');

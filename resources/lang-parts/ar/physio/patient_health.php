@@ -182,6 +182,8 @@ return [
         'leave_body' => 'احفظها قبل المغادرة، أو تجاهلها.',
         'transfer_portal_access_to_patient' => 'نقل صلاحية الدخول إلى البوابة للمريض؟',
         'guardian' => 'الوصي ',
+        'handoff_guardian_fallback' => 'الوصي',
+        'handoff_patient_fallback' => 'هذا المريض',
         'will_lose_portal_access_to_this_patient' => ') سيفقد صلاحية الدخول إلى بوابة هذا المريض.',
         'will_sign_in_with_their_own_phone_number' => ' سيسجّل الدخول برقم هاتفه الخاص بدلًا من ذلك.',
         'the_guardian_relationship_stays_on_file_only' => 'تبقى صلة الوصاية مسجّلة في الملف. يتغيّر تسجيل الدخول إلى البوابة فقط إلى أن يُفعّل المريض حسابه.',

@@ -1,3 +1,4 @@
+import { caseAction } from '@/components/common/casepage/CaseControls';
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { CaseEmptyLine } from '@/components/common/casepage/CaseRead';
@@ -26,7 +27,7 @@ export function SessionTemplatesSection({ patientId, caseId, session, closed }: 
   return (
     <SessionSection
       title={title}
-      action={closed ? undefined : <Button writes variant="tinted" size="record" icon={<Icon icon={PlusIcon} />} onClick={() => setAssignOpen(true)}>{panelText('assign_template')}</Button>}
+      action={closed ? undefined : <Button writes variant="tinted" size="record" faceClassName={caseAction} icon={<Icon icon={PlusIcon} />} onClick={() => setAssignOpen(true)}>{panelText('assign_template')}</Button>}
     >
       {rows.length === 0 ? (
         <CaseEmptyLine>{panelText('empty_templates')}</CaseEmptyLine>

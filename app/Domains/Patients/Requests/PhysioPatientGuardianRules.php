@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Requests;
 
+use App\Domains\Users\Support\PhoneNumberRules;
 use Illuminate\Validation\Rule;
 
-/** A therapist adds a guardian to one of their patients. */
+/** A therapist adds a guardian to one of their patients. The phone uses the shared panel rule (Lebanon 7 or 8 digits). */
 final class PhysioPatientGuardianRules
 {
     /**
@@ -17,7 +18,7 @@ final class PhysioPatientGuardianRules
         return [
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            'phone' => ['required', 'string', 'max:40', 'regex:/^\+?[0-9\s\-()]{7,}$/'],
+            'phone' => [...PhoneNumberRules::required(), 'max:40'],
             'relationship' => ['required', 'string', Rule::in(StorePhysioPatientRules::GUARDIAN_RELATIONSHIPS)],
             'confirmed' => ['nullable', 'boolean'],
         ];

@@ -474,6 +474,9 @@ return [
         'patients_receive_both_languages' => 'يستلم المرضى اللغتين في رسالة واحدة.',
         'phone_preview_label' => 'معاينة تذكير واتساب على الهاتف',
         'message_buttons' => 'أزرار الرسالة',
+        'not_set' => 'غير محدد',
+        'preview_therapist' => 'المعالج',
+        'preview_patient' => 'المريض',
     ],
     'settings_security_tab' => [
         'change_password' => 'تغيير كلمة المرور',

@@ -12,24 +12,43 @@ const SHAPE: Record<JointShape, () => ReactNode> = {
   rectRounded: () => <rect x="9" y="2" width="6" height="6" rx="1.8" fill="currentColor" />,
 };
 
-/** The line's key as drawn on the chart: its point shape on a solid (left) or dashed (right) line, in the joint's chart token. */
-function Marker({ index, dashed }: { index: number; dashed: boolean }) {
+/** The line's key as drawn on the chart: its point shape on a solid (left) or dashed (right) line, in the side's chart token. */
+export function Marker({ dashed }: { dashed: boolean }) {
   return (
-    <svg aria-hidden="true" width="24" height="10" viewBox="0 0 24 10" className="shrink-0" style={{ color: `var(${jointToken(index)})` }}>
+    <svg aria-hidden="true" width="24" height="10" viewBox="0 0 24 10" className="shrink-0" style={{ color: `var(${jointToken(dashed ? 2 : 0)})` }}>
       <line x1="0" y1="5" x2="24" y2="5" stroke="currentColor" strokeWidth="2" strokeDasharray={dashed ? '5 4' : undefined} />
-      {SHAPE[jointShape(index)]()}
+      {SHAPE[jointShape(dashed ? 1 : 0)]()}
     </svg>
   );
 }
 
-/** The chart's legend as text (the canvas has none): one item per drawn line, "Hip · Left", with its marker. */
-export function ProgressLegend({ label, lines }: { label: string; lines: ProgressLine[] }) {
+export function ProgressLegend({
+  label,
+  latestLabel,
+  changeLabel,
+  readings,
+}: {
+  label: string;
+  latestLabel: string;
+  changeLabel: string;
+  readings: { line: ProgressLine; latest: string; date: string; delta: string }[];
+}) {
   return (
-    <ul aria-label={label} className="m-0 mt-3 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-xs font-medium text-muted-foreground">
-      {lines.map((line) => (
-        <li key={`${line.joint}:${line.column}`} className="inline-flex items-center gap-1.5">
-          <Marker index={line.jointIndex} dashed={line.dashed} />
-          <span>{`${line.jointLabel} · ${line.columnLabel}`}</span>
+    <ul aria-label={label} className="m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-sm tabular-nums">
+      {readings.map(({ line, latest, date, delta }) => (
+        <li key={line.column} className="inline-flex items-center gap-1.5">
+          <Marker dashed={line.dashed} />
+          <span className="text-field-label-foreground">{line.columnLabel}</span>
+          <span className="sr-only">
+            {latestLabel} {date}
+          </span>
+          <bdi dir="ltr" className="font-semibold">
+            {latest}
+          </bdi>
+          <span className="sr-only">{changeLabel}</span>
+          <bdi dir="ltr" className="rounded-md bg-primary-soft px-1.5 py-0.5 text-xs font-medium text-primary-ink">
+            {delta}
+          </bdi>
         </li>
       ))}
     </ul>

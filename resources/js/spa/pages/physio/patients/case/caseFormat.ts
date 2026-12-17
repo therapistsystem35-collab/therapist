@@ -12,6 +12,12 @@ const text = (key: string, replace?: Record<string, string | number>): string =>
 export const STATUS_KEYS: Record<string, string> = { active: 'active', on_hold: 'status_on_hold', closed: 'closed' };
 export const SEVERITY_KEYS: Record<string, string> = { mild: 'mild', moderate: 'moderate', severe: 'severe' };
 
+export function painSeverityCounts(points: CaseDetail['pain_points']) {
+  return Object.keys(SEVERITY_KEYS)
+    .map((severity) => ({ severity, label: text(SEVERITY_KEYS[severity]), count: points.filter((point) => point.severity === severity).length }))
+    .filter((entry) => entry.count > 0);
+}
+
 export const STATUS_TONE: Record<string, BadgeTone> = { active: 'success', on_hold: 'warning', closed: 'neutral' };
 
 export const caseStatusLabel = (data: CaseDetail): string => (STATUS_KEYS[data.status] ? text(STATUS_KEYS[data.status]) : data.status_label);
@@ -147,16 +153,24 @@ export const openSessionIndex = (sessions: CaseSessionCard[], selectedId: string
 /** A session's day in the reading language ("May 9, 2026"), or '' when it has none. */
 export const sessionDay = (session: CaseSessionCard, locale: Locale): string => (session.date_label ? formatServerDay(session.date_label, locale, session.date) : '');
 
-/** First point's before (else after) to last point's after (else before); null with no points. */
-export const painTrendSummary = (points: PainProgressionPoint[]): { from: number | null; to: number | null; count: number } | null => {
-  const first = points[0];
-  const last = points[points.length - 1];
-  if (first === undefined || last === undefined) {
-    return null;
-  }
+export function painSummary(before: number | null, latest: number | null, after: number | null, count: number) {
+  const isolated = (value: number | null) => '\u2066' + (value ?? '—') + '\u2069';
+  return [
+    text('before_trend', { from: isolated(before), to: isolated(latest), count }),
+    text('last_visit', { from: isolated(latest), to: isolated(after) }),
+  ].join('\n');
+}
 
-  return { from: first.before ?? first.after, to: last.after ?? last.before, count: points.length };
-};
+export function painTrendSummary(points: PainProgressionPoint[]) {
+  const first = points[0];
+  const last = points.at(-1);
+  return first && last ? painSummary(first.before, last.before, last.after, points.length) : null;
+}
+
+export function assessmentCount(rows: CaseDetail['assessments']) {
+  const filled = rows.filter((entry) => entry.filled).length;
+  return { filled: text('assess_count', { filled, total: rows.length }), pending: rows.length - filled };
+}
 
 const isEmpty = (value: string | null | undefined): boolean => value === null || value === undefined || value.trim() === '';
 

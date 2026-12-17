@@ -177,6 +177,18 @@ class FormEntryService
             ->values();
     }
 
+    /** A timestamp records the first save. Unanswered questions still need a Fill action. */
+    public function isComplete(FormEntry $entry): bool
+    {
+        if ($entry->filled_at === null) {
+            return false;
+        }
+
+        $answered = $this->answeredFieldIdsOnEntry($entry);
+
+        return $this->answerableFields($entry)->every(static fn (TemplateField $field): bool => isset($answered[(int) $field->id]));
+    }
+
     public function fieldIsReadOnlyOnEntry(FormEntry $entry, TemplateField $field): bool
     {
         return $field->archived_at !== null;

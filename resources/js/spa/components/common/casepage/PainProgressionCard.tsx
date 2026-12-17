@@ -1,3 +1,4 @@
+import { chartReadings, spacedTicks } from '@/components/common/casepage/chartReadings';
 import { useMemo, type ReactNode } from 'react';
 import type { ChartConfiguration } from 'chart.js';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
@@ -17,7 +18,7 @@ function readPalette(): Palette {
     beforeSoft: cssVar('--chart-pain-before-soft'),
     afterSoft: cssVar('--chart-pain-after-soft'),
     grid: cssVar('--chart-grid'),
-    tick: cssVar('--chart-tick'),
+    tick: cssVar('--field-label-foreground'),
     tickSoft: cssVar('--chart-tick-soft'),
     muted: cssVar('--chart-text-muted'),
     tooltipBg: cssVar('--chart-tooltip-bg'),
@@ -40,7 +41,7 @@ function series(label: string, data: Array<number | null>, color: string, soft: 
     pointHoverBorderColor: color,
     pointHoverRadius: 5,
     pointHitRadius: 12,
-    tension: 0.3,
+    tension: 0,
     spanGaps: false,
     borderWidth: 2,
   };
@@ -52,37 +53,44 @@ type PainChartLabels = { before: string; after: string; progression: (value: str
 export function painChartConfig(points: PainChartPoint[], labels: PainChartLabels, palette: Palette): ChartConfiguration<'line'> {
   return {
     type: 'line',
+    plugins: [chartReadings('', palette.tick)],
     data: {
       labels: points.map((point) => (point.ordinal ? `#${point.ordinal}` : (labels.date?.(point.label) ?? point.label))),
       datasets: [
-        series(labels.before, points.map((point) => point.before), palette.before, palette.beforeSoft, { pointStyle: 'circle', pointRadius: 2.5 }),
+        series(labels.before, points.map((point) => point.before), palette.before, palette.beforeSoft, { pointStyle: 'circle', pointRadius: 3.5 }),
         series(labels.after, points.map((point) => point.after), palette.after, palette.afterSoft, { borderDash: [5, 4], pointStyle: 'rectRot', pointRadius: 3.5 }),
       ],
     },
     options: {
+      animation: false,
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
-      layout: { padding: { top: 6, right: 8, bottom: 0, left: 6 } },
+      layout: { padding: { top: 24, right: 12, bottom: 0, left: 6 } },
       scales: {
         y: {
           beginAtZero: true,
           min: 0,
           max: 10,
-          ticks: { stepSize: 1, padding: 8, color: palette.tick, font: { size: 11, weight: 500 } },
+          ticks: { stepSize: 1, padding: 8, color: palette.tick, font: { size: 12, weight: 500 } },
           grid: { color: palette.grid, lineWidth: 1, drawTicks: false },
           border: { display: false },
         },
         x: {
+          afterBuildTicks: (axis) => {
+            const ticks = axis.ticks;
+            axis.ticks = spacedTicks(ticks.map((tick) => tick.value), axis.width, points.every((p) => p.ordinal) ? 44 : 96)
+              .map((value) => ({ value }));
+          },
           grid: { display: false },
           border: { display: false },
-          ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8, color: palette.tick, font: { size: 11, weight: 600 }, padding: 6 },
+          ticks: { maxRotation: 0, autoSkip: false, color: palette.tick, font: { size: 12, weight: 600 }, padding: 16 },
         },
       },
       plugins: {
         legend: {
           display: true,
-          position: 'bottom',
+          position: 'top',
           align: 'start',
           labels: { boxWidth: 8, boxHeight: 8, padding: 18, usePointStyle: true, color: palette.muted, font: { size: 12, weight: 500 } },
         },
@@ -156,9 +164,9 @@ export function PainProgressionCard({
 
   return (
     <div className={fill ? 'flex w-full min-w-0 flex-1 flex-col' : 'w-full min-w-0'}>
-      {hasSummary ? <p className="m-0 mb-3 text-sm leading-normal text-muted-foreground">{summary}</p> : null}
+      {hasSummary ? <p className="m-0 mb-3 rounded-md bg-band px-3 py-2 text-sm font-medium leading-relaxed text-foreground tabular-nums">{summary}</p> : null}
       {hasChart ? (
-        <div className={fill ? 'relative min-h-[232px] w-full min-w-0 flex-1' : 'relative h-[232px] w-full min-w-0'}>
+        <div className={fill ? 'relative min-h-[272px] w-full min-w-0 flex-1' : 'relative h-[272px] w-full min-w-0'}>
           <div className="absolute inset-x-0 top-1 bottom-1.5">
             <ChartJs lazy config={config} role="img" aria-label={chartLabel} />
           </div>

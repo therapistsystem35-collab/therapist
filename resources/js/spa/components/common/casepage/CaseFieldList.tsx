@@ -5,7 +5,7 @@ import { CaseLinkButton } from './CaseRead';
 
 /*
  * The one read pattern for labelled text on the case page: a list of rows, the label always above its value at every
- * width (13px, medium, `field-label-foreground`), a hairline between rows, no field background, border or tint. Values are
+ * width (13px, medium, `field-label-foreground`), soft panels separating each value. Values are
  * capped at 70 characters wide whatever the card width. `compact` rows (Activities) are tighter. Tokens and logical properties only.
  */
 
@@ -13,18 +13,18 @@ type Density = 'default' | 'compact';
 
 const DensityContext = createContext<Density>('default');
 
-/** A list of `CaseField` rows (a `<dl>`), a hairline between rows. */
+/** A list of `CaseField` rows (a `<dl>`), spacing between rows. */
 export function CaseFieldList({ density = 'default', children }: { density?: Density; children?: ReactNode }) {
   return (
     <DensityContext.Provider value={density}>
-      <dl className="m-0 flex flex-col divide-y divide-border">{children}</dl>
+      <dl className="m-0 flex flex-col gap-3">{children}</dl>
     </DensityContext.Provider>
   );
 }
 
 const ROW: Record<Density, string> = {
-  default: 'flex min-w-0 flex-col gap-1.5 py-5 first:pt-0 last:pb-0',
-  compact: 'flex min-w-0 flex-col gap-1.5 py-3 first:pt-0 last:pb-0',
+  default: 'flex min-w-0 flex-col gap-1.5 rounded-md border border-border bg-band p-3 sm:px-4',
+  compact: 'flex min-w-0 flex-col gap-1 rounded-md border border-border bg-band p-3',
 };
 const VALUE = `m-0 min-w-0 max-w-[70ch] ${CASE_READING_TEXT} text-foreground [overflow-wrap:anywhere]`;
 
@@ -34,7 +34,7 @@ export function CaseField({ label, children }: { label: ReactNode; children: Rea
 
   return (
     <div data-slot="case-field" className={ROW[density]}>
-      <dt className={`m-0 flex min-w-0 items-start gap-1.5 ${CASE_FIELD_LABEL}`}>
+      <dt className={`m-0 flex min-w-0 items-start gap-1.5 text-primary-ink! ${CASE_FIELD_LABEL}`}>
         <span className="min-w-0">{label}</span>
       </dt>
       <dd className={VALUE}>{children}</dd>
@@ -42,20 +42,20 @@ export function CaseField({ label, children }: { label: ReactNode; children: Rea
   );
 }
 
-/** Field groups under small subheadings, a hairline between groups; renders nothing when there are no groups. */
+/** Field groups under small subheadings, spacing between groups; renders nothing when there are no groups. */
 export function CaseFieldGroups({ children }: { children?: ReactNode }) {
   if (Children.toArray(children).length === 0) {
     return null;
   }
 
   return (
-    <div data-slot="case-field-groups" className="flex min-w-0 flex-col divide-y divide-border *:py-5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+    <div data-slot="case-field-groups" className="flex min-w-0 flex-col gap-5">
       {children}
     </div>
   );
 }
 
-/** One group: a 13px semibold subheading (an H3) over its `CaseFieldList`. */
+/** One group: a semibold subheading (an H3) over its `CaseFieldList`. */
 export function CaseFieldGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div data-slot="case-field-group" className="flex min-w-0 flex-col gap-3">
@@ -119,7 +119,7 @@ export function CaseFactsLine({ items }: { items: CaseFact[] }) {
     <dl data-slot="case-facts" className="m-0 flex flex-wrap items-center gap-x-6 gap-y-2">
       {items.map((item) => (
         <div key={item.label} className="flex min-w-0 items-center gap-2">
-          <dt className={`flex shrink-0 items-center gap-1.5 ${CASE_FIELD_LABEL}`}>
+          <dt className={`flex shrink-0 items-center gap-1.5 text-primary-ink! ${CASE_FIELD_LABEL}`}>
             <span>{item.label}</span>
           </dt>
           <dd className="m-0 min-w-0 text-sm leading-[1.6] font-medium text-foreground [overflow-wrap:anywhere]">{item.value}</dd>

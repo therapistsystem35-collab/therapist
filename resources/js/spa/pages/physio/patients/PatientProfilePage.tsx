@@ -59,7 +59,7 @@ import { useLocale } from '@/lib/i18n/I18nProvider';
 import { Ltr, ltrText } from '@/components/common/Ltr';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 import { Page } from '@/components/common/layout/Page';
-import { GuardiansCard } from './GuardiansCard';
+import { ContactGuardians } from './ContactGuardians';
 import { useCaseSuggestions } from '@/lib/api/physio/cases';
 import { PatientRecordNav } from './PatientRecordNav';
 import { DatePicker } from '@/components/common/DatePicker';
@@ -300,8 +300,6 @@ export function PatientProfilePage() {
 
         <PatientInfoCard data={data} patientId={patientId} active={active} onCases={scrollToCases} onBook={() => setBookingOpen(true)} />
 
-        <GuardiansCard patientId={patientId} />
-
         <SectionCard
           anchorId="section-cases"
           collapsible
@@ -462,6 +460,7 @@ function PatientInfoCard({ data, patientId, active, onCases, onBook }: {
               label: t('physio.patients_patient_profile_page.email'),
               value: data.email ? <InlineLink variant="info" dir="ltr" truncate href={`mailto:${data.email}`}>{data.email}</InlineLink> : null,
             },
+            { label: t('physio.guardians.label'), value: <ContactGuardians patientId={patientId} patient={{ initials: data.initials, name: data.name, fileNo: data.file_no }} /> },
           ]}
         />
         <InfoActions label={t('physio.patients_patient_profile_page.patient_shortcuts')}>

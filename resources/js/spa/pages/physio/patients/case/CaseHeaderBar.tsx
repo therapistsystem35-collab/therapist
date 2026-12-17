@@ -1,3 +1,4 @@
+import { caseAction, caseIconAction } from '@/components/common/casepage/CaseControls';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -20,9 +21,15 @@ import {
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
 import type { CaseDetail } from '../../../../lib/api/physio/cases';
+import { useIsMobile } from '@/lib/hooks/use-mobile';
 import { caseSeverityLabel, caseStatusLabel, caseTimeline, STATUS_TONE } from './caseFormat';
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
+
+const caseType = (value: string | null) => {
+  const key = value?.toLowerCase().replace(/[- ]/g, '');
+  return key && ['acute', 'chronic', 'subacute', 'postoperative', 'traumatic', 'overuse'].includes(key) ? text('type_' + key) : value;
+};
 
 /** Case type, severity, body area (unless the title names it) and the timeline ("Since May 01, 2026" or "May 01, 2026 to Jun 02, 2026"). */
 function metaItems(data: CaseDetail, locale: ReturnType<typeof useLocale>['locale']): CaseMetaItem[] {
@@ -32,7 +39,7 @@ function metaItems(data: CaseDetail, locale: ReturnType<typeof useLocale>['local
   const bodyArea = data.body_area?.trim() && (data.title ?? '').toLowerCase().includes(data.body_area.trim().toLowerCase()) ? null : data.body_area;
 
   const items: Array<{ text: string | null | undefined; severity?: string | null }> = [
-    { text: data.injury_type },
+    { text: caseType(data.injury_type) },
     { text: severity, severity: data.severity },
     { text: bodyArea },
     { text: timeline },
@@ -78,6 +85,7 @@ export function CaseHeaderBar({
 }) {
   const { locale } = useLocale();
   const closed = data.closed;
+  const phone = useIsMobile();
   const statusText = caseStatusLabel(data);
   const meta = metaItems(data, locale);
   const tone = STATUS_TONE[data.status] ?? 'neutral';
@@ -88,7 +96,7 @@ export function CaseHeaderBar({
       appearance="physio"
       label={text('more_case_actions')}
       trigger={(
-        <Button variant="outlined" size="record" type="button" iconOnly aria-label={text('more_case_actions')} icon={<Icon icon={EllipsisIcon} />}>{text('more')}</Button>
+        <Button variant="outlined" size="record" faceClassName={caseIconAction} type="button" iconOnly aria-label={text('more_case_actions')} icon={<Icon icon={EllipsisIcon} />}>{text('more')}</Button>
       )}
     >
       {!wide && data.brief_enabled ? <DropdownMenuItem writes icon={<Icon icon={SparklesIcon} />} onSelect={onBrief}>{text('case_brief')}</DropdownMenuItem> : null}
@@ -120,7 +128,7 @@ export function CaseHeaderBar({
         <SoftButton writes tone="info" icon={<Icon icon={SparklesIcon} />} onClick={onBrief}>{text('case_brief')}</SoftButton>
       ) : null}
       {closed ? null : (
-        <Button writes variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
+        <Button writes variant="primary" size="record" faceClassName={phone ? caseIconAction : caseAction} type="button" iconOnly={phone} aria-label={text('add_session')} title={text('add_session')} icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
       )}
       {menu}
     </>

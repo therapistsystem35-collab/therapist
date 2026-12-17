@@ -1,3 +1,4 @@
+import { chartReadings, spacedTicks } from '@/components/common/casepage/chartReadings';
 import type { ChartConfiguration } from 'chart.js';
 import type { ProgressSeries } from '@/lib/api/physio/caseProgress';
 import { cssVar } from '@/lib/theme/cssVar';
@@ -19,7 +20,7 @@ export function readProgressPalette(): ProgressPalette {
   return {
     chart: [1, 2, 3, 4, 5].map((n) => cssVar(`--chart-${n}`)),
     grid: cssVar('--chart-grid'),
-    tick: cssVar('--chart-tick'),
+    tick: cssVar('--field-label-foreground'),
     muted: cssVar('--chart-text-muted'),
     tooltipBg: cssVar('--chart-tooltip-bg'),
     tooltipText: cssVar('--chart-tooltip-text'),
@@ -27,14 +28,28 @@ export function readProgressPalette(): ProgressPalette {
   };
 }
 
-export type ProgressLine = { joint: string; jointLabel: string; jointIndex: number; column: string; columnLabel: string; dashed: boolean };
+export type ProgressLine = {
+  joint: string;
+  jointLabel: string;
+  jointIndex: number;
+  column: string;
+  columnLabel: string;
+  dashed: boolean;
+};
 
-/** The lines to draw: each chosen joint on each chosen side. Colour and shape follow the joint's place in the series, so they stay put as chips are toggled. */
+/** The lines to draw: each chosen joint on each chosen side. Colour and shape follow the side, so they stay put as chips are toggled. */
 export function progressLines(series: ProgressSeries, joints: string[], sides: string[]): ProgressLine[] {
   return series.rows.flatMap((row, jointIndex) =>
     joints.includes(row.key)
       ? series.columns
-          .map((column, columnIndex) => ({ joint: row.key, jointLabel: row.label, jointIndex, column: column.key, columnLabel: column.label, dashed: columnIndex > 0 }))
+          .map((column, columnIndex) => ({
+            joint: row.key,
+            jointLabel: row.label,
+            jointIndex,
+            column: column.key,
+            columnLabel: column.label,
+            dashed: columnIndex > 0,
+          }))
           .filter((line) => sides.includes(line.column))
       : [],
   );
@@ -44,56 +59,117 @@ export function progressLines(series: ProgressSeries, joints: string[], sides: s
 export const withUnit = (value: number, unit: string): string => `${value}${unit}`;
 
 /** Lines over the form dates (`labels`), null = not recorded = a gap, never a zero. */
-export function progressChartConfig(series: ProgressSeries, lines: ProgressLine[], labels: string[], palette: ProgressPalette, locale: string): ChartConfiguration<'line'> {
-  const strength = series.max - series.min <= 10;
+export function progressChartConfig(
+  series: ProgressSeries,
+  lines: ProgressLine[],
+  labels: string[],
+  palette: ProgressPalette,
+  locale: string,
+): ChartConfiguration<'line'> {
+  const strength = series.unit === '/5';
+  const times = series.entries.map((entry) => Date.parse(entry.filled_at));
+  const values = lines.flatMap((line) =>
+    series.entries.map((entry) => entry.values[line.joint]?.[line.column]).filter((v): v is number => v != null),
+  );
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const padding = Math.max(2, Math.ceil((high - low) * 0.1));
+  const fixed = strength || values.length === 0;
 
   return {
     type: 'line',
+    plugins: [chartReadings(series.unit, palette.tick)],
     data: {
-      labels,
       datasets: lines.map((line) => {
-        const color = palette.chart[line.jointIndex % palette.chart.length] ?? palette.tick;
+        const color = palette.chart[(line.dashed ? 2 : 0) % palette.chart.length] ?? palette.tick;
         return {
           label: `${line.jointLabel} · ${line.columnLabel}`,
-          data: series.entries.map((entry) => entry.values[line.joint]?.[line.column] ?? null),
+          data: series.entries.map((entry, index) => ({
+            x: times[index],
+            y: entry.values[line.joint]?.[line.column] ?? Number.NaN,
+          })),
           borderColor: color,
           backgroundColor: color,
           pointBackgroundColor: color,
           pointBorderColor: color,
-          pointStyle: jointShape(line.jointIndex),
-          pointRadius: 4,
+          pointStyle: jointShape(line.dashed ? 1 : 0),
+          pointRadius: line.dashed ? 4 : 5,
+          order: line.dashed ? 0 : 1,
           pointHoverRadius: 6,
           pointHitRadius: 12,
-          borderDash: line.dashed ? [5, 4] : [],
+          borderDash: line.dashed ? [6, 4] : [],
           borderWidth: 2,
-          tension: 0.2,
+          tension: 0,
           spanGaps: false,
           clip: 8,
         };
       }),
     },
     options: {
+      animation: false,
       responsive: true,
       maintainAspectRatio: false,
       locale,
-      interaction: { mode: 'nearest', intersect: true },
-      layout: { padding: { top: 6, right: 8, bottom: 0, left: 6 } },
+      interaction: { mode: 'index', axis: 'x', intersect: false },
+      layout: { padding: { top: 24, right: 12, bottom: 0, left: 6 } },
       scales: {
         y: {
-          min: series.min,
-          max: series.max,
-          ticks: { ...(strength ? { stepSize: 1 } : {}), padding: 8, color: palette.tick, font: { size: 11, weight: 500 }, callback: (value) => withUnit(Number(value), series.unit) },
-          grid: { color: palette.grid, lineWidth: 1, drawTicks: false },
+          min: fixed ? series.min : Math.max(series.min, low - padding),
+          max: fixed ? series.max : Math.min(series.max, high + padding),
+          ticks: {
+            ...(strength ? { stepSize: 1 } : { maxTicksLimit: 7, includeBounds: false }),
+            padding: 8,
+            color: palette.tick,
+            font: { size: 12, weight: 500 },
+            callback: (value) => withUnit(Number(value), series.unit),
+          },
+          grid: {
+            color: palette.grid,
+            lineWidth: 1,
+            drawTicks: false,
+          },
           border: { display: false },
         },
         x: {
-          grid: { display: false },
+          type: 'linear',
+          min: times[0],
+          max: times.at(-1),
+          afterBuildTicks: (axis) => {
+            axis.ticks = spacedTicks(times, axis.width, series.entries[0]?.date === series.entries.at(-1)?.date ? 110 : 64).map((value) => ({
+              value,
+            }));
+          },
+          grid: { color: palette.grid, drawTicks: false },
           border: { display: false },
-          ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8, color: palette.tick, font: { size: 11, weight: 600 }, padding: 6 },
+          ticks: {
+            maxRotation: 0,
+            autoSkip: false,
+            callback: (value) =>
+              new Intl.DateTimeFormat(locale, {
+                day: 'numeric',
+                month: 'short',
+                timeZone: 'UTC',
+                ...(series.entries[0]?.date === series.entries.at(-1)?.date
+                  ? {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      timeZone: undefined,
+                    }
+                  : {}),
+                ...(series.entries[0]?.date.slice(0, 4) !== series.entries.at(-1)?.date.slice(0, 4) ? { year: '2-digit' } : {}),
+              }).format(
+                series.entries[0]?.date === series.entries.at(-1)?.date
+                  ? Number(value)
+                  : Date.parse(series.entries[times.indexOf(Number(value))].date),
+              ),
+            color: palette.tick,
+            font: { size: 12, weight: 600 },
+            padding: 14,
+          },
         },
       },
       plugins: {
-        // The legend is real text under the chart (ProgressLegend).
+        // The legend is real text above the chart (ProgressLegend).
         legend: { display: false },
         tooltip: {
           position: 'nearest',
@@ -106,12 +182,15 @@ export function progressChartConfig(series: ProgressSeries, lines: ProgressLine[
           boxPadding: 4,
           backgroundColor: palette.tooltipBg,
           titleColor: palette.tooltipText,
-          bodyColor: palette.muted,
+          bodyColor: palette.tooltipText,
           borderColor: palette.tooltipBorder,
           borderWidth: 1,
           titleFont: { size: 12, weight: 600 },
           bodyFont: { size: 12, weight: 500 },
-          callbacks: { label: (item) => `${item.dataset.label ?? ''}: ${item.parsed.y === null ? '' : withUnit(item.parsed.y, series.unit)}` },
+          callbacks: {
+            title: (items) => labels[items[0]?.dataIndex] ?? '',
+            label: (item) => `${item.dataset.label ?? ''}: ${item.parsed.y === null ? '' : withUnit(item.parsed.y, series.unit)}`,
+          },
         },
       },
     },

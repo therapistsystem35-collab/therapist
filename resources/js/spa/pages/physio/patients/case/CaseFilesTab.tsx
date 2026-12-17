@@ -1,3 +1,4 @@
+import { caseAction, caseIconAction } from '@/components/common/casepage/CaseControls';
 import { useState } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Button } from '@/components/common/Button';
@@ -5,7 +6,7 @@ import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { RecordTable, RecordTableActions, RecordTableCell, RecordTableFolded, RecordTableFoldedLine, RecordTableRow, RecordTag } from '@/components/common/RecordTable';
-import { CaseEmptyLine, CaseFileName } from '@/components/common/casepage/CaseRead';
+import { CaseCardTitle, CaseEmptyLine, CaseFileName } from '@/components/common/casepage/CaseRead';
 import { DownloadIcon, FolderOpenIcon, Icon, Trash2Icon, UploadIcon } from '@/components/common/icons';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { formatServerDay } from '@/lib/dates/format';
@@ -53,7 +54,7 @@ export function CaseFilesTab({
   const remove = useDeleteCaseDocument(patientId, caseId);
   const [deleting, setDeleting] = useState<CaseDocument | null>(null);
   const uploadButton = (variant: 'primary' | 'tinted') => closed ? null : (
-    <Button writes variant={variant} size="record" type="button" icon={<Icon icon={UploadIcon} />} onClick={onUpload}>{text('upload_document')}</Button>
+    <Button writes variant={variant} size="record" faceClassName={caseAction} type="button" icon={<Icon icon={UploadIcon} />} onClick={onUpload}>{text('upload_document')}</Button>
   );
   const list = documents.data?.documents ?? [];
 
@@ -102,7 +103,7 @@ export function CaseFilesTab({
               <RecordTableActions spacing="comfortable">
                 <Button
                   variant="outlined"
-                  size="record"
+                  size="record" faceClassName={caseIconAction}
                   iconOnly
                   aria-label={docText('download_file_name', { file_name: doc.file_name })}
                   icon={<Icon icon={DownloadIcon} />}
@@ -115,7 +116,7 @@ export function CaseFilesTab({
                 {closed ? null : (
                   <Button writes
                     variant="outlined"
-                    size="record"
+                    size="record" faceClassName={caseIconAction}
                     iconOnly
                     aria-label={docText('delete_file_name', { file_name: doc.file_name })}
                     icon={<Icon icon={Trash2Icon} />}
@@ -134,8 +135,8 @@ export function CaseFilesTab({
 
   return (
     <>
-      <Card spacing="relaxed" divided={false} headerActions={list.length > 0 ? (uploadButton('tinted') ?? undefined) : undefined}>
-        {body}
+      <Card spacing="relaxed" divided={false} header={list.length ? <CaseCardTitle icon={FolderOpenIcon}>{text('files')}</CaseCardTitle> : undefined} headerActions={list.length > 0 ? (uploadButton('tinted') ?? undefined) : undefined}>
+        <div className="[&_th]:text-foreground! lg:[&_td]:align-middle">{body}</div>
       </Card>
 
       <ConfirmModal writes

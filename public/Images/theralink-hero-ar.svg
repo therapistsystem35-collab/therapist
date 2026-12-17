@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 300" width="520" height="300" fill="none" font-family="Inter, 'Segoe UI', system-ui, sans-serif">
+  <!-- TheraLink dashboard hero art: drawn in white and glass for the animated blue-to-green hero (DashboardPage). -->
+  <defs>
+    <linearGradient id="logo" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2281BF"/>
+      <stop offset=".5" stop-color="#3597AD"/>
+      <stop offset="1" stop-color="#47AD95"/>
+    </linearGradient>
+    <linearGradient id="patient" gradientUnits="userSpaceOnUse" x1="110" y1="66" x2="146" y2="136">
+      <stop offset="0" stop-color="#2281BF"/>
+      <stop offset="1" stop-color="#47AD95"/>
+    </linearGradient>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0b3a5c" flood-opacity=".22"/>
+    </filter>
+  </defs>
+  <style>
+    .float-a { animation: float 6s ease-in-out infinite; }
+    .float-b { animation: float 7s ease-in-out -2s infinite; }
+    .float-c { animation: float 8s ease-in-out -4s infinite; }
+    .link { stroke-dasharray: 6 10; animation: dash 18s linear infinite; }
+    .chart { stroke-dasharray: 260; stroke-dashoffset: 260; animation: draw 2.4s cubic-bezier(.4,0,.2,1) .3s forwards; }
+    .pulse { stroke-dasharray: 120; stroke-dashoffset: 120; animation: beat 2.8s ease-in-out infinite; }
+    .ring { transform-origin: 452px 206px; animation: ring 3.2s ease-out infinite; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @keyframes dash { to { stroke-dashoffset: -320; } }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes beat { 0% { stroke-dashoffset: 120; } 55%, 100% { stroke-dashoffset: 0; } }
+    @keyframes ring { 0% { transform: scale(1); opacity: .5; } 100% { transform: scale(1.45); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .float-a, .float-b, .float-c, .link, .pulse, .ring { animation: none; }
+      .chart, .pulse { animation: none; stroke-dashoffset: 0; }
+    }
+  </style>
+
+  <!-- soft light -->
+  <circle cx="300" cy="150" r="150" fill="url(#glow)"/>
+  <circle cx="300" cy="150" r="112" stroke="#fff" stroke-opacity=".14"/>
+  <circle cx="300" cy="150" r="76" stroke="#fff" stroke-opacity=".1"/>
+
+  <!-- the "link": a flowing line that ties everything together, like the logo's loop -->
+  <path class="link" d="M20 268 C 90 250, 110 170, 150 150 S 230 120, 260 70 S 360 10, 420 60 S 470 190, 510 150" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- patient badge: a solid figure stretching with both arms raised, in the logo gradient, with green energy marks at the hands -->
+  <g class="float-b">
+    <circle cx="128" cy="104" r="46" stroke="#fff" stroke-opacity=".35"/>
+    <circle cx="128" cy="104" r="38" fill="#fff" filter="url(#shadow)"/>
+    <g stroke-linecap="round" stroke-linejoin="round" transform="translate(128 104) scale(.84) translate(-128 -104)">
+      <path d="M121 93 L110 75 M135 93 L146 75" stroke="url(#patient)" stroke-width="6.5"/>
+      <path d="M124 111 L120 134 M132 111 L136 134" stroke="url(#patient)" stroke-width="7.5"/>
+      <path d="M119 89 Q128 86 137 89 L134 112 Q128 114 122 112 Z" fill="url(#patient)" stroke="url(#patient)" stroke-width="3"/>
+      <circle cx="128" cy="76" r="7.5" fill="url(#patient)"/>
+      <path d="M102 82 L96 80 M103 89 L97 90 M154 82 L160 80 M153 89 L159 90" stroke="#47AD95" stroke-width="3"/>
+    </g>
+  </g>
+
+  <!-- main card: recovery trend (shape only, no figures: the page around it shows the real numbers) -->
+  <g class="float-a" filter="url(#shadow)">
+    <rect x="186" y="58" width="226" height="156" rx="18" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-opacity=".5"/>
+    <text x="392" y="94" fill="#fff" font-size="22" font-weight="700" direction="rtl" text-anchor="end">التعافي</text>
+    <path d="M206 196 C 236 190, 250 178, 272 176 S 310 160, 330 150 S 372 128, 392 124 L392 200 L206 200 Z" fill="url(#area)"/>
+    <path class="chart" d="M206 196 C 236 190, 250 178, 272 176 S 310 160, 330 150 S 372 128, 392 124" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="392" cy="124" r="6" fill="#fff"/>
+    <circle cx="392" cy="124" r="11" stroke="#fff" stroke-opacity=".5"/>
+  </g>
+
+  <!-- sessions chip -->
+  <g class="float-c" filter="url(#shadow)">
+    <rect x="368" y="16" width="144" height="50" rx="14" fill="#fff"/>
+    <rect x="378" y="27" width="28" height="28" rx="8" fill="url(#logo)"/>
+    <g stroke="#fff" stroke-width="2" stroke-linecap="round">
+      <rect x="384" y="34" width="16" height="15" rx="3"/>
+      <path d="M384 39 H400 M388 31 V36 M396 31 V36"/>
+    </g>
+    <text x="496" y="48" fill="#155A7F" font-size="18" font-weight="700" direction="rtl" text-anchor="end">الجلسات</text>
+  </g>
+
+  <!-- home program chip -->
+  <g class="float-b" filter="url(#shadow)">
+    <rect x="72" y="210" width="196" height="50" rx="14" fill="#fff"/>
+    <circle cx="98" cy="235" r="14" fill="#47AD95"/>
+    <path d="M91 235.5 L96 240.5 L105.5 230" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="252" y="241" fill="#155A7F" font-size="18" font-weight="700" direction="rtl" text-anchor="end">البرنامج المنزلي</text>
+  </g>
+
+  <!-- heart with heartbeat -->
+  <g class="float-a">
+    <circle class="ring" cx="452" cy="206" r="34" stroke="#fff" stroke-width="2"/>
+    <circle cx="452" cy="206" r="34" fill="#fff" filter="url(#shadow)"/>
+    <path d="M452 224 C 432 210, 426 200, 430 192 C 434 183, 446 182, 452 192 C 458 182, 470 183, 474 192 C 478 200, 472 210, 452 224 Z" fill="url(#logo)"/>
+    <path class="pulse" d="M424 204 H438 L443 196 L449 212 L455 200 L459 204 H480" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- sparkles -->
+  <g fill="#fff">
+    <path d="M60 60 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" opacity=".7"/>
+    <path d="M346 250 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" opacity=".6"/>
+    <circle cx="232" cy="34" r="3" opacity=".6"/>
+    <circle cx="498" cy="112" r="2.5" opacity=".6"/>
+    <circle cx="40" cy="170" r="2" opacity=".5"/>
+  </g>
+</svg>

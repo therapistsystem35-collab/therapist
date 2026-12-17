@@ -45,7 +45,7 @@ describe('Session assessments', () => {
     expect(Array.from(table.querySelectorAll('th')).map(textOf)).toEqual(['Template', 'Assigned', 'Status', 'Last filled', '']);
     const [unfilled, filled] = allByRole(table, 'row').slice(1).map((row) => Array.from(row.querySelectorAll('td')).map(textOf).slice(0, 4));
     // The name cell also carries the dates, shown there only while a narrow table (the session pane) hides their columns.
-    expect(unfilled).toEqual(['Knee re-assessmentAssigned Nov 3, 2026', 'Nov 3, 2026', 'Not filled', '']);
+    expect(unfilled).toEqual(['Knee re-assessmentAssigned Nov 3, 2026Last filled Not filled yet', 'Nov 3, 2026', 'Pending', 'Not filled yet']);
     expect(filled).toEqual(['Pain scaleAssigned Nov 3, 2026Last filled Nov 4, 2026', 'Nov 3, 2026', 'Filled', 'Nov 4, 2026']);
   });
 

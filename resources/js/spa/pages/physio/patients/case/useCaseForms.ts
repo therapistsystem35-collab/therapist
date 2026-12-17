@@ -20,13 +20,13 @@ import type { CaseInfoEditTarget } from './CaseEditModals';
 
 /**
  * Every form of the case page, each a `useFormModal` over its existing write (same endpoint, same payload), plus the
- * type-ahead lists of the Edit case form. `onAssigned` raises the "Template assigned" confirm; `onSessionAdded`
+ * type-ahead lists of the Edit case form. `onSessionAdded`
  * opens the new session.
  */
 export function useCaseForms(
   patientId: string,
   caseId: string,
-  { onAssigned, onSessionAdded }: { onAssigned: () => void; onSessionAdded: (id: string) => void },
+  { onSessionAdded }: { onSessionAdded: (id: string) => void },
 ) {
   const info = useFormModal<CaseInfoFields, CaseInfoFields, Updated, CaseInfoEditTarget>(
     useUpdateCaseInfo(patientId, caseId),
@@ -41,7 +41,6 @@ export function useCaseForms(
   const template = useFormModal(useAssignCaseTemplate(patientId, caseId), {
     empty: () => ({ template_id: '' }),
     variables: (fields) => fields,
-    onSaved: onAssigned,
   });
   const addSession = useFormModal(useAddCaseSession(patientId, caseId), {
     empty: emptySession,

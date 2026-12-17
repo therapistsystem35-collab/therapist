@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { invalid, reply, bodyOf, type Handler } from '@/test/api';
-import { allByRole, byLabel, byRole, hasText, nameOf, press, textOf, typeInto, waitFor, waitForGone } from '@/test/dom';
+import { allByRole, byLabel, byRole, hasText, key, nameOf, press, textOf, typeInto, waitFor, waitForGone } from '@/test/dom';
 import { mockMedia } from '@/test/media';
 import { LAYOUT_CHANGED_EVENT } from '../caseLayoutPrefs';
 import { renderPage } from '@/test/renderPage';
@@ -62,49 +62,56 @@ describe('CaseSessionPanel', () => {
       expect(onHeadingReady).toHaveBeenCalledWith(heading);
     });
 
+    it('distinguishes a pain-free reading from a missing score', async () => {
+      const { page } = await open({}, { [`GET ${BASE}`]: session({ pain_before: 0, pain_after: null }) });
+      const header = page.root.querySelector('[data-session-header]')!;
+      expect(Array.from(header.querySelectorAll('dd')).slice(0, 2).map(textOf)).toEqual(['0/10', 'Not recorded']);
+    });
+
     it('falls back to "Session" when the session has no case number', async () => {
       const { page } = await open({}, { [`GET ${BASE}`]: session({ case_ordinal: null }) });
 
       expect(byRole(page.root, 'heading', 'Session')).not.toBeNull();
     });
 
-    it('puts the date, duration, pain before and after and the payment on one quiet line', async () => {
+    it('labels clinical values separately from session actions', async () => {
       const { page } = await open({}, { [`GET ${BASE}`]: session({ payment: { total: '1,800,000 L.L', count: 2 } }) });
-      const line = byRole(page.root, 'heading', 'Session 2')!.nextElementSibling!;
+      const line = byRole(page.root, 'heading', 'Session 2')!.closest<HTMLElement>('[data-session-header]')!;
 
-      expect(hasText(line, 'Nov 5, 2026 · 45 min')).toBe(true);
-      expect(hasText(line, 'Pain before 6, after 3')).toBe(true);
+      expect(hasText(line, 'Nov 5, 2026')).toBe(true);
+      expect(hasText(line, '45 min')).toBe(true);
+      expect(Array.from(line.querySelectorAll('dd')).slice(0, 2).map(textOf)).toEqual(['6/10', '3/10']);
       expect(hasText(line, 'Paid: 1,800,000 L.L (2 payments)')).toBe(true);
     });
 
-    it('leaves out a missing duration and pain, and says "Not paid yet"', async () => {
+    it('distinguishes missing pain and duration from zero, and says "Not paid yet"', async () => {
       const { page } = await open({}, { [`GET ${BASE}`]: session({ duration: null, pain_before: null, pain_after: null, payment: { total: '$0.00', count: 0 } }) });
-      const line = byRole(page.root, 'heading', 'Session 2')!.nextElementSibling!;
+      const line = byRole(page.root, 'heading', 'Session 2')!.closest<HTMLElement>('[data-session-header]')!;
 
       expect(hasText(line, 'Nov 5, 2026')).toBe(true);
       expect(hasText(line, 'Not paid yet')).toBe(true);
       expect(hasText(line, '·')).toBe(false);
       expect(hasText(line, 'min')).toBe(false);
-      expect(hasText(line, 'Pain before')).toBe(false);
+      expect(Array.from(line.querySelectorAll('dd')).slice(0,3).map(textOf)).toEqual(['Not recorded','Not recorded','Not recorded']);
     });
 
-    it('offers icon Edit session, Add payment and a trash Delete session', async () => {
+    it('keeps destructive actions in More', async () => {
       const { page } = await open();
 
       expect(byRole(page.root, 'button', 'Edit session')).not.toBeNull();
       expect(byRole(page.root, 'button', 'Add payment')).not.toBeNull();
-      expect(byRole(page.root, 'button', 'Delete session')).not.toBeNull();
-      expect(byRole(page.root, 'button', 'More session actions')).toBeNull();
+      expect(byRole(page.root, 'button', 'Delete session')).toBeNull();
+      expect(byRole(page.root, 'button', 'More session actions')).not.toBeNull();
     });
 
-    it('below 768px keeps Edit, Add payment and Delete as icon buttons on the row', async () => {
+    it('below 768px keeps payment accessible beside its status', async () => {
       const restore = mockMedia(['(max-width: 767px)'], 390);
       try {
         const { page } = await open({}, { [`POST ${BASE}/payment`]: reply(201, { data: { recorded: true } }) });
 
         expect(byRole(page.root, 'button', 'Edit session')).not.toBeNull();
         expect(byRole(page.root, 'button', 'Add payment')).not.toBeNull();
-        expect(byRole(page.root, 'button', 'Delete session')).not.toBeNull();
+        expect(byRole(page.root, 'button', 'Delete session')).toBeNull();
 
         await press(byRole(page.root, 'button', 'Add payment'));
         await waitFor(() => byRole(page.root, 'dialog', 'Add payment'), 'the payment modal');
@@ -357,7 +364,8 @@ describe('CaseSessionPanel', () => {
   it('deletes the session from the trash icon only after DELETE is typed', async () => {
     const { page, given } = await open({}, { [`DELETE ${BASE}`]: { data: { deleted: true } } });
 
-    await press(byRole(page.root, 'button', 'Delete session'));
+    await key(byRole(page.root, 'button', 'More session actions'), 'Enter');
+    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Delete session')));
     const dialog = await waitFor(() => byRole(page.root, 'alertdialog', 'Delete session'), 'the confirm');
     expect(hasText(dialog, 'This action cannot be undone')).toBe(true);
     expect(hasText(dialog, 'This will permanently delete the session and all its exercises. Type DELETE to confirm.')).toBe(true);
@@ -387,12 +395,12 @@ describe('CaseSessionPanel', () => {
     const { page } = await open({}, {}, 'ar');
 
     expect(byRole(page.root, 'heading', 'الجلسة ٢')).not.toBeNull();
-    for (const text of ['الملاحظات وآراء المريض', 'التمارين', 'تقييمات الجلسة', 'مدفوع: $20.00 (دفعة واحدة)']) {
+    for (const text of ['الملاحظات وآراء المريض', 'التمارين', 'تقييمات الجلسة', 'مدفوع: \u2066$20.00\u2069 (دفعة واحدة)']) {
       expect(hasText(page.root, text)).toBe(true);
     }
     expect(byRole(page.root, 'button', 'تعديل الجلسة')).not.toBeNull();
     expect(byRole(page.root, 'button', 'إضافة دفعة')).not.toBeNull();
-    expect(byRole(page.root, 'button', 'حذف الجلسة')).not.toBeNull();
+    expect(byRole(page.root, 'button', 'حذف الجلسة')).toBeNull();
     expect(page.api.unmatched.filter((request) => !request.url.includes('/physio/exercises'))).toEqual([]);
   });
 

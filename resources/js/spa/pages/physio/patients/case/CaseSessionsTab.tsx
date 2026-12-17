@@ -1,3 +1,4 @@
+import { caseAction, caseIconAction } from '@/components/common/casepage/CaseControls';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -9,7 +10,7 @@ import { useIsMobile } from '@/lib/hooks/use-mobile';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
 import type { CaseDetail } from '../../../../lib/api/physio/cases';
-import { CaseCompare } from './compare/CaseCompare';
+import { CaseCompare, CompareShortcuts } from './compare/CaseCompare';
 import { openSessionIndex, sessionDay, sessionsNewestFirst } from './caseFormat';
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
@@ -26,7 +27,7 @@ const text = (key: string, replace?: Record<string, string | number>): string =>
  *
  * Compare (two or more sessions): a button over the list turns on selection (a checkbox per row, at most two) with a bar
  * holding "2 selected", Compare and Cancel. The compare view (`compare`, the two ids from the URL) takes the place of the
- * open session, in the end pane from 1280px and alone below.
+ * whole tab, with a way back at every width.
  *
  * No sessions: one empty state across the tab, with Add session on an open case. The header's Add session is the only
  * other one.
@@ -97,7 +98,7 @@ export function CaseSessionsTab({
           title={text('no_sessions_yet')}
           description={text('add_the_first_session')}
           action={data.closed ? undefined : (
-            <Button writes variant="primary" size="record" type="button" icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
+            <Button writes variant="primary" size="record" faceClassName={caseAction} type="button" icon={<Icon icon={PlusIcon} />} onClick={onAddSession}>{text('add_session')}</Button>
           )}
         />
       </Card>
@@ -105,6 +106,24 @@ export function CaseSessionsTab({
   }
 
   const current = openSessionIndex(sessions, selectedId, selectedOrdinal);
+
+  if (compare !== null) {
+    return (
+      <CaseCompare
+        closed={data.closed}
+        patientId={patientId}
+        caseId={caseId}
+        caseTitle={data.title}
+        patientName={data.patient_name}
+        sessions={sessions}
+        ids={compare}
+        wide={wide}
+        onCompare={onCompare}
+        onBack={onCloseCompare}
+        onOpenSession={onSelect}
+      />
+    );
+  }
 
   const list = (
     <CaseSessionList label={text('sessions')} scroll={split} currentId={selectedId}>
@@ -145,7 +164,7 @@ export function CaseSessionsTab({
       <span className="flex items-center gap-2">
         <Button
           variant="primary"
-          size="record"
+          size="record" faceClassName={caseAction}
           type="button"
           disabled={picked.length !== 2}
           onClick={() => {
@@ -156,30 +175,26 @@ export function CaseSessionsTab({
         >
           {text('compare')}
         </Button>
-        <Button variant="outlined" size="record" type="button" onClick={endSelecting}>{t('kit.cancel')}</Button>
+        <Button variant="outlined" size="record" faceClassName={caseAction} type="button" onClick={endSelecting}>{t('kit.cancel')}</Button>
       </span>
     </div>
   ) : (
-    <div className="flex">
-      <Button variant="outlined" size="record" type="button" icon={<Icon icon={ClipboardListIcon} />} onClick={() => setSelecting(true)}>{text('compare')}</Button>
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-2 xl:flex-col xl:items-stretch">
+      <Button variant="tinted" size="record" faceClassName={caseAction} type="button" icon={<Icon icon={ClipboardListIcon} />} onClick={() => setSelecting(true)}>{text('compare')}</Button>
+      <div className="flex w-full items-stretch divide-x divide-border sm:w-auto sm:flex-1 [&_button]:flex-1 [&_button]:border-0 [&_button]:px-2 [&_button]:text-[13px] [&_button]:text-primary-ink">
+        <CompareShortcuts sessions={sessions} onCompare={onCompare} />
+      </div>
     </div>
   );
   const listWithToolbar = (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-2">
       {toolbar}
+      <div className="text-end text-xs font-medium tabular-nums text-muted-foreground">{text('pain_key')}</div>
       {list}
     </div>
   );
-  const compareView = compare === null ? null : (
-    <CaseCompare patientId={patientId} caseId={caseId} ids={compare} wide={wide} showBack={!split} onBack={onCloseCompare} onOpenSession={onSelect} />
-  );
-
   if (split) {
-    return <CaseSplitView list={listWithToolbar}>{compareView ?? (selectedId === '' ? null : panel)}</CaseSplitView>;
-  }
-
-  if (compareView !== null) {
-    return compareView;
+    return <CaseSplitView list={listWithToolbar}>{selectedId === '' ? null : panel}</CaseSplitView>;
   }
 
   if (selectedId === '') {
@@ -196,14 +211,14 @@ export function CaseSessionsTab({
         <CaseSessionNav
           label={text('session_navigation')}
           back={(
-            <Button variant="outlined" size="record" type="button" icon={<Icon icon={ChevronLeftIcon} mirrored />} onClick={onBack}>
+            <Button variant="outlined" size="record" faceClassName={caseAction} type="button" icon={<Icon icon={ChevronLeftIcon} mirrored />} onClick={onBack}>
               {text('back_to_sessions')}
             </Button>
           )}
         >
           <Button
             variant="outlined"
-            size="record"
+            size="record" faceClassName={phone ? caseIconAction : caseAction}
             type="button"
             iconOnly={phone}
             aria-label={text('previous_session')}
@@ -217,7 +232,7 @@ export function CaseSessionsTab({
           </Button>
           <Button
             variant="outlined"
-            size="record"
+            size="record" faceClassName={phone ? caseIconAction : caseAction}
             type="button"
             iconOnly={phone}
             aria-label={text('next_session')}

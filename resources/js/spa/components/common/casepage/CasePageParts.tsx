@@ -69,7 +69,7 @@ function hasContent(node: ReactNode): boolean {
  */
 function CaseMetaLine({ sticky, children }: { sticky: boolean; children?: ReactNode }) {
   return (
-    <div data-case-meta="" className={sticky ? 'mt-1 text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]' : 'pb-2 text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]'}>
+    <div data-case-meta="" className={sticky ? 'mt-1 text-[13px] leading-snug xl:mt-0 xl:border-s xl:border-border xl:ps-4 text-muted-foreground [overflow-wrap:anywhere]' : 'border-x border-border bg-card px-3 pb-2 text-xs leading-snug text-muted-foreground [overflow-wrap:anywhere]'}>
       {children}
     </div>
   );
@@ -127,16 +127,16 @@ export function CaseHeader({ title, status, meta, actions }: { title: ReactNode;
 
   return (
     <>
-      <header ref={ref} data-case-header="" className="sticky top-0 z-[21] rounded-t-lg border border-border border-b-0 bg-card px-4 py-3 shadow-card">
+      <header ref={ref} data-case-header="" className="sticky top-0 z-[21] rounded-t-lg border border-border border-b-0 bg-card px-3 py-2.5 sm:px-4">
         {/* The title takes the row; actions that cannot fit beside an 8rem title wrap under it, still end-aligned. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-[1_1_8rem] flex-wrap items-center gap-x-2.5 gap-y-1">
-            <h1 className="m-0 min-w-0 text-xl leading-snug font-medium text-foreground [overflow-wrap:anywhere] max-md:line-clamp-2 md:text-2xl">{title}</h1>
+            <h1 className="m-0 min-w-0 text-base leading-tight font-semibold text-foreground [overflow-wrap:anywhere] max-md:line-clamp-2 md:text-xl xl:text-[22px]">{title}</h1>
             {hasContent(status) ? <span className="inline-flex shrink-0">{status}</span> : null}
+            {hasMeta && !mobile ? <div className="basis-full xl:basis-auto"><CaseMetaLine sticky>{meta}</CaseMetaLine></div> : null}
           </div>
           {hasContent(actions) ? <div className="ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div> : null}
         </div>
-        {hasMeta && !mobile ? <CaseMetaLine sticky>{meta}</CaseMetaLine> : null}
       </header>
       {hasMeta && mobile ? <CaseMetaLine sticky={false}>{meta}</CaseMetaLine> : null}
     </>

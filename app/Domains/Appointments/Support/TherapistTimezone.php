@@ -6,6 +6,7 @@ namespace App\Domains\Appointments\Support;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentClock;
+use App\Domains\Booking\Support\BookingZoneLabel;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Carbon\Carbon;
@@ -82,6 +83,14 @@ final class TherapistTimezone
     public static function label(string $ianaZone): string
     {
         return self::ZONES[$ianaZone]['label'] ?? self::city($ianaZone);
+    }
+
+    /** The label in the page language: the curated English name, or the Booking zone name when the locale is not English. */
+    public static function localizedLabel(string $ianaZone, ?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+
+        return $locale === 'en' ? self::label($ianaZone) : BookingZoneLabel::for($ianaZone, $locale);
     }
 
     public static function city(string $ianaZone): string

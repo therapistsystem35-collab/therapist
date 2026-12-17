@@ -86,7 +86,7 @@ export function CaseSessionList({ label, scroll = false, currentId, children }: 
         aria-label={label}
         className={
           scroll
-            ? '@container relative -mx-2 my-0 flex max-h-[calc(var(--case-scroller-h,100dvh)-var(--sticky-header-h,0px)-10.75rem-3px)] list-none flex-col gap-0.5 overflow-y-auto overscroll-contain p-0'
+            ? '@container relative -mx-2 my-0 flex max-h-[calc(var(--case-scroller-h,100dvh)-var(--sticky-header-h,0px)-16rem-3px)] list-none flex-col gap-0.5 overflow-y-auto overscroll-contain p-0'
             : '@container -mx-2 my-0 flex list-none flex-col gap-0.5 p-0'
         }
       >

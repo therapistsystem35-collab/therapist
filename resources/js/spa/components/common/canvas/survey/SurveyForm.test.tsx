@@ -58,3 +58,57 @@ describe('SurveyForm', () => {
     expect(radios(page.root)[4].checked).toBe(true);
   });
 });
+
+it('reads named matrix cells and focused comments at submit time with a legacy empty array', async () => {
+  const reader = { current: null as (() => Record<string, unknown>) | null };
+  const form = schema([
+    { name: 'field_14', type: 'matrixdropdown', rows: ['neck', 'hip'], columns: [{ name: 'left', cellType: 'text', inputType: 'number' }] },
+    { name: 'comment', type: 'comment' },
+  ]);
+  const page = await renderPage(<SurveyForm schema={form} data={{ field_14: [] }} readAnswers={reader} />, { panel: null });
+  const input = await waitFor(() => page.root.querySelector<HTMLInputElement>('input[type=number]'), 'matrix cell');
+  const comment = page.root.querySelector('textarea')!;
+  for (const [control, value] of [[input, '0'], [comment, 'last answer']] as const) {
+    await act(async () => {
+      control.focus();
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(control), 'value')!.set!.call(control, value);
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  expect(reader.current?.()).toEqual({ field_14: { neck: { left: 0 } }, comment: 'last answer' });
+});
+
+it.each([
+  ['neck shoulder elbow wrist hip knee ankle', '°', 360],
+  ['deltoid bicep tricep hamstring quadricep gastroc abd', '/5', 5],
+] as const)('keeps both sides and saved zeroes in the %s grid', async (keys, unit, max) => {
+  const rows = keys.split(' ').map((value) => ({ value, text: value }));
+  const columns = ['left', 'right'].map((name) => ({ name, cellType: 'text', inputType: 'number', min: 0, max }));
+  const form = schema([{ name: 'measurement', type: 'matrixdropdown', rows, columns }]);
+  const data = { measurement: { [rows[0].value]: { left: 0, right: max } } };
+  const page = await renderPage(<SurveyForm schema={form} data={data} readOnly />, { panel: null });
+  await waitFor(() => page.root.querySelectorAll('.measurement-grid [data-grid-unit]').length === 14, 'paired readings');
+  const inputs = Array.from(page.root.querySelectorAll<HTMLInputElement>('input[type=number]'));
+  expect(inputs.map((input) => input.value).slice(0, 3)).toEqual(['0', String(max), '']);
+  expect(inputs.every((input) => input.readOnly)).toBe(true);
+  expect(page.root.querySelector('[data-grid-unit]')?.textContent).toBe(unit);
+});
+
+it('keeps decimal ROM and zero readings on their respective sides before blur', async () => {
+  const rows = 'neck shoulder elbow wrist hip knee ankle'.split(' ').map((value) => ({ value, text: value }));
+  const columns = ['left', 'right'].map((name) => ({ name, cellType: 'text', inputType: 'number', min: 0, max: 360 }));
+  const form = schema([{ name: 'rom', type: 'matrixdropdown', rows, columns }]);
+  const reader = { current: null as (() => Record<string, unknown>) | null };
+  const page = await renderPage(<SurveyForm schema={form} data={{ rom: [] }} readAnswers={reader} />, { panel: null });
+  await waitFor(() => page.root.querySelectorAll('[data-grid-unit]').length === 14, 'ROM cells');
+  const inputs = page.root.querySelectorAll<HTMLInputElement>('input[type=number]');
+  for (const [index, value] of ['0', '128.5'].entries()) {
+    const input = inputs[index];
+    await act(async () => {
+      input.focus();
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')!.set!.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  expect(reader.current?.()).toEqual({ rom: { neck: { left: 0, right: 128.5 } } });
+});

@@ -248,7 +248,7 @@ describe('physio case: tabs and the URL', () => {
     const page = await open({ assessments: ASSESSMENTS }, URL, { [DOCS]: docsPayload([DOC]) });
 
     await waitFor(() => byRole(page.root, 'tab', 'Files 1'), 'the files count');
-    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Progress', 'Assessments 1/2', 'Background', 'Files 1']);
+    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Progress', 'Assessments 1 pending', 'Background', 'Files 1']);
     page.unmount();
 
     const empty = await open({ sessions: [], pain_progression: { hasChart: false, points: [], totalSessions: 0, sessionsWithPainData: 0 } });
@@ -484,7 +484,7 @@ describe('physio case: Overview', () => {
     expect(hasText(page.root, 'Diagnosis not written yet')).toBe(false);
     await press(byRole(page.root, 'button', '1 assessment to fill'));
     await waitFor(() => param(page, 'tab') === 'assessments' || null, 'the Assessments tab');
-    expect(selectedTab(page)).toBe('Assessments 1/2');
+    expect(selectedTab(page)).toBe('Assessments 1 pending');
 
     await openTab(page, /^Overview/);
     await press(byRole(page.root, 'button', 'Add diagnosis'));
@@ -508,7 +508,8 @@ describe('physio case: Overview', () => {
   it('summarises the pain trend above the chart, or says how to get one', async () => {
     const page = await open({ pain_progression: CHART });
 
-    expect(hasText(page.root, 'Pain 6 to 2 across 2 sessions')).toBe(true);
+    expect(textOf(page.root).replace(/[\u2066\u2069]/g,'')).toContain('Before treatment: 6 → 4 /10 across 2 sessions');
+    expect(textOf(page.root).replace(/[\u2066\u2069]/g,'')).toContain('Last visit: 4 → 2 /10');
     expect(byRole(page.root, 'img', 'Pain levels before and after across treatment sessions')).not.toBeNull();
     expect(hasText(page.root, 'Log two sessions with pain levels to see the trend.')).toBe(false);
     page.unmount();
@@ -1034,7 +1035,7 @@ describe('physio case: Sessions', () => {
 });
 
 describe('physio case: Add session', () => {
-  it('opens with Filament defaults and sends every field, then opens the new session on the Sessions tab', async () => {
+  it('opens with pain scores unset and sends every field, then opens the new session on the Sessions tab', async () => {
     const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/sessions': { data: { id: 's9' } } });
 
     await press(byRole(page.root, 'button', 'Add session'));
@@ -1045,13 +1046,16 @@ describe('physio case: Add session', () => {
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     expect(dialog.querySelector('input[type="hidden"]')).toBeNull();
     expect((byLabel(dialog, 'Duration (minutes)') as HTMLInputElement).value).toBe('45');
-    expect((byLabel(dialog, 'Pain level before') as HTMLInputElement).value).toBe('0');
+    const scores = (side: string) => dialog.querySelector('#log-session-pain-' + side)!;
+    expect(scores('before').querySelector('[aria-pressed=true]')).toBeNull();
+    await press(byRole(scores('before'), 'button', '0'));
+    expect(textOf(scores('before'))).toContain('0/10');
     expect(allByRole(dialog, 'option').map((option) => option.textContent)).toContain('Excellent progress');
 
     await typeInto(byLabel(dialog, 'Duration (minutes)'), '50');
     await choose(byLabel(dialog, 'Progression evaluation'), 'Improving');
-    await typeInto(byLabel(dialog, 'Pain level before'), '7');
-    await typeInto(byLabel(dialog, 'Pain level after'), '3');
+    await press(byRole(scores('before'), 'button', '7'));
+    await press(byRole(scores('after'), 'button', '3'));
     await typeInto(byLabel(dialog, 'Notes'), 'Good range');
     await typeInto(byLabel(dialog, 'Feedback'), 'Felt easier');
     await press(byRole(dialog, 'button', 'Save session'));
@@ -1079,6 +1083,10 @@ describe('physio case: Add session', () => {
     await press(byRole(dialog, 'button', 'Save session'));
 
     await waitFor(() => hasText(dialog, 'The date is required.'));
+    expect(page.api.last('POST /physio/patients/:id/cases/:case/sessions')?.data).toMatchObject({
+      sessionForm_pain_before: null,
+      sessionForm_pain_after: null,
+    });
     expect(byRole(page.root, 'dialog', 'Add session')).not.toBeNull();
   });
 });
@@ -1107,19 +1115,32 @@ describe('physio case: Assessments', () => {
     const table = byRole(page.root, 'table', 'Assessments') as HTMLElement;
     const [unfilled, filled] = allByRole(table, 'row').slice(1);
 
-    // No "Assessments" heading in the tab: the tab names it. The pain map card keeps its title.
-    expect(panelHeadings(page)).toEqual(['Pain map']);
+    expect(panelHeadings(page)).toEqual(['1 of 2 filled · 1 pending', 'Pain map']);
     expect([...table.querySelectorAll('th')].map((head) => textOf(head))).toEqual(['Template', 'Assigned', 'Status', 'Last filled', '']);
     expect(textOf(unfilled)).toContain('Knee exam');
     expect(textOf(unfilled)).toContain('May 1, 2026');
-    expect(textOf(unfilled).match(/Not filled/g)).toHaveLength(1);
+    expect(textOf(unfilled)).toContain('Not filled yet');
     expect(allByRole(unfilled, 'button').map(nameOf)).toEqual(['Fill Knee exam, assigned May 1, 2026']);
     expect(textOf(filled)).toContain('Pain scale');
     expect(textOf(filled)).toContain('May 3, 2026');
     expect(textOf(filled).match(/Filled/g)).toHaveLength(1);
-    expect(allByRole(filled, 'button').map(nameOf)).toEqual(['View Pain scale, assigned May 1, 2026', 'Delete Pain scale, assigned May 1, 2026']);
+    expect(allByRole(filled, 'button').map(nameOf)).toEqual(['View Pain scale, assigned May 1, 2026', 'More actions for Pain scale, assigned May 1, 2026']);
     expect(hasText(page.root, 'Not yet filled')).toBe(false);
     expect(byRole(panelOf(page), 'button', 'Assign template')).not.toBeNull();
+  });
+
+  it('filters pending assessments and restores all rows without changing the counts', async () => {
+    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl);
+    const panel = panelOf(page);
+    const pending = byRole(panel, 'radio', /^Pending\s*1$/);
+    const all = byRole(panel, 'radio', /^All\s*2$/);
+    await press(pending);
+    expect(pending?.getAttribute('aria-checked')).toBe('true');
+    expect(hasText(panel, 'Knee exam')).toBe(true);
+    expect(hasText(panel, 'Pain scale')).toBe(false);
+    await press(all);
+    expect(all?.getAttribute('aria-checked')).toBe('true');
+    expect(hasText(panel, 'Pain scale')).toBe(true);
   });
 
   it('says no template is assigned yet, with Assign template', async () => {
@@ -1148,22 +1169,35 @@ describe('physio case: Assessments', () => {
     await dialogTitled(page, 'Pain Map');
   });
 
-  it('assigns a template, then "View it now" lands on the Assessments tab', async () => {
+  it('opens the pending form immediately after Assign and fill', async () => {
+    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, {
+      'POST /physio/patients/:id/cases/:case/templates': ok,
+      'GET /physio/patients/:id/cases/:case/templates/:entry': entry(),
+    });
+    await press(byRole(page.root, 'button', 'Assign template'));
+    const dialog = await dialogTitled(page, 'Assign template');
+    await press(byRole(dialog, 'combobox', 'Select a template'));
+    await press(await waitFor(() => byRole(page.root, 'option', 'Knee exam'), 'the option'));
+    await press(byRole(dialog, 'button', 'Assign and fill'));
+    const fill = await dialogTitled(page, 'Knee exam');
+    await waitFor(() => byRole(fill, 'button', 'Save answers'));
+    expect(page.api.last('GET /physio/patients/:id/cases/:case/templates/:entry')?.url).toBe(`${BASE}/templates/a1`);
+  });
+
+  it('assigns only and stays on Assessments without a second prompt', async () => {
     const page = await open({}, assessmentsUrl, { 'POST /physio/patients/:id/cases/:case/templates': ok });
 
     await press(byRole(page.root, 'button', 'Assign template'));
     const dialog = await dialogTitled(page, 'Assign template');
     await press(byRole(dialog, 'combobox', 'Select a template'));
     await press(await waitFor(() => byRole(page.root, 'option', 'Knee exam'), 'the option'));
-    await press(byRole(dialog, 'button', 'Assign'));
+    await press(byRole(dialog, 'button', 'Assign only'));
 
     await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/templates'));
     expect(page.api.last('POST /physio/patients/:id/cases/:case/templates')?.url).toBe(`${BASE}/templates`);
     expect(page.api.last('POST /physio/patients/:id/cases/:case/templates')?.data).toEqual({ template_id: 't1' });
-    const done = await dialogTitled(page, 'Template assigned');
-    expect(hasText(done, 'Would you like to view the case templates now?')).toBe(true);
-    await press(byRole(done, 'button', 'View it now'));
-    await waitForGone(() => byRole(page.root, 'alertdialog', 'Template assigned'), 'the success step');
+    await waitForGone(() => byRole(page.root, 'dialog', 'Assign template'));
+    expect(byRole(page.root, 'alertdialog', 'Template assigned')).toBeNull();
     expect(param(page, 'tab')).toBe('assessments');
     expect(selectedTab(page)).toBe('Assessments');
   });
@@ -1210,7 +1244,8 @@ describe('physio case: Assessments', () => {
   it('deletes an assigned template after confirming', async () => {
     const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, { 'DELETE /physio/patients/:id/cases/:case/templates/:entry': { data: { deleted: true } } });
 
-    await press(byRole(page.root, 'button', /^Delete Pain scale/));
+    await key(byRole(page.root, 'button', /^More actions for Pain scale/), 'Enter');
+    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Delete')));
     const ask = await dialogTitled(page, 'Remove assigned template');
     expect(hasText(ask, 'Pain scale')).toBe(true);
     await press(byRole(ask, 'button', 'Remove template'));
@@ -1404,7 +1439,7 @@ describe('physio case: Files', () => {
     const page = await open({}, `${URL}&tab=files`, { [DOCS]: docsPayload([DOC]) });
 
     await waitFor(() => byRole(page.root, 'table', 'Files'), 'the files table');
-    expect(panelHeadings(page)).toEqual([]);
+    expect(panelHeadings(page)).toEqual(['Files']);
     expect(hasText(panelOf(page), 'xray.pdf')).toBe(true);
     expect(byRole(page.root, 'button', 'Download xray.pdf')).not.toBeNull();
     expect(byRole(page.root, 'button', 'Delete xray.pdf')).not.toBeNull();
@@ -1545,7 +1580,7 @@ describe('physio case: upload document', () => {
     return file;
   }
 
-  it('uploads a file with its category from the More menu, then "View it now" lands on the Files tab', async () => {
+  it('uploads a file with its category from the More menu, without a second prompt', async () => {
     const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/documents': docsPayload([DOC]) });
     page.api.on(DOCS, docsPayload([DOC]));
 
@@ -1566,17 +1601,12 @@ describe('physio case: upload document', () => {
     expect(body.get('caseUploadFile')).toBe(file);
     expect(body.get('caseUploadCategory')).toBe('Referral letter');
 
-    const done = await dialogTitled(page, 'Document uploaded');
-    expect(hasText(done, 'Would you like to view the case documents now?')).toBe(true);
-    await press(byRole(done, 'button', 'View it now'));
-    await waitFor(() => param(page, 'tab') === 'files' || null, 'the Files tab');
-    expect(page.location().pathname).toBe(PATH);
-    await waitForGone(() => byRole(page.root, 'alertdialog', 'Document uploaded'), 'the success step');
-    expect(selectedTab(page)).toBe('Files 1');
-    expect(hasText(panelOf(page), 'xray.pdf')).toBe(true);
+    await waitForGone(() => byRole(page.root, 'dialog', 'Upload document'));
+    expect(byRole(page.root, 'alertdialog', 'Document uploaded')).toBeNull();
+    expect(selectedTab(page)).toBe('Overview');
   });
 
-  it('keeps the modal open with the 422 under the file, and "No thank you" closes the success step', async () => {
+  it('keeps the modal open with the 422 under the file, then closes after success', async () => {
     const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/documents': invalid({ caseUploadFile: ['The file may not be greater than 20 MB.'] }) });
 
     await press(byRole(await more(page), 'menuitem', 'Upload document'));
@@ -1589,11 +1619,9 @@ describe('physio case: upload document', () => {
     page.api.on('POST /physio/patients/:id/cases/:case/documents', docsPayload());
     await pickFile(dialog);
     await press(byRole(dialog, 'button', 'Upload'));
-    const done = await dialogTitled(page, 'Document uploaded');
-    await press(byRole(done, 'button', 'No thank you'));
-    await waitForGone(() => byRole(page.root, 'alertdialog', 'Document uploaded'));
-    expect(page.location().pathname).toBe(PATH);
-    expect(param(page, 'tab')).toBeNull();
+    await waitForGone(() => byRole(page.root, 'dialog', 'Upload document'));
+    expect(byRole(page.root, 'alertdialog', 'Document uploaded')).toBeNull();
+    expect(selectedTab(page)).toBe('Overview');
   });
 
   it('opens from ?action=upload on the Overview tab and drops the parameter', async () => {

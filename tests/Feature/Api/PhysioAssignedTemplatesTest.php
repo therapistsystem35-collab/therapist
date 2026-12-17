@@ -216,3 +216,39 @@ it('rejects a nested answer with 422 and still saves a flat multiselect array', 
     ]);
     $this->putJson($url, ['answers' => [$text => 'ok', 'field_'.$multi->id => ['Left']]])->assertOk();
 });
+
+it('round trips a grid through the fill action', function (array $cells, int $count): void {
+    $f = assignedFixture();
+    $f['required']->update(['type' => 'grid', 'required' => false, 'option_json' => [
+        'rows' => [['key' => 'neck', 'label' => 'Neck'], ['key' => 'hip', 'label' => 'Hip']],
+        'columns' => [['key' => 'left', 'label' => 'Left'], ['key' => 'right', 'label' => 'Right']],
+        'input' => ['type' => 'number', 'min' => 0, 'max' => 360],
+    ]]);
+    $this->actingAs($f['owner']);
+    $url = assignedEntryUrl($f['caseUrl'], $f['caseEntry']);
+    $field = 'field_'.$f['required']->id;
+    $result = $this->putJson($url, ['answers' => [$field => $cells]]);
+    if ($count === 0) {
+        $result->assertUnprocessable()->assertJsonValidationErrors('answers');
+        expect($f['caseEntry']->fresh()->filled_at)->toBeNull();
+
+        return;
+    }
+    $result->assertOk()->assertHeader('X-Saved-Values', (string) $count);
+    $saved = $this->getJson($url)->assertOk()->assertJsonPath('data.filled', false)->json('data.answers.'.$field);
+    foreach ($cells as $key => $row) {
+        foreach ($row as $side => $number) {
+            expect($saved[$key][$side] ?? null)->toBe($number === null ? null : (string) $number);
+        }
+    }
+    $this->putJson($url, ['answers' => []])->assertUnprocessable();
+    $this->getJson($url)->assertJsonPath('data.answers.'.$field, $saved);
+    $this->putJson($url, ['answers' => [$field => $cells, 'field_'.$f['optional']->id => 'Left']])->assertOk();
+    $this->getJson($url)->assertJsonPath('data.filled', true);
+})->with([
+    'full' => [['neck' => ['left' => 12, 'right' => 13], 'hip' => ['left' => 25, 'right' => 21]], 4],
+    'partial' => [['hip' => ['left' => 70, 'right' => null]], 1],
+    'zero' => [['neck' => ['right' => 0]], 1],
+    'blank' => [['neck' => ['right' => null]], 0],
+    'array' => [[], 0],
+]);

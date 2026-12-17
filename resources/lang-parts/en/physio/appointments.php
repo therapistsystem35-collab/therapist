@@ -226,6 +226,7 @@ return [
         'view_patient' => 'View patient',
         'delete' => 'Delete',
         'time_zone' => 'Time zone',
+        'timezone_mismatch_note' => 'Booked in :booked — your practice is now set to :current.',
         'type' => 'Type',
         'location' => 'Location',
         'status' => 'Status',

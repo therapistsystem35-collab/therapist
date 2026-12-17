@@ -28,8 +28,9 @@ class FormEntryRepository
             ->where('injury_id', $injuryId)
             ->whereNull('session_id')
             ->where('is_active', true)
-            ->with('template')
+            ->with(['template.fields', 'answers:id,form_entry_id,template_field_id'])
             ->orderByDesc('assigned_at')
+            ->orderByDesc('id')
             ->limit(self::CASE_LIST_MAX)
             ->get();
     }
@@ -39,8 +40,9 @@ class FormEntryRepository
         return FormEntry::query()
             ->where('session_id', $sessionId)
             ->where('is_active', true)
-            ->with('template')
+            ->with(['template.fields', 'answers:id,form_entry_id,template_field_id'])
             ->orderByDesc('assigned_at')
+            ->orderByDesc('id')
             ->get();
     }
 

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useImperativeHandle, type Ref, useEffect, useMemo, useRef } from 'react';
 import { Model, settings } from 'survey-core';
 import { Survey } from 'survey-react-ui';
+import { t } from '@/lib/i18n/t';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import 'survey-core/survey-core.fontless.min.css';
 import './surveyjs-physio.css';
@@ -25,6 +26,14 @@ const SCALE_VALUE_MAX = 1000;
 
 type SurveyElement = Record<string, unknown> & { type?: string };
 export type SurveySchema = { pages?: Array<{ name?: string; elements?: SurveyElement[] }> } & Record<string, unknown>;
+
+function measurementUnit(element?: SurveyElement) {
+  if (element?.type !== 'matrixdropdown' || !Array.isArray(element.rows)) return null;
+  const keys = element.rows.map((row) => row?.value).join(',');
+  if (keys === 'neck,shoulder,elbow,wrist,hip,knee,ankle') return '°';
+  if (keys === 'deltoid,bicep,tricep,hamstring,quadricep,gastroc,abd') return '/5';
+  return null;
+}
 
 function applyLibrarySettings(): void {
   const maxButtons = SCALE_VALUE_MAX - SCALE_VALUE_MIN + 1;
@@ -70,7 +79,19 @@ function themeFrom(host: HTMLElement | null) {
   };
 }
 
+// PHP encodes an empty grid as []. SurveyJS needs a keyed object to retain named matrix rows.
+export function initialAnswers(model: Model, answers: Record<string, unknown>) {
+  const result = { ...answers };
+  for (const question of model.getAllQuestions()) {
+    if (question.getType() === 'matrixdropdown' && Array.isArray(result[question.name])) {
+      result[question.name] = Object.fromEntries(Object.entries(result[question.name] as unknown[]));
+    }
+  }
+  return result;
+}
+
 export interface SurveyFormProps {
+  readAnswers?: Ref<() => Record<string, unknown>>;
   schema: SurveySchema;
   /** Initial answers (survey.data). */
   data?: Record<string, unknown>;
@@ -81,7 +102,14 @@ export interface SurveyFormProps {
   id?: string;
 }
 
-export function SurveyForm({ schema, data, errors, readOnly = false, onChange, id }: SurveyFormProps) {
+export function SurveyForm({ schema, data, errors, readOnly = false, readAnswers, onChange, id }: SurveyFormProps) {
+  const elements = schema.pages?.[0]?.elements;
+  const field = elements?.[0];
+  const columns = Array.isArray(field?.columns) ? field.columns : [];
+  const unit = schema.pages?.length === 1 && elements?.length === 1 && columns.length === 2 ? measurementUnit(field) : null;
+  const min = columns[0]?.min;
+  const max = columns[0]?.max;
+  const sharedScale = min != null && max != null && columns.every((column) => column.min === min && column.max === max);
   const hostRef = useRef<HTMLDivElement>(null);
   const { locale } = useLocale();
 
@@ -94,17 +122,40 @@ export function SurveyForm({ schema, data, errors, readOnly = false, onChange, i
       }
     });
     const survey = new Model(cloned);
+    if (unit) survey.showTitle = false;
+    survey.textUpdateMode = 'onTyping';
+    survey.onAfterRenderMatrixCell.add((_, { question, htmlElement }) => {
+      const field = cloned.pages?.[0]?.elements?.find((item) => item.name === question.name);
+      const suffixText = measurementUnit(field);
+      if (!suffixText || htmlElement.querySelector('[data-grid-unit]')) return;
+      const input = htmlElement.querySelector('input');
+      const container = input?.parentElement ?? htmlElement;
+      const suffix = document.createElement('bdi');
+      suffix.dataset.gridUnit = '';
+      suffix.dir = 'ltr';
+      suffix.textContent = suffixText;
+      if (unit && input) {
+        input.inputMode = 'decimal';
+        input.placeholder = '—';
+      }
+      suffix.className = 'pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-sm font-semibold text-foreground';
+      container.classList.add('relative');
+      input?.classList.add('pe-10!');
+      container.append(suffix);
+    });
     survey.showCompletedPage = false;
     survey.showNavigationButtons = false;
     survey.showQuestionNumbers = 'off';
     if (data) {
-      survey.data = data;
+      survey.data = initialAnswers(survey, data);
     }
     survey.readOnly = readOnly;
     return survey;
     // Rebuild only when the schema changes; data/readOnly are synced below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schema]);
+  }, [schema, unit]);
+
+  useImperativeHandle(readAnswers, () => () => model.data as Record<string, unknown>, [model]);
 
   useEffect(() => {
     model.applyTheme(themeFrom(hostRef.current));
@@ -158,7 +209,19 @@ export function SurveyForm({ schema, data, errors, readOnly = false, onChange, i
   useEffect(() => () => model.dispose(), [model]);
 
   return (
-    <div ref={hostRef} id={id}>
+    <div ref={hostRef} id={id} className={unit ? 'measurement-grid' : undefined}>
+      {unit && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-foreground">
+            {t('physio.patients_case_detail_page.' + (unit === '°' ? 'progress_rom' : 'progress_strength'))}
+          </span>
+          {sharedScale && (
+            <span className="rounded-md bg-primary-soft px-2 py-1 text-xs font-medium text-primary-ink">
+              {t('physio.patients_case_detail_page.' + (unit === '°' ? 'rom_scale' : 'strength_scale'), { min, max })}
+            </span>
+          )}
+        </div>
+      )}
       <Survey model={model} />
     </div>
   );

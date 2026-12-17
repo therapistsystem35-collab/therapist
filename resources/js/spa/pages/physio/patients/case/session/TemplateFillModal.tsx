@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, useRef, Suspense, useState } from 'react';
+import { t } from '@/lib/i18n/t';
 import { ErrorState } from '@/components/common/ErrorState';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
@@ -14,9 +15,10 @@ export type TemplateTarget = { entryId: string; mode: 'fill' | 'view' };
 const FORM_ID = 'session-fill-form';
 
 /** Fill or view one assigned template (the Filament fill modal): the template's questions, saved all at once. */
-export function TemplateFillModal({ patientId, caseId, sessionId, closed, target, onClose }: { patientId: string; caseId: string; sessionId: string; closed: boolean; target: TemplateTarget | null; onClose: () => void }) {
+export function TemplateFillModal({ patientId, caseId, sessionId, closed, target, visitLabel, onClose }: { patientId: string; caseId: string; sessionId: string; closed: boolean; target: TemplateTarget | null; visitLabel?: string; onClose: () => void }) {
   const entry = useSessionTemplate(patientId, caseId, sessionId, target?.entryId ?? null);
   const fill = useFillSessionTemplate(patientId, caseId, sessionId);
+  const reader = useRef<() => Record<string, unknown>>(null);
   const [answers, setAnswers] = useState<Record<string, unknown> | null>(null);
   const [seen, setSeen] = useState<string | null>(null);
   const entryId = target?.entryId ?? null;
@@ -35,14 +37,14 @@ export function TemplateFillModal({ patientId, caseId, sessionId, closed, target
   };
   const save = () => {
     if (target !== null) {
-      fill.mutate({ entryId: target.entryId, answers: answers ?? data?.answers ?? {} }, { onSuccess: onClose });
+      fill.mutate({ entryId: target.entryId, answers: reader.current?.() ?? answers ?? data?.answers ?? {} }, { onSuccess: onClose });
     }
   };
 
   return (
     <FormModal
       title={data?.name ?? panelText('template_details')}
-      subtitle={subtitle}
+      subtitle={visitLabel ? [visitLabel, subtitle].join(' · ') : subtitle}
       dialogId="fill-template"
       size="lg"
       frame="physio"
@@ -61,7 +63,8 @@ export function TemplateFillModal({ patientId, caseId, sessionId, closed, target
       {data ? (
         <form id={FORM_ID} noValidate onSubmit={(event) => { event.preventDefault(); save(); }}>
           <Suspense fallback={<PageSkeleton variant="form" />}>
-            <SurveyForm schema={data.schema} data={data.answers} errors={errors} readOnly={readOnly} onChange={setAnswers} />
+            {fill.isError && <p role="alert" className="text-destructive">{Object.values(fill.fieldErrors)[0] ?? t('physio.patients_case_detail_page.save_error')}</p>}
+            <SurveyForm readAnswers={reader} schema={data.schema} data={data.answers} errors={errors} readOnly={readOnly} onChange={setAnswers} />
           </Suspense>
         </form>
       ) : entry.isError ? (

@@ -182,6 +182,8 @@ return [
         'leave_body' => 'Save them before leaving, or discard them.',
         'transfer_portal_access_to_patient' => 'Transfer portal access to patient?',
         'guardian' => 'Guardian ',
+        'handoff_guardian_fallback' => 'The guardian',
+        'handoff_patient_fallback' => 'This patient',
         'will_lose_portal_access_to_this_patient' => ') will lose portal access to this patient.',
         'will_sign_in_with_their_own_phone_number' => ' will sign in with their own phone number instead.',
         'the_guardian_relationship_stays_on_file_only' => 'The guardian relationship stays on file. Only portal login changes until the patient claims their account.',

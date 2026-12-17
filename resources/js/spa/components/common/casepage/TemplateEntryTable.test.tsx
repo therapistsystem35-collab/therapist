@@ -46,12 +46,12 @@ describe('TemplateEntryTable', () => {
     expect(r.filled).toEqual(['View Pain scale, assigned May 1, 2026']);
   });
 
-  it('shows one status per row and a blank last filled when unfilled', async () => {
+  it('shows one status per row and an explicit last filled message when unfilled', async () => {
     const r = await names({ closed: false, deleteUnfilled: false, viewWhenClosedUnfilled: false });
     const cells = (row: HTMLElement) => Array.from(row.querySelectorAll('td')).map((cell) => cell.textContent?.trim());
 
     // The name cell also carries the dates, shown there only while a narrow table hides their columns.
-    expect(cells(r.rows[0]).slice(0, 4)).toEqual(['Knee examAssigned May 12, 2026', 'May 12, 2026', 'Not filled', '']);
+    expect(cells(r.rows[0]).slice(0, 4)).toEqual(['Knee examAssigned May 12, 2026Last filled Not filled yet', 'May 12, 2026', 'Pending', 'Not filled yet']);
     expect(cells(r.rows[1]).slice(0, 4)).toEqual(['Pain scaleAssigned May 1, 2026Last filled May 3, 2026', 'May 1, 2026', 'Filled', 'May 3, 2026']);
   });
 });

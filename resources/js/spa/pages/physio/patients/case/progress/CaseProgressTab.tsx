@@ -1,3 +1,4 @@
+import { caseAction } from '@/components/common/casepage/CaseControls';
 import type { ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Card } from '@/components/common/Card';
@@ -11,7 +12,8 @@ import { formatServerLabel } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
 import type { CaseDetail } from '../../../../../lib/api/physio/cases';
-import { painTrendSummary } from '../caseFormat';
+import { Button } from '@/components/common/Button';
+import { painTrendSummary, sessionsNewestFirst } from '../caseFormat';
 import { ProgressSeriesCard } from './ProgressSeriesCard';
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
@@ -25,11 +27,15 @@ export default function CaseProgressTab({
   data,
   progress,
   onAssign,
+  onFill,
+  onCompare,
   onOpenAssessments,
 }: {
   data: CaseDetail;
   progress: UseQueryResult<CaseProgress>;
   /** Opens the assign flow with this template selected. */
+  onFill: (entry: CaseDetail['assessments'][number]) => void;
+  onCompare: (ids: [string, string]) => void;
   onAssign: (templateId: string) => void;
   onOpenAssessments: () => void;
 }) {
@@ -38,14 +44,36 @@ export default function CaseProgressTab({
   const trend = pain.hasChart ? painTrendSummary(pain.points) : null;
   const assignId = (name: string): string | null => data.assignable_templates.find((option) => option.name === name)?.id ?? null;
 
+  const sessions = sessionsNewestFirst(data.sessions);
+  const pending = (name: string) => {
+    const entry = data.assessments.find((item) => !item.filled && item.name === name);
+    return entry ? () => onFill(entry) : undefined;
+  };
   const painCard = (
-    <Card spacing="relaxed" key="pain" header={<CaseCardTitle icon={TrendingDownIcon}>{text('pain_trend')}</CaseCardTitle>} divided={false}>
+    <Card
+      spacing="relaxed"
+      key="pain"
+      headerActions={
+        sessions.length > 1 ? (
+          <Button type="button" variant="outlined" size="record" faceClassName={caseAction} onClick={() => onCompare([sessions[sessions.length - 1].id, sessions[0].id])}>
+            {text('compare_first')}
+          </Button>
+        ) : undefined
+      }
+      header={<CaseCardTitle icon={TrendingDownIcon}>{text('pain_trend')}</CaseCardTitle>}
+      divided={false}
+    >
       <PainProgressionCard
-        summary={trend ? text('pain_trend_summary', { from: trend.from ?? '—', to: trend.to ?? '—', count: trend.count }) : undefined}
+        summary={trend && <span className="whitespace-pre-line">{trend}</span>}
         chartLabel={text('pain_chart_label')}
         points={pain.points}
         hasChart={pain.hasChart}
-        labels={{ before: text('pain_before'), after: text('pain_after'), progression: (value) => text('progression_line', { value }), date: (label) => formatServerLabel(label, locale) }}
+        labels={{
+          before: text('pain_before'),
+          after: text('pain_after'),
+          progression: (value) => text('progression_line', { value }),
+          date: (label) => formatServerLabel(label, locale),
+        }}
         empty={<CaseEmptyLine>{text('pain_trend_empty')}</CaseEmptyLine>}
       />
     </Card>
@@ -55,12 +83,26 @@ export default function CaseProgressTab({
   if (progress.data === undefined) {
     rest = progress.isError ? (
       <Card spacing="relaxed" key="error" divided={false}>
-        <ErrorState size="compact" description={text('progress_load_failed')} onRetry={() => void progress.refetch()} retrying={progress.isFetching} />
+        <ErrorState
+          size="compact"
+          description={text('progress_load_failed')}
+          onRetry={() => void progress.refetch()}
+          retrying={progress.isFetching}
+        />
       </Card>
     ) : (
       [
-        <Card spacing="relaxed" key="rom-wait" header={<CaseCardTitle icon={ActivityIcon}>{text('progress_rom')}</CaseCardTitle>} divided={false}><Skeleton width="lg" /></Card>,
-        <Card spacing="relaxed" key="strength-wait" header={<CaseCardTitle icon={TrendingUpIcon}>{text('progress_strength')}</CaseCardTitle>} divided={false}><Skeleton width="lg" /></Card>,
+        <Card spacing="relaxed" key="rom-wait" header={<CaseCardTitle icon={ActivityIcon}>{text('progress_rom')}</CaseCardTitle>} divided={false}>
+          <Skeleton width="lg" />
+        </Card>,
+        <Card
+          spacing="relaxed"
+          key="strength-wait"
+          header={<CaseCardTitle icon={TrendingUpIcon}>{text('progress_strength')}</CaseCardTitle>}
+          divided={false}
+        >
+          <Skeleton width="lg" />
+        </Card>,
       ]
     );
   } else {
@@ -73,6 +115,7 @@ export default function CaseProgressTab({
         chartLabel={text('progress_rom_chart_label')}
         emptyTitle={text('progress_rom_none')}
         series={rom}
+        onPending={pending(rom.template_name)}
         assignId={assignId(rom.template_name)}
         closed={data.closed}
         onAssign={onAssign}
@@ -85,6 +128,7 @@ export default function CaseProgressTab({
         chartLabel={text('progress_strength_chart_label')}
         emptyTitle={text('progress_strength_none')}
         series={strength}
+        onPending={pending(strength.template_name)}
         assignId={assignId(strength.template_name)}
         closed={data.closed}
         onAssign={onAssign}
@@ -93,5 +137,14 @@ export default function CaseProgressTab({
     ];
   }
 
-  return <CaseTabGrid main={<>{painCard}{rest}</>} />;
+  return (
+    <CaseTabGrid
+      main={
+        <>
+          {painCard}
+          {rest}
+        </>
+      }
+    />
+  );
 }

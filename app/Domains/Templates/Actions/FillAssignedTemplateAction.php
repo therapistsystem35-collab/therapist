@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Saves the SurveyJS answers of an assigned template (`field_{id}` => raw value).
- * Only the template's own answerable fields are read from the input; a field left empty
+ * Only the template's own answerable fields are read from the input; an explicitly empty optional field
  * clears its saved answer. Nothing is saved when any field fails validation.
  */
 final class FillAssignedTemplateAction
@@ -29,9 +29,10 @@ final class FillAssignedTemplateAction
      * @param  array<string, mixed>  $answers
      * @return array<string, string> messages keyed by question name (`field_{id}`); empty when saved
      */
-    public function execute(FormEntry $entry, int $therapistUserId, array $answers): array
+    public function execute(FormEntry $entry, int $therapistUserId, array $answers, ?int &$stored = null): array
     {
         $errors = [];
+        $stored = 0;
 
         DB::beginTransaction();
 
@@ -45,6 +46,9 @@ final class FillAssignedTemplateAction
                 $name = 'field_'.(int) $field->id;
                 $value = $this->mapper->serializeValue($type, $answers[$name] ?? null);
                 $emptyList = in_array($value, ['[]', '{}'], true);
+                if (! array_key_exists($name, $answers) && $entry->answers->contains('template_field_id', $field->id)) {
+                    continue;
+                }
                 $hasAnswer = FormAnswer::query()
                     ->where('form_entry_id', (int) $entry->id)
                     ->where('template_field_id', (int) $field->id)
@@ -59,12 +63,15 @@ final class FillAssignedTemplateAction
                         continue;
                     }
 
-                    $this->entries->saveAnswer(new SaveFormEntryAnswerData(
+                    $saved = $this->entries->saveAnswer(new SaveFormEntryAnswerData(
                         formEntryId: (int) $entry->id,
                         templateFieldId: (int) $field->id,
                         value: $value,
                         therapistUserId: $therapistUserId,
                     ));
+                    $stored += $type === TemplateFieldType::Grid
+                        ? array_sum(array_map('count', json_decode($saved->value, true, flags: JSON_THROW_ON_ERROR)))
+                        : 1;
                 } catch (FormEntryAnswerCannotBeSavedException $exception) {
                     $errors[$name] = $exception->getMessage();
                 }
@@ -73,6 +80,10 @@ final class FillAssignedTemplateAction
             DB::rollBack();
 
             throw $throwable;
+        }
+
+        if ($stored === 0 && $errors === []) {
+            $errors[''] = __('physio.patients_case_detail_page.empty_submission');
         }
 
         if ($errors !== []) {

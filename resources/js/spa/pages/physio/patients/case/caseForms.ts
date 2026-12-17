@@ -35,13 +35,13 @@ export const emptyActivities = (): CaseActivitiesFields => ({
   caseActivitiesEdit_activities_devices: '',
 });
 
-/** Filament's New Session defaults: today, 45 minutes, no progression, pain 0 / 0. */
+/** Filament's New Session defaults: today, 45 minutes, no progression, unrecorded pain scores. */
 export const emptySession = (): CaseSessionFields => ({
   sessionForm_date: today(),
   sessionForm_duration: '45',
   sessionForm_progression: '',
-  sessionForm_pain_before: '0',
-  sessionForm_pain_after: '0',
+  sessionForm_pain_before: '',
+  sessionForm_pain_after: '',
   sessionForm_notes: '',
   sessionForm_feedback: '',
 });

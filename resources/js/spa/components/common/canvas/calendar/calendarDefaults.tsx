@@ -126,7 +126,7 @@ export function calendarDefaults(onlineLabel?: string, themePlugin?: PluginInput
     eventDisplay: 'block',
     eventTimeFormat: { hour: 'numeric', minute: '2-digit', omitZeroMinute: true, meridiem: 'short' },
     // Month cells: show only what fits, then "+N more" (FC's own layout math).
-    dayMaxEvents: narrow() ? 1 : true,
+    dayMaxEvents: phone() ? 1 : true,
     moreLinkClick: 'popover',
     dayHeaderContent: dayHeader,
     eventContent: (arg) => eventCard(arg, onlineLabel),

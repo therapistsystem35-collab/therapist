@@ -1,3 +1,4 @@
+import { caseAction } from '@/components/common/casepage/CaseControls';
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { CaseEmptyLine } from '@/components/common/casepage/CaseRead';
@@ -143,9 +144,9 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
       title={panelText('exercises')}
       action={closed && total === 0 ? undefined : (
         <>
-          {closed ? null : <Button writes variant="tinted" size="record" icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{panelText('add_exercise')}</Button>}
+          {closed ? null : <Button writes variant="tinted" size="record" faceClassName={caseAction} icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{panelText('add_exercise')}</Button>}
           {total > 0 ? (
-            <Button variant="ghost" size="record" trailing icon={<Icon icon={DownloadIcon} />} busy={programExport.isPending} busyLabel={panelText('preparing')} onClick={download}>
+            <Button variant="ghost" size="record" faceClassName={caseAction} trailing icon={<Icon icon={DownloadIcon} />} busy={programExport.isPending} busyLabel={panelText('preparing')} onClick={download}>
               {panelText('download_pdf')}
             </Button>
           ) : null}
@@ -228,9 +229,9 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                 );
               }
               const frequency = frequencyParts(row);
-              const weight = row.weight ? panelText('weight_kg', { count: row.weight }) : '';
-              const duration = row.duration_seconds ? panelText('duration_sec', { count: row.duration_seconds }) : '';
-              const notes = row.notes ? limited(row.notes) : '';
+              const weight = row.weight != null ? panelText('weight_kg', { count: row.weight }) : '';
+              const duration = row.duration_seconds != null ? panelText('duration_sec', { count: row.duration_seconds }) : '';
+              const notes = row.notes?.trim() ? limited(row.notes) : '';
 
               return (
                 <RecordTableRow key={row.id}>
@@ -249,9 +250,9 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                   </RecordTableCell>
                   <RecordTableCell label={panelText('col_sets')}>{row.sets ?? ''}</RecordTableCell>
                   <RecordTableCell label={panelText('col_reps')}>{row.reps ?? ''}</RecordTableCell>
-                  <RecordTableCell label={panelText('col_weight')} hideBelow={FOLD_WEIGHT_NOTES}>{weight}</RecordTableCell>
-                  <RecordTableCell label={panelText('col_duration')} hideBelow={FOLD_DURATION}>{duration}</RecordTableCell>
-                  <RecordTableCell label={panelText('col_notes')} hideBelow={FOLD_WEIGHT_NOTES}>{notes}</RecordTableCell>
+                  <RecordTableCell label={panelText('col_weight')} hideBelow={FOLD_WEIGHT_NOTES} hideEmptyOnPhone>{weight}</RecordTableCell>
+                  <RecordTableCell label={panelText('col_duration')} hideBelow={FOLD_DURATION} hideEmptyOnPhone>{duration}</RecordTableCell>
+                  <RecordTableCell label={panelText('col_notes')} hideBelow={FOLD_WEIGHT_NOTES} hideEmptyOnPhone>{notes}</RecordTableCell>
                   <RecordTableCell label={panelText('col_actions')}>
                     <RecordTableActions>
                       <RecordTableButton tone="secondary" label={`${panelText('view')} ${row.name}`} onClick={() => setViewing(row)}>{panelText('view')}</RecordTableButton>

@@ -25,7 +25,8 @@ export type DashboardFollowUp = {
   case_id: string;
   patient_name: string;
   initials: string;
-  case_title: string;
+  /** Null when the case has no title; the page shows the translated "Untitled case". */
+  case_title: string | null;
   /** DisplayDate::FORMAT, or null when the case has no session yet. */
   last_session_date: string | null;
   days_since_last_session: number | null;

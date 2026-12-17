@@ -38,12 +38,12 @@ final class SubjectiveHandoffResource extends JsonResource
                 'guardian_name' => trim(implode(' ', array_filter([
                     $guardian?->first_name,
                     $guardian?->last_name,
-                ]))) ?: 'The guardian',
+                ]))) ?: null,
                 'relationship' => (string) ($this->link?->relationship ?? 'guardian'),
                 'patient_name' => trim(implode(' ', array_filter([
                     $patient->user?->first_name,
                     $patient->user?->last_name,
-                ]))) ?: 'This patient',
+                ]))) ?: null,
             ],
         ];
     }

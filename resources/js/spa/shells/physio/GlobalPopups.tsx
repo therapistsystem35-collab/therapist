@@ -312,7 +312,7 @@ function BriefingBody({ b }: { b: DailyBriefingData }) {
                     ) : (
                       <span dir="auto" className="truncate text-sm font-medium">{followUp.patient_name}</span>
                     )}
-                    <span dir="auto" className="truncate text-xs text-muted-foreground">{followUp.case_title}</span>
+                    <span dir="auto" className="truncate text-xs text-muted-foreground">{followUp.case_title || t('physio.patients_patient_profile_page.untitled_case')}</span>
                   </span>
                   {followUp.days_since_last_session !== null ? (
                     <span className={`${CHIP} bg-warning/15 text-warning-soft-foreground`}>{tChoice('physio.shell_global_popups.d_since_last_visit_count', followUp.days_since_last_session)}</span>

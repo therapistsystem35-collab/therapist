@@ -261,6 +261,7 @@ export function RecordTableCell({
   span,
   tone = 'default',
   hideBelow,
+  hideEmptyOnPhone = false,
   nowrap = false,
   children,
 }: {
@@ -272,6 +273,7 @@ export function RecordTableCell({
   tone?: 'default' | 'muted' | 'caps' | 'danger' | 'faint';
   hideBelow?: RecordTableHide;
   /** Keep the value on one line (a `number` or `index` column: "#12"). */
+  hideEmptyOnPhone?: boolean;
   nowrap?: boolean;
   children?: ReactNode;
 }) {
@@ -290,6 +292,7 @@ export function RecordTableCell({
         tone === 'danger' && (tableTone === 'documents' ? 'px-6 py-3 text-destructive' : 'text-destructive'),
         hideBelow !== undefined && HIDE[hideBelow],
         nowrap && 'lg:whitespace-nowrap',
+        hideEmptyOnPhone && children === '' && 'max-lg:hidden!',
         PHONE_CELL,
         label !== '' && PHONE_LABEL,
       )}

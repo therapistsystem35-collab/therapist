@@ -43,13 +43,12 @@ final class AppointmentDetailPayload
         $appointmentClock = app(AppointmentClock::class);
         $capturedTimezone = $appointmentClock->displayZoneFor($appointment);
         $practiceTimezone = $currentPracticeTimezone ?? $appointmentClock->practiceZone((int) $appointment->therapist_id);
-        $timezoneFriendlyName = TherapistTimezone::label($capturedTimezone);
+        $timezoneFriendlyName = TherapistTimezone::localizedLabel($capturedTimezone);
         $timezoneMismatchNote = $capturedTimezone !== $practiceTimezone
-            ? sprintf(
-                'Booked in %s — your practice is now set to %s.',
-                $timezoneFriendlyName,
-                TherapistTimezone::label($practiceTimezone),
-            )
+            ? __('physio.appointment_detail.timezone_mismatch_note', [
+                'booked' => $timezoneFriendlyName,
+                'current' => TherapistTimezone::localizedLabel($practiceTimezone),
+            ])
             : null;
 
         return [

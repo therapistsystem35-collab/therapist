@@ -176,3 +176,36 @@
     --primary: #ffffff;
     --primary-foreground: var(--brand);
 }
+
+/* Let the browser paginate the comparison without printing surrounding patient navigation. */
+@media print {
+    body:has([data-session-comparison]) :has([data-session-comparison]),
+    html:has([data-session-comparison]),
+    body:has([data-session-comparison]) {
+        display: block !important;
+        position: static !important;
+        overflow: visible !important;
+        height: auto !important;
+        max-height: none !important;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    body:has([data-session-comparison]) > :not(:has([data-session-comparison])),
+    body :has([data-session-comparison]) > :not(:has([data-session-comparison]), [data-session-comparison]) {
+        display: none !important;
+    }
+
+    [data-session-comparison],
+    [data-session-comparison] * {
+        color: var(--color-black) !important;
+        background: var(--color-white) !important;
+        box-shadow: none !important;
+        border-color: var(--border) !important;
+    }
+
+    [data-session-comparison] :is(h3, h4) {
+        break-after: avoid;
+    }
+}

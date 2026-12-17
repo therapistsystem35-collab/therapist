@@ -105,16 +105,18 @@ final class PhysioAssignedTemplateController
 
     private function save(Request $request, FormEntry $entry): JsonResponse
     {
-        $validated = $request->validate(AssignTemplateRules::fillRules());
-        $errors = $this->fill->execute($entry, (int) auth()->id(), $validated['answers'] ?? []);
+        $grids = $this->entries->visibleAnswerableFields($entry)->where('type', 'grid')
+            ->map(static fn ($field) => 'answers.field_'.$field->id)->all();
+        $validated = $request->validate(AssignTemplateRules::fillRules($grids));
+        $errors = $this->fill->execute($entry, (int) auth()->id(), $validated['answers'] ?? [], $stored);
 
         if ($errors !== []) {
             throw ValidationException::withMessages(
-                collect($errors)->mapWithKeys(static fn (string $message, string $name): array => ['answers.'.$name => $message])->all(),
+                collect($errors)->mapWithKeys(static fn (string $message, string $name): array => [($name === '' ? 'answers' : 'answers.'.$name) => $message])->all(),
             );
         }
 
-        return MutationResultResource::updated();
+        return MutationResultResource::updated()->header('X-Saved-Values', (string) $stored);
     }
 
     private function remove(FormEntry $entry): JsonResponse

@@ -45,9 +45,9 @@ describe('caseFormat', () => {
     expect(sessionDay(session('a', null, 1), 'en')).toBe('');
   });
 
-  it('summarises the pain trend with fallbacks', () => {
+  it('never substitutes after-treatment pain for missing before-treatment pain', () => {
     expect(painTrendSummary([])).toBeNull();
-    expect(painTrendSummary([point(null, 6), point(5, 4), point(3, null)])).toEqual({ from: 6, to: 3, count: 3 });
+    expect(painTrendSummary([point(null, 6), point(5, 4), point(3, null)])?.replace(/[\u2066\u2069]/g, '')).toContain('Before treatment: — → 3 /10 across 3 sessions');
   });
 
   it('counts null and blank form fields', () => {

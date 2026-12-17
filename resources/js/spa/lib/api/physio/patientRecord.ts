@@ -45,7 +45,7 @@ export type SubjectiveInfo = {
   nationalities: NationalityOption[];
 };
 
-export type SubjectiveHandoff = { guardian_name: string; relationship: string; patient_name: string };
+export type SubjectiveHandoff = { guardian_name: string | null; relationship: string; patient_name: string | null };
 
 /** A save answers the refreshed page, or (SubjectiveHandoffResource) the copy of the handoff confirm. */
 export type SubjectiveSaveResult =

@@ -151,7 +151,7 @@ final class PhysioSettingsResource extends JsonResource
             'mode' => $profile?->reminder_mode instanceof ReminderMode ? $profile->reminder_mode->value : ReminderMode::Relative->value,
             'time' => is_string($profile?->reminder_time) ? substr($profile->reminder_time, 0, 5) : '',
             'display_name' => (string) ($profile?->reminderDisplayName() ?? ''),
-            'timezone_label' => TherapistTimezone::label(
+            'timezone_label' => TherapistTimezone::localizedLabel(
                 $profile === null ? TherapistTimezone::DEFAULT : TherapistTimezone::current($profile),
             ),
             'preview' => $this->reminderPreview($user),
@@ -185,8 +185,8 @@ final class PhysioSettingsResource extends JsonResource
                     return [
                         'id' => EncryptedId::encode((int) $location->id),
                         'name' => (string) $location->name,
-                        'location_line' => $address !== '' ? $address : 'Not set',
-                        'phone_line' => $phone !== '' ? $phones->format($phone) : 'Not set',
+                        'location_line' => $address !== '' ? $address : __('physio.settings_reminders_tab.not_set'),
+                        'phone_line' => $phone !== '' ? $phones->format($phone) : __('physio.settings_reminders_tab.not_set'),
                     ];
                 })
                 ->all(),

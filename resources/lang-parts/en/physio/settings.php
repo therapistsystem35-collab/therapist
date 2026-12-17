@@ -474,6 +474,9 @@ return [
         'patients_receive_both_languages' => 'Patients receive both languages in one message.',
         'phone_preview_label' => 'WhatsApp reminder phone preview',
         'message_buttons' => 'Message buttons',
+        'not_set' => 'Not set',
+        'preview_therapist' => 'Therapist',
+        'preview_patient' => 'Patient',
     ],
     'settings_security_tab' => [
         'change_password' => 'Change password',

@@ -1,9 +1,10 @@
+import { t } from '@/lib/i18n/t';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
 import { FormModal } from '@/components/common/modal/FormModal';
-import { ModalFieldCell, ModalFieldGrid, PhysioModalForm } from '@/components/common/modal/PhysioModalForm';
-import { PainSlider } from '@/components/common/session/PainSlider';
+import { ModalFieldCell, PhysioModalForm } from '@/components/common/modal/PhysioModalForm';
+import { PainScore } from '@/components/common/session/PainScore';
 import { ModalSection } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { Textarea } from '@/components/common/Textarea';
@@ -18,8 +19,8 @@ const startFields = (session: SessionPanelData): SessionEditFields => ({
   sessionEdit_date: session.date,
   sessionEdit_duration: session.duration === null ? '' : String(session.duration),
   sessionEdit_progression: session.progression ?? '',
-  sessionEdit_pain_before: session.pain_before ?? 0,
-  sessionEdit_pain_after: session.pain_after ?? 0,
+  sessionEdit_pain_before: session.pain_before,
+  sessionEdit_pain_after: session.pain_after,
   sessionEdit_notes: session.notes ?? '',
   sessionEdit_feedback: session.feedback ?? '',
   sessionEdit_treatment: session.treatment ?? '',
@@ -50,7 +51,13 @@ export function EditSessionModal({
     save.reset();
     onClose();
   };
-  const submit = () => save.mutate(fields, { onSuccess: () => { onClose(); onSaved(); } });
+  const submit = () =>
+    save.mutate(fields, {
+      onSuccess: () => {
+        onClose();
+        onSaved();
+      },
+    });
 
   return (
     <FormModal
@@ -58,6 +65,8 @@ export function EditSessionModal({
       subtitle={panelText('edit_session_subtitle')}
       dialogId="session-edit"
       size="form"
+      bodyClassName="[&_section>h3]:text-xs [&_section>h3]:tracking-wide [&_section>h3]:text-primary-ink [&_section+section]:mt-4 [&_section+section]:border-t [&_section+section]:border-border max-sm:[&_section]:px-4"
+      footerClassName="max-sm:grid! max-sm:grid-cols-2 max-sm:py-3!"
       frame="physio"
       mobileFullScreen
       open={open}
@@ -70,47 +79,96 @@ export function EditSessionModal({
     >
       <PhysioModalForm id={FORM_ID} pending={save.isPending} onSubmit={submit}>
         <ModalSection label={panelText('section_session_details')} labelId="session-edit-section">
-          <ModalFieldGrid layout="two-md">
-            <ModalFieldCell wide>
+          <div className="grid min-w-0 gap-3 min-[375px]:grid-cols-[1.25fr_1fr] md:grid-cols-[1.15fr_1fr_1.35fr] max-md:[&>div:last-child]:col-span-full">
+            <ModalFieldCell>
               <Field id="session-edit-date" label={panelText('field_date')} required error={errors.sessionEdit_date}>
                 <DatePicker required iconPosition="end" value={fields.sessionEdit_date} onChange={(sessionEdit_date) => set({ sessionEdit_date })} />
               </Field>
             </ModalFieldCell>
             <ModalFieldCell>
               <Field id="session-edit-duration" label={panelText('duration_minutes')} error={errors.sessionEdit_duration}>
-                <Input type="number" min={1} max={480} placeholder={panelText('duration_placeholder')} value={fields.sessionEdit_duration} onChange={(event) => set({ sessionEdit_duration: event.target.value })} />
+                <Input
+                  type="number"
+                  min={1}
+                  max={480}
+                  placeholder={panelText('duration_placeholder')}
+                  value={fields.sessionEdit_duration}
+                  onChange={(event) => set({ sessionEdit_duration: event.target.value })}
+                />
               </Field>
             </ModalFieldCell>
             <ModalFieldCell>
               <Field id="session-edit-progression" label={panelText('progression')} error={errors.sessionEdit_progression}>
                 <Select value={fields.sessionEdit_progression} onChange={(event) => set({ sessionEdit_progression: event.target.value })}>
                   <option value="">{panelText('select_progression')}</option>
-                  {progressionOptions(session.progression ?? '').map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  {progressionOptions(session.progression ?? '').map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
                 </Select>
               </Field>
             </ModalFieldCell>
-            <ModalFieldCell wide>
-              <PainSlider id="session-edit-pain-before" label={panelText('pain_before')} value={fields.sessionEdit_pain_before} onChange={(sessionEdit_pain_before) => set({ sessionEdit_pain_before })} error={errors.sessionEdit_pain_before} />
+          </div>
+        </ModalSection>
+        <ModalSection label={t('physio.patients_case_detail_page.score_heading')} labelId="pain-section">
+          <div className="grid min-w-0 gap-3">
+            <ModalFieldCell>
+              <PainScore
+                id="session-edit-pain-before"
+                label={panelText('pain_before')}
+                value={fields.sessionEdit_pain_before}
+                onChange={(sessionEdit_pain_before) => set({ sessionEdit_pain_before })}
+                error={errors.sessionEdit_pain_before}
+              />
             </ModalFieldCell>
-            <ModalFieldCell wide>
-              <PainSlider id="session-edit-pain-after" label={panelText('pain_after')} value={fields.sessionEdit_pain_after} onChange={(sessionEdit_pain_after) => set({ sessionEdit_pain_after })} error={errors.sessionEdit_pain_after} />
+            <ModalFieldCell>
+              <PainScore
+                id="session-edit-pain-after"
+                label={panelText('pain_after')}
+                value={fields.sessionEdit_pain_after}
+                onChange={(sessionEdit_pain_after) => set({ sessionEdit_pain_after })}
+                error={errors.sessionEdit_pain_after}
+              />
             </ModalFieldCell>
-            <ModalFieldCell wide>
+          </div>
+        </ModalSection>
+        <ModalSection label={t('physio.patients_case_detail_page.notes_heading')} labelId="notes-section">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2 [&_textarea]:[field-sizing:content]! [&_textarea]:max-h-56 [&_textarea]:min-h-20!">
+            <ModalFieldCell>
               <Field id="session-edit-notes" label={panelText('field_notes')} error={errors.sessionEdit_notes}>
-                <Textarea rows={5} maxLength={5000} placeholder={panelText('notes_placeholder')} value={fields.sessionEdit_notes} onChange={(event) => set({ sessionEdit_notes: event.target.value })} />
+                <Textarea
+                  rows={2}
+                  maxLength={5000}
+                  placeholder={panelText('notes_placeholder')}
+                  value={fields.sessionEdit_notes}
+                  onChange={(event) => set({ sessionEdit_notes: event.target.value })}
+                />
               </Field>
             </ModalFieldCell>
-            <ModalFieldCell wide>
+            <ModalFieldCell>
               <Field id="session-edit-feedback" label={panelText('field_feedback')} error={errors.sessionEdit_feedback}>
-                <Textarea rows={5} maxLength={5000} placeholder={panelText('feedback_placeholder')} value={fields.sessionEdit_feedback} onChange={(event) => set({ sessionEdit_feedback: event.target.value })} />
+                <Textarea
+                  rows={2}
+                  maxLength={5000}
+                  placeholder={panelText('feedback_placeholder')}
+                  value={fields.sessionEdit_feedback}
+                  onChange={(event) => set({ sessionEdit_feedback: event.target.value })}
+                />
               </Field>
             </ModalFieldCell>
             <ModalFieldCell wide>
               <Field id="session-edit-treatment" label={panelText('field_treatment')} error={errors.sessionEdit_treatment}>
-                <Textarea rows={5} maxLength={5000} placeholder={panelText('treatment_edit_placeholder')} value={fields.sessionEdit_treatment} onChange={(event) => set({ sessionEdit_treatment: event.target.value })} />
+                <Textarea
+                  rows={2}
+                  maxLength={5000}
+                  placeholder={panelText('treatment_edit_placeholder')}
+                  value={fields.sessionEdit_treatment}
+                  onChange={(event) => set({ sessionEdit_treatment: event.target.value })}
+                />
               </Field>
             </ModalFieldCell>
-          </ModalFieldGrid>
+          </div>
         </ModalSection>
       </PhysioModalForm>
     </FormModal>

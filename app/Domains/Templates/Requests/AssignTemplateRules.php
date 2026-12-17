@@ -21,19 +21,31 @@ final class AssignTemplateRules
      * Fill an assigned template: `answers` maps the SurveyJS question names (`field_{id}`) to their values.
      * Only the template's own answerable fields are read from it.
      *
-     * Each answer is a scalar, null, or a flat array of scalars (multi-choice); nested arrays are refused.
+     * Each answer is a scalar, null, or a flat array of scalars (multi-choice); only declared grid fields accept rows of scalar cells.
      *
+     * @param  list<string>  $gridNames
      * @return array<string, list<string|\Closure>>
      */
-    public static function fillRules(): array
+    public static function fillRules(array $gridNames = []): array
     {
         return [
             'answers' => ['present', 'array'],
-            'answers.*' => [static function (string $attribute, mixed $value, \Closure $fail): void {
+            'answers.*' => [static function (string $attribute, mixed $value, \Closure $fail) use ($gridNames): void {
+                if (in_array($attribute, $gridNames, true) && is_array($value)) {
+                    foreach ($value as $row) {
+                        if (! is_array($row) || array_filter($row, static fn ($v) => $v !== null && ! is_scalar($v)) !== []) {
+                            $fail(__('physio.patients_case_detail_page.invalid_answer'));
+
+                            return;
+                        }
+                    }
+
+                    return;
+                }
                 $flat = $value === null || is_scalar($value)
                     || (is_array($value) && array_is_list($value) && array_filter($value, static fn (mixed $item): bool => ! is_scalar($item) && $item !== null) === []);
                 if (! $flat) {
-                    $fail('The answer is invalid.');
+                    $fail(__('physio.patients_case_detail_page.invalid_answer'));
                 }
             }],
         ];

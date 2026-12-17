@@ -19,8 +19,8 @@ type Template = 'clinic' | 'private';
 function PhonePreview({ preview, locationId, template, draftName }: { preview: SettingsReminderPreview; locationId: string; template: Template; draftName: string }) {
   const location = preview.locations.find((row) => row.id === locationId) ?? preview.locations[0];
   const clinic = template === 'clinic';
-  const therapist = draftName.trim() !== '' ? draftName.trim() : preview.therapist_name.trim() !== '' ? preview.therapist_name.trim() : 'Therapist';
-  const patient = 'Patient';
+  const therapist = draftName.trim() !== '' ? draftName.trim() : preview.therapist_name.trim() !== '' ? preview.therapist_name.trim() : t('physio.settings_reminders_tab.preview_therapist');
+  const patient = t('physio.settings_reminders_tab.preview_patient');
   const address = location.location_line.trim();
   const phone = location.phone_line.trim();
   const p = 'mb-[0.55rem] text-[0.8125rem] leading-[1.42] last:mb-0';

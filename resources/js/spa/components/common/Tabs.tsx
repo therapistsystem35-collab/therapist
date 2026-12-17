@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Tabs as TabsRoot, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PanelLink } from '@/lib/navigation/PanelLink';
-import { Badge } from './Badge';
+import { Badge, type BadgeTone } from './Badge';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import { cn } from '@/lib/cn';
 import { useAdminKit } from '@/lib/kit/adminKit';
@@ -11,6 +11,7 @@ export interface TabItem {
   id: string;
   label: ReactNode;
   hint?: ReactNode;
+  hintTone?: BadgeTone;
 }
 
 /*
@@ -114,9 +115,9 @@ function revealActiveTab(list: HTMLElement): void {
   const tab = active.getBoundingClientRect();
   // Physical edges on both sides, so the delta is right for LTR and RTL (a larger scrollLeft always shows content further right).
   const margin = 16;
-  if (tab.left < bounds.left) {
+  if (tab.left < bounds.left + margin) {
     list.scrollLeft -= bounds.left - tab.left + margin;
-  } else if (tab.right > bounds.right) {
+  } else if (tab.right > bounds.right - margin) {
     list.scrollLeft += tab.right - bounds.right + margin;
   }
 }
@@ -149,9 +150,25 @@ function UnderlineTabs({
   const change = useSingleChange(onChange);
 
   useEffect(() => {
-    if (listRef.current !== null) {
-      revealActiveTab(listRef.current);
-    }
+    const list = listRef.current;
+    if (!list) return;
+    const fade = () => {
+      const start = Math.abs(list.scrollLeft) > 1;
+      const end = list.scrollWidth - list.clientWidth - Math.abs(list.scrollLeft) > 1;
+      list.style.maskImage = start || end
+        ? `linear-gradient(${dir === 'rtl' ? '270deg' : '90deg'}, ${start ? 'transparent' : 'black'}, black 14px, black calc(100% - 14px), ${end ? 'transparent' : 'black'})`
+        : '';
+    };
+    const reveal = () => { revealActiveTab(list); fade(); };
+    reveal();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
+    observer?.observe(list);
+    for (const child of list.children) observer?.observe(child);
+    list.addEventListener('scroll', fade);
+    return () => {
+      observer?.disconnect();
+      list.removeEventListener('scroll', fade);
+    };
   }, [value, dir]);
 
   return (
@@ -166,7 +183,7 @@ function UnderlineTabs({
                 {hasHint(tab.hint) ? (
                   <>
                     {' '}
-                    <Badge>{tab.hint}</Badge>
+                    <Badge tone={tab.hintTone}>{tab.hint}</Badge>
                   </>
                 ) : null}
               </span>
@@ -236,7 +253,7 @@ export function Tabs({
             {tabs.map((tab) => (
               <TabsTrigger key={tab.id} value={tab.id} className={RECORD_TRIGGER} data-record-tab="">
                 {tab.label}
-                {tab.hint !== undefined && tab.hint !== null && tab.hint !== '' ? <Badge>{tab.hint}</Badge> : null}
+                {tab.hint !== undefined && tab.hint !== null && tab.hint !== '' ? <Badge tone={tab.hintTone}>{tab.hint}</Badge> : null}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -255,7 +272,7 @@ export function Tabs({
             {tabs.map((tab) => (
               <TabsTrigger key={tab.id} value={tab.id}>
                 {tab.label}
-                {tab.hint !== undefined && tab.hint !== null && tab.hint !== '' ? <Badge>{tab.hint}</Badge> : null}
+                {tab.hint !== undefined && tab.hint !== null && tab.hint !== '' ? <Badge tone={tab.hintTone}>{tab.hint}</Badge> : null}
               </TabsTrigger>
             ))}
           </TabsList>

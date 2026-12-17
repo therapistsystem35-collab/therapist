@@ -46,6 +46,7 @@ const APPOINTMENTS = '/physio-dashboard/appointments';
 const NOTIFICATIONS = '/physio-dashboard/notifications';
 /** Bump ?v= whenever the art changes: /Images is served with a 7-day cache. */
 const HERO_ART = '/Images/theralink-hero.svg?v=4';
+const HERO_ART_AR = '/Images/theralink-hero-ar.svg?v=1';
 
 /** The server caps follow-ups at five and sends no total, so five means "at least five". */
 const FOLLOW_UP_CAP = 5;
@@ -154,6 +155,7 @@ function ScheduleItem({ row, isNext }: { row: DashboardScheduleRow; isNext: bool
 
 function FollowUpItem({ row }: { row: DashboardFollowUp }) {
   const never = row.last_session_date === null;
+  const untitledCase = t('physio.patients_patient_profile_page.untitled_case');
 
   return (
     <li>
@@ -164,8 +166,8 @@ function FollowUpItem({ row }: { row: DashboardFollowUp }) {
             {row.patient_name}
           </span>
           <span className="flex items-center gap-2">
-            <span dir="auto" className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={row.case_title}>
-              {row.case_title}
+            <span dir="auto" className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={row.case_title ?? untitledCase}>
+              {row.case_title ?? untitledCase}
             </span>
             <span className="shrink-0">
               <Badge tone="warning">
@@ -238,7 +240,7 @@ function DashboardHero({ greeting }: { greeting: ReactNode }) {
         </header>
         <div data-slot="hero-art" className="relative ms-auto hidden shrink-0 self-stretch sm:block">
           <img
-            src={HERO_ART}
+            src={locale === 'ar' ? HERO_ART_AR : HERO_ART}
             alt=""
             aria-hidden="true"
             decoding="async"

@@ -48,3 +48,6 @@ export function frequencyParts(row: SessionExerciseRow): string[] {
 }
 
 export const DELETE_WORD = 'DELETE';
+
+/** Keep the complete formatted amount together in right-to-left text. */
+export const currencyText = (amount: string) => '\u2066' + amount + '\u2069';
