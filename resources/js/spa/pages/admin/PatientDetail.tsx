@@ -1,4 +1,5 @@
 import { UnsavedChanges } from './UnsavedChanges';
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Field } from '@/components/common/Field';
@@ -30,6 +31,7 @@ import { Page } from '@/components/common/layout/Page';
 import {
   GUARDIAN_RELATIONSHIPS,
   useAdminPatient,
+  useRegenerateAdminPatientBookingCode,
   useRemoveAdminGuardian,
   useSendAdminPatientActivation,
   useSetAdminPatientActive,
@@ -37,6 +39,7 @@ import {
   useUpdateAdminPatient,
   type AdminGuardian,
   type AdminGuardianFields,
+  type AdminPatientBookingCode,
   type AdminPatientDetail,
   type AdminPatientPortal,
 } from '../../lib/api/admin/patients';
@@ -184,6 +187,7 @@ export function PatientDetailPage() {
                       ]}
                     />
                     {row.portal.can_send ? <ActivationSection key={row.portal.phone} patientId={row.id} portal={row.portal} phoneCountries={row.phone_countries} /> : null}
+                    <BookingCodeSection patientId={row.id} bookingCode={row.booking_code} />
                   </Stack>
                 </Card>
 
@@ -202,12 +206,6 @@ export function PatientDetailPage() {
                             </div>
                             <Text tone="muted">{[therapist.type ?? '—', therapist.plan].filter((part) => part !== null && part !== '').join(' · ')}</Text>
                             <Text tone="muted">{t('admin.patient_detail.file_no')}{therapist.file_no}</Text>
-                            {therapist.booking_code ? (
-                              <Text tone="muted">
-                                {t('admin.patient_detail.booking_code')}{' '}
-                                <BookingCodeValue code={therapist.booking_code} copyLabel={t('admin.patient_detail.copy_booking_code')} copiedLabel={t('admin.patient_detail.booking_code_copied')} />
-                              </Text>
-                            ) : null}
                             <Text tone="muted">{t('admin.patient_detail.first_visit')}{dayLabel(therapist.first_visit)}</Text>
                           </div>
                         ))}
@@ -311,6 +309,52 @@ function ActivationSection({ patientId, portal, phoneCountries }: { patientId: s
       </Stack>
       {portal.uses_guardian_phone ? <Text size="label" tone="muted">{t('admin.patient_detail.activation_sent_to_guardian_note')}</Text> : null}
       {portal.last_sent !== null ? <Text size="label" tone="muted">{t('admin.patient_detail.last_sent', { when: portal.last_sent })}</Text> : null}
+    </section>
+  );
+}
+
+/** The account's booking code with copy, and "Create new code" (confirmed) with the reminder to check the request came from the patient's registered phone. */
+function BookingCodeSection({ patientId, bookingCode }: { patientId: string; bookingCode: AdminPatientBookingCode }) {
+  const [confirming, setConfirming] = useState(false);
+  const regenerate = useRegenerateAdminPatientBookingCode(patientId);
+  const rateLimited = isAxiosError(regenerate.error) && regenerate.error.response?.status === 429;
+
+  return (
+    <section className="flex flex-col gap-3" id="patient-booking-code">
+      <Stack gap="2">
+        <Text size="label" tone="muted">{t('admin.patient_detail.booking_code')}</Text>
+        {bookingCode.value ? (
+          <Text weight="medium">
+            <BookingCodeValue code={bookingCode.value} copyLabel={t('admin.patient_detail.copy_booking_code')} copiedLabel={t('admin.patient_detail.booking_code_copied')} />
+          </Text>
+        ) : (
+          <Text tone="muted">{t('admin.patient_detail.no_booking_code')}</Text>
+        )}
+      </Stack>
+      {bookingCode.can_regenerate ? (
+        <Stack gap="2">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="secondary" type="button" disabled={regenerate.isPending} onClick={() => setConfirming(true)}>{t('admin.patient_detail.regenerate_booking_code')}</Button>
+            <Text size="label" tone="muted">{t('admin.patient_detail.regenerate_booking_code_hint')}</Text>
+          </div>
+          {rateLimited ? <Text size="label" tone="muted" role="alert">{t('admin.patient_detail.booking_code_rate_limited')}</Text> : null}
+        </Stack>
+      ) : null}
+      <ConfirmModal
+        title={t('admin.patient_detail.regenerate_confirm_title')}
+        dialogId="regenerate-booking-code"
+        open={confirming}
+        locked={regenerate.isPending}
+        onClose={() => { if (!regenerate.isPending) setConfirming(false); }}
+        onConfirm={() => regenerate.mutate(undefined, { onSettled: () => setConfirming(false) })}
+        confirmLabel={t('admin.patient_detail.regenerate_booking_code')}
+        busy={regenerate.isPending}
+        busyLabel={t('admin.patient_detail.regenerating')}
+        confirmDisabled={regenerate.isPending}
+        impact={t('admin.patient_detail.regenerate_booking_code_hint')}
+      >
+        <Text>{t('admin.patient_detail.regenerate_confirm_question')}</Text>
+      </ConfirmModal>
     </section>
   );
 }

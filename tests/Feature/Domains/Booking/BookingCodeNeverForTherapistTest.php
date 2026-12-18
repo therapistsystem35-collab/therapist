@@ -39,24 +39,30 @@ function neverSetUp(): array
     AppointmentSchedule::query()->latest('id')->firstOrFail()->forceFill(['patient_id' => $patient->id])->save();
     $request = acceptPending($therapist, $location, '71 123 456', 'Ahmad Nasser');
 
-    expect((string) $patient->booking_code)->not->toBe('');
+    expect(bookingCodeFor($patient))->not->toBe('');
 
     return [$therapist, $patient, $request];
 }
 
 function assertNoBookingCode(string $content, Patient $patient, string $where): void
 {
-    expect($content)->not->toContain((string) $patient->booking_code, $where)
+    expect($content)->not->toContain(bookingCodeFor($patient), $where)
         ->and($content)->not->toContain('booking_code', $where)
+        ->and($content)->not->toContain('booking_code_hash', $where)
+        ->and($content)->not->toContain('booking_code_encrypted', $where)
         ->and($content)->not->toContain('bookingCode', $where);
 }
 
-it('never answers the code on any physio GET endpoint, the booking request sheet included', function (): void {
-    [$therapist, $patient] = neverSetUp();
-    $this->actingAs($therapist);
+/**
+ * Every physio GET that takes nothing or only {patient}, as this therapist, for this patient.
+ *
+ * @return array<string, int>
+ */
+function sweepPhysioGets(Illuminate\Foundation\Testing\TestCase $test, Patient $patient): array
+{
     $id = rawurlencode(EncryptedId::encode((int) $patient->id));
-
     $swept = [];
+
     foreach (Route::getRoutes() as $route) {
         $uri = $route->uri();
         if (! in_array('GET', $route->methods(), true) || ! str_starts_with($uri, 'api/physio/')) {
@@ -66,7 +72,7 @@ it('never answers the code on any physio GET endpoint, the booking request sheet
             continue;
         }
 
-        $response = $this->getJson('/'.str_replace('{patient}', $id, $uri));
+        $response = $test->getJson('/'.str_replace('{patient}', $id, $uri));
         $status = $response->baseResponse->getStatusCode();
         // Downloads (CSV, PDF links) stream their body.
         $body = $response->baseResponse instanceof Symfony\Component\HttpFoundation\StreamedResponse ? $response->streamedContent() : (string) $response->getContent();
@@ -74,6 +80,15 @@ it('never answers the code on any physio GET endpoint, the booking request sheet
         assertNoBookingCode($body, $patient, $uri);
         $swept[$uri] = $status;
     }
+
+    return $swept;
+}
+
+it('never answers the code on any physio GET endpoint, the booking request sheet included', function (): void {
+    [$therapist, $patient] = neverSetUp();
+    $this->actingAs($therapist);
+
+    $swept = sweepPhysioGets($this, $patient);
 
     // The sheet, the profile, the list and the patient search were really answered, not refused.
     expect($swept['api/physio/booking-requests'] ?? null)->toBe(200)
@@ -84,6 +99,27 @@ it('never answers the code on any physio GET endpoint, the booking request sheet
     foreach (['/api/physio/patients/search' => ['addForm_firstName' => 'Ahmad', 'addForm_lastName' => 'Nasser', 'addForm_phone' => '+96171123456']] as $url => $body) {
         assertNoBookingCode((string) $this->postJson($url, $body)->getContent(), $patient, $url);
     }
+});
+
+it('never shows the code to a second therapist who links the same phone, and the account keeps one code', function (): void {
+    [, $patient] = neverSetUp();
+    $code = bookingCodeFor($patient);
+
+    // A second therapist adds the same phone: the account is reused, so it is the same code.
+    [$second] = availabilityScenario();
+    $linked = Patient::factory()->create(['user_id' => $patient->user_id, 'therapist_id' => $second->id]);
+    expect(bookingCodeFor($linked))->toBe($code);
+
+    $this->actingAs($second);
+    $swept = sweepPhysioGets($this, $linked);
+    expect($swept['api/physio/patients/{patient}/profile'] ?? null)->toBe(200);
+
+    foreach (['/api/physio/patients', '/api/physio/patients/'.rawurlencode(EncryptedId::encode((int) $linked->id)).'/profile'] as $url) {
+        $content = (string) $this->getJson($url)->assertOk()->getContent();
+        expect($content)->not->toContain($code)->not->toContain('booking_code_hash')->not->toContain('booking_code_encrypted');
+    }
+
+    assertNoBookingCode((string) $this->postJson('/api/physio/patients/search', ['addForm_firstName' => 'Ahmad', 'addForm_lastName' => 'Nasser', 'addForm_phone' => '+96171123456'])->getContent(), $patient, 'search as second therapist');
 });
 
 it('never puts the code in the patient record or the case report PDF', function (): void {
@@ -139,6 +175,8 @@ it('never hands the code to a therapist through Patient serialization', function
     $loaded = Patient::query()->with('user')->findOrFail($patient->id);
 
     assertNoBookingCode((string) json_encode($loaded), $patient, 'toJson');
+    assertNoBookingCode((string) json_encode($loaded->user), $patient, 'user toJson');
+    expect($loaded->user->toArray())->not->toHaveKeys(['booking_code_hash', 'booking_code_encrypted']);
     assertNoBookingCode((string) json_encode($loaded->toArray()), $patient, 'toArray');
 });
 

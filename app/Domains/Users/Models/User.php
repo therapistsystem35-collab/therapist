@@ -74,6 +74,8 @@ class User extends Authenticatable
         'two_factor_secret',
         'two_factor_recovery_codes',
         'remember_token',
+        'booking_code_hash',
+        'booking_code_encrypted',
     ];
 
     protected function casts(): array
@@ -94,6 +96,7 @@ class User extends Authenticatable
             'last_seen_at' => 'datetime',
             'date_of_birth' => 'date',
             'address' => 'encrypted',
+            'booking_code_encrypted' => 'encrypted',
         ];
     }
 

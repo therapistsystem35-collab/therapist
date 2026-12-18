@@ -8,7 +8,7 @@ export function navItems(shell: ShellData): PatientNavItem[] {
   return shell.navigation.flatMap((group) => group.items).filter((item): item is PatientNavItem => !item.ghost && item.url !== null);
 }
 
-/** The payload labels are English; the three Patient destinations are translated here by where they point. */
+/** The payload labels are English; the patient destinations are translated here by where they point. */
 export function useNavLabel(shell: ShellData): (item: ShellNavItem) => string {
   const { t } = useT();
   return (item) => {
@@ -16,6 +16,8 @@ export function useNavLabel(shell: ShellData): (item: ShellNavItem) => string {
     if (url === shell.urls.dashboard.replace(/\/+$/, '')) {
       return t('patient.shell.nav_home');
     }
+    if (url.endsWith('/care')) return t('patient.mobile.care');
+    if (url.endsWith('/visits')) return t('patient.mobile.visits');
     if (url.endsWith('/notifications')) {
       return t('patient.shell.nav_notifications');
     }

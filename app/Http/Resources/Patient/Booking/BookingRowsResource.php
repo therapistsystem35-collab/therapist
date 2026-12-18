@@ -9,18 +9,20 @@ use App\Domains\Booking\DTO\ManageLinkView;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Presentation\BookingPortalCopy;
 use App\Domains\Booking\Support\BookingPatientDate;
+use App\Domains\Booking\Support\BookingZoneLabel;
+use App\Http\Resources\Patient\PortalKey;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * "Your bookings", newest first. `forName` is set only when the appointment is for someone other than the viewer.
  *
- * @property list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string, readOnly: bool, canChange?: bool, changeLimitReached?: bool}> $resource
+ * @property list<array{request: BookingRequest, view: ManageLinkView, userId: ?int, patientName: ?string, readOnly: bool, canChange?: bool, changeLimitReached?: bool}> $resource
  */
 final class BookingRowsResource extends JsonResource
 {
     /**
-     * @param  list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string, readOnly: bool, canChange?: bool, changeLimitReached?: bool}>  $rows
+     * @param  list<array{request: BookingRequest, view: ManageLinkView, userId: ?int, patientName: ?string, readOnly: bool, canChange?: bool, changeLimitReached?: bool}>  $rows
      */
     public function __construct(array $rows, private readonly string $viewerName)
     {
@@ -35,12 +37,23 @@ final class BookingRowsResource extends JsonResource
         $ownName = trim($this->viewerName);
 
         return [
-            'rows' => array_map(static function (array $row) use ($ownName): array {
+            'rows' => array_map(static function (array $row) use ($ownName, $request): array {
                 $view = $row['view'];
                 $name = $view->therapist?->fullName() ?? '';
                 $patientName = $row['patientName'];
 
                 return [
+                    'personKey' => $row['userId'] ? PortalKey::make($request, 'person', (int) $row['userId']) : null,
+                    'patientName' => $patientName,
+                    'therapistName' => $name,
+                    'location' => $view->location?->name,
+                    'zone' => $view->zone,
+                    'zoneLabel' => $view->zone ? BookingZoneLabel::for($view->zone) : null,
+                    'cutoffHours' => $view->cutoffHours,
+                    'duration' => $view->durationMin,
+                    'start' => $view->date && $view->time
+                        ? $view->date->setTimeFromTimeString($view->time)->shiftTimezone($view->zone)->getTimestamp()
+                        : null,
                     'requestId' => EncryptedId::encode((int) $row['request']->id),
                     'when' => $view->date !== null && $view->time !== null
                         ? BookingPatientDate::shortDay($view->date).' '.$view->date->format('Y').', '.BookingPatientDate::time($view->time)

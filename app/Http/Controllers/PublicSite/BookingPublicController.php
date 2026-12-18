@@ -26,15 +26,19 @@ use App\Domains\Booking\Presentation\Screens\DoneScreen;
 use App\Domains\Booking\Presentation\Screens\LandingScreen;
 use App\Domains\Booking\Presentation\Screens\LocationScreen;
 use App\Domains\Booking\Presentation\Screens\NoticeScreen;
+use App\Domains\Booking\Presentation\Screens\PatientScreen;
 use App\Domains\Booking\Presentation\Screens\ReviewScreen;
 use App\Domains\Booking\Presentation\Screens\TakenScreen;
 use App\Domains\Booking\Presentation\Screens\TimeScreen;
 use App\Domains\Booking\Services\BookingDoneScreenService;
 use App\Domains\Booking\Services\BookingFlowSteps;
 use App\Domains\Booking\Services\BookingLinkPause;
+use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Services\BookingVisitCounter;
 use App\Domains\Booking\Services\BookingVisitorIdentity;
+use App\Domains\Booking\Services\ReturningPatientMatcher;
+use App\Core\Support\EncryptedId;
 use App\Domains\Booking\Support\BookingPatientName;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\BookingTherapistName;
@@ -101,6 +105,8 @@ final class BookingPublicController
         private readonly BookingDoneScreenService $doneScreens,
         private readonly NoticeScreen $notices,
         private readonly TakenScreen $taken,
+        private readonly ReturningPatientMatcher $matcher,
+        private readonly BookingPhoneService $phones,
     ) {}
 
     // ─── Step 1: landing ─────────────────────────────────────────────────────
@@ -348,18 +354,17 @@ final class BookingPublicController
 
         switch ($result->status) {
             case Details::MATCHED:
-                $state->setFileMatch((int) $result->patientId, (string) $result->bookingCode);
+                $state->setCodeMatch((int) $result->accountId, (string) $result->fingerprint);
+
+                if ($result->patientId !== null) {
+                    $state->setPatient($result->patientId);
+                }
 
                 return $this->resume($flow);
 
             case Details::ACCEPTED:
             case Details::CODE_SENT:
-                // A returning patient with codes on matched a file first: it stays, and the code follows.
-                if ($result->patientId !== null) {
-                    $state->setFileMatch((int) $result->patientId, (string) $result->bookingCode);
-                } else {
-                    $state->setFullName((string) $result->fullName);
-                }
+                $state->setFullName((string) $result->fullName);
 
                 return $this->resume($flow);
 
@@ -436,6 +441,48 @@ final class BookingPublicController
         return $this->to('details', $flow);
     }
 
+    // ─── Who is this booking for? (returning, more than one reachable file) ──
+
+    public function patient(Request $request, string $slug, PatientScreen $screen): RedirectResponse|Response|JsonResponse
+    {
+        $flow = $this->flows->resolve($request, $slug);
+
+        if ($this->steps->resume($flow) !== 'patient') {
+            return $this->resume($flow);
+        }
+
+        return $this->page(BookingScreen::Patient, $screen->present($flow));
+    }
+
+    public function choosePatient(Request $request, string $slug): RedirectResponse|Response|JsonResponse
+    {
+        $flow = $this->flows->resolve($request, $slug);
+        $state = $flow->state;
+        $phone = $state->phone();
+        $match = $state->codeMatch();
+
+        if ($phone === null || $match === null || $state->patientType() !== BookingPatientType::Returning) {
+            return $this->resume($flow);
+        }
+
+        $typed = $request->input('patient');
+        $chosen = is_string($typed) ? EncryptedId::tryDecode($typed) : null;
+
+        // The client's id is only a choice among the files the phone reaches right now, checked again.
+        $patientId = $chosen === null ? null : $this->matcher->verifyAtSubmit($flow->therapistId, $this->phones->parse($phone->e164)->comparable, $match['fp'], $chosen);
+
+        if ($patientId === null) {
+            BookingRateLimits::hitFileMatchFailure($phone->phoneHash, BookingRateLimits::ipHash($request->ip()));
+            $state->clearFileMatch();
+
+            return $this->to('details', $flow)->with('booking_details', BookingRateLimits::fileMatchIpLocked(BookingRateLimits::ipHash($request->ip())) ? Details::LOCKED : Details::NO_MATCH);
+        }
+
+        $state->setPatient($patientId);
+
+        return $this->resume($flow);
+    }
+
     // ─── Step 5: code (with booking.otp_enabled, new and returning patients) ─
 
     public function code(Request $request, string $slug, CodeScreen $screen): RedirectResponse|Response|JsonResponse
@@ -509,7 +556,7 @@ final class BookingPublicController
             date: (string) $state->date(),
             startTime: (string) $state->time(),
             patientType: $type,
-            patientId: null,
+            patientId: $type === BookingPatientType::Returning ? $state->patientId() : null,
             fullName: $type === BookingPatientType::New ? $state->fullName() : null,
             consent: $request->boolean('consent'),
             idempotencyKey: $key,
@@ -519,10 +566,10 @@ final class BookingPublicController
             utm: $state->utm(),
             src: $state->src(),
             visitorHash: $this->visitorIdentity->forSubmit($request, $flow->therapistId),
-            bookingCode: $type === BookingPatientType::Returning ? $state->bookingCode() : null,
             locale: PublicLocale::normalize(app()->getLocale()),
             bookingFor: $type === BookingPatientType::New ? $state->bookingFor()->value : null,
             bookerName: $type === BookingPatientType::New ? $state->bookerName() : null,
+            bookingCodeFingerprint: $type === BookingPatientType::Returning ? ($state->codeMatch()['fp'] ?? null) : null,
         ));
 
         switch ($result->status) {

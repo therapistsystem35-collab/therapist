@@ -262,7 +262,7 @@ final class CreateBookingRequestAction
             // blocked message is only ever shown to someone who matched a file.
             $patientId = $portal
                 ? ($this->matcher->isCandidate($therapistId, $phone->comparable, (int) $data->patientId) ? (int) $data->patientId : null)
-                : $this->matchCode($therapistId, $phone, (string) $data->bookingCode, $ipHash);
+                : $this->matchAtSubmit($therapistId, $phone, $data, $ipHash);
 
             if ($patientId === null) {
                 return $this->fileNotFound($therapistId, $phone, $ipHash, $portal);
@@ -398,16 +398,28 @@ final class CreateBookingRequestAction
     }
 
     /**
-     * The public file match by booking code, refused outright while the returning option is locked (spec 7.2
-     * step 4.5).
+     * The public code match again under the lock (spec 7.2 step 4.5, 11.2), refused outright while the returning
+     * option is locked. The session passes the fingerprint of the matched code; a caller with only the typed
+     * code is matched by phone and code first. The chosen file is always checked against the files the
+     * phone reaches now: the client's patient id is never trusted.
      */
-    private function matchCode(int $therapistId, BookingPhone $phone, string $bookingCode, string $ipHash): ?int
+    private function matchAtSubmit(int $therapistId, BookingPhone $phone, CreateBookingRequestData $data, string $ipHash): ?int
     {
-        if (BookingRateLimits::fileMatchLocked($therapistId, $phone->hash, $ipHash)) {
+        if (BookingRateLimits::fileMatchLocked($phone->hash, $ipHash)) {
             return null;
         }
 
-        return $this->matcher->matchCode($therapistId, $phone->comparable, $bookingCode);
+        $fingerprint = $data->bookingCodeFingerprint;
+
+        if ($fingerprint === null) {
+            $fingerprint = $this->matcher->matchAccount($therapistId, $phone->comparable, (string) $data->bookingCode)['fingerprint'] ?? null;
+        }
+
+        if ($fingerprint === null) {
+            return null;
+        }
+
+        return $this->matcher->verifyAtSubmit($therapistId, $phone->comparable, $fingerprint, $data->patientId);
     }
 
     /**
@@ -455,7 +467,7 @@ final class CreateBookingRequestAction
             ]);
         }
 
-        BookingRateLimits::hitFileMatchFailure($therapistId, $phone->hash, $ipHash);
+        BookingRateLimits::hitFileMatchFailure($phone->hash, $ipHash);
 
         return new CreateBookingRequestResult(CreateBookingRequestResult::FILE_NOT_FOUND);
     }
@@ -626,11 +638,11 @@ final class CreateBookingRequestAction
                 $errors['patient_id'] = ['Pick the patient to book for.'];
             }
 
-            if (! $portal && BookingCodeInput::normalize((string) $data->bookingCode) === '') {
+            if (! $portal && $data->bookingCodeFingerprint === null && BookingCodeInput::normalize((string) $data->bookingCode) === '') {
                 $errors['booking_code'] = ['Enter your booking code.'];
             }
         } else {
-            if ($data->patientId !== null || $data->bookingCode !== null) {
+            if ($data->patientId !== null || $data->bookingCode !== null || $data->bookingCodeFingerprint !== null) {
                 $errors['patient_id'] = ['A new patient does not pick an existing file.'];
             }
 

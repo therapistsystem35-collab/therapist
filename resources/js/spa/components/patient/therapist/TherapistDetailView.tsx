@@ -1,4 +1,16 @@
-import { Fragment } from 'react';
+import {
+  patientBackLinkClass,
+  carePageClass,
+  careGridClass,
+  careTitleClass,
+  careHeroTitleClass,
+  careBadgeClass,
+  careEmptyClass,
+  careEmptyIconClass,
+  careEmptyTitleClass,
+  careEmptyDescriptionClass,
+} from '@/components/patient/classes';
+import { FolderOpenIcon, ShieldCheckIcon, StethoscopeIcon } from '@/components/common/icons';
 import { Link } from 'react-router-dom';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { ErrorState } from '@/components/common/ErrorState';
@@ -7,31 +19,9 @@ import { formatServerDay } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
 import type { TherapistDetail } from '@/lib/api/patient/home';
-import { cn } from '@/lib/cn';
 import { PatientPageBreadcrumb } from '../PatientPageBreadcrumb';
-import { PatientPageHeader } from '../PatientPageHeader';
-import { patientBackLinkClass, patientContactSummaryClass, patientStatusBadge } from '../classes';
-import {
-  contactDetailsClass,
-  emptyClass,
-  emptyDescriptionClass,
-  emptyIconWrapClass,
-  emptyTitleClass,
-  folderIconClass,
-  groupCountClass,
-  groupHeadingClass,
-  sectionLabelClass,
-  therapistPageClass,
-} from './classes';
+import { CareOwner, TherapistContact } from './CareDetails';
 import { TherapistCaseCard } from './TherapistCaseCard';
-
-/**
- * The patient therapist detail at the look of the Filament Patient page (utilities in ./classes.ts).
- * Any case that is not active reads as closed, as production does.
- */
-
-/** Left-to-right run (phone, email) inside Arabic text. */
-const isolate = (value: string) => `\u2066${value}\u2069`;
 
 type Props = { detail: TherapistDetail | undefined; failed: boolean; pending: boolean; retrying: boolean; onRetry: () => void };
 
@@ -39,7 +29,8 @@ export function TherapistDetailView({ detail, failed, pending, retrying, onRetry
   const { locale } = useLocale();
 
   // The API prints "Oct 1, 2026"; production printed these two dates as `M d, Y` ("Oct 01, 2026").
-  const day = (label: string | null) => (label === null ? '—' : formatServerDay(locale === 'ar' ? label : label.replace(/^([A-Za-z]{3}) (\d),/, '$1 0$2,'), locale));
+  const day = (label: string | null) =>
+    label === null ? '—' : formatServerDay(locale === 'ar' ? label : label.replace(/^([A-Za-z]{3}) (\d),/, '$1 0$2,'), locale);
 
   const groups = [
     { key: 'open', label: t('patient.therapist_detail_page.active_treatment') },
@@ -47,8 +38,8 @@ export function TherapistDetailView({ detail, failed, pending, retrying, onRetry
   ] as const;
 
   return (
-    <div className={therapistPageClass}>
-      <Link className={patientBackLinkClass} data-pt="back-link" to="/patient-dashboard">
+    <div className={carePageClass + ' max-w-[52rem]!'}>
+      <Link className={patientBackLinkClass} data-pt="back-link" to="/patient-dashboard/care">
         {t('patient.therapist_detail_page.back_to_your_treatment')}
       </Link>
       {detail ? (
@@ -66,73 +57,59 @@ export function TherapistDetailView({ detail, failed, pending, retrying, onRetry
 
       {detail ? (
         <>
-          <PatientPageHeader
-            title={detail.therapist.name ?? t('patient.therapist_detail_page.your_therapist')}
-            subtitle={detail.therapist.type ?? t('patient.therapist_detail_page.therapist')}
-            titlePt="header-title"
-            subtitlePt="header-subtitle"
-            autoDir
-            titleClassName="dark:text-white"
-            subtitleClassName="dark:text-pt-text-muted"
-            meta={(
-              <>
-                <span className={patientStatusBadge({ tone: detail.isActive ? 'success' : 'muted' })} data-pt="badge">
-                  {detail.isActive ? t('patient.therapist_detail_page.active') : t('patient.therapist_detail_page.inactive')}
-                </span>
-                <span className={patientStatusBadge({ tone: 'muted' })} data-pt="badge">
-                  {t('patient.therapist_detail_page.access_approved')}
-                </span>
-              </>
-            )}
-          />
-
-          <details className={contactDetailsClass} data-pt="contact-summary">
-            <summary className={patientContactSummaryClass}>{t('patient.therapist_detail_page.contact_therapist')}</summary>
-            <div className="flex flex-col">
-              {detail.therapist.phone ? (
-                <a className="contact-link inline-flex items-center gap-1.5 min-h-12 text-inherit no-underline [overflow-wrap:anywhere] touch-manipulation dark:text-(--white)" href={`tel:${detail.therapist.phone}`}>
-                  {t('patient.therapist_detail_page.call_value', { value: isolate(detail.therapist.phoneDisplay ?? detail.therapist.phone) })}
-                </a>
-              ) : null}
-              {detail.therapist.email ? (
-                <a className="contact-link inline-flex items-center gap-1.5 min-h-12 text-inherit no-underline [overflow-wrap:anywhere] touch-manipulation dark:text-(--white)" href={`mailto:${detail.therapist.email}`}>
-                  {t('patient.therapist_detail_page.email_value', { value: isolate(detail.therapist.email) })}
-                </a>
-              ) : null}
+          <header className="pt-hero">
+            <div className="pt-status">
+              <span className="flex items-center gap-2" data-pt="header-subtitle">
+                <StethoscopeIcon aria-hidden="true" size={20} />
+                <bdi>{detail.therapist.type ?? t('patient.therapist_detail_page.therapist')}</bdi>
+              </span>
+              <span className={careBadgeClass} data-state={detail.isActive ? 'active' : 'inactive'} data-pt="badge">
+                {detail.isActive ? t('patient.therapist_detail_page.active') : t('patient.therapist_detail_page.inactive')}
+              </span>
             </div>
-          </details>
-
-          <section>
-            <p className={sectionLabelClass} data-pt="section-label">
-              <span className={cn(folderIconClass, 'w-[14px] h-[14px] text-pt-text-muted')} aria-hidden="true" />
-              {t('patient.therapist_detail_page.treatment_cases')}
+            <h1 className={careHeroTitleClass} data-pt="header-title">
+              <bdi>{detail.therapist.name ?? t('patient.therapist_detail_page.your_therapist')}</bdi>
+            </h1>
+            <CareOwner name={detail.patientName} />
+            <p data-pt="badge">
+              <ShieldCheckIcon aria-hidden="true" />
+              {t('patient.therapist_detail_page.access_approved')}
             </p>
+            <TherapistContact therapist={detail.therapist} />
+          </header>
+
+          <section className="grid gap-4">
+            <h2 className={careTitleClass} data-pt="section-label">
+              <FolderOpenIcon aria-hidden="true" />
+              {t('patient.therapist_detail_page.treatment_cases')}
+            </h2>
 
             {detail.cases.length === 0 ? (
-              <div className={emptyClass} role="status" data-pt="empty-state">
-                <div className={emptyIconWrapClass} aria-hidden="true">
-                  <span className={cn(folderIconClass, 'w-8 h-8')} />
+              <div className={careEmptyClass} role="status" data-pt="empty-state">
+                <div className={careEmptyIconClass} aria-hidden="true">
+                  <FolderOpenIcon size={32} />
                 </div>
-                <h3 className={emptyTitleClass}>{t('patient.therapist_detail_page.no_cases_yet')}</h3>
-                <p className={emptyDescriptionClass}>{t('patient.therapist_detail_page.cases_opened_by_your_therapist_will_appear')}</p>
+                <h3 className={careEmptyTitleClass}>{t('patient.therapist_detail_page.no_cases_yet')}</h3>
+                <p className={careEmptyDescriptionClass}>{t('patient.therapist_detail_page.cases_opened_by_your_therapist_will_appear')}</p>
               </div>
             ) : (
               groups.map((group) => {
-                const cards = detail.cases.filter((item) => (item.status === 'active') === (group.key === 'open'));
+                const cards = detail.cases.filter((item) => (item.status !== 'closed') === (group.key === 'open'));
                 if (cards.length === 0) {
                   return null;
                 }
                 return (
-                  <Fragment key={group.key}>
-                    <h2 className={groupHeadingClass} data-pt="group-heading">
-                      {group.label} <span className={groupCountClass}>{formatNumber(cards.length)}</span>
-                    </h2>
-                    <div className="flex flex-wrap gap-3">
+                  <div key={group.key} className="grid gap-2">
+                    <h3 className="flex items-center gap-2 text-(--care-secondary) font-bold text-[0.95rem]" data-pt="group-heading">
+                      {group.label}{' '}
+                      <span className="rounded-full text-(--care-blue) bg-(--care-tint) px-2 py-0.5 text-[0.85rem]">{formatNumber(cards.length)}</span>
+                    </h3>
+                    <div className={careGridClass}>
                       {cards.map((item) => (
                         <TherapistCaseCard key={item.encryptedId} item={item} day={day} />
                       ))}
                     </div>
-                  </Fragment>
+                  </div>
                 );
               })
             )}

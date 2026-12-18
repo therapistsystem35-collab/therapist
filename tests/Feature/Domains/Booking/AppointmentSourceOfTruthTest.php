@@ -45,7 +45,7 @@ function truthConfirmed(User $therapist, TherapistLocation $location, string $ph
 {
     $patient = createRequestPatient($therapist, $phone);
     createRequestPhone($therapist, $phone);
-    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null]);
+    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null]);
     expect($result->status)->toBe(R::CONFIRMED);
 
     return [$result->plainToken, AppointmentSchedule::query()->findOrFail($result->appointmentId), $result->request, $patient];
@@ -202,9 +202,9 @@ it('moves the upcoming count to the new patient phone and audits the change with
 
     // At a limit of one, the requester can book again; the new patient has the place now.
     createRequestPhone($therapist, '71 123 456');
-    expect(createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'date' => '2026-11-05'])->status)->toBe(R::CONFIRMED);
+    expect(createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'date' => '2026-11-05'])->status)->toBe(R::CONFIRMED);
     createRequestPhone($therapist, '71 999 888');
-    expect(createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $other->booking_code, 'fullName' => null, 'date' => '2026-11-05', 'startTime' => '12:00'])->status)->toBe(R::UPCOMING_LIMIT);
+    expect(createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($other), 'fullName' => null, 'date' => '2026-11-05', 'startTime' => '12:00'])->status)->toBe(R::UPCOMING_LIMIT);
 });
 
 it('keys the strike by the new patient phone when the appointment is missed after the change', function (): void {

@@ -30,6 +30,7 @@ export function IdentityCard({
   form,
   errors,
   saving,
+  changed,
   open,
   onToggle,
   onPatch,
@@ -39,6 +40,7 @@ export function IdentityCard({
   form: ProfileForm;
   errors: FieldErrors;
   saving: boolean;
+  changed: boolean;
   open: boolean;
   onToggle: () => void;
   onPatch: (partial: Partial<ProfileForm>) => void;
@@ -47,7 +49,7 @@ export function IdentityCard({
   const nationalities: PhoneCountryOption[] = profile.nationalities.map((option) => ({ ...option, dial: '' }));
   const inputClass = (key: keyof ProfileForm, ...extra: string[]) => cn(profileInputClass, ...extra, errors[key] && profileInputErrorClass);
   const selectClass = (key: 'gender' | 'bloodType') => inputClass(key, profileSelectClass, form[key] === '' ? profileSelectEmptyClass : '');
-  const a11y = (key: keyof ProfileForm) => (errors[key] ? { 'aria-invalid': true as const, 'aria-describedby': `profile-${key}-error` } : {});
+  const a11y = (key: keyof ProfileForm) => ({ 'aria-required': ['firstName','lastName','dateOfBirth','gender'].includes(key), ...errors[key] ? { 'aria-invalid': true as const, 'aria-describedby': `profile-${key}-error` } : {} });
 
   const nameField = (key: NameKey, id: string, label: string, placeholder: string, autoComplete: string) => (
     <ProfileField htmlFor={id} label={label} error={errors[key]} errorId={`profile-${key}-error`}>
@@ -70,12 +72,17 @@ export function IdentityCard({
     <ProfileCard
       bodyId="pt-prof-identity-body"
       icon={<UserGlyph size={22} />}
-      title={t('patient.profile_page.identity_contact')}
-      subtitle={open ? t('patient.profile_page.update_your_name_contact_details_nationality_and_address') : t('patient.profile_page.tap_to_expand')}
+      title={t('patient.settings.details')}
+      subtitle={t(changed && !open ? 'patient.settings.unsaved' : 'patient.settings.contact')}
       open={open}
       onToggle={onToggle}
     >
-      <form className={profileFormClass} onSubmit={onSubmit}>
+      <form id="patient-identity" className={profileFormClass} onSubmit={onSubmit}>
+        <p>* {t('patient.mobile.required')}</p>
+        {Object.keys(errors).length > 0 && <div role="alert" className="pt-review">
+          <strong>{t('patient.mobile.errors')}</strong>
+          {Object.entries(errors).map(([key,message]) => <button key={key} type="button" className="text-start underline" onClick={() => document.querySelector<HTMLElement>(`[aria-describedby="profile-${key}-error"]`)?.focus()}>{message}</button>)}
+        </div>}
         <div className={profileGridClass}>
           {nameField('firstName', 'profile-first-name', t('patient.profile_page.first_name'), t('patient.profile_page.enter_first_name'), 'given-name')}
           {nameField('lastName', 'profile-last-name', t('patient.profile_page.last_name'), t('patient.profile_page.enter_last_name'), 'family-name')}
@@ -106,7 +113,7 @@ export function IdentityCard({
             error={errors.phone}
             errorId="profile-phone-error"
           >
-            <PhoneField id="profile-phone" options={profile.phoneCountries} value={form.phone} invalid={Boolean(errors.phone)} describedBy="profile-phone-error" onChange={(phone) => onPatch({ phone })} />
+            <PhoneField required={!profile.isGuardian} id="profile-phone" options={profile.phoneCountries} value={form.phone} invalid={Boolean(errors.phone)} describedBy="profile-phone-error" onChange={(phone) => onPatch({ phone })} />
           </ProfileField>
           <ProfileField htmlFor="profile-email" label={t('patient.profile_page.email')} error={errors.email} errorId="profile-email-error">
             <input
@@ -155,7 +162,7 @@ export function IdentityCard({
             />
           </ProfileField>
         </div>
-        <div className={profileActionsClass}>
+        <div className={profileActionsClass} data-dirty={changed || undefined}>
           <SubmitButton busy={saving} label={t('patient.profile_page.save_changes')} busyLabel={t('patient.profile_page.saving')} dataPt="save-btn" />
         </div>
       </form>

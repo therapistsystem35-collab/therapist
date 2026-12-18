@@ -142,7 +142,7 @@ it('L08 stops a returning patient too, after the file matched, and creates no ap
     adminBlock('71 123 456', $therapist->id);
     createRequestPhone($therapist, '71 123 456');
 
-    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null]);
+    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null]);
 
     expect($result->status)->toBe(R::BLOCKED)->and(AppointmentSchedule::query()->count())->toBe(0);
 });

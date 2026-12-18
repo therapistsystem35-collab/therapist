@@ -24,7 +24,7 @@ function emailDirect(User $therapist, $location, string $phone, array $overrides
 {
     $patient = createRequestPatient($therapist, $phone);
     createRequestPhone($therapist, $phone, otpVerified: true);
-    createRequestSubmit($therapist, $location, array_merge(['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null], $overrides));
+    createRequestSubmit($therapist, $location, array_merge(['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null], $overrides));
 }
 
 it('words the confirmed booking email as the brief asks, in English and Arabic', function (): void {

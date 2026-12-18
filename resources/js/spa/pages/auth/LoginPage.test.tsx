@@ -256,7 +256,7 @@ describe('LoginPage', () => {
       expect(byRole(page.root, 'heading', 'تسجيل الدخول إلى TheraLink')).not.toBeNull();
       expect(byLabel(page.root, 'البريد الإلكتروني أو رقم الهاتف')).not.toBeNull();
       expect(byLabel(page.root, 'كلمة المرور')).not.toBeNull();
-      expect(hasText(page.root, 'نظام إدارة المعالجين')).toBe(true);
+      expect(hasText(page.root, 'تسجيل الدخول إلى TheraLink')).toBe(true);
       expect(hasText(page.root, 'دخول آمن للمعالجين والمرضى')).toBe(true);
       expect(signIn(page.root).textContent).toBe('تسجيل الدخول');
       expect(byRole(page.root, 'link', 'العودة إلى الرئيسية')?.getAttribute('href')).toBe('/ar/home');
@@ -287,11 +287,11 @@ describe('LoginPage', () => {
       expect(footer.querySelector('a')?.nextSibling?.textContent).toBe(' مع مسؤول العيادة للحصول على صلاحية الدخول.');
     });
 
-    it('isolates the +961 part of the identity placeholder so it keeps its order in right-to-left', async () => {
+    it('keeps the country code example readable in the persistent Arabic hint', async () => {
       const page = await open({}, 'ar');
-      const placeholder = page.root.querySelector<HTMLInputElement>('input[name="email"]')!.getAttribute('placeholder');
-
-      expect(placeholder).toBe('البريد الإلكتروني أو رقم الهاتف (\u2066+961...\u2069)');
+      const field = page.root.querySelector<HTMLInputElement>('input[name="email"]')!;
+      expect(field.getAttribute('aria-describedby')).toContain('auth-identifier');
+      expect(page.root.querySelector('#auth-identifier')?.textContent).toContain('\u2066+961\u2069');
     });
 
     it('translates the lockout button and the Turnstile text, and asks Turnstile for Arabic', async () => {

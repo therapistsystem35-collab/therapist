@@ -34,6 +34,7 @@ function guardProduction(string $command = 'queue:work'): void
     config()->set('booking.phone_hash_key', 'phone-key');
     config()->set('booking.manage_token_key', 'manage-key');
     config()->set('booking.ip_hash_key', 'ip-key');
+    config()->set('booking.code_hash_key', 'code-key');
     app()->detectEnvironment(fn () => 'production');
 }
 

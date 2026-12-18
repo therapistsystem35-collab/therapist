@@ -15,6 +15,7 @@ enum BookingScreen: string
     case Times = 'times';
     case Details = 'details';
     case Code = 'code';
+    case Patient = 'patient';
     case Review = 'review';
     case Done = 'done';
     case Closed = 'closed';

@@ -53,7 +53,7 @@ final class BookingPortalRepository
             return new Collection;
         }
 
-        return BookingRequest::query()
+        $recent = BookingRequest::query()
             ->where(function (Builder $q) use ($phoneHash, $patientIds): void {
                 if ($patientIds !== []) {
                     $q->orWhereIn('appointment_schedule_id', AppointmentSchedule::query()->select('id')->whereIn('patient_id', $patientIds));
@@ -67,5 +67,19 @@ final class BookingPortalRepository
             ->orderByDesc('id')
             ->limit($limit)
             ->get();
+
+        if ($patientIds === []) {
+            return $recent;
+        }
+
+        $upcoming = BookingRequest::query()
+            ->whereIn('appointment_schedule_id', AppointmentSchedule::query()
+                ->select('id')
+                ->whereIn('patient_id', $patientIds)
+                ->where('date', '>=', now()->subDay()->toDateString()))
+            ->whereNotIn('id', $recent->modelKeys())
+            ->get();
+
+        return $recent->merge($upcoming);
     }
 }

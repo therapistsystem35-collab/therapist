@@ -71,8 +71,9 @@ return [
     |---------------------------------------------------------------------------
     |
     | A returning patient books on the public link with the phone and this
-    | code, never the file number. Random, unique per therapist, from
-    | characters that cannot be misread (no 0/O, 1/I/L, 2/Z, 5/S, 8/B).
+    | code, never the file number. One code per patient account (shared by
+    | all of that patient's therapists), random, from characters that cannot
+    | be misread (no 0/O, 1/I/L, 2/Z, 5/S, 8/B).
     | Length of new codes; anything below 6 is raised to 6
     | (PatientBookingCode::length). Existing codes keep their length.
     |
@@ -183,6 +184,34 @@ return [
     */
 
     'ip_hash_key' => env('BOOKING_IP_HASH_KEY'),
+
+    /*
+    |---------------------------------------------------------------------------
+    | Patient booking code hash key
+    |---------------------------------------------------------------------------
+    |
+    | HMAC-SHA256 secret for `users.booking_code_hash`, the lookup copy of the
+    | account booking code. Its own key, never APP_KEY and never another
+    | booking key, and there is no fallback: a missing value fails loudly.
+    | Rotating it invalidates every code hash (regenerate each code after).
+    |
+    */
+
+    'code_hash_key' => env('BOOKING_CODE_HASH_KEY'),
+
+    /*
+    |---------------------------------------------------------------------------
+    | Support contact shown beside "Lost your code?"
+    |---------------------------------------------------------------------------
+    |
+    | Empty means config('contact.phone_e164') / config('contact.to_email')
+    | (resolved at read time by BookingSupport).
+    |
+    */
+
+    'support_whatsapp' => env('BOOKING_SUPPORT_WHATSAPP'),
+
+    'support_email' => env('BOOKING_SUPPORT_EMAIL'),
 
     /*
     |---------------------------------------------------------------------------

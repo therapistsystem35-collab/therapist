@@ -11,6 +11,7 @@ use App\Domains\Patients\Enums\BloodType;
 use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\AccountBookingCodeService;
 use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
@@ -95,11 +96,14 @@ final class AdminPatientDetailResource extends JsonResource
                     'type' => $therapistProfile?->type?->value,
                     'plan' => $therapistUser?->subscriptions?->first()?->plan?->name,
                     'file_no' => $link->file_no ?? '—',
-                    // HUS-90: what the patient books with on this therapist's page. Admin and the patient only, never a therapist.
-                    'booking_code' => $link->booking_code,
                     'first_visit' => $link->first_visit_date?->format(self::DATE_FORMAT),
                 ];
             })->values()->all(),
+            // The account's booking code (one for all therapists). Admin and the patient only, never a therapist.
+            'booking_code' => [
+                'value' => $user->isPatient() ? $user->booking_code_encrypted : null,
+                'can_regenerate' => app(AccountBookingCodeService::class)->isActivated($user),
+            ],
             'portal' => [
                 'badge' => $this->badge->value,
                 'can_send' => $context !== null && $context->showSection,

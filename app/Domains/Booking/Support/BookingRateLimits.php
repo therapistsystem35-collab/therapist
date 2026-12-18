@@ -96,9 +96,10 @@ final class BookingRateLimits
         return 'booking-created:phone:'.$phoneHash;
     }
 
-    public static function fileMatchPhoneKey(int $therapistId, string $phoneHash): string
+    /** Per phone across all therapists: the booking code belongs to the account, not to one therapist. */
+    public static function fileMatchPhoneKey(string $phoneHash): string
     {
-        return 'booking-file-match:phone:'.$therapistId.':'.$phoneHash;
+        return 'booking-file-match:phone:'.$phoneHash;
     }
 
     public static function fileMatchIpKey(string $ipHash): string
@@ -114,15 +115,15 @@ final class BookingRateLimits
         return RateLimiter::tooManyAttempts(self::fileMatchIpKey($ipHash), self::limit('file_match_fails_per_ip_per_hour'));
     }
 
-    public static function fileMatchLocked(int $therapistId, string $phoneHash, string $ipHash): bool
+    public static function fileMatchLocked(string $phoneHash, string $ipHash): bool
     {
         return self::fileMatchIpLocked($ipHash)
-            || RateLimiter::tooManyAttempts(self::fileMatchPhoneKey($therapistId, $phoneHash), self::limit('file_match_fails_per_phone_per_hour'));
+            || RateLimiter::tooManyAttempts(self::fileMatchPhoneKey($phoneHash), self::limit('file_match_fails_per_phone_per_hour'));
     }
 
-    public static function hitFileMatchFailure(int $therapistId, string $phoneHash, string $ipHash): void
+    public static function hitFileMatchFailure(string $phoneHash, string $ipHash): void
     {
-        RateLimiter::hit(self::fileMatchPhoneKey($therapistId, $phoneHash), self::HOUR);
+        RateLimiter::hit(self::fileMatchPhoneKey($phoneHash), self::HOUR);
         RateLimiter::hit(self::fileMatchIpKey($ipHash), self::HOUR);
     }
 

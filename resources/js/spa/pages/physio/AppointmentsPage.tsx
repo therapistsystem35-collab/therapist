@@ -3,8 +3,9 @@ import { RequestContact } from '@/components/common/appointments/RequestContact'
 import { RecentlyBooked } from '@/components/common/appointments/RecentlyBooked';
 import { UntoldPatients } from '@/components/common/appointments/UntoldPatients';
 import { Text } from '@/components/common/Text';
+import { Alert } from '@/components/common/Alert';
 import { Badge } from '@/components/common/Badge';
-import { BoxList, BoxRow } from '@/components/common/BoxList';
+import { BoxList } from '@/components/common/BoxList';
 import { axiosFieldErrors } from '@/lib/api/errors';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Textarea } from '@/components/common/Textarea';
@@ -19,7 +20,7 @@ import { Fieldset } from '@/components/common/Fieldset';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { DateClickInfo, EventClickInfo, EventDropInfo, EventResizeDoneInfo, EventSourceFuncInfo, EventInput } from '@fullcalendar/react';
-import { Building2Icon, GlobeIcon, HouseIcon, Icon, InboxIcon } from '@/components/common/icons';
+import { Building2Icon, CalendarDaysIcon, ClockIcon, MapPinIcon, TriangleAlertIcon, GlobeIcon, HouseIcon, Icon, InboxIcon } from '@/components/common/icons';
 import { Calendar, type AppointmentsCalendarRef } from '@/components/common/canvas/calendar/Calendar';
 import { CalendarFrame, CalendarFrameGrid } from '@/components/common/canvas/calendar/CalendarFrame';
 import { useCalendarFrameSize } from '@/components/common/canvas/calendar/useCalendarFrameSize';
@@ -561,52 +562,69 @@ export function AppointmentsPage(): ReactNode {
               <EmptyState size="compact" title={t('physio.appointments_page.no_requests_waiting')} description={t('physio.appointments_page.new_online_booking_requests_show_up_here')} icon={InboxIcon} />
             ) : (
               <BoxList label={t('physio.appointments_page.booking_requests')}>
-              {requests.data?.rows.map((row) => (
-              <BoxRow key={row.id} variant="muted">
-              <div className="flex flex-col gap-3" data-request-row>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    {waiting.length > 1
-                      ? <Checkbox id={`request-${row.id}`} label={row.name} checked={ticked.includes(row.id)} onCheckedChange={(on) => tick(row.id, on)} />
-                      : <Text weight="semibold">{row.name}</Text>}
-                    <Text size="caption" tone="muted">{row.typeLabel} · {row.dateLabel} · {row.timeLabel} · {row.durationLabel}</Text>
-                    {row.locationName ? <Text size="caption" tone="muted">{row.locationName}</Text> : null}
-                  </div>
-                  {row.timeLeft ? <Badge tone="neutral">{row.timeLeft}</Badge> : null}
-                </div>
-                {row.forText ? <div data-booking-for><Text size="caption">{row.forText}</Text></div> : null}
-                {row.conflictText ? <Text size="caption" tone="warning">{row.conflictText}</Text> : null}
-                {row.limitWarning ? <div data-limit-warning><Text size="caption" tone="warning">{row.limitWarning}</Text></div> : null}
-                {row.blockedText ? <Text size="caption" tone="danger" role="alert">{row.blockedText}</Text> : null}
-                <Cluster>
-                  <Text size="caption" tone="muted">{t('physio.appointment_status.missed_bookings')}: {row.strikesLabel}</Text>
-                  {row.strikes > 0 ? <Button writes variant="secondary" size="sm" type="button" disabled={resetStrikes.isPending} onClick={() => resetStrikes.mutate(row.id)}>{t('physio.appointment_status.reset')}</Button> : null}
-                </Cluster>
-                <RequestContact
-                  phone={row.phone}
-                  whatsAppUrl={row.whatsAppUrl}
-                  callUrl={row.callUrl}
-                  whatsAppLabel={t('physio.appointments_page.whatsapp')}
-                  callLabel={t('physio.appointments_page.call')}
-                />
-                {row.ownerPatientName ? <div data-owner-file><Text size="caption" tone="muted">{t('physio.appointments_page.number_on_file', { name: row.ownerPatientName })}</Text></div> : null}
-                <div className="flex flex-wrap items-center gap-2">
-                  {row.canAccept ? (
-                    <Button writes
-                      variant="primary"
-                      type="button"
-                      disabled={acceptRequest.isPending}
-                      onClick={() => (row.needsChoice
-                        ? openAccept(row)
-                        : acceptRequest.mutate({ id: row.id, choice: '', full_name: row.accept.name }, { onSuccess: refetch }))}
-                    >{t('physio.appointments_page.accept')}</Button>
-                  ) : null}
-                  {row.canAccept && row.canChoose ? <Button writes variant="secondary" type="button" onClick={() => openAccept(row)}>{t('physio.appointments_page.more_options')}</Button> : null}
-                  <Button writes variant="danger" type="button" onClick={() => setRejecting([row.id])}>{t('physio.appointments_page.reject')}</Button>
-                </div>
-              </div>
-              </BoxRow>
-              ))}
+                {requests.data?.rows.map((row) => (
+                  <li key={row.id} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3 text-sm" data-request-row>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
+                        {waiting.length > 1
+                          ? <Checkbox id={`request-${row.id}`} label={row.name} checked={ticked.includes(row.id)} onCheckedChange={(on) => tick(row.id, on)} />
+                          : <Text weight="semibold">{row.name}</Text>}
+                        <Badge tone="primary">{row.typeLabel}</Badge>
+                      </div>
+                      {row.timeLeft ? (
+                        <span className="inline-flex items-center gap-1 text-muted-foreground">
+                          <Icon icon={ClockIcon} />
+                          <Text size="caption" tone="muted">{row.timeLeft}</Text>
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-col gap-1.5 rounded-md bg-muted/60 p-3">
+                      <div className="flex items-center gap-2">
+                        <Icon icon={CalendarDaysIcon} />
+                        <Text weight="semibold">{row.dateLabel} · {row.timeLabel}</Text>
+                        <Text size="caption" tone="muted">{row.durationLabel}</Text>
+                      </div>
+                      {row.locationName ? (
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Icon icon={MapPinIcon} />
+                          <Text size="caption" tone="muted">{row.locationName}</Text>
+                        </div>
+                      ) : null}
+                    </div>
+                    {row.forText ? <div data-booking-for><Text size="caption">{row.forText}</Text></div> : null}
+                    {row.conflictText ? <Alert tone="warning" icon={TriangleAlertIcon}>{row.conflictText}</Alert> : null}
+                    {row.limitWarning ? <div data-limit-warning><Text size="caption" tone="warning">{row.limitWarning}</Text></div> : null}
+                    {row.blockedText ? <Text size="caption" tone="danger" role="alert">{row.blockedText}</Text> : null}
+                    {row.strikes > 0 ? (
+                      <Cluster>
+                        <Text size="caption" tone="muted">{t('physio.appointment_status.missed_bookings')}: {row.strikesLabel}</Text>
+                        <Button writes variant="secondary" size="sm" type="button" disabled={resetStrikes.isPending} onClick={() => resetStrikes.mutate(row.id)}>{t('physio.appointment_status.reset')}</Button>
+                      </Cluster>
+                    ) : null}
+                    <RequestContact
+                      phone={row.phone}
+                      whatsAppUrl={row.whatsAppUrl}
+                      callUrl={row.callUrl}
+                      whatsAppLabel={t('physio.appointments_page.whatsapp')}
+                      callLabel={t('physio.appointments_page.call')}
+                    />
+                    {row.ownerPatientName ? <div data-owner-file><Text size="caption" tone="muted">{t('physio.appointments_page.number_on_file', { name: row.ownerPatientName })}</Text></div> : null}
+                    <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                      {row.canAccept ? (
+                        <Button writes
+                          variant="primary"
+                          type="button"
+                          disabled={acceptRequest.isPending}
+                          onClick={() => (row.needsChoice
+                            ? openAccept(row)
+                            : acceptRequest.mutate({ id: row.id, choice: '', full_name: row.accept.name }, { onSuccess: refetch }))}
+                        >{t('physio.appointments_page.accept')}</Button>
+                      ) : null}
+                      {row.canAccept && row.canChoose ? <Button writes variant="secondary" type="button" onClick={() => openAccept(row)}>{t('physio.appointments_page.more_options')}</Button> : null}
+                      <Button writes variant="danger-outline" type="button" faceClassName="ms-auto" onClick={() => setRejecting([row.id])}>{t('physio.appointments_page.reject')}</Button>
+                    </div>
+                  </li>
+                ))}
               </BoxList>
             )}
             <RecentlyBooked title={t('physio.appointments_page.recently_booked')} rows={requests.data?.recent ?? []} />

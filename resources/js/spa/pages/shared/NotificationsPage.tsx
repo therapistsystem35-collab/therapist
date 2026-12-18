@@ -304,7 +304,6 @@ export function NotificationsPage() {
     setSelected(rows.map((row) => row.id));
   };
 
-  // Patient and physio: title lives in the shell breadcrumb (sr-only h1 only). Admin keeps a visible header + broadcast.
   const subtitle = admin ? c('subtitle') : undefined;
 
   return (
@@ -320,7 +319,7 @@ export function NotificationsPage() {
           )}
         />
       ) : (
-        <h1 className="sr-only">{c('notifications')}</h1>
+        <h1 className={panel === 'patient' ? undefined : 'sr-only'}>{c('notifications')}</h1>
       )}
       {panel === 'admin' ? <BroadcastModal form={broadcast} /> : null}
 
@@ -397,7 +396,7 @@ export function NotificationsPage() {
             </>
           ) : (
           <>
-            <Button variant="soft" size="record" faceClassName={TINTED} type="button" icon={<Icon icon={CheckIcon} />} disabled={!hasSelection || markRead.isPending} onClick={markSelectedRead}>{c('mark_read')}</Button>
+            {(panel !== 'patient' || hasSelection) && <Button variant="soft" size="record" faceClassName={TINTED} type="button" icon={<Icon icon={CheckIcon} />} disabled={!hasSelection || markRead.isPending} onClick={markSelectedRead}>{c('mark_read')}</Button>}
             {hasSelection ? (
               <>
                 <Badge tone="neutral">{selectAll ? c('all_value_selected', { value: inbox?.meta.total ?? 0 }) : c('value_selected', { value: selected.length })}</Badge>
@@ -570,7 +569,7 @@ function NotificationRow({
   const subjectIcon = exportRow ? <Icon icon={row.exportReady ? DownloadIcon : TriangleAlertIcon} size="sm" /> : undefined;
   const label = c(row.unread ? 'unread_notification' : 'read_notification', { title: row.title });
   const note = viewing ? c('currently_viewing') : undefined;
-  const checkbox = <Checkbox size="md" aria-label={c('select_notification')} checked={picked} onClick={(event) => event.stopPropagation()} onCheckedChange={onToggle} />;
+  const checkbox = <Checkbox size="md" aria-label={spaConfig().panel === 'patient' ? c('select_notification')+' · '+row.title : c('select_notification')} checked={picked} onClick={(event) => event.stopPropagation()} onCheckedChange={onToggle} />;
 
   if (admin) {
     return (

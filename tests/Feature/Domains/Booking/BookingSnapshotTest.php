@@ -87,10 +87,23 @@ function bookingSnapshotScreens(string $lang): array
     $take('details-returning', $test->getJson("/book/{$slug}/details{$q}"));
     publicFlowReturningDetails($slug, 'WRONG-1', '71 765 432');
     $take('details-nomatch', $test->getJson("/book/{$slug}/details{$q}"));
-    publicFlowReturningDetails($slug, (string) $patient->booking_code, '71 765 432');
+    publicFlowReturningDetails($slug, (string) bookingCodeFor($patient), '71 765 432');
     $test->post("/book/{$slug}/review", $review);
     $confirmed = $tokenFrom($take('done-confirmed', $test->getJson("/book/{$slug}/done{$q}")));
     $take('manage-confirmed', $test->getJson("/booking/{$confirmed}{$q}"));
+
+    // "Who is this booking for?": a guardian whose phone reaches the own file and a dependent (first names only).
+    $guardian = createRequestPatient($therapist, '71 654 321', 'Maya', 'Haddad');
+    createRequestDependent($therapist, $guardian, 'Lina', 'Haddad');
+    $start('returning');
+    $test->post("/book/{$slug}/time", ['date' => '2026-11-05', 'time' => '14:00']);
+    publicFlowReturningDetails($slug, bookingCodeFor($guardian), '71 654 321');
+    $take('patient', $test->getJson("/book/{$slug}/patient{$q}"));
+    // The choices carry randomized encrypted ids: placeholders, like the database ids.
+    $screens['patient']['json']['props']['patients'] = array_map(
+        static fn (array $row): array => [...$row, 'id' => '{patient}'],
+        $screens['patient']['json']['props']['patients'],
+    );
 
     // "This time was just taken".
     $start('new');
@@ -169,7 +182,7 @@ function bookingSnapshotPath(string $name, string $lang): string
 
 const BOOKING_SNAPSHOT_SCREENS = [
     'landing', 'location', 'time', 'times', 'details-new', 'review', 'done-pending', 'manage-pending',
-    'manage-confirm', 'details-returning', 'details-nomatch', 'done-confirmed', 'manage-confirmed', 'taken',
+    'manage-confirm', 'details-returning', 'details-nomatch', 'done-confirmed', 'manage-confirmed', 'patient', 'taken',
     'details-otp', 'code', 'notice', 'manage-limited', 'closed', 'inactive', 'manage-gone',
 ];
 

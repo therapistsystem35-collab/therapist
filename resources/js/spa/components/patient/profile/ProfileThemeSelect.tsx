@@ -1,25 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSavePatientTheme, type PatientThemePreference } from '@/lib/api/shared/shell';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
+import { PATIENT_PHONE_QUERY, patientVisualTheme } from '@/lib/theme/patientTheme';
 import { visualTheme, writeDataTheme } from '@/shells/shared/ThemeSelector';
 import { t } from '@/lib/i18n/t';
-import { ChevronDownGlyph, ThemeCheckGlyph } from '@/components/common/icons/custom/PatientProfileIcons';
-import {
-  themeCheckClass,
-  themeChevronClass,
-  themeDropdownClass,
-  themeLabelClass,
-  themeMenuClass,
-  themeMenuItemClass,
-  themeSelectorClass,
-  themeSwatchClass,
-  themeTriggerClass,
-} from './profileThemeClasses';
+import { ChevronDown } from 'lucide-react';
 
-/**
- * The production appearance control (resources/views/livewire/patient-theme-selector.blade.php): a "Theme" label and a
- * dropdown of Colored / White / Dark. It saves through the same patient-theme API and boot script as the shell's selector,
- * which this page does not use because the shell's inline form is a four-way segmented control.
- */
 type Visual = 'colored' | 'white' | 'dark';
 
 const THEMES: Array<{ value: Visual; preference: PatientThemePreference }> = [
@@ -38,14 +24,19 @@ function readPreference(): PatientThemePreference {
 }
 
 const label = (value: Visual): string =>
-  value === 'colored' ? t('patient.profile_page.theme_colored') : value === 'white' ? t('patient.profile_page.theme_white') : t('patient.profile_page.theme_dark');
+  value === 'colored'
+    ? t('patient.profile_page.theme_colored')
+    : value === 'white'
+      ? t('patient.profile_page.theme_white')
+      : t('patient.profile_page.theme_dark');
 
 export function ProfileThemeSelect() {
   const [preference, setPreference] = useState<PatientThemePreference>(readPreference);
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
   const save = useSavePatientTheme();
-  const current = visualTheme(preference) as Visual;
+  const phone = useMediaQuery(PATIENT_PHONE_QUERY);
+  const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
+  const current = patientVisualTheme(preference, phone, prefersDark);
+  const options = phone ? THEMES.filter((theme) => theme.value !== 'colored') : THEMES;
 
   useEffect(() => {
     const onApplied = (event: Event) => {
@@ -56,31 +47,8 @@ export function ProfileThemeSelect() {
     return () => document.removeEventListener('patient-theme-applied', onApplied);
   }, []);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-      }
-    };
-    const onPointer = (event: MouseEvent) => {
-      if (root.current && !root.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onPointer);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onPointer);
-    };
-  }, [open]);
-
   const apply = (next: PatientThemePreference) => {
     const previous = preference;
-    setOpen(false);
     if (next === previous) {
       return;
     }
@@ -95,34 +63,23 @@ export function ProfileThemeSelect() {
   };
 
   return (
-    <div className={themeSelectorClass} ref={root} aria-label={t('patient.profile_page.panel_theme')}>
-      <span className={themeLabelClass}>
-        {t('patient.profile_page.theme')}
-      </span>
-      <div className={themeDropdownClass}>
-        <button type="button" className={themeTriggerClass} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-          <span className="truncate">{label(current)}</span>
-          <span className={themeChevronClass}><ChevronDownGlyph /></span>
-        </button>
-        {open ? (
-          <div className={themeMenuClass} role="menu">
-            {THEMES.map((theme) => (
-              <button
-                key={theme.value}
-                type="button"
-                role="menuitemradio"
-                aria-checked={current === theme.value}
-                className={themeMenuItemClass(current === theme.value)}
-                onClick={() => apply(theme.preference)}
-              >
-                <span className={themeSwatchClass(theme.value)} aria-hidden="true" />
-                <span>{label(theme.value)}</span>
-                <span className={themeCheckClass(current === theme.value)}><ThemeCheckGlyph /></span>
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-    </div>
+    <span className="pt-setting-value">
+      {label(current)} <ChevronDown aria-hidden="true" size={17} />
+      <select
+        aria-label={t('patient.profile_page.appearance')}
+        disabled={save.isPending}
+        value={current}
+        onChange={(event) => {
+          const theme = options.find((item) => item.value === event.target.value);
+          if (theme) apply(theme.preference);
+        }}
+      >
+        {options.map((theme) => (
+          <option key={theme.value} value={theme.value}>
+            {label(theme.value)}
+          </option>
+        ))}
+      </select>
+    </span>
   );
 }

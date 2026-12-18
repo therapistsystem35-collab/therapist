@@ -48,7 +48,7 @@ export function AuthShell({
       <div className={cn(authLayerClass, authMidLayerClass)} aria-hidden="true" />
       <div className={cn(authLayerClass, authFrontLayerClass)} aria-hidden="true" />
 
-      <div className="relative z-1 flex items-center justify-center min-h-full p-4">
+      <div className="tl-login__body relative z-1 flex items-center justify-center min-h-full p-4">
         {home ? (
           <a href={`/${locale}/home`} className={authHomeClass}>
             <LoginHomeIcon className="shrink-0" />

@@ -7,7 +7,6 @@ import { NotFoundPage, RouteErrorPage } from './pages/shared/RouteErrorPage';
 import { isChunkLoadError, reloadForNewDeploy } from './lib/navigation/staleChunk';
 import { spaConfig } from './lib/spaConfig';
 import { appQueryClient } from './lib/api/queryClient';
-import { caseDetailQuery, caseDocumentsQuery } from './lib/api/physio/cases';
 
 /** A chunk that 404s after a deploy reloads the page once; otherwise the error reaches the errorElement. */
 async function importPage<T>(load: () => Promise<T>): Promise<T> {
@@ -34,12 +33,13 @@ function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, n
  * Same keys and functions as useCaseDetail / useCaseDocuments, so the page finds them in flight. A failure stays
  * quiet here (the page's own read reports it); a 401 still reaches the API client's login redirect.
  */
-function prefetchCasePage() {
+async function prefetchCasePage(load: () => Promise<typeof import('./lib/api/physio/cases')>) {
   const queryClient = appQueryClient();
   const params = new URLSearchParams(window.location.search);
   const patientId = params.get('patient_id') ?? '';
   const caseId = params.get('case_id') ?? '';
   if (patientId === '' || caseId === '') return;
+  const {caseDetailQuery, caseDocumentsQuery} = await load();
   void queryClient.prefetchQuery({ ...caseDetailQuery(patientId, caseId), meta: { quiet: true } });
   void queryClient.prefetchQuery({ ...caseDocumentsQuery(patientId, caseId), meta: { quiet: true } });
 }
@@ -177,7 +177,8 @@ const routes: RouteObject[] = [
             {
               path: 'patients/case',
               lazy: () => {
-                prefetchCasePage();
+                // Keep the physiotherapy API out of patient and public bundles.
+                void prefetchCasePage(() => import('./lib/api/physio/cases')).catch(() => undefined);
                 return page(() => import('./pages/physio/patients/CaseDetailPage'), 'CaseDetailPage')();
               },
             },
@@ -203,6 +204,9 @@ const routes: RouteObject[] = [
             { path: 'notifications', lazy: page(() => import('./pages/shared/NotificationsPage'), 'NotificationsPage') },
             { path: 'therapist/:encryptedPatientId', lazy: page(() => import('./pages/patient/TherapistDetailPage'), 'TherapistDetailPage') },
             { path: 'case/:encryptedInjuryId', lazy: page(() => import('./pages/patient/CaseDetailPage'), 'CaseDetailPage') },
+            { path: 'care', lazy: page(() => import('./pages/patient/HomePage'), 'CarePage') },
+            { path: 'visits', lazy: page(() => import('./pages/patient/BookAppointmentPage'), 'VisitsPage') },
+            { path: 'online-booking', lazy: page(() => import('./pages/patient/BookAppointmentPage'), 'OnlineBookingPage') },
             { path: 'book-appointment', lazy: page(() => import('./pages/patient/BookAppointmentPage'), 'BookAppointmentPage') },
             { path: '*', element: <NotFoundPage /> },
           ],

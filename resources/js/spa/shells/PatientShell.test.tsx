@@ -6,12 +6,14 @@ import { renderPage } from '@/test/renderPage';
 import { meData, navGroup, navItem, shellData } from '@/test/shell';
 import { PatientShell } from './PatientShell';
 
-const home = navItem('Home', '/patient-dashboard', { icon: 'heroicon-o-home', active_paths: ['/patient-dashboard', '/patient-dashboard/therapist/*', '/patient-dashboard/case/*'] });
+const home = navItem('Home', '/patient-dashboard', { icon: 'heroicon-o-home' });
+const visits = navItem('Visits','/patient-dashboard/visits',{icon:'heroicon-o-calendar-days'});
+const care = navItem('Care','/patient-dashboard/care',{icon:'heroicon-o-heart', active_paths: ['/patient-dashboard/care', '/patient-dashboard/therapist/*', '/patient-dashboard/case/*'] });
 const notifications = navItem('Notifications', '/patient-dashboard/notifications', { icon: 'heroicon-o-bell', badge: 'notifications' });
 const profile = navItem('Profile', '/patient-dashboard/profile', { icon: 'heroicon-o-user-circle' });
 
 const shell = shellData('patient', {
-  navigation: [navGroup(null, [home, notifications, profile])],
+  navigation: [navGroup(null, [home, visits, care, notifications, profile])],
   badges: { notifications: 3, contact_submissions: null },
   brand: { logo: '/Images/white-logo-dashbaord.png', logo_light: '/Images/Logo-dashboards.webp', icon: '/Images/white icon.png', icon_light: '/Images/black icon.png' },
   urls: { dashboard: '/patient-dashboard', logout: '/patient-dashboard/logout', settings: '/patient-dashboard/profile' },
@@ -40,35 +42,36 @@ afterEach(() => {
 });
 
 describe('PatientShell', () => {
-  it('names the panel "Your treatment" in the top bar and "Treatment" on the phone bar', async () => {
+  it('shows the four primary destinations with notifications in the header', async () => {
     const page = await open();
     await waitFor(() => pt(page.root, 'mobile-nav')[0]);
 
     expect(hasText(pt(page.root, 'breadcrumb')[0]!, 'Your treatment')).toBe(true);
     const bar = pt(page.root, 'mobile-nav')[0]!;
     expect(bar.getAttribute('aria-label')).toBe('Main navigation');
-    expect(allByRole(bar, 'link').map((link) => link.textContent)).toEqual(['Treatment', '3Notifications', 'Profile']);
-    expect(pt(page.root, 'mobile-nav-link')).toHaveLength(3);
-    expect(hasText(pt(page.root, 'mobile-header')[0]!, 'TheraLink Your treatment portal')).toBe(true);
+    expect(allByRole(bar, 'link').map((link) => link.textContent)).toEqual(['Home','Visits','Care','Profile']);
+    expect(pt(page.root, 'mobile-nav-link')).toHaveLength(4);
+    expect(pt(page.root, 'mobile-header')[0]?.querySelector('img')?.alt).toBe('TheraLink');
+    expect(pt(page.root,'topbar')[0]?.querySelector('a[href="/patient-dashboard/notifications"]')).not.toBeNull();
   });
 
-  it('lists Home, Notifications and Profile in the sidebar with the unread count, and marks the current one', async () => {
+  it('lists all destinations in the sidebar with the unread count, and marks the current one', async () => {
     const page = await open();
     await waitFor(() => pt(page.root, 'sidebar')[0]);
 
     const items = pt(page.root, 'nav-item');
-    expect(items.map((item) => textOf(item))).toEqual(['Home', 'Notifications', 'Profile']);
+    expect(items.map((item) => textOf(item))).toEqual(['Home','Visits','Care','Notifications','Profile']);
     expect(pt(page.root, 'nav-item-active').map((item) => textOf(item))).toEqual(['Home']);
     expect(items[0]!.getAttribute('aria-current')).toBe('page');
-    expect(textOf(items[1]!.parentElement)).toBe('Notifications3');
+    expect(textOf(items[3]!.parentElement)).toBe('Notifications3');
     expect(pt(page.root, 'sidebar-logo')[0]?.getAttribute('href')).toBe('/patient-dashboard');
   });
 
-  it('keeps Home selected on a therapist or case page', async () => {
+  it('keeps Care selected on a therapist or case page', async () => {
     const page = await open({ path: '/patient-dashboard/case/abc' });
     await waitFor(() => pt(page.root, 'nav-item-active')[0]);
 
-    expect(pt(page.root, 'nav-item-active').map((item) => textOf(item))).toEqual(['Home']);
+    expect(pt(page.root, 'nav-item-active').map((item) => textOf(item))).toEqual(['Care']);
   });
 
   it('shows the account, with Sign out, at the foot of the sidebar', async () => {
@@ -137,7 +140,7 @@ describe('PatientShell', () => {
     await waitFor(() => pt(page.root, 'sidebar')[0]);
 
     expect(byRole(page.root, 'button', 'التبديل إلى الإنجليزية')?.textContent).toBe('English');
-    expect(pt(page.root, 'nav-item').map((item) => textOf(item))).toEqual(['الرئيسية', 'الإشعارات', 'الملف الشخصي']);
+    expect(pt(page.root, 'nav-item').map((item) => textOf(item))).toEqual(['الرئيسية','المواعيد','العلاج','الإشعارات', 'الملف الشخصي']);
     expect(textOf(pt(page.root, 'mobile-nav')[0])).toContain('العلاج');
     expect(hasText(pt(page.root, 'breadcrumb')[0]!, 'علاجك')).toBe(true);
     expect(byRole(page.root, 'button', 'قائمة الحساب')).not.toBeNull();

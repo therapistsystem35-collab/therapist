@@ -37,7 +37,7 @@ function changeBook($therapist, $location, string $phone, string $time): array
 {
     $patient = createRequestPatient($therapist, $phone);
     createRequestPhone($therapist, $phone);
-    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'startTime' => $time]);
+    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'startTime' => $time]);
     expect($result->status)->toBe('confirmed');
 
     return [AppointmentSchedule::query()->findOrFail($result->appointmentId), $result->plainToken, $patient];
@@ -96,7 +96,7 @@ it('I03 changes to another location', function (): void {
 it('I04 a time overlapping the patient own other appointment is refused', function (): void {
     [$therapist, [$first, $second], $appointment, $token, $patient] = changeSetUp([], [2, 2]);
     createRequestPhone($therapist, '71 123 456');
-    createRequestSubmit($therapist, $first, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'startTime' => '15:00']);
+    createRequestSubmit($therapist, $first, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'startTime' => '15:00']);
 
     expect(change($token, $first, '15:00'))->toBe(ManageChangeResult::PATIENT_BUSY)
         ->and(changeState($appointment))->toBe('2026-11-04 10:00 @'.$first->id);

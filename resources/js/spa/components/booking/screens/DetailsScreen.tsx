@@ -500,7 +500,8 @@ export function DetailsScreen({ payload }: { payload: BookingPayload }): ReactNo
                 required
               />
               <p className="mt-2 mb-0 text-[0.8125rem] text-tl-muted" id="booking_code-hint">
-                {t('booking.details.booking_code_hint')}
+                {t('booking.details.booking_code_hint')}{' '}
+                <a className="inline-flex min-h-11 items-center font-semibold underline" href="/patient-dashboard/profile#booking-code" target="_blank" rel="noopener noreferrer">{t('booking.mobile.find')}</a>
               </p>
               <BookingFieldError name="booking_code" error={codeError} />
               {!noMatch && !locked ? continueNew : null}

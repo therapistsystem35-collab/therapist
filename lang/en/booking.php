@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'mobile' => [
+        'help' => 'We can’t distinguish these files by first name. Contact the clinic to choose the right file.',
+        'find' => 'Open Profile to find your booking code',
+    ],
     'html_lang' => 'en',
     'meta_title' => 'Book an appointment',
     'brand' => 'TheraLink',
@@ -119,17 +123,22 @@ return [
         'phone_label' => 'Mobile number',
         'country' => 'Country code',
         'booking_code_label' => 'Booking code',
-        'booking_code_hint' => 'Your booking code is in your patient portal.',
+        'booking_code_hint' => 'Your booking code is on your profile page in the patient portal.',
         'name_label' => 'Full name',
         'name_hint' => 'Booking for a child? Enter the child\'s name.',
         'code_note' => 'We\'ll send a code on WhatsApp.',
         'send_code' => 'Send code',
         'no_match' => 'We couldn\'t find a file with these details.',
-        'no_match_next' => 'Please check your mobile number and booking code and try again, or continue as a new patient.',
+        'no_match_next' => 'Check your mobile number and booking code and try again. No booking code yet? Ask your therapist for an activation link, or continue as a new patient.',
         'locked' => 'Please continue as a new patient or contact the clinic.',
         'no_code' => 'No code? Continue as a new patient',
         'continue_new' => 'Continue as a new patient',
         'try_again' => 'Try again',
+    ],
+
+    'patient' => [
+        'title' => 'Who is this appointment for?',
+        'lead' => 'Choose the person you are booking for.',
     ],
 
     'code' => [
@@ -405,7 +414,7 @@ return [
     'physio_calendar' => [
         'blocked_title' => ':name (blocked number)',
         'online_badge' => 'Online booked',
-        'request_title' => ':name (request)',
+        'request_title' => 'Request · :name',
         'request_patient' => 'Patient',
         'request_status' => 'Booking request, waiting for you',
         'request_open' => 'Open the booking requests',
@@ -438,8 +447,8 @@ return [
         'clear' => 'Clear',
         'reject_selected' => 'Reject selected (:count)',
         'select_row' => 'Select :name',
-        'type_new' => 'New',
-        'type_returning' => 'Returning',
+        'type_new' => 'New patient',
+        'type_returning' => 'Returning patient',
         'fact_date' => 'Date',
         'fact_time' => 'Time',
         'fact_length' => 'Length',
@@ -450,8 +459,8 @@ return [
         'length_value' => ':count min',
         'strikes_none' => 'None',
         'strikes_count' => '{1} :count missed booking|[2,*] :count missed bookings',
-        'time_left_hours' => ':hours h :minutes min',
-        'time_left_minutes' => ':minutes min',
+        'time_left_hours' => 'Expires in :hours h :minutes min',
+        'time_left_minutes' => 'Expires in :minutes min',
         'expires_soon' => 'Expires soon',
         'location_removed' => 'Location removed',
         'location_unavailable' => 'Not available',
@@ -461,7 +470,7 @@ return [
         'owner_account' => 'This number already has a TheraLink account. When you accept, choose how to add this patient.',
         'same_time' => '{1} Same time: :count other request at this location. Accepting one may fill the time for the others.|[2,*] Same time: :count other requests at this location. Accepting one may fill the time for the others.',
         'conflict_location' => 'This location is no longer offered for online booking. You can reject this request.',
-        'conflict_slot' => 'This time no longer fits your schedule. You can reject this request.',
+        'conflict_slot' => 'This time is unavailable. Contact the patient to arrange another time, then reject this request.',
         'whatsapp' => 'WhatsApp',
         'whatsapp_label' => 'Message :name on WhatsApp',
         'call' => 'Call',

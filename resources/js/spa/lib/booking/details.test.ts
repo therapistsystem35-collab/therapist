@@ -31,7 +31,7 @@ describe('details screen', () => {
     expect(text).toContain('Booking code');
     expect(text).not.toMatch(/file number/i);
     expect(text).not.toMatch(/whatsapp/i);
-    expect(text).toContain('Your booking code is in your patient portal.');
+    expect(text).toContain('Your booking code is on your profile page in the patient portal.');
     expect(text).not.toContain("Don't know your booking code?");
   });
 
@@ -39,7 +39,7 @@ describe('details screen', () => {
     const text = textOf(renderBookingScreen(recorded('details-returning', 'ar')));
 
     expect(text).toContain('رمز الحجز');
-    expect(text).toContain('تجد رمز الحجز في بوابة المريض.');
+    expect(text).toContain('تجد رمز الحجز في صفحة ملفك الشخصي في بوابة المريض.');
     expect(text).not.toContain('رقم ملف');
     expect(text).not.toContain('واتساب');
   });

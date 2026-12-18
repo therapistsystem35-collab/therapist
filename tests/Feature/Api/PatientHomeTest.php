@@ -69,7 +69,7 @@ describe('patient home API', function (): void {
 
         $response = $this->actingAs($patientUser)->getJson('/api/patient/home')->assertOk();
 
-        $response->assertJsonPath('data.stats.therapists', 2)
+        $response->assertJsonPath('data.stats.therapists', 1)
             ->assertJsonPath('data.relationships.0.therapist.name', 'Jane Doe')
             ->assertJsonPath('data.relationships.0.status', 'approved')
             ->assertJsonPath('data.guardian', null)
@@ -90,7 +90,9 @@ describe('patient home API', function (): void {
                 ]],
             ]]);
 
-        expect($response->json('data.relationships'))->toHaveCount(1)
+        expect($response->json('data.relationships.0.personKey'))->toBeString()
+            ->toBe($response->json('data.people.0.key'))
+            ->and($response->json('data.relationships'))->toHaveCount(1)
             ->and(EncryptedId::decode($response->json('data.relationships.0.encryptedId')))->toBe((int) $approved->id);
     });
 
@@ -132,7 +134,7 @@ describe('patient home API', function (): void {
         $this->actingAs($patientUser)
             ->getJson('/api/patient/home')
             ->assertOk()
-            ->assertJsonPath('data.stats.therapists', 1)
+            ->assertJsonPath('data.stats.therapists', 0)
             ->assertJsonCount(0, 'data.relationships');
     });
 
@@ -203,17 +205,18 @@ describe('patient home API', function (): void {
     });
 });
 
-it('shows the patient their own booking code on each care team card, and nothing else carries it (HUS-90)', function (): void {
+it('no longer carries the booking code on the care team cards: it lives on the profile page (HUS-90)', function (): void {
     ['patientUser' => $patientUser, 'patient' => $patient] = patientHomeContext();
+    $code = bookingCodeFor($patient);
 
     $response = $this->actingAs($patientUser)->getJson('/api/patient/home')->assertOk();
 
-    expect($response->json('data.relationships.0.bookingCode'))->toBe($patient->booking_code)
-        ->and($response->json('data.relationships.0.bookingFor'))->toBeNull()
-        ->and(substr_count((string) $response->getContent(), (string) $patient->booking_code))->toBe(1);
+    expect($response->json('data.relationships.0'))->not->toHaveKey('bookingCode')
+        ->and((string) $response->getContent())->not->toContain($code)
+        ->and((string) $response->getContent())->not->toContain('booking_code');
 });
 
-it('shows a guardian the booking code of each dependent, named, next to their own (HUS-90)', function (): void {
+it('carries no booking code and no dependent code on any care team card, guardian or not (HUS-90)', function (): void {
     ['patientUser' => $guardianUser, 'patient' => $own, 'therapistUser' => $therapist] = patientHomeContext();
     $childUser = User::factory()->patient()->create(['first_name' => 'Lina', 'last_name' => 'Patient', 'phone' => null]);
     $child = Patient::factory()->create([
@@ -230,10 +233,10 @@ it('shows a guardian the booking code of each dependent, named, next to their ow
     $rows = collect($this->actingAs($guardianUser)->getJson('/api/patient/home')->assertOk()->json('data.relationships'))
         ->keyBy(fn (array $row): int => EncryptedId::decode($row['encryptedId']));
 
-    expect($rows[(int) $own->id]['bookingCode'])->toBe($own->booking_code)
-        ->and($rows[(int) $own->id]['bookingFor'])->toBeNull()
-        ->and($rows[(int) $child->id]['bookingCode'])->toBe($child->booking_code)
-        ->and($rows[(int) $child->id]['bookingFor'])->toBe('Lina');
+    expect($rows[(int) $own->id])->not->toHaveKey('bookingCode')
+        ->and($rows[(int) $own->id])->not->toHaveKey('bookingFor')
+        ->and($rows[(int) $child->id])->not->toHaveKey('bookingCode')
+        ->and($rows[(int) $child->id])->not->toHaveKey('bookingFor');
 
     // The therapist never reaches the portal home.
     $this->actingAs($therapist)->getJson('/api/patient/home')->assertForbidden();

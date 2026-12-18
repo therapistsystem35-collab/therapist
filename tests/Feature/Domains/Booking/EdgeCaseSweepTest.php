@@ -23,7 +23,7 @@ it('edge 12: a practice time zone change leaves requests and appointments on the
     $pending = acceptPending($therapist, $location, '71 100 001');
     $patient = createRequestPatient($therapist, '71 100 002');
     createRequestPhone($therapist, '71 100 002');
-    createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'date' => '2026-11-05']);
+    createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'date' => '2026-11-05']);
     $before = [$pending->fresh()->only(['date', 'start_time', 'timezone_snapshot', 'expires_at']), AppointmentSchedule::query()->sole()->only(['date', 'time', 'timezone'])];
 
     $therapist->therapistProfile->update(['timezone' => 'Europe/Paris']);

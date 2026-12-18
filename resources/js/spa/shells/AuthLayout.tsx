@@ -49,7 +49,7 @@ export function AuthFrame({
   children?: ReactNode;
 }): ReactNode {
   return (
-    <div className="flex w-full max-w-md flex-col gap-4">
+    <main className="auth-account flex w-full max-w-md flex-col gap-4">
       <Card
         title={
           <span className="flex flex-col items-center gap-3 text-center">
@@ -68,6 +68,6 @@ export function AuthFrame({
       {footer !== undefined && footer !== null && footer !== false ? (
         <div className="w-full text-center text-sm text-muted-foreground">{footer}</div>
       ) : null}
-    </div>
+    </main>
   );
 }

@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuRadioGroup } from '@/components/common/Dropdo
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { useSavePatientTheme, useSavePhysioPanelTheme, type PatientThemePreference } from '../../lib/api/shared/shell';
 import { PANEL_THEMES, useTheme, type PanelTheme } from '../../lib/theme/useTheme';
+import { PATIENT_PHONE_QUERY, patientVisualTheme } from '../../lib/theme/patientTheme';
 import { t } from '@/lib/i18n/t';
 
 /**
@@ -48,16 +49,7 @@ function patientManager(): PatientManager | undefined {
 }
 
 export function visualTheme(preference: string): VisualTheme {
-  if (preference === 'system') {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'white';
-  }
-  if (preference === 'light' || preference === 'white') {
-    return 'white';
-  }
-  if (preference === 'dark') {
-    return 'dark';
-  }
-  return 'colored';
+  return patientVisualTheme(preference, window.matchMedia(PATIENT_PHONE_QUERY).matches, window.matchMedia('(prefers-color-scheme: dark)').matches);
 }
 
 export function writeDataTheme(visual: VisualTheme): void {

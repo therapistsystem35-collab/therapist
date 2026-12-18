@@ -12,6 +12,7 @@ import { DoneScreen } from './screens/DoneScreen';
 import { LandingScreen } from './screens/LandingScreen';
 import { LocationScreen } from './screens/LocationScreen';
 import { ManageScreen } from './screens/ManageScreen';
+import { PatientScreen } from './screens/PatientScreen';
 import { ReviewScreen } from './screens/ReviewScreen';
 import { StatusScreen } from './screens/StatusScreen';
 import { TakenScreen } from './screens/TakenScreen';
@@ -36,6 +37,8 @@ export function screenTitle(payload: BookingPayload, { t }: Translator): string 
       return t(props.returning === true ? 'booking.details.title_returning' : 'booking.details.title_new');
     case 'code':
       return t('booking.code.title');
+    case 'patient':
+      return t('booking.patient.title');
     case 'review':
       return t('booking.review.title');
     case 'done':
@@ -93,6 +96,8 @@ function ScreenBody({ payload }: { payload: BookingPayload }): ReactNode {
       return <DetailsScreen payload={payload} />;
     case 'code':
       return <CodeScreen payload={payload} />;
+    case 'patient':
+      return <PatientScreen payload={payload} />;
     case 'review':
       return <ReviewScreen payload={payload} />;
     case 'done':

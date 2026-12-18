@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { CalendarCheckIcon } from '@/components/common/icons';
+import { VisitSummary } from './VisitList';
 import { Alert } from '@/components/common/Alert';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Field } from '@/components/common/Field';
@@ -22,8 +24,23 @@ export function ChangeBookingModal({ row, onClose }: { row: BookingRow & { chang
   const days = useBookingDays(row.change.therapistId, row.change.locationId);
   const slots = useBookingSlots(row.change.therapistId, row.change.locationId, date);
 
+  const selected = slots.data?.slots.find((slot) => slot.start === time);
+  const valid = Boolean(selected && days.data?.some((item) => item.date === date) && !(date === row.change.date && time === row.change.time));
+  // Reveal the new time above the footer without scrolling the selected slot out of view.
+  const selectionRef = useRef<HTMLOutputElement>(null);
+  useLayoutEffect(() => {
+    const summary = selectionRef.current;
+    const body = summary?.closest<HTMLElement>('[data-modal-body]');
+    const slot = body?.querySelector('[role="radio"][aria-checked="true"]');
+    if (!summary || !body || !slot) return;
+    const bounds = body.getBoundingClientRect();
+    const overlap = summary.getBoundingClientRect().bottom + 12 - bounds.bottom;
+    const room = slot.getBoundingClientRect().top - bounds.top - 6;
+    if (overlap > 0 && room > 0) body.scrollTop += Math.min(overlap, room);
+  }, [time]);
+
   const save = () => {
-    if (date === '' || time === null || change.isPending) {
+    if (!valid || date === '' || time === null || change.isPending) {
       return;
     }
     change.mutate(
@@ -44,7 +61,10 @@ export function ChangeBookingModal({ row, onClose }: { row: BookingRow & { chang
   return (
     <FormModal
       title={t('patient.book_appointment_page.change_title')}
-      subtitle={t('patient.book_appointment_page.change_lead')}
+      restoreFocus
+      contentClassName="rounded-(--care-radius) bg-(--care-panel) border-(--care-line) max-h-[92dvh] wrap-anywhere [&_[data-slot=dialog-title]]:text-[1.08rem] [&>div:first-child]:items-center [&>div:first-child]:px-4 [&>div:first-child]:py-3"
+      bodyClassName="px-4 text-(--care-ink)"
+      footerClassName="p-4 gap-2 bg-(--care-panel) [&_button]:min-h-12 [&_button]:h-auto [&_button]:rounded-xl [&_button]:whitespace-normal [&_button]:text-[0.95rem] max-sm:[&_button]:flex-auto"
       dialogId="patient-booking-change"
       open
       onClose={onClose}
@@ -52,12 +72,18 @@ export function ChangeBookingModal({ row, onClose }: { row: BookingRow & { chang
       busy={change.isPending}
       busyLabel={t('patient.book_appointment_page.saving')}
       submitLabel={t('patient.book_appointment_page.save_change')}
+      submitDisabled={!valid}
       onSubmit={save}
     >
-      <div className="flex flex-col gap-4" data-change-booking>
-        {row.when ? <Text tone="muted">{t('patient.book_appointment_page.change_now', { when: row.when })}</Text> : null}
+      <fieldset disabled={change.isPending} className="flex min-w-0 flex-col gap-3 [&_label]:text-[0.95rem] [&_label]:font-bold" data-change-booking>
+        <VisitSummary row={row} changing />
+        <p className="text-[0.94rem] text-(--care-secondary) leading-relaxed border-t border-(--care-line) pt-3">
+          {t('patient.book_appointment_page.change_lead')}
+        </p>
         <Field id="booking-change-date" label={t('patient.book_appointment_page.new_day')}>
-          {days.isError && days.data === undefined ? (
+          {days.isPending ? (
+            <output>{t('patient.mobile.loading')}</output>
+          ) : days.isError && days.data === undefined ? (
             <ErrorState size="compact" onRetry={() => void days.refetch()} retrying={days.isFetching} />
           ) : days.data !== undefined && days.data.length === 0 ? (
             <Text>{t('patient.book_appointment_page.no_days')}</Text>
@@ -80,6 +106,7 @@ export function ChangeBookingModal({ row, onClose }: { row: BookingRow & { chang
             </Select>
           )}
         </Field>
+        {date && slots.isPending ? <output>{t('patient.mobile.loading')}</output> : null}
         {date !== '' && slots.isError && slots.data === undefined ? (
           <ErrorState size="compact" onRetry={() => void slots.refetch()} retrying={slots.isFetching} />
         ) : null}
@@ -87,19 +114,36 @@ export function ChangeBookingModal({ row, onClose }: { row: BookingRow & { chang
           slots.data.slots.length === 0 ? (
             <Text>{t('patient.book_appointment_page.no_times')}</Text>
           ) : (
-            <SegmentedControl
-              label={t('patient.book_appointment_page.available_times')}
-              value={time ?? ''}
-              options={slots.data.slots.map((slot) => ({ value: slot.start, label: slot.label }))}
-              onChange={(value) => {
-                setTime(value);
-                setNotice(null);
-              }}
-            />
+            <div className="grid grid-cols-1 gap-2">
+              <strong className="text-[0.95rem]">{t('patient.book_appointment_page.available_times')}</strong>
+              <SegmentedControl
+                label={t('patient.book_appointment_page.available_times')}
+                value={time ?? ''}
+                options={slots.data.slots.map((slot) => ({ value: slot.start, label: slot.label }))}
+                onChange={(value) => {
+                  setTime(value);
+                  setNotice(null);
+                }}
+              />
+            </div>
           )
         ) : null}
+        {selected && valid ? (
+          <output ref={selectionRef} className="flex items-center gap-2.5 rounded-xl bg-(--care-mint) text-(--care-good) p-3">
+            <CalendarCheckIcon aria-hidden="true" className="size-5 shrink-0" />
+            <strong className="text-[0.95rem]">
+              {days.data?.find((item) => item.date === date)?.label} · <bdi>{selected.label}</bdi>
+              {slots.data?.zone && (
+                <>
+                  {' '}
+                  · <bdi>{slots.data.zone === row.zone ? row.zoneLabel || row.zone : slots.data.zone}</bdi>
+                </>
+              )}
+            </strong>
+          </output>
+        ) : null}
         {notice ? <Alert tone="warning">{notice}</Alert> : null}
-      </div>
+      </fieldset>
     </FormModal>
   );
 }

@@ -1,4 +1,5 @@
-import { InlineLink } from '@/components/common/InlineLink';
+import { ButtonAnchor } from '@/components/common/Button';
+import { Icon, MessageSquareMoreIcon, PhoneIcon } from '@/components/common/icons';
 import { Cluster } from '@/components/common/layout/layout';
 import { Ltr } from '@/components/common/Ltr';
 
@@ -11,11 +12,11 @@ export function RequestContact({ phone, whatsAppUrl, callUrl, whatsAppLabel, cal
   callLabel: string;
 }) {
   return (
-    <div data-request-contact>
+    <div className="flex flex-wrap items-center justify-between gap-2" data-request-contact>
+      <Ltr>{phone}</Ltr>
       <Cluster>
-        <Ltr>{phone}</Ltr>
-        {whatsAppUrl ? <InlineLink href={whatsAppUrl} newTab>{whatsAppLabel}</InlineLink> : null}
-        {callUrl ? <InlineLink href={callUrl}>{callLabel}</InlineLink> : null}
+        {whatsAppUrl ? <ButtonAnchor variant="secondary" size="sm" href={whatsAppUrl} target="_blank" rel="noopener noreferrer" icon={<Icon icon={MessageSquareMoreIcon} />}>{whatsAppLabel}</ButtonAnchor> : null}
+        {callUrl ? <ButtonAnchor variant="secondary" size="sm" href={callUrl} icon={<Icon icon={PhoneIcon} />}>{callLabel}</ButtonAnchor> : null}
       </Cluster>
     </div>
   );

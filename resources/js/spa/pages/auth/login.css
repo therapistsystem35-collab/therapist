@@ -160,3 +160,27 @@ body.tl-fit-viewport {
         opacity: 0.35;
     }
 }
+
+/* Keep sign-in, invitations and recovery comfortable on a phone, including with a keyboard open. */
+.auth-account {color:#102e46}
+.auth-account :is(input,button,a) {font-size:1rem;min-height:46px}
+.auth-account a {display:inline-flex;align-items:center;font-weight:700;color:#036497}
+.auth-account input {min-width:0}
+.auth-account :is(button,input) {border-radius:12px}
+.auth-account [type=submit] {width:100%;background:#036497;color:white;font-weight:700}
+.auth-account [type=password] {direction:ltr}
+@media (max-width:767px) {
+  .tl-login .tl-login__logo {max-width:100%}
+  .tl-login form input:not([type=hidden]) {font-size:1rem;min-height:48px}
+  .tl-login form a {display:inline-flex;align-items:center;min-height:44px}
+  .tl-login [type=submit]{min-height:49px}
+  .tl-login header p:first-of-type {line-height:1.35;font-size:1.35rem;color:#102e46;font-weight:800}
+  .tl-login .tl-login__banner--error {color:#9f2029}
+}
+@media (max-width:767px), (max-height:620px) {
+ .tl-login--fit .tl-login__body {flex-direction:column;gap:12px;padding-block:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-bottom))}
+ .tl-login__body>a {position:static;align-self:flex-start}
+ .tl-login__body>div {background:#fff;animation:none;overflow-wrap:anywhere}
+ .tl-login form :is(label,a), .tl-login__body header p {font-size:.925rem}
+ .tl-login form input {max-width:100%}
+}

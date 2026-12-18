@@ -83,7 +83,7 @@ it('HUS-170 a returning patient goes Back to the details with the phone kept and
     [$therapist, , $slug] = publicFlowSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
     publicFlowPickSlot($slug, 'returning');
-    publicFlowReturningVerified($slug, (string) $patient->booking_code);
+    publicFlowReturningVerified($slug, (string) bookingCodeFor($patient));
 
     $review = $this->get("/book/{$slug}/review")->assertOk();
     expect(bookingProps($review)['progress']['back'])->toBe(backDetailsUrl($slug));
@@ -92,7 +92,7 @@ it('HUS-170 a returning patient goes Back to the details with the phone kept and
     expect(bookingScreen($details)['screen'])->toBe('details')
         ->and(bookingProps($details)['returning'])->toBeTrue()
         ->and(bookingProps($details)['phoneNational'])->toBe(BookingPhoneFormatter::national('+96171123456'))
-        ->and($details->getContent())->not->toContain((string) $patient->booking_code);
+        ->and($details->getContent())->not->toContain((string) bookingCodeFor($patient));
 
-    publicFlowReturningVerified($slug, (string) $patient->booking_code);
+    publicFlowReturningVerified($slug, (string) bookingCodeFor($patient));
 });

@@ -57,9 +57,8 @@ function FlagSelect({
 
   // Opening the list moves focus to its search box.
   useEffect(() => {
-    if (open) {
-      search.current?.focus();
-    }
+    if (open) search.current?.focus();
+    else setQuery('');
   }, [open]);
 
   useEffect(() => {
@@ -69,6 +68,7 @@ function FlagSelect({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpen(false);
+        root.current?.querySelector('button')?.focus();
       }
     };
     const onPointer = (event: MouseEvent) => {
@@ -85,15 +85,17 @@ function FlagSelect({
   }, [open]);
 
   const classes = pickerClasses(renderDial);
-  const flag = (option: PhoneCountryOption) => (
-    <img className={renderDial ? phoneFlagClass : nationalityFlagClass} src={option.flag || undefined} alt={option.name} loading="lazy" decoding="async" onError={onFlagError} />
-  );
+  const flag = (option: PhoneCountryOption) => option.flag ? (
+    <img className={renderDial ? phoneFlagClass : nationalityFlagClass} src={option.flag} alt={option.name} loading="lazy" decoding="async" onError={onFlagError} />
+  ) : renderDial ? <span className="text-sm font-bold">{option.iso}</span> : null;
 
   return (
     <div className={renderDial ? 'relative flex-none upto-430:w-full' : 'relative w-full'} ref={root}>
       <button
         type="button"
         id={triggerId}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid && triggerId ? triggerId + '-error' : undefined}
         className={renderDial ? phoneTriggerClass : cn(nationalityTriggerClass, invalid && profileInputErrorClass)}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -109,18 +111,20 @@ function FlagSelect({
       </button>
       {open ? (
         <div className={classes.panel}>
-          <input type="search" className={classes.search} value={query} placeholder={t('patient.profile_page.search')} onChange={(event) => setQuery(event.target.value)} ref={search} />
+          <input aria-label={t('patient.profile_page.search')} type="search" className={classes.search} value={query} placeholder={t('patient.profile_page.search')} onChange={(event) => setQuery(event.target.value)} ref={search} />
           <div className={classes.options}>
+            {!filtered.length && <p role="status" className="p-3">{t('patient.mobile.no_match')}</p>}
             {filtered.map((option) => (
               <button
                 key={option.iso}
                 type="button"
                 className={classes.option(!needle && option.pinned === true)}
-                aria-selected={option.iso === selectedIso}
+                aria-pressed={option.iso === selectedIso}
                 onClick={() => {
                   onSelect(option);
                   setOpen(false);
                   setQuery('');
+                  root.current?.querySelector('button')?.focus();
                 }}
               >
                 {flag(option)}
@@ -153,8 +157,8 @@ export function NationalityField({
     return needle ? (options.find((option) => option.name.toLowerCase() === needle || option.iso.toLowerCase() === needle)?.iso ?? '') : '';
   }, [options, value]);
   return (
-    <div id={id} className="nationality-select relative">
-      <FlagSelect
+    <div className="nationality-select relative">
+      <FlagSelect triggerId={id}
         options={options}
         selectedIso={selectedIso}
         renderDial={false}
@@ -168,7 +172,7 @@ export function NationalityField({
 
 /** Dial-code picker plus the national number; value in and out is E.164, as the production Alpine component. */
 export function PhoneField({
-  id,
+  required, id,
   options,
   value,
   invalid,
@@ -176,6 +180,7 @@ export function PhoneField({
   onChange,
 }: {
   id: string;
+  required?: boolean;
   options: PhoneCountryOption[];
   value: string;
   invalid: boolean;
@@ -235,6 +240,7 @@ export function PhoneField({
       <div className="grid min-w-0 flex-auto gap-1">
         <input
           id={`${id}-local`}
+          aria-required={required}
           type="tel"
           className={cn(profileInputClass, (invalid || localError) && profileInputErrorClass)}
           placeholder="81 234 567"
@@ -247,7 +253,9 @@ export function PhoneField({
           aria-describedby={invalid && describedBy ? describedBy : localError ? errorId : undefined}
           onChange={(event) => {
             const digits = clampLocalDigits(event.target.value.replace(/\D/g, ''), iso, selected);
-            setLocal(formatLocalGrouped(iso, digits));
+            const formatted = formatLocalGrouped(iso, digits);
+            setLocal(formatted);
+            emit(iso, formatted);
             setLocalError('');
           }}
           onBlur={() => {

@@ -77,6 +77,12 @@ describe('patient booking API', function (): void {
             ->and(EncryptedId::decode($options->json('data.therapists.0.locations.0.id')))->toBe((int) $locations[0]->id)
             ->and($options->json('data.therapists.0'))->not->toHaveKey('therapistId');
 
+        $fresh = $this->getJson('/api/patient/booking/options')->assertOk();
+        foreach (['key', 'patients.0.key', 'patients.0.personKey', 'locations.0.key'] as $field) {
+            expect($fresh->json('data.therapists.0.'.$field))->toBeString()->toBe($options->json('data.therapists.0.'.$field));
+        }
+        expect($fresh->json('data.therapists.0.id'))->not->toBe($options->json('data.therapists.0.id'));
+
         $therapistId = $options->json('data.therapists.0.id');
         $locationId = $options->json('data.therapists.0.locations.0.id');
         $patientId = $options->json('data.therapists.0.patients.0.id');
@@ -118,11 +124,14 @@ describe('patient booking API', function (): void {
             'idempotencyKey' => (string) Str::uuid(),
         ])->assertOk()
             ->assertJsonPath('data.status', 'ok')
-            ->assertJsonPath('data.message', 'Your appointment is confirmed. It is in the list below.')
+            ->assertJsonPath('data.message', 'Your appointment is confirmed. You can manage it in Visits.')
             ->assertJsonPath('data.clearConsent', true)
             ->assertJsonStructure(['data' => ['status', 'message', 'clearTime', 'clearConsent']]);
 
         $mine = $this->getJson('/api/patient/booking/mine')->assertOk()
+            ->assertJsonPath('data.rows.0.zoneLabel', 'Beirut time')
+            ->assertJsonPath('data.rows.0.personKey', $options->json('data.therapists.0.patients.0.personKey'))
+            ->assertJsonPath('data.rows.0.patientName', $options->json('data.therapists.0.patients.0.name'))
             ->assertJsonPath('data.rows.0.statusText', 'Confirmed')
             ->assertJsonPath('data.rows.0.canCancelAppointment', true)
             ->assertJsonStructure(['data' => ['rows' => [[

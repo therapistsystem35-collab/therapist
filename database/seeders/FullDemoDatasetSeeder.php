@@ -25,7 +25,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Models\SurgicalHistory;
 use App\Domains\Patients\Repositories\PatientFileNoRepository;
-use App\Domains\Patients\Services\PatientBookingCodeGenerator;
+use App\Domains\Patients\Services\AccountBookingCodeService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
@@ -676,7 +676,6 @@ class FullDemoDatasetSeeder extends Seeder
                         'user_id' => $userId,
                         'therapist_id' => $therapist->id,
                         'file_no' => $fileNo,
-                        'booking_code' => app(PatientBookingCodeGenerator::class)->generateFor((int) $therapist->id),
                         'profession' => fake()->randomElement($professions),
                         'reffered_by' => fake()->optional(0.45)->name(),
                         'referred_date' => fake()->optional(0.45)->dateTimeBetween(FullDemoScale::DATE_START, $createdAt)?->format('Y-m-d'),
@@ -687,6 +686,16 @@ class FullDemoDatasetSeeder extends Seeder
                     ]);
 
                     $this->patientsCreated++;
+
+                    // The account booking code, as activation makes it (every demo patient has a password).
+                    // Skipped on a machine without BOOKING_CODE_HASH_KEY: the demo data still loads.
+                    if (filled(config('booking.code_hash_key'))) {
+                        $account = User::query()->find($userId);
+
+                        if ($account !== null) {
+                            app(AccountBookingCodeService::class)->assignIfMissing($account);
+                        }
+                    }
 
                     if (fake()->boolean(35)) {
                         MedicationHistory::query()->create([

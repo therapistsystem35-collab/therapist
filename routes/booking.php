@@ -56,6 +56,8 @@ Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, 
         Route::get('/details', [BookingPublicController::class, 'details'])->name('details');
         Route::post('/details', [BookingPublicController::class, 'saveDetails'])->name('details.save');
         Route::post('/details/new', [BookingPublicController::class, 'continueAsNew'])->name('details.new');
+        Route::get('/patient', [BookingPublicController::class, 'patient'])->name('patient');
+        Route::post('/patient', [BookingPublicController::class, 'choosePatient'])->name('patient.choose');
         Route::get('/code', [BookingPublicController::class, 'code'])->name('code');
         Route::post('/code', [BookingPublicController::class, 'verifyCode'])->name('code.verify');
         Route::get('/review', [BookingPublicController::class, 'review'])->name('review');

@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Booking\Support\BookingCodeInput;
 use App\Domains\Booking\Support\BookingNameMasker;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\AccountBookingCodeService;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Which patient files of one therapist a phone may book for (spec 7.2 step 4, 11.1 step 4.1), by phone and
@@ -22,34 +23,80 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class ReturningPatientMatcher
 {
+    public function __construct(private readonly AccountBookingCodeService $codes) {}
+
     /**
-     * The file match (spec 7.2 step 4 item 2, HUS-90): the one patients row with this booking code that
-     * belongs to this therapist, is not soft deleted, and is reachable from the phone (the phone owner's own
-     * row, or a dependent through an active guardian link). The file number is never read. Null for every
-     * other case, for the same cost, so neither the answer nor its timing says which part was wrong.
+     * The code match (spec 7.2 step 4, HUS-90). Phone first: the account is found by the phone (oldest
+     * account rule), then the typed code is compared with that account's own hash in constant time. The
+     * account is never looked up from the code. The files it may book for at this therapist are the
+     * account's own non deleted file and the dependents' files with an active guardian link.
+     * Null for every other case, for the same work (owner, hash compare, reachable files, first names),
+     * so neither the answer nor its timing says which part was wrong.
+     *
+     * @return array{accountId: int, fingerprint: string, files: list<array{id: int, firstName: string}>}|null
      */
-    public function matchCode(int $therapistId, string $comparablePhone, string $bookingCode): ?int
+    public function matchAccount(int $therapistId, string $comparablePhone, string $bookingCode): ?array
     {
-        // The same three queries run for every input, found or not, so a miss of any kind costs
-        // the same (spec 7.2 step 4 item 4).
-        $code = BookingCodeInput::normalize($bookingCode);
-        $ownerId = (int) ($this->owner($comparablePhone)?->id ?? 0);
+        $owner = $this->owner($comparablePhone);
+        $verified = $this->codes->verify($owner, $bookingCode);
+        $files = $this->firstNames($this->reachable($therapistId, $owner ?? new User(['id' => 0]))
+            ->orderByRaw('(user_id = ?) desc', [(int) ($owner?->id ?? 0)])
+            ->orderBy('id')
+            ->get(['id', 'user_id']));
 
-        // (therapist_id, booking_code) is unique: at most one row.
-        $file = Patient::query()
-            ->where('therapist_id', $therapistId)
-            ->where('booking_code', $code !== '' ? $code : '-')
-            ->first(['id', 'user_id']);
+        if (! $verified || $owner === null || $files === []) {
+            return null;
+        }
 
-        $guarded = GuardianPatient::query()
-            ->active()
-            ->where('guardian_user_id', $ownerId)
-            ->where('patient_id', (int) ($file?->id ?? 0))
-            ->exists();
+        return [
+            'accountId' => (int) $owner->id,
+            'fingerprint' => $this->codes->fingerprint($owner->booking_code_hash),
+            'files' => $files,
+        ];
+    }
 
-        $reachable = $file !== null && $ownerId > 0 && ((int) $file->user_id === $ownerId || $guarded);
+    /**
+     * The reachable files by first name, for the "Who is this booking for?" screen. Own file first, then
+     * dependents. Empty when the phone has no account or no file here.
+     *
+     * @return list<array{id: int, firstName: string}>
+     */
+    public function reachableFirstNames(int $therapistId, string $comparablePhone): array
+    {
+        $owner = $this->owner($comparablePhone);
 
-        return $reachable ? (int) $file->id : null;
+        if ($owner === null) {
+            return [];
+        }
+
+        return $this->firstNames($this->reachable($therapistId, $owner)
+            ->orderByRaw('(user_id = ?) desc', [(int) $owner->id])
+            ->orderBy('id')
+            ->get(['id', 'user_id']));
+    }
+
+    /**
+     * The re-check at the choice screen and at submit, under the same phone: the code of the account is still
+     * the one that matched (fingerprint of its stored hash), and the file is reachable from the phone right
+     * now. A client sent patient id is never trusted: it must be one of the reachable files. With no id, the
+     * one reachable file when there is exactly one, else null.
+     */
+    public function verifyAtSubmit(int $therapistId, string $comparablePhone, string $fingerprint, ?int $patientId): ?int
+    {
+        $owner = $this->owner($comparablePhone);
+
+        if ($owner === null || ! $owner->isPatient() || blank($owner->booking_code_hash)
+            || ! hash_equals($this->codes->fingerprint($owner->booking_code_hash), $fingerprint)) {
+            return null;
+        }
+
+        $ids = $this->reachable($therapistId, $owner)->orderBy('id')->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+
+        if ($patientId === null) {
+            return count($ids) === 1 ? $ids[0] : null;
+        }
+
+        return in_array($patientId, $ids, true) ? $patientId : null;
     }
 
     /**
@@ -177,6 +224,22 @@ final class ReturningPatientMatcher
             'name' => trim((string) $patient->user?->fullName()),
             'fileNo' => trim((string) $patient->file_no),
         ];
+    }
+
+    /**
+     * First names only (phone and code are already proven). One query whatever the list holds.
+     *
+     * @param  Collection<int, Patient>  $files
+     * @return list<array{id: int, firstName: string}>
+     */
+    private function firstNames(Collection $files): array
+    {
+        $names = User::query()->whereIn('id', $files->pluck('user_id')->all())->pluck('first_name', 'id');
+
+        return $files->map(fn (Patient $patient): array => [
+            'id' => (int) $patient->id,
+            'firstName' => trim((string) ($names[$patient->user_id] ?? '')),
+        ])->values()->all();
     }
 
     /**

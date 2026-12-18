@@ -25,7 +25,7 @@ final readonly class CreateBookingRequestData
         /** Practice local wall clock, H:i. */
         public string $startTime,
         public BookingPatientType $patientType,
-        /** Portal only: the viewer's visible patient. The public link never sends an id. */
+        /** Portal: the viewer's visible patient. Public link: the file chosen from the matched files (session), re-checked under the lock. */
         public ?int $patientId,
         /** New patients only. */
         public ?string $fullName,
@@ -37,7 +37,7 @@ final readonly class CreateBookingRequestData
         public ?string $honeypot,
         public ?string $ip,
         public ?array $utm = null,
-        /** Public link, returning only: the booking code from the details step, matched again under the lock. */
+        /** Direct callers only, returning: the typed booking code, matched by phone under the lock. The public flow sends the fingerprint instead. */
         public ?string $bookingCode = null,
         /** The portal passes PatientPortal. Everything else is the public link. */
         public BookingRequestSource $source = BookingRequestSource::PublicLink,
@@ -51,5 +51,7 @@ final readonly class CreateBookingRequestData
         public ?string $bookingFor = null,
         /** The name of the person booking, when it is for someone else. */
         public ?string $bookerName = null,
+        /** Public link, returning only: fingerprint of the matched account code (never the code), from the session. */
+        public ?string $bookingCodeFingerprint = null,
     ) {}
 }

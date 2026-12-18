@@ -42,7 +42,7 @@ it('G20 recently booked lists new and returning bookings, newest first, and drop
     $this->travel(1)->minutes();
     $patient = createRequestPatient($therapist, '70 222 333', 'Karim', 'Saleh');
     createRequestPhone($therapist, '70 222 333');
-    createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'startTime' => '11:00']);
+    createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'startTime' => '11:00']);
 
     $sheet = app(BookingRequestSheetService::class);
     $recent = $sheet->recentlyBooked((int) $therapist->id);

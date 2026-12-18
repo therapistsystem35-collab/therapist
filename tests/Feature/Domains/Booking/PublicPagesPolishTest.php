@@ -26,7 +26,7 @@ it('names the returning button Confirm booking while it waits', function (): voi
     [$therapist, , $slug] = publicFlowSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
     publicFlowPickSlot($slug, 'returning');
-    publicFlowReturningDetails($slug, (string) $patient->booking_code)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    publicFlowReturningDetails($slug, (string) bookingCodeFor($patient))->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
     // A returning summary makes the button "Confirm booking": resources/js/spa/lib/booking/review.test.ts.
     expect(bookingProps($this->get("/book/{$slug}/review"))['summary']['type'])->toBe('returning');

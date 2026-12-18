@@ -20,7 +20,7 @@ describe('patient therapist page', () => {
       { url: '/patient-dashboard', label: 'Home' },
       { url: null, label: 'Dr. Maya Saab' },
     ]);
-    expect(byRole(page.root, 'link', '← Back to your treatment')?.getAttribute('href')).toBe('/patient-dashboard');
+    expect(byRole(page.root, 'link', '← Back to your treatment')?.getAttribute('href')).toBe('/patient-dashboard/care');
     expect(page.root.querySelectorAll('nav[aria-label*="readcrumb" i]')).toHaveLength(1);
     const inPage = page.root.querySelector('nav.pt-desktop-breadcrumb');
     expect(inPage?.getAttribute('aria-label')).toBe('Breadcrumb');

@@ -38,6 +38,7 @@ final class PatientTherapistDetailResource extends JsonResource
         $rawName = trim(collect([$therapist?->first_name, $therapist?->last_name])->filter()->implode(' '));
 
         return [
+            'patientName' => $detail->user?->fullName(),
             'pageTitle' => $rawName !== '' ? $rawName : null,
             'therapist' => [
                 'name' => $rawName !== '' ? Str::title($rawName) : null,

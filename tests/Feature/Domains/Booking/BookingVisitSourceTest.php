@@ -194,7 +194,7 @@ it('stores the source on a direct confirm too', function (): void {
     $patient = createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456', otpVerified: true);
 
-    createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'src' => 'whatsapp']);
+    createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'src' => 'whatsapp']);
 
     expect(BookingRequest::query()->sole()->src)->toBe('whatsapp');
 });

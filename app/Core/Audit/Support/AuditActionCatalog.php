@@ -93,6 +93,7 @@ final class AuditActionCatalog
         'patient.guardian_linked',
         'patient.guardian_relationship_removed',
         'patient.hard_deleted',
+        'patient.booking_code_regenerated',
         'patient.identity_field_updated',
         'patient.identity_updated',
         'patient.login_ready_message_failed',

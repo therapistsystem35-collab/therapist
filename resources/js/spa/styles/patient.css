@@ -4,6 +4,8 @@
 @import './patient-shell.css';
 @import './patient/therapist-detail.css';
 @import './patient/case-detail.css';
+@import './patient/mobile.css';
+@import './patient/profile.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */
 @source not '../../site';
@@ -205,7 +207,6 @@
 @source not '../lib/auth/postAuth.ts';
 @source not '../lib/auth/turnstileOptions.ts';
 @source not '../lib/auth/useTurnstile.ts';
-@source not '../lib/hooks/useMediaQuery.ts';
 @source not '../lib/hooks/useModalDraft.ts';
 @source not '../lib/i18n/server.ts';
 @source not '../lib/shell/localizeShell.ts';
@@ -272,10 +273,17 @@
 @source not '../shells/shared/SidebarNavGroups.tsx';
 
 
-/* The phone sheet slides in from the start edge (shells/patient/classes.ts, sheetPanelClass). */
+/* Patient navigation animations. */
 @theme inline {
+    --animate-pshell-heartbeat: pshell-heartbeat 1.6s ease-in-out infinite;
     --animate-pshell-sheet-in: pshell-sheet-in var(--patient-shell-sheet-slide) ease-in-out;
     --animate-pshell-sheet-in-rtl: pshell-sheet-in-rtl var(--patient-shell-sheet-slide) ease-in-out;
+
+    @keyframes pshell-heartbeat {
+        0%, 16%, 36%, 100% { transform: scale(1); }
+        8% { transform: scale(1.15); }
+        24% { transform: scale(1.09); }
+    }
 
     @keyframes pshell-sheet-in {
         from {

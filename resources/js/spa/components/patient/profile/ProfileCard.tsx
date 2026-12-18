@@ -1,21 +1,9 @@
-import type { ReactNode } from 'react';
-import { ChevronRightGlyph } from '@/components/common/icons/custom/PatientProfileIcons';
+import { ChevronDown } from 'lucide-react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import {
-  profileCardClass,
-  profileCardIconClass,
-  profileCardSubtitleClass,
-  profileCardTitleClass,
-  profileCardToggleClass,
-  profileChevronClass,
-  profileChevronOpenClass,
-  profileFieldErrorClass,
-  profileLabelClass,
-  profileSubmitClass,
-} from './profileClasses';
+import { profileFieldErrorClass, profileLabelClass, profileSubmitClass } from './profileClasses';
 import { pageSpinnerClass } from './profileModalClasses';
 
-/** A collapsible card: toggle header (icon, title, subtitle, chevron) over a 0fr to 1fr grid-rows body, inert while closed. */
 export function ProfileCard({
   bodyId,
   icon,
@@ -28,27 +16,34 @@ export function ProfileCard({
   bodyId: string;
   icon: ReactNode;
   title: string;
-  subtitle: string;
+  subtitle?: string;
   open: boolean;
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const toggle = useRef<HTMLButtonElement>(null);
+  const previous = useRef(open);
+  useEffect(() => {
+    if (previous.current === open) return;
+    previous.current = open;
+    if (!open) toggle.current?.focus({ preventScroll: true });
+    toggle.current?.scrollIntoView?.({ block: open ? 'start' : 'nearest' });
+  }, [open]);
+
   return (
-    <div className={profileCardClass}>
-      <button type="button" className={profileCardToggleClass} aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
-        <div className={profileCardIconClass}>{icon}</div>
-        <div className="flex-1 min-w-0">
-          <h2 className={profileCardTitleClass} data-pt="section-title">
-            {title}
-          </h2>
-          <p className={profileCardSubtitleClass}>{subtitle}</p>
-        </div>
-        <span className={cn(profileChevronClass, open && profileChevronOpenClass)} aria-hidden="true">
-          <ChevronRightGlyph />
+    <div>
+      <button ref={toggle} type="button" className="pt-setting" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
+        <span className="pt-setting-icon" aria-hidden="true">
+          {icon}
         </span>
+        <span>
+          <strong>{title}</strong>
+          {subtitle && <small>{subtitle}</small>}
+        </span>
+        <ChevronDown className="pt-setting-chevron" size={20} aria-hidden="true" />
       </button>
-      <div id={bodyId} className={cn('grid grid-rows-[0fr] [transition:grid-template-rows_220ms_ease]', open && 'grid-rows-[1fr]')} inert={!open}>
-        <div className="min-h-0 overflow-hidden">{children}</div>
+      <div id={bodyId} hidden={!open}>
+        {children}
       </div>
     </div>
   );

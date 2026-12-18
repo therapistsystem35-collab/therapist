@@ -180,6 +180,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::get('/patients/{patient}/deletion', [AdminPatientController::class, 'deletion'])->name('patients.deletion');
             Route::post('/patients/{patient}/unlink', [AdminPatientController::class, 'unlink'])->name('patients.unlink');
             Route::post('/patients/{patient}/activation', [AdminPatientController::class, 'activation'])->name('patients.activation');
+            Route::post('/patients/{patient}/booking-code', [AdminPatientController::class, 'regenerateBookingCode'])->name('patients.booking-code.regenerate');
             Route::patch('/patients/{patient}/active', [AdminPatientController::class, 'active'])->name('patients.active');
             Route::put('/patients/{patient}/guardians/{guardian}', [AdminPatientController::class, 'updateGuardian'])->name('patients.guardians.update');
             Route::delete('/patients/{patient}/guardians/{guardian}', [AdminPatientController::class, 'destroyGuardian'])->name('patients.guardians.destroy');

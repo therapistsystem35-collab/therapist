@@ -29,7 +29,7 @@ function strikeAppointment(App\Domains\Users\Models\User $therapist, App\Domains
     $patient = App\Domains\Patients\Models\Patient::query()->where('therapist_id', $therapist->id)->whereHas('user', fn ($q) => $q->where('phone_normalized', ltrim(preg_replace('/\D/', '', $phone), '0')))->first()
         ?? createRequestPatient($therapist, $phone);
     createRequestPhone($therapist, $phone);
-    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'date' => $date, 'startTime' => $time]);
+    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'date' => $date, 'startTime' => $time]);
     expect($result->status)->toBe(R::CONFIRMED);
 
     return [AppointmentSchedule::query()->findOrFail($result->appointmentId), $result->request, app(BookingPhoneService::class)->parse($phone)->hash];
@@ -309,7 +309,7 @@ it('never blocks for missed appointments, however many, pending or direct', func
 
     $patient = App\Domains\Patients\Models\Patient::query()->where('therapist_id', $therapist->id)->first();
     createRequestPhone($therapist, '71 123 456');
-    $direct = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'date' => '2026-11-06']);
+    $direct = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'date' => '2026-11-06']);
     createRequestPhone($therapist, '71 123 456');
     $pending = createRequestSubmit($therapist, $location, ['date' => '2026-11-06', 'startTime' => '12:00']);
 

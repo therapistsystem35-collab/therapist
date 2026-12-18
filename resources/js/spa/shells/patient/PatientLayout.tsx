@@ -1,5 +1,8 @@
-import { useEffect } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { PersonProvider, usePerson } from '@/components/patient/PersonPicker';
+import { Bell, ChevronLeft } from 'lucide-react';
+import { PatientNotificationCount } from './PatientNotificationCount';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { ContentLoader } from '@/components/common/loading/ContentLoader';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { headerCrumbs, useCurrentPageMeta } from '../../lib/shell/pageMeta';
@@ -16,7 +19,6 @@ import {
   bodyClass,
   insetClass,
   mobileBrandClass,
-  mobileBrandTaglineClass,
   pageClass,
   shellProviderClass,
   documentShellClass,
@@ -45,7 +47,8 @@ export function PatientLayout({ shell }: { shell: ShellData }) {
   const { theme } = useTheme('patient');
   const sidebar = usePatientSidebar();
   const crumbs = headerCrumbs(useCurrentPageMeta(), shell.panel_label);
-  const onNotifications = useLocation().pathname.replace(/\/$/, '').endsWith('/notifications');
+  const { pathname, state } = useLocation();
+  const onNotifications = pathname.replace(/\/$/, '').endsWith('/notifications');
   const collapsed = !sidebar.open && !sidebar.isMobile;
 
   useEffect(() => {
@@ -56,6 +59,9 @@ export function PatientLayout({ shell }: { shell: ShellData }) {
 
   return (
     <div className={shellRootClass} data-shell="" data-pshell="" data-theme={theme} data-page={onNotifications ? 'notifications' : undefined}>
+      <a href="#patient-content" className="pt-skip">
+        {t('patient.mobile.skip')}
+      </a>
       <div className={shellProviderClass}>
         <div className={sidebarClass} data-pt="sidebar" data-state={sidebar.open ? 'expanded' : 'collapsed'} data-collapsible={collapsed ? 'icon' : undefined}>
           <div className={sidebarGapClass} />
@@ -63,7 +69,14 @@ export function PatientLayout({ shell }: { shell: ShellData }) {
             <div className={sidebarInnerClass}>
               <PatientSidebarBody shell={shell} onToggle={sidebar.toggle} />
             </div>
-            <button type="button" className={sidebarRailClass} aria-label={t('patient.shell.toggle_sidebar')} title={t('patient.shell.toggle_sidebar')} tabIndex={-1} onClick={sidebar.toggle} />
+            <button
+              type="button"
+              className={sidebarRailClass}
+              aria-label={t('patient.shell.toggle_sidebar')}
+              title={t('patient.shell.toggle_sidebar')}
+              tabIndex={-1}
+              onClick={sidebar.toggle}
+            />
           </div>
         </div>
 
@@ -82,12 +95,23 @@ export function PatientLayout({ shell }: { shell: ShellData }) {
           <header className={topbarClass} data-pt="topbar">
             <div className={topbarStartClass}>
               <ShellLink href={shell.urls.dashboard} className={mobileBrandClass} data-pt="mobile-header">
-                {t('patient.shell.mobile_brand')} <span className={mobileBrandTaglineClass}>{t('patient.shell.mobile_tagline')}</span>
+                <img src="/Images/Logo-dashboards.svg" alt={t('patient.shell.mobile_brand')} width="110" height="36" />
               </ShellLink>
               <PatientBreadcrumb crumbs={crumbs} />
             </div>
             <div className={topbarEndClass}>
               <PatientLocaleToggle />
+              <Link
+                to="/patient-dashboard/notifications"
+                state={onNotifications ? state : { returnToPanel: true }}
+                replace={onNotifications}
+                className="pt-bell"
+                aria-current={onNotifications ? 'page' : undefined}
+              >
+                <Bell aria-hidden="true" size={21} />
+                <span className="sr-only">{t('patient.shell.nav_notifications')}</span>
+                <PatientNotificationCount initial={shell.badges.notifications} />
+              </Link>
               <PatientAccountMenu shell={shell} />
             </div>
           </header>
@@ -95,13 +119,60 @@ export function PatientLayout({ shell }: { shell: ShellData }) {
           <PatientMobileNav shell={shell} />
 
           <div className={bodyClass}>
-            <div className={pageClass}>
-              <Outlet />
-            </div>
+            <main id="patient-content" tabIndex={-1} className={pageClass}>
+              <PersonProvider>
+                <PatientContent inbox={onNotifications} />
+              </PersonProvider>
+            </main>
             <ContentLoader />
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/** Keep scroll positions in this signed-in shell, never in persistent browser storage. */
+function PatientContent({ inbox }: { inbox: boolean }) {
+  const { t } = useT();
+  const { selected } = usePerson();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const action = useNavigationType();
+  const positions = useRef(new Map<string, number>());
+  const previous = useRef('');
+  const destination = location.pathname.split('/').at(-1);
+  const tab = ['patient-dashboard', 'visits', 'care', 'profile', 'notifications'].includes(destination ?? '');
+  const key = (tab ? destination : location.key) + '/' + (selected?.key ?? '');
+
+  useLayoutEffect(() => {
+    const main = document.getElementById('patient-content');
+    if (previous.current !== location.key && !location.hash) {
+      main?.focus({ preventScroll: true });
+      const offset = tab || action === 'POP' ? (positions.current.get(key) ?? 0) : 0;
+      if (window.scrollY !== offset) window.scrollTo(0, offset);
+    }
+    previous.current = location.key;
+    return () => {
+      positions.current.set(key, window.scrollY);
+    };
+  }, [location.key, location.hash, key, tab, action]);
+
+  return (
+    <>
+      {inbox &&
+        (location.state?.returnToPanel ? (
+          <button type="button" className="pt-back" onClick={() => void navigate(-1)}>
+            <ChevronLeft className="rtl:rotate-180" aria-hidden="true" />
+            {t('patient.mobile.back')}
+          </button>
+        ) : (
+          <Link className="pt-back" to="/patient-dashboard">
+            <ChevronLeft className="rtl:rotate-180" aria-hidden="true" />
+            {t('patient.shell.nav_home')}
+          </Link>
+        ))}
+      <Outlet />
+    </>
   );
 }

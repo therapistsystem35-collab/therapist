@@ -160,7 +160,7 @@ final class SpaShellBuilder
                 $trimmed = trim($path, '/');
                 $active = $row['active'] !== [] ? $row['active'] : [$path];
 
-                if ($panelId === 'patient' && $path === $dashboardPath) {
+                if ($panelId === 'patient' && $path === $dashboardPath.'/care') {
                     $active = [...$active, '/patient-dashboard/therapist/*', '/patient-dashboard/case/*'];
                 }
 
@@ -331,7 +331,11 @@ final class SpaShellBuilder
 
         return [
             $this->item(null, 'Home', $base, 'heroicon-o-home', 1),
-            $this->item(null, 'Notifications', $base.'/notifications', 'heroicon-o-bell', 5),
+            ...((bool) config('booking.enabled') ? [
+                $this->item(null, 'Visits', $base.'/visits', 'heroicon-o-calendar-days', 2, active: [$base.'/visits', $base.'/online-booking', $base.'/book-appointment']),
+            ] : []),
+            $this->item(null, 'Care', $base.'/care', 'heroicon-o-heart', 3),
+            $this->item(null, 'Notifications', $base.'/notifications', 'heroicon-o-bell', 4),
             $this->item(null, 'Profile', $base.'/profile', 'heroicon-o-user-circle', 5),
         ];
     }

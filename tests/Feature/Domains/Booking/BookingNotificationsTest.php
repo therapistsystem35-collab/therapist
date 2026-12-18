@@ -65,7 +65,7 @@ function notifyDirect(App\Domains\Users\Models\User $therapist, App\Domains\Ther
 {
     $patient = createRequestPatient($therapist, $phone);
     createRequestPhone($therapist, $phone);
-    $result = createRequestSubmit($therapist, $location, array_merge(['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null], $overrides));
+    $result = createRequestSubmit($therapist, $location, array_merge(['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null], $overrides));
     expect($result->status)->toBe('confirmed');
 
     return BookingRequest::query()->findOrFail($result->request->id);

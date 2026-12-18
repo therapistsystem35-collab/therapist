@@ -71,6 +71,7 @@ final class BookingConfigGuard
             'BOOKING_PHONE_HASH_KEY' => config('booking.phone_hash_key'),
             'BOOKING_MANAGE_TOKEN_KEY' => config('booking.manage_token_key'),
             'BOOKING_IP_HASH_KEY' => config('booking.ip_hash_key'),
+            'BOOKING_CODE_HASH_KEY' => config('booking.code_hash_key'),
         ], static fn (mixed $value): bool => trim((string) $value) === ''));
 
         if ($missing !== []) {

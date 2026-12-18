@@ -37,7 +37,7 @@ it('shows pending requests as faded, non draggable placeholders that are not app
     $events = pageEvents();
 
     expect($events)->toHaveCount(1)
-        ->and($events[0]['title'])->toBe('Rami Khoury (request)')
+        ->and($events[0]['title'])->toBe('Request · Rami Khoury')
         ->and($events[0]['className'])->toContain('appt-fc-event--pending')
         ->and($events[0]['editable'])->toBeFalse()
         ->and($events[0]['startEditable'])->toBeFalse()
@@ -70,7 +70,7 @@ it('marks a directly confirmed appointment online booked and a manual one not', 
     [$therapist, [$location]] = acceptSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456');
-    createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null]);
+    createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null]);
     availabilityAppointment($therapist, $location, '2026-11-05', '14:00');
 
     $events = collect(pageEvents())->keyBy(fn ($e) => $e['start']);

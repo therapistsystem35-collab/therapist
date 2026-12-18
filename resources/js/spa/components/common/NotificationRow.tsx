@@ -1,3 +1,4 @@
+import { spaConfig } from '@/lib/spaConfig';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { ChevronRightIcon, Icon } from '@/components/common/icons';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -41,6 +42,17 @@ const TONE = {
  */
 export function NotificationRow({ checkbox, from, subject, preview = '', subjectIcon, dateLabel, dateTime, dateTitle, unread = false, selected = false, tone, label, note, onOpen }: NotificationRowProps) {
   const { locale } = useLocale();
+  if (spaConfig().panel === 'patient') {
+    return <div role="listitem" className="pt-message" data-pt={unread ? 'unread-row' : undefined} data-picked={selected || undefined}>
+      <label>{checkbox}</label>
+      <button type="button" data-pt="row" onClick={onOpen} aria-label={[label,from,dateLabel].filter(Boolean).join(' · ')}>
+        <span className="pt-sender"><bdi>{from}</bdi><time dateTime={dateTime}>{formatServerLabel(dateLabel, locale)}</time></span>
+        <strong dir="auto">{subjectIcon}{subject}</strong>
+        {preview && <span dir="auto">{preview}</span>}
+        {note && <span className="sr-only">{note}</span>}
+      </button>
+    </div>
+  }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter' && event.target === event.currentTarget) {
       event.preventDefault();

@@ -47,7 +47,7 @@ export function LoginView(props: LoginViewProps): ReactNode {
 
   return (
     <AuthShell locale={locale} dir={dir} fit home srHeading={t('account.login_page.sign_in_heading')}>
-      <AuthHeader tagline={t('account.login_page.therapist_management_system')} context={t('account.login_page.secure_access_for_therapists_and_patients')} />
+      <AuthHeader tagline={t('account.login_page.sign_in_heading')} context={t('account.login_page.secure_access_for_therapists_and_patients')} />
 
       {props.maintenanceNotice !== '' ? <AuthBanner kind="notice">{props.maintenanceNotice}</AuthBanner> : null}
       {props.bannerError !== '' ? <AuthBanner kind="error">{props.bannerError}</AuthBanner> : null}
@@ -55,6 +55,7 @@ export function LoginView(props: LoginViewProps): ReactNode {
 
       <form id="loginForm" className={authFormClass} data-turnstile-state={props.turnstileState} onSubmit={props.onSubmit}>
         <AuthField
+          aria-describedby="auth-identifier"
           id="email"
           name="email"
           type="text"
@@ -62,7 +63,7 @@ export function LoginView(props: LoginViewProps): ReactNode {
           icon={<LoginMailIcon className={authFieldIconClass} />}
           value={props.email}
           dir={props.email === '' ? undefined : 'ltr'}
-          placeholder={t('account.login_page.email_or_phone_number_961')}
+          placeholder={t('account.login_page.email_or_phone_number')}
           autoComplete="username"
           required
           maxLength={255}
@@ -70,6 +71,7 @@ export function LoginView(props: LoginViewProps): ReactNode {
           onChange={(event) => props.onEmailChange(event.target.value)}
         />
 
+        <p id="auth-identifier" className="text-sm text-slate-600">{t('account.mobile.phone')}</p>
         <AuthField
           id="password"
           name="password"

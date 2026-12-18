@@ -12,6 +12,7 @@ use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Users\Models\User;
+use App\Http\Resources\Patient\PortalKey;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
@@ -44,15 +45,23 @@ final class PatientHomeResource extends JsonResource
         $firstName = trim((string) ($ward?->user?->first_name ?? ''));
 
         return [
+            'bookingEnabled' => (bool) config('booking.enabled'),
+            'people' => $home->visible->unique('user_id')->map(static fn (Patient $patient): array => [
+                'key' => PortalKey::make($request, 'person', (int) $patient->user_id),
+                'name' => trim((string) $patient->user?->fullName()),
+                'self' => (int) $patient->user_id === $viewerId,
+                'patientId' => EncryptedId::encode((int) $patient->id),
+            ])->values()->all(),
             'guardian' => $firstName !== '' ? ['firstName' => $firstName] : null,
             'notices' => $home->notices->map(static fn (array $item): array => [
+                'personKey' => PortalKey::make($request, 'person', (int) $item['patient']->user_id),
                 'patientId' => EncryptedId::encode((int) $item['patient']->id),
                 'title' => (string) $item['notice']->title,
                 'message' => (string) ($item['notice']->message ?? ''),
             ])->all(),
             'canBook' => $this->canBook,
             'stats' => [
-                'therapists' => $home->visible->count(),
+                'therapists' => $home->visible->reject(fn (Patient $row) => $row->reports_access_status === PatientReportsAccessStatus::Declined)->unique('therapist_id')->count(),
                 'active' => count($home->activeIds),
                 'files' => $home->files,
             ],
@@ -60,7 +69,7 @@ final class PatientHomeResource extends JsonResource
                 ->filter(static fn (Patient $patient): bool => $patient->reports_access_status !== PatientReportsAccessStatus::Declined)
                 ->sortByDesc(static fn (Patient $patient): bool => in_array((int) $patient->id, $home->activeIds, true))
                 ->values()
-                ->map(fn (Patient $patient): array => $this->relationship($patient))
+                ->map(fn (Patient $patient): array => $this->relationship($patient, $request))
                 ->all(),
         ];
     }
@@ -68,15 +77,25 @@ final class PatientHomeResource extends JsonResource
     /**
      * @return array<string, mixed>
      */
-    private function relationship(Patient $patient): array
+    private function relationship(Patient $patient, Request $request): array
     {
         $home = $this->resource;
+        $latest = $home->latestExercises[$patient->id] ?? null;
         $therapist = $patient->therapist;
         $name = trim(collect([$therapist?->first_name, $therapist?->last_name])->filter()->implode(' '));
         $countdown = $home->countdowns[(int) $patient->id] ?? null;
         [$countdownValue, $countdownUnit] = $this->countdownParts($patient, $countdown);
 
         return [
+            'personKey' => PortalKey::make($request, 'person', (int) $patient->user_id),
+            'therapistKey' => PortalKey::make($request, 'therapist', (int) $patient->therapist_id),
+            'patientName' => $patient->user?->fullName(),
+            'latest' => $latest ? [
+                'date' => $latest->session_date?->toDateString(),
+                'caseId' => EncryptedId::encode((int) $latest->injury_id),
+                'sessionId' => EncryptedId::encode((int) $latest->id),
+                'title' => $latest->injury?->title,
+            ] : null,
             'encryptedId' => EncryptedId::encode((int) $patient->id),
             'status' => $patient->reports_access_status->value,
             'therapist' => [
@@ -91,18 +110,7 @@ final class PatientHomeResource extends JsonResource
             'countdownValue' => $countdownValue,
             'countdownUnit' => $countdownUnit,
             'expired' => $countdown === ReportsAccessCountdown::EXPIRED,
-            // HUS-90: the code this file books with on the therapist's public page, with the phone.
-            'bookingCode' => $patient->booking_code,
-            // A ward's first name, so a guardian can tell whose code it is; null on the viewer's own file.
-            'bookingFor' => (int) $patient->user_id !== (int) $this->viewer->id ? $this->firstName($patient) : null,
         ];
-    }
-
-    private function firstName(Patient $patient): ?string
-    {
-        $name = trim((string) ($patient->user?->first_name ?? ''));
-
-        return $name !== '' ? $name : null;
     }
 
     /**

@@ -23,7 +23,7 @@ return [
     'confirm' => 'Confirm booking',
     'outcome' => [
         'patient_busy' => 'There is already an appointment at that time. Please pick another time.',
-        'confirmed' => 'Your appointment is confirmed. It is in the list below.',
+        'confirmed' => 'Your appointment is confirmed. You can manage it in Visits.',
         'pending' => 'Request sent. The clinic will contact you to confirm.',
         'replayed' => 'This booking was already sent.',
         'slot_unavailable' => 'This time was just taken. Pick another time.',

@@ -43,7 +43,7 @@ function manageTokenConfirmed(App\Domains\Users\Models\User $therapist, App\Doma
 {
     $patient = createRequestPatient($therapist, $phone);
     createRequestPhone($therapist, $phone);
-    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null]);
+    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null]);
     expect($result->status)->toBe(R::CONFIRMED);
 
     return [$result->plainToken, AppointmentSchedule::query()->findOrFail($result->appointmentId), $result->request];

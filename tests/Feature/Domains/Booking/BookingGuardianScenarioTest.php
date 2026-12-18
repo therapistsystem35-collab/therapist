@@ -42,8 +42,10 @@ function guardianAdd(Patient $child, array $data = [])
 function guardianBooks($therapist, $location, Patient $child, string $phone, string $time = '10:00'): string
 {
     createRequestPhone($therapist, $phone);
+    // Each guardian has their own account and code: the one whose phone is typed.
+    $owner = App\Domains\Users\Models\User::query()->where('phone_normalized', app(App\Domains\Booking\Services\BookingPhoneService::class)->parse($phone)->comparable)->orderBy('id')->firstOrFail();
 
-    return createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $child->booking_code, 'fullName' => null, 'startTime' => $time])->status;
+    return createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($owner), 'patientId' => $child->id, 'fullName' => null, 'startTime' => $time])->status;
 }
 
 it('F07 a child can have two guardians and each can book', function (): void {

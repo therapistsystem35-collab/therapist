@@ -17,6 +17,10 @@ import type { PatientCaseStatus } from './cases';
 export type ReportsAccessStatus = 'approved' | 'pending' | 'declined' | 'not_applicable';
 
 export type HomeRelationship = {
+  personKey?: string;
+  patientName?: string;
+  therapistKey?: string;
+  latest?: {date: string; caseId: string; sessionId: string; title?: string} | null;
   encryptedId: string;
   status: ReportsAccessStatus;
   therapist: { name: string | null; type: string | null; phone: string | null; phoneDisplay: string; email: string | null };
@@ -25,16 +29,14 @@ export type HomeRelationship = {
   countdownValue: number | null;
   countdownUnit: 'minute' | 'hour' | 'day' | null;
   expired: boolean;
-  /** HUS-90: typed with the phone on the therapist's public booking page. Null until the file has one. */
-  bookingCode: string | null;
-  /** A ward's first name on a guardian's card, null on the viewer's own file. */
-  bookingFor: string | null;
 };
 
-export type HomeNotice = { patientId: string; title: string; message: string };
+export type HomeNotice = { personKey?: string; patientId: string; title: string; message: string };
 
 /** PatientHomeResource. */
 export type PatientHome = {
+  bookingEnabled?: boolean;
+  people?: import('@/components/patient/PersonPicker').Person[];
   guardian: { firstName: string } | null;
   notices: HomeNotice[];
   canBook: boolean;
@@ -54,6 +56,7 @@ export type TherapistCase = {
 
 /** PatientTherapistDetailResource. */
 export type TherapistDetail = {
+  patientName?: string;
   pageTitle: string | null;
   therapist: { name: string | null; type: string | null; phone: string | null; phoneDisplay: string | null; email: string | null };
   fileNo: string | null;

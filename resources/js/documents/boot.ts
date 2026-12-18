@@ -9,6 +9,7 @@ import cssGate from './critical/css-gate.css?raw';
 import physioThemeCss from './critical/physio-theme.css?raw';
 import paletteCss from '../spa/styles/palette.css?raw';
 import type { SpaConfig } from '../spa/lib/spaConfig';
+import { PATIENT_PHONE_QUERY, patientVisualTheme } from '../spa/lib/theme/patientTheme';
 
 type Favicons = { light: string; dark: string };
 
@@ -176,6 +177,7 @@ function bootPanelTheme(panel: 'physio' | 'admin'): void {
 function bootPatientTheme(): void {
     const allowedThemes = ['colored', 'white', 'dark', 'system', 'light'];
     const schemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const phoneQuery = window.matchMedia(PATIENT_PHONE_QUERY);
     let preference = 'colored';
 
     function normalizeTheme(theme: unknown): string {
@@ -203,19 +205,7 @@ function bootPatientTheme(): void {
     }
 
     function visualTheme(pref: string): string {
-        if (pref === 'system') {
-            return schemeQuery.matches ? 'dark' : 'white';
-        }
-
-        if (pref === 'light') {
-            return 'white';
-        }
-
-        if (pref === 'dark') {
-            return 'dark';
-        }
-
-        return 'colored';
+        return patientVisualTheme(pref, phoneQuery.matches, schemeQuery.matches);
     }
 
     function applyTheme(theme: unknown): string {
@@ -258,16 +248,18 @@ function bootPatientTheme(): void {
 
     applyTheme(initialTheme);
 
-    const onSchemeChange = (): void => {
-        if (preference === 'system') {
-            manager.currentTheme = applyTheme('system');
+    const onMediaChange = (): void => {
+        if (manager.currentTheme !== visualTheme(preference)) {
+            manager.currentTheme = applyTheme(preference);
         }
     };
 
-    if (typeof schemeQuery.addEventListener === 'function') {
-        schemeQuery.addEventListener('change', onSchemeChange);
-    } else if (typeof schemeQuery.addListener === 'function') {
-        schemeQuery.addListener(onSchemeChange);
+    for (const query of [schemeQuery, phoneQuery]) {
+        if (typeof query.addEventListener === 'function') {
+            query.addEventListener('change', onMediaChange);
+        } else if (typeof query.addListener === 'function') {
+            query.addListener(onMediaChange);
+        }
     }
 }
 

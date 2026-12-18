@@ -15,6 +15,7 @@ use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\RevokeGuardianAccessAction;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\AccountBookingCodeService;
 use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
@@ -267,12 +268,30 @@ class LoginResponse implements LoginResponseContract
                 ['account_claimed_at' => $claimedAt->toIso8601String()],
             );
 
+            // Patients set up by an admin with a password get their code here, only when they have none.
+            $this->assignBookingCode($user);
+
             $this->notifyTherapistsPortalActivated($user);
 
             $this->revokeGuardianAccessOnPatientClaim($user, $claimedAt);
 
             app(PatientPortalService::class)
                 ->promoteNotApplicableReportsAccessForPortalViewer((int) $user->id);
+        } catch (\Throwable $exception) {
+            $this->logFirstClaimSideEffectFailure($exception, $user);
+        }
+    }
+
+    /**
+     * Idempotent and race safe (AccountBookingCodeService::assignIfMissing). A missing BOOKING_CODE_HASH_KEY is
+     * reported as critical (not silent) but never blocks the login: the account is already claimed at this point.
+     * An admin regenerate creates the missing code.
+     * The code itself is never logged.
+     */
+    private function assignBookingCode(User $user): void
+    {
+        try {
+            app(AccountBookingCodeService::class)->assignIfMissing($user);
         } catch (\Throwable $exception) {
             $this->logFirstClaimSideEffectFailure($exception, $user);
         }

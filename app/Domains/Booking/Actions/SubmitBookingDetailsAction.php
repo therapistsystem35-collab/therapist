@@ -147,16 +147,16 @@ final class SubmitBookingDetailsAction
             return new R(R::INVALID_BOOKING_CODE, phone: $phone);
         }
 
-        if (BookingRateLimits::fileMatchLocked($data->therapistId, $phone->hash, $ipHash)) {
+        if (BookingRateLimits::fileMatchLocked($phone->hash, $ipHash)) {
             return new R(R::LOCKED, phone: $phone);
         }
 
-        $patientId = $this->matcher->matchCode($data->therapistId, $phone->comparable, $code);
+        $match = $this->matcher->matchAccount($data->therapistId, $phone->comparable, $code);
 
-        if ($patientId === null) {
-            BookingRateLimits::hitFileMatchFailure($data->therapistId, $phone->hash, $ipHash);
+        if ($match === null) {
+            BookingRateLimits::hitFileMatchFailure($phone->hash, $ipHash);
 
-            return new R(BookingRateLimits::fileMatchLocked($data->therapistId, $phone->hash, $ipHash) ? R::LOCKED : R::NO_MATCH, phone: $phone);
+            return new R(BookingRateLimits::fileMatchLocked($phone->hash, $ipHash) ? R::LOCKED : R::NO_MATCH, phone: $phone);
         }
 
         // The strike limit and the therapist's blocklist answer alike, only after a match.
@@ -164,6 +164,14 @@ final class SubmitBookingDetailsAction
             return new R(R::BLOCKED);
         }
 
-        return new R(R::MATCHED, phone: $phone, patientId: $patientId, bookingCode: $code);
+        // One reachable file: the booking is for it. More: the patient picks on the next screen.
+        return new R(
+            R::MATCHED,
+            phone: $phone,
+            patientId: count($match['files']) === 1 ? $match['files'][0]['id'] : null,
+            accountId: $match['accountId'],
+            fingerprint: $match['fingerprint'],
+            files: $match['files'],
+        );
     }
 }

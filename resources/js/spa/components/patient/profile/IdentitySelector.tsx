@@ -1,42 +1,54 @@
-import { CheckGlyph } from '@/components/common/icons/custom/PatientProfileIcons';
+import { ChevronsUpDown, UserRound } from 'lucide-react';
 import type { PatientProfile } from '@/lib/api/patient/profile';
 import { t } from '@/lib/i18n/t';
-import {
-  selectorAvatarClass,
-  selectorBodyClass,
-  selectorCardClassFor,
-  selectorCheckClass,
-  selectorGridClass,
-  selectorLabelClass,
-  selectorMetaClass,
-  selectorNameClass,
-  selectorSectionClass,
-} from './profileGuardianClasses';
+import { GuardianBanner } from './GuardianBanner';
 
-/** "Whose profile are you editing?": a card per identity the signed-in account can manage (shown for two or more). */
+/** Let the phone present its own picker. Only the server's current selection is shown until a switch succeeds. */
 export function IdentitySelector({ profile, onSelect }: { profile: PatientProfile; onSelect: (patientId: string) => void }) {
+  const active = profile.identities.find(
+    (identity) =>
+      identity.selected ??
+      (profile.personKey && identity.personKey
+        ? profile.personKey === identity.personKey
+        : identity.patientId === profile.selectedPatientId || identity.userId === profile.selectedUserId),
+  );
+  const name = active?.name || [profile.form.firstName, profile.form.lastName].filter(Boolean).join(' ') || t('patient.profile_page.patient');
+  const initials = active?.initials || profile.form.firstName.slice(0, 1) + profile.form.lastName.slice(0, 1);
   return (
-    <div className={selectorSectionClass} data-pt="identity-selector">
-      <p className={selectorLabelClass}>{t('patient.profile_page.whose_profile_are_you_editing')}</p>
-      <div className={selectorGridClass}>
-        {profile.identities.map((identity) => {
-          const active = identity.patientId === profile.selectedPatientId || identity.userId === profile.selectedUserId;
-          return (
-            <button key={identity.patientId} type="button" className={selectorCardClassFor(active)} aria-pressed={active} onClick={() => onSelect(identity.patientId)}>
-              <span className={selectorAvatarClass} aria-hidden="true">
-                {identity.initials || '?'}
-              </span>
-              <span className={selectorBodyClass}>
-                <span className={selectorNameClass} dir="auto">
-                  {identity.name ?? t('patient.profile_page.patient')}
-                </span>
-                <span className={selectorMetaClass}>{identity.isSelf ? t('patient.profile_page.your_account') : t('patient.profile_page.managed_profile')}</span>
-              </span>
-              {active ? <span className={selectorCheckClass}><CheckGlyph /></span> : null}
-            </button>
-          );
-        })}
-      </div>
+    <div className="pt-person pt-profile-person" data-pt="identity-selector">
+      <span className="pt-profile-initials" aria-hidden="true">
+        {initials || <UserRound />}
+      </span>
+      <span>
+        <strong>
+          <bdi>{name}</bdi>
+        </strong>
+        {profile.isGuardian && profile.guardedName ? (
+          <GuardianBanner guardedName={profile.guardedName} />
+        ) : (
+          <small>{t(profile.isGuardian ? 'patient.profile_page.managed_profile' : 'patient.mobile.self')}</small>
+        )}
+      </span>
+      {profile.identities.length > 1 && (
+        <>
+          <span className="pt-profile-switch">
+            {t('patient.settings.switch')} <ChevronsUpDown size={17} aria-hidden="true" />
+          </span>
+          <select aria-label={t('patient.mobile.people')} value={active?.patientId ?? ''} onChange={(e) => onSelect(e.target.value)}>
+            {!active && (
+              <option disabled value="">
+                {name}
+              </option>
+            )}
+            {profile.identities.map((identity) => (
+              <option key={identity.personKey ?? identity.patientId} value={identity.patientId}>
+                {identity.name ?? t('patient.profile_page.patient')} ·{' '}
+                {t(identity.isSelf ? 'patient.mobile.self' : 'patient.profile_page.managed_profile')}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
     </div>
   );
 }

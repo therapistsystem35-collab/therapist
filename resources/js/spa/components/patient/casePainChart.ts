@@ -41,7 +41,7 @@ export function readChartTheme(root: Element): ChartTheme {
 }
 
 /** The API's `M j` label of a point ("Nov 1"), in the app locale. */
-function pointDay(label: string, locale: Locale): string {
+export function pointDay(label: string, locale: Locale): string {
   const match = /^([A-Za-z]{3}) (\d{1,2})$/.exec(label);
   const month = match === null ? -1 : ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(match[1].toLowerCase());
   if (locale !== 'ar' || match === null || month < 0) {

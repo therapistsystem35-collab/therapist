@@ -74,7 +74,7 @@ function gapSubmit($therapist, $location, string $phone = '71 123 456', array $o
 
 function gapReturning($therapist, $location, Patient $patient, string $phone, string $time = '10:00', string $date = '2026-11-04')
 {
-    return gapSubmit($therapist, $location, $phone, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'startTime' => $time, 'date' => $date]);
+    return gapSubmit($therapist, $location, $phone, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'patientId' => $patient->id, 'fullName' => null, 'startTime' => $time, 'date' => $date]);
 }
 
 function gapAccept(BookingRequest|int $request, Choice $choice = Choice::Auto, ?string $relationship = null, ?string $name = null)

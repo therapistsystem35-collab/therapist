@@ -18,6 +18,7 @@ export function usePasswordForm() {
           setCurrent('');
           setNext('');
           setConfirm('');
+          setOpen(false);
         },
       },
     );

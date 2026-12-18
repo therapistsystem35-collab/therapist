@@ -156,7 +156,7 @@ it('books a returning patient\'s direct confirm as a follow-up', function (): vo
 
     $result = createRequestSubmit($therapist, $location, [
         'patientType' => BookingPatientType::Returning,
-        'bookingCode' => $patient->booking_code,
+        'bookingCode' => bookingCodeFor($patient),
         'fullName' => null,
     ]);
 

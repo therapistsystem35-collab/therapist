@@ -5,6 +5,7 @@
 @import './booking-public.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */
+@source not '../components/common/InfoValueLine.tsx';
 @source not '../../site';
 @source not '../../mail';
 @source not '../../print';
@@ -61,7 +62,7 @@
 @source not '../lib/api/patient';
 @source not '../lib/api/physio';
 @source not '../lib/api/shared';
-@source not '../lib/clipboard.ts';
+@source not '../components/common/Ltr.tsx';
 @source not '../lib/dates';
 @source not '../lib/format';
 @source not '../lib/hooks';

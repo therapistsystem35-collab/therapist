@@ -1,17 +1,28 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Direction } from 'radix-ui';
+import { useLocale } from '@/lib/i18n/I18nProvider';
+import {
+  ArrowRightIcon,
+  CalendarCheckIcon,
+  CalendarDaysIcon,
+  CalendarOffIcon,
+  CalendarPlusIcon,
+  ChevronLeftIcon,
+  CircleCheckIcon,
+  ClockIcon,
+  InfoIcon,
+} from '@/components/common/icons';
+import { BookingDetails, VisitList, VisitSummary } from '@/components/patient/VisitList';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Field } from '@/components/common/Field';
 import { Select } from '@/components/common/Select';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { SavedBookingDialog } from '@/components/common/SavedBookingDialog';
 import { Alert } from '@/components/common/Alert';
-import { Badge } from '@/components/common/Badge';
-import { Text } from '@/components/common/Text';
-import { Card } from '@/components/common/Card';
+import { BookingSetup } from '@/components/patient/BookingSetup';
+import { careEmptyClass, careEmptyDescriptionClass, careEmptyIconClass, careEmptyTitleClass } from '@/components/patient/classes';
 import { ErrorState } from '@/components/common/ErrorState';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
-import { List, ListRow } from '@/components/common/List';
-import { BackLink } from '@/components/common/layout/EntityHeader';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { PatientPageHeader } from '@/components/patient/PatientPageHeader';
 import { ChangeBookingModal } from '@/components/patient/ChangeBookingModal';
@@ -29,47 +40,80 @@ import {
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 
-/** The page column (1200px from 768px); `pt-book` stays as a plain hook (the C1 harness states select `.pt-book .tm-btn--*`). */
-/*
- * The .tm-btn buttons (was book-appointment.css, unlayered). `tm-btn tm-btn--primary|ghost` stay on the elements as plain hooks
- * (the C1 harness states select them); they carry no CSS. Hover is an arbitrary variant, not `hover:`, so it keeps applying on
- * touch screens as the old :hover rule did. `[padding:0_1.2rem]` etc. are the exact old declarations.
- */
-const bookBtnBase =
-  'box-border inline-flex h-10 min-h-[48px] w-auto min-w-max shrink-0 cursor-pointer items-center justify-center gap-[0.45rem] whitespace-nowrap rounded-[0.65rem] border border-solid text-[length:0.875rem] font-semibold no-underline touch-manipulation transition-[background-color,color,border-color] duration-150 ease-[ease] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-[0.55]';
-const bookBtnPrimaryClass = `${bookBtnBase} border-pt-primary bg-pt-primary px-5 text-[color:var(--pt-book-on-primary)] [&:hover]:border-pt-primary-dark [&:hover]:bg-pt-primary-dark upto-767:w-full upto-767:min-w-0`;
-const bookBtnGhostClass = `${bookBtnBase} border-pt-border-strong bg-transparent px-[1.2rem] text-pt-text-secondary [&:hover:not(:disabled)]:border-[color:var(--pt-book-ghost-hover-border)] [&:hover:not(:disabled)]:bg-[var(--pt-book-ghost-hover-bg)]`;
+import { Link } from 'react-router-dom';
+import { usePatientHome } from '@/lib/api/patient/home';
+import { PersonPicker, usePerson, usePeople } from '@/components/patient/PersonPicker';
 
-const bookPageClass = 'pt-book flex flex-col gap-5 w-full min-w-0 [padding-block:0.25rem_1rem] md:max-w-[1200px] md:mx-auto upto-767:gap-4';
+const bookPageClass = 'pt-book pt-stack';
 
-/**
- * Patient book appointment. Kit components own the look. Labels come from the API (booking_portal lang).
- */
-
-function fill(template: string, values: Record<string, string | number>): string {
-  return Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`:${key}`, String(value)), template);
+function selection<T extends { key?: string; id: string }>(items: T[] = [], choice: string | null): T | undefined {
+  return choice === null && items.length === 1 ? items[0] : items.find((item) => (item.key ?? item.id) === choice);
 }
 
-/** `fill` for a template whose numbers and zone names must stay left-to-right inside Arabic text. */
+export function OnlineBookingPage() {
+  const { dir } = useLocale();
+  return (
+    <Direction.Provider dir={dir}>
+      <BookAppointmentPage mode="create" />
+    </Direction.Provider>
+  );
+}
+
+export function VisitsPage() {
+  const home = usePatientHome();
+  const people = usePeople(home.data?.people);
+  return <BookAppointmentPage mode="visits" people={people} loadingPeople={home.isPending} />;
+}
+
+/** Keep numbers and zone names left-to-right inside Arabic text. */
 function fillLtr(template: string, values: Record<string, string | number>): ReactNode {
   const keys = Object.keys(values).sort((a, b) => b.length - a.length);
   const parts = template.split(new RegExp(`(:(?:${keys.join('|')}))`));
   return parts.map((part, index) => {
     const key = part.startsWith(':') ? part.slice(1) : null;
-    return key !== null && key in values ? <bdi key={index} dir="ltr">{values[key]}</bdi> : <Fragment key={index}>{part}</Fragment>;
+    return key !== null && key in values ? (
+      <bdi key={index} dir="ltr">
+        {values[key]}
+      </bdi>
+    ) : (
+      <Fragment key={index}>{part}</Fragment>
+    );
   });
 }
 
-export function BookAppointmentPage() {
+export function BookAppointmentPage({
+  mode = 'both',
+  people,
+  loadingPeople = false,
+}: {
+  mode?: 'create' | 'visits' | 'both';
+  loadingPeople?: boolean;
+  people?: ReturnType<typeof usePeople>;
+}) {
+  const guided = mode === 'create';
+  const [step, setStep] = useState(1);
+  const progress = useRef<HTMLElement>(null);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
+  const visits = mode === 'visits';
+  const { choose } = usePerson();
   const optionsQuery = useBookingOptions();
   const options = optionsQuery.data;
   const copy = options?.copy;
 
+  const title = visits
+    ? t('patient.mobile.visits')
+    : guided
+      ? t('patient.mobile.book')
+      : (copy?.title ?? t('patient.book_appointment_page.book_appointment'));
   usePageMeta({
-    title: copy?.title ?? t('patient.book_appointment_page.book_appointment'),
+    title,
     breadcrumbs: [
-      { url: '/patient-dashboard', label: copy?.home ?? t('patient.book_appointment_page.home') },
-      { url: null, label: copy?.title ?? t('patient.book_appointment_page.book_appointment') },
+      {
+        url: '/patient-dashboard',
+        label: copy?.home ?? t('patient.book_appointment_page.home'),
+      },
+      { url: null, label: title },
     ],
   });
 
@@ -82,57 +126,134 @@ export function BookAppointmentPage() {
   const [idempotencyKey, setIdempotencyKey] = useState('');
   const [outcome, setOutcome] = useState<BookingOutcome | null>(null);
   const [saved, setSaved] = useState<BookingResult['saved']>(null);
-  const [cancelTarget, setCancelTarget] = useState<{ row: BookingRow; appointment: boolean } | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<{
+    row: BookingRow;
+    appointment: boolean;
+  } | null>(null);
   const [changeTarget, setChangeTarget] = useState<BookingRow | null>(null);
   const book = useBookAppointment();
   const cancel = useCancelBooking();
   const booking = book.isPending;
   const cancelling = cancel.isPending;
 
-  if (options && options.therapists.length > 0 && therapistId === null) {
-    const first = options.therapists[0];
-    setTherapistId(first.id);
-    setPatientId(first.patients[0]?.id ?? null);
-    setLocationId(first.locations[0]?.id ?? null);
-  }
-
-  const selected = options?.therapists.find((item) => item.id === therapistId) ?? null;
-  const chosenPatient = selected?.patients.find((item) => item.id === patientId) ?? null;
-
-  const daysQuery = useBookingDays(therapistId, locationId);
+  // Keep only stable choices in the draft. Always submit the newest authorized tokens.
+  const selected = selection(options?.therapists, therapistId);
+  const chosenPatient = selection(selected?.patients, patientId);
+  const site = selection(selected?.locations, locationId);
+  const providerToken = visits ? null : (selected?.id ?? null);
+  const daysQuery = useBookingDays(providerToken, site?.id ?? null);
   const days = daysQuery.data ?? [];
-
-  const slotsQuery = useBookingSlots(therapistId, locationId, date);
+  const slotsQuery = useBookingSlots(providerToken, site?.id ?? null, date);
   const slots = slotsQuery.data;
+  const mineQuery = useMyBookings(mode !== 'create');
+  const slot = slots?.slots.find((s) => s.start === time);
+  const day = days.find((d) => d.date === date);
+  const intent = JSON.stringify([
+    selected?.key ?? selected?.id,
+    chosenPatient?.key ?? chosenPatient?.id,
+    site?.key ?? site?.id,
+    date,
+    time,
+    selected?.cutoffHours,
+    slots?.zone,
+    slots?.duration,
+  ]);
+  const [accepted, setAccepted] = useState('');
+  const agreed = consent && accepted === intent;
 
-  const mineQuery = useMyBookings();
+  const page = !selected || !site || !chosenPatient ? 1 : step === 3 && (!slot || !day) && !daysQuery.isPending && !slotsQuery.isPending ? 2 : step;
 
-  const chooseTherapist = (id: string) => {
-    const option = options?.therapists.find((item) => item.id === id);
-    setTherapistId(id);
-    setPatientId(option?.patients[0]?.id ?? null);
-    setLocationId(option?.locations[0]?.id ?? null);
-    setDate('');
+  // Pin single choices too so a background refresh cannot substitute another patient or clinic.
+  const pinChoices = () => {
+    if (!selected || !chosenPatient || !site) return;
+    setTherapistId(selected.key ?? selected.id);
+    setPatientId(chosenPatient.key ?? chosenPatient.id);
+    setLocationId(site.key ?? site.id);
+  };
+  const goStep = (next: number) => {
+    if (next === 2) pinChoices();
+    setStep(next);
+    setConsent(false);
+  };
+
+  // Move focus after the next step is rendered, when the old time grid no longer affects scroll height.
+  const lastPage = useRef(page);
+  useLayoutEffect(() => {
+    if (!guided || (lastPage.current === page && !outcome)) return;
+    lastPage.current = page;
+    progress.current?.focus({ preventScroll: true });
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+  }, [guided, page, outcome]);
+
+  // The fixed navigation can cover the final action on short screens. Reveal only the missing space.
+  useLayoutEffect(() => {
+    if (!guided) return;
+    const button = page === 2 && time ? reviewButton.current : agreed ? confirmButton.current : null;
+    if (!button) return;
+    const bar = document.querySelector<HTMLElement>('[data-pt="mobile-nav"]');
+    const bottom = bar?.offsetHeight ? bar.getBoundingClientRect().top : window.innerHeight;
+    const overlap = button.getBoundingClientRect().bottom + 20 - bottom;
+    if (overlap <= 0) return;
+    // Keep the selected time visible as well, even on days with a long list of slots.
+    const selectedTime = button.parentElement?.querySelector('[role="radio"][aria-checked="true"]');
+    const topBar = document.querySelector<HTMLElement>('[data-pt="topbar"]');
+    const room = selectedTime ? selectedTime.getBoundingClientRect().top - (topBar?.getBoundingClientRect().bottom ?? 0) - 12 : overlap;
+    if (room > 0) window.scrollBy(0, Math.ceil(Math.min(room, overlap)));
+  }, [agreed, guided, page, time]);
+
+  const clearTime = () => {
     setTime(null);
+    setConsent(false);
+    setIdempotencyKey('');
     setOutcome(null);
+  };
+  const chooseTherapist = (id: string) => {
+    setTherapistId(id);
+    setPatientId(null);
+    setLocationId(null);
+    setDate('');
+    clearTime();
   };
 
   const confirm = () => {
-    if (!therapistId || !locationId || !date || !time || booking) {
+    if (!agreed || !selected || !site || !chosenPatient || !day || !time || !slot || booking) {
       return;
     }
     book.mutate(
-      { therapistId, locationId, patientId, date, time, consent, idempotencyKey: idempotencyKey || crypto.randomUUID() },
       {
+        therapistId: selected.id,
+        locationId: site.id,
+        patientId: chosenPatient.id,
+        date,
+        time,
+        consent: agreed,
+        idempotencyKey,
+      },
+      {
+        onError: () =>
+          setOutcome({
+            status: 'error',
+            message: t('patient.mobile.failed'),
+          }),
         onSuccess: (result) => {
-          setOutcome({ status: result.status, message: result.message });
+          setOutcome({
+            status: result.status,
+            message: result.message,
+          });
           setSaved(result.saved ?? null);
-          if (result.clearConsent) {
+          if (result.status === 'ok') {
+            if (chosenPatient.personKey)
+              choose({
+                key: chosenPatient.personKey,
+                patientId: chosenPatient.id,
+              });
+            goStep(1);
+            setDate('');
+          } else if (result.clearTime || result.clearConsent) goStep(2);
+          if (result.clearConsent || result.clearTime || result.status === 'ok') {
             setTime(null);
             setConsent(false);
             setIdempotencyKey('');
-          } else if (result.clearTime) {
-            setTime(null);
           }
         },
       },
@@ -144,213 +265,329 @@ export function BookAppointmentPage() {
       return;
     }
     cancel.mutate(
-      { requestId: cancelTarget.row.requestId, appointment: cancelTarget.appointment },
+      {
+        requestId: cancelTarget.row.requestId,
+        appointment: cancelTarget.appointment,
+      },
       { onSuccess: () => setCancelTarget(null) },
     );
   };
 
-  const rows = mineQuery.data ?? [];
+  const rows = loadingPeople ? [] : (mineQuery.data ?? []).filter((row) => !people?.person || !row.personKey || row.personKey === people.person.key);
+  const cancelAction = cancelTarget?.appointment
+    ? (copy?.cancelAppointment ?? t('patient.book_appointment_page.cancel_appointment'))
+    : (copy?.cancelRequest ?? t('patient.book_appointment_page.cancel_request'));
+  const stageTitle = page === 1 ? title : page === 2 ? t('patient.mobile.select_time') : t('patient.mobile.review');
+  const complete = guided && outcome?.status === 'ok';
+  const showSteps = !complete && Boolean(options?.therapists.length);
   const outcomeTone = outcome?.status === 'ok' ? 'success' : outcome?.status === 'warn' ? 'warning' : 'danger';
 
-  const header = (
-    <>
-      <div className="md:hidden">
-        <BackLink to="/patient-dashboard" label={copy?.back ?? t('patient.book_appointment_page.back_to_your_treatment')} />
-      </div>
-      <PatientPageHeader title={t('patient.book_appointment_page.book_an_appointment')} subtitle={t('patient.book_appointment_page.choose_a_time_with_your_therapist')} />
-    </>
-  );
-
-  if (optionsQuery.isError && options === undefined) {
-    return (
-      <div className={bookPageClass}>
-        {header}
-        <ErrorState onRetry={() => void optionsQuery.refetch()} retrying={optionsQuery.isFetching} />
-      </div>
-    );
-  }
-
   return (
-    <div className={bookPageClass}>
-      {header}
-
-      {optionsQuery.isPending ? <PageSkeleton variant="form" /> : null}
-
-      {options && options.therapists.length === 0 ? (
-        <Card title={copy?.noneTitle}>
-          <p>{copy?.noneLead}</p>
-        </Card>
-      ) : null}
-
-      {options && selected && copy ? (
-        <div data-pt="booking-card">
-        <Card title={copy.heading}>
-          <div className="flex flex-col gap-4">
-            {options.therapists.length > 1 ? (
-              <Field id="booking-therapist" label={copy.therapist}>
-                <Select id="booking-therapist" value={therapistId ?? ''} onChange={(event) => chooseTherapist(event.target.value)}>
-                  {options.therapists.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
+    <div className={visits ? 'pt-stack max-w-[42rem]! pb-6' : bookPageClass} data-step={guided ? page : undefined}>
+      {guided ? (
+        <header className="pt-book-heading pt-hero" tabIndex={-1} ref={progress}>
+          <div>
+            {page > 1 ? (
+              <button type="button" className="pt-back" disabled={booking} onClick={() => goStep(page - 1)}>
+                <ChevronLeftIcon className="rtl:rotate-180" aria-hidden="true" />
+                <span>{t('patient.mobile.back')}</span>
+              </button>
             ) : (
-              <p>{fill(copy.with, { name: options.therapists[0].name })}</p>
+              <Link className="pt-back" to="/patient-dashboard/visits">
+                <ChevronLeftIcon className="rtl:rotate-180" aria-hidden="true" />
+                {t('patient.mobile.visits')}
+              </Link>
+            )}
+            {showSteps && (
+              <span className="pt-step-count" aria-live="polite">
+                {t('patient.mobile.step', { number: page })}
+              </span>
+            )}
+          </div>
+          <h1 aria-live="polite">{stageTitle}</h1>
+          {showSteps && (
+            <div
+              className="pt-steps"
+              role="progressbar"
+              aria-label={t('patient.mobile.book')}
+              aria-valuemin={1}
+              aria-valuemax={3}
+              aria-valuenow={page}
+            >
+              {[1, 2, 3].map((n) => (
+                <span key={n} data-filled={n <= page} />
+              ))}
+            </div>
+          )}
+        </header>
+      ) : visits ? (
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h1>{title}</h1>
+          {people && <PersonPicker {...people} onPick={choose} />}
+          {!!options?.therapists.length && (
+            <Link
+              className={`pt-action min-h-11! px-3.5! text-[0.95rem]! hover:brightness-95 ${people && people.people.length > 1 ? 'sm:w-fit!' : 'w-fit!'}`}
+              to="/patient-dashboard/online-booking"
+            >
+              <CalendarPlusIcon aria-hidden="true" />
+              {t('patient.mobile.book')}
+            </Link>
+          )}
+        </header>
+      ) : (
+        <PatientPageHeader title={t('patient.mobile.book')} subtitle={t('patient.book_appointment_page.choose_a_time_with_your_therapist')} />
+      )}
+      {optionsQuery.isError && !options && <ErrorState onRetry={() => void optionsQuery.refetch()} retrying={optionsQuery.isFetching} />}
+      {!visits && optionsQuery.isPending && <PageSkeleton variant="form" />}
+      {!visits && !complete && options?.therapists.length === 0 && (
+        <section className={careEmptyClass}>
+          <span className={careEmptyIconClass}>
+            <CalendarOffIcon aria-hidden="true" />
+          </span>
+          <h2 className={careEmptyTitleClass}>{copy?.noneTitle}</h2>
+          <p className={careEmptyDescriptionClass}>{copy?.noneLead}</p>
+        </section>
+      )}
+      {outcome && !complete && (
+        <div role="status">
+          <Alert tone={outcomeTone}>{outcome.message}</Alert>
+        </div>
+      )}
+      {complete && (
+        <section className="pt-care-card grid justify-items-center gap-3 text-center">
+          <span className="rounded-full p-3 bg-(--care-mint) text-(--care-good)">
+            <CircleCheckIcon aria-hidden="true" className="size-8" />
+          </span>
+          <p role="status" className="font-bold">
+            {outcome.message}
+          </p>
+          <Link className="pt-action" to="/patient-dashboard/visits">
+            <CalendarDaysIcon aria-hidden="true" />
+            {t('patient.mobile.see_visits')}
+          </Link>
+          {Boolean(options?.therapists.length) && (
+            <button
+              type="button"
+              className="pt-action pt-secondary"
+              onClick={() => {
+                setOutcome(null);
+                progress.current?.focus();
+              }}
+            >
+              <CalendarPlusIcon aria-hidden="true" />
+              {t('patient.mobile.book_another')}
+            </button>
+          )}
+        </section>
+      )}
+      {!visits && !complete && options?.therapists.length && copy ? (
+        <fieldset data-pt="booking-card" disabled={booking} className="pt-care-card min-w-0">
+          <div className="flex flex-col gap-4">
+            {(!guided || page === 1) && (
+              <>
+                {step > 1 && page === 1 && <p role="status">{t('patient.mobile.changed')}</p>}
+                <BookingSetup
+                  options={options}
+                  therapist={selected}
+                  patient={chosenPatient}
+                  location={site}
+                  onTherapist={chooseTherapist}
+                  onPatient={(id) => {
+                    setPatientId(id);
+                    clearTime();
+                  }}
+                  onLocation={(id) => {
+                    setLocationId(id);
+                    setDate('');
+                    clearTime();
+                  }}
+                  onContinue={guided ? () => goStep(2) : undefined}
+                />
+              </>
             )}
 
-            {selected.patients.length > 1 ? (
-              <Field id="booking-patient" label={copy.who}>
-                <Select id="booking-patient" value={patientId ?? ''} onChange={(event) => setPatientId(event.target.value)}>
-                  {selected.patients.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            ) : null}
+            {selected && chosenPatient && site && (
+              <>
+                {(!guided || page === 2) && (
+                  <div className="pt-book-times flex flex-col gap-4">
+                    {guided && <BookingDetails patient={chosenPatient.name} therapist={selected.name} location={site.name} />}
+                    {daysQuery.isPending ? (
+                      <p role="status">{t('patient.mobile.loading')}</p>
+                    ) : daysQuery.isError && daysQuery.data === undefined ? (
+                      <ErrorState size="compact" onRetry={() => void daysQuery.refetch()} retrying={daysQuery.isFetching} />
+                    ) : days.length === 0 ? (
+                      <p role="status" className="pt-book-empty">
+                        <CalendarOffIcon aria-hidden="true" />
+                        {copy.noDays}
+                      </p>
+                    ) : (
+                      <Field
+                        id="booking-date"
+                        label={
+                          <>
+                            <CalendarDaysIcon aria-hidden="true" />
+                            {copy.day}
+                          </>
+                        }
+                      >
+                        <Select
+                          id="booking-date"
+                          value={date}
+                          onChange={(event) => {
+                            if (guided) setStep(2);
+                            setDate(event.target.value);
+                            clearTime();
+                          }}
+                        >
+                          <option value="">{copy.pickDay}</option>
+                          {days.map((day) => (
+                            <option key={day.date} value={day.date}>
+                              {day.label}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                    )}
 
-            {chosenPatient && chosenPatient.fileNo !== '' ? (
-              <p data-file-no>
-                {copy.fileNumber} <span dir="ltr">{chosenPatient.fileNo}</span>
-              </p>
-            ) : null}
+                    {day && <p className="pt-day-label">{day.label}</p>}
+                    {date && slotsQuery.isPending && <p role="status">{t('patient.mobile.loading')}</p>}
+                    {date && slots && slots.slots.length === 0 && (
+                      <p role="status" className="pt-book-empty">
+                        <CalendarOffIcon aria-hidden="true" />
+                        {t('patient.book_appointment_page.no_times')}
+                      </p>
+                    )}
+                    {date !== '' && slotsQuery.isError && slots === undefined ? (
+                      <ErrorState size="compact" onRetry={() => void slotsQuery.refetch()} retrying={slotsQuery.isFetching} />
+                    ) : null}
 
-            {selected.locations.length > 1 ? (
-              <Field id="booking-location" label={copy.location}>
-                <Select
-                  id="booking-location"
-                  value={locationId ?? ''}
-                  onChange={(event) => {
-                    setLocationId(event.target.value);
-                    setDate('');
-                    setTime(null);
-                    setOutcome(null);
-                  }}
-                >
-                  {selected.locations.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            ) : selected.locations[0] ? (
-              <p>{fill(copy.at, { name: selected.locations[0].name })}</p>
-            ) : null}
+                    {date !== '' && slots && slots.slots.length > 0 ? (
+                      <div className="flex flex-col gap-2">
+                        <div className="pt-times-heading">
+                          <strong>{t('patient.book_appointment_page.available_times')}</strong>
+                          <span>
+                            <ClockIcon aria-hidden="true" />
+                            {fillLtr(copy.lengthZone, {
+                              minutes: slots.duration,
+                              zone: slots.zone,
+                            })}
+                          </span>
+                        </div>
+                        <SegmentedControl
+                          label={t('patient.book_appointment_page.available_times')}
+                          value={time ?? ''}
+                          options={slots.slots.map((slot) => ({
+                            value: slot.start,
+                            label: slot.label,
+                          }))}
+                          onChange={(value) => {
+                            pinChoices();
+                            if (guided) setStep(2);
+                            setTime(value);
+                            setConsent(false);
+                            setIdempotencyKey(crypto.randomUUID());
+                            setOutcome(null);
+                          }}
+                        />
+                      </div>
+                    ) : null}
 
-            <Field id="booking-date" label={copy.day}>
-              {daysQuery.isError && daysQuery.data === undefined ? (
-                <ErrorState size="compact" onRetry={() => void daysQuery.refetch()} retrying={daysQuery.isFetching} />
-              ) : days.length === 0 ? (
-                <p>{copy.noDays}</p>
-              ) : (
-                <Select
-                  id="booking-date"
-                  value={date}
-                  onChange={(event) => {
-                    setDate(event.target.value);
-                    setTime(null);
-                    setOutcome(null);
-                  }}
-                >
-                  <option value="">{copy.pickDay}</option>
-                  {days.map((day) => (
-                    <option key={day.date} value={day.date}>
-                      {day.label}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-
-            {date !== '' && slotsQuery.isError && slots === undefined ? (
-              <ErrorState size="compact" onRetry={() => void slotsQuery.refetch()} retrying={slotsQuery.isFetching} />
-            ) : null}
-
-            {date !== '' && slots && slots.slots.length > 0 ? (
-              <div className="flex flex-col gap-2">
-                <p>{fillLtr(copy.lengthZone, { minutes: slots.duration, zone: slots.zone })}</p>
-                <SegmentedControl
-                  label={t('patient.book_appointment_page.available_times')}
-                  value={time ?? ''}
-                  options={slots.slots.map((slot) => ({ value: slot.start, label: slot.label }))}
-                  onChange={(value) => {
-                    setTime(value);
-                    setIdempotencyKey(crypto.randomUUID());
-                    setOutcome(null);
-                  }}
-                />
-              </div>
-            ) : null}
-
-            {time ? (
-              <div className="flex flex-col gap-3">
-                <Checkbox checked={consent} onCheckedChange={(checked) => setConsent(checked)} label={copy.consent} />
-                <button type="button" className={`tm-btn tm-btn--primary ${bookBtnPrimaryClass}`} data-pt="btn-primary" disabled={booking} aria-busy={booking} onClick={confirm}>
-                  {copy.confirm}
-                </button>
-              </div>
-            ) : null}
-
-            {outcome ? (
-              <Alert tone={outcomeTone}>{outcome.message}</Alert>
-            ) : null}
-          </div>
-        </Card>
-        </div>
-      ) : null}
-
-      {copy && mineQuery.isError && mineQuery.data === undefined ? (
-        <Card title={copy.bookingsTitle}>
-          <ErrorState size="compact" onRetry={() => void mineQuery.refetch()} retrying={mineQuery.isFetching} />
-        </Card>
-      ) : null}
-
-      {copy && rows.length > 0 ? (
-        <Card title={copy.bookingsTitle}>
-          <List label={copy.bookingsTitle}>
-            {rows.map((row) => (
-              <ListRow
-                key={row.requestId}
-                title={row.when ?? row.statusText}
-                meta={
-                  <>
-                    {[row.forName ? fill(copy.forName, { name: row.forName }) : null, row.meta.replace(/^· /, ''), row.insideCutoff ? copy.startsSoon : null]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </>
-                }
-                trailing={
-                  <div className="pt-book-row-actions flex flex-col items-end gap-2">
-                    <Badge tone={row.state === 'confirmed' ? 'success' : row.state === 'pending' ? 'warning' : 'neutral'}>{row.statusText}</Badge>
-                    {row.canCancelRequest ? (
-                      <button type="button" className={`tm-btn tm-btn--ghost ${bookBtnGhostClass}`} onClick={() => setCancelTarget({ row, appointment: false })}>
-                        {copy.cancelRequest}
+                    {time && !slotsQuery.isPending && (!slot || !day) && <p role="status">{t('patient.mobile.changed')}</p>}
+                    {guided && days.length > 0 && (
+                      <button ref={reviewButton} type="button" className="pt-action" disabled={!slot || !day} onClick={() => goStep(3)}>
+                        {t('patient.mobile.review')}
+                        <ArrowRightIcon aria-hidden="true" className="rtl:rotate-180" />
                       </button>
-                    ) : null}
-                    {row.canChange && row.change ? (
-                      <button type="button" className={`tm-btn tm-btn--ghost ${bookBtnGhostClass}`} data-change-time onClick={() => setChangeTarget(row)}>
-                        {t('patient.book_appointment_page.change_time')}
-                      </button>
-                    ) : null}
-                    {row.canCancelAppointment ? (
-                      <button type="button" className={`tm-btn tm-btn--ghost ${bookBtnGhostClass}`} onClick={() => setCancelTarget({ row, appointment: true })}>
-                        {copy.cancelAppointment}
-                      </button>
-                    ) : null}
-                    {row.changeLimitReached ? (
-                      <Text size="caption" tone="muted">{t('patient.book_appointment_page.change_limit_reached')}</Text>
-                    ) : null}
+                    )}
                   </div>
-                }
-              />
-            ))}
-          </List>
-        </Card>
+                )}
+                {guided && page === 3 && (!day || !slot) && <p role="status">{t('patient.mobile.loading')}</p>}
+                {(!guided || page === 3) && slot && day ? (
+                  <div className="pt-book-review">
+                    <section className="pt-visit-summary">
+                      {!guided && <h2>{t('patient.mobile.review')}</h2>}
+                      <div className="pt-date">
+                        <CalendarDaysIcon aria-hidden="true" />
+                        <div>
+                          <strong>{day.label}</strong>
+                          <small>
+                            <bdi className="pt-chosen-time">{slot.label}</bdi>
+                            {slots && (
+                              <>
+                                {' '}
+                                ·{' '}
+                                {fillLtr(copy.lengthZone, {
+                                  minutes: slots.duration,
+                                  zone: slots.zone,
+                                })}
+                              </>
+                            )}
+                          </small>
+                        </div>
+                      </div>
+                      <BookingDetails patient={chosenPatient.name} therapist={selected.name} location={site.name} />
+                    </section>
+                    {selected.cutoffHours != null && (
+                      <div className="pt-policy">
+                        <InfoIcon aria-hidden="true" />
+                        <div>
+                          <strong>{t('patient.mobile.policy_title')}</strong>
+                          <p>
+                            {selected.cutoffHours === 0
+                              ? t('patient.mobile.zero')
+                              : selected.cutoffHours === 1
+                                ? t('patient.mobile.policy_hour')
+                                : t('patient.mobile.policy', {
+                                    hours: selected.cutoffHours,
+                                  })}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    <Checkbox
+                      checked={agreed}
+                      onCheckedChange={(checked) => {
+                        setConsent(checked);
+                        setAccepted(intent);
+                      }}
+                      label={copy.consent}
+                    />
+                    <button
+                      type="button"
+                      className="pt-action"
+                      ref={confirmButton}
+                      data-pt="btn-primary"
+                      disabled={!agreed || booking}
+                      aria-busy={booking}
+                      onClick={confirm}
+                    >
+                      {!booking && <CalendarCheckIcon aria-hidden="true" />}
+                      {booking ? t('patient.mobile.sending') : copy.confirm}
+                    </button>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
+        </fieldset>
       ) : null}
+
+      {mode !== 'create' && (mineQuery.isPending || loadingPeople) && <PageSkeleton variant="detail" />}
+      {mode !== 'create' && mineQuery.isError && <ErrorState onRetry={() => void mineQuery.refetch()} retrying={mineQuery.isFetching} />}
+      {mode !== 'create' && !loadingPeople && (mineQuery.isSuccess || rows.length > 0) && (
+        <VisitList
+          rows={rows}
+          copy={copy}
+          standalone={visits}
+          onChangeTime={setChangeTarget}
+          onCancel={(row) =>
+            setCancelTarget({
+              row,
+              appointment: row.canCancelAppointment,
+            })
+          }
+        />
+      )}
 
       {copy && saved ? (
         <SavedBookingDialog
@@ -360,14 +597,26 @@ export function BookAppointmentPage() {
           location={saved.location}
           url={saved.url}
           whatsAppUrl={saved.whatsAppUrl}
-          labels={{ title: copy.savedTitle, hint: copy.savedLink, copy: copy.savedCopy, copied: copy.savedCopied, whatsApp: copy.savedWhatsApp, done: copy.savedDone }}
+          labels={{
+            title: copy.savedTitle,
+            hint: copy.savedLink,
+            copy: copy.savedCopy,
+            copied: copy.savedCopied,
+            whatsApp: copy.savedWhatsApp,
+            done: copy.savedDone,
+          }}
         />
       ) : null}
 
-      {changeTarget?.change ? <ChangeBookingModal row={{ ...changeTarget, change: changeTarget.change }} onClose={() => setChangeTarget(null)} /> : null}
+      {changeTarget?.change ? (
+        <ChangeBookingModal row={{ ...changeTarget, change: changeTarget.change }} onClose={() => setChangeTarget(null)} />
+      ) : null}
 
       <ConfirmModal
-        title={cancelTarget?.appointment ? copy?.cancelAppointment ?? t('patient.book_appointment_page.cancel_appointment') : copy?.cancelRequest ?? t('patient.book_appointment_page.cancel_request')}
+        title={cancelTarget?.appointment ? t('patient.mobile.cancel_title') : t('patient.mobile.cancel_request_title')}
+        restoreFocus
+        contentClassName="pt-cancel-dialog [&_[data-slot=modal-footer]_button]:rounded-xl"
+        cancelLabel={cancelTarget?.appointment ? t('patient.mobile.keep') : t('patient.mobile.keep_request')}
         dialogId="patient-booking-cancel"
         open={cancelTarget !== null}
         locked={cancelling}
@@ -377,12 +626,16 @@ export function BookAppointmentPage() {
           }
         }}
         onConfirm={runCancel}
-        confirmLabel={cancelTarget?.appointment ? copy?.cancelAppointment ?? t('patient.book_appointment_page.cancel_appointment') : copy?.cancelRequest ?? t('patient.book_appointment_page.cancel_request')}
+        confirmLabel={cancelAction}
         busy={cancelling}
         busyLabel={t('patient.book_appointment_page.cancelling')}
         variant="danger"
       >
-        <p>{cancelTarget?.appointment ? copy?.cancelAppointmentConfirm : copy?.cancelRequestConfirm}</p>
+        {cancelTarget && <VisitSummary row={cancelTarget.row} />}
+        <div className="pt-cancel-notice flex items-start gap-2">
+          <InfoIcon aria-hidden="true" className="size-5 shrink-0 mt-0.5" />
+          <span>{cancelTarget?.appointment ? t('patient.mobile.cancel_notice') : t('patient.mobile.cancel_request_notice')}</span>
+        </div>
       </ConfirmModal>
     </div>
   );

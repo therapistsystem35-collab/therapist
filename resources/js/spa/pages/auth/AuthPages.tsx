@@ -201,7 +201,7 @@ export function TwoFactorChallengePage(): ReactNode {
   const fieldError = firstError(result.errors, field);
 
   return (
-    <AuthScreen title={t('account.auth_pages.two_factor_authentication')} context={recovery ? 'Enter a recovery code' : 'Enter the code from your authenticator app'} error={result.error ?? fieldError}>
+    <AuthScreen title={t('account.auth_pages.two_factor_authentication')} context={t(recovery ? 'account.mobile.recover' : 'account.mobile.two')} error={result.error ?? fieldError}>
       <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
         <Field id="code" label={recovery ? t('account.auth_pages.recovery_code') : t('account.auth_pages.code')} required error={fieldError !== '' ? fieldError : null}>
           <Input value={code} onChange={(event) => setCode(event.target.value)} autoComplete="one-time-code" required />
@@ -242,7 +242,7 @@ export function ConfirmPasswordPage(): ReactNode {
   const passwordError = firstError(result.errors, 'password');
 
   return (
-    <AuthScreen title={t('account.auth_pages.confirm_password')} context="Please confirm your password to continue." error={passwordError !== '' ? passwordError : null}>
+    <AuthScreen title={t('account.auth_pages.confirm_password')} context={t('account.mobile.confirm')} error={passwordError !== '' ? passwordError : null}>
       <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
         <Field id="password" label={t('account.auth_pages.password')} required error={passwordError !== '' ? passwordError : null}>
           <PasswordInput value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
@@ -273,7 +273,7 @@ export function VerifyEmailPage(): ReactNode {
   };
 
   return (
-    <AuthScreen title={t('account.auth_pages.verify_your_email')} context="Check your inbox for the verification link." status={result.status ?? result.message ?? flash.status}>
+    <AuthScreen title={t('account.auth_pages.verify_your_email')} context={t('account.mobile.check')} status={result.status ?? result.message ?? flash.status}>
       <form className="flex flex-col gap-3" onSubmit={(event) => void resend(event)}>
         <AuthButton pending={pending}>{t('account.auth_pages.resend_email')}</AuthButton>
       </form>
@@ -292,12 +292,12 @@ export function ActivatePage(): ReactNode {
   const [result, setResult] = useState<AuthResult>({});
 
   if (state === 'expired' || result.activate === 'expired') {
-    return <AuthScreen title={t('account.auth_pages.this_link_has_expired')} context="Ask your therapist to send a new activation link." />;
+    return <AuthScreen title={t('account.auth_pages.this_link_has_expired')} context={t('account.mobile.expired')}><Link to="/login">{t('account.auth_pages.log_in')}</Link></AuthScreen>;
   }
 
   if (state === 'consumed' || result.activate === 'consumed') {
     return (
-      <AuthScreen title={t('account.auth_pages.this_link_was_already_used')} context="Your account is already set up.">
+      <AuthScreen title={t('account.auth_pages.this_link_was_already_used')} context={t('account.mobile.ready')}>
         <Link to="/login">{t('account.auth_pages.log_in')}</Link>
       </AuthScreen>
     );
@@ -319,7 +319,7 @@ export function ActivatePage(): ReactNode {
   const passwordError = firstError(result.errors, 'password');
 
   return (
-    <AuthScreen title={t('account.auth_pages.set_up_your_account')} context="Choose a password to finish activating your account." error={passwordError !== '' ? passwordError : null}>
+    <AuthScreen title={t('account.auth_pages.set_up_your_account')} context={t('account.mobile.setup')} error={passwordError !== '' ? passwordError : null}>
       <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
         <Field id="password" label={t('account.auth_pages.password')} required error={passwordError !== '' ? passwordError : null}>
           <PasswordInput value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required />

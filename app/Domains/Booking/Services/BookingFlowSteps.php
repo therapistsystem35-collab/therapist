@@ -37,9 +37,13 @@ final class BookingFlowSteps
         $returning = $state->patientType() === BookingPatientType::Returning;
 
         if ($state->phone() === null
-            || ($returning && ($state->patientId() === null || $state->bookingCode() === null))
+            || ($returning && $state->codeMatch() === null)
             || (! $returning && $state->fullName() === null)) {
             return 'details';
+        }
+
+        if ($returning && $state->patientId() === null) {
+            return 'patient';
         }
 
         if ($this->needsCode($flow)) {

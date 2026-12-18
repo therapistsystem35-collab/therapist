@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Support;
 
 /**
- * The booking code of a patient file (HUS-90): what a returning patient types on the public booking page
- * with the phone. Random, unique per therapist, never derived from the file number. The alphabet leaves
+ * The booking code of a patient account (HUS-90): what a returning patient types on the public booking page
+ * with the phone. One per account (users row), shared by all of the patient's therapists, random, never
+ * derived from the file number. Stored as a keyed hash plus an encrypted copy (AccountBookingCodeService). The alphabet leaves
  * out characters that are easy to misread or mistype: 0/O, 1/I/L, 2/Z, 5/S, 8/B.
  */
 final class PatientBookingCode

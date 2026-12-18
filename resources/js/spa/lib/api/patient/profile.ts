@@ -27,10 +27,12 @@ export type ProfileForm = {
   address: string;
 };
 
-export type ProfileIdentity = { patientId: string; userId: string; name: string | null; initials: string; isSelf: boolean };
+export type ProfileIdentity = { personKey?: string; selected?: boolean; patientId: string; userId: string; name: string | null; initials: string; isSelf: boolean };
 
 /** PatientProfileResource. */
 export type PatientProfile = {
+  personKey?: string;
+  ownerName?: string;
   identities: ProfileIdentity[];
   selectedPatientId: string | null;
   selectedUserId: string | null;
@@ -44,6 +46,10 @@ export type PatientProfile = {
   phoneCountries: PhoneCountryOption[];
   nationalities: NationalityOption[];
   bloodTypes: string[];
+  /** The viewer's own booking code (never a ward's); null until the account is activated. */
+  bookingCode: string | null;
+  /** "Lost your code?": the support contacts, null when not configured. */
+  support: { whatsapp: string | null; email: string | null };
 };
 
 export type PhoneTransfer = { old: string; new: string };

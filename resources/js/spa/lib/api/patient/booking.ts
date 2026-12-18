@@ -47,8 +47,8 @@ export type BookingCopy = {
   savedDone: string;
 };
 
-export type BookingPatientChoice = NamedOption & { fileNo: string; label: string };
-export type BookingTherapistOption = NamedOption & { patients: BookingPatientChoice[]; locations: NamedOption[] };
+export type BookingPatientChoice = NamedOption & { key?: string; personKey?: string; fileNo: string; label: string };
+export type BookingTherapistOption = NamedOption & { key?: string; cutoffHours?: number; patients: BookingPatientChoice[]; locations: (NamedOption & { key?: string })[] };
 /** BookingOptionsResource. */
 export type BookingOptions = { therapists: BookingTherapistOption[]; copy: BookingCopy };
 export type BookingDay = { date: string; label: string };
@@ -64,6 +64,15 @@ export type BookingResult = BookingOutcome & {
 };
 /** A row of BookingRowsResource. */
 export type BookingRow = {
+  personKey?: string | null;
+  patientName?: string | null;
+  therapistName?: string;
+  location?: string;
+  zone?: string;
+  zoneLabel?: string;
+  duration?: number;
+  start?: number | null;
+  cutoffHours?: number;
   requestId: string;
   when: string | null;
   forName: string | null;
@@ -120,8 +129,9 @@ export function useBookingSlots(therapistId: string | null, locationId: string |
   });
 }
 
-export function useMyBookings() {
+export function useMyBookings(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: queryKeys.patient.bookingMine,
     queryFn: async () => (await api.get<{ data: { rows: BookingRow[] } }>(`${BOOKING}/mine`)).data.data.rows,
   });

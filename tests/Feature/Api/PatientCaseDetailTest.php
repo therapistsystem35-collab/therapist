@@ -76,6 +76,11 @@ describe('patient case detail API', function (): void {
         ]);
         $exercise = SessionExercise::factory()->create(['session_id' => $session->id]);
 
+        $latest = $this->actingAs($patientUser)->getJson('/api/patient/home')->assertOk()
+            ->json('data.relationships.0.latest');
+        expect(EncryptedId::decode($latest['sessionId']))->toBe((int) $session->id)
+            ->and(EncryptedId::decode($latest['caseId']))->toBe((int) $case->id);
+
         $response = $this->actingAs($patientUser)
             ->getJson(patientCaseUrl((int) $case->id))
             ->assertOk()

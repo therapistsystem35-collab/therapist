@@ -34,7 +34,7 @@ final class BookingPortalService
     ) {}
 
     /**
-     * @return list<array{therapist: User, patients: list<array{id: int, name: string, fileNo: string}>, locations: list<TherapistLocation>}>
+     * @return list<array{therapist: User, cutoffHours: int, patients: list<array{id: int, userId: int, name: string, fileNo: string}>, locations: list<TherapistLocation>}>
      */
     public function bookableTherapists(User $viewer): array
     {
@@ -45,7 +45,8 @@ final class BookingPortalService
         foreach ($patients as $therapistId => $files) {
             $therapistId = (int) $therapistId;
 
-            if ($this->gate->openSettingsFor($therapistId) === null) {
+            $settings = $this->gate->openSettingsFor($therapistId);
+            if ($settings === null) {
                 continue;
             }
 
@@ -60,7 +61,8 @@ final class BookingPortalService
 
             $options[] = [
                 'therapist' => $files->first()->therapist,
-                'patients' => $files->map(fn (Patient $p): array => ['id' => (int) $p->id, 'name' => trim((string) $p->user?->fullName()), 'fileNo' => (string) $p->file_no])->values()->all(),
+                'cutoffHours' => (int) $settings->cancel_cutoff_hours,
+                'patients' => $files->map(fn (Patient $p): array => ['id' => (int) $p->id, 'userId' => (int) $p->user_id, 'name' => trim((string) $p->user?->fullName()), 'fileNo' => (string) $p->file_no])->values()->all(),
                 'locations' => $locations,
             ];
         }
@@ -96,7 +98,7 @@ final class BookingPortalService
      * that patient's, with its date, time and place. `patientName` is the patient the appointment is for, so
      * a guardian can tell a dependent's booking from their own; null for a request without an appointment.
      *
-     * @return list<array{request: BookingRequest, view: ManageLinkView, patientName: ?string, readOnly: bool}>
+     * @return list<array{request: BookingRequest, view: ManageLinkView, userId: ?int, patientName: ?string, readOnly: bool}>
      */
     public function requestsFor(User $viewer, int $limit = 30): array
     {
@@ -125,6 +127,7 @@ final class BookingPortalService
             $rows[] = [
                 'request' => $request,
                 'view' => $view,
+                'userId' => $patient?->user_id,
                 'patientName' => $patient !== null ? trim((string) $patient->user?->fullName()) : null,
                 'readOnly' => $this->gate->readOnly((int) $request->therapist_id),
             ];

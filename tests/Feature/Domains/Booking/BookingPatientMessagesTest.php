@@ -85,7 +85,7 @@ it('M01 accepted: one message with the day, time, therapist, place, map and mana
     $all = $body.'|'.implode('|', $message->template->buttonParameters);
     expect($message->template->bodyParameters)->toHaveCount(12)
         ->and($all)->not->toContain((string) $patient->file_no)
-        ->and($all)->not->toContain((string) $patient->booking_code);
+        ->and($all)->not->toContain((string) bookingCodeFor($patient));
 });
 
 it('M01 BUG-6 the accepted message uses the name the therapist corrected', function (): void {
@@ -206,7 +206,7 @@ it('M06 a returning patient confirmed directly gets no message', function (): vo
     [$therapist, [$location], $channel] = patientMessageSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
 
-    patientMessagePending($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null]);
+    patientMessagePending($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null]);
 
     expect(patientTemplates($channel))->toBe([]);
 });
@@ -295,7 +295,7 @@ it('F20 a returning child booking sends nothing to the guardian number', functio
     $parent = createRequestPatient($therapist, '71 123 456', 'Maya', 'Nasser');
     $child = createRequestDependent($therapist, $parent, 'Lina', 'Nasser');
 
-    patientMessagePending($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $child->booking_code, 'fullName' => null]);
+    patientMessagePending($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($child), 'patientId' => $child->id, 'fullName' => null]);
 
     expect(patientTemplates($channel))->toBe([]);
 });

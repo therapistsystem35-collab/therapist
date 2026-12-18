@@ -50,6 +50,7 @@ final class PatientCaseDetailResource extends JsonResource
         $paid = $this->paid;
 
         return [
+            'patientName' => $this->relationship->user?->fullName(),
             'case' => [
                 'title' => $case->title ?: null,
                 'status' => $status->value,

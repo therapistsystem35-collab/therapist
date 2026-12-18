@@ -12,7 +12,7 @@ use App\Domains\Booking\Support\BookingPhone;
  */
 final readonly class BookingDetailsResult
 {
-    /** Returning: phone and file number match a file of this therapist. */
+    /** Returning: phone and booking code match an account with a file of this therapist. */
     public const string MATCHED = 'matched';
 
     /** New: name and phone accepted, no code needed. */
@@ -57,8 +57,12 @@ final readonly class BookingDetailsResult
         public string $status,
         public ?BookingPhone $phone = null,
         public ?int $patientId = null,
-        /** The normalized booking code of a match, kept in the session for the submit re-check. */
-        public ?string $bookingCode = null,
+        /** The account that matched (phone and code), for the session. */
+        public ?int $accountId = null,
+        /** Fingerprint of that account's stored code hash, kept in the session for the submit re-check. */
+        public ?string $fingerprint = null,
+        /** The reachable files of this therapist, first names only: [{id, firstName}]. */
+        public array $files = [],
         public ?string $fullName = null,
         /** InvalidBookingPhoneException reason when the phone was refused. */
         public ?string $phoneError = null,

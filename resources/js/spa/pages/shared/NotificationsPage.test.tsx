@@ -210,8 +210,8 @@ describe('NotificationsPage', () => {
     admin.unmount();
 
     const patient = await loaded({}, 'patient');
-    // Production's patient page draws no visible title or subtitle.
-    expect(byRole(patient.root, 'heading', 'Notifications')?.className).toContain('sr-only');
+    expect(patient.root.querySelectorAll('h1')).toHaveLength(1);
+    expect(byRole(patient.root, 'heading', 'Notifications')?.className).not.toContain('sr-only');
     expect(hasText(patient.root, 'Your notifications and activity updates.')).toBe(false);
   });
 

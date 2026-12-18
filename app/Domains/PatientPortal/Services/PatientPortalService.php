@@ -381,6 +381,10 @@ final class PatientPortalService
             countdowns: $countdowns,
             notices: $this->pendingCareTeamNoticesForPatients($visible, $viewerUserId),
             files: $this->totalFilesCountForPatients($visible),
+            latestExercises: $visible
+                ->filter(static fn (Patient $file) => $file->reports_access_status === PatientReportsAccessStatus::Approved)
+                ->mapWithKeys(fn (Patient $file) => [$file->id => $this->repository->latestExerciseSession($file)])
+                ->all(),
         );
     }
 

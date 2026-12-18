@@ -304,3 +304,18 @@ html[data-portal='booking'][dir='rtl'] {
         }
     }
 }
+
+@media (max-width:767px) {
+  [data-portal=booking] [data-screen] {overflow-wrap:anywhere}
+  [data-portal=booking] [data-screen] :is(input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea) {font-size:1rem}
+  [data-portal=booking] [data-screen] :is(button[type=submit], [data-choices]>button, [data-manage-box] button, [data-manage-box] a) {min-height:48px;height:auto;white-space:normal}
+  [data-portal=booking] [data-screen] :is(button,a,input,select) {scroll-margin-block:5rem}
+  [data-portal=booking] [data-screen] :focus-visible {outline:3px solid var(--tl-primary);outline-offset:3px}
+}
+@media (max-width:767px) {
+  [data-portal=booking] [data-location-choice] {min-height:44px}
+  [data-portal=booking] [role=alertdialog] {max-height:92dvh;overflow-y:auto}
+  [data-portal=booking] [role=alertdialog] :is(button,a) {min-height:46px;white-space:normal;height:auto}
+  [data-portal=booking] [role=alertdialog] a {display:inline-flex;align-items:center}
+  [data-portal=booking] [data-screen] label:has(input[type=radio],input[type=checkbox]) {min-height:46px}
+}

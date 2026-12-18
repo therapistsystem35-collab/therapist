@@ -24,7 +24,8 @@ function directConfirm(User $therapist, $location, Patient $patient, array $over
 {
     return createRequestSubmit($therapist, $location, array_merge([
         'patientType' => BookingPatientType::Returning,
-        'bookingCode' => $patient->booking_code,
+        'bookingCode' => bookingCodeFor($patient),
+        'patientId' => $patient->id,
         'fullName' => null,
     ], $overrides));
 }
@@ -96,7 +97,7 @@ it('records the system, not the therapist, as the actor of a direct confirm', fu
         ->and($confirmed->new_values['verification'])->toBe('booking_code')
         ->and(json_encode($confirmed->new_values))->not->toContain('+961')
         ->and(json_encode($confirmed->new_values))->not->toContain((string) Patient::query()->sole()->file_no)
-        ->and(json_encode($confirmed->new_values))->not->toContain((string) Patient::query()->sole()->booking_code);
+        ->and(json_encode($confirmed->new_values))->not->toContain((string) bookingCodeFor(Patient::query()->sole()));
 });
 
 it('confirms a guardian linked dependent for the phone owner', function (): void {
@@ -215,7 +216,7 @@ it('creates nothing and counts a failed match when the file was soft deleted aft
     expect($result->status)->toBe(R::FILE_NOT_FOUND)
         ->and(BookingRequest::query()->count())->toBe(0)
         ->and(AppointmentSchedule::query()->count())->toBe(0)
-        ->and(Illuminate\Support\Facades\RateLimiter::attempts(App\Domains\Booking\Support\BookingRateLimits::fileMatchPhoneKey($therapist->id, $phone->hash)))->toBe(1);
+        ->and(Illuminate\Support\Facades\RateLimiter::attempts(App\Domains\Booking\Support\BookingRateLimits::fileMatchPhoneKey($phone->hash)))->toBe(1);
 });
 
 it('answers the same for every reason a file does not match, and creates nothing (edges 44, 48, 49)', function (string $case): void {
@@ -359,6 +360,7 @@ it('does not modify the returning patient file or user', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456');
+    bookingCodeFor($patient);
     $patientBefore = DB::table('patients')->where('id', $patient->id)->first();
     $userBefore = DB::table('users')->where('id', $patient->user_id)->first();
 

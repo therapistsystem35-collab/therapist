@@ -8,7 +8,7 @@ export function PatientAvatar({ src, name, alt = '', rounded = false }: { src: s
       {src ? (
         <img src={src} alt={alt} className="size-full aspect-square object-cover" />
       ) : (
-        <span className={avatarFallbackClass} aria-hidden="true">
+        <span data-pt="avatar-initial" className={avatarFallbackClass} aria-hidden="true">
           {(Array.from(name)[0] ?? '').toUpperCase()}
         </span>
       )}

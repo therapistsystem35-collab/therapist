@@ -78,6 +78,7 @@ export interface FormModalProps {
   onClose: () => void;
   locked?: boolean;
   busy?: boolean;
+  submitDisabled?: boolean;
   submitLabel?: ReactNode;
   cancelLabel?: ReactNode;
   busyLabel?: ReactNode;
@@ -158,6 +159,7 @@ export function FormModal({
   onClose,
   locked = false,
   busy = false,
+  submitDisabled = false,
   submitLabel,
   cancelLabel,
   busyLabel,
@@ -337,6 +339,7 @@ export function FormModal({
                     writes
                     tone="primary"
                     size="modal"
+                    disabled={submitDisabled}
                     busy={pending}
                     busyLabel={busyLabel}
                     {...(formId !== undefined ? { type: 'submit' as const, form: formId } : { onClick: onSubmit })}
@@ -350,11 +353,11 @@ export function FormModal({
                     {cancelLabel}
                   </Button>
                   {formId !== undefined ? (
-                    <Button writes variant="primary" type="submit" form={formId} busy={pending} busyLabel={busyLabel}>
+                    <Button writes disabled={submitDisabled} variant="primary" type="submit" form={formId} busy={pending} busyLabel={busyLabel}>
                       {submitLabel}
                     </Button>
                   ) : (
-                    <Button writes variant="primary" busy={pending} busyLabel={busyLabel} onClick={onSubmit}>
+                    <Button writes disabled={submitDisabled} variant="primary" busy={pending} busyLabel={busyLabel} onClick={onSubmit}>
                       {submitLabel}
                     </Button>
                   )}

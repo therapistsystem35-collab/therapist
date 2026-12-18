@@ -39,9 +39,6 @@
     /* ── Online booked (spec 10.11): a teal edge and a globe, apart from the status blues ── */
     --appt-online-accent: #0f766e;
     --appt-online-pill-bg: rgba(15, 118, 110, 0.16);
-    --appt-pending-bg: rgba(148, 163, 184, 0.14);
-    --appt-pending-border: #64748b;
-    --appt-pending-text: #334155;
     /* Heroicons outline globe-alt, drawn as a mask so it takes the accent colour. */
     --appt-globe-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='black'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418'/%3E%3C/svg%3E");
 
@@ -81,9 +78,6 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
 
     --appt-online-accent: #67e8f9;
     --appt-online-pill-bg: rgba(103, 232, 249, 0.18);
-    --appt-pending-bg: rgba(148, 163, 184, 0.1);
-    --appt-pending-border: #94a3b8;
-    --appt-pending-text: #cbd5e1;
 }
 
 .appointments-page .appt-fc-root {
@@ -483,21 +477,8 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page :is(.appt-fc-ro
     vertical-align: middle;
 }
 
-/* Pending booking request placeholder on its slot: faded, dashed, not draggable (spec 10.9). The text stays
-   at 4.5:1 or more; the fading is in the fill and the border, not in the words. */
-.appointments-page .appt-fc-root .appt-fc-event--pending {
-    background-color: var(--appt-pending-bg);
-    background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(148, 163, 184, 0.12) 6px 12px);
-    border: 1px dashed var(--appt-pending-border);
-    border-inline-start-width: 3px;
-    color: var(--appt-pending-text);
-    cursor: pointer;
-    box-shadow: none;
-}
-
 .appointments-page .appt-fc-root .appt-fc-event--pending .fc-event-title {
-    font-weight: 500;
-    font-style: italic;
+    font-weight: 600;
 }
 
 .appointments-page .appt-fc-root .fc-daygrid-event.appt-fc-event--pending .fc-daygrid-event-dot {

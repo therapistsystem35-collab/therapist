@@ -125,6 +125,13 @@ $panel('patient', EnsureUserIsPatient::class, function () use ($spa): void {
     $page('/', 'patient.home');
     $page('/profile', 'patient.pages.profile');
     $page('/notifications', 'patient.pages.notifications');
+    $page('/care', 'patient.pages.care');
+    foreach (['visits', 'online-booking'] as $path) {
+        Route::get('/'.$path, SpaController::class)
+            ->middleware(EnsureBookingEnabled::class)
+            ->defaults('panel', 'patient')
+            ->name('patient.pages.'.$path);
+    }
     Route::get('/book-appointment', SpaController::class)
         ->middleware(EnsureBookingEnabled::class)
         ->defaults('panel', 'patient')

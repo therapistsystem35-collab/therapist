@@ -73,10 +73,21 @@ if (! function_exists('publicFlowReturningDetails')) {
 if (! function_exists('publicFlowReturningVerified')) {
     /**
      * A returning patient is never sent a code: a matching booking code and phone go straight to the review.
+     * When the phone reaches more than one file at this therapist the "Who is this booking for?" screen comes
+     * first: pass the file to book for in $for and it is chosen there (HUS-90).
      */
-    function publicFlowReturningVerified(string $slug, string $bookingCode, string $phone = '71 123 456'): void
+    function publicFlowReturningVerified(string $slug, string $bookingCode, string $phone = '71 123 456', ?App\Domains\Patients\Models\Patient $for = null): void
     {
-        publicFlowReturningDetails($slug, $bookingCode, $phone)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+        $response = publicFlowReturningDetails($slug, $bookingCode, $phone);
+
+        if ($for !== null && str_ends_with((string) $response->headers->get('Location'), '/patient')) {
+            test()->post("/book/{$slug}/patient", ['patient' => App\Core\Support\EncryptedId::encode((int) $for->id)])
+                ->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+
+            return;
+        }
+
+        $response->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     }
 }
 

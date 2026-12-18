@@ -39,12 +39,12 @@ export function CaseSessionCards({ sessions, day, parts }: Props) {
             {parts.paymentBadge(session)}
           </div>
 
-          <dl className="flex flex-col gap-3 m-0">
-            <div className="min-w-0 flex items-baseline gap-2">
+          <dl className="flex flex-col gap-3 m-0 pt-3 border-t border-(--care-line)">
+            <div className="min-w-0 flex items-baseline flex-wrap justify-between gap-x-4 gap-y-1">
               <dt className={caseSessionCardDtClass}>{t('patient.case_detail_page.duration')}</dt>
               <dd className={caseSessionCardDdClass}>{parts.duration(session)}</dd>
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex items-baseline flex-wrap justify-between gap-x-4 gap-y-1">
               <dt className={caseSessionCardDtClass}>{t('patient.case_detail_page.exercises')}</dt>
               <dd className={caseSessionCardDdClass} dir="auto">{parts.exerciseNames(session)}</dd>
             </div>

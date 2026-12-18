@@ -38,7 +38,7 @@ function v18Returning(User $therapist, $location, $patient, array $overrides = [
 {
     return createRequestSubmit($therapist, $location, array_merge([
         'patientType' => BookingPatientType::Returning,
-        'bookingCode' => $patient->booking_code,
+        'bookingCode' => bookingCodeFor($patient),
         'fullName' => null,
     ], $overrides));
 }
@@ -102,7 +102,7 @@ it('takes a returning patient through details and review to a direct confirm, se
     publicFlowPickSlot($slug, 'returning');
     Queue::fake([SendBookingOtpJob::class]);
 
-    publicFlowReturningVerified($slug, (string) $patient->booking_code);
+    publicFlowReturningVerified($slug, (string) bookingCodeFor($patient));
     Queue::assertNotPushed(SendBookingOtpJob::class);
     v18Review($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
@@ -162,7 +162,7 @@ it('keeps one limiter key for one phone in every format it is typed', function (
 
     $keysOf = static fn (string $h): array => [
         BookingRateLimits::otpPhoneKey($h), BookingRateLimits::otpPhoneDayKey($h), BookingRateLimits::otpCooldownKey($h),
-        BookingRateLimits::createdPhoneKey($h), BookingRateLimits::fileMatchPhoneKey(7, $h),
+        BookingRateLimits::createdPhoneKey($h), BookingRateLimits::fileMatchPhoneKey($h),
     ];
 
     foreach ($hashes as $hash) {

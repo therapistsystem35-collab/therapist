@@ -9,6 +9,7 @@ export type BookingScreenName =
   | 'times'
   | 'details'
   | 'code'
+  | 'patient'
   | 'review'
   | 'done'
   | 'closed'

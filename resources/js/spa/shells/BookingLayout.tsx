@@ -29,7 +29,7 @@ function localeUrl(payload: BookingPayload, locale: 'en' | 'ar'): string {
 /** The header wordmark and the footer logo. tl-nav__logo and tlb-wordmark stay CSS: the server's first paint (BookingDocumentShell) draws them too. */
 function Logo({ locale, alt, footer = false }: { locale: string; alt: string; footer?: boolean }) {
   return (
-    <a href={`/${locale}`} className="tl-nav__logo" aria-label={footer ? undefined : alt}>
+    <a href={`/${locale}/home`} className="tl-nav__logo" aria-label={footer ? undefined : alt}>
       {footer ? (
         <img src="/Images/Logo-dashboards.svg" alt={alt} width={97} height={26} decoding="async" className="block w-auto h-[1.625rem]" />
       ) : (

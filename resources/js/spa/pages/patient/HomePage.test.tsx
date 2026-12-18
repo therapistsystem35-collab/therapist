@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { reply, type Handler } from '@/test/api';
-import { byRole, hasText, press, waitFor } from '@/test/dom';
+import { choose, byRole, hasText, press, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import type { HomeRelationship, PatientHome } from '../../lib/api/patient/home';
-import { HomePage } from './HomePage';
+import { PersonProvider } from '@/components/patient/PersonPicker';
+import { HomePage, CarePage } from './HomePage';
 
 const HOME = 'GET /patient/home';
 
@@ -17,8 +18,6 @@ const relationship = (id: string, name: string, extra: Partial<HomeRelationship>
   countdownValue: null,
   countdownUnit: null,
   expired: false,
-  bookingCode: 'A7K4M9QD',
-  bookingFor: null,
   ...extra,
 });
 
@@ -35,54 +34,37 @@ function home(extra: Partial<PatientHome> = {}): { data: PatientHome } {
   };
 }
 
-const open = (routes: Record<string, Handler> = {}) =>
-  renderPage(<HomePage />, { path: '/patient-dashboard', route: '/patient-dashboard/*', panel: 'patient', routes: { [HOME]: home(), ...routes } });
+const open = (routes: Record<string, Handler> = {}, care=true) =>
+  renderPage(care?<CarePage/>:<HomePage />, { path: care?'/patient-dashboard/care':'/patient-dashboard', route: '/patient-dashboard/*', panel: 'patient', routes: { [HOME]: home(), ...routes } });
 
-async function loaded(routes: Record<string, Handler> = {}) {
-  const page = await open(routes);
-  await waitFor(() => hasText(page.root, 'With active care'), 'the home');
+async function loaded(routes: Record<string, Handler> = {}, care=true) {
+  const page = await open(routes,care);
+  await waitFor(() => byRole(page.root,'heading',care?'Care':'Home'));
   return page;
 }
 
 describe('patient HomePage', () => {
-  it('shows the booking code on the care team card with a copy button (HUS-90)', async () => {
-    const writeText = vi.fn(async () => undefined);
-    Object.defineProperty(window.navigator, 'clipboard', { value: { writeText }, configurable: true });
+  it.each([false, true])('omits the profile row for a single patient (care page: %s)', async (care) => {
+    const page = await loaded({
+      [HOME]: home({ people: [{ key: 'self', self: true, name: 'Rana', patientId: 'a' }] }),
+    }, care);
+    expect(hasText(page.root, 'My profile')).toBe(false);
+    expect(byRole(page.root, 'combobox', 'Switch profile')).toBeNull();
+  });
+
+  it('shows no booking code on the care team cards (the code lives on the profile page)', async () => {
     const page = await loaded();
 
-    expect(hasText(page.root, 'Booking code')).toBe(true);
-    expect(hasText(page.root, 'A7K4M9QD')).toBe(true);
-    expect(hasText(page.root, "enter your phone and this code on the clinic's booking page")).toBe(true);
-    await press(byRole(page.root, 'button', 'Copy booking code'));
-    expect(writeText).toHaveBeenCalledWith('A7K4M9QD');
-  });
-
-  it('names the ward on a guardian card and shows no code row without a code', async () => {
-    const page = await loaded({
-      [HOME]: home({
-        relationships: [
-          relationship('r1', 'Dr. One', { bookingCode: 'C9DE4FGH', bookingFor: 'Lina' }),
-          relationship('r2', 'Dr. Two', { bookingCode: null }),
-        ],
-      }),
-    });
-
-    expect(hasText(page.root, 'Booking code for Lina')).toBe(true);
-    expect(hasText(page.root, 'C9DE4FGH')).toBe(true);
-    expect(document.querySelectorAll('[data-booking-code]')).toHaveLength(1);
-  });
-
-  it('says the booking code in Arabic', async () => {
-    const page = await renderPage(<HomePage />, { path: '/patient-dashboard', route: '/patient-dashboard/*', panel: 'patient', locale: 'ar', routes: { [HOME]: home() } });
-    await waitFor(() => hasText(page.root, 'رمز الحجز'), 'the Arabic code label');
-
-    expect(byRole(page.root, 'button', 'نسخ رمز الحجز')).not.toBeNull();
+    expect(document.querySelectorAll('[data-booking-code]')).toHaveLength(0);
+    expect(byRole(page.root, 'button', 'Copy booking code')).toBeNull();
+    expect(hasText(page.root, 'Booking code')).toBe(false);
   });
 
   it('shows the counts and an approved therapist with contact links and the way into the record', async () => {
     const page = await loaded();
 
-    expect(page.meta().title).toBe('Home');
+    expect(page.meta().title).toBe('Care');
+    expect(page.root.querySelector('[data-book-appointment-link]')).toBeNull();
     expect(byRole(page.root, 'img', '1 connected therapist')).not.toBeNull();
     expect(hasText(page.root, 'Therapist')).toBe(true);
     expect(hasText(page.root, '2 cases on record')).toBe(true);
@@ -91,6 +73,22 @@ describe('patient HomePage', () => {
 
     await press(byRole(page.root, 'link', 'View treatment cases with Dr. Maya Saab'));
     expect(page.location().pathname).toBe('/patient-dashboard/therapist/enc%2Fr1');
+  });
+
+  it('links directly to the approved case exercises and hides links on pending records', async () => {
+    const latest = { date: '2026-11-02', caseId: 'case/1', sessionId: 's2' };
+    const page = await loaded({
+      [HOME]: home({
+        relationships: [
+          relationship('r1', 'Dr. Maya', { latest }),
+          relationship('r2', 'Dr. Omar', { status: 'pending', latest: { ...latest, caseId: 'pending' } }),
+        ],
+      }),
+    });
+
+    expect(page.root.querySelector('a[href="/patient-dashboard/case/pending"]')).toBeNull();
+    await press(byRole(page.root, 'link', /Latest exercises/));
+    expect(page.location().pathname).toBe('/patient-dashboard/case/case%2F1');
   });
 
   it('uses the right plural for cases, the countdown and the counts', async () => {
@@ -117,14 +115,44 @@ describe('patient HomePage', () => {
     expect(byRole(page.root, 'link', 'View treatment cases with Your therapist')).not.toBeNull();
   });
 
+  it('switches care and the next appointment together for a family', async () => {
+    const page = await renderPage(<PersonProvider><HomePage /></PersonProvider>, {
+      path: '/patient-dashboard', panel: 'patient', routes: {
+        [HOME]: home({bookingEnabled:true, people:[
+          {key:'self',self:true,name:'Rana',patientId:'a'}, {key:'child',self:false,name:'Karim',patientId:'b'}
+        ], relationships:[relationship('a','Dr. Maya',{personKey:'self', latest:{date:'2026-12-12',sessionId:'s1',caseId:'c1'}}),relationship('b','Dr. Omar',{personKey:'child',latest:{date:'2026-12-14',sessionId:'s2',caseId:'c2'}})]}),
+        'GET /patient/booking/mine': {data:{rows:[{state:'confirmed',personKey:'child',when:'Tuesday morning',start:Date.now()/1000+9000}]}}
+      }
+    });
+    const picker = await waitFor(()=>byRole(page.root,'combobox','Switch profile'));
+    expect(picker.closest('header')?.querySelector('h1')?.textContent).toBe('Home');
+    expect(hasText(page.root,'Dr. Maya')).toBe(true);
+    expect(hasText(page.root,'Dr. Omar')).toBe(false);
+    expect(hasText(page.root,'Tuesday morning')).toBe(false);
+    await choose(picker,'child');
+    await waitFor(()=>hasText(page.root,'Tuesday morning'));
+    expect(hasText(page.root,'Dr. Omar')).toBe(true);
+    expect(hasText(page.root,'Dr. Maya')).toBe(false);
+  });
+
   it('goes to booking only when the patient can book', async () => {
-    const page = await loaded();
-    await press(byRole(page.root, 'button', 'Book an appointment'));
-    expect(page.location().pathname).toBe('/patient-dashboard/book-appointment');
+    const page = await loaded({},false);
+    expect(page.root.querySelector('[data-pt=therapist-card]')).toBeNull();
+    expect(byRole(page.root,'link',/Your care team/)?.getAttribute('href')).toBe('/patient-dashboard/care');
+    await press(byRole(page.root, 'link', 'Book an appointment'));
+    expect(page.location().pathname).toBe('/patient-dashboard/online-booking');
     page.unmount();
 
-    const noBooking = await loaded({ [HOME]: home({ canBook: false }) });
-    expect(byRole(noBooking.root, 'button', 'Book an appointment')).toBeNull();
+    const noBooking = await loaded({ [HOME]: home({ canBook: false }) },false);
+    expect(byRole(noBooking.root, 'link', 'Book an appointment')).toBeNull();
+  });
+
+  it('directs patients to Care for pending approval without duplicating the controls on Home', async () => {
+    const pending = relationship('r2','Dr. Omar',{status:'pending'});
+    const page = await loaded({[HOME]:home({relationships:[pending]})},false);
+    expect(byRole(page.root,'link',/Review a request for report access/)?.getAttribute('href')).toBe('/patient-dashboard/care');
+    expect(byRole(page.root,'button','Approve')).toBeNull();
+    expect(byRole(page.root,'button','Decline')).toBeNull();
   });
 
   it('approves or declines a pending reports request', async () => {
@@ -138,6 +166,8 @@ describe('patient HomePage', () => {
     expect(hasText(page.root, '3 days remaining to approve')).toBe(true);
 
     await press(byRole(page.root, 'button', 'Decline'));
+    expect(page.api.calls('POST /patient/relationships/r2/decline')).toHaveLength(0);
+    await press(page.root.querySelector('[data-confirm]'));
     await waitFor(() => page.api.calls('POST /patient/relationships/r2/decline').length === 1);
 
     await press(byRole(page.root, 'button', 'Approve'));
@@ -165,7 +195,7 @@ describe('patient HomePage', () => {
     const page = await loaded({
       [HOME]: home({ guardian: { firstName: 'Lina' }, notices: [{ patientId: 'n1', title: 'New therapist', message: 'Dr. Maya joined your care team.' }] }),
       'POST /patient/relationships/n1/dismiss-notice': { data: { updated: true } },
-    });
+    },false);
 
     expect(hasText(page.root, "Viewing: Lina's account")).toBe(true);
     expect(hasText(page.root, 'Dr. Maya joined your care team.')).toBe(true);

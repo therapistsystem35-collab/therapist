@@ -60,8 +60,8 @@ export function AuthField({
           id={id}
           className={authFieldInputClass({ icon: icon !== undefined, password: toggle !== undefined, otp, error: error !== '' })}
           aria-invalid={error !== '' ? true : undefined}
-          aria-describedby={error !== '' ? errorId : undefined}
           {...input}
+          aria-describedby={[input['aria-describedby'], error && errorId].filter(Boolean).join(' ') || undefined}
         />
         {toggle !== undefined ? (
           <button type="button" className={toggleClass} aria-label={toggle.label} title={toggle.label} onClick={toggle.onClick}>

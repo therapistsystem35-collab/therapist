@@ -53,13 +53,12 @@ describe('patient TherapistDetailPage', () => {
     const page = await open();
     await waitFor(() => hasText(page.root, 'Knee pain'));
 
-    expect(hasText(page.root, 'Active treatment 1')).toBe(true);
-    expect(hasText(page.root, 'Past treatment 2')).toBe(true);
+    expect(hasText(page.root, 'Active treatment 2')).toBe(true);
+    expect(hasText(page.root, 'Past treatment 1')).toBe(true);
     expect(hasText(page.root, 'Since Oct 01, 2026 · 3 sessions')).toBe(true);
     expect(hasText(page.root, 'Closed Mar 03, 2026 · No sessions')).toBe(true);
     expect(hasText(page.root, 'Latest session: Nov 2, 2026')).toBe(true);
-    // Production reads any case that is not active as closed.
-    expect(hasText(page.root, 'On hold')).toBe(false);
+    expect(hasText(page.root, 'On hold')).toBe(true);
   });
 
   it('opens a case with its encoded id', async () => {
@@ -75,7 +74,7 @@ describe('patient TherapistDetailPage', () => {
     const page = await open({ data: { ...base, cases: [], fileNo: null, therapist: { ...base.therapist, phone: null, email: null } } });
     await waitFor(() => hasText(page.root, 'No cases yet'));
 
-    expect(hasText(page.root, 'Contact therapist')).toBe(true);
+    expect(hasText(page.root, 'Contact therapist')).toBe(false);
     expect(page.root.querySelector('a.contact-link')).toBeNull();
   });
 

@@ -1,50 +1,22 @@
-import { useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { patientBackLinkClass, carePageClass, careHeroTitleClass, careStatsClass, careStatClass, careStatValueClass } from '@/components/patient/classes';
+import { isAxiosError } from 'axios';
+import { useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { ErrorState } from '@/components/common/ErrorState';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
-import {
-  useExerciseDocumentUrl,
-  useLoadSessionExercises,
-  usePatientCase,
-  useQueueCaseExport,
-  useSessionExercises,
-} from '../../lib/api/patient/cases';
+import { useExerciseDocumentUrl, usePatientCase, useQueueCaseExport, useSessionExercises } from '../../lib/api/patient/cases';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t, tChoice } from '@/lib/i18n/t';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { formatNumber } from '@/lib/format';
 import { formatServerDay } from '@/lib/dates/format';
-import { cn } from '@/lib/cn';
+import { DownloadIcon, DumbbellIcon, StethoscopeIcon } from '@/components/common/icons';
 import { PatientPageBreadcrumb } from '@/components/patient/PatientPageBreadcrumb';
-import { PatientPageHeader } from '@/components/patient/PatientPageHeader';
-import { patientBackLinkClass, patientStatusBadge } from '@/components/patient/classes';
-import { DownloadTrayIcon } from './components/CaseIcons';
+import { CareOwner, CaseStatus } from '@/components/patient/therapist/CareDetails';
 import { CaseExercisesModal } from './components/CaseExercisesModal';
 import { CaseSessionHistory } from './components/CaseSessionHistory';
 import { CasePainChartCard } from './components/CasePainChartCard';
-import {
-  caseDarkMutedClass,
-  caseDownloadButtonClass,
-  caseDownloadRowClass,
-  casePageClass,
-  caseProgressSectionClass,
-  caseProgressStatClass,
-  caseProgressStatLabelClass,
-  caseProgressStatValueClass,
-  caseProgressStatsClass,
-  caseSummaryClass,
-  caseSummaryDateClass,
-  caseSummaryItemClass,
-  caseSummaryItemNextClass,
-  caseSummaryLabelClass,
-  caseSummaryValueClass,
-} from '@/components/patient/caseClasses';
 import { padServerDay } from './components/serverDay';
-
-/**
- * Patient case detail at the look of the Filament Patient page (case-detail.blade.php; utilities in components/caseClasses.ts).
- * The pain chart is a Chart.js canvas; the downloads queue the PDF and it arrives as a notification.
- */
 
 export function CaseDetailPage() {
   const { encryptedInjuryId = '' } = useParams();
@@ -55,17 +27,18 @@ export function CaseDetailPage() {
   const exportingCase = exportTarget !== undefined && 'case' in exportTarget;
   const exportingSession = exportTarget !== undefined && 'session' in exportTarget ? exportTarget.session : null;
   const detail = detailQuery.data;
-  // Production: active, or closed. Any other status (on hold) reads as closed.
-  const isActive = detail?.case.status === 'active';
+  const closed = detail?.case.status === 'closed';
   const therapistHref = detail ? `/patient-dashboard/therapist/${encodeURIComponent(detail.therapist.encryptedPatientId)}` : '/patient-dashboard';
 
   // `M j, Y` as the API sends it (the summary); `M d, Y` (`padded`) for the header, the session rows and the modal, as production printed them.
-  const day = (label: string | null, iso: string | null, padded = true) => (label ? formatServerDay(padded && locale !== 'ar' ? padServerDay(label) : label, locale, iso) : '—');
-  const subtitle = detail
-    ? isActive
-      ? t('patient.case_detail_page.active_since', { date: day(detail.case.injuryDate, detail.case.injuryDateIso) })
-      : t('patient.case_detail_page.closed_on', { date: day(detail.case.endDate, detail.case.endDateIso) })
-    : undefined;
+  const day = (label: string | null, iso: string | null, padded = true) =>
+    label ? formatServerDay(padded && locale !== 'ar' ? padServerDay(label) : label, locale, iso) : '—';
+  const caseDate = detail ? day(detail.case.injuryDate, detail.case.injuryDateIso) : '—';
+  const subtitle = closed
+    ? t('patient.case_detail_page.closed_on', { date: day(detail.case.endDate, detail.case.endDateIso) })
+    : detail?.case.status === 'on_hold'
+      ? t('patient.therapist_detail_page.since_value', { value: caseDate })
+      : t('patient.case_detail_page.active_since', { date: caseDate });
 
   usePageMeta({
     title: detail?.case.title ?? t('patient.case_detail_page.case'),
@@ -76,60 +49,46 @@ export function CaseDetailPage() {
     ],
   });
 
-  const [exercisesOpen, setExercisesOpen] = useState(false);
-  const [viewingSession, setViewingSession] = useState<string | null>(null);
-  const opening = useRef(false);
+  const initial = useLocation().state?.session;
+  const [viewingSession, setViewingSession] = useState<string | null>(typeof initial === 'string' ? initial : null);
   const exercisesQuery = useSessionExercises(encryptedInjuryId, viewingSession);
-  const loadExercises = useLoadSessionExercises(encryptedInjuryId);
   const documentUrl = useExerciseDocumentUrl(encryptedInjuryId);
-
-  const openExercises = async (sessionId: string) => {
-    if (opening.current) {
-      return;
-    }
-    opening.current = true;
-    try {
-      await loadExercises(sessionId);
-      setViewingSession(sessionId);
-      setExercisesOpen(true);
-    } finally {
-      opening.current = false;
-    }
-  };
-
-  const closeExercises = () => {
-    setExercisesOpen(false);
-    setViewingSession(null);
-  };
+  const openExercises = setViewingSession;
+  const closeExercises = () => setViewingSession(null);
+  const latest = detail?.sessions.find((session) => session.exercises.length);
+  const missing = isAxiosError(exercisesQuery.error) && [403, 404].includes(exercisesQuery.error.response?.status ?? 0);
 
   const openDocument = (documentId: string, download: boolean) => {
-    documentUrl.mutate({ documentId, download }, {
-      onSuccess: (url) => {
-        if (url) {
-          window.open(url, '_blank', 'noopener,noreferrer');
-        }
+    documentUrl.mutate(
+      { documentId, download },
+      {
+        onSuccess: (url) => {
+          if (url) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+          }
+        },
       },
-    });
+    );
   };
 
-  const painSessions = detail?.pain.sessionsWithPainData ?? 0;
+  const exportQueued = queueExport.isSuccess || (isAxiosError(queueExport.error) && queueExport.error.response?.status === 409);
   const reportLink = (
     <button
       type="button"
-      className={caseDownloadButtonClass}
+      className="pt-action pt-secondary"
       data-pt="report-link"
       title={t('patient.case_detail_page.download_full_case_report_pdf')}
       disabled={exportingCase}
       aria-busy={exportingCase ? 'true' : undefined}
       onClick={() => queueExport.mutate({ case: encryptedInjuryId })}
     >
-      <DownloadTrayIcon size={14} />
+      <DownloadIcon aria-hidden="true" />
       {exportingCase ? t('patient.case_detail_page.generating') : t('patient.case_detail_page.download_case_report')}
     </button>
   );
 
   return (
-    <div className={casePageClass}>
+    <div className={carePageClass + ' max-w-5xl!'}>
       <Link className={patientBackLinkClass} data-pt="back-link" to={therapistHref}>
         {t('patient.case_detail_page.back_to_treatment_cases')}
       </Link>
@@ -144,58 +103,57 @@ export function CaseDetailPage() {
         />
       ) : null}
 
-      {detailQuery.isError && detail === undefined ? (
-        <ErrorState onRetry={() => void detailQuery.refetch()} retrying={detailQuery.isFetching} />
-      ) : null}
+      {detailQuery.isError && detail === undefined ? <ErrorState onRetry={() => void detailQuery.refetch()} retrying={detailQuery.isFetching} /> : null}
 
       {detailQuery.isPending ? <PageSkeleton variant="detail" /> : null}
 
       {detail ? (
         <>
-          <PatientPageHeader
-            title={detail.case.title ?? t('patient.case_detail_page.untitled_case')}
-            subtitle={subtitle}
-            meta={
-              <span className={patientStatusBadge({ tone: isActive ? 'success' : 'muted' })} data-pt="status-badge">
-                {isActive ? t('patient.case_detail_page.active') : t('patient.case_detail_page.closed')}
-              </span>
-            }
-            titlePt="case-title"
-            subtitlePt="case-subtitle"
-            autoDir
-            subtitleClassName={caseDarkMutedClass}
-          />
-
-          <section className={caseSummaryClass} data-pt="summary" aria-label={t('patient.case_detail_page.treatment_activity')}>
-            <div className={caseSummaryItemClass}>
-              <span className={caseSummaryValueClass}>{formatNumber(detail.totalSessions)}</span>
-              <span className={caseSummaryLabelClass}>{tChoice('patient.case_detail_page.sessions_recorded', detail.totalSessions)}</span>
+          <header className="pt-hero @container">
+            <div className="pt-status">
+              <span data-pt="case-subtitle">{subtitle}</span>
+              <CaseStatus status={detail.case.status} />
             </div>
-            <div className={cn(caseSummaryItemClass, caseSummaryItemNextClass)}>
-              <span className={caseSummaryDateClass}>
-                {detail.latestSession ? day(detail.latestSession, detail.latestSessionIso, false) : t('patient.case_detail_page.no_sessions_yet')}
-              </span>
-              <span className={caseSummaryLabelClass}>{t('patient.case_detail_page.latest_session')}</span>
-            </div>
-          </section>
-
-          {painSessions > 0 ? (
-            <section className={caseProgressSectionClass} aria-label={t('patient.case_detail_page.pain_progression')}>
-              <div className={caseProgressStatsClass}>
-                <div className={caseProgressStatClass}>
-                  <span className={caseProgressStatValueClass}>{formatNumber(painSessions)}</span>
-                  <span className={caseProgressStatLabelClass}>{tChoice('patient.case_detail_page.sessions_with_pain_data', painSessions)}</span>
-                </div>
-                {!isActive ? reportLink : null}
+            <h1 className={careHeroTitleClass} data-pt="case-title">
+              <bdi>{detail.case.title ?? t('patient.case_detail_page.untitled_case')}</bdi>
+            </h1>
+            {detail.therapist.name && (
+              <p>
+                <StethoscopeIcon aria-hidden="true" />
+                <bdi>{detail.therapist.name}</bdi>
+              </p>
+            )}
+            <CareOwner name={detail.patientName} />
+            <section className={careStatsClass + ' items-baseline'} data-pt="summary" aria-label={t('patient.case_detail_page.treatment_activity')}>
+              <div className={careStatClass}>
+                <strong className={careStatValueClass}>{formatNumber(detail.totalSessions)}</strong>
+                <span>{tChoice('patient.case_detail_page.sessions_recorded', detail.totalSessions)}</span>
               </div>
-
-              {detail.pain.hasChart ? (
-                <CasePainChartCard points={detail.pain.points} />
-              ) : null}
+              <div className={careStatClass + ' grow-[1.35]'}>
+                <strong className="text-[1.06rem] leading-tight font-extrabold">
+                  {detail.latestSession ? day(detail.latestSession, detail.latestSessionIso, false) : t('patient.case_detail_page.no_sessions_yet')}
+                </strong>
+                <span>{t('patient.case_detail_page.latest_session')}</span>
+              </div>
             </section>
-          ) : null}
-
-          {!isActive && painSessions === 0 ? <div className={caseDownloadRowClass}>{reportLink}</div> : null}
+            {latest && (
+              <button className="pt-action" type="button" onClick={() => openExercises(latest.encryptedId)}>
+                <DumbbellIcon aria-hidden="true" />
+                <span>
+                  {t('patient.mobile.latest')} · {day(latest.date, latest.dateIso)}
+                </span>
+              </button>
+            )}
+          </header>
+          {closed && reportLink}
+          {exportQueued && (
+            <div role="status">
+              <Link className="pt-review" to="/patient-dashboard/notifications">
+                {t('patient.mobile.requested')}
+              </Link>
+            </div>
+          )}
+          <CasePainChartCard pain={detail.pain} />
 
           <CaseSessionHistory
             detail={detail}
@@ -208,7 +166,9 @@ export function CaseDetailPage() {
       ) : null}
 
       <CaseExercisesModal
-        open={exercisesOpen}
+        open={viewingSession !== null}
+        unavailable={missing}
+        patientName={detail?.patientName}
         onClose={closeExercises}
         exercises={exercisesQuery.data}
         failed={exercisesQuery.isError}

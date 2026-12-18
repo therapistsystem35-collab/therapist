@@ -94,15 +94,32 @@ describe('patient CaseDetailPage', () => {
     expect(byRole(page.root, 'button', 'Download case report')).toBeNull();
   });
 
+  it('shows a single session’s scores without a chart and distinguishes zero from a missing score', async () => {
+    const page = await loaded({
+      [`GET ${CASE}`]: detail({
+        pain: {
+          hasChart: false,
+          sessionsWithPainData: 1,
+          totalSessions: 1,
+          points: [{ label: 'Nov 1', ordinal: 1, before: 0, after: null, progression: null }],
+        },
+      }),
+    });
+    expect(page.root.querySelector('[data-chart]')).toBeNull();
+    await press(page.root.querySelector('summary'));
+    const table = page.root.querySelector('table[aria-label="Pain scores by session"]');
+    expect(Array.from(table?.querySelectorAll('tbody td') ?? [], (cell) => cell.textContent)).toEqual(['0', '—']);
+  });
+
   it('opens a session report and queues its PDF', async () => {
     const page = await loaded({ 'POST /patient/exports/session/s2': { data: { queued: true, title: 'Your PDF is being prepared', message: 'You will get a notification.' } } });
 
-    const view = allByRole(page.root, 'link', 'View report')[0];
+    const view = allByRole(page.root, 'link', /View report/)[0];
     expect(view.getAttribute('href')).toBe('/patient-dashboard/sessions/s2/view');
     expect(view.getAttribute('target')).toBe('_blank');
     expect(view.getAttribute('rel')).toBe('noopener noreferrer');
 
-    await press(allByRole(page.root, 'button', 'Download PDF')[0]);
+    await press(allByRole(page.root, 'button', /Prepare PDF/)[0]);
     await waitFor(() => vi.mocked(toast).mock.calls.length === 1);
     expect(toast).toHaveBeenCalledWith({ title: 'Your PDF is being prepared', body: 'You will get a notification.', status: 'success' });
   });
@@ -119,18 +136,19 @@ describe('patient CaseDetailPage', () => {
     await press(byRole(page.root, 'button', 'Download case report'));
 
     await waitFor(() => vi.mocked(toast).mock.calls.length === 1);
+    await waitFor(() => page.root.querySelector('a[href="/patient-dashboard/notifications"]'));
     expect(toast).toHaveBeenCalledWith({ title: 'Export already in progress', body: 'Your report is still being prepared.', status: 'warning' });
   });
 
-  it('loads a session’s exercises before showing them, and opens an attachment', async () => {
+  it('shows the exercise dialog while loading, and opens an attachment', async () => {
     const page = await loaded({
       [`GET ${CASE}/sessions/s2/exercises`]: exercises,
       [`POST ${CASE}/documents/d1/url`]: { data: { url: 'https://files.test/d1' } },
     });
 
-    await press(allByRole(page.root, 'button', 'View exercises')[0]);
+    await press(allByRole(page.root, 'button', /View exercises/)[0]);
     const dialog = await waitFor(() => byRole(page.root, 'dialog', /Session exercises/), 'the exercises');
-    expect(hasText(dialog, 'Good range of motion')).toBe(true);
+    await waitFor(() => hasText(dialog, 'Good range of motion'));
     expect(hasText(dialog, 'Sets3')).toBe(true);
     expect(hasText(dialog, 'Repetitions12')).toBe(true);
     expect(byRole(dialog, 'link', 'Watch video')?.getAttribute('href')).toBe('https://videos.test/squat');
@@ -151,16 +169,17 @@ describe('patient CaseDetailPage', () => {
     expect(hasText(capped.root, 'Newest 2 of 40')).toBe(true);
   });
 
-  it('reads an on-hold case as closed, like production, and falls back for a missing title, therapist and latest session', async () => {
+  it('keeps an on-hold case open, and falls back for a missing title, therapist and latest session', async () => {
     const base = detail().data;
     const page = await open({
       [`GET ${CASE}`]: { data: { ...base, case: { ...base.case, title: null, status: 'on_hold' }, therapist: { ...base.therapist, name: null }, latestSession: null, latestSessionIso: null, sessions: [] } },
     });
     await waitFor(() => byRole(page.root, 'heading', 'Untitled case'), 'the untitled case');
 
-    expect(hasText(page.root, 'On hold')).toBe(false);
-    expect(page.root.querySelector('[data-pt="status-badge"]')?.textContent).toBe('Closed');
-    expect(page.root.querySelector('[data-pt="case-subtitle"]')?.textContent).toMatch(/^Closed /);
+    expect(hasText(page.root, 'On hold')).toBe(true);
+    expect(byRole(page.root, 'button', 'Download case report')).toBeNull();
+    expect(page.root.querySelector('[data-pt="status-badge"]')?.textContent).toBe('On hold');
+    expect(page.root.querySelector('[data-pt="case-subtitle"]')?.textContent).toBe('Since Oct 01, 2026');
     expect(hasText(page.root, 'No sessions yetLatest session')).toBe(true);
     expect(page.meta().breadcrumbs).toEqual([
       { url: '/patient-dashboard', label: 'Home' },

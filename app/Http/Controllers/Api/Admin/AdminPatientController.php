@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Core\Audit\Enums\AuditActorType;
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\AdminResetUserPasswordAction;
 use App\Core\Support\BlankToNull;
 use App\Core\Support\EncryptedId;
@@ -32,6 +34,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Requests\AdminPatientIdentityRules;
 use App\Domains\Patients\Requests\AdminPatientRules;
+use App\Domains\Patients\Services\AccountBookingCodeService;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
@@ -49,7 +52,9 @@ use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -350,6 +355,37 @@ final class AdminPatientController
         }
 
         return MutationResultResource::of(['sent' => true]);
+    }
+
+    /** A new booking code for the patient's account. The new code is in this answer only: never logged, never in the audit row. */
+    public function regenerateBookingCode(string $patient, AccountBookingCodeService $codes, AuditLogService $audit): JsonResponse
+    {
+        $record = $this->patient($patient);
+        Gate::authorize('update', $record);
+        $user = $record->user;
+        if ($user === null || ! $codes->isActivated($user)) {
+            throw ValidationException::withMessages(['booking_code' => 'This patient has not activated their account yet.']);
+        }
+
+        $key = 'admin-booking-code:'.(int) $user->id;
+
+        if (! RateLimiter::attempt($key, 5, static fn (): bool => true, 3600)) {
+            abort(429, 'Too many new codes for this account. Try again in an hour.');
+        }
+
+        $plain = DB::transaction(function () use ($codes, $audit, $user): string {
+            $plain = $codes->regenerate($user);
+            $audit->log(
+                action: 'patient.booking_code_regenerated',
+                target: $user,
+                actorId: (int) auth()->id(),
+                actorType: AuditActorType::Admin,
+            );
+
+            return $plain;
+        });
+
+        return MutationResultResource::of(['booking_code' => $plain]);
     }
 
     public function updateGuardian(Request $request, string $patient, string $guardian, UpdateGuardianContactAction $action): JsonResponse

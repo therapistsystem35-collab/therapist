@@ -8,7 +8,6 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Relations\PatientInjuriesRelation;
-use App\Domains\Patients\Services\PatientBookingCodeGenerator;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,27 +25,6 @@ class Patient extends Model
     {
         return \Database\Factories\PatientFactory::new();
     }
-
-    /**
-     * Every new file gets its booking code (HUS-90), whoever creates it: the therapist, the admin, an
-     * accepted booking, a seeder or a factory. A code set by the caller is kept.
-     */
-    protected static function booted(): void
-    {
-        static::creating(static function (Patient $patient): void {
-            if (blank($patient->booking_code) && $patient->therapist_id !== null) {
-                $patient->booking_code = app(PatientBookingCodeGenerator::class)->generateFor((int) $patient->therapist_id);
-            }
-        });
-    }
-
-    /**
-     * The booking code is a secret the patient types to book: never in array or JSON output (logs, audit
-     * payloads, API dumps). Resources that show it name it explicitly.
-     *
-     * @var list<string>
-     */
-    protected $hidden = ['booking_code'];
 
     protected $fillable = [
         'user_id',

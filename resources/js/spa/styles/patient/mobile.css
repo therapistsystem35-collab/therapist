@@ -1,0 +1,1259 @@
+/* Patient-only surfaces. Keep the operational controls in normal document flow. */
+[data-portal='patient'] {
+  --care-bg: #f4f7fa;
+  --care-panel: #fff;
+  --care-ink: #102e46;
+  --care-secondary: #506479;
+  --care-line: #d5e1ec;
+  --care-blue: #036497;
+  --care-tint: #e4f2fe;
+  --care-good: #006556;
+  --care-mint: #dcf6ef;
+  --care-red: #a42733;
+  --care-rose: #ffecee;
+  --care-radius: 1.125rem;
+}
+[data-portal='patient']:is(.dark, [data-theme='dark']),
+[data-portal='patient'] [data-theme='dark'] {
+  --care-bg: #0b1727;
+  --care-panel: #14263d;
+  --care-ink: #f1f6ff;
+  --care-secondary: #c0d0e1;
+  --care-line: #3e5774;
+  --care-blue: #95d8ff;
+  --care-tint: #1d3c57;
+  --care-mint: #123e3c;
+  --care-good: #8ef3d6;
+  --care-rose: #482433;
+  --care-red: #ffb6b6;
+}
+#patient-content {
+  outline: none;
+  color: var(--care-ink);
+  background: var(--care-bg);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  line-height: 1.52;
+}
+#patient-content :is(button, input, select, a, summary) {
+  scroll-margin-block: 6rem;
+}
+#patient-content :is(button, a, summary) {
+  touch-action: manipulation;
+}
+#patient-content summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 0.65rem;
+  font-weight: 700;
+}
+#patient-content :is(h1, h2, h3) {
+  line-height: 1.35;
+}
+#patient-content h1 {
+  font-weight: 800;
+  font-size: clamp(1.6rem, 4vw, 2rem);
+  color: var(--care-ink);
+}
+.pt-skip {
+  position: fixed;
+  top: -200px;
+  inset-inline-start: 12px;
+  z-index: 999;
+  background: var(--care-panel);
+  padding: 12px;
+}
+.pt-skip:focus {
+  top: 12px;
+}
+.pt-bell {
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: var(--care-ink);
+  background: var(--care-bg);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.pt-bell > div {
+  position: absolute;
+  inset-inline-end: -3px;
+  top: -2px;
+  background: #b42643;
+  color: white;
+  border: 2px solid var(--care-panel);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  min-width: 21px;
+  text-align: center;
+}
+.pt-stack,
+.pt-review,
+.pt-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+}
+.pt-stack {
+  width: 100%;
+  max-width: 60rem;
+  margin-inline: auto;
+}
+.pt-home {
+  margin-bottom: 1.35rem;
+}
+.pt-book {
+  max-width: 42rem;
+  padding-block-end: 1.5rem;
+}
+.pt-stack h2 {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.pt-review,
+.pt-shortcut,
+.pt-care-card {
+  border-radius: var(--care-radius);
+  border: 1px solid var(--care-line);
+  background: var(--care-panel);
+  padding: 1rem;
+  box-shadow: 0 3px 8px #14364e06;
+}
+.pt-review {
+  gap: 0.7rem;
+  background: var(--care-tint);
+  color: var(--care-ink);
+  padding: 1rem;
+  border-radius: 1rem;
+}
+.pt-person,
+.pt-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  cursor: pointer;
+  color: var(--care-ink);
+  text-decoration: none;
+}
+.pt-person > span:nth-child(2),
+.pt-shortcut > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.pt-person strong,
+.pt-shortcut strong {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.pt-person small,
+.pt-shortcut small {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--care-secondary);
+}
+.pt-person select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.pt-person:focus-within {
+  outline: 3px solid var(--care-blue);
+  outline-offset: 4px;
+}
+.pt-glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--care-tint);
+  color: var(--care-blue);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+.pt-shortcut .pt-glyph {
+  background: var(--care-mint);
+  color: var(--care-good);
+  border-radius: 15px;
+  width: 54px;
+  height: 54px;
+}
+.pt-hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border-radius: 1.25rem;
+  gap: 0.8rem;
+  color: white;
+  background: linear-gradient(125deg, #09466e, #006498 58%, #066c69);
+  box-shadow: 0 7px 16px #02568c1c;
+}
+.pt-hero:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-radial-gradient(ellipse 86% 134% at 122% 101%, transparent 0 10px, #d0fffd40 11px, transparent 12px);
+  mask-image: linear-gradient(118deg, transparent 45%, #0009);
+}
+.pt-hero h2 {
+  font-size: clamp(1.25rem, 5.7vw, 1.5rem);
+  font-weight: 800;
+}
+.pt-hero p,
+.pt-action,
+.pt-status {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  min-width: 0;
+}
+.pt-hero p {
+  font-size: 0.965rem;
+}
+.pt-status {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+.pt-status strong,
+.pt-state {
+  color: var(--care-good);
+  background: var(--care-mint);
+  padding: 0.36rem 0.65rem;
+  border-radius: 0.75rem;
+  max-width: 100%;
+  width: fit-content;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.pt-state[data-state='pending'] {
+  color: var(--pt-home-amber-text);
+  background: var(--pt-home-amber-bg);
+}
+.pt-state:not([data-state='confirmed'], [data-state='pending'], [data-state='completed']) {
+  color: var(--care-ink);
+  background: var(--care-tint);
+}
+.pt-action {
+  justify-content: center;
+  font-size: 1rem;
+  min-height: 49px;
+  width: 100%;
+  font-weight: 750;
+  text-align: center;
+  padding: 0.7rem 1rem;
+  line-height: 1.4;
+  border-radius: 0.9rem;
+  background: #036497;
+  color: white;
+  cursor: pointer;
+  text-decoration: none;
+}
+.pt-action:disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+.pt-secondary {
+  background: var(--care-tint);
+  color: var(--care-blue);
+}
+.pt-danger {
+  background: var(--care-rose);
+  color: var(--care-red);
+}
+.pt-hero .pt-action {
+  background: white;
+  color: #064878;
+  margin-top: 0.25rem;
+}
+.pt-stack svg {
+  flex-shrink: 0;
+}
+.pt-hero p svg,
+.pt-action svg {
+  width: 20px;
+  height: 20px;
+}
+@media (hover: hover) {
+  .pt-action:enabled:hover,
+  .pt-shortcut:hover {
+    filter: brightness(0.94);
+  }
+}
+.pt-book :is(select, [role='combobox']),
+[data-change-booking] select {
+  width: 100%;
+  min-height: 48px;
+  height: auto;
+  font-size: 1rem;
+  padding-block: 0.7rem;
+}
+:is(.pt-book, [data-change-booking]) [role='group']:has([role='radio']),
+:is(.pt-book, [data-change-booking]) [role='radiogroup'] {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pt-choice-width, 5.65rem)), 1fr));
+  gap: 9px;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+:is(.pt-book, [data-change-booking]) [role='radio'] {
+  min-width: 0;
+  width: 100%;
+  font-size: 0.95rem;
+  border: 1px solid var(--care-line);
+  background: var(--care-panel);
+  color: var(--care-ink);
+  min-height: 48px;
+  padding: 6px;
+  border-radius: 12px;
+}
+:is(.pt-book, [data-change-booking]) [role='radio'][aria-checked='true'] {
+  background: #036497;
+  color: white;
+  font-weight: 750;
+  border-color: #036497;
+}
+.pt-book label:has([role='checkbox']) {
+  min-height: 48px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.pt-book label [role='checkbox'] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+#patient-content [data-pt='section-label'] {
+  text-transform: none;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: normal;
+  color: var(--care-ink);
+}
+#patient-content [data-pt='booking-code-card'] :is(a, p) {
+  font-size: 0.9rem;
+  color: var(--care-ink);
+}
+#patient-content [data-booking-code] button {
+  width: 44px;
+  height: 44px;
+}
+#patient-content [data-pt='booking-code-card'] a {
+  text-decoration: underline;
+  color: var(--care-blue);
+}
+#patient-content [data-pt='field-label'] {
+  font-size: 0.95rem;
+  color: var(--care-ink);
+}
+#patient-content .flag-select__panel {
+  width: 100%;
+  min-width: 0;
+  position: static;
+  margin-block: 0.5rem;
+  max-width: 100%;
+}
+#patient-content .flag-select__option {
+  min-height: 46px;
+}
+@media (max-width: 767px), (max-height: 510px) and (max-width: 1024px) {
+  [data-portal='patient'] {
+    --patient-shell-frame-gap: 0px;
+    scroll-padding-block: 5rem 7rem;
+  }
+  [data-pshell] [data-pt='sidebar'] {
+    display: none;
+  }
+  [data-pshell] [data-pt='topbar'] {
+    position: sticky;
+    top: 0;
+    min-height: 62px;
+    padding: max(0.45rem, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0.45rem max(12px, env(safe-area-inset-left));
+    border-radius: 0;
+    background: var(--care-panel);
+  }
+  [data-pshell] [data-pt='mobile-header'] {
+    display: flex;
+  }
+  [data-pshell] [data-pt='mobile-header'] img {
+    max-width: 100%;
+    height: auto;
+  }
+  [data-pshell] [data-pt='mobile-header'] ~ * {
+    display: none;
+  }
+  [data-pshell][data-theme='dark'] [data-pt='mobile-header'] img {
+    filter: brightness(0) invert(1);
+  }
+  [data-pshell] [data-pt='topbar'] button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  [data-pshell] [data-pt='mobile-nav'] {
+    display: grid;
+    position: fixed;
+    inset: auto 0 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    z-index: 35;
+    border-top: 1px solid var(--care-line);
+    padding: 6px max(6px, env(safe-area-inset-right)) max(0.4rem, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    background: var(--care-panel);
+    box-shadow: 0 -4px 18px #102e4607;
+  }
+  [data-pshell] [data-pt='mobile-nav']:not(:has(a:nth-child(4))) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  [data-pshell] [data-pt='mobile-nav-link'] {
+    min-height: 55px;
+    min-width: 0;
+    gap: 0.2rem;
+    padding: 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--care-secondary);
+    background: none;
+    overflow-wrap: anywhere;
+  }
+  [data-pshell] [data-pt='mobile-nav-link'] span:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 29px;
+    border-radius: 1rem;
+  }
+  [data-pshell] [data-pt='mobile-nav-link'] svg {
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.9;
+  }
+  [data-pshell] [data-pt='mobile-nav-link'][aria-current] {
+    color: var(--care-blue);
+  }
+  [data-pshell] [data-pt='mobile-nav-link'][aria-current] span:first-child {
+    background: var(--care-tint);
+  }
+  #patient-content {
+    padding: 1.125rem max(1rem, env(safe-area-inset-right)) calc(6.3rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    container: patient / inline-size;
+  }
+  #patient-content :is(a, button:not([role='checkbox'], [role='switch']), summary) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+  }
+  #patient-content :is(input, select, textarea) {
+    min-width: 0;
+    font-size: 1rem;
+    min-height: 46px;
+  }
+  #patient-content :is(article, header, section, div, span, details, fieldset) {
+    min-width: 0;
+  }
+  #patient-content [data-pt='case-btn'],
+  #patient-content [data-pt='session-card'] :is(button, a) {
+    min-height: 48px;
+    padding-block: 0.6rem;
+  }
+  #patient-content [data-pt='therapist-card'] button {
+    min-height: 46px;
+  }
+  #patient-content [data-pt='session-card'] dl > div {
+    flex-wrap: wrap;
+  }
+  #patient-content :is(.pt-person, .pt-shortcut) svg {
+    flex: none;
+  }
+  #patient-content .pt-person select {
+    height: 100%;
+  }
+}
+@media (max-height: 510px) {
+  [data-pshell] [data-pt='topbar'] {
+    position: relative;
+  }
+  [data-pshell]:focus-within:has(input:focus, textarea:focus, select:focus) [data-pt='mobile-nav'] {
+    display: none;
+  }
+}
+#patient-content .pt-message {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 0.4rem;
+  background: var(--care-panel);
+  border-block-end: 1px solid var(--care-line);
+  padding: 0.75rem 0.6rem;
+}
+#patient-content .pt-message:is([data-pt='unread-row'], [data-picked]) {
+  background: var(--care-tint);
+  border-inline-start: 3px solid var(--care-blue);
+}
+#patient-content .pt-message label {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+#patient-content .pt-message button[data-pt='row'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.2rem;
+  padding: 0;
+  background: none;
+  text-align: start;
+  color: var(--care-ink);
+  line-height: 1.5;
+  cursor: pointer;
+  white-space: normal;
+}
+#patient-content .pt-message button[data-pt='row'] span {
+  font-size: 0.9rem;
+  color: var(--care-secondary);
+  overflow-wrap: anywhere;
+}
+#patient-content .pt-message .pt-sender {
+  display: flex;
+  gap: 4px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#patient-content .pt-message strong {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+#patient-content .pt-message:not([data-pt='unread-row']) strong {
+  font-weight: 600;
+}
+#patient-content [data-pt='notif-controls'] button {
+  min-height: 44px;
+  color: var(--care-blue);
+}
+#patient-content
+  #patient-identity
+  [data-pt='field-label']:has(
+    + input[aria-required='true'],
+    + select[aria-required='true'],
+    ~ .phone-country-input input[aria-required='true']
+  )::after {
+  content: ' *';
+  color: var(--care-red);
+}
+#patient-content .flag-select__panel {
+  transform: none;
+}
+#patient-content .flag-select__option-main {
+  white-space: normal;
+}
+#patient-content .phone-country-input:has(.flag-select__panel) {
+  flex-direction: column;
+}
+.pt-back {
+  min-height: 44px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--care-blue);
+}
+.pt-book [data-pt='booking-card'] {
+  container: visit / inline-size;
+  padding: clamp(0.875rem, 4.5vw, 1.5rem);
+}
+.pt-book [data-pt='booking-card'] label {
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--care-ink);
+  gap: 0.45rem;
+}
+.pt-book [data-slot='label'] svg {
+  width: 19px;
+  height: 19px;
+  color: var(--care-blue);
+}
+.pt-book select {
+  border-color: var(--care-line);
+  background: var(--care-bg);
+  border-radius: 0.8rem;
+  color: var(--care-ink);
+  text-overflow: ellipsis;
+}
+.pt-book [data-slot='native-select-icon'] {
+  color: var(--care-blue);
+  opacity: 1;
+}
+.pt-book .pt-action:disabled {
+  background: var(--care-line);
+  color: var(--care-ink);
+  opacity: 0.78;
+}
+.pt-action + .pt-action {
+  margin-top: 0.5rem;
+}
+#patient-content .pt-hero :is(h2, p, .pt-status > span:first-child) {
+  color: white !important;
+}
+#patient-content .pt-hero .pt-action {
+  color: #064878 !important;
+}
+#patient-content .pt-hero .pt-status strong {
+  color: #005344;
+  background: #c9f8ea;
+}
+@media (max-width: 767px) {
+  [data-portal='patient'] [role='dialog'] :is(input:not([type='checkbox']), select, button:not([role='checkbox'])),
+  [data-portal='patient'] [role='alertdialog'] button {
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #patient-content .pt-person {
+    min-height: 48px;
+  }
+  [data-portal='patient'] [role='alertdialog'] {
+    max-height: 92dvh;
+    overflow: auto;
+  }
+}
+
+/* Fixed layers must fit the visual viewport when text is enlarged. */
+.tl-brand-mark__frame {
+  max-width: 75vw;
+}
+[data-pshell] [data-pt='avatar-initial'] {
+  background: var(--care-tint);
+  color: var(--care-blue);
+  font-weight: 700;
+}
+[data-pshell] [data-pt='mobile-nav-link'] span:last-child {
+  max-width: 100%;
+}
+.pt-person strong {
+  text-align: match-parent;
+}
+#patient-content button span {
+  white-space: normal;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  #patient-content {
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  }
+  #patient-content button {
+    flex-wrap: wrap;
+  }
+  #patient-content [data-pt='booking-code-card'] a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+  [data-pshell] [data-pt='topbar'] [aria-haspopup='menu'] > span {
+    width: 36px;
+    height: 36px;
+  }
+  .pt-bell > div {
+    font-size: clamp(12px, 0.75rem, 16px);
+  }
+}
+.pt-day-label {
+  display: none;
+}
+@container patient (width < 16rem) {
+  .pt-day-label {
+    display: block;
+    font-weight: 700;
+  }
+  #patient-content .pt-book [data-pt='booking-card'] :is(select, input) {
+    padding-inline-start: 10px;
+  }
+}
+[data-pshell] [data-pt='mobile-nav'] {
+  container: nav / inline-size;
+}
+@container nav (width < 16rem) {
+  [data-pshell] [data-pt='mobile-nav']:has(a:nth-child(4)) [data-pt='mobile-nav-link'] {
+    grid-column: span 2;
+    flex-direction: row;
+    gap: 6px;
+    font-size: 0.75rem;
+  }
+  [data-pshell] [data-pt='mobile-nav-link'] span:first-child {
+    width: 30px;
+    flex: none;
+  }
+  [data-pshell] [data-pt='mobile-nav-link'] span:last-child {
+    min-width: 0;
+  }
+}
+.pt-bell > div {
+  line-height: 1.25;
+  min-height: 19px;
+  height: auto;
+  padding: 0 2px;
+  top: -5px;
+  inset-inline-end: -5px;
+}
+#patient-content .pt-prof-selector-avatar,
+#patient-content .bg-pt-prof-icon-bg {
+  background: var(--care-tint);
+  color: var(--care-blue);
+  border-color: var(--care-line);
+}
+
+.pt-home {
+  max-width: 42rem;
+}
+.pt-book-heading {
+  gap: 0.5rem;
+  outline: none;
+  padding-block: 0.45rem 1.125rem;
+}
+#patient-content .pt-book-heading :is(h1, .pt-back) {
+  color: white;
+}
+.pt-book-heading > div:first-child,
+.pt-times-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.pt-step-count {
+  background: #c9f8ea;
+  color: #005344;
+  border-radius: 0.7rem;
+  font-size: 0.83rem;
+  font-weight: 750;
+  padding: 0.3rem 0.65rem;
+}
+.pt-book-heading .pt-back {
+  font-weight: 750;
+  font-size: 0.95rem;
+  gap: 4px;
+  margin-inline-start: -4px;
+}
+.pt-back svg {
+  width: 19px;
+  height: 19px;
+}
+.pt-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-block-start: 0.25rem;
+}
+.pt-steps span {
+  height: 5px;
+  background: #ffffff4d;
+  border-radius: 10px;
+}
+.pt-steps [data-filled='true'] {
+  background: #89f1d9;
+}
+.pt-book-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.pt-book-detail {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  line-height: 1.4;
+}
+.pt-book-detail > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 0.9rem;
+  background: var(--care-tint);
+  color: var(--care-blue);
+}
+.pt-book-detail svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.pt-book-setup h2 + .pt-book-detail > span {
+  background: var(--care-mint);
+  color: var(--care-good);
+}
+.pt-book-setup p {
+  font-size: 0.86rem;
+  color: var(--care-secondary);
+}
+.pt-book-detail strong {
+  display: block;
+  font-size: 1.04rem;
+}
+.pt-book-setup > div + div {
+  padding-block-start: 0.9rem;
+  border-block-start: 1px solid var(--care-line);
+}
+.pt-book-locations {
+  --pt-choice-width: 12rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
+}
+.pt-book-locations [data-slot='toggle-group'] {
+  align-items: stretch;
+}
+.pt-book .pt-book-locations [role='radio'] {
+  justify-content: flex-start;
+  white-space: normal;
+  height: auto;
+  padding: 0.7rem 0.8rem;
+  text-align: start;
+  font-weight: 650;
+}
+.pt-book-locations bdi {
+  flex: 1;
+  min-width: 0;
+}
+.pt-book-locations svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.pt-book .pt-book-locations [aria-checked='true'] {
+  color: var(--care-blue);
+  background: var(--care-tint);
+  border-color: currentColor;
+}
+.pt-book-empty {
+  display: flex;
+  align-items: start;
+  gap: 0.65rem;
+  background: var(--care-bg);
+  color: var(--care-secondary);
+  border-radius: 0.8rem;
+  padding: 0.85rem;
+}
+.pt-book-empty svg {
+  color: var(--care-blue);
+  width: 20px;
+}
+.pt-book-review,
+.pt-visit-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.pt-appointment-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+  margin: 0;
+}
+.pt-appointment-details > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 0.7rem;
+  align-items: baseline;
+}
+.pt-appointment-details dt,
+.pt-times-heading span {
+  font-size: 0.91rem;
+  color: var(--care-secondary);
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+.pt-appointment-details dd {
+  font-weight: 650;
+  font-size: 0.97rem;
+  margin: 0;
+  color: var(--care-ink);
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.pt-appointment-details svg,
+.pt-times-heading svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: var(--care-blue);
+}
+.pt-visits,
+[data-change-booking] {
+  container: visit / inline-size;
+}
+.pt-book .pt-appointment-details,
+.pt-visits .pt-appointment-details,
+[data-change-booking] .pt-appointment-details {
+  gap: 0.45rem;
+}
+@container visit (width >= 34rem) {
+  .pt-appointment-details {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pt-appointment-details > div {
+    flex-direction: column;
+  }
+}
+@container visit (width < 17rem) {
+  .pt-hero {
+    gap: 0.6rem;
+  }
+}
+.pt-hero .pt-appointment-details :is(dt, dd, svg) {
+  color: inherit;
+}
+.pt-book [data-pt='booking-card'] .pt-appointment-details {
+  padding-block-end: 0.95rem;
+  border-block-end: 1px solid var(--care-line);
+}
+.pt-times-heading {
+  margin-block-end: 0.35rem;
+}
+.pt-book :is(button, select):focus-visible {
+  outline: 2px solid var(--care-blue);
+  outline-offset: 2px;
+}
+.pt-book-heading .pt-back:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.pt-date {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  border-radius: 0.8rem;
+  background: var(--care-tint);
+  padding: 0.8rem;
+  color: var(--care-ink);
+  line-height: 1.45;
+}
+.pt-date svg,
+.pt-policy svg {
+  width: 20px;
+  height: 20px;
+  color: var(--care-blue);
+  flex: none;
+  margin-top: 0.1rem;
+}
+.pt-date strong {
+  font-size: 1.025rem;
+  font-weight: 800;
+}
+.pt-date small {
+  display: block;
+  margin-block-start: 0.15rem;
+  font-size: 0.9rem;
+  color: var(--care-secondary);
+}
+.pt-policy {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.94rem;
+}
+.pt-policy p {
+  color: var(--care-secondary);
+  margin-top: 0.2rem;
+}
+.pt-book [data-pt='booking-card'] .pt-book-review label {
+  align-items: flex-start;
+  gap: 0.7rem;
+  font-size: 0.97rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.pt-book-review [role='checkbox'] {
+  margin-top: 0.08rem;
+  border: 1.5px solid var(--care-blue);
+  border-radius: 0.4rem;
+}
+.pt-book-review [role='checkbox'][aria-checked='true'] {
+  color: white;
+  background: #036497;
+}
+.pt-book-review .pt-date {
+  align-items: center;
+  background: var(--care-mint);
+  color: var(--care-good);
+}
+.pt-book-review .pt-date :is(small, svg, .pt-chosen-time) {
+  color: inherit;
+}
+.pt-book-review .pt-date strong {
+  font-size: 1.1rem;
+}
+.pt-book-review .pt-date svg {
+  width: 24px;
+  height: 24px;
+}
+.pt-book-review label:has([role='checkbox']) {
+  padding: 0.75rem;
+  background: var(--care-bg);
+  border-radius: 0.8rem;
+}
+.pt-book-review label:has([aria-checked='true']) {
+  background: var(--care-tint);
+}
+#patient-booking-change [data-modal-body] {
+  scroll-padding-block: 12px;
+}
+#patient-booking-change [role='radio']:focus-visible {
+  outline: 2px solid var(--care-blue);
+  outline-offset: 2px;
+}
+@media (max-width: 480px) {
+  #patient-booking-change {
+    max-width: calc(100% - 24px);
+    width: calc(100% - 24px);
+  }
+  #patient-booking-change [data-slot='dialog-title'] {
+    font-size: clamp(17px, 1.08rem, 26px);
+  }
+  #patient-booking-change [data-slot='modal-footer'] {
+    padding: 12px;
+  }
+}
+:is(.pt-cancel-dialog, [id="saved-booking"]) {
+  border-radius: var(--care-radius);
+  background: var(--care-panel);
+  color: var(--care-ink);
+  border: 1px solid var(--care-line);
+  overflow-wrap: anywhere;
+}
+:is(.pt-cancel-dialog, [id="saved-booking"]) > div:first-child,
+:is(.pt-cancel-dialog, [id="saved-booking"]) > div:first-child > div {
+  align-items: center;
+}
+:is(.pt-cancel-dialog, [id="saved-booking"]) > div:first-child {
+  padding: 0.7rem 0.75rem 0.7rem 1.1rem;
+}
+:is(.pt-cancel-dialog, [id="saved-booking"]) [data-slot='alert-dialog-title'] {
+  font-size: 1.08rem;
+  line-height: 1.35;
+}
+.pt-cancel-dialog .pt-cancel-notice {
+  margin-top: 1rem;
+  color: var(--care-secondary);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+:is(.pt-cancel-dialog, [id="saved-booking"]) [data-slot='modal-footer'] {
+  background: var(--care-panel);
+  gap: 0.7rem;
+}
+:is(.pt-cancel-dialog, [id="saved-booking"]) [data-slot='modal-footer'] button {
+  min-height: 46px;
+  height: auto;
+  white-space: normal;
+  font-size: 0.96rem;
+}
+@media (max-width: 540px) {
+  :is(.pt-cancel-dialog, [id="saved-booking"]) [data-slot='modal-footer'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1rem;
+  }
+  :is(.pt-cancel-dialog, [id="saved-booking"]) [data-slot='modal-footer'] button {
+    width: 100%;
+    margin: 0;
+  }
+  :is(.pt-cancel-dialog, [id="saved-booking"]) > div:nth-child(2) {
+    padding-inline: 1rem;
+  }
+  .pt-book {
+    gap: 0.7rem;
+  }
+  .pt-book-heading {
+    gap: 0.25rem;
+  }
+}
+@media (max-height: 510px) {
+  .pt-cancel-dialog > div {
+    flex-shrink: 0;
+    overflow: visible;
+  }
+}
+.pt-hero h2,
+.pt-date strong {
+  text-wrap: balance;
+}
+.pt-chosen-time {
+  color: var(--care-ink);
+  font-weight: 750;
+  white-space: nowrap;
+}
+.pt-book[data-step] {
+  padding-block-end: 0;
+}
+.pt-book[data-step] .pt-book-review,
+.pt-book-review .pt-visit-summary {
+  gap: 0.85rem;
+}
+@media (max-height: 740px) and (max-width: 767px) {
+  #patient-content:has(.pt-book[data-step]) {
+    padding-top: 6px;
+  }
+  .pt-book[data-step] .pt-book-review,
+  .pt-book-review .pt-visit-summary {
+    gap: 0.7rem;
+  }
+  .pt-book-review .pt-appointment-details {
+    gap: 0.35rem;
+  }
+  .pt-book [data-pt='booking-card'] .pt-book-review .pt-appointment-details {
+    padding-bottom: 0.65rem;
+  }
+  .pt-book .pt-policy {
+    font-size: 0.91rem;
+  }
+  .pt-book .pt-date {
+    padding: 0.65rem;
+  }
+  .pt-book-heading {
+    gap: 0.15rem;
+    padding-block: 0.25rem 0.8rem;
+  }
+  .pt-book-setup,
+  .pt-book-times {
+    gap: 0.75rem;
+  }
+  .pt-book-setup > div + div {
+    padding-block-start: 0.7rem;
+  }
+  .pt-book[data-step] [data-pt='booking-card'] {
+    padding-block: 0.85rem;
+  }
+}
+
+/* Fit the review header on one row on short phones. Keep both rows for enlarged text. */
+@media (max-width: 767px) and (max-height: 740px) {
+  @container patient (min-width:20rem) {
+    .pt-book[data-step='3'] .pt-book-heading {
+      grid-template-columns: 44px 1fr auto;
+      align-items: center;
+    }
+    .pt-book[data-step='3'] .pt-book-heading > div:first-child {
+      display: contents;
+    }
+    #patient-content .pt-book[data-step='3'] h1 {
+      grid-area: 1 / 2;
+      font-size: 1.28rem;
+    }
+    .pt-book[data-step='3'] .pt-back {
+      grid-area: 1 / 1;
+      min-width: 44px;
+      justify-content: center;
+    }
+    .pt-book[data-step='3'] .pt-back span {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    .pt-book[data-step='3'] .pt-book-heading [aria-live='polite']:is(span) {
+      grid-area: 1 / 3;
+      font-size: 0.8rem;
+    }
+    .pt-book[data-step='3'] .pt-steps {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+#saved-booking > div:first-child {
+  flex-shrink: 0;
+}
+#saved-booking > div:nth-child(2) :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  font-weight: 700;
+  text-align: center;
+  font-size: 0.95rem;
+  background: var(--care-tint);
+  color: var(--care-blue);
+  border: none;
+}
+#saved-booking > div:nth-child(2) a {
+  background: var(--care-mint);
+  color: var(--care-good);
+}
+#saved-booking [data-saved-link] {
+  background: var(--care-bg);
+  color: var(--care-ink);
+  border-color: var(--care-line);
+}
+#saved-booking p:first-child {
+  color: var(--care-good);
+  background: var(--care-mint);
+  border-radius: 0.8rem;
+  padding: 0.8rem;
+}
+#saved-booking :is(button, a) {
+  border-radius: 0.8rem;
+}
+#saved-booking [role='status']:empty {
+  display: none;
+}
+
+/* Give enlarged text the full row instead of squeezing it beside decorative icons. */
+@container visit (width < 13rem) {
+  .pt-book-detail > span,
+  .pt-book-setup .pt-action svg,
+  .pt-book-times .pt-action svg,
+  .pt-book-review .pt-action svg,
+  .pt-book-review .pt-date svg {
+    display: none;
+  }
+  .pt-book-review label:has([role='checkbox']) {
+    padding-inline: 0;
+    background: transparent;
+  }
+  .pt-book-review .pt-date {
+    padding-inline: 0.4rem;
+  }
+}
+#saved-booking {
+  container: booking-confirmation / inline-size;
+}
+@container booking-confirmation (width < 15rem) {
+  #saved-booking > div:first-child,
+  #saved-booking > div:nth-child(2),
+  #saved-booking [data-slot='modal-footer'] {
+    padding: 12px;
+    gap: 8px;
+  }
+  #saved-booking > div:first-child span[aria-hidden='true'] {
+    display: none;
+  }
+  #saved-booking [data-slot='alert-dialog-title'] {
+    font-size: 0.9rem;
+  }
+  #saved-booking > div:first-child button {
+    width: 44px;
+    height: 44px;
+  }
+}

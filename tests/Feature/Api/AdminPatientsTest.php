@@ -276,17 +276,20 @@ it('asks for a practice setting with the Filament message', function (): void {
         ->assertJsonPath('errors.is_clinic_patient.0', 'Select at least one practice setting: Clinic patient or Private patient.');
 });
 
-it('shows the admin each therapist file booking code next to its file number, and never to a therapist (HUS-90)', function (): void {
+it('shows the admin the account booking code once, top level, never per therapist file, and never to a therapist (HUS-90)', function (): void {
     $admin = User::factory()->admin()->create();
     $patient = Patient::factory()->create();
+    $code = bookingCodeFor($patient);
     $id = EncryptedId::encode((int) $patient->id);
 
-    $this->actingAs($admin)
+    $response = $this->actingAs($admin)
         ->getJson('/api/admin/patients/'.rawurlencode($id))
         ->assertOk()
         ->assertJsonPath('data.therapists.0.file_no', $patient->file_no)
-        ->assertJsonPath('data.therapists.0.booking_code', $patient->booking_code);
+        ->assertJsonPath('data.booking_code.value', $code)
+        ->assertJsonMissingPath('data.therapists.0.booking_code');
+    expect($response->json('data.booking_code'))->toHaveKeys(['value', 'can_regenerate']);
 
-    $therapist = User::query()->findOrFail($patient->therapist_id);
+$therapist = User::query()->findOrFail($patient->therapist_id);
     $this->actingAs($therapist)->getJson('/api/admin/patients/'.rawurlencode($id))->assertForbidden();
 });

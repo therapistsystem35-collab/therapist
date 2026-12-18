@@ -1,6 +1,6 @@
 # Online Appointment Booking: Feature Spec
 
-Version 1.9, December 2026 (booking code instead of the file number, codes by WhatsApp for new patients only, patient messages with a reject reason, admin only blocking, change from the manage link and the account, name and digits booking link, see the v1.9 changelog in section 25)
+Version 1.10, December 2026 (one booking code per patient account instead of one per file, a "Who is this booking for?" step, the failed match limit across all therapists, spec limits aligned with config, see the v1.10 changelog in section 25)
 Location in repo: `docs/najdi/specs/online-booking-spec.md`
 T0 recon findings were folded into v1.1.
 
@@ -12,7 +12,7 @@ This file is the single source of truth for the Online Appointment Booking featu
 
 A patient opens a therapist's public booking link (shared on WhatsApp, Instagram, anywhere) and picks a time. What happens next depends on who they are:
 
-1. **Returning patient with a file at this therapist:** the patient enters their phone and their booking code (section 7.5). If both match a file of this therapist and the slot still has a free place, the appointment is confirmed directly, with no code sent by WhatsApp and no waiting for the therapist. The therapist gets an email: "{name} booked an appointment on {day} at {time}."
+1. **Returning patient with a file at this therapist:** the patient enters their phone and the booking code of their patient account (section 7.5). If both match and the account has a file at this therapist and the slot still has a free place, the appointment is confirmed directly, with no code sent by WhatsApp and no waiting for the therapist. The therapist gets an email: "{name} booked an appointment on {day} at {time}."
 2. **New patient:** the patient only leaves their name and phone. They don't create an account. The request stays pending and the therapist gets an email: "{name} wants to book an appointment on {day} at {time}." The therapist contacts the patient by phone or WhatsApp, then accepts or rejects the request from the Appointments page.
 
 A new patient proves the phone with a WhatsApp code (section 7.4). The patient gets a WhatsApp message when a request is accepted or rejected, or when the therapist changes or cancels the appointment (section 12, behind `BOOKING_PATIENT_UPDATES`). Confirmed appointments (direct or accepted) appear in the calendar right away, marked "Online booked", and get the normal appointment reminder like any manual appointment. The therapist can turn booking emails off in settings.
@@ -48,7 +48,7 @@ The feature must:
 7. **Every state change is audited** with `actor_type` (`patient`, `therapist`, `system`) and timestamp.
 8. Strict DDD: Actions, Services, Repositories, ServiceProvider bindings. Services and repositories are concrete classes; an `I*` interface exists only for a polymorphic driver (`theralink.mdc:47`), and existing ports such as `IAppointmentClock` stay. New code lives in `app/Domains/Booking/` with `Models/`, `Policies/`, `DTO/`, `Enums/`, `Actions/`, `Services/`, `Repositories/`, `Interface/`. Every cross domain import is added to the category E allowlist explicitly in the same diff.
 9. **One canonical phone form inside the booking domain:** `PhoneE164Normalizer::comparable()`. See section 15.4.
-10. **Only a verified returning patient is confirmed without the therapist.** Verified returning means: the phone and the booking code entered match a `patients` row that belongs to this same therapist, is not soft deleted, and is reachable from that phone (the phone owner's own row, or a dependent through an active guardian link), or the booking comes from the patient portal. Everything else goes to pending.
+10. **Only a verified returning patient is confirmed without the therapist.** Verified returning means: the phone and the booking code entered match the patient account that owns the phone, and the booking is for a `patients` row that belongs to this same therapist, is not soft deleted, and is reachable from that phone (the account's own row, or a dependent through an active guardian link), or the booking comes from the patient portal. Everything else goes to pending.
 
 ---
 
@@ -60,8 +60,8 @@ The feature must:
 | Booking request | A patient's request for a slot, stored in `booking_requests` |
 | Hold | A pending request whose phone passed OTP, taking one place of its slot's capacity. Exists only for a request whose phone passed OTP (section 7.4). With `booking.otp_enabled` off a pending request is unverified, takes no capacity and does not count toward the daily cap, so several pending requests may ask for the same time |
 | File number | `patients.file_no` (for example `P-0042`), unique per patient row. Shown to the therapist and to the patient. Not used on the public page |
-| Booking code | `patients.booking_code`, the second proof a returning patient gives on the public page (7.5). Never shown to the therapist |
-| Code match | Phone plus booking code resolving to one `patients` row of this therapist, not soft deleted, reachable from that phone |
+| Booking code | The patient account's code, on `users` (a keyed hash for lookup and an encrypted copy for display). One per patient account, the second proof a returning patient gives on the public page (7.5). Never shown to the therapist |
+| Code match | Phone plus booking code matching the patient account that owns the phone, with at least one `patients` row of this therapist, not soft deleted, reachable from that phone |
 | Direct confirm | A verified returning patient's (file match) booking that becomes an appointment right at submit, without therapist review |
 | Online booked | Any appointment with `source = online_booking`. Shown with an "Online booked" badge in the calendar |
 | Slot capacity | How many patients the therapist accepts at the same time at one location (default 1) |
@@ -223,11 +223,12 @@ The flow has two paths after the date and time step. A new patient also has the 
 | 1 | Landing | Header: therapist photo when one is uploaded (5.6), otherwise an initials circle, name and an "Online booking" subtitle, the location card with "Get directions" when there is one location or "Available at N locations" when there are more, and the language switch. Body: "Next available: <day> at <time>" when the engine finds a time, then "Are you a new or returning patient?" with two equal whole-card choices | Same |
 | 2 | Location | Shown when more than one location is offered, as cards; choosing a card goes straight on. Skipped and auto selected when there is only one | Same |
 | 3 | Date and time | One screen: a month calendar (Monday first, previous arrow off on the current month, next arrow off past the horizon, days without times greyed and not links, today marked, first day with times picked) and under it "Available times, <day>" as chips by Morning, Afternoon, Evening. Picking a day loads its times in place (`GET /book/{code}/times?date=`, refused with 422 for a day without times). Continue shows once a time is picked. Times use the returning session length | Same, with the new patient session length |
-| 4 | Your details | Phone with country code and booking code, Turnstile, honeypot. "Your booking code is in your patient portal." with a "No code? Continue as a new patient" link. No match shows one neutral message with "Try again" and "Continue as a new patient" | "Your details": who it is for, full name and phone with country code, Turnstile, honeypot |
+| 4 | Your details | Phone with country code and booking code, Turnstile, honeypot. "Your booking code is on your profile page in your patient portal." with a "No code? Continue as a new patient" link. No match shows one neutral message (with "Ask your therapist for an activation link"), "Try again" and "Continue as a new patient" | "Your details": who it is for, full name and phone with country code, Turnstile, honeypot |
+| 4b | Who is this booking for? | Only when more than one file is reachable from the phone at this therapist (the account's own file and active dependents). First names only, one card each. Skipped with exactly one reachable file | Not shown |
 | 5 | Review | Date, time, duration, therapist, location, patient name, cancellation policy line, consent checkbox, "Confirm booking" button | Same, button "Send request" |
 | 6 | Done | "Your appointment is confirmed" with the manage link | "Request sent. The clinic will contact you to confirm." with the manage link |
 
-Step count per path: 5 screens at minimum (Landing, Date and time, Your details, Review, Done) and 7 at most (plus Location when more than one location is offered, plus the code screen for a new patient when `booking.otp_enabled` is on). Both paths have the same count. "Step N of M" counts the screens after Landing up to Review, so M is 3 to 5.
+Step count per path: 5 screens at minimum (Landing, Date and time, Your details, Review, Done) and 7 at most (plus Location when more than one location is offered, plus the code screen for a new patient when `booking.otp_enabled` is on). Both paths have the same count, except that the returning path adds the "Who is this booking for?" screen when the phone reaches more than one file at this therapist (8 at most). "Step N of M" counts the screens after Landing up to Review, so M is 3 to 6.
 
 Submit is the Review button, not a screen. Returning: the direct confirm runs at submit (section 11.2). New: a pending request is created, with no hold (section 6.1).
 
@@ -259,12 +260,12 @@ Submit is the Review button, not a screen. Returning: the direct confirm runs at
 **Step 4: returning path, booking code match**
 
 1. The patient enters their phone and their booking code. The code is upper cased, Arabic digits are read, spaces and dashes are dropped. The file number does not work on the public page.
-2. `ReturningPatientMatcher` looks for one `patients` row with that `booking_code`, `therapist_id` = this therapist, not soft deleted, and reachable from the phone: either its `user_id` is the phone owner, or it is a dependent linked to the phone owner through an active guardian link.
-3. **Match:** the patient goes on as returning with that file. The name on the review screen is masked. The match is checked again under the lock at submit.
-4. **No match, for any reason** (unknown phone, wrong or unknown code, a file number typed as a code, another therapist's patient, soft deleted file, file not reachable from this phone): one neutral message with "Try again" and "Continue as a new patient". Same response body, status and timing path for every reason.
-5. **Brute force lock:** 5 failed matches per phone hash per therapist per hour, and 10 per IP per hour. When either is reached, the returning path is locked for the rest of the hour: only "Continue as a new patient" stays. Successful matches do not count.
+2. `ReturningPatientMatcher` matches by phone first. It finds the patient account that owns the phone (`users.phone_normalized`, oldest id as before), then compares the HMAC of the entered code with that account's `booking_code_hash` using a constant time check (`hash_equals`). The account is never looked up from the code. The same queries and hashing run for every input, whatever the outcome. The reachable files at this therapist are the account's own non deleted file plus the non deleted files of dependents with an active guardian link to the account. A match needs the code to be right and at least one reachable file.
+3. **Match:** the patient goes on as returning. With exactly one reachable file it is used and the "Who is this booking for?" screen is skipped. With more than one, that screen follows the details and lists the reachable files by first name only (the phone and the code are already proven); the patient picks one. The name on the review screen is masked. At submit, under the lock, the match is checked again and the chosen file must be reachable from the phone. The client's patient id is never trusted.
+4. **No match, for any reason** (unknown phone, a phone with no account or an account not yet activated, wrong or unknown code, a file number typed as a code, no reachable file at this therapist, soft deleted file, returning path locked): one neutral message with "Ask your therapist for an activation link", "Try again" and "Continue as a new patient". The message, the status and the timing path are identical for every reason, so the hint is never shown only for a phone that is not activated.
+5. **Brute force lock:** 5 failed matches per phone hash per hour across all therapists, and 30 per IP per hour (`config/booking.php`). When either is reached, the returning path is locked for the rest of the hour: only "Continue as a new patient" stays. Successful matches do not count.
 6. **Continue as a new patient:** the phone is kept, the patient adds their name, the booking becomes a new patient booking (pending, with the code step). An existing patient who does this stays pending, and at accept the therapist links the request to the existing file (no duplicate).
-7. Patients of other therapists are never shown and never count as a match.
+7. Patients of other therapists are never shown and never count as a match. Linking a second therapist's file to the same phone needs no code step and no OTP: it reuses the account and its code, as before.
 
 **Step 4: new path, name and phone**
 
@@ -286,9 +287,9 @@ Submit is the Review button, not a screen. Returning: the direct confirm runs at
 1. Arabic and English, full RTL support. The booking routes sit outside the `{locale}` prefix, so the switch uses the `tl_locale` cookie and `PublicLocale`, with `dir` set from the locale like the other public pages.
 2. Mobile first, checked at 360px. Most traffic comes from Instagram and WhatsApp in-app browsers.
 3. `noindex` on every booking page.
-4. Layout (v1.5): a white top bar with the TheraLink logo (to the public home page) and the public site's language switcher (same markup, same `tl_locale` cookie, keeps the step), a blue to green brand rule, a therapist card (the photo or initials, the therapist display name, "Online booking", the location card), one white content card up to about 960px on the public site's section tint, and a white footer bar pinned to the bottom ("© <year> TheraLink", Terms, Privacy, the logo). All colours, radii, shadows and fonts are the public site's tokens. Every step after the first shows "Step N of M" (the location step counts only when more than one location is offered, the code step only for a new patient with `booking.otp_enabled` on), a thin progress bar, a Back link, one title and one primary button, full width on a phone.
+4. Layout (v1.5): a white top bar with the TheraLink logo (to the public home page) and the public site's language switcher (same markup, same `tl_locale` cookie, keeps the step), a blue to green brand rule, a therapist card (the photo or initials, the therapist display name, "Online booking", the location card), one white content card up to about 960px on the public site's section tint, and a white footer bar pinned to the bottom ("© <year> TheraLink", Terms, Privacy, the logo). All colours, radii, shadows and fonts are the public site's tokens. Every step after the first shows "Step N of M" (the location step counts only when more than one location is offered, the code step only for a new patient with `booking.otp_enabled` on, the "Who is this booking for?" step only for a returning patient with more than one reachable file), a thin progress bar, a Back link, one title and one primary button, full width on a phone.
 5. Date and time: see 7.1 step 3. The session length and the zone are shown once under the times title. An empty day says "No times left this day. Try another day." with the next available day as a button.
-6. Your details: country code select (default +961 with its flag), number field, bot check. Returning adds the booking code field with its hint; new adds who it is for and the name. The code screen keeps six digit boxes with auto advance and paste, a resend countdown and the clinic phone. A wrong code says how many tries are left ("1 try left"); asking for another code too soon says how long to wait.
+6. Your details: country code select (default +961 with its flag), number field, bot check. Returning adds the booking code field with its hint ("Your booking code is on your profile page in your patient portal") and, with more than one reachable file, the "Who is this booking for?" screen in English and Arabic; new adds who it is for and the name. The code screen keeps six digit boxes with auto advance and paste, a resend countdown and the clinic phone. A wrong code says how many tries are left ("1 try left"); asking for another code too soon says how long to wait.
 7. Closed, inactive, limit and error pages, and the manage page, use the same header, footer and summary card. Clinic phones are shown in libphonenumber INTERNATIONAL format as a `tel:` button.
 8. Footer: see item 4. Terms and Privacy link to the public policies page.
 9. Therapist name: everywhere a patient sees the therapist it is the reminder display name (custom reminder name, otherwise the optional title and the account name). In Arabic pages and the Arabic half of messages a leading "Dr." is written "د.".
@@ -306,10 +307,13 @@ The code lives behind `config('booking.otp_enabled')` (env `BOOKING_OTP_ENABLED`
 
 ### 7.5 The booking code
 
-1. Every patient gets a random booking code, unique per therapist, at least 6 characters (8 by default, `config('booking.patient_code_length')`), from an alphabet without lookalikes, generated with `random_int`. New patients get one when created; `php artisan patients:backfill-booking-codes` fills empty values only and can be run again.
-2. It is shown only in the patient portal home (a guardian also sees each dependent's code) and in the admin panel's patient view, each with a copy button.
-3. The therapist never sees it: no screen, API response, export or PDF. It is never put in a WhatsApp message, email, URL or log.
-4. File numbers (`patients.file_no`) are unchanged and are not accepted on the public page.
+1. **One code per patient account.** The code belongs to the account (the `users` row with the Patient role), not to a file. Therapist and admin users never get one. It has at least 6 characters (8 by default, `config('booking.patient_code_length')`), from an alphabet without lookalikes, generated with `random_int`.
+2. **When it is created.** When the patient sets their password from the activation link (`AccountActivationService::activateAccountWithPassword`, inside its transaction). A patient whose password was set by an admin (`AdminCreatePatientAction`, `AdminResetUserPasswordAction`) gets the code at first login (`LoginResponse::claimPortalAccountOnFirstLogin`). Both paths only create a code when the account has none, under a row lock, so two simultaneous logins give one code. "Activated" means one definition everywhere: an activation token was used or the account is claimed. An account that already has a code keeps it. A second therapist adding the same phone reuses the same account, so the patient keeps the same code. Dependents have no code of their own: the guardian's code books for them (7.2 step 4). Accounts that already had a password or a claim date when v1.10 shipped get a code from the migration (16.8).
+3. **How it is stored.** On `users`: a keyed hash for lookup (HMAC-SHA256 under its own key `BOOKING_CODE_HASH_KEY`, no fallback, throws when missing like the other booking keys), and an encrypted copy for display (Eloquent `encrypted` cast, never updated through the query builder). A unique index on the hash is only a collision guard.
+4. **Where the patient sees it.** On the profile page of the patient portal, with a copy button and "Lost your code? Contact us" (support WhatsApp `booking.support_whatsapp`, env `BOOKING_SUPPORT_WHATSAPP`, and email `booking.support_email`, both defaulting to the `config/contact.php` values). The patient cannot regenerate it. The portal home no longer shows it.
+5. **Admin.** The admin patient page shows the account's code with a copy button, next to the activation section, and a Regenerate button. Regenerate takes no typed code, the old code stops working at once, and the audit log records who and when (never the code). Limit: 5 per account per hour. On an activated account with no code yet, Regenerate creates one; a not activated account gets an error (422). A hint beside the button says to confirm the request came from the patient's registered phone.
+6. **The therapist never sees it:** no screen, API response, export or PDF. It is never put in a log, a URL, a WhatsApp message, an email, an export or an audit payload. The session keeps only the match result (patient id), not the plain code.
+7. File numbers (`patients.file_no`) are unchanged and are not accepted on the public page.
 
 ---
 
@@ -321,7 +325,7 @@ The code lives behind `config('booking.otp_enabled')` (env `BOOKING_OTP_ENABLED`
 4. Portal patients already have a file with the therapist, so they are treated as verified returning: confirmed directly when the slot has room (section 11.2).
 5. Same availability engine, limits, blocking and capacity rules as the public flow.
 6. The patient sees their pending, accepted, rejected and expired requests, with cancel where allowed.
-7. The portal home shows the booking code of the viewer and of each dependent (section 7.5); the booking page shows the file number.
+7. The patient's booking code is shown on the profile page, not on the portal home, and dependents have no code (section 7.5); the booking page shows the file number.
 8. The patient can cancel or **change** a confirmed appointment from the account, with the same rules as the manage link (section 13): before the cancel cutoff, within the change limit, returning bookings only, not for a blocked number, capacity and no overlap for the same patient. The one appointment is moved under the lock, so the patient never holds none or two. The account change keeps the same location; the manage link can also change it.
 
 ---
@@ -390,7 +394,7 @@ Inside one DB transaction:
 2. Therapist accept: reload the request with `lockForUpdate`. If it's not `pending`, abort with "This request was already handled". (Direct confirm creates the request inside this transaction, so there is nothing to reload.)
 3. Re-check the slot with the availability engine at the request's location (ignoring this request's own hold when OTP is enabled). Pending requests do not count, so this only sees appointments, blocks, hours and location state. If another request for the same time was accepted meanwhile and the time is now full, abort with "This time is now full", accept is blocked and the row shows as conflict.
 4. Resolve the patient:
-    1. **Returning with a matched patient id:** verify the `patients` row belongs to this therapist, is not soft deleted, still has the matched booking code, and is still reachable from the phone (own row or active guardian link). If soft deleted, the file is never restored silently: see 4.2.1 (edge 35).
+    1. **Returning with a matched patient id:** verify the `patients` row (the matched or chosen one, never a client supplied id on trust) belongs to this therapist, is not soft deleted, and is still reachable from the phone (own row or active guardian link). If soft deleted, the file is never restored silently: see 4.2.1 (edge 35).
     2. **Phone has a phone owner** (new, or "Continue as a new patient"): the accept modal requires a choice:
         1. "Link to existing": `PatientService::createForTherapist()` with `existingUserId` = phone owner. This creates the `patients` row for this therapist. The user row is untouched. When the matching file for this therapist is soft deleted, it is never restored silently: the accept dialog offers "Restore old file", "Create new file" or Reject, with no default selected, and the therapist must pick one (edge 35).
         2. "Create as dependent": a new patient user with no own phone, linked to the phone owner as guardian through the existing guardian mechanism. Guardian relationship picked in the modal.
@@ -509,7 +513,7 @@ With `BOOKING_PATIENT_UPDATES=true` (default off until Meta approves the templat
 
 | Action | Limit |
 |---|---|
-| Booking code match, failed | 5 per phone hash per therapist per hour, 10 per IP per hour. Then the returning path is locked for the hour (7.2 step 4 item 5) |
+| Booking code match, failed | 5 per phone hash per hour across all therapists, 30 per IP per hour (spec now matches config). Then the returning path is locked for the hour (7.2 step 4 item 5) |
 | Submit, created | 30 created requests or bookings per IP per day (`submit_created_per_ip_per_day`) and 5 per phone hash per day across all therapists (`submit_per_phone_per_day`). Only a request or booking that was created counts: a failed file match, a taken slot or a limit answer gives the place back |
 | Submit, attempts | 90 per IP per hour (`submit_attempts_per_ip_per_hour`), every submit that gets past the form checks, whatever its outcome. A loose cap that also bounds file number guessing |
 | Pending per phone | 1 pending request per phone hash per therapist (15.3) |
@@ -517,10 +521,11 @@ With `BOOKING_PATIENT_UPDATES=true` (default off until Meta approves the templat
 | Global per link | When pending requests on one link reach 30, new submissions are paused, the therapist is notified, and the page shows "not accepting new requests right now" |
 | OTP send (with `booking.otp_enabled`) | 3 per phone per hour, 6 per phone per day (`otp_per_phone_per_day`), 10 per IP per hour, 60 s cooldown |
 | OTP verify (with `booking.otp_enabled`) | 5 attempts per code |
+| Booking code regenerate (admin) | 5 per patient account per hour |
 
 **v1.8 decision on the per IP numbers.** The current values stay (slot listing 180 per IP per minute, submit 90 per IP per hour and 30 per IP per day). Many Lebanese phones share one carrier address, so a smaller IP limit would lock out real patients; the per phone and per code limits are what stop one person. The reason is written next to the numbers in `config/booking.php`.
 
-All numbers live in `config/booking.php`. The created counters take their place first with an atomic increment and give it back when the submit ends in anything but a created request, so simultaneous submits cannot pass a limit that has one place left. The public booking routes also carry a generous route throttle (`route_throttle_per_minute`, default 120 per IP per minute) in front of these.
+All numbers live in `config/booking.php`. The created counters take their place first with an atomic increment and give it back when the submit ends in anything but a created request, so simultaneous submits cannot pass a limit that has one place left. The public booking routes also carry a generous route throttle (`route_throttle_per_minute`, default 240 per IP per minute; spec now matches config) in front of these.
 
 Anti spam in front of the code: Turnstile and honeypot, libphonenumber validation and the country allowlist, max 1 pending request per phone hash per therapist, the created and attempts limits above, the flood pause at 30 pending per link, and the administrator's block list. Rejected or expired requests free the phone for a new request.
 
@@ -605,7 +610,7 @@ Indexes: (`therapist_id`, `status`, `date`), (`phone_hash`, `therapist_id`, `sta
 
 ### 16.8 Changes to existing tables
 
-`patients.booking_code` (nullable varchar(32), unique with `therapist_id`, migration `2026_12_16_000001`, which also fills the empty values).
+**v1.10:** `users.booking_code_hash` (nullable, unique, a collision guard only) and `users.booking_code_encrypted` (nullable text). A new migration backfills a code for every activated Patient role account (an activation token was used, `account_activation_tokens.consumed_at` set, or `users.account_claimed_at` not null; a password alone does not count, since every patient gets a random password at creation, and neither does `portal_enabled_at`, which is set when the link is sent), then drops `patients.booking_code` and its unique index with `therapist_id` (added by migration `2026_12_16_000001`). `down()` restores the empty column and drops the new ones; the old per file codes cannot come back.
 
 1. `appointment_schedules.source varchar(20) NOT NULL DEFAULT 'manual'` (`manual`, `online_booking`). Existing rows take the default, nothing else is rewritten. This column drives the "Online booked" badge.
 2. `audit_logs.actor_type varchar(20) NULL` (`patient`, `therapist`, `system`, `admin`). Existing rows stay null. `AuditLogService::log()` gets an optional `actorType` parameter; existing callers are unchanged.
@@ -631,12 +636,12 @@ All migrations additive and reversible. Production migrations are run manually o
 | Layer | Items |
 |---|---|
 | Actions | `UpdateBookingSettingsAction` (includes `notify_email`), `MoveBookingLinkToNameFormatAction`, `ChangeAppointmentByPatientAction`, `SaveWorkingHoursAction`, `SaveLocationSettingsAction`, `CreateBookingBlockAction`, `DeleteBookingBlockAction`, `SendBookingOtpAction` and `VerifyBookingOtpAction` (OTP flag only), `CreateBookingRequestAction` (routes to direct confirm or pending), `AcceptBookingRequestAction` (shared accept transaction), `RejectBookingRequestAction`, `CancelBookingRequestByPatientAction`, `CancelAppointmentByPatientAction`, `ExpireBookingRequestsAction`, `VoidBookingRequestsAction`, `SyncStrikeForAppointmentAction`, `ResetStrikesAction`, `PurgeBookingRequestDataAction` |
-| Services | `AvailabilityService`, `BookingLimitService`, `BookingOtpService` (OTP flag only), `BookingNotificationService` (therapist email with the `notify_email` check and in-app; no patient messages), `BookingPhoneService` (libphonenumber validation, allowlist, E.164, comparable, hash), `BookingTokenService`, `BookingLockService`, `ReturningPatientMatcher` (file match by phone and file number for step 4 and the re-check at submit and accept; candidate list only with OTP), `FileMatchLimiter` (failed match counters and the hour lock), `PatientContactLinkBuilder` (`wa.me` prefill and `tel:` links for the pending sheet and the manage page) |
+| Services | `AvailabilityService`, `BookingLimitService`, `BookingOtpService` (OTP flag only), `BookingNotificationService` (therapist email with the `notify_email` check and in-app; no patient messages), `BookingPhoneService` (libphonenumber validation, allowlist, E.164, comparable, hash), `BookingTokenService`, `BookingLockService`, `ReturningPatientMatcher` (phone first, then a constant time compare of the account's code hash; reachable files at this therapist for step 4, the "Who is this booking for?" step and the re-check at submit and accept; candidate list only with OTP), `BookingRateLimits` file match keys (failed match counters and the hour lock, per phone hash across all therapists and per IP), `AccountBookingCodeService` (creates, hashes, encrypts, verifies and regenerates the account code; used by `activateAccountWithPassword` and the admin regenerate action `AdminPatientController::regenerateBookingCode`, audited and rate limited), `PatientContactLinkBuilder` (`wa.me` prefill and `tel:` links for the pending sheet and the manage page) |
 | Repositories | `BookingSettingsRepository`, `LocationSettingsRepository`, `WorkingHoursRepository`, `BookingBlockRepository`, `BookingRequestRepository`, `BookingOtpRepository`, `StrikeRepository` |
 | Mail | `BookingConfirmedMail`, `BookingRequestMail`, `BookingCancelledByPatientMail` (queued, after commit) |
 | DTO | `SlotQueryData`, `SlotData`, `CreateBookingRequestData`, `AcceptBookingRequestData`, `RejectBookingRequestData` |
 | Enums | `BookingRequestStatus`, `BookingRequestSource`, `BookingPatientType`, `AppointmentSource` (in Appointments), `AuditActorType` (in Core Audit) |
-| Shared additions | `WhatsAppVariableSanitizer`, `LogMessageChannel`, patient variant of the cancel path, booking code with copy button in the patient portal home and the admin patient view, `source` on `CreateAppointmentData`, "Online booked" badge on calendar events and the appointment modal |
+| Shared additions | `WhatsAppVariableSanitizer`, `LogMessageChannel`, patient variant of the cancel path, booking code with copy button on the patient profile page and on the admin patient page (account level, next to the activation section), `source` on `CreateAppointmentData`, "Online booked" badge on calendar events and the appointment modal |
 | Reused | `AppointmentService`, `PatientService::createForTherapist()`, guardian link mechanism, `IAppointmentClock`, `PhoneE164Normalizer::comparable()`, `PatientSearchService::userByNormalizedPhone()`, `NotificationService`, `IMessageChannel` (OTP only), `AuditLogService`, `TherapistSubscriptionGuard`, `VerifyTurnstileTokenAction` |
 
 Every interface that exists (polymorphic drivers only, rule 8) is bound in `BookingServiceProvider`.
@@ -676,7 +681,7 @@ Every interface that exists (polymorphic drivers only, rule 8) is bound in `Book
 | 11 | Online booking disabled with pending requests | Existing requests stay actionable, page closed to new ones |
 | 12 | Practice time zone changed | Requests and appointments keep their date and time, labels unchanged |
 | 13 | DST gap or overlap day | Non existent times skipped, duplicate times shown once |
-| 14 | Family members share one phone | One user per phone. Each family member with a file books as returning with the shared phone and their own file number (edge 50). A member new to the clinic can send a new patient request while the shared phone's owner has a file here: it is pending and the therapist sees the owner's file number on it (7.2, edge 16). If the owner has no file at this therapist the member continues as new, pending, then accept as Link to existing or Create as dependent |
+| 14 | Family members share one phone | One user per phone. Each family member with a file books as returning with the shared phone and the account holder's booking code, choosing who it is for (edge 50). A member new to the clinic can send a new patient request while the shared phone's owner has a file here: it is pending and the therapist sees the owner's file number on it (7.2, edge 16). If the owner has no file at this therapist the member continues as new, pending, then accept as Link to existing or Create as dependent |
 | 15 | Returning patient whose number changed | No file match, neutral message. Continues as new (pending). No phone owner hint |
 | 16 | New patient whose phone already belongs to a user | If the owner has a non deleted file here, or is the active guardian of one: pending, the patient sees the normal "Request sent" screen and nothing about the file, the sheet shows "This number already has a file here: P-xxxx" (7.2). If the owner has no file at this therapist (account only, or files at other therapists only): pending. The sheet says only "This number already has a TheraLink account". Accept modal requires Link to existing or Create as dependent. Never a second user with that phone |
 | 17 | Patient changes from returning to new mid flow ("Continue as a new patient") | Phone kept, name asked, duration changes, slot re-validated, back to step 3 if it no longer fits. Booking becomes pending |
@@ -711,9 +716,9 @@ Every interface that exists (polymorphic drivers only, rule 8) is bound in `Book
 | 46 | Therapist turned booking emails off | No booking emails, in-app notifications unchanged. Patients get no booking messages either way |
 | 47 | Directly confirmed appointment rescheduled or edited by the therapist | "Online booked" badge stays, `source` can't be changed |
 | 48 | Wrong booking code with a known phone (or a file number typed as a code) | Neutral no match, Try again or Continue as a new patient. Counts as a failed match |
-| 49 | Booking code of another therapist's patient | Neutral no match, identical to any other miss. Counts as a failed match |
-| 50 | Child booked with the parent's phone and the child's booking code | The child is a dependent linked to the parent (phone owner) through an active guardian link: confirmed directly |
-| 51 | Brute force on booking codes | After 5 failed matches for the phone hash at this therapist in an hour, or 10 from the IP, the returning path is locked for the hour |
+| 49 | A patient's booking code used at a therapist where the phone has no file | Neutral no match, identical to any other miss. Counts as a failed match |
+| 50 | Child booked with the parent's phone and the parent's booking code | The parent's account has more than one reachable file here, so "Who is this booking for?" lets them pick the child, a dependent linked through an active guardian link: confirmed directly. A child has no code of its own |
+| 51 | Brute force on booking codes | After 5 failed matches for the phone hash (across all therapists) in an hour, or 30 from the IP, the returning path is locked for the hour |
 | 52 | Two new patients request the same time | Both saved as pending, no capacity taken (OTP off). Both rows show "Same time". The therapist contacts both and accepts one; with capacity 1 the other row then shows as conflict and can only be rejected |
 | 53 | Accept when the time filled meanwhile (manual appointment, a direct confirm, or another accepted request) | Re-check under the lock fails, "This time is now full", accept blocked, row shows as conflict. Reject allowed. Nothing sent to the patient |
 | 54 | Rejected or expired request, patient opens the manage link | "The clinic couldn't confirm this time. Please book another time or contact the clinic." with Call and WhatsApp buttons and Book another time |
@@ -753,13 +758,22 @@ Every interface that exists (polymorphic drivers only, rule 8) is bound in `Book
 4. Multi location tests: per location slots, cross location overlap, location change resets the slot, tampered location id rejected.
 5. Time travel tests (`travelTo`): expiry job, response window, slot start expiry, void sweep, strike window.
 6. Reminder tests: a directly confirmed or accepted appointment arms the same reminder as a manual appointment (relative and fixed modes), and no booking message is sent to the patient (`IMessageChannel` fake records nothing for booking). The old reminder window tests are dropped.
-7. Security tests: enumeration (identical responses for every no match reason), file match limits and the hour lock, submit limits, token scope, cross therapist access denied, another therapist's patient never matched. OTP attempts tested with the flag on.
+7. Security tests: enumeration (identical responses for every no match reason), booking code match limits and the hour lock, submit limits, token scope, cross therapist access denied, another therapist's patient never matched. OTP attempts tested with the flag on.
 8. Encrypted columns: round trip tests on all encrypted booking fields.
 9. Existing data safety: tests proving returning and linked patients are never modified, and `source` can't be changed by update.
-10. Direct confirm tests: file match with free place confirms, file match with full slot creates nothing, no match never confirms and continues as new, new never confirms, portal patient confirms, child file number with parent phone confirms only with an active guardian link.
+10. Direct confirm tests: file match with free place confirms, file match with full slot creates nothing, no match never confirms and continues as new, new never confirms, portal patient confirms, a dependent's file chosen on the "Who is this booking for?" screen with the guardian's phone and code confirms only with an active guardian link.
 11. Email tests (`Mail::fake()`): right Mailable per event, nothing sent when `notify_email` is off, nothing sent before commit, no phone in the body.
 12. Calendar tests: confirmed online appointments returned by `getCalendarEvents()` with the badge flag, manual ones without it.
 13. File number flow tests (T15): match rules (case, optional `P-` prefix, soft deleted, other therapist, dependent), neutral message identical for every reason, limits per phone hash and per IP, lock for the hour, Continue as a new patient switches duration and re-validates, OTP off hides every OTP screen and the candidate list, OTP on keeps the v1.5 flow, pending sheet WhatsApp prefill (both locales, URL encoded, sanitized) and Call links, manage page texts for every status, file number shown on the Physio patient profile and in the portal.
+13a. Account booking code tests (v1.10):
+    1. Activation creates exactly one code, and a second activation keeps it.
+    2. A second therapist adding the same phone keeps the same code.
+    3. Guardian plus dependents, with and without the "Who is this booking for?" screen (one reachable file skips it; more than one shows it, first names only; a patient id outside the reachable files is refused under the lock).
+    4. The old code is rejected after the admin regenerates it, regenerate is audited (who and when, no code) and limited to 5 per account per hour.
+    5. Per phone lockout across therapists (5 per hour) and the per IP limit (30 per hour).
+    6. A phone with no account or not activated gets the identical no match response, with "Ask your therapist for an activation link".
+    7. The backfill migration: accounts with a password or a claim date get a code, others and therapist and admin users get none, `patients.booking_code` is gone.
+    8. The code is never in logs, URLs, WhatsApp messages, emails, exports or audit payloads, and the therapist never sees it (`BookingCodeNeverForTherapistTest` extended).
 14. Cleanup tests (T15): intake gone from the request, the settings and the accept; the Booking tab does not show or write the hidden settings; no booking patient message class, template key or reminder window method exists; therapist photo processing (orientation, EXIF strip, square crop, both sizes, a refused file); QR download, calendar links, visits counter and the monthly line.
 14. STOP gate runs: full suite excluding Browser, twice, against an isolated database (`PEST_DB_DATABASE=therapist_testing_booking`), identical counts both times. Baseline failures recorded at the start of each task are expected, not fixed.
 
@@ -789,16 +803,16 @@ Every interface that exists (polymorphic drivers only, rule 8) is bound in `Book
 | 18 | Purge scope | `PurgeBookingRequestDataAction` also nulls `phone_e164` (nullable column) on final, not accepted requests older than 30 days. `phone_hash` stays. An accepted request is never purged |
 | 19 | Manage token | HMAC of the request uuid under its own key `BOOKING_MANAGE_TOKEN_KEY`: never `APP_KEY`, no fallback, throws when missing like `BOOKING_PHONE_HASH_KEY`. At least 40 URL safe characters (48 today), only its hash is stored, the uuid alone never opens the page, the token never appears in logs or audit payloads. Rotating the key: links already handed out keep working (their hash is stored), but a link derived later for an older request no longer matches |
 | 20 | Styling of the public pages | Tailwind, built by Vite from `resources/css/booking-public.css`, on the public site's fonts (Manrope, IBM Plex Sans Arabic) and palette, with logical utilities only so right to left needs no second stylesheet. The plain stylesheet is gone. Physio panel CSS is unchanged |
-| 21 | How a returning patient is verified | v1.9: phone plus booking code, no WhatsApp code |
-| 22 | Booking code input | Upper cased, Arabic digits read, spaces and dashes dropped. Never stored on the request, logged or put in a URL |
-| 23 | No match message | One neutral message for every reason: "We couldn't find a file with these details." with Try again and Continue as a new patient. Never reveals which part was wrong or whether the phone exists |
-| 24 | Code match brute force limit | 5 failed matches per phone hash per therapist per hour, 10 per IP per hour, then locked for the hour |
+| 21 | How a returning patient is verified | v1.9: phone plus booking code, no WhatsApp code. v1.10: the code is the patient account's, matched by phone first with a constant time compare, and a returning patient with more than one reachable file chooses who the booking is for |
+| 22 | Booking code input | Upper cased, Arabic digits read, spaces and dashes dropped. Never stored on the request, logged or put in a URL. v1.10: stored on `users` as a keyed hash (`BOOKING_CODE_HASH_KEY`) plus an encrypted copy for display, one per patient account |
+| 23 | No match message | One neutral message for every reason: "We couldn't find a file with these details. Ask your therapist for an activation link." with Try again and Continue as a new patient. Never reveals which part was wrong or whether the phone exists |
+| 24 | Code match brute force limit | v1.10: 5 failed matches per phone hash per hour across all therapists, 30 per IP per hour, then locked for the hour |
 | 25 | OTP | v1.9: on by default, asked from new patients only |
 | 26 | Patient booking messages | v1.9: accepted, rejected, changed and cancelled for new patients, behind `BOOKING_PATIENT_UPDATES` (default off). Nothing for returning patients |
 | 27 | How the therapist reaches a new patient | WhatsApp (`wa.me` with a prefilled message in the request locale) and Call (`tel:`) buttons on each pending row. Nothing is sent by TheraLink |
 | 28 | Expiry and void | No message. The manage link page shows the status |
 | 29 | Anti spam | Turnstile and honeypot, country allowlist, 1 pending per phone, rate limits, flood pause, admin block list |
-| 30 | Where the booking code is shown | Patient portal home and the admin patient view only. Never to the therapist |
+| 30 | Where the booking code is shown | v1.10: the patient's profile page (copy button, "Lost your code? Contact us") and the admin patient page (copy button and Regenerate, next to the activation section). Not on the portal home, not for dependents. Never to the therapist |
 | 31 | Therapist channels | Unchanged: email (toggle `notify_email`) and in-app |
 | 32 | New patient on a phone that already has a file here | Saved as a normal pending request under the lock (7.2 item 2). Own non deleted file or active guardian of a non deleted dependent, this therapist only. The patient sees the normal "Request sent" screen. The audit row carries `phone_has_file: true` and the sheet shows the file number. It is limited like any new patient request (15.2, 15.3) and adds no failed file match |
 | 33 | Phone owner hint on the pending sheet | No name unless the owner has a file with this therapist: then "This number belongs to your patient {name}". Otherwise "This number already has a TheraLink account. When you accept, choose how to add this patient." Link to existing still files the account holder's own identity (names live on `users`, not `patients`): open question recorded in the v1.6.2 changelog |
@@ -831,6 +845,16 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 ---
 
 ## 25. Changelog
+
+### v1.10 (December 2026, account-level booking code)
+
+1. One booking code per patient account on `users` (keyed hash `booking_code_hash` plus `booking_code_encrypted`), created when the patient sets their password from the activation link; patient accounts only; a second therapist adding the same phone keeps the same code (7.5, 16.8). The per file `patients.booking_code`, its model hook, per therapist generator check, backfill action and `patients:backfill-booking-codes` are removed.
+2. Matching goes phone first, then a constant time compare of the account's code hash (7.2 step 4). Dependents have no code; the guardian's code books for them.
+3. New "Who is this booking for?" step on the returning path, only when more than one file is reachable at this therapist; first names only; the chosen file is re-checked under the lock at submit (7.1, 7.2, 11.1).
+4. One neutral no match message for every reason, now including "Ask your therapist for an activation link" (7.2, decision 23).
+5. Failed match limit is per phone hash across all therapists: 5 per hour, plus 30 per IP per hour. Correction: spec now matches config, 30 per IP per hour (was 10) and 240 route throttle (was 120) (15.2, decision 24).
+6. The patient sees the code on the profile page with a copy button and "Lost your code? Contact us" (`booking.support_whatsapp`, `booking.support_email`); it is removed from the portal home. Admin sees it next to the activation section and can regenerate it (audited, 5 per account per hour) (7.5, 8, decision 30).
+7. The code is never in logs, URLs, WhatsApp, email, exports or audit payloads, and never shown to the therapist (7.5, 22).
 
 ### v1.9 (December 2026, Flow 1 finish)
 

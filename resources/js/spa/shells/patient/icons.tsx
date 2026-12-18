@@ -1,4 +1,5 @@
 import type { ReactElement, SVGProps } from 'react';
+import { CalendarDaysIcon, HeartPulseIcon } from '@/components/common/icons';
 
 /*
  * The production Patient shell draws Heroicons (outline, 24px, 1.5 stroke) through blade-heroicons, and its own
@@ -29,6 +30,16 @@ const BY_NAME: Record<string, string> = {
 
 /** The nav item's `heroicon-o-*` name from the shell payload; null for a name the Patient nav does not use. */
 export function NavGlyph({ name }: { name: string | null }): ReactElement | null {
+  if (name === 'heroicon-o-calendar-days') return <CalendarDaysIcon aria-hidden="true" />;
+  if (name === 'heroicon-o-heart') {
+    // Lucide draws the heart first, then the ECG trace over it.
+    return (
+      <HeartPulseIcon
+        aria-hidden="true"
+        className="stroke-destructive-foreground [&>path:first-child]:fill-destructive [&>path:first-child]:stroke-destructive motion-safe:animate-pshell-heartbeat"
+      />
+    );
+  }
   const d = name === null ? undefined : BY_NAME[name];
   return d === undefined ? null : <Outline d={d} />;
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Patient\Profile;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Booking\Support\BookingSupport;
 use App\Domains\PatientPortal\Support\PatientPanelTheme;
 use App\Domains\Patients\Enums\BloodType;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -15,6 +16,7 @@ use App\Domains\Users\Enums\Gender;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use Illuminate\Database\Eloquent\Collection;
+use App\Http\Resources\Patient\PortalKey;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -63,7 +65,9 @@ final class PatientProfileResource extends JsonResource
         }
 
         return [
-            'identities' => $targets->map(static function (Patient $patient) use ($viewer): array {
+            'ownerName' => $viewer->fullName(),
+            'personKey' => $targetUser ? PortalKey::make($request, 'person', (int) $targetUser->id) : null,
+            'identities' => $targets->map(static function (Patient $patient) use ($viewer, $targetUser, $request): array {
                 $user = $patient->user;
                 $name = self::displayName($user);
 
@@ -72,6 +76,8 @@ final class PatientProfileResource extends JsonResource
                     'userId' => EncryptedId::encode((int) $patient->user_id),
                     'name' => $name,
                     'initials' => $user?->initials() ?? '?',
+                    'personKey' => PortalKey::make($request, 'person', (int) $patient->user_id),
+                    'selected' => (int) $patient->user_id === (int) $targetUser?->id,
                     'isSelf' => (int) $patient->user_id === (int) $viewer->id,
                 ];
             })->all(),
@@ -89,6 +95,9 @@ final class PatientProfileResource extends JsonResource
             'phoneCountries' => PhoneCountryHelper::options(),
             'nationalities' => NationalityHelper::options(),
             'bloodTypes' => BloodType::values(),
+            // The viewer's own account code, whoever's profile is open (a ward has none of its own).
+            'bookingCode' => $viewer->isPatient() ? $viewer->booking_code_encrypted : null,
+            'support' => ['whatsapp' => BookingSupport::whatsapp(), 'email' => BookingSupport::email()],
         ];
     }
 

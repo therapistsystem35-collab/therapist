@@ -104,15 +104,16 @@ it('marks WhatsApp reminders as plan-locked when the therapist plan lacks automa
         ->and($unlockedItem['plan_lock'])->toBeNull();
 });
 
-it('keeps Home active on the patient therapist and case pages', function (): void {
+it('keeps Care active on patient records and Visits active on booking pages', function (): void {
+    config()->set('booking.enabled', true);
     $response = $this->actingAs(shellPatient())->getJson('/api/patient/shell')->assertOk();
 
-    $home = collect($response->json('data.navigation'))
-        ->flatMap(fn (array $group): array => $group['items'])
-        ->firstWhere('url', '/patient-dashboard');
+    $items = collect($response->json('data.navigation'))
+        ->flatMap(fn (array $group): array => $group['items'])->keyBy('url');
 
-    expect($home['label'])->toBe('Home')
-        ->and($home['active_paths'])->toContain('/patient-dashboard/therapist/*', '/patient-dashboard/case/*');
+    expect($items['/patient-dashboard']['label'])->toBe('Home')
+        ->and($items['/patient-dashboard/care']['active_paths'])->toContain('/patient-dashboard/therapist/*', '/patient-dashboard/case/*')
+        ->and($items['/patient-dashboard/visits']['active_paths'])->toContain('/patient-dashboard/online-booking', '/patient-dashboard/book-appointment');
 
     $response->assertJsonPath('data.urls.settings', '/patient-dashboard/profile')
         ->assertJsonPath('data.brand.logo_light', fn (string $url): bool => str_starts_with($url, '/Images/Logo-dashboards.webp'));

@@ -108,9 +108,14 @@ export type AdminPatientTherapist = {
   type: string | null;
   plan: string | null;
   file_no: string;
-  /** HUS-90: the booking code of this therapist file. Admin and patient only. */
-  booking_code: string | null;
   first_visit: string | null;
+};
+
+/** The account's booking code (one for every therapist). Admin and the patient only. */
+export type AdminPatientBookingCode = {
+  value: string | null;
+  /** False until the patient has activated the account. */
+  can_regenerate: boolean;
 };
 
 export type AdminPatientPortal = {
@@ -165,6 +170,7 @@ export type AdminPatientDetail = {
   account: { account_type: string; created_by: string | null };
   /** Every therapist relationship of the person. */
   therapists: AdminPatientTherapist[];
+  booking_code: AdminPatientBookingCode;
   portal: AdminPatientPortal;
   edit: AdminPatientIdentityFields;
   guardians: AdminGuardian[];
@@ -300,6 +306,16 @@ export function useSetAdminPatientActive(id: string) {
     invalidates: refreshArea,
     success: (active) => (active ? t('admin.patient_detail.patient_account_enabled') : t('admin.patient_detail.patient_account_disabled')),
     failure: t('admin.patient_detail.could_not_update_the_account'),
+  });
+}
+
+/** A new booking code: the old one stops at once. The code comes back on the refreshed detail, so the answer is not read. 429 after five in an hour. */
+export function useRegenerateAdminPatientBookingCode(id: string) {
+  return useApiMutation({
+    mutationFn: async () => (await api.post<{ data: { booking_code: string } }>(`${patientUrl(id)}/booking-code`)).data,
+    invalidates: refreshArea,
+    success: () => ({ title: t('admin.patient_detail.booking_code_regenerated'), status: 'success' }),
+    failure: t('admin.patient_detail.could_not_regenerate_booking_code'),
   });
 }
 

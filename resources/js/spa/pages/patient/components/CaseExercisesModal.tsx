@@ -47,16 +47,13 @@ import {
   WeightIcon,
 } from './CaseIcons';
 
-/**
- * The "Session exercises" modal of the Filament Patient case page (x-form-modal, `cd-exercises-modal`):
- * the physio frame is the tm-modal (20px radius, subtle header and footer); the body, chips and attachments
- * are public/css/filament/Patient/Pages/case-detail.css (caseModalClasses.ts); the dialog frame (`#patient-session-exercises`) goes through FormModal's contentClassName / bodyClassName / footerClassName; only the portal-wide dialog overlay blur stays in styles/patient/case-detail.css.
- */
 type Props = {
   open: boolean;
   onClose: () => void;
   exercises: SessionExercises | undefined;
   failed: boolean;
+  unavailable?: boolean;
+  patientName?: string;
   retrying: boolean;
   onRetry: () => void;
   onOpenDocument: (documentId: string, download: boolean) => void;
@@ -64,7 +61,7 @@ type Props = {
 
 /* The dialog frame of the Filament tm-modal (was styles/patient/case-detail.css, #patient-session-exercises). Below 768px the dialog is a full-height sheet (viewport minus 0.75rem, 0.5rem sides at <=480). */
 const MODAL_CONTENT =
-  'upto-767:inset-3 upto-767:h-auto upto-767:max-h-none upto-767:w-auto upto-767:max-w-none upto-767:sm:max-w-none upto-767:translate-x-0 upto-767:translate-y-0 upto-767:rounded-[1rem] upto-767:[&>:is(:first-child,:last-child)]:px-4 upto-480:inset-x-2';
+  'upto-767:inset-3 upto-767:h-auto upto-767:max-h-none upto-767:w-auto upto-767:max-w-none upto-767:sm:max-w-none upto-767:translate-x-0 upto-767:translate-y-0 upto-767:rounded-[1rem] upto-767:[&>:is(:first-child,:last-child)]:px-4 upto-480:inset-x-2 [&_[data-slot=dialog-description]]:max-[480px]:sr-only';
 const MODAL_BODY = 'flex flex-col overflow-hidden pb-0 upto-767:flex-auto';
 const MODAL_FOOTER =
   'py-4 [&_button]:min-h-[48px] upto-767:flex-col-reverse upto-767:items-stretch upto-767:[&_button]:w-full upto-767:[&_button]:min-w-0 upto-767:[&_button]:justify-center';
@@ -126,7 +123,7 @@ function ExerciseCard({ exercise, onOpenDocument }: { exercise: SessionExercise;
           <ul className={caseExerciseAttachmentsListClass}>
             {exercise.videoUrl ? (
               <li>
-                <a className={caseAttachmentLinkClass('video')} href={exercise.videoUrl} target="_blank" rel="noopener noreferrer">
+                <a className={caseAttachmentLinkClass} href={exercise.videoUrl} target="_blank" rel="noopener noreferrer">
                   <PlayCircleIcon className={caseAttachmentIconClass} />
                   {t('patient.case_detail_page.watch_video')}
                 </a>
@@ -136,7 +133,7 @@ function ExerciseCard({ exercise, onOpenDocument }: { exercise: SessionExercise;
               <li key={document.id}>
                 <button
                   type="button"
-                  className={caseAttachmentLinkClass(document.isImage ? 'image' : 'file')}
+                  className={caseAttachmentLinkClass}
                   onClick={() => onOpenDocument(document.id, !document.isImage)}
                 >
                   {document.isImage ? <PhotoIcon className={caseAttachmentIconClass} /> : <DocumentIcon className={caseAttachmentIconClass} />}
@@ -151,7 +148,7 @@ function ExerciseCard({ exercise, onOpenDocument }: { exercise: SessionExercise;
   );
 }
 
-export function CaseExercisesModal({ open, onClose, exercises, failed, retrying, onRetry, onOpenDocument }: Props) {
+export function CaseExercisesModal({ open, onClose, exercises, failed, unavailable, patientName, retrying, onRetry, onOpenDocument }: Props) {
   const { locale } = useLocale();
 
   return (
@@ -169,13 +166,15 @@ export function CaseExercisesModal({ open, onClose, exercises, failed, retrying,
       footer={<SoftButton tone="neutral" size="modal" onClick={onClose}>{t('patient.case_detail_page.close')}</SoftButton>}
     >
       <div className={caseModalBodyClass} data-pt="modal">
-        {failed && exercises === undefined ? (
+        {patientName && <strong className="block mb-1"><bdi>{patientName}</bdi></strong>}
+        {unavailable ? <p role="alert">{t('patient.mobile.unavailable')}</p> : failed && exercises === undefined ? (
           <ErrorState size="compact" onRetry={onRetry} retrying={retrying} />
         ) : exercises === undefined ? (
-          <EmptyState title={t('patient.case_detail_page.select_a_session')} description={t('patient.case_detail_page.choose_exercises_on_a_session_row_to_load')} icon="calendar" />
+          <p role="status">{t('kit.loading')}</p>
         ) : (
           <div className="block">
             <p className={caseModalDateClass}>
+              <CalendarDaysOutlineIcon size={18} />
               {exercises.date ? formatServerDay(locale === 'ar' ? exercises.date : padServerDay(exercises.date), locale, exercises.dateIso) : t('patient.case_detail_page.session_2')}
             </p>
 

@@ -30,7 +30,7 @@ function built(): string {
 }
 
 /** The same fill SpaDocument does, minus the Vite tags. */
-function load(boot: Boot, prefersDark = false): ThemeWindow {
+function load(boot: Boot, prefersDark = false, phone = false): ThemeWindow {
     const json = JSON.stringify(boot).replace(/</g, '\\u003C').replace(/>/g, '\\u003E');
     const attributes = `lang="en" data-portal="${boot.document.portal}"${boot.document.theme ? ` data-theme="${boot.document.theme}"` : ''}`;
     const html = built()
@@ -44,7 +44,11 @@ function load(boot: Boot, prefersDark = false): ThemeWindow {
         runScripts: 'dangerously',
         beforeParse(window) {
             Object.defineProperty(window, 'matchMedia', {
-                value: () => ({ matches: prefersDark, addEventListener: () => undefined, addListener: () => undefined }),
+                value: (query: string) => ({
+                    matches: query === '(prefers-color-scheme: dark)' ? prefersDark : phone,
+                    addEventListener: () => undefined,
+                    addListener: () => undefined,
+                }),
             });
         },
     });
@@ -93,6 +97,16 @@ describe('host documents', () => {
         expect(window.theralinkPatientTheme?.getPreference()).toBe('system');
         expect(styles(window)).not.toContain('--tl-panel-frame-gradient');
         expect(window.theralinkPhysioTheme).toBeUndefined();
+    });
+
+    it('paints a saved Colored theme as White only on patient phones', () => {
+        const boot = { spa: { panel: 'patient' }, document: { portal: 'patient', theme: 'colored' } };
+        const mobile = load(boot, false, true);
+        expect(mobile.document.documentElement.getAttribute('data-theme')).toBe('white');
+        expect(mobile.theralinkPatientTheme?.getPreference()).toBe('colored');
+        expect(mobile.theralinkPatientTheme?.setTheme('dark')).toBe('dark');
+        expect(mobile.theralinkPatientTheme?.setTheme('light')).toBe('white');
+        expect(load(boot).theralinkPatientTheme?.getTheme()).toBe('colored');
     });
 
     it('boots the admin theme without touching the favicon', () => {

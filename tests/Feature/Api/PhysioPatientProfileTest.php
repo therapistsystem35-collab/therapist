@@ -287,7 +287,12 @@ it('shows the therapist the file number and never the patient booking code (HUS-
         ->assertJsonPath('data.file_no', $patient->file_no)
         ->assertJsonMissingPath('data.booking_code');
 
-    expect((string) $patient->booking_code)->not->toBe('')
-        ->and((string) $response->getContent())->not->toContain((string) $patient->booking_code)
-        ->and((string) $response->getContent())->not->toContain('booking_code');
+    $code = bookingCodeFor($patient);
+    $content = (string) $this->actingAs($owner)->getJson($url.'/profile')->getContent();
+
+    expect($code)->not->toBe('')
+        ->and((string) $response->getContent())->not->toContain($code)
+        ->and($content)->not->toContain($code)
+        ->and($content)->not->toContain('booking_code')
+        ->and($content)->not->toContain('bookingCode');
 });

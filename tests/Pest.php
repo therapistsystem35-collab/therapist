@@ -35,6 +35,7 @@ $testEnv = [
     'META_WA_VERIFY_TOKEN' => '',
     'META_APP_SECRET' => '',
     'BOOKING_IP_HASH_KEY' => 'test-booking-ip-hash-key-do-not-use',
+    'BOOKING_CODE_HASH_KEY' => 'test-booking-code-hash-key-do-not-use',
     'BOOKING_STATS_SALT' => 'test-booking-stats-salt-do-not-use',
     // Booking tests switch the feature and the phone codes on themselves; a developer .env must not.
     'BOOKING_ENABLED' => 'false',
@@ -116,6 +117,7 @@ require_once __DIR__.'/Unit/Domains/Support/helpers.php';
 require_once __DIR__.'/Feature/Domains/Appointments/Support/AppointmentReminderTestHelpers.php';
 require_once __DIR__.'/Unit/Core/AgenticAi/Support/case-agent-brief-http.php';
 require_once __DIR__.'/Support/SpaDocument.php';
+require_once __DIR__.'/Feature/Domains/Booking/Support/BookingCodeTestHelpers.php';
 
 /*
 |--------------------------------------------------------------------------

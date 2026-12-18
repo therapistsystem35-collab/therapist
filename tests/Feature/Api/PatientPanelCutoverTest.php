@@ -37,7 +37,7 @@ it('serves the patient panel as React without the preview flag', function (): vo
         ->and(spaDocumentBootstrap($html)['spa']['basename'])->toBe('');
 });
 
-it('answers 404 for the patient booking page when booking is off and serves React when it is on', function (): void {
+it('gates the patient booking pages while keeping care available', function (string $path): void {
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
     $patientUser = User::factory()->patient()->create(['is_active' => true]);
@@ -49,15 +49,17 @@ it('answers 404 for the patient booking page when booking is off and serves Reac
 
     config(['booking.enabled' => false]);
 
-    $this->actingAs($patientUser)->get('/patient-dashboard/book-appointment')->assertNotFound();
+    $this->actingAs($patientUser)->get('/patient-dashboard/'.$path)->assertNotFound();
+
+    $this->get('/patient-dashboard/care')->assertOk();
 
     config(['booking.enabled' => true]);
 
-    $html = $this->actingAs($patientUser)->get('/patient-dashboard/book-appointment')->assertOk()->getContent();
+    $html = $this->actingAs($patientUser)->get('/patient-dashboard/'.$path)->assertOk()->getContent();
 
     expect($html)->toContain('id="root"')
         ->and(spaDocumentBootstrap($html)['spa']['basename'])->toBe('');
-});
+})->with(['book-appointment', 'online-booking', 'visits']);
 
 it('keeps the patient case report on the server route', function (): void {
     $therapist = User::factory()->therapist()->create();

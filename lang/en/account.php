@@ -6,6 +6,18 @@ declare(strict_types=1);
  * Copy of the sign-in and account screens (resources/js/spa/pages/auth).
  */
 return [
+    'mobile' => [
+        'manual' => 'Press and hold the value above to copy it manually.',
+        'private' => 'Keep this link private. Anyone who has it can manage this booking.',
+        'expired' => 'Ask your therapist for a new activation link. Already activated your account?',
+        'ready' => 'Your account is already set up.',
+        'setup' => 'Choose a password of 8 to 255 characters and enter it twice.',
+        'two' => 'Enter the code from your authenticator app.',
+        'recover' => 'Enter a recovery code.',
+        'confirm' => 'Confirm your password to continue.',
+        'check' => 'Check your inbox for the verification link.',
+        'phone' => 'Use your registered email or include the country code with your phone number (e.g. +961).',
+    ],
     'auth_pages' => [
         'unable_to_verify_request_please_try_again' => 'Unable to verify request. Please try again.',
         'code' => 'Code',

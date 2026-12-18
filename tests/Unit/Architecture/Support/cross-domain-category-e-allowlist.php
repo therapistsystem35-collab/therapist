@@ -40,6 +40,9 @@ return [
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Actions/CreateBookingRequestAction.php',
     // booking T7: accept creates the patients row through the normal patient service (spec 11.1 step 4).
     'Booking|App\\Domains\\Patients\\Services\\PatientService|Booking/Services/BookingPatientResolver.php',
+    // HUS-90: the account booking code lives with the patient account; booking only compares it, activation only creates it.
+    'Booking|App\\Domains\\Patients\\Services\\AccountBookingCodeService|Booking/Services/ReturningPatientMatcher.php',
+    'PatientPortal|App\\Domains\\Patients\\Services\\AccountBookingCodeService|PatientPortal/Services/AccountActivationService.php',
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Services/BookingCapacityProbeService.php',
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Services/BookingChangeNotices.php',
     // booking T9: the manage link reads the practice clock and the patient cancel runs the appointment cancel path.

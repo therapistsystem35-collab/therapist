@@ -36,6 +36,7 @@ export type PatientCaseStatus = 'active' | 'on_hold' | 'closed';
 
 /** PatientCaseDetailResource. */
 export type PatientCaseDetail = {
+  patientName?: string;
   /** Day labels are the API's English `M j, Y`; the `*Iso` twin (`Y-m-d`) is what Arabic reprints. */
   case: { title: string | null; status: PatientCaseStatus; injuryDate: string | null; injuryDateIso: string | null; endDate: string | null; endDateIso: string | null };
   therapist: { name: string | null; encryptedPatientId: string };

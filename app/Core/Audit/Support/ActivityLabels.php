@@ -77,6 +77,7 @@ final class ActivityLabels
         'patient.guardian_portal_access_transferred' => 'Guardian Portal Access Transferred',
         'patient.guardian_phone_updated' => 'Guardian Phone Updated',
         'patient.guardian_relationship_removed' => 'Guardian Relationship Removed',
+        'patient.booking_code_regenerated' => 'Booking Code Regenerated',
         'patient.identity_field_updated' => 'Patient Identity Updated',
         'patient.identity_updated' => 'Patient Profile Updated',
         'patient.monthly_neglected_cases_report_sent' => 'Monthly Neglected Cases Report Sent',

@@ -306,7 +306,7 @@ it('counts bookings by outcome for public link requests of the month only', func
     // Direct confirm of a returning patient.
     $patient = createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456', otpVerified: true);
-    createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $patient->booking_code, 'fullName' => null, 'startTime' => '19:00']);
+    createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'startTime' => '19:00']);
     expect(BookingRequest::query()->sole()->confirmed_directly)->toBeTrue();
 
     $statuses = [

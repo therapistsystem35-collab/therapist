@@ -15,6 +15,7 @@ final readonly class PatientHomeData
     /**
      * @param  EloquentCollection<int, Patient>  $visible  own and guardian-linked rows, with user and therapist profile
      * @param  list<int>  $activeIds  rows with an open case
+     * @param  array<int, \App\Domains\Sessions\Models\WorkoutSession|null>  $latestExercises
      * @param  array<int, int>  $caseCounts
      * @param  array<int, string|null>  $countdowns  pending rows only
      * @param  Collection<int, array{notice: Notification, patient: Patient}>  $notices
@@ -26,5 +27,6 @@ final readonly class PatientHomeData
         public array $countdowns,
         public Collection $notices,
         public int $files,
+        public array $latestExercises = [],
     ) {}
 }

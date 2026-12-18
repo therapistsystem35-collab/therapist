@@ -68,7 +68,7 @@ it('dumps every booking page for the mobile screenshots', function (string $lang
     $dump('details-returning', $this->get("/book/{$slug}/details{$q}"));
     publicFlowReturningDetails($slug, 'WRONG-1', '71 765 432');
     $dump('details-nomatch', $this->get("/book/{$slug}/details{$q}"));
-    publicFlowReturningDetails($slug, (string) $patient->booking_code, '71 765 432');
+    publicFlowReturningDetails($slug, (string) bookingCodeFor($patient), '71 765 432');
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '']);
     $done = $dump('done-confirmed', $this->get("/book/{$slug}/done{$q}"));
     preg_match('#/booking/([A-Za-z0-9_-]{20,128})#', $done->getContent(), $m);
