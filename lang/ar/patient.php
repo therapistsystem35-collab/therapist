@@ -243,6 +243,7 @@ return [
         'booking_code_title' => 'رمز الحجز الخاص بك',
         'booking_code_hint' => 'للحجز عبر الإنترنت، أدخل رقم موبايلك وهذا الرمز في صفحة الحجز لدى معالجك. يعمل مع جميع معالجيك.',
         'lost_code' => 'فقدت رمزك؟ تواصل معنا',
+        'dependent_books_with_your_code' => 'يحجز :name عبر الإنترنت برمز الحجز الخاص بك.',
         'contact_whatsapp' => 'واتساب',
         'contact_email' => 'البريد الإلكتروني',
         'copy_booking_code' => 'نسخ رمز الحجز',

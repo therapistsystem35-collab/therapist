@@ -79,8 +79,14 @@ export function ProfileScreen() {
                 )}
               </h2>
               <div className="pt-settings">
-                {profile.bookingCode && (
-                  <BookingCodeCard key={profile.personKey ?? profile.selectedUserId} code={profile.bookingCode} support={profile.support} />
+                {profile.isGuardian ? (
+                  <p className="pt-setting">
+                    <small className="col-span-full mt-0">{t('patient.profile_page.dependent_books_with_your_code', { name: guardedName ?? '' })}</small>
+                  </p>
+                ) : (
+                  profile.bookingCode && (
+                    <BookingCodeCard key={profile.personKey ?? profile.selectedUserId} code={profile.bookingCode} support={profile.support} />
+                  )
                 )}
                 <AppearanceCard />
                 {profile.showPassword && <PasswordCard />}

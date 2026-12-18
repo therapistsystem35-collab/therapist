@@ -243,6 +243,7 @@ return [
         'booking_code_title' => 'Your booking code',
         'booking_code_hint' => 'To book online, enter your mobile number and this code on your therapist\'s booking page. It works with all your therapists.',
         'lost_code' => 'Lost your code? Contact us',
+        'dependent_books_with_your_code' => ':name books online with your booking code.',
         'contact_whatsapp' => 'WhatsApp',
         'contact_email' => 'Email',
         'copy_booking_code' => 'Copy booking code',

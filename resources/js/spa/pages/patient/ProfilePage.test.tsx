@@ -88,15 +88,22 @@ describe('patient ProfilePage: settings overview', () => {
     expect((byLabel(page.root, 'First name') as HTMLInputElement).value).toBe('Lara');
   });
 
-  it('keeps the booking code with its account holder when managing another person', async () => {
+  it('shows one line instead of the booking code card when managing another person', async () => {
     const page = await open({ [`GET ${PROFILE}`]: { data: { ...ward, ownerName: 'Rana Haddad', bookingCode: 'A7K4M9QD' } } });
-    const reveal = await waitFor(() => byRole(page.root, 'button', 'Show code'));
-    expect(reveal.closest('section')?.textContent).toContain('Rana Haddad');
+    await waitFor(() => (hasText(page.root, 'Karim books online with your booking code.') ? true : null), 'the dependent line');
+    expect(byRole(page.root, 'button', 'Show code')).toBeNull();
+    expect(hasText(page.root, 'Your booking code')).toBe(false);
     expect(hasText(page.root, 'A7K4M9QD')).toBe(false);
-    await press(reveal);
-    expect(hasText(page.root, 'A7K4M9QD')).toBe(true);
-    await press(byRole(page.root, 'button', 'Hide code'));
-    expect(hasText(page.root, 'A7K4M9QD')).toBe(false);
+    expect(hasText(page.root, 'Lost your code? Contact us')).toBe(false);
+  });
+
+  it('shows the code card on My profile and the line once the guardian switches to a dependent', async () => {
+    const page = await loaded({ [`GET ${PROFILE}`]: (request: RecordedRequest) => ({ data: request.params?.patientId === 'p2' ? { ...ward, bookingCode: 'A7K4M9QD' } : profile({ identities: ward.identities, bookingCode: 'A7K4M9QD' }) }) });
+    expect(hasText(page.root, 'Your booking code')).toBe(true);
+    expect(hasText(page.root, 'books online with your booking code')).toBe(false);
+    await choose(byRole(page.root, 'combobox', 'Switch profile'), 'p2');
+    await waitFor(() => (hasText(page.root, 'Karim books online with your booking code.') ? true : null), 'the dependent line');
+    expect(hasText(page.root, 'Your booking code')).toBe(false);
   });
 });
 
