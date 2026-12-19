@@ -148,6 +148,8 @@ it('renders seeded physical exam template data in the therapist bulk export case
     $case->setRelation('patient', $patient);
 
     fillSeededPhysicalExamTemplatesForCase($case, (int) $therapist->user_id);
+    // The action's contract: the caller eager loads these, as GenerateTherapistExportAction does.
+    $case->load(['formEntries.template', 'formEntries.answers.templateField']);
 
     app(RenderTherapistExportCaseReportAction::class)->execute($case, 'Demo Therapist');
     $render = pdfLastRender();

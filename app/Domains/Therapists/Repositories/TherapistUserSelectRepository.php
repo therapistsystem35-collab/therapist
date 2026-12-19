@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Repositories;
 
+use App\Core\Support\Like;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -150,8 +151,8 @@ class TherapistUserSelectRepository
             return [];
         }
 
-        $like = '%'.strtolower($term).'%';
-        $phoneLike = '%'.$term.'%';
+        $like = Like::contains(strtolower($term));
+        $phoneLike = Like::contains($term);
 
         $rows = TherapistProfile::withoutGlobalScopes()
             ->with('user')

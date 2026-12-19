@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Repositories;
 
+use App\Core\Support\Like;
 use App\Core\Support\NameSearchService;
 use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
 use App\Domains\Subscriptions\Support\SubscriptionPlanState;
@@ -83,7 +84,7 @@ class TherapistRepository
 
         if ($dto->search !== null && $dto->search !== '') {
             $term = $dto->search;
-            $like = '%'.$term.'%';
+            $like = Like::contains($term);
             $nameTier = null;
 
             foreach ([1, 2, 3] as $tier) {
@@ -116,7 +117,7 @@ class TherapistRepository
                         );
                     }
 
-                    $inner->orWhereRaw('LOWER(email) LIKE LOWER(?)', [$like]);
+                    $inner->orWhereRaw('email ILIKE ?', [$like]);
                 });
             });
 

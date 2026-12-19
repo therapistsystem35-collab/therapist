@@ -196,6 +196,7 @@ final class SubscriptionExpiryService
             ->where('subscription_ends_at', '<', $now->copy()->addHours(24))
             ->whereDate('subscription_ends_at', $now->copy()->addDay()->toDateString())
             ->whereHas('user', fn ($query) => $query->whereNull('blocked_at'))
+            ->with('user')
             ->get();
 
         $queued = 0;

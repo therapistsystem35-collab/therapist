@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PublicIntake\Submissions\Repositories;
 
+use App\Core\Support\Like;
 use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionData;
 use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionFilterData;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
@@ -81,7 +82,7 @@ class ContactSubmissionRepository
             ->orderByDesc('id');
 
         if ($filters->search !== null && $filters->search !== '') {
-            $like = '%'.$filters->search.'%';
+            $like = Like::contains($filters->search);
 
             $query->where(function (Builder $builder) use ($like): void {
                 $builder->whereRaw('LOWER(name) LIKE LOWER(?)', [$like])

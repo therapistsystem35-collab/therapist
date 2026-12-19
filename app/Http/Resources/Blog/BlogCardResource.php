@@ -24,7 +24,8 @@ final class BlogCardResource
             'title' => (string) $post->title,
             'excerpt' => (string) $post->excerpt,
             'category' => $post->category?->{'name_'.$locale},
-            'image' => BlogImageResource::make($post->featuredImage),
+            // The image's post is this post: set it, so each card does not query it again.
+            'image' => BlogImageResource::make($post->featuredImage?->setRelation('post', $post)),
             'published' => self::date($post->published_at ?? $post->created_at, $locale),
             'minutes' => $post->readingTime(),
             'author' => $post->bylineName(),

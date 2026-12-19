@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Repositories;
 
+use App\Core\Support\Like;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
@@ -318,7 +319,7 @@ final class NotificationRepository
             return;
         }
 
-        $like = '%'.$term.'%';
+        $like = Like::contains($term);
 
         $query->where(function ($searchQuery) use ($like): void {
             $searchQuery

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Repositories;
 
+use App\Core\Support\Like;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
@@ -197,7 +198,7 @@ final class StorageRepository
                 "),
             ])
             ->when(! blank($search), function (Builder $query) use ($search): void {
-                $term = '%'.mb_strtolower($search).'%';
+                $term = Like::contains(mb_strtolower($search));
                 $query->where(function (Builder $inner) use ($term): void {
                     $inner->whereRaw('LOWER(users.first_name) LIKE ?', [$term])
                         ->orWhereRaw('LOWER(users.last_name) LIKE ?', [$term])

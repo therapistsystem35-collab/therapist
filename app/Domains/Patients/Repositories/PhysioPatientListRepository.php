@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Core\Support\Like;
 use App\Core\Support\NameSearchService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
@@ -224,7 +225,7 @@ class PhysioPatientListRepository
 
         if (! blank($filters->search)) {
             $term = $filters->search;
-            $like = '%'.$term.'%';
+            $like = Like::contains($term);
             $tier = $this->nameSearchService->resolveMatchingTier(
                 $query,
                 'users.',
@@ -244,7 +245,7 @@ class PhysioPatientListRepository
                 }
 
                 $inner->orWhere('users.phone', 'like', $like)
-                    ->orWhereRaw("LOWER(COALESCE(users.email, '')) LIKE LOWER(?)", [$like]);
+                    ->orWhereRaw('users.email ILIKE ?', [$like]);
             });
 
             if ($tier !== null && $tier >= 2) {

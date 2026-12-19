@@ -22,6 +22,7 @@ class TemplateResponseRepository
     {
         return TemplateField::query()
             ->where('template_id', $templateId)
+            ->with('template')
             ->orderBy('order_indx')
             ->orderBy('id')
             ->get();

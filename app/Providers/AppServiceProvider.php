@@ -119,6 +119,10 @@ class AppServiceProvider extends ServiceProvider
     {
         app(\App\Core\Bootstrap\AssertProductionInfraConfiguration::class)($this->app);
 
+        // A lazy loaded relation (an N+1 query in a list) throws in local and in tests, so it is
+        // caught before it ships. Production only loads lazily, never throws.
+        \Illuminate\Database\Eloquent\Model::preventLazyLoading(! $this->app->isProduction());
+
         \App\Domains\Therapists\Models\TherapistProfile::observe(
             \App\Domains\Subscriptions\History\EndDateHistoryObserver::class,
         );

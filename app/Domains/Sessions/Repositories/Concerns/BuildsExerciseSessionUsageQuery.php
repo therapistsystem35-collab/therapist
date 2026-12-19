@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Sessions\Repositories\Concerns;
 
+use App\Core\Support\Like;
 use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
 use App\Domains\Sessions\Models\SessionExercise;
 use Carbon\Carbon;
@@ -105,7 +106,7 @@ trait BuildsExerciseSessionUsageQuery
 
         $search = $data->search !== null ? trim($data->search) : '';
         if ($search !== '') {
-            $like = '%'.$search.'%';
+            $like = Like::contains($search);
             $query->where(function (Builder $inner) use ($search, $like): void {
                 if (ctype_digit($search)) {
                     $id = (int) $search;
