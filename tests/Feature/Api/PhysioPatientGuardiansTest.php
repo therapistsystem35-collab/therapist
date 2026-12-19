@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
@@ -79,4 +81,67 @@ it('refuses a guardian edit to a number of another account, a short number, or o
     [$other] = guardianRouteSetUp();
     expect($this->actingAs($other)->putJson($linkUrl, [...$fields, 'phone' => '+96171111335'])->status())->toBeIn([403, 404]);
     expect($link->guardianUser->fresh()->phone)->toBe('+96171111333');
+});
+
+it('links a new guardian once and audits the link, and refuses the patient own number', function (): void {
+    [$owner, $url] = guardianRouteSetUp();
+    $fields = ['first_name' => 'Rana', 'last_name' => 'Khoury', 'phone' => '+96171111333', 'relationship' => 'mother'];
+
+    $this->actingAs($owner)->postJson($url, $fields)->assertOk()->assertJsonPath('data.saved', true);
+    $this->actingAs($owner)->postJson($url, $fields)->assertOk();
+
+    $link = GuardianPatient::query()->active()->sole();
+    $audits = AuditLog::query()->where('action', 'patient.guardian_linked')->get();
+    expect($audits)->toHaveCount(1)
+        ->and($audits->sole()->entity_id)->toBe((int) $link->patient_id)
+        ->and($audits->sole()->user_id)->toBe((int) $owner->id)
+        ->and($audits->sole()->new_values)->toMatchArray([
+            'patient_id' => (int) $link->patient_id,
+            'guardian_user_id' => (int) $link->guardian_user_id,
+            'relationship' => 'mother',
+            'guardian_was_existing' => false,
+        ]);
+
+    $ownPhone = (string) Patient::query()->findOrFail($link->patient_id)->user->phone;
+    $patientUser = Patient::query()->findOrFail($link->patient_id)->user;
+    $this->actingAs($owner)
+        ->postJson($url, ['first_name' => $patientUser->first_name, 'last_name' => $patientUser->last_name, 'phone' => $ownPhone, 'relationship' => 'father'])
+        ->assertUnprocessable();
+    expect(GuardianPatient::query()->active()->count())->toBe(1);
+});
+
+it('asks before linking a number that belongs to someone with another name', function (): void {
+    [$owner, $url] = guardianRouteSetUp();
+    User::factory()->patient()->create(['first_name' => 'Ziad', 'last_name' => 'Haddad', 'phone' => '+96170222444']);
+    $fields = ['first_name' => 'Rana', 'last_name' => 'Khoury', 'phone' => '+96170222444', 'relationship' => 'mother'];
+
+    $this->actingAs($owner)->postJson($url, $fields)->assertUnprocessable()->assertJsonValidationErrors('confirmed');
+    $this->actingAs($owner)->postJson($url, [...$fields, 'confirmed' => true])->assertOk();
+
+    expect(AuditLog::query()->where('action', 'patient.guardian_linked')->sole()->new_values['guardian_was_existing'])->toBeTrue();
+});
+
+it('removes a guardian by revoking the link, keeps the row, and audits it', function (): void {
+    [$owner, $url] = guardianRouteSetUp();
+    $this->actingAs($owner)->postJson($url, ['first_name' => 'Rana', 'last_name' => 'Khoury', 'phone' => '+96171111333', 'relationship' => 'mother'])->assertOk();
+    $link = GuardianPatient::query()->active()->sole();
+    $linkUrl = $url.'/'.rawurlencode(EncryptedId::encode((int) $link->id));
+
+    [$other] = guardianRouteSetUp();
+    expect($this->actingAs($other)->deleteJson($linkUrl)->status())->toBeIn([403, 404]);
+    expect($link->fresh()->isRevoked())->toBeFalse();
+
+    $this->actingAs($owner)->deleteJson($linkUrl)->assertOk()->assertJsonPath('data.removed', true);
+
+    $link->refresh();
+    $audit = AuditLog::query()->where('action', 'patient.guardian_relationship_removed')->sole();
+    expect($link->isRevoked())->toBeTrue()
+        ->and($link->revocation_reason)->toBe('removed_by_therapist')
+        ->and((int) $link->revoked_by_user_id)->toBe((int) $owner->id)
+        ->and(GuardianPatient::query()->active()->count())->toBe(0)
+        ->and($audit->entity_id)->toBe((int) $link->patient_id)
+        ->and($audit->old_values)->toBe(['guardian_user_id' => (int) $link->guardian_user_id, 'patient_id' => (int) $link->patient_id, 'relationship' => 'mother'])
+        ->and($audit->new_values)->toBeNull();
+
+    $this->actingAs($owner)->deleteJson($linkUrl)->assertNotFound();
 });

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Physio;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Admin\UpdateGuardianContactAction;
 use App\Domains\Patients\DTO\Patient\AdminUpdateGuardianContactData;
@@ -21,7 +20,6 @@ use App\Http\Resources\Physio\PatientGuardiansResource;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -34,7 +32,6 @@ final class PhysioPatientGuardiansController
     public function __construct(
         private readonly PhysioRecords $records,
         private readonly GuardianService $guardians,
-        private readonly AuditLogService $audit,
     ) {}
 
     public function index(string $patient): JsonResponse
@@ -50,29 +47,15 @@ final class PhysioPatientGuardiansController
         $validated = $request->validate(PhysioPatientGuardianRules::rules());
 
         try {
-            DB::transaction(function () use ($validated, $record): void {
-                $resolution = $this->guardians->resolveOrCreateGuardian(
-                    trim((string) $validated['first_name']),
-                    trim((string) $validated['last_name']),
-                    trim((string) $validated['phone']),
-                    (bool) ($validated['confirmed'] ?? false),
-                );
-
-                if ($resolution->userId === (int) $record->user_id) {
-                    throw GuardianPhoneRefusedException::self();
-                }
-
-                $link = $this->guardians->linkGuardianToPatient($resolution->userId, (int) $record->id, $validated['relationship']);
-
-                if ($link->wasRecentlyCreated) {
-                    $this->audit->log('patient.guardian_linked', $record, (int) auth()->id(), [], [
-                        'patient_id' => (int) $record->id,
-                        'guardian_user_id' => $resolution->userId,
-                        'relationship' => $validated['relationship'],
-                        'guardian_was_existing' => $resolution->wasExisting,
-                    ]);
-                }
-            });
+            $this->guardians->addGuardianToPatient(
+                $record,
+                (string) $validated['first_name'],
+                (string) $validated['last_name'],
+                (string) $validated['phone'],
+                $validated['relationship'],
+                (bool) ($validated['confirmed'] ?? false),
+                (int) auth()->id(),
+            );
         } catch (GuardianPhoneRefusedException $exception) {
             throw ValidationException::withMessages([
                 $exception->confirmable ? 'confirmed' : 'phone' => $exception->getMessage(),
@@ -119,14 +102,7 @@ final class PhysioPatientGuardiansController
             ->where('patient_id', $record->id)
             ->findOrFail(EncryptedId::decode($guardian));
 
-        DB::transaction(function () use ($link, $record): void {
-            $link->markRevoked((int) auth()->id(), 'removed_by_therapist');
-            $this->audit->log('patient.guardian_relationship_removed', $record, (int) auth()->id(), [
-                'guardian_user_id' => (int) $link->guardian_user_id,
-                'patient_id' => (int) $record->id,
-                'relationship' => $link->relationship,
-            ], []);
-        });
+        $this->guardians->removeGuardianFromPatient($link, $record, (int) auth()->id());
 
         return MutationResultResource::of(['removed' => true]);
     }
