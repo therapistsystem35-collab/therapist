@@ -106,6 +106,11 @@ Status words: **built+tested** (code and a test exist; "ran" says whether this r
 - [x] Fix-up agent G: therapist email locale read at send time from `users.locale` (fallback app.locale; `requestExpired` in-app stays default locale by its existing comment); returning "booked" email joins the per-patient quiet window (book then cancel inside the window = no email, in-app already told); `CatchUpOverdueTimeProposalsAction` + `CatchUpTimeProposalsJob` every minute, `proposal_send_catchup_minutes` 2; S22 manual appointment test (passed, no fix); `recently_booked_limit` 10 / `recently_booked_days` 7 in config. Tests: BookingTherapistEmailLocaleAtSendTest (5), BookingMessageCostTest (+5), BookingTimeProposalTest (+4), NeutralPublicAnswersTest updated. Ran twice: 1656 passed, 4 skipped, 0 failed (13390 assertions) each.
 - [ ] BLOCKER (not ours, 2026-12-19 22:40): uncommitted waiting-list removal deleted `WaitingListPhoneNormalizer.php`; migration `2026_08_22_180000_remove_waiting_list_ip_uniqueness.php:48` still uses it, so a fresh test DB cannot migrate (MetaWhatsAppWebhookTest 21 failed for this reason) and `/en/home` answers 503 (renderer expects `waitingList`). Waiting for the user.
 - [ ] P7 screens (sheet, calendar, edit note, manage page) + frontend tests
-- [ ] P8 race tests, suites twice, tsc, build
-- [ ] P9 browser run
-- [ ] P10 spec + docs + final-report.md
+- [x] Missing scenarios: `BookingOpenRequestsScenariosTest` S13, S15, S66 (3 passed, run twice); `CodeScreen.resend.test.tsx` S06 (3 passed). Gap: no explicit "code could not be sent" message on the code screen.
+- [x] Docs: online-booking-spec.md v1.11 (9.4, 12.4, 12.5, 27 config table, changelog); whatsapp-booking-templates.md aligned. Spec 5.7 (visit counting) not re-checked.
+- [x] tsc clean (SPA + renderer). Full vitest: 2699 passed, 5 failed (marketing.home/_kit_site fixtures, home hero cubic), the 5 pass when run alone (24/24). Build (tokens, vite, ssr, prerender) exit 0.
+- [x] Race tests `BookingRaceTest` (pcntl_fork, file barrier, committed fixtures, 20 iterations each): S59, S60, S61, S62, S63, S64, returning direct-confirm last slot, D02 portal limit. Run twice: 8 passed (1080 assertions) both times. No bug found, no domain change.
+- [x] MetaWhatsAppWebhookTest 2 failures: local `.env` `META_WA_BASE_URL` (fake inbox) leaked into tests; `tests/Pest.php` now pins `META_WA_BASE_URL` to graph.facebook.com. File: 24 passed.
+- [x] Final booking suite twice, own DB `therapist_testing_bookingfinal`: 1667 passed, 4 skipped, 0 failed both times
+- [~] P9 browser run: manage pages + drawer + edit dialog, en/ar, no console errors. Left: Mailpit Arabic emails, console on booking form steps. Fixed Arabic comma on manage "new time" line (not built yet)
+- [~] P10 final-report.md updated

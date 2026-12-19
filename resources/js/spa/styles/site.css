@@ -192,7 +192,7 @@
     --tl-border: rgba(31, 42, 55, 0.1);
     --tl-shadow: 0 28px 80px rgba(31, 42, 55, 0.14);
     --tl-shadow-soft: 0 18px 40px rgba(31, 42, 55, 0.1);
-    --tl-nav-height: 56px;
+    --tl-nav-height: 62px;
     --tl-nav-top-offset: calc(12px + env(safe-area-inset-top));
     --tl-nav-clearance: calc(var(--tl-nav-top-offset) + var(--tl-nav-height));
     --tl-nav-scroll-clearance: calc(var(--tl-nav-clearance) + 16px);
@@ -238,8 +238,8 @@ html[dir='rtl'] {
     --tl-font: var(--tl-font-ar);
 }
 
-/* P:home.css:2563-2568: the compact header is 52px high from 1080px down. */
-@media (max-width: 1080px) {
+/* Reserve the expanded height even when the floating bar compacts on scroll. */
+@media (max-width: 72rem) {
     :root {
         --tl-nav-height: 52px;
         --tl-nav-scroll-clearance: calc(var(--tl-nav-clearance) + 14px);

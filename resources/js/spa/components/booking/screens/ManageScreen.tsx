@@ -203,7 +203,7 @@ function ProposalAnswer({ props, proposal }: { props: ManageProps; proposal: Non
     <div className="mt-4 flex flex-col gap-3" data-proposal>
       {props.summary.date ? (
         <p className="m-0 text-lg font-semibold" data-proposal-new>
-          {t('booking.manage.proposal_new')}: {props.summary.date.day_with_year}{props.summary.timeLabel ? `, ${props.summary.timeLabel}` : ''}
+          {t('booking.manage.proposal_new', { day: props.summary.date.day_with_year, time: props.summary.timeLabel ?? '' })}
         </p>
       ) : null}
       <p className="m-0 font-semibold" data-proposal-old>

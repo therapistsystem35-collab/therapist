@@ -39,7 +39,7 @@ final class MarketingSeo
             'icons' => self::icons(),
             'preloadImages' => $page === 'home'
                 ? [
-                    ['href' => asset('Images/homepage.webp'), 'type' => 'image/webp'],
+                    ['href' => asset('Images/home-clinic.webp'), 'type' => 'image/webp'],
                     ['href' => asset('Images/spin-images/patient records.webp'), 'type' => 'image/webp'],
                 ]
                 : [],

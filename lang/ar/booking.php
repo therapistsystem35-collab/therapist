@@ -332,7 +332,7 @@ return [
         'lead_time_proposed' => 'أكّد الموعد الجديد أو ارفضه أدناه.',
         'status_declined' => 'رفضت الموعد الجديد',
         'lead_declined' => 'أُغلق هذا الطلب. يمكنك حجز موعد آخر أو التواصل مع العيادة.',
-        'proposal_new' => 'الموعد الجديد',
+        'proposal_new' => 'الموعد الجديد: :day، :time',
         'proposal_old' => 'بدلاً من :day، :time',
         'proposal_expires' => 'يرجى الرد قبل :day، :time.',
         'proposal_confirm' => 'تأكيد الموعد الجديد',

@@ -1,7 +1,6 @@
 import { useReadOnly } from '@/components/common/readOnly';
 import { BookingRequestCard } from '@/components/common/appointments/BookingRequestCard';
 import { RecentlyBooked } from '@/components/common/appointments/RecentlyBooked';
-import { UntoldPatients } from '@/components/common/appointments/UntoldPatients';
 import { Text } from '@/components/common/Text';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Badge } from '@/components/common/Badge';
@@ -385,7 +384,6 @@ export function AppointmentsPage(): ReactNode {
     <Page fill>
       <AppointmentsHeader stats={meta?.stats ?? null} />
 
-      <UntoldPatients rows={requests.data?.untold ?? []} />
 
       <CalendarFrame
         fill

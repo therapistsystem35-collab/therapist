@@ -33,7 +33,7 @@ exports[`registry/blog.ts (page) > blog.article renders its fixture (ar) 1`] = `
             span[class]
             span[class]
       a[class href]
-    button[aria-controls aria-expanded aria-label class data-nav-toggle type=button]
+    button[aria-controls aria-expanded aria-label class data-close-label data-nav-toggle type=button]
       span[aria-hidden class]
         span
         span
@@ -250,7 +250,7 @@ exports[`registry/blog.ts (page) > blog.article renders its fixture (en) 1`] = `
             span[class]
             span[class]
       a[class href]
-    button[aria-controls aria-expanded aria-label class data-nav-toggle type=button]
+    button[aria-controls aria-expanded aria-label class data-close-label data-nav-toggle type=button]
       span[aria-hidden class]
         span
         span
@@ -467,7 +467,7 @@ exports[`registry/blog.ts (page) > blog.index renders its fixture (ar) 1`] = `
             span[class]
             span[class]
       a[class href]
-    button[aria-controls aria-expanded aria-label class data-nav-toggle type=button]
+    button[aria-controls aria-expanded aria-label class data-close-label data-nav-toggle type=button]
       span[aria-hidden class]
         span
         span
@@ -645,7 +645,7 @@ exports[`registry/blog.ts (page) > blog.index renders its fixture (en) 1`] = `
             span[class]
             span[class]
       a[class href]
-    button[aria-controls aria-expanded aria-label class data-nav-toggle type=button]
+    button[aria-controls aria-expanded aria-label class data-close-label data-nav-toggle type=button]
       span[aria-hidden class]
         span
         span

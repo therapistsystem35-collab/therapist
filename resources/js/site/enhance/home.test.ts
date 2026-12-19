@@ -4,21 +4,26 @@ import { registry } from '../../renderer/registry/marketing';
 import { renderPageParts } from '../../renderer/render/templates';
 
 /** The Home fixture as the server renders it (two plans, one discounted yearly). */
-function mountHome(): void {
+function mountHome(locale: 'en' | 'ar' = 'en'): void {
   const entry = registry['marketing.home'];
-  document.documentElement.lang = 'en';
-  document.documentElement.dir = 'ltr';
+  const dir = locale === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = locale;
+  document.documentElement.dir = dir;
   document.documentElement.className = '';
   document.body.className = '';
-  document.body.innerHTML = renderPageParts(entry, entry.fixture, { locale: 'en', dir: 'ltr' }).body;
+  document.body.innerHTML = renderPageParts(entry, entry.fixture, { locale, dir }).body;
 }
 
-function stubMedia(reduce: boolean): void {
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') ? reduce : false, addEventListener: () => undefined, removeEventListener: () => undefined }));
+function stubMedia(reduce: boolean, mobile = false): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('reduce') ? reduce : mobile && query.includes('max-width'),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 }
 
-async function run(reduce = true) {
-  stubMedia(reduce);
+async function run(reduce = true, mobile = false) {
+  stubMedia(reduce, mobile);
   vi.resetModules();
 
   return import('./home');
@@ -40,14 +45,24 @@ afterEach(() => {
 });
 
 describe('home hero', () => {
-  it('draws a smooth cubic per segment through the card points', async () => {
-    const { smoothPathThrough } = await run();
+  it.each(['en', 'ar'] as const)('renders localized cards and matching static and animated paths before enhancement (%s)', (locale) => {
+    mountHome(locale);
+    expect(qa('.tl-ph-hero__bg')).toHaveLength(1);
+    const steps = qa('.tl-ph-hero__step');
+    expect(steps).toHaveLength(5);
 
-    expect(smoothPathThrough([])).toBe('');
-    expect(smoothPathThrough([{ x: 1, y: 2 }])).toBe('M 1 2');
-    const d = smoothPathThrough([{ x: 100, y: 22 }, { x: 100, y: 40 }, { x: 40, y: 140 }]);
-    expect(d.startsWith('M 100 22 C')).toBe(true);
-    expect(d.match(/ C /g)).toHaveLength(2);
+    steps.forEach((step, index) => {
+      const copy = q('.tl-ph-hero__fcard-copy', step).textContent;
+      expect(copy).toMatch(locale === 'ar' ? /[ء-ي]/ : /[a-z]/);
+      const links = step.querySelectorAll('.tl-ph-hero__thread');
+      expect(links).toHaveLength(index === steps.length - 1 ? 0 : 1);
+      links.forEach((link) => {
+        const path = link.querySelector('path')!;
+        expect(path.getAttribute('stroke')).toBe(`url(#${link.querySelector('linearGradient')!.id})`);
+        expect(link.querySelector('.tl-ph-hero__spark')?.getAttribute('d')).toBe(path.getAttribute('d'));
+        expect(link.querySelectorAll('circle')).toHaveLength(2);
+      });
+    });
   });
 
   it('gates the hero on hero-loading until its image is ready, and reveals it at once under reduced motion', async () => {
@@ -159,7 +174,7 @@ describe('home feature wheel', () => {
     expect(q('[data-feature-showcase]').getAttribute('data-wheel-ready')).toBe('1');
   });
 
-  it('moves with the arrow, Home and End keys, swapping the panel, hub title and mobile caption', async () => {
+  it('moves with the arrow, Home and End keys, swapping the panel and hub title', async () => {
     await run(true);
     tabs()[0].focus();
 
@@ -169,7 +184,7 @@ describe('home feature wheel', () => {
     expect(panels()[1].hidden).toBe(false);
     expect(panels()[0].hidden).toBe(true);
     expect(q('[data-wheel-hub-title]').textContent).toBe(panels()[1].dataset.featureTitle);
-    expect(q('[data-feature-mobile-copy]').textContent).toBe(panels()[1].dataset.featureCopy);
+    expect(q('.tl-feature-showcase__caption-title', panels()[1]).textContent).toBe(panels()[1].dataset.featureTitle);
 
     key(tabs()[1], 'End');
     expect(tabs()[7].classList.contains('is-active')).toBe(true);
@@ -200,6 +215,40 @@ describe('home feature wheel', () => {
     expect(tabs()[2].classList.contains('is-active')).toBe(true);
     expect(q('[data-wheel-disc]').style.transform).toBe('rotate(630deg)');
     vi.restoreAllMocks();
+  });
+
+  it.each([
+    { mobile: true, reduce: false, height: 650, scroll: 82 },
+    { mobile: true, reduce: true, height: 400, scroll: 224 },
+    { mobile: true, reduce: false, height: 800, scroll: 0 },
+    { mobile: false, reduce: false, height: 650, scroll: 0 },
+  ])('keeps the preview and Spin together on selection ($mobile, $reduce, $height)', async ({ mobile, reduce, height, scroll }) => {
+    const scrollBy = vi.fn();
+    vi.stubGlobal('scrollBy', scrollBy);
+    vi.stubGlobal('innerHeight', height);
+    vi.spyOn(Math, 'random').mockReturnValue(0.999);
+    try {
+      vi.spyOn(q('[data-public-nav]'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 12, 350, 52));
+      vi.spyOn(q('[data-wheel-spin]'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 300, 96, 96));
+      vi.spyOn(q('[data-wheel-viewport]'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 196, 304, 304));
+      for (const panel of panels()) {
+        vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 512, 335, 340));
+        Object.defineProperty(q('[data-feature-media]', panel), 'offsetHeight', { value: 208 });
+      }
+
+      await run(reduce, mobile);
+      expect(scrollBy).not.toHaveBeenCalled();
+      q('[data-wheel-spin]').click();
+      expect(panels()[0].hidden).toBe(true);
+      expect(panels()[7].hidden).toBe(false);
+      if (scroll) {
+        expect(scrollBy).toHaveBeenCalledWith({ top: scroll, behavior: reduce ? 'instant' : 'smooth' });
+      } else {
+        expect(scrollBy).not.toHaveBeenCalled();
+      }
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it('adds is-animating while it turns, unless motion is reduced', async () => {

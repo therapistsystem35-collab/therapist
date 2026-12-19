@@ -41,9 +41,8 @@ export function FeatureWheel() {
 
       <div className="tl-feature-showcase" data-feature-showcase data-feature-count={FEATURES.length} data-reveal>
         <div className="tl-wheel" aria-label={t('marketing.features.spinner_aria_label')}>
-          <span className="tl-wheel__pointer" aria-hidden="true" />
-
           <div className="tl-wheel__viewport" data-wheel-viewport>
+            <span className="tl-wheel__pointer" aria-hidden="true" />
             <div className="tl-wheel__disc" data-wheel-disc aria-hidden="true">
               <span className="tl-wheel__ring" />
               <span className="tl-wheel__ring tl-wheel__ring--inner" />
@@ -79,12 +78,6 @@ export function FeatureWheel() {
             })}
           </div>
 
-          <div className="tl-wheel__mobile-caption" data-feature-mobile-caption>
-            <p className="tl-wheel__mobile-caption-kicker">{t('marketing.features.selected_feature_kicker')}</p>
-            <h3 className="tl-wheel__mobile-caption-title" data-feature-mobile-title>{title(FEATURES[0])}</h3>
-            <p className="tl-wheel__mobile-caption-copy" data-feature-mobile-copy>{copy(FEATURES[0])}</p>
-          </div>
-
           <p className="tl-wheel__hint">{t('marketing.features.wheel_hint')}</p>
         </div>
 
@@ -99,7 +92,6 @@ export function FeatureWheel() {
               data-feature-index={index}
               data-feature-slug={feature.slug}
               data-feature-title={title(feature)}
-              data-feature-copy={copy(feature)}
             >
               <figure className="tl-feature-showcase__media is-loading" data-feature-media>
                 <span className="tl-feature-showcase__skeleton" aria-hidden="true" />

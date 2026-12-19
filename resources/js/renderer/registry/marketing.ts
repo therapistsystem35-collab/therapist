@@ -46,7 +46,7 @@ export function marketingFixture(page: MarketingPage): MarketingPageProps {
             ],
             preloadImages: page === 'home'
                 ? [
-                    { href: `${BASE}/Images/homepage.webp`, type: 'image/webp' },
+                    { href: `${BASE}/Images/home-clinic.webp`, type: 'image/webp' },
                     { href: `${BASE}/Images/spin-images/patient records.webp`, type: 'image/webp' },
                 ]
                 : [],

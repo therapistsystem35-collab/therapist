@@ -7,14 +7,14 @@ import { LocaleSwitcher } from './LocaleSwitcher';
 const PAGES: SitePage[] = ['home', 'about', 'blog', 'policies', 'contact'];
 
 /**
- * Production's <noscript> style (partials/public-nav.blade.php:109-139): with JS off, the drawer shows below 1080px with its
+ * Production's <noscript> style (partials/public-nav.blade.php:109-139): with JS off, the drawer shows below 72rem with its
  * language list open. Only var() here; the values are in spa/styles/site.css. The menu button hides too, because without JS
  * production never shows it (it waits for html.tl-nav-enhanced).
  */
 // The drawer and the language list carry no hidden attribute here (the CSS hides them, enhance/nav.ts sets it): Tailwind's
 // preflight makes [hidden] display:none !important, which this unlayered style could not override.
-const NOSCRIPT_CSS = `@media (max-width: 1080px) {
-    .tl-nav { position: relative; flex-wrap: wrap; }
+const NOSCRIPT_CSS = `@media (max-width: 72rem) {
+    .tl-nav { position: relative; flex-wrap: wrap; border-radius: 1.25rem; }
     .tl-nav .tl-nav__links--desktop, .tl-nav .tl-nav__actions, .tl-nav .tl-nav__menu-button { display: none; }
     .tl-nav .tl-nav__mobile-menu { position: relative; inset: auto; display: grid; flex: 0 0 100%; max-height: none; }
     .tl-nav__mobile-menu .tl-nav__locale-menu { position: static; display: grid; margin-top: 0.35rem; box-shadow: none; border: 1px solid color-mix(in srgb, var(--tl-blue) 18%, transparent); }
@@ -72,6 +72,7 @@ export function SiteNav({ links, current }: Pick<SiteChrome, 'links' | 'current'
           aria-label={t('site.nav.open_navigation')}
           aria-expanded="false"
           aria-controls="tl-public-mobile-menu"
+          data-close-label={t('site.nav.close_navigation')}
           data-nav-toggle
         >
           <span className="tl-nav__menu-icon" aria-hidden="true">

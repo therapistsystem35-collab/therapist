@@ -36,11 +36,31 @@ function LogoLoader() {
   );
 }
 
-/**
- * `.tl-ph-hero` (P:home.blade.php:171-261): the lifestyle photo with the copy over its left side and five feature cards on a
- * thread. Its motion (the loader, the copy stagger, the media fade, the card entrance, the thread and the float) is CSS on the
- * `hero-*` state classes that enhance/home.ts sets.
- */
+// Each curve occupies the space between two cards, even when translated text wraps.
+const CURVE = 'M120 0 C120 24 0 6 0 30';
+
+function HeroConnector({ slug, tone }: Pick<HeroCard, 'slug' | 'tone'>) {
+  const gradient = `hero-link-${slug}`;
+  const blue = '#2582b6';
+  const mint = '#32b69c';
+  const [from, to] = tone === 'blue' ? [blue, mint] : [mint, blue];
+
+  return (
+    <svg className="tl-ph-hero__thread" viewBox="0 0 120 30" fill="none" focusable="false" aria-hidden="true">
+      <defs>
+        <linearGradient id={gradient} x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop stopColor={from} />
+          <stop offset="1" stopColor={to} />
+        </linearGradient>
+      </defs>
+      <path d={CURVE} stroke={`url(#${gradient})`} strokeWidth="2" />
+      <circle cx="120" cy="0" r="4" fill={from} stroke="white" strokeWidth="1.5" />
+      <circle cx="0" cy="30" r="4" fill={to} stroke="white" strokeWidth="1.5" />
+      <path className="tl-ph-hero__spark" d={CURVE} pathLength="100" stroke="white" strokeWidth="5" strokeLinecap="round" strokeDasharray="0.1 110" />
+    </svg>
+  );
+}
+
 export function HomeHero({ contactUrl }: { contactUrl: string }) {
   const { t } = useT();
 
@@ -48,10 +68,6 @@ export function HomeHero({ contactUrl }: { contactUrl: string }) {
     <section className="tl-ph-hero" aria-labelledby="tl-ph-hero-heading">
       <div className="tl-ph-hero__loader" aria-hidden="true">
         <LogoLoader />
-      </div>
-
-      <div className="tl-ph-hero__media" aria-hidden="true">
-        <img className="tl-ph-hero__bg" src="/Images/homepage.webp" alt="" width={1672} height={941} decoding="async" fetchPriority="high" />
       </div>
 
       <div className="tl-ph-hero__inner">
@@ -82,28 +98,26 @@ export function HomeHero({ contactUrl }: { contactUrl: string }) {
           </div>
         </div>
 
-        <div className="tl-ph-hero__scene" aria-hidden="true">
-          <div className="tl-ph-hero__visual">
-            <div className="tl-ph-hero__mobile-photo">
-              <img className="tl-ph-hero__mobile-photo-image" src="/Images/homepage.webp" alt="" width={1672} height={941} decoding="async" />
-            </div>
-
-            <svg className="tl-ph-hero__thread" focusable="false" aria-hidden="true">
-              <path className="tl-ph-hero__thread-path" />
-            </svg>
-
-            {CARDS.map(({ slug, key, tone, icon: Icon }) => (
-              <article key={slug} className={`tl-ph-hero__fcard tl-ph-hero__fcard--${slug} tl-ph-hero__fcard--${tone}`}>
-                <span className="tl-ph-hero__fcard-icon" aria-hidden="true">
-                  {Icon !== undefined ? <Icon size={15} /> : <img className="tl-home-icon tl-ph-hero__brand-icon" src="/Images/icons/whatsapp.svg" alt="" width={15} height={15} />}
-                </span>
-                <div className="tl-ph-hero__fcard-body">
-                  <p className="tl-ph-hero__fcard-title">{t(`marketing.hero.card_${key}_title`)}</p>
-                  <p className="tl-ph-hero__fcard-copy">{t(`marketing.hero.card_${key}_copy`)}</p>
-                </div>
-              </article>
-            ))}
+        <div className="tl-ph-hero__scene">
+          <div className="tl-ph-hero__media" aria-hidden="true">
+            <img className="tl-ph-hero__bg" src="/Images/home-clinic.webp" alt="" width={1672} height={941} decoding="async" fetchPriority="high" />
           </div>
+          <ol className="tl-ph-hero__visual">
+            {CARDS.map(({ slug, key, tone, icon: Icon }, index) => (
+              <li className="tl-ph-hero__step" key={slug}>
+                <div className={`tl-ph-hero__fcard tl-ph-hero__fcard--${tone}`}>
+                  <span className="tl-ph-hero__fcard-icon" aria-hidden="true">
+                    {Icon !== undefined ? <Icon size={19} /> : <img className="tl-home-icon tl-ph-hero__brand-icon" src="/Images/icons/whatsapp.svg" alt="" width={19} height={19} />}
+                  </span>
+                  <div className="tl-ph-hero__fcard-body">
+                    <p className="tl-ph-hero__fcard-title">{t(`marketing.hero.card_${key}_title`)}</p>
+                    <p className="tl-ph-hero__fcard-copy">{t(`marketing.hero.card_${key}_copy`)}</p>
+                  </div>
+                </div>
+                {index < CARDS.length - 1 && <HeroConnector slug={slug} tone={tone} />}
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
     </section>

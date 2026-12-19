@@ -1,13 +1,4 @@
-/*
- * Site enhancement: the header (vanilla TypeScript, no React). A near-verbatim port of production's
- * public/js/filament/public/public-nav.js against the same data-* hooks and state classes.
- *
- * Production runs this script before window.TL_I18N exists, so the hamburger label is always its English fallback,
- * on Arabic pages too. That is reproduced on purpose: the strings below are the fallbacks, not translations.
- */
-const OPEN_LABEL = 'Open navigation';
-const CLOSE_LABEL = 'Close navigation';
-
+/** Public navigation and language menus, enhanced after the header is rendered. */
 export function initNav(): void {
   const nav = document.querySelector<HTMLElement>('[data-public-nav]');
   if (nav === null || nav.dataset.enhanced === 'true') {
@@ -17,7 +8,10 @@ export function initNav(): void {
   nav.dataset.enhanced = 'true';
   document.documentElement.classList.add('tl-nav-enhanced');
 
-  const desktopQuery = window.matchMedia('(min-width: 1081px)');
+  const compactQuery = window.matchMedia('(max-width: 72rem)');
+  const syncHeight = () => nav.classList.toggle('is-scrolled', window.scrollY > 32);
+  syncHeight();
+  window.addEventListener('scroll', syncHeight, { passive: true });
 
   // The locale links keep the section the reader is on (#plans, #faq).
   if (location.hash !== '') {
@@ -77,23 +71,20 @@ export function initNav(): void {
     closeAllLocaleMenus(null);
   });
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      closeAllLocaleMenus(null);
-    }
-  });
-
   const toggle = nav.querySelector<HTMLElement>('[data-nav-toggle]');
   const menu = nav.querySelector<HTMLElement>('[data-nav-menu]');
   if (toggle === null || menu === null) {
     return;
   }
 
+  const openLabel = toggle.getAttribute('aria-label') ?? '';
+  const closeLabel = toggle.dataset.closeLabel ?? openLabel;
+
   function setOpen(open: boolean, restoreFocus: boolean): void {
-    const nextOpen = open && !desktopQuery.matches;
+    const nextOpen = open && compactQuery.matches;
     nav?.classList.toggle('is-menu-open', nextOpen);
     toggle?.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
-    toggle?.setAttribute('aria-label', nextOpen ? CLOSE_LABEL : OPEN_LABEL);
+    toggle?.setAttribute('aria-label', nextOpen ? closeLabel : openLabel);
     if (menu !== null) {
       menu.hidden = !nextOpen;
     }
@@ -129,17 +120,27 @@ export function initNav(): void {
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+    if (event.key !== 'Escape') {
+      return;
+    }
+
+    const trigger = nav.querySelector<HTMLElement>('[data-locale-trigger][aria-expanded="true"]');
+    if (trigger) {
+      closeAllLocaleMenus(null);
+      trigger.focus();
+    } else if (!menu.hidden) {
       event.preventDefault();
       setOpen(false, true);
     }
   });
 
-  desktopQuery.addEventListener('change', (event) => {
-    if (event.matches) {
+  nav.addEventListener('focusout', (event) => {
+    if (event.relatedTarget instanceof Node && !nav.contains(event.relatedTarget)) {
       setOpen(false, false);
     }
   });
+
+  compactQuery.addEventListener('change', () => setOpen(false, false));
 
   setOpen(false, false);
 }

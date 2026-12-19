@@ -353,8 +353,69 @@ const proposal = (extra: Record<string, unknown> = {}) => ({
 
 const WITHDRAW = 'POST /physio/booking-requests/:id/withdraw-proposal';
 const SEND_NOW = 'POST /physio/booking-requests/:id/send-proposal-now';
+const TIMES = 'GET /physio/booking-requests/:id/times';
+const PROPOSE = 'POST /physio/booking-requests/:id/propose';
+const days = [{ value: '2026-06-12', label: 'Fri, 12 Jun' }, { value: '2026-06-13', label: 'Sat, 13 Jun' }];
 
 describe('physio booking requests: Edit time and proposal states', () => {
+  it('shows the original appointment and requires a fresh selection when the day changes', async () => {
+    const { page, panel } = await drawer([row({ canPropose: true, needsChoice: false })]);
+    const slots = [{ value: '14:00', label: '2:00 PM' }];
+    page.api.on(TIMES, { data: { date: days[0].value, days, slots } });
+    page.api.on(PROPOSE, { data: { result: 'proposed', message: 'Time proposed.' } });
+    await press(byRole(panel, 'button', 'Edit time'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit time'));
+    const time = await waitFor(() => byRole(dialog, 'radio', '2:00 PM'));
+    expect(textOf(dialog)).toMatch(/Rima Khoury.*10:00 AM.*45 min.*Hamra clinic/);
+    const submit = byRole(dialog, 'button', 'Propose this time');
+    expect(submit?.hasAttribute('disabled')).toBe(true);
+    await press(time);
+    expect(time.getAttribute('aria-checked')).toBe('true');
+    expect(submit?.hasAttribute('disabled')).toBe(false);
+
+    page.api.on(TIMES, { data: { date: days[1].value, days, slots } });
+    await choose(byLabel(dialog, /^Proposed day/), days[1].value);
+    const next = await waitFor(() => byRole(dialog, 'radio', '2:00 PM'));
+    expect(next.getAttribute('aria-checked')).toBe('false');
+    expect(submit?.hasAttribute('disabled')).toBe(true);
+    await press(next);
+    await press(submit);
+    const request = await waitFor(() => page.api.last(PROPOSE));
+    expect(request.data).toEqual({ date: days[1].value, time: '14:00' });
+    await waitFor(() => !byRole(page.root, 'dialog', 'Edit time'));
+  });
+
+  it('explains empty days and keeps the picker open when a proposal fails', async () => {
+    const { page, panel } = await drawer([row({ canPropose: true, needsChoice: false })]);
+    page.api.on(TIMES, { data: { date: days[0].value, days, slots: [] } });
+    await press(byRole(panel, 'button', 'Edit time'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit time'));
+    await waitFor(() => textOf(dialog).includes('Choose another day.'));
+    expect(byRole(dialog, 'button', 'Propose this time')?.hasAttribute('disabled')).toBe(true);
+
+    page.api.on(TIMES, { data: { date: days[1].value, days, slots: [{ value: '15:00', label: '3:00 PM' }] } });
+    page.api.on(PROPOSE, invalid({ request: ['That time was taken.'] }));
+    await choose(byLabel(dialog, /^Proposed day/), days[1].value);
+    await press(await waitFor(() => byRole(dialog, 'radio', '3:00 PM')));
+    await press(byRole(dialog, 'button', 'Propose this time'));
+    await waitFor(() => hasText(dialog, 'That time was taken.'));
+    expect(byRole(page.root, 'dialog', 'Edit time')).toBe(dialog);
+  });
+
+  it('allows retrying availability and identifies the existing proposal being replaced', async () => {
+    const { page, panel } = await drawer([row({ canPropose: true, canAccept: false, proposal: proposal() })]);
+    page.api.on(TIMES, invalid({ request: ['Availability could not be checked.'] }));
+    await press(byRole(panel, 'button', 'Edit time'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit time'));
+    const retry = await waitFor(() => byRole(dialog, 'button', 'Try again'));
+    expect(textOf(dialog)).toContain('Availability could not be checked.');
+    expect(textOf(dialog)).toContain('Proposed: Fri, 12 Jun · 2:00 PM');
+    page.api.on(TIMES, { data: { date: days[0].value, days, slots: [{ value: '16:00', label: '4:00 PM' }] } });
+    await press(retry);
+    await waitFor(() => byRole(dialog, 'radio', '4:00 PM'));
+    expect(textOf(dialog)).toContain('This replaces the previous proposal.');
+  });
+
   it('shows Accept, Edit time and Reject on a pending card, with Edit time outside Other options', async () => {
     const { panel } = await drawer([row({ canPropose: true, canChoose: true, needsChoice: false })]);
 

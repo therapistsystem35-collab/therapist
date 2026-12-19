@@ -38,8 +38,7 @@ function escapeHtml(value: unknown): string {
 
 /* ==========================================================
    1. HERO STAGGERED REVEAL
-   Adds .hero-ready after hero assets load (2 s fallback), then
-   builds ONE SVG path through live card positions and traces it.
+   Adds .hero-ready after hero assets load (2 s fallback).
    ========================================================== */
 const HERO_ASSET_FALLBACK_MS = 2000;
 
@@ -85,173 +84,9 @@ function waitForHeroAssets(hero: HTMLElement): Promise<unknown> {
   return images.length === 0 ? Promise.resolve() : Promise.all(images.map(whenHeroImageReady));
 }
 
-interface Point {
-  x: number;
-  y: number;
-}
-
-const roundCoord = (value: number): number => Math.round(value * 10) / 10;
-
-/** A Catmull-Rom curve through the points, as cubic Beziers. */
-export function smoothPathThrough(points: Point[]): string {
-  if (points.length === 0) {
-    return '';
-  }
-
-  if (points.length === 1) {
-    return `M ${roundCoord(points[0].x)} ${roundCoord(points[0].y)}`;
-  }
-
-  let d = `M ${roundCoord(points[0].x)} ${roundCoord(points[0].y)}`;
-
-  for (let i = 0; i < points.length - 1; i += 1) {
-    const p0 = points[i === 0 ? 0 : i - 1];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[i + 2] ?? p2;
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
-
-    d += ` C ${roundCoord(cp1x)} ${roundCoord(cp1y)}, ${roundCoord(cp2x)} ${roundCoord(cp2y)}, ${roundCoord(p2.x)} ${roundCoord(p2.y)}`;
-  }
-
-  return d;
-}
-
-function collectHeroThreadPoints(cards: NodeListOf<HTMLElement>): Point[] {
-  const isDesktop = window.matchMedia('(min-width: 961px)').matches;
-  const points: Point[] = [];
-
-  cards.forEach((card) => {
-    // offset* ignores CSS translate/scale used by the entrance animation.
-    const y = card.offsetTop + card.offsetHeight / 2;
-    const x = isDesktop ? card.offsetLeft : card.offsetLeft + card.offsetWidth;
-
-    points.push({ x, y });
-  });
-
-  if (points.length === 0) {
-    return points;
-  }
-
-  // Lead-in from above the first card so the stroke starts at the top.
-  points.unshift({ x: points[0].x, y: Math.max(4, points[0].y - Math.min(36, points[0].y * 0.45)) });
-
-  return points;
-}
-
-function layoutHeroThread(hero: HTMLElement): SVGPathElement | null {
-  const visual = hero.querySelector<HTMLElement>('.tl-ph-hero__visual');
-  const svg = hero.querySelector<SVGSVGElement>('.tl-ph-hero__thread');
-  const path = hero.querySelector<SVGPathElement>('.tl-ph-hero__thread-path');
-  const cards = hero.querySelectorAll<HTMLElement>('.tl-ph-hero__fcard');
-
-  if (visual === null || svg === null || path === null || cards.length === 0) {
-    return null;
-  }
-
-  const width = Math.max(1, visual.clientWidth);
-  const height = Math.max(1, visual.clientHeight);
-
-  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-  svg.setAttribute('width', String(width));
-  svg.setAttribute('height', String(height));
-
-  const d = smoothPathThrough(collectHeroThreadPoints(cards));
-
-  if (d === '') {
-    return null;
-  }
-
-  path.setAttribute('d', d);
-
-  return path;
-}
-
-function showHeroThread(path: SVGPathElement | null): void {
-  if (path === null) {
-    return;
-  }
-
-  path.style.transition = 'none';
-  path.style.strokeDasharray = 'none';
-  path.style.strokeDashoffset = '0';
-}
-
-function drawHeroThread(path: SVGPathElement | null, durationMs: number): void {
-  if (path === null || typeof path.getTotalLength !== 'function') {
-    return;
-  }
-
-  let length = 0;
-
-  try {
-    length = path.getTotalLength();
-  } catch {
-    showHeroThread(path);
-
-    return;
-  }
-
-  if (!(length > 0)) {
-    showHeroThread(path);
-
-    return;
-  }
-
-  path.style.transition = 'none';
-  path.style.strokeDasharray = String(length);
-  path.style.strokeDashoffset = String(length);
-  // Force paint of the hidden stroke before animating.
-  path.getBoundingClientRect();
-
-  requestAnimationFrame(() => {
-    path.style.transition = `stroke-dashoffset ${durationMs / 1000}s linear`;
-    path.style.strokeDashoffset = '0';
-  });
-}
-
-function startHeroThread(hero: HTMLElement): void {
-  const chainStartMs = 900;
-  const walkDurMs = 2800;
-
-  window.setTimeout(() => {
-    const path = layoutHeroThread(hero);
-    hero.classList.add('hero-chain-walking');
-
-    if (reducedMotion()) {
-      showHeroThread(path);
-
-      return;
-    }
-
-    drawHeroThread(path, walkDurMs);
-  }, chainStartMs);
-}
-
 function markHeroReady(hero: HTMLElement): void {
-  if (hero.classList.contains('hero-ready')) {
-    return;
-  }
-
   hero.classList.remove('hero-loading');
-
-  if (reducedMotion()) {
-    hero.classList.add('hero-ready');
-    hero.classList.add('hero-chain-walking');
-    showHeroThread(layoutHeroThread(hero));
-
-    return;
-  }
-
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      hero.classList.add('hero-ready');
-      startHeroThread(hero);
-    });
-  });
+  hero.classList.add('hero-ready');
 }
 
 function initHeroReveal(): void {
@@ -268,18 +103,6 @@ function initHeroReveal(): void {
   void waitForHeroAssets(hero).then(() => {
     window.clearTimeout(fallbackTimer);
     markHeroReady(hero);
-  });
-
-  let resizeTimer = 0;
-  window.addEventListener('resize', () => {
-    window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => {
-      if (!hero.classList.contains('hero-chain-walking')) {
-        return;
-      }
-
-      showHeroThread(layoutHeroThread(hero));
-    }, 160);
   });
 }
 
@@ -625,8 +448,6 @@ function initFeatureShowcase(): void {
   const disc = root.querySelector<HTMLElement>('[data-wheel-disc]');
   const hubTitle = root.querySelector<HTMLElement>('[data-wheel-hub-title]');
   const spinBtn = root.querySelector<HTMLElement>('[data-wheel-spin]');
-  const mobileTitle = root.querySelector<HTMLElement>('[data-feature-mobile-title]');
-  const mobileCopy = root.querySelector<HTMLElement>('[data-feature-mobile-copy]');
   const tabs = Array.from(root.querySelectorAll<HTMLElement>('[data-feature-tab]'));
   const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-feature-panel]'));
 
@@ -703,6 +524,30 @@ function initFeatureShowcase(): void {
     }
   }
 
+  // On stacked layouts reveal only the missing part of the picture, keeping Spin below the sticky nav.
+  function revealPreview(panel: HTMLElement): void {
+    if (!window.matchMedia('(max-width: 960px)').matches || !viewport || !spinBtn) {
+      return;
+    }
+
+    const media = panel.querySelector<HTMLElement>('[data-feature-media]');
+    if (!media) {
+      return;
+    }
+
+    const top = panel.getBoundingClientRect().top;
+    const missing = top + media.offsetHeight + 12 - window.innerHeight;
+    if (missing <= 0 || top < viewport.getBoundingClientRect().bottom) {
+      return;
+    }
+
+    const navBottom = document.querySelector('[data-public-nav]')?.getBoundingClientRect().bottom ?? 0;
+    const available = spinBtn.getBoundingClientRect().top - navBottom - 12;
+    if (available > 0) {
+      window.scrollBy({ top: Math.min(missing, available), behavior: reducedMotion() ? 'instant' : 'smooth' });
+    }
+  }
+
   function setActive(index: number, options: ActiveOptions = {}): void {
     activeIndex = ((index % count) + count) % count;
 
@@ -742,12 +587,8 @@ function initFeatureShowcase(): void {
       hubTitle.textContent = active.getAttribute('data-feature-title') || '';
     }
 
-    if (mobileTitle !== null) {
-      mobileTitle.textContent = active.getAttribute('data-feature-title') || '';
-    }
-
-    if (mobileCopy !== null) {
-      mobileCopy.textContent = active.getAttribute('data-feature-copy') || '';
+    if (options.animate !== false) {
+      revealPreview(active);
     }
   }
 
@@ -877,7 +718,8 @@ function initFeatureShowcase(): void {
     event.stopPropagation();
     stopInertia();
 
-    const hops = 2 + Math.floor(Math.random() * (count - 1));
+    // A full wheel of hops would select the current feature again.
+    const hops = 2 + Math.floor(Math.random() * (count - 2));
 
     setActive(activeIndex + hops, { animate: true, spins: 2, spinsDir: 1 });
   });

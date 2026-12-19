@@ -1,11 +1,11 @@
 # WhatsApp templates for online booking
 
-Submit these templates (`booking_time_proposed` is new and needs approval, in English and Arabic) in Meta WhatsApp Manager. Category: **Utility**. Language: **English (en)**; each template carries an English half and an Arabic half, the same way the appointment reminder does.
+Submit these templates in Meta WhatsApp Manager. `booking_time_proposed` needs Meta approval (edited), en + ar. Category: **Utility**. Language: **English (en)**; each template carries an English half and an Arabic half, the same way the appointment reminder does.
 
 These go to **new patients only**. A patient who booked as returning gets no booking message.
 A changed or cancelled notice waits 5 minutes and sends only the final state (at once within 2 hours of the appointment).
 
-Keep `BOOKING_PATIENT_UPDATES=false` until all four show **Active**. Then set it to `true` and restart the queue worker.
+Keep `BOOKING_PATIENT_UPDATES=false` until all five (`booking_accepted`, `booking_changed`, `booking_rejected`, `booking_cancelled`, `booking_time_proposed`) show **Active**. With the flag off, `booking_time_proposed` is not sent either. Then set it to `true` and restart the queue worker.
 
 Button URLs are dynamic. In Meta, choose "Visit website" then "Dynamic".
 
@@ -53,6 +53,8 @@ Sample values: Rami Khoury, Nov 4, 2026, 10:00 AM, Dr. Lara Haddad, Hamra Clinic
 No file number and no booking code (HUS-90): no message carries either. If an older version of this template with 14 variables was already submitted, submit this 12 variable version as a new version before turning `BOOKING_PATIENT_UPDATES` on.
 
 ## `booking_changed`
+
+The "confirmed appointment moved" notice. It is sent when a confirmed appointment of a new patient gets a new date, time or place. It is not the proposed time offer (that is `booking_time_proposed`).
 
 Body:
 
@@ -155,7 +157,7 @@ Buttons:
 
 Sample values: Rami Khoury, Nov 4, 2026, 10:00 AM, Dr. Lara Haddad / رامي خوري, 4 تشرين الثاني 2026, 10:00 صباحاً, Dr. Lara Haddad
 
-## `booking_time_proposed` (NEEDS META APPROVAL (edited), English and Arabic)
+## `booking_time_proposed` (needs Meta approval (edited), en + ar)
 
 Utility, language `en`, English half then Arabic half, five variables per half (10 in all), in the order of `booking_changed`. Sent when the therapist proposes a new time to a new patient. Header (text): `Time Change Request · طلب تغيير الموعد`. Footer: `Automated message · رسالة تلقائية`.
 

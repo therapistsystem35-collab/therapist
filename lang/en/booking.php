@@ -335,7 +335,7 @@ return [
         'lead_time_proposed' => 'Confirm or decline the new time below.',
         'status_declined' => 'You declined the new time',
         'lead_declined' => 'This request is closed. You can book another time or contact the clinic.',
-        'proposal_new' => 'New time',
+        'proposal_new' => 'New time: :day, :time',
         'proposal_old' => 'Instead of :day, :time',
         'proposal_expires' => 'Please answer before :day, :time.',
         'proposal_confirm' => 'Confirm new time',

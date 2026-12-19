@@ -1,6 +1,6 @@
 # Online Appointment Booking: Feature Spec
 
-Version 1.10, December 2026 (one booking code per patient account instead of one per file, a "Who is this booking for?" step, the failed match limit across all therapists, spec limits aligned with config, see the v1.10 changelog in section 25)
+Version 1.11, 2026-12-19 (proposed times, WhatsApp send limits, therapist email merge, wrong code limit per phone, spec aligned with code; see the v1.11 changelog in section 25). Version 1.10 added one booking code per patient account, the "Who is this booking for?" step and the failed match limit across all therapists.
 Location in repo: `docs/najdi/specs/online-booking-spec.md`
 T0 recon findings were folded into v1.1.
 
@@ -15,7 +15,7 @@ A patient opens a therapist's public booking link (shared on WhatsApp, Instagram
 1. **Returning patient with a file at this therapist:** the patient enters their phone and the booking code of their patient account (section 7.5). If both match and the account has a file at this therapist and the slot still has a free place, the appointment is confirmed directly, with no code sent by WhatsApp and no waiting for the therapist. The therapist gets an email: "{name} booked an appointment on {day} at {time}."
 2. **New patient:** the patient only leaves their name and phone. They don't create an account. The request stays pending and the therapist gets an email: "{name} wants to book an appointment on {day} at {time}." The therapist contacts the patient by phone or WhatsApp, then accepts or rejects the request from the Appointments page.
 
-A new patient proves the phone with a WhatsApp code (section 7.4). The patient gets a WhatsApp message when a request is accepted or rejected, or when the therapist changes or cancels the appointment (section 12, behind `BOOKING_PATIENT_UPDATES`). Confirmed appointments (direct or accepted) appear in the calendar right away, marked "Online booked", and get the normal appointment reminder like any manual appointment. The therapist can turn booking emails off in settings.
+A new patient proves the phone with a WhatsApp code (section 7.4). The therapist can accept, reject, or propose another time (section 9.4). The patient gets a WhatsApp message when a request is accepted or rejected, when a new time is proposed, or when the therapist changes or cancels the appointment (section 12, behind `BOOKING_PATIENT_UPDATES`). A returning patient gets no WhatsApp from booking at all. Confirmed appointments (direct or accepted) appear in the calendar right away, marked "Online booked", and get the normal appointment reminder like any manual appointment. The therapist can turn booking emails off in settings.
 
 The feature must:
 
@@ -28,12 +28,12 @@ The feature must:
 
 1. Deposits or online payment.
 2. AI booking assistant.
-3. Therapist suggesting an alternative time on reject.
+3. (Built in v1.11, see 9.4.) Therapist suggesting an alternative time.
 4. Clinic level links with several therapists on one page.
 5. Moving an appointment to another therapist.
 6. Overlap checks for manual appointments beyond the capacity warning in section 10.
 7. New patients creating their own account or portal login during booking.
-8. WhatsApp messages to the patient about a booking received, expired or voided. Messages for accepted, rejected, changed and cancelled are in section 12 (v1.9).
+8. WhatsApp messages to the patient about a booking received, expired or voided. Messages for accepted, rejected, changed, cancelled and a proposed time are in section 12.
 
 ---
 
@@ -150,9 +150,9 @@ There is no approval mode setting. The rule is fixed: verified returning patient
 ### 5.5 Notification settings
 
 1. A "Notifications" card on the Booking tab with one toggle: **"Email me about online bookings"**, default on. Stored as `booking_settings.notify_email`.
-2. When on, the therapist gets an email for: a returning patient booked (direct confirm), a new patient booking request, and a patient cancelling a confirmed appointment (section 12.1).
+2. When on, the therapist gets an email for: a returning patient booked (direct confirm), a new patient booking request, and a patient cancelling or changing a confirmed appointment (section 12.1). Emails about the same patient inside `therapist_email_quiet_minutes` are merged into one (section 12.4).
 3. When off, no booking emails are sent. In-app notifications still show, since that is where requests are reviewed.
-4. The toggle only affects therapist emails. TheraLink sends no booking messages to patients (section 12).
+4. The toggle only affects therapist emails. Patient WhatsApp messages follow `BOOKING_PATIENT_UPDATES` (section 12).
 5. Emails go to the therapist's `users.email`. Changing the toggle is audited as `booking_settings.updated`.
 
 ### 5.6 Therapist photo (v1.6.1)
@@ -300,7 +300,7 @@ The code lives behind `config('booking.otp_enabled')` (env `BOOKING_OTP_ENABLED`
 
 1. **Direct confirm rule.** A booking is confirmed directly only for a returning patient whose phone and booking code matched, or one booked from the patient portal. Everything else is pending.
 2. **New patients only get a code.** Name and phone, then the code, then the review. A returning patient never gets a WhatsApp code: the booking code is the second proof.
-3. Codes: WhatsApp `verification_code`, 6 digits, valid 5 minutes, stored hashed, 5 wrong attempts per code, resend cooldown 60 seconds, 3 sends per phone per hour, 6 per phone per day, 10 per IP per hour. A verified phone gives a 30 minute session bound to that phone hash and therapist. Turnstile passes before a code is sent. Nothing is created before the code passes.
+3. Codes: WhatsApp `verification_code`, 6 digits, valid 5 minutes (`otp_ttl_minutes`), stored hashed, 5 wrong attempts per code (`otp_max_attempts`), 5 wrong codes per phone per hour across all its codes (`otp_wrong_per_phone_per_hour`; past it no code is checked until the hour passes), resend cooldown 60 seconds, 3 sends per phone per hour, 6 per phone per day, 10 per IP per hour. A resend kills the old code. The code is on the urgent queue (`whatsapp-otp`) and is never counted or held by the booking send guard (12.5). A verified phone gives a 30 minute session bound to that phone hash and therapist. Turnstile passes before a code is sent. Nothing is created before the code passes.
 4. A pending request whose phone passed a code holds one place of its slot's capacity and counts toward the daily limit. Unverified pending requests never hold.
 5. **When off:** no code step. A new patient's request is saved unverified and holds nothing. A returning patient who matched is confirmed directly as when on.
 6. One number typed in any format shares one limiter counter.
@@ -338,8 +338,10 @@ The code lives behind `config('booking.otp_enabled')` (env `BOOKING_OTP_ENABLED`
 |---|---|---|
 | `pending` | No (default). Yes only when OTP is enabled and the phone passed OTP (7.4) | New patient (or a returning booking that continued as new), waiting for the therapist. Several may ask for the same time |
 | `accepted` | No (appointment exists) | Appointment created, `appointment_schedule_id` set. Either confirmed directly (actor `system`) or accepted by the therapist |
+| `time_proposed` | Yes, the proposed slot (not the original) | The therapist offered another time to a new patient and waits for the patient (9.4). Open, not final |
 | `rejected` | No | Therapist rejected |
-| `expired` | No | Response window passed or slot time passed |
+| `declined` | No | The patient said no to the proposed time |
+| `expired` | No | Response window passed or slot time passed. A proposal that nobody answered also ends here, and the patient sees it as rejected (9.4) |
 | `cancelled_by_patient` | No | Patient cancelled before a decision |
 | `void` | No | Closed by the system (subscription locked out) |
 
@@ -354,8 +356,17 @@ The code lives behind `config('booking.otp_enabled')` (env `BOOKING_OTP_ENABLED`
 | `pending` | `expired` | system |
 | `pending` | `cancelled_by_patient` | patient |
 | `pending` | `void` | system |
+| `pending` | `time_proposed` | therapist |
+| `time_proposed` | `time_proposed` | therapist (the proposed time is replaced) |
+| `time_proposed` | `pending` | therapist (withdraw, or changed back to the time asked for) or system (send time re-check failed) |
+| `time_proposed` | `accepted` | patient (confirms) |
+| `time_proposed` | `declined` | patient |
+| `time_proposed` | `rejected` | therapist |
+| `time_proposed` | `expired` | system |
+| `time_proposed` | `cancelled_by_patient` | patient |
+| `time_proposed` | `void` | system |
 
-All other transitions are rejected by the domain layer (`BookingRequestStatus::canTransitionTo()`). Final statuses never change again. Cancelling an accepted appointment is an appointment action, not a request transition.
+All other transitions are refused. `BookingRequestStatus::canTransitionTo()` answers true or false. `assertTransitionTo()` throws `InvalidBookingTransition` for a transition not in the table, and every write goes through it. The final statuses are `accepted`, `rejected`, `declined`, `expired`, `cancelled_by_patient` and `void`. They never change again. `pending` and `time_proposed` are open. Cancelling an accepted appointment is an appointment action, not a request transition.
 
 ### 9.3 Expiry
 
@@ -364,6 +375,18 @@ A pending request expires at the earliest of:
 1. `created_at + response window`.
 2. Slot start time.
 
+A `time_proposed` request expires at the earliest of the proposal window (`proposal_expiry_hours`, default 12, counted from the moment the proposal is sent) and the start of the proposed slot. A proposal the patient never answered ends as `expired`. The manage page shows it as rejected.
+
+### 9.4 Proposed time (v1.11)
+
+1. **Who and when.** Only for a new patient's `pending` or `time_proposed` request. The therapist picks a time from the public availability of the same location (the proposed slot is checked like a public one, under the therapist lock, with this request's own hold ignored). A returning patient's booking, a blocked number, or a request with no automatic patient choice at accept is refused. The proposed slot is held and the original slot is released while the request is `time_proposed`.
+2. **Drafts and delay.** Saving a proposal makes a draft. The one WhatsApp goes after `proposal_send_delay_minutes` (default 3). Every change inside the delay replaces the time and moves the send, so a run of edits sends one message with the final time. The therapist can press Send now (sends at once, same checks) or cancel the draft (withdraw).
+3. **Changed back.** Changing back to the time the patient asked for drops the proposal and sends nothing. Changing back to the proposal the patient already has drops the draft and sends nothing.
+4. **Limit.** `max_proposals_per_request` (default 2) messages per request. Drafts replaced before they were sent do not count. After that the therapist can only accept, reject or call.
+5. **Send time re-check.** When the delay ends, the job locks, checks the proposal is still the current version and not expired, and checks the slot again (and that the patient has no overlapping appointment). If the slot is gone, the request goes back to `pending`, nothing is sent and the therapist is told. A job that was lost (worker down) is picked up by the catch-up sweep (18), which resends for the current version. The send is idempotent per version, so it goes once.
+6. **Withdraw.** The request goes back to `pending` with a fresh response window that never passes the original slot start. The original slot is checked again. If it was taken meanwhile, `original_slot_lost` is set, Accept is blocked and the therapist can only reject or propose another time. No WhatsApp goes out for a withdraw. A proposal the patient already received stops working, and the manage page shows a "proposal withdrawn" notice.
+7. **Patient answer.** Links in the WhatsApp: `/booking/accept/{token}` and `/booking/reject/{token}`. Opening a link writes nothing (link previewers open links). The manage page shows the proposal with that choice highlighted and the patient taps once. The tap posts the proposal version the page showed. A different version (withdrawn or replaced) is refused. Confirm creates the appointment in the same transaction after a slot re-check and sends no patient WhatsApp. Decline sets `declined`. The manage page for a proposal shows both times (the new one as "New time").
+8. **Patient cancel.** A patient can cancel the request while a proposal is open.
 ---
 
 ## 10. Therapist review: pending sheet and calendar (Appointments page)
@@ -422,13 +445,13 @@ After commit: dispatch the therapist notifications per section 12. Nothing is se
 ### 11.3 Reject
 
 1. Lock the request, verify `pending`, set `rejected`, store the sanitized reason, audit.
-2. A new patient is sent `booking_rejected` with a listed reason in both languages (`time_unavailable`, `not_taking_new`, `contact_clinic`, `other`), when `BOOKING_PATIENT_UPDATES` is on. The therapist's own words for "other" are never sent. A returning patient's waiting request rejected sends nothing.
+2. A new patient is sent `booking_rejected` with a listed reason in both languages (`time_unavailable`, `not_taking_new`, `contact_clinic`, `other`), when `BOOKING_PATIENT_UPDATES` is on. The therapist's own words for "other" are never sent. A returning patient's waiting request rejected sends nothing. Reject also works on a `time_proposed` request.
 
 ---
 
 ## 12. Notifications
 
-With `BOOKING_PATIENT_UPDATES=true` (default off until Meta approves the templates) TheraLink sends a patient who booked as **new** these WhatsApp templates, listed in `docs/whatsapp-booking-templates.md`: `booking_accepted`, `booking_rejected` (with the reason), `booking_changed` and `booking_cancelled` (the last two when the therapist changes or cancels; changes within 5 minutes are grouped, at once within 2 hours of the visit, and a change that is undone sends nothing). With the flag off, an accepted new patient gets only `booking_confirmed`. A returning patient gets nothing: the calendar lists them as "Patient not told" with a WhatsApp button for the therapist. No message carries the file number or the booking code. A child's messages go to the guardian's number.
+With `BOOKING_PATIENT_UPDATES=true` (default off until Meta approves the templates) TheraLink sends a patient who booked as **new** these WhatsApp templates, listed in `docs/whatsapp-booking-templates.md`: `booking_accepted`, `booking_rejected` (with the reason), `booking_time_proposed` (a new time is offered, 9.4), `booking_changed` (a confirmed appointment was moved) and `booking_cancelled` (the last two when the therapist changes or cancels; changes within `notice_delay_minutes` (5) are grouped, sent at once within `notice_urgent_hours` (2) of the visit, and a change that is undone sends nothing). With the flag off, an accepted new patient gets only `booking_confirmed`, and no other booking message is sent (not even a proposed time). A returning patient gets nothing, and a therapist edit of a returning booking sends nothing: the calendar lists them as "Patient not told" with a WhatsApp button for the therapist, and the appointment detail says the patient is not notified automatically. No message carries the file number or the booking code. A child's messages go to the guardian's number.
 
 ### 12.1 Messages
 
@@ -437,16 +460,17 @@ With `BOOKING_PATIENT_UPDATES=true` (default off until Meta approves the templat
 | Returning patient confirmed directly | Therapist | Email + in-app | `BookingConfirmedMail`, in the therapist's own language |
 | New patient request (pending) | Therapist | Email + in-app | `BookingRequestMail`: "{name} wants to book an appointment on {day} at {time} at {location}." |
 | Patient cancelled a request | Therapist | In-app only | none |
-| Patient cancelled or changed an appointment | Therapist | Email + in-app | Cancelled or changed mail, changes grouped |
+| Patient cancelled or changed an appointment | Therapist | Email + in-app | Cancelled or changed mail, merged per patient (12.4) |
 | Accepted, rejected, changed or cancelled by the therapist (new patient) | Patient | WhatsApp | The four templates above |
-| Pending, expired, voided | Patient | Nothing | The manage link page shows the status |
+| Therapist proposes a new time (new patient) | Patient | WhatsApp | `booking_time_proposed`, after the send delay (9.4) |
+| Pending, expired, voided, proposal withdrawn, patient confirmed a proposal | Patient | Nothing | The manage link page shows the status |
 | Code asked (new patient) | Patient | WhatsApp | `verification_code` (Authentication), section 7.4 |
 
 1. **Therapist emails:**
     1. Sent to `users.email` through Laravel Mail as queued Mailables, dispatched after commit.
     2. Sent only when `booking_settings.notify_email` is on (section 5.5). In-app notifications are sent either way.
     3. Content: patient name, date, time, duration, location, new or returning, and a button to the Appointments page (pending sheet for requests, the calendar day for confirmed). No phone or other identity data in the email body.
-    4. Arabic or English following decision 17.
+    4. Arabic or English following decision 17. The language is read from `users.locale` when the email is sent (not when the event happened), and falls back to the application locale when it is null. This covers every booking email and the link paused and confirmation failed notices.
     5. Retries, then final failure into `failed_jobs`, same as the reminder job. Never swallowed silently.
 2. In-app notifications go through the existing `NotificationService` (not Filament database notifications). System notices use the therapist's id as both `from_user_id` and `to_user_id`.
 3. Therapists get no WhatsApp messages about bookings. The `therapist_booking_request` and `therapist_booking_cancelled` WhatsApp templates are dropped.
@@ -464,8 +488,26 @@ With `BOOKING_PATIENT_UPDATES=true` (default off until Meta approves the templat
 1. `BOOKING_ENABLED=true` on staging only.
 2. `MESSAGE_CHANNEL=log` binds `LogMessageChannel implements IMessageChannel`, which logs recipient (masked), template SID and sanitized variables instead of sending. Default stays `whatsapp`. Needed only for reminders and the optional OTP.
 3. Staging uses `MAIL_MAILER=log` (or the existing staging mail setup) so booking emails can be checked without reaching real inboxes.
-4. The default booking flow sends one patient WhatsApp message, `booking_confirmed`, and only with `WHATSAPP_PROVIDER=meta`. With `MESSAGE_CHANNEL=log` it is written to the log like the OTP.
+4. With `BOOKING_PATIENT_UPDATES` off, the booking flow sends a new patient one WhatsApp message besides the code, `booking_confirmed`, and only with `WHATSAPP_PROVIDER=meta`. With `MESSAGE_CHANNEL=log` it is written to the log like the OTP.
 5. The map and contact buttons open `https://theralink.cloud/map/{code}` and `/contact/{code}`, so on staging they lead to production, where staging codes do not exist. Check buttons on production with a test appointment.
+
+### 12.4 Therapist email merge (v1.11)
+
+1. One email per patient inside `therapist_email_quiet_minutes` (default 5) after that patient's last change. Several bookings of the same patient changed inside the window share one email with the extra lines in it.
+2. A returning patient's direct confirm joins the same window ("booked" email). Book then cancel inside the window sends no email. The in-app notice is sent at once either way.
+3. The language is read at send time (12.1 item 4).
+
+### 12.5 Anti spam and cost: `BookingSendGuard` (v1.11)
+
+Applies to the booking templates only. The verification code is never counted or held.
+
+1. **Per phone:** `whatsapp_template_per_phone_per_hour` (default 3) booking templates to one number in 60 minutes.
+2. **Per therapist:** `whatsapp_booking_per_therapist_per_day` (default 100) booking templates for one therapist's patients per day. Reaching it alerts the administrator.
+3. **Rate:** `whatsapp_booking_per_second` (default 1) booking sends per second on the `whatsapp` queue. The sync queue has no rate.
+4. **Held, not dropped.** A message over a limit is held and sent when the window allows. A hold that would end after the deadline (the proposal expiry, or the appointment start) is not sent at all, and the therapist is told to call the patient.
+5. **Idempotency.** One atomic claim per request, message kind and version. A second run does nothing. Sends are after commit, with 3 tries and a 10 and 30 second backoff.
+6. **Permanent failure.** A refusal that a retry cannot fix (bad number, no WhatsApp, template refused) sets `booking_requests.whatsapp_blocked_at` and `whatsapp_block_code`. No further booking template goes to that request's number. The therapist hears about it at once.
+7. **Log.** A held or suppressed message is written to `outbound_messages` as `failed` with the reason in `error_code`: `held_phone_cap`, `held_therapist_cap`, `held_rate`, `suppressed_duplicate`, `suppressed_permanent_failure`, `suppressed_changed_back`, `suppressed_hold_expired`.
 
 ---
 
@@ -480,6 +522,7 @@ With `BOOKING_PATIENT_UPDATES=true` (default off until Meta approves the templat
     3. Rejected or expired: "The clinic couldn't confirm this time. Please book another time or contact the clinic." with the clinic phone (Call and WhatsApp) and a "Book another time" link.
     4. Voided: "The clinic isn't accepting online bookings right now. Please contact the clinic." with the same buttons.
     5. Cancelled by patient: "You cancelled this request."
+    6. Time proposed: the new time and the old one, with Accept and Reject. Withdrawn: a notice that the proposal was withdrawn. An expired or declined proposal reads as rejected.
 5. Actions:
     1. Pending: "Cancel request", which moves it to `cancelled_by_patient` (and releases the hold when OTP is enabled).
     2. Accepted and before the cancel cutoff: "Cancel appointment". A patient variant of the cancel path on `AppointmentService` reuses `cancel()`'s steps (clear `close_job_id`, transition, status event with actor patient, reminder invalidation), writes the `appointment.cancelled_by_patient` audit, and notifies the therapist (email if enabled, plus in-app).
@@ -520,7 +563,8 @@ With `BOOKING_PATIENT_UPDATES=true` (default off until Meta approves the templat
 | Slot listing | 180 requests per IP per minute (was 60; v1.8 keeps the current value, see the note under this table) |
 | Global per link | When pending requests on one link reach 30, new submissions are paused, the therapist is notified, and the page shows "not accepting new requests right now" |
 | OTP send (with `booking.otp_enabled`) | 3 per phone per hour, 6 per phone per day (`otp_per_phone_per_day`), 10 per IP per hour, 60 s cooldown |
-| OTP verify (with `booking.otp_enabled`) | 5 attempts per code |
+| OTP verify (with `booking.otp_enabled`) | 5 attempts per code, and 5 wrong codes per phone per hour (`otp_wrong_per_phone_per_hour`) |
+| WhatsApp booking templates | 3 per phone per hour, 100 per therapist per day, 1 per second (12.5) |
 | Booking code regenerate (admin) | 5 per patient account per hour |
 
 **v1.8 decision on the per IP numbers.** The current values stay (slot listing 180 per IP per minute, submit 90 per IP per hour and 30 per IP per day). Many Lebanese phones share one carrier address, so a smaller IP limit would lock out real patients; the per phone and per code limits are what stop one person. The reason is written next to the numbers in `config/booking.php`.
@@ -620,6 +664,13 @@ Indexes: (`therapist_id`, `status`, `date`), (`phone_hash`, `therapist_id`, `sta
 
 All migrations additive and reversible. Production migrations are run manually over SSH (known CI gap).
 
+**v1.11 (migrations `2026_12_19_000001`, `000002` and `100001`, additive, no backfill), all on `booking_requests`:**
+
+- Proposal: `proposed_date`, `proposed_start_time`, `proposed_at`, `proposed_by`, `proposal_sent_at`.
+- Drafts: `proposal_version`, `proposal_dispatch_at`, `proposals_sent`, `sent_proposed_date`, `sent_proposed_start_time`, `original_slot_lost`.
+- Send block: `whatsapp_blocked_at`, `whatsapp_block_code`.
+- Statuses `time_proposed` and `declined` added to the status values.
+
 **v1.8 (migrations `2026_11_25_000001` to `000004`, each additive and reversible, no backfill):**
 
 - `booking_requests.src varchar(16) NULL` (`whatsapp`, `instagram`, `qr`, `direct`). Existing rows stay null.
@@ -635,12 +686,12 @@ All migrations additive and reversible. Production migrations are run manually o
 
 | Layer | Items |
 |---|---|
-| Actions | `UpdateBookingSettingsAction` (includes `notify_email`), `MoveBookingLinkToNameFormatAction`, `ChangeAppointmentByPatientAction`, `SaveWorkingHoursAction`, `SaveLocationSettingsAction`, `CreateBookingBlockAction`, `DeleteBookingBlockAction`, `SendBookingOtpAction` and `VerifyBookingOtpAction` (OTP flag only), `CreateBookingRequestAction` (routes to direct confirm or pending), `AcceptBookingRequestAction` (shared accept transaction), `RejectBookingRequestAction`, `CancelBookingRequestByPatientAction`, `CancelAppointmentByPatientAction`, `ExpireBookingRequestsAction`, `VoidBookingRequestsAction`, `SyncStrikeForAppointmentAction`, `ResetStrikesAction`, `PurgeBookingRequestDataAction` |
-| Services | `AvailabilityService`, `BookingLimitService`, `BookingOtpService` (OTP flag only), `BookingNotificationService` (therapist email with the `notify_email` check and in-app; no patient messages), `BookingPhoneService` (libphonenumber validation, allowlist, E.164, comparable, hash), `BookingTokenService`, `BookingLockService`, `ReturningPatientMatcher` (phone first, then a constant time compare of the account's code hash; reachable files at this therapist for step 4, the "Who is this booking for?" step and the re-check at submit and accept; candidate list only with OTP), `BookingRateLimits` file match keys (failed match counters and the hour lock, per phone hash across all therapists and per IP), `AccountBookingCodeService` (creates, hashes, encrypts, verifies and regenerates the account code; used by `activateAccountWithPassword` and the admin regenerate action `AdminPatientController::regenerateBookingCode`, audited and rate limited), `PatientContactLinkBuilder` (`wa.me` prefill and `tel:` links for the pending sheet and the manage page) |
+| Actions | `UpdateBookingSettingsAction` (includes `notify_email`), `MoveBookingLinkToNameFormatAction`, `ChangeAppointmentByPatientAction`, `SaveWorkingHoursAction`, `SaveLocationSettingsAction`, `CreateBookingBlockAction`, `DeleteBookingBlockAction`, `SendBookingOtpAction` and `VerifyBookingOtpAction` (OTP flag only), `CreateBookingRequestAction` (routes to direct confirm or pending), `AcceptBookingRequestAction` (shared accept transaction), `RejectBookingRequestAction`, `CancelBookingRequestByPatientAction`, `CancelAppointmentByPatientAction`, `ExpireBookingRequestsAction`, `VoidBookingRequestsAction`, `ProposeBookingTimeAction`, `SendBookingTimeProposalAction`, `SendTimeProposalNowAction`, `WithdrawTimeProposalAction`, `AnswerTimeProposalAction`, `CatchUpOverdueTimeProposalsAction`, `SyncStrikeForAppointmentAction`, `ResetStrikesAction`, `PurgeBookingRequestDataAction` |
+| Services | `AvailabilityService`, `BookingLimitService`, `BookingOtpService` (OTP flag only), `BookingNotificationService` (therapist email with the `notify_email` check and in-app; no patient messages), `BookingPhoneService` (libphonenumber validation, allowlist, E.164, comparable, hash), `BookingTokenService`, `BookingLockService`, `BookingSendGuard` (12.5), `BookingChangeNotices` (patient notices and the therapist email window), `BookingRequestExpiry`, `ReturningPatientMatcher` (phone first, then a constant time compare of the account's code hash; reachable files at this therapist for step 4, the "Who is this booking for?" step and the re-check at submit and accept; candidate list only with OTP), `BookingRateLimits` file match keys (failed match counters and the hour lock, per phone hash across all therapists and per IP), `AccountBookingCodeService` (creates, hashes, encrypts, verifies and regenerates the account code; used by `activateAccountWithPassword` and the admin regenerate action `AdminPatientController::regenerateBookingCode`, audited and rate limited), `PatientContactLinkBuilder` (`wa.me` prefill and `tel:` links for the pending sheet and the manage page) |
 | Repositories | `BookingSettingsRepository`, `LocationSettingsRepository`, `WorkingHoursRepository`, `BookingBlockRepository`, `BookingRequestRepository`, `BookingOtpRepository`, `StrikeRepository` |
 | Mail | `BookingConfirmedMail`, `BookingRequestMail`, `BookingCancelledByPatientMail` (queued, after commit) |
 | DTO | `SlotQueryData`, `SlotData`, `CreateBookingRequestData`, `AcceptBookingRequestData`, `RejectBookingRequestData` |
-| Enums | `BookingRequestStatus`, `BookingRequestSource`, `BookingPatientType`, `AppointmentSource` (in Appointments), `AuditActorType` (in Core Audit) |
+| Enums | `BookingPatientMessage`, `BookingRequestStatus` (with `InvalidBookingTransition`), `BookingRequestSource`, `BookingPatientType`, `AppointmentSource` (in Appointments), `AuditActorType` (in Core Audit) |
 | Shared additions | `WhatsAppVariableSanitizer`, `LogMessageChannel`, patient variant of the cancel path, booking code with copy button on the patient profile page and on the admin patient page (account level, next to the activation section), `source` on `CreateAppointmentData`, "Online booked" badge on calendar events and the appointment modal |
 | Reused | `AppointmentService`, `PatientService::createForTherapist()`, guardian link mechanism, `IAppointmentClock`, `PhoneE164Normalizer::comparable()`, `PatientSearchService::userByNormalizedPhone()`, `NotificationService`, `IMessageChannel` (OTP only), `AuditLogService`, `TherapistSubscriptionGuard`, `VerifyTurnstileTokenAction` |
 
@@ -652,7 +703,8 @@ Every interface that exists (polymorphic drivers only, rule 8) is bound in `Book
 
 | Job | Schedule | Behavior |
 |---|---|---|
-| `ExpireBookingRequestsJob` | Every 5 min, `withoutOverlapping()->onOneServer()` | Moves `pending` past `expires_at` to `expired`. Also voids pending requests of therapists whose subscription is locked out (there is no subscription end event). Claims rows, idempotent. Sends nothing to the patient; the manage link page shows the new status |
+| `ExpireBookingRequestsJob` | Every 5 min, `withoutOverlapping()->onOneServer()` | Moves `pending` and `time_proposed` past `expires_at` to `expired`. Also voids pending requests of therapists whose subscription is locked out (there is no subscription end event). Claims rows, idempotent. Sends nothing to the patient; the manage link page shows the new status |
+| `CatchUpTimeProposalsJob` | Every minute | Queues the send again for a `time_proposed` request whose `proposal_dispatch_at` is overdue by more than `proposal_send_catchup_minutes` (default 2). Idempotent per version |
 | `booking:expiry-heartbeat` | Every 5 min, a scheduled command (no web traffic or queue needed) | Reports `booking.expiry_job_stopped` when a request is overdue or the expiry job has not run for 15 minutes, at most once an hour |
 | `PurgeBookingRequestDataJob` | Daily 03:15, `withoutOverlapping()->onOneServer()` | Purges name and phone on final non accepted requests older than 30 days, deletes `booking_otps` older than 24 hours |
 | Location and settings listeners | Event driven | Booking disabled: existing pending stay actionable. Location soft deleted or set not offered: pending requests show as conflict (computed live, no write needed) |
@@ -784,7 +836,7 @@ Every interface that exists (polymorphic drivers only, rule 8) is bound in `Book
 | # | Decision | Final |
 |---|---|---|
 | 1 | Pending requests hold the slot | No, v1.6. Unverified pending requests take no capacity and do not count toward the daily cap. Accept re-checks capacity under the lock. Only with `booking.otp_enabled` on does an OTP verified pending request hold, as in v1.5 |
-| 2 | OTP channel while Meta verification is stuck | OTP is off by default (`booking.otp_enabled` false). When turned on: WhatsApp only, staging uses `MESSAGE_CHANNEL=log` |
+| 2 | OTP channel while Meta verification is stuck | Code: `booking.otp_enabled` defaults to true since v1.8 (config wins over the earlier text). WhatsApp only, staging uses `MESSAGE_CHANNEL=log`. The env key can switch it off |
 | 3 | No-show status | Reuse `AppointmentStatus::Missed`. Strike only for online origin within 7 days after end |
 | 4 | Portal activation on accept | No, therapist uses the existing manual activation |
 | 5 | Intake mapping | Removed in v1.6.1. There is no intake step. Accept copies only the name and phone into the patient it creates |
@@ -808,7 +860,7 @@ Every interface that exists (polymorphic drivers only, rule 8) is bound in `Book
 | 23 | No match message | One neutral message for every reason: "We couldn't find a file with these details. Ask your therapist for an activation link." with Try again and Continue as a new patient. Never reveals which part was wrong or whether the phone exists |
 | 24 | Code match brute force limit | v1.10: 5 failed matches per phone hash per hour across all therapists, 30 per IP per hour, then locked for the hour |
 | 25 | OTP | v1.9: on by default, asked from new patients only |
-| 26 | Patient booking messages | v1.9: accepted, rejected, changed and cancelled for new patients, behind `BOOKING_PATIENT_UPDATES` (default off). Nothing for returning patients |
+| 26 | Patient booking messages | v1.9: accepted, rejected, changed and cancelled for new patients, behind `BOOKING_PATIENT_UPDATES` (default off). v1.11: plus `booking_time_proposed`. Nothing for returning patients |
 | 27 | How the therapist reaches a new patient | WhatsApp (`wa.me` with a prefilled message in the request locale) and Call (`tel:`) buttons on each pending row. Nothing is sent by TheraLink |
 | 28 | Expiry and void | No message. The manage link page shows the status |
 | 29 | Anti spam | Turnstile and honeypot, country allowlist, 1 pending per phone, rate limits, flood pause, admin block list |
@@ -845,6 +897,17 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 ---
 
 ## 25. Changelog
+
+### v1.11 (2026-12-19, proposed times and send limits, spec aligned with code)
+
+Where this file and the code disagreed, the code won. Changed places: out of scope item 3 (a proposed time is built), 5.5 items 2 and 4, 7.4 item 3 (wrong code limit per phone), 9.1 to 9.3 (statuses `time_proposed` and `declined`, `InvalidBookingTransition`, proposal expiry), 12 and 12.1 (the fifth template, returning edit sends nothing), 12.3 item 4, 15.2, 17, 18 (catch-up job, expiry covers proposals), decisions 2 and 26 (OTP default is on).
+
+1. New 9.4: proposed time with drafts, `proposal_send_delay_minutes`, Send now, changed back sends nothing, `max_proposals_per_request`, withdraw with `original_slot_lost`, send time slot re-check, catch-up sweep, expiry capped at the slot start and shown to the patient as rejected, `/booking/accept|reject/{token}` that write nothing on open, withdrawn notice, version check on the answer.
+2. State machine table now has `time_proposed` and `declined`; `assertTransitionTo()` throws `InvalidBookingTransition`.
+3. New 12.4 and 12.5: therapist email merge per patient (`therapist_email_quiet_minutes`, booked joins the window, book then cancel sends nothing, language from `users.locale` at send time) and `BookingSendGuard` (per phone, per therapist, per second, idempotency, permanent failure block, held and suppressed reasons in `outbound_messages.error_code`).
+4. 7.4: 5 wrong codes per phone per hour (`otp_wrong_per_phone_per_hour`).
+5. New 27: every booking config key with its default.
+6. 16.8, 17 and 18 list the new columns, actions, services and the catch-up job.
 
 ### v1.10 (December 2026, account-level booking code)
 
@@ -1028,3 +1091,80 @@ Written after the overnight build of T5 to T14. These record where the code made
 #### v1.2.2 (implementation notes)
 
 1. Section 26 added. No rule changed.
+
+
+---
+
+## 27. Config keys (`config/booking.php`, v1.11)
+
+Defaults are what the file ships with. `env` keys are named where one exists.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | false (`BOOKING_ENABLED`) | Master switch |
+| `otp_enabled` | true (`BOOKING_OTP_ENABLED`) | WhatsApp code for new patients |
+| `response_window_hours` | 12 | Default wait for the therapist on a new settings row |
+| `proposal_expiry_hours` | 12 | Time a patient has to answer a proposal, capped at the proposed slot start |
+| `proposed_address_length` | 120 | Characters of the address kept in the `booking_time_proposed` location line |
+| `proposal_send_delay_minutes` | 3 | Delay between saving a proposal and the one WhatsApp |
+| `proposal_send_catchup_minutes` | 2 | An overdue send older than this is sent by the sweep |
+| `recently_booked_limit` | 10 | Rows in "Recently booked" on the requests sheet |
+| `recently_booked_days` | 7 | Days back for "Recently booked" |
+| `max_proposals_per_request` | 2 | Proposal messages one request may send |
+| `whatsapp_template_per_phone_per_hour` | 3 | Booking templates per number per hour |
+| `whatsapp_booking_per_therapist_per_day` | 100 | Booking templates per therapist per day |
+| `whatsapp_booking_per_second` | 1 | Booking sends per second |
+| `test_otp` | false (`BOOKING_TEST_OTP`) | Code is 123456, nothing sent, local and testing only |
+| `patient_code_length` | 8 | Length of new booking codes (minimum 6) |
+| `expiry_watchdog.overdue_minutes` | 15 | Overdue time before the stopped job report |
+| `expiry_watchdog.report_every_minutes` | 60 | At most one report per this many minutes |
+| `link.digits` | 8 | Random digits in the booking link |
+| `link.name_max` | 32 | Characters of the name part |
+| `link.fallback_name` | `therapist` | Name part for an unusable name |
+| `patient_updates` | false (`BOOKING_PATIENT_UPDATES`) | Patient WhatsApp updates |
+| `notice_delay_minutes` | 5 | Wait before a changed or cancelled notice, only the final state goes |
+| `notice_urgent_hours` | 2 | Inside this many hours of the visit a notice goes at once |
+| `therapist_email_quiet_minutes` | 5 | Quiet window for the merged therapist email |
+| `allowed_country_codes` | `*` (`BOOKING_ALLOWED_COUNTRIES`) | Country allowlist |
+| `default_country` | `LB` (`BOOKING_DEFAULT_COUNTRY`) | First country on the phone step |
+| `phone_hash_key` | none (`BOOKING_PHONE_HASH_KEY`) | HMAC key, no fallback |
+| `ip_hash_key` | none (`BOOKING_IP_HASH_KEY`) | HMAC key, no fallback |
+| `code_hash_key` | none (`BOOKING_CODE_HASH_KEY`) | HMAC key for the account booking code |
+| `support_whatsapp` | none (`BOOKING_SUPPORT_WHATSAPP`) | "Lost your code?" WhatsApp, falls back to `contact.phone_e164` |
+| `support_email` | none (`BOOKING_SUPPORT_EMAIL`) | "Lost your code?" email, falls back to `contact.to_email` |
+| `stats.salt` | none (`BOOKING_STATS_SALT`) | Link statistics salt |
+| `stats.visitor_cookie` | `tl_bv` | Visitor cookie name |
+| `stats.visitor_cookie_days` | 30 | Visitor cookie life |
+| `stats.min_visits_for_conversion` | 20 | Visits before a conversion rate shows |
+| `stats.bot_user_agents` | list | Link preview and crawler agents not counted |
+| `stats.bot_pattern` | regex | Generic bot check |
+| `manage_token_key` | none (`BOOKING_MANAGE_TOKEN_KEY`) | HMAC key for the manage link |
+| `manage_link_days` | 7 | Days the manage link answers after the end |
+| `strike_window_days` | 7 | Days after an online visit in which a missed mark records a strike |
+| `otp_ttl_minutes` | 5 | Code life |
+| `otp_max_attempts` | 5 | Wrong tries per code |
+| `otp_wrong_per_phone_per_hour` | 5 | Wrong codes per phone per hour |
+| `verified_session_minutes` | 30 | A verified phone stays verified |
+| `otp_resend_cooldown_seconds` | 60 | Wait between codes |
+| `submit_created_per_ip_per_day` | 30 | Created bookings per IP per day |
+| `submit_per_phone_per_day` | 5 | Created bookings per phone per day, all therapists |
+| `submit_attempts_per_ip_per_hour` | 90 | Submit attempts per IP per hour |
+| `otp_per_phone_per_hour` | 3 | Codes sent per phone per hour |
+| `otp_per_phone_per_day` | 6 | Codes sent per phone per day |
+| `otp_per_ip_per_hour` | 10 | Codes sent per IP per hour |
+| `slots_per_ip_per_minute` | 180 | Slot listings per IP per minute |
+| `manage_per_ip_per_minute` | 30 | Manage page requests per IP per minute |
+| `file_match_fails_per_phone_per_hour` | 5 | Failed code matches per phone per hour |
+| `file_match_fails_per_ip_per_hour` | 30 | Failed code matches per IP per hour |
+| `route_throttle_per_minute` | 240 | Route backstop per IP per minute |
+| `link_pause_at` | 30 | Waiting requests that pause new patient requests |
+| `link_pause_notice_hours` | 6 | Hours between paused link notices |
+| `taken_alternatives` | 3 | Other times offered on "This time was just taken" |
+| `accept_files_listed` | 10 | Files the accept dialog lists |
+| `sheet_owner_names_shown` | 3 | Names in the pending row's owner hint |
+| `relationship_note_max_length` | 40 | Characters in a dependent's relationship note |
+| `expiry_nudge_enabled` | true | In-app notice before a request expires |
+| `expiry_nudge_minutes` | 120 | Minutes left that trigger it |
+| `notify_expired` | true | In-app notice when a request expires unanswered |
+| `sheet_poll_seconds` | 30 | Seconds between checks while the Appointments page is open (at least 10) |
+| `sheet_expires_soon_minutes` | 120 | A row is highlighted with less than this left |

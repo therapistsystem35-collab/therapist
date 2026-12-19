@@ -12,15 +12,19 @@ function mountAbout(locale: 'en' | 'ar'): void {
   document.body.innerHTML = renderPageParts(entry, entry.fixture, { locale, dir }).body;
 }
 
-function stubDesktop(matches: boolean): (matches: boolean) => void {
+function stubDesktop(desktop: boolean): (matches: boolean) => void {
   const listeners = new Set<(event: { matches: boolean }) => void>();
-  vi.stubGlobal('matchMedia', () => ({
-    matches,
+  const query = {
+    matches: !desktop,
     addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => listeners.add(listener),
     removeEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => listeners.delete(listener),
-  }));
+  };
+  vi.stubGlobal('matchMedia', vi.fn(() => query));
 
-  return (next) => listeners.forEach((listener) => listener({ matches: next }));
+  return (next) => {
+    query.matches = !next;
+    listeners.forEach((listener) => listener(query));
+  };
 }
 
 async function runNav(): Promise<void> {
@@ -58,23 +62,52 @@ describe('site nav enhancement', () => {
     ]);
   });
 
-  it('opens and closes the drawer with aria-expanded, state class and English labels', async () => {
-    mountAbout('ar');
+  it.each([
+    ['en', 'Open navigation', 'Close navigation'],
+    ['ar', 'فتح التنقل', 'إغلاق التنقل'],
+  ] as const)('keeps the menu labels localized in %s', async (locale, open, close) => {
+    mountAbout(locale);
     stubDesktop(false);
     await runNav();
 
-    expect(document.documentElement.classList.contains('tl-nav-enhanced')).toBe(true);
-    expect(toggle().getAttribute('aria-label')).toBe('Open navigation');
-
+    expect(window.matchMedia).toHaveBeenCalledWith('(max-width: 72rem)');
+    expect(toggle().getAttribute('aria-label')).toBe(open);
     toggle().click();
     expect(toggle().getAttribute('aria-expanded')).toBe('true');
-    expect(toggle().getAttribute('aria-label')).toBe('Close navigation');
+    expect(toggle().getAttribute('aria-label')).toBe(close);
     expect(menu().hidden).toBe(false);
     expect(document.querySelector('.tl-nav')?.classList.contains('is-menu-open')).toBe(true);
 
     toggle().click();
     expect(toggle().getAttribute('aria-expanded')).toBe('false');
-    expect(toggle().getAttribute('aria-label')).toBe('Open navigation');
+    expect(toggle().getAttribute('aria-label')).toBe(open);
+    expect(menu().hidden).toBe(true);
+  });
+
+  it('starts compact on a restored scroll position and expands at the top', async () => {
+    mountAbout('en');
+    stubDesktop(true);
+    vi.stubGlobal('scrollY', 180);
+    await runNav();
+    const nav = document.querySelector('[data-public-nav]')!;
+    expect(nav.classList.contains('is-scrolled')).toBe(true);
+    vi.stubGlobal('scrollY', 0);
+    window.dispatchEvent(new Event('scroll'));
+    expect(nav.classList.contains('is-scrolled')).toBe(false);
+  });
+
+  it('dismisses the language list first and closes the drawer when focus leaves', async () => {
+    mountAbout('ar');
+    stubDesktop(false);
+    await runNav();
+    toggle().click();
+    const trigger = menu().querySelector<HTMLElement>('[data-locale-trigger]')!;
+    trigger.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+    expect(menu().hidden).toBe(false);
+    document.querySelector<HTMLElement>('.tl-skip-link')!.focus();
     expect(menu().hidden).toBe(true);
   });
 
@@ -98,7 +131,7 @@ describe('site nav enhancement', () => {
     expect(menu().hidden).toBe(true);
   });
 
-  it('keeps the drawer open when a language is picked, and closes it when the viewport reaches 1081px', async () => {
+  it('keeps the drawer open when a language is picked, and closes it when the desktop links appear', async () => {
     mountAbout('en');
     const crossTo = stubDesktop(false);
     await runNav();

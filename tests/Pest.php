@@ -34,6 +34,8 @@ $testEnv = [
     'META_WA_ACCESS_TOKEN' => '',
     'META_WA_VERIFY_TOKEN' => '',
     'META_APP_SECRET' => '',
+    // A developer .env may point Graph at the local fake inbox; tests fake graph.facebook.com.
+    'META_WA_BASE_URL' => 'https://graph.facebook.com',
     'BOOKING_IP_HASH_KEY' => 'test-booking-ip-hash-key-do-not-use',
     'BOOKING_CODE_HASH_KEY' => 'test-booking-code-hash-key-do-not-use',
     'BOOKING_STATS_SALT' => 'test-booking-stats-salt-do-not-use',

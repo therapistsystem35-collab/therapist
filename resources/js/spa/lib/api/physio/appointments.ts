@@ -140,17 +140,7 @@ export type BookingRequestRow = {
 
 export type RecentBooking = { name: string; returning: boolean; typeLabel: string; dateLabel: string; timeLabel: string; locationName: string };
 
-/** A returning patient whose appointment moved or was cancelled and who has not been messaged. */
-export type UntoldPatient = {
-  id: string;
-  name: string;
-  kind: 'changed' | 'cancelled';
-  dateLabel: string;
-  timeLabel: string;
-  locationName: string;
-  whatsAppUrl: string | null;
-};
-export type BookingRequestSheet = { rows: BookingRequestRow[]; recent?: RecentBooking[]; untold?: UntoldPatient[]; reasons: Option[] };
+export type BookingRequestSheet = { rows: BookingRequestRow[]; recent?: RecentBooking[]; reasons: Option[] };
 
 /** The calendar booking modal; the field names are the 422 keys. */
 export type CalendarBookingFields = {
@@ -391,6 +381,10 @@ export function useProposalTimes(id: string, date: string) {
   return useQuery({
     queryKey: [...queryKeys.physio.bookingRequests, 'times', id, date] as const,
     enabled: id !== '',
+    // Keep the day picker in place while loading, without offering slots from the previous day.
+    placeholderData: (previous, query) => previous && query?.queryKey.at(-2) === id
+      ? { days: previous.days, date, slots: [] }
+      : undefined,
     // Times are checked again on submit; a list kept from an earlier opening would only mislead.
     gcTime: 0,
     queryFn: async () => (await api.get<{ data: ProposalTimes }>(`${requestUrl(id)}/times`, { params: date === '' ? {} : { date } })).data.data,
@@ -444,15 +438,5 @@ export function useDeletePatientAppointment(patientId: string) {
     invalidates: [...refreshArea, queryKeys.physio.patientRoot(patientId)],
     success: t('physio.appointments_page.toasts.appointment_deleted'),
     failure: t('physio.appointments_page.toasts.could_not_delete'),
-  });
-}
-
-/** "Message on WhatsApp" was pressed: the patient is no longer "not told". */
-export function useMarkPatientTold() {
-  return useApiMutation({
-    mutationFn: async (id: string) => (await api.post<{ data: { told: boolean } }>(apiUrl(REQUESTS, id, 'told'))).data.data,
-    invalidates: refreshArea,
-    success: null,
-    failure: t('physio.appointments_page.toasts.could_not_save'),
   });
 }
