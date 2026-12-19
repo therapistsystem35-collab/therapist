@@ -228,6 +228,8 @@ final class BookingConfirmationService
             entityId: (int) $request->id,
             actorType: $input->actorType,
             withoutActor: $input->actorUserId === null,
+            // A patient answering a proposed time is not signed in: only the hashed IP (Part C, PB2).
+            hashClientIp: $input->actorType === AuditActorType::Patient ? BookingRateLimits::auditIpHash(...) : null,
         );
 
         return new BookingConfirmationResult(BookingConfirmationResult::CONFIRMED, $request, $appointment);

@@ -8,6 +8,7 @@ use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Events\BookingRequestExpired;
+use App\Domains\Booking\Events\BookingTimeProposalClosed;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Models\BookingRequest;
 use Carbon\CarbonImmutable;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The one expiry transition (spec 9.3, 18). The sweep uses it, and so does every decision that meets a
- * pending request whose time already ran out before the sweep got to it (accept, reject, patient cancel),
+ * open request whose time already ran out before the sweep got to it (accept, reject, patient cancel),
  * so the row and the audit are the same whoever closes it, and the request is never rejected or
  * cancelled after it expired.
  *
@@ -30,11 +31,11 @@ final class BookingRequestExpiry
     ) {}
 
     /**
-     * Pending, and the response window or the slot start has passed.
+     * Open, and the response window (or the proposal's) or the slot start has passed.
      */
     public function isDue(BookingRequest $request, CarbonImmutable $now): bool
     {
-        return $request->status === BookingRequestStatus::Pending
+        return ! $request->status->isFinal()
             && $request->expires_at !== null
             && CarbonImmutable::instance($request->expires_at)->lte($now);
     }
@@ -49,6 +50,8 @@ final class BookingRequestExpiry
             return false;
         }
 
+        $proposal = $request->status === BookingRequestStatus::TimeProposed;
+
         $request->forceFill([
             'status' => BookingRequestStatus::Expired->value,
             'decided_at' => $request->expires_at,
@@ -56,7 +59,7 @@ final class BookingRequestExpiry
         $this->requests->save($request);
 
         $this->audit->log(
-            action: 'booking_request.expired',
+            action: $proposal ? 'booking_request.proposal_expired' : 'booking_request.expired',
             newValues: [
                 'status' => BookingRequestStatus::Expired->value,
                 'date' => $request->date->toDateString(),
@@ -71,7 +74,9 @@ final class BookingRequestExpiry
         // After commit: the therapist hears that it closed unanswered only once it really did (Part C, C2).
         $requestId = (int) $request->id;
         $therapistId = (int) $request->therapist_id;
-        DB::afterCommit(fn () => BookingRequestExpired::dispatch($requestId, $therapistId));
+        DB::afterCommit(fn () => $proposal
+            ? BookingTimeProposalClosed::dispatch($requestId, BookingRequestStatus::Expired->value)
+            : BookingRequestExpired::dispatch($requestId, $therapistId));
 
         return true;
     }

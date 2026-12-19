@@ -56,7 +56,9 @@ final class BookingOccupancyRepository
      * Active holds: pending requests whose phone passed a code (phone_verified),
      * whose expires_at is after $now, dated within [$fromDate, $toDate], at every
      * location, minus $excludeRequestId. Unverified pending requests never hold
-     * (spec 6.1 items 7 to 9).
+     * (spec 6.1 items 7 to 9). A request with a proposed time holds that time instead,
+     * verified or not (the therapist chose it); its `date` and `start_time` are
+     * returned as the proposed ones.
      *
      * @return Collection<int, BookingRequest>
      */
@@ -64,16 +66,28 @@ final class BookingOccupancyRepository
     {
         // Selected columns only: the encrypted identity fields are never needed here.
         return BookingRequest::query()
-            ->select(['id', 'therapist_id', 'therapist_location_id', 'date', 'start_time', 'duration_min', 'status', 'expires_at'])
+            ->select(['id', 'therapist_id', 'therapist_location_id', 'date', 'start_time', 'proposed_date', 'proposed_start_time', 'duration_min', 'status', 'expires_at'])
             ->where('therapist_id', $therapistId)
-            ->where('status', BookingRequestStatus::Pending->value)
-            // Only a phone that passed a code holds a place (spec 6.1, decision 1). OTP off: nothing does.
-            ->where('phone_verified', true)
             // expires_at is a naive timestamp stored in the app zone, so compare in that zone.
             ->where('expires_at', '>', $now->setTimezone((string) config('app.timezone')))
-            ->whereDate('date', '>=', $fromDate)
-            ->whereDate('date', '<=', $toDate)
+            ->where(fn ($held) => $held
+                // Only a phone that passed a code holds a place (spec 6.1, decision 1). OTP off: nothing does.
+                ->where(fn ($asked) => $asked
+                    ->where('status', BookingRequestStatus::Pending->value)
+                    ->where('phone_verified', true)
+                    ->whereDate('date', '>=', $fromDate)
+                    ->whereDate('date', '<=', $toDate))
+                ->orWhere(fn ($proposed) => $proposed
+                    ->where('status', BookingRequestStatus::TimeProposed->value)
+                    ->whereDate('proposed_date', '>=', $fromDate)
+                    ->whereDate('proposed_date', '<=', $toDate)))
             ->when($excludeRequestId !== null, fn ($q) => $q->whereKeyNot($excludeRequestId))
-            ->get();
+            ->get()
+            ->each(function (BookingRequest $hold): void {
+                if ($hold->status === BookingRequestStatus::TimeProposed) {
+                    $hold->date = $hold->proposed_date;
+                    $hold->start_time = $hold->proposed_start_time;
+                }
+            });
     }
 }

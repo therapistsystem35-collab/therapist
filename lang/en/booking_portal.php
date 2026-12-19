@@ -45,6 +45,8 @@ return [
         'cancelled_by_patient' => 'You cancelled this request',
         'appointment_cancelled' => 'Cancelled',
         'closed' => 'Closed',
+        'time_proposed' => 'The clinic proposed another time. Open your booking link to answer.',
+        'declined' => 'You declined the proposed time',
     ],
     'starts_soon' => 'Starts soon. Please contact the clinic to change it.',
     'cancel_request' => 'Cancel request',

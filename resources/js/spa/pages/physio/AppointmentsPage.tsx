@@ -1,5 +1,6 @@
 import { useReadOnly } from '@/components/common/readOnly';
 import { RequestContact } from '@/components/common/appointments/RequestContact';
+import { ProposalWaiting } from '@/components/common/appointments/ProposalWaiting';
 import { RecentlyBooked } from '@/components/common/appointments/RecentlyBooked';
 import { UntoldPatients } from '@/components/common/appointments/UntoldPatients';
 import { Text } from '@/components/common/Text';
@@ -42,6 +43,7 @@ import {
   useRejectBookingRequests,
   useRememberCalendarView,
   useResetRequestStrikes,
+  useWithdrawTimeProposal,
   type BookingRequestRow,
   type CalendarAppointmentDetail,
   type CalendarBookingFields,
@@ -55,6 +57,7 @@ import { LegendGroup } from '@/components/common/LegendGroup';
 import { Page } from '@/components/common/layout/Page';
 import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from './appointments/CalendarBookingFields';
 import { AppointmentDetailModal } from './appointments/AppointmentDetailModal';
+import { ProposeTimeModal } from './appointments/ProposeTimeModal';
 import { BookingPatientPicker } from './appointments/BookingPatientPicker';
 import { AppointmentsHeader } from '@/components/common/appointments/AppointmentsHeader';
 import { AppointmentsToolbar } from '@/components/common/appointments/AppointmentsToolbar';
@@ -195,6 +198,8 @@ export function AppointmentsPage(): ReactNode {
   const resetStrikes = useResetRequestStrikes();
   const acceptRequest = useAcceptBookingRequest();
   const reject = useRejectBookingRequests();
+  const withdrawProposal = useWithdrawTimeProposal();
+  const [proposing, setProposing] = useState<BookingRequestRow | null>(null);
   const rememberView = useRememberCalendarView();
   const exportPdf = useMutation({
     mutationFn: async (): Promise<boolean> => {
@@ -607,6 +612,7 @@ export function AppointmentsPage(): ReactNode {
                       ) : null}
                     </div>
                     {row.forText ? <div data-booking-for><Text size="caption">{row.forText}</Text></div> : null}
+                    {row.proposal ? <ProposalWaiting proposal={row.proposal} /> : null}
                     {row.conflictText ? <Alert tone="warning" icon={TriangleAlertIcon}>{row.conflictText}</Alert> : null}
                     {row.limitWarning ? <div data-limit-warning><Text size="caption" tone="warning">{row.limitWarning}</Text></div> : null}
                     {row.blockedText ? <Text size="caption" tone="danger" role="alert">{row.blockedText}</Text> : null}
@@ -618,7 +624,7 @@ export function AppointmentsPage(): ReactNode {
                     ) : null}
                     <RequestContact
                       phone={row.phone}
-                      whatsAppUrl={row.whatsAppUrl}
+                      whatsAppUrl={row.proposal ? row.proposal.whatsAppUrl : row.whatsAppUrl}
                       callUrl={row.callUrl}
                       whatsAppLabel={t('physio.appointments_page.whatsapp')}
                       callLabel={t('physio.appointments_page.call')}
@@ -636,6 +642,10 @@ export function AppointmentsPage(): ReactNode {
                         >{t('physio.appointments_page.accept')}</Button>
                       ) : null}
                       {row.canAccept && row.canChoose ? <Button writes variant="secondary" type="button" onClick={() => openAccept(row)}>{t('physio.appointments_page.more_options')}</Button> : null}
+                      {row.canPropose ? <Button writes variant="secondary" type="button" onClick={() => setProposing(row)}>{t('physio.appointments_page.propose_time')}</Button> : null}
+                      {row.proposal ? (
+                        <Button writes variant="secondary" type="button" disabled={withdrawProposal.isPending} onClick={() => withdrawProposal.mutate(row.id, { onSuccess: refetch })}>{t('physio.appointments_page.cancel_proposal')}</Button>
+                      ) : null}
                       <Button writes variant="danger-outline" type="button" faceClassName="ms-auto" onClick={() => setRejecting([row.id])}>{t('physio.appointments_page.reject')}</Button>
                     </div>
                   </li>
@@ -646,6 +656,8 @@ export function AppointmentsPage(): ReactNode {
           </Stack>
         </Drawer>
       ) : null}
+
+      <ProposeTimeModal row={proposing} onClose={() => setProposing(null)} onProposed={refetch} />
 
       <FormModal
         title={t('physio.appointments_page.accept_request')}

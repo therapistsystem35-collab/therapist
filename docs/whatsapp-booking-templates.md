@@ -154,3 +154,17 @@ Buttons:
 1. `View booking · عرض` → `https://theralink.cloud/booking/{{1}}`
 
 Sample values: Rami Khoury, Nov 4, 2026, 10:00 AM, Dr. Lara Haddad / رامي خوري, 4 تشرين الثاني 2026, 10:00 صباحاً, Dr. Lara Haddad
+
+## `booking_time_proposed` (NEEDS META APPROVAL)
+
+Utility, language `en`, English then Arabic. Per half: therapist display name, the time asked for, the time proposed.
+
+```text
+Hello, {{1}} proposed {{3}} instead of {{2}} for your appointment. Please confirm or decline.
+
+مرحباً، اقترح {{4}} موعد {{6}} بدلاً من {{5}}. يرجى التأكيد أو الرفض.
+```
+
+Button (URL): `Answer · الرد` → `https://theralink.cloud/booking/{{1}}`
+
+Sample values: Dr. Lara Haddad, Nov 4, 2026, 10:00 AM, Nov 5, 2026, 11:30 AM, د. لارا حداد, 4 تشرين الثاني 2026 10:00 صباحاً, 5 تشرين الثاني 2026 11:30 صباحاً

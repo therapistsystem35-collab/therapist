@@ -49,6 +49,19 @@ return [
         'subject' => 'انتهت مهلة طلب حجز',
         'line' => 'انتهت مهلة طلب الحجز من :patient ليوم :date الساعة :time قبل الرد عليه. يرى المريض أن العيادة لم تتمكن من تأكيده.',
     ],
+    'proposal_accepted' => [
+        'subject' => 'أكّد :patient الموعد المقترح: :date الساعة :time',
+        'line' => 'أكّد :patient الموعد الذي اقترحته: :date الساعة :time في :location. أصبح في تقويمك.',
+        'button' => 'افتح التقويم',
+    ],
+    'proposal_declined' => [
+        'subject' => 'رفض :patient الموعد المقترح',
+        'line' => 'رفض :patient الموعد الذي اقترحته بدلاً من طلبه ليوم :date الساعة :time. أُغلق الطلب وأصبح الوقت متاحاً.',
+    ],
+    'proposal_expired' => [
+        'subject' => 'انتهت مهلة الموعد المقترح',
+        'line' => 'لم يرد :patient على الموعد الذي اقترحته بدلاً من طلبه ليوم :date الساعة :time. أُغلق الطلب وأصبح الوقت متاحاً.',
+    ],
     'a_patient' => 'مريض',
     'the_patient' => 'المريض',
     'message_failed' => [

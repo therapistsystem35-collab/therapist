@@ -81,11 +81,18 @@ final class BookingBlockRepository
     {
         return BookingRequest::query()
             ->where('therapist_id', $therapistUserId)
-            ->where('status', BookingRequestStatus::Pending->value)
             // Expired but not yet swept: nothing left to warn about or to reject.
             ->where('expires_at', '>', CarbonImmutable::now()->setTimezone((string) config('app.timezone')))
-            ->whereDate('date', '>=', $startDate)
-            ->whereDate('date', '<=', $endDate)
+            // A proposed time holds its own day, and no longer the day asked for.
+            ->where(fn ($held) => $held
+                ->where(fn ($asked) => $asked
+                    ->where('status', BookingRequestStatus::Pending->value)
+                    ->whereDate('date', '>=', $startDate)
+                    ->whereDate('date', '<=', $endDate))
+                ->orWhere(fn ($proposed) => $proposed
+                    ->where('status', BookingRequestStatus::TimeProposed->value)
+                    ->whereDate('proposed_date', '>=', $startDate)
+                    ->whereDate('proposed_date', '<=', $endDate)))
             ->when($locationId !== null, fn ($q) => $q->where('therapist_location_id', $locationId))
             ->orderBy('date')
             ->orderBy('start_time')

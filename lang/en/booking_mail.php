@@ -56,6 +56,19 @@ return [
         'line' => ':patient\'s booking request for :date at :time expired before it was answered. The patient sees that the clinic could not confirm it.',
     ],
     // Fallbacks when a request has no name to show.
+    'proposal_accepted' => [
+        'subject' => ':patient confirmed your proposed time: :date at :time',
+        'line' => ':patient confirmed the time you proposed: :date at :time at :location. It is in your calendar.',
+        'button' => 'Open calendar',
+    ],
+    'proposal_declined' => [
+        'subject' => ':patient declined your proposed time',
+        'line' => ':patient declined the time you proposed for their request on :date at :time. The request is closed and the time is free again.',
+    ],
+    'proposal_expired' => [
+        'subject' => 'A proposed time expired',
+        'line' => ':patient did not answer the time you proposed for their request on :date at :time. The request is closed and the time is free again.',
+    ],
     'a_patient' => 'A patient',
     'the_patient' => 'the patient',
     'message_failed' => [

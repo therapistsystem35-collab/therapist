@@ -62,6 +62,8 @@ export type CalendarEvent = EventInput & {
     appointment_id?: string;
     request_id?: string;
     pending_request?: boolean;
+    /** A proposed time, held until the patient answers. */
+    held?: boolean;
     detail?: CalendarAppointmentDetail;
     duration_minutes?: number;
   };
@@ -69,7 +71,7 @@ export type CalendarEvent = EventInput & {
 
 export type CalendarFeed = BookingFormOptions & {
   events: CalendarEvent[];
-  labels: { onlineBooked: string; requestStatus: string; requestOpen: string };
+  labels: { onlineBooked: string; requestStatus: string; requestHeld?: string; requestOpen: string };
   now: string;
   stats: { today: number; remaining_week: number; missed_week: number };
   booking_enabled: boolean;
@@ -103,6 +105,10 @@ export type BookingRequestRow = {
   needsChoice: boolean;
   /** One-click accept works, and the dialog offers another way (add as a dependent). */
   canChoose: boolean;
+  /** "Propose another time" is offered: a new patient, once per request. */
+  canPropose: boolean;
+  /** A time was proposed and the patient has not answered yet; `dateLabel`/`timeLabel` stay the time asked for. */
+  proposal: { timeLabel: string; expiresLabel: string; sent: boolean; whatsAppUrl: string | null } | null;
   /** Who the patient said the booking is for, when it is not for themself. */
   forText: string | null;
   limitWarning: string | null;
@@ -355,6 +361,41 @@ export function useRejectBookingRequests() {
     invalidates: refreshArea,
     success: t('physio.appointments_page.toasts.request_rejected'),
     failure: t('physio.appointments_page.toasts.could_not_reject'),
+  });
+}
+
+export type ProposalTimes = { days: Option[]; date: string | null; slots: Option[] };
+
+/** The days and times that can be proposed for one request; `date` empty asks for the day it was asked for. */
+export function useProposalTimes(id: string, date: string) {
+  return useQuery({
+    queryKey: [...queryKeys.physio.bookingRequests, 'times', id, date] as const,
+    enabled: id !== '',
+    // Times are checked again on submit; a list kept from an earlier opening would only mislead.
+    gcTime: 0,
+    queryFn: async () => (await api.get<{ data: ProposalTimes }>(`${requestUrl(id)}/times`, { params: date === '' ? {} : { date } })).data.data,
+  });
+}
+
+type ProposalAnswer = { data: { result: string; message: string } };
+
+/** A time that cannot be offered fails with the reason on `request`. */
+export function useProposeBookingTime() {
+  return useApiMutation({
+    mutationFn: async ({ id, date, time }: { id: string; date: string; time: string }) => (await api.post<ProposalAnswer>(`${requestUrl(id)}/propose`, { date, time })).data,
+    invalidates: refreshArea,
+    success: (_, answer: ProposalAnswer) => ({ title: answer.data.message, status: 'success' as const }),
+    failure: t('physio.appointments_page.toasts.could_not_propose'),
+    form: true,
+  });
+}
+
+export function useWithdrawTimeProposal() {
+  return useApiMutation({
+    mutationFn: async (id: string) => (await api.post<ProposalAnswer>(`${requestUrl(id)}/withdraw-proposal`)).data,
+    invalidates: refreshArea,
+    success: (_, answer: ProposalAnswer) => ({ title: answer.data.message, status: 'success' as const }),
+    failure: t('physio.appointments_page.toasts.could_not_withdraw_proposal'),
   });
 }
 

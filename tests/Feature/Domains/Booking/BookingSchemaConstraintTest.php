@@ -187,7 +187,7 @@ it('rejects an unknown booking request status', function (): void {
         ->update(['status' => 'unconfirmed']);
 })->throws(QueryException::class);
 
-it('accepts all six documented statuses', function (): void {
+it('accepts every documented status', function (): void {
     foreach (\App\Domains\Booking\Enums\BookingRequestStatus::values() as $status) {
         $request = BookingRequest::factory()->create();
 
@@ -195,6 +195,18 @@ it('accepts all six documented statuses', function (): void {
 
         expect(DB::table('booking_requests')->where('id', $request->id)->value('status'))->toBe($status);
     }
+});
+
+it('stores a proposed time beside the originally requested one', function (): void {
+    $request = BookingRequest::factory()->create(['date' => '2030-01-07', 'start_time' => '10:00']);
+
+    $request->update(['status' => 'time_proposed', 'proposed_date' => '2030-01-08', 'proposed_start_time' => '11:30', 'proposed_at' => now()]);
+    $request->refresh();
+
+    expect($request->proposed_date->toDateString())->toBe('2030-01-08')
+        ->and(substr((string) $request->proposed_start_time, 0, 5))->toBe('11:30')
+        ->and($request->date->toDateString())->toBe('2030-01-07')
+        ->and($request->isFinal())->toBeFalse();
 });
 
 it('rejects an unknown request source', function (): void {

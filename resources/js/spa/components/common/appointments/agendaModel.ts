@@ -21,7 +21,7 @@ export type AgendaItem = {
   detail: CalendarAppointmentDetail | null;
 };
 
-export type AgendaLabels = { onlineBooked: string; requestStatus: string };
+export type AgendaLabels = { onlineBooked: string; requestStatus: string; requestHeld?: string };
 
 const STATUSES: AgendaStatus[] = ['scheduled', 'completed', 'missed', 'cancelled', 'pending'];
 
@@ -53,7 +53,7 @@ export function toAgendaItems(events: CalendarEvent[], labels: AgendaLabels | un
       end: typeof event.end === 'string' ? event.end : event.start,
       name: event.title ?? '',
       typeLabel: detail === null ? '' : chainText(TYPE_KEYS, detail.typeClass, detail.typeLabel),
-      statusLabel: status === 'pending' ? (labels?.requestStatus ?? '') : (detail === null ? '' : chainText(STATUS_KEYS, status, detail.statusLabel)),
+      statusLabel: status === 'pending' ? ((event.extendedProps?.held ? labels?.requestHeld : labels?.requestStatus) ?? '') : (detail === null ? '' : chainText(STATUS_KEYS, status, detail.statusLabel)),
       status,
       online: classes.includes('appt-fc-event--online'),
       privateLocation: detail?.isPrivateLocation ?? classes.includes('appt-loc-fc-event--private'),

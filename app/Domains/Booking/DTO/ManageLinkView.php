@@ -35,6 +35,15 @@ final readonly class ManageLinkView
     /** The clinic marked the appointment completed: the visit took place. */
     public const string COMPLETED = 'completed';
 
+    /** The clinic offered another time: the patient confirms or declines it. */
+    public const string TIME_PROPOSED = 'time_proposed';
+
+    /** The patient declined the proposed time. */
+    public const string DECLINED = 'declined';
+
+    /** The proposed time ran out unanswered. */
+    public const string PROPOSAL_EXPIRED = 'proposal_expired';
+
     public const string REJECTED = 'rejected';
 
     public const string EXPIRED = 'expired';
@@ -78,5 +87,10 @@ final readonly class ManageLinkView
         public int $durationMin = 0,
         /** The zone the times are labelled in. */
         public string $zone = 'UTC',
+        /** The time asked for, while another one is proposed. */
+        public ?CarbonImmutable $previousDate = null,
+        public ?string $previousTime = null,
+        /** Still waiting for the clinic after it took a proposal back. */
+        public bool $proposalWithdrawn = false,
     ) {}
 }

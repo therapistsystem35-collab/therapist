@@ -16,6 +16,7 @@ use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Jobs\Concerns\DefersWhatsAppSends;
 use App\Domains\Booking\Enums\BookingPatientMessage;
+use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingPatientMessageBuilder;
 use App\Domains\Booking\Services\BookingPatientMessages;
@@ -75,9 +76,14 @@ final class SendBookingPatientMessageJob implements ShouldQueue
 
         // Changed and cancelled are sent once by what the patient knows (SendBookingChangeNoticeJob), so a
         // time moved to, left and moved to again is told again.
-        $once = $kind === BookingPatientMessage::Accepted || $kind === BookingPatientMessage::Rejected;
+        $once = $kind === BookingPatientMessage::Accepted || $kind === BookingPatientMessage::Rejected || $kind === BookingPatientMessage::TimeProposed;
 
         if ($request === null || $request->purged_at !== null || ! BookingPatientMessages::enabled() || ($once && Cache::has($this->sentKey()))) {
+            return;
+        }
+
+        // Withdrawn or answered before the queue got here: there is nothing left to offer. Already sent: once.
+        if ($kind === BookingPatientMessage::TimeProposed && ($request->status !== BookingRequestStatus::TimeProposed || $request->proposal_sent_at !== null)) {
             return;
         }
 
@@ -133,6 +139,10 @@ final class SendBookingPatientMessageJob implements ShouldQueue
         }
 
         Cache::put($this->sentKey(), true, self::REMEMBER_SECONDS);
+
+        if ($kind === BookingPatientMessage::TimeProposed) {
+            $request->forceFill(['proposal_sent_at' => now()])->save();
+        }
     }
 
     protected function freshWhatsAppSendCopy(): static

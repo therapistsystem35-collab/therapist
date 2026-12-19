@@ -44,6 +44,8 @@ return [
         'cancelled_by_patient' => 'ألغيت هذا الطلب',
         'appointment_cancelled' => 'ملغى',
         'closed' => 'مغلق',
+        'time_proposed' => 'اقترحت العيادة موعداً آخر. افتح رابط حجزك للرد.',
+        'declined' => 'رفضت الموعد المقترح',
     ],
     'starts_soon' => 'يبدأ قريباً. يرجى التواصل مع العيادة لتغييره.',
     'cancel_request' => 'إلغاء الطلب',

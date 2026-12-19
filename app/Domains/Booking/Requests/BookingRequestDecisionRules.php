@@ -37,4 +37,23 @@ final class BookingRequestDecisionRules
             'text' => ['nullable', 'string', 'max:'.BookingRejectReason::OTHER_MAX_LENGTH],
         ];
     }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public static function times(): array
+    {
+        return ['date' => ['nullable', 'date_format:Y-m-d']];
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public static function propose(): array
+    {
+        return [
+            'date' => ['required', 'date_format:Y-m-d'],
+            'time' => ['required', 'date_format:H:i'],
+        ];
+    }
 }

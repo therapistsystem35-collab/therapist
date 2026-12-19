@@ -62,6 +62,21 @@ final class BookingNotificationService
         $this->therapist->requestExpired($requestId);
     }
 
+    public function proposalAccepted(int $requestId): void
+    {
+        $this->therapist->proposalAccepted($requestId);
+    }
+
+    public function proposalDeclined(int $requestId): void
+    {
+        $this->therapist->proposalDeclined($requestId);
+    }
+
+    public function proposalExpired(int $requestId): void
+    {
+        $this->therapist->proposalExpired($requestId);
+    }
+
     public function confirmationNotDelivered(int $requestId): void
     {
         $this->therapist->confirmationNotDelivered($requestId);

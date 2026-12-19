@@ -24,10 +24,18 @@ function legalBookingTransitions(): array
         ['pending', 'expired'],
         ['pending', 'cancelled_by_patient'],
         ['pending', 'void'],
+        ['pending', 'time_proposed'],
+        ['time_proposed', 'pending'],
+        ['time_proposed', 'accepted'],
+        ['time_proposed', 'rejected'],
+        ['time_proposed', 'declined'],
+        ['time_proposed', 'expired'],
+        ['time_proposed', 'cancelled_by_patient'],
+        ['time_proposed', 'void'],
     ];
 }
 
-it('allows exactly the five transitions out of pending', function (): void {
+it('allows exactly the listed transitions out of the open statuses', function (): void {
     foreach (legalBookingTransitions() as [$from, $to]) {
         expect(BookingRequestStatus::from($from)->canTransitionTo(BookingRequestStatus::from($to)))
             ->toBeTrue("{$from} -> {$to} should be allowed");
@@ -61,24 +69,25 @@ it('never allows a status to transition to itself', function (): void {
     }
 });
 
-it('treats every status except pending as final, and finals have no exits', function (): void {
-    expect(BookingRequestStatus::Pending->isFinal())->toBeFalse();
-
+it('keeps pending and time_proposed open, and every other status final with no exits', function (): void {
     foreach (BookingRequestStatus::cases() as $status) {
-        if ($status === BookingRequestStatus::Pending) {
-            continue;
-        }
+        $open = in_array($status, [BookingRequestStatus::Pending, BookingRequestStatus::TimeProposed], true);
 
-        expect($status->isFinal())->toBeTrue("{$status->value} should be final")
-            ->and($status->allowedTransitions())->toBe([], "{$status->value} must have no exits");
+        expect($status->isFinal())->toBe(! $open, "{$status->value} finality");
+
+        if (! $open) {
+            expect($status->allowedTransitions())->toBe([], "{$status->value} must have no exits");
+        }
     }
 });
 
-it('covers the six statuses of spec 9.1 and nothing else', function (): void {
+it('covers the documented statuses and nothing else', function (): void {
     expect(BookingRequestStatus::values())->toBe([
         'pending',
+        'time_proposed',
         'accepted',
         'rejected',
+        'declined',
         'expired',
         'cancelled_by_patient',
         'void',

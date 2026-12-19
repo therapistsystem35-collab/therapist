@@ -123,6 +123,8 @@ final class BookingRequestRepository implements IBookingRequestRepository
             ->whereIn('status', [
                 BookingRequestStatus::Accepted->value,
                 BookingRequestStatus::Pending->value,
+                BookingRequestStatus::TimeProposed->value,
+                BookingRequestStatus::Declined->value,
                 BookingRequestStatus::Rejected->value,
                 BookingRequestStatus::Expired->value,
             ])
@@ -136,7 +138,7 @@ final class BookingRequestRepository implements IBookingRequestRepository
         $lapsed = BookingRequest::query()
             ->where('therapist_id', $therapistId)
             ->where('source', BookingRequestSource::PublicLink->value)
-            ->where('status', BookingRequestStatus::Pending->value)
+            ->whereIn('status', BookingRequestStatus::openValues())
             ->where('created_at', '>=', $from->setTimezone($zone))
             ->where('created_at', '<', $to->setTimezone($zone))
             ->where('expires_at', '<=', CarbonImmutable::now()->setTimezone($zone))
@@ -144,8 +146,8 @@ final class BookingRequestRepository implements IBookingRequestRepository
 
         return [
             'bookings' => (int) ($rows[BookingRequestStatus::Accepted->value] ?? 0),
-            'waiting' => (int) ($rows[BookingRequestStatus::Pending->value] ?? 0) - $lapsed,
-            'declined' => (int) ($rows[BookingRequestStatus::Rejected->value] ?? 0) + (int) ($rows[BookingRequestStatus::Expired->value] ?? 0) + $lapsed,
+            'waiting' => (int) ($rows[BookingRequestStatus::Pending->value] ?? 0) + (int) ($rows[BookingRequestStatus::TimeProposed->value] ?? 0) - $lapsed,
+            'declined' => (int) ($rows[BookingRequestStatus::Rejected->value] ?? 0) + (int) ($rows[BookingRequestStatus::Expired->value] ?? 0) + (int) ($rows[BookingRequestStatus::Declined->value] ?? 0) + $lapsed,
         ];
     }
 
@@ -159,7 +161,7 @@ final class BookingRequestRepository implements IBookingRequestRepository
     {
         return BookingRequest::query()
             ->where('therapist_id', $therapistId)
-            ->where('status', BookingRequestStatus::Pending->value)
+            ->whereIn('status', BookingRequestStatus::openValues())
             ->where('expires_at', '>', $now->setTimezone((string) config('app.timezone')));
     }
 }

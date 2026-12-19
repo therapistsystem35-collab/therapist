@@ -10,6 +10,7 @@ use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentCalendarQueryService;
 use App\Domains\Appointments\Services\AppointmentClock;
+use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Repositories\BlockedPhoneRepository;
 use App\Domains\Booking\Services\BookingRequestSheetService;
@@ -117,9 +118,11 @@ final class AppointmentCalendarFeed
 
         return $this->requests
             ->pendingRequests($therapistId)
-            ->filter(fn (BookingRequest $request): bool => $request->date->toDateString() >= $start && $request->date->toDateString() <= $endInclusive)
+            ->filter(fn (BookingRequest $request): bool => $request->heldDate() >= $start && $request->heldDate() <= $endInclusive)
             ->map(function (BookingRequest $request): array {
-                $startWall = CarbonImmutable::parse($request->date->toDateString().' '.substr((string) $request->start_time, 0, 5), 'UTC');
+                // A proposed time is held for the patient: it shows where it holds, never as booked.
+                $held = $request->status === BookingRequestStatus::TimeProposed;
+                $startWall = CarbonImmutable::parse($request->heldDate().' '.$request->heldTime(), 'UTC');
                 $endAt = $startWall->addMinutes(max(1, (int) $request->duration_min));
                 $displayEnd = $endAt->gt($startWall->endOfDay()) ? $startWall->endOfDay() : $endAt;
                 $name = $request->patient !== null
@@ -127,7 +130,7 @@ final class AppointmentCalendarFeed
                     : trim((string) $request->full_name);
 
                 return [
-                    'title' => __('booking.physio_calendar.request_title', ['name' => $name !== '' ? $name : __('booking.physio_calendar.request_patient')]),
+                    'title' => __($held ? 'booking.proposal.calendar_title' : 'booking.physio_calendar.request_title', ['name' => $name !== '' ? $name : __('booking.physio_calendar.request_patient')]),
                     'start' => $startWall->format(self::WALL_FORMAT),
                     'end' => $displayEnd->format(self::WALL_FORMAT),
                     'editable' => false,
@@ -137,6 +140,7 @@ final class AppointmentCalendarFeed
                     'extendedProps' => [
                         'status' => 'pending',
                         'pending_request' => true,
+                        'held' => $held,
                         'request_id' => (int) $request->id,
                         'duration_minutes' => (int) $request->duration_min,
                     ],

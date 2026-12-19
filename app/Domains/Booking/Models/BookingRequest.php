@@ -87,6 +87,11 @@ class BookingRequest extends Model
         'therapist_known_state',
         'therapist_notice_token',
         'patient_change_count',
+        'proposed_date',
+        'proposed_start_time',
+        'proposed_at',
+        'proposed_by',
+        'proposal_sent_at',
     ];
 
     protected function casts(): array
@@ -96,6 +101,9 @@ class BookingRequest extends Model
             'source' => BookingRequestSource::class,
             'patient_type' => BookingPatientType::class,
             'date' => 'date',
+            'proposed_date' => 'date',
+            'proposed_at' => 'datetime',
+            'proposal_sent_at' => 'datetime',
             'duration_min' => 'integer',
             'confirmed_directly' => 'boolean',
             'phone_verified' => 'boolean',
@@ -173,7 +181,29 @@ class BookingRequest extends Model
         $query->where('status', BookingRequestStatus::Pending->value);
     }
 
+    /**
+     * Still waiting for someone: the therapist (pending) or the patient (time proposed).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeOpen(Builder $query): void
+    {
+        $query->whereIn('status', BookingRequestStatus::openValues());
+    }
+
     // ─── Derived state ───────────────────────────────────────────────────────
+
+    /** The day this request holds: the proposed one while a proposal waits, else the one asked for. */
+    public function heldDate(): string
+    {
+        return ($this->status === BookingRequestStatus::TimeProposed ? $this->proposed_date : $this->date)->toDateString();
+    }
+
+    /** The start time (H:i) this request holds. */
+    public function heldTime(): string
+    {
+        return substr((string) ($this->status === BookingRequestStatus::TimeProposed ? $this->proposed_start_time : $this->start_time), 0, 5);
+    }
 
     public function isFinal(): bool
     {

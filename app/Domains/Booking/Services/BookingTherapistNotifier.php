@@ -198,6 +198,22 @@ final class BookingTherapistNotifier
         $this->announce($requestId, SystemNotificationType::BOOKING_REQUEST_EXPIRED, 'expired', false, [], PublicLocale::DEFAULT);
     }
 
+    /** The patient confirmed a proposed time: in-app, email if on. */
+    public function proposalAccepted(int $requestId): void
+    {
+        $this->announce($requestId, SystemNotificationType::BOOKING_CONFIRMED, 'proposal_accepted', true);
+    }
+
+    public function proposalDeclined(int $requestId): void
+    {
+        $this->announce($requestId, SystemNotificationType::BOOKING_CANCELLED, 'proposal_declined', false);
+    }
+
+    public function proposalExpired(int $requestId): void
+    {
+        $this->announce($requestId, SystemNotificationType::BOOKING_REQUEST_EXPIRED, 'proposal_expired', false);
+    }
+
     /**
      * @param  array<string, string>  $extra  more placeholders for the line
      * @param  string|null  $pinnedLocale  fixed locale for this notice; null follows the therapist's language, then the app locale

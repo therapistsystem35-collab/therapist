@@ -53,12 +53,14 @@ final class BookingRequestSheetService
         private readonly IBookingRequestRepository $requests,
         private readonly AppointmentClock $clock,
         private readonly BookingExpiryWatchdog $watchdog,
+        private readonly BookingTokenService $tokens,
     ) {}
 
     /**
      * Pending requests that can still be answered, soonest slot first and, for the same slot, the one that
      * runs out first. One past `expires_at` is waiting for the expiry job and is not shown, because it cannot
-     * be accepted any more.
+     * be accepted any more. One with a proposed time is listed too, as waiting for the patient, and is sorted
+     * by the time it holds.
      *
      * @return Collection<int, BookingRequest>
      */
@@ -66,14 +68,16 @@ final class BookingRequestSheetService
     {
         return BookingRequest::query()
             ->where('therapist_id', $therapistId)
-            ->pending()
+            ->open()
             ->where('expires_at', '>', CarbonImmutable::now()->setTimezone((string) config('app.timezone')))
             ->with(['patient.user', 'therapistLocation', 'therapist.therapistProfile'])
             ->orderBy('date')
             ->orderBy('start_time')
             ->orderBy('expires_at')
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->sortBy(fn (BookingRequest $request): string => $request->heldDate().' '.$request->heldTime())
+            ->values();
     }
 
     /**
@@ -88,7 +92,7 @@ final class BookingRequestSheetService
 
         return BookingRequest::query()
             ->where('therapist_id', $therapistId)
-            ->pending()
+            ->open()
             ->where('expires_at', '>', CarbonImmutable::now()->setTimezone((string) config('app.timezone')))
             ->orderBy('id')
             ->pluck('id')
@@ -162,7 +166,7 @@ final class BookingRequestSheetService
         return $pending->filter(function (BookingRequest $other) use ($request, $start, $end): bool {
             if ($other->id === $request->id
                 || $other->therapist_location_id !== $request->therapist_location_id
-                || ! $other->date->isSameDay($request->date)) {
+                || $other->heldDate() !== $request->heldDate()) {
                 return false;
             }
 
@@ -177,7 +181,7 @@ final class BookingRequestSheetService
      */
     private function minutes(BookingRequest $request): array
     {
-        [$hours, $minutes] = array_map('intval', explode(':', substr((string) $request->start_time, 0, 5)));
+        [$hours, $minutes] = array_map('intval', explode(':', $request->heldTime()));
         $start = $hours * 60 + $minutes;
 
         return [$start, $start + (int) $request->duration_min];
@@ -219,7 +223,9 @@ final class BookingRequestSheetService
      */
     private function row(BookingRequest $request, CarbonImmutable $now, int $sameTime): array
     {
-        $conflict = $this->conflictFor($request);
+        $waiting = $request->status === BookingRequestStatus::TimeProposed;
+        // While a proposal waits, the time asked for is released: nothing to flag on it.
+        $conflict = $waiting ? null : $this->conflictFor($request);
         $blocked = $this->blockedPhones->isBlocked((int) $request->therapist_id, (string) $request->phone_hash);
         $start = CarbonImmutable::parse($request->date->toDateString().' '.substr((string) $request->start_time, 0, 5));
         $patient = $request->patient;
@@ -275,7 +281,11 @@ final class BookingRequestSheetService
                 self::CONFLICT_SLOT => __('booking.sheet.conflict_slot'),
                 default => null,
             },
-            'canAccept' => $conflict === null && ! $blocked,
+            'canAccept' => ! $waiting && $conflict === null && ! $blocked,
+            // One proposal per request, new patients only, and only when the accept needs no file choice.
+            'canPropose' => ! $waiting && ! $returning && ! $blocked && $request->proposed_at === null
+                && in_array(BookingAcceptResolution::Auto, $options->choices, true),
+            'proposal' => $waiting ? $this->proposal($request, $name, $arabic) : null,
             // Only ever this therapist's own patients' names: the owner's own file, or a dependent's the
             // phone reaches. Null when the phone reaches no file here.
             'ownerPatientName' => $fileNames !== [] ? implode(', ', $fileNames) : null,
@@ -295,6 +305,50 @@ final class BookingRequestSheetService
             // Whether a reject or accept sends the patient a WhatsApp, so the dialog can say so truthfully.
             'messagesPatient' => BookingPatientMessages::enabled(),
         ];
+    }
+
+    /**
+     * The time offered to the patient, until when, and a link to send it by hand (a patient the message did
+     * not reach, or one without WhatsApp messages from TheraLink).
+     *
+     * @return array{timeLabel: string, expiresLabel: string, sent: bool, whatsAppUrl: ?string, manageUrl: string}
+     */
+    private function proposal(BookingRequest $request, string $name, bool $arabic): array
+    {
+        $start = CarbonImmutable::parse($request->heldDate().' '.$request->heldTime());
+        $expires = CarbonImmutable::instance($request->expires_at)->setTimezone($this->clock->practiceZone((int) $request->therapist_id));
+        $label = static fn (CarbonImmutable $at): string => $arabic
+            ? BookingPatientDate::day($at, 'ar').' · '.LevantineArabicDate::time($at)
+            : $at->format('D, M j').' · '.$at->format('g:i A');
+        $url = route('booking.manage.show', ['token' => $this->tokens->forRequest((string) $request->uuid)]);
+
+        return [
+            'timeLabel' => $label($start),
+            'expiresLabel' => $label($expires),
+            'sent' => $request->proposal_sent_at !== null,
+            'whatsAppUrl' => BookingContactLinks::whatsApp($request->phone_e164, $this->proposalPrefill($request, $name, $url)),
+            'manageUrl' => $url,
+        ];
+    }
+
+    private function proposalPrefill(BookingRequest $request, string $name, string $url): string
+    {
+        $locale = BookingMessageText::normalizeLocale($request->locale);
+        $when = static function (string $date, string $time) use ($locale): string {
+            $day = CarbonImmutable::parse($date);
+
+            return BookingPatientDate::day($day, $locale).' '.BookingPatientDate::time($time, $locale);
+        };
+
+        return __('booking.prefill.proposal', [
+            ...$this->sanitizer->sanitize([
+                'name' => (string) (preg_split('/\s+/u', $name, 2, PREG_SPLIT_NO_EMPTY)[0] ?? ''),
+                'therapist' => $request->therapist !== null ? BookingTherapistName::forLocale($request->therapist, $locale) : '',
+                'new' => $when($request->heldDate(), $request->heldTime()),
+                'old' => $when($request->date->toDateString(), substr((string) $request->start_time, 0, 5)),
+            ], ['name' => '', 'therapist' => '', 'new' => '', 'old' => '']),
+            'url' => $url,
+        ], $locale);
     }
 
     /**

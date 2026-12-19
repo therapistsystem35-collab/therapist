@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\PublicSite;
 
+use App\Domains\Booking\Actions\AnswerTimeProposalAction;
 use App\Domains\Booking\Actions\CancelAppointmentByPatientAction;
 use App\Domains\Booking\Actions\CancelBookingRequestByPatientAction;
 use App\Domains\Booking\Actions\ChangeAppointmentByPatientAction;
 use App\Domains\Booking\DTO\ManageCancelResult;
 use App\Domains\Booking\DTO\ManageChangeResult;
 use App\Domains\Booking\DTO\ManageLinkView;
+use App\Domains\Booking\DTO\TimeProposalResult;
 use App\Domains\Booking\Enums\BookingScreen;
 use App\Domains\Booking\Presentation\Screens\BareScreen;
 use App\Domains\Booking\Presentation\Screens\ManageChangeScreen;
@@ -38,6 +40,7 @@ final class BookingManageController
         private readonly BareScreen $bare,
         private readonly ChangeAppointmentByPatientAction $changeAppointment,
         private readonly ManageChangeScreen $changeScreen,
+        private readonly AnswerTimeProposalAction $answerProposal,
     ) {}
 
     public function show(Request $request, string $token): Response|JsonResponse
@@ -102,6 +105,30 @@ final class BookingManageController
         }
 
         return $show->with('manage_notice', $this->cancelNotice($result, $kind));
+    }
+
+    /**
+     * Confirm or decline a proposed time. The page then shows where the booking stands; the notice says what
+     * this answer did.
+     */
+    public function answer(Request $request, string $token, string $answer): Response|JsonResponse|RedirectResponse
+    {
+        if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
+            return $this->limited();
+        }
+
+        $result = $this->answerProposal->execute($token, $answer === 'confirm');
+        $show = redirect()->route('booking.manage.show', ['token' => $token]);
+        $notice = match ($result->status) {
+            TimeProposalResult::CONFIRMED => 'proposal_confirmed',
+            TimeProposalResult::DECLINED => 'proposal_declined',
+            TimeProposalResult::SLOT_UNAVAILABLE => 'proposal_slot_gone',
+            TimeProposalResult::ALREADY_HANDLED => 'proposal_answered',
+            default => null,
+        };
+
+        // An expired one needs no notice: the page shows that state.
+        return $notice !== null ? $show->with('manage_notice', $notice) : $show;
     }
 
     /**

@@ -50,6 +50,10 @@ final class BookingPatientMessageBuilder
         $day = CarbonImmutable::parse($date);
         $clock = CarbonImmutable::createFromFormat('H:i', $time);
 
+        if ($kind === BookingPatientMessage::TimeProposed) {
+            return $this->timeProposed($request, $therapistEn, $therapistAr, $day, $clock);
+        }
+
         $english = [$name, $day->format('M j, Y'), $clock->format('g:i A'), $therapistEn];
         $arabic = [$name, LevantineArabicDate::date($day), LevantineArabicDate::time($clock), $therapistAr];
         $fallbacksEn = ['Patient', 'soon', 'soon', 'Therapist'];
@@ -81,6 +85,27 @@ final class BookingPatientMessageBuilder
             : [0 => $manage];
 
         return new WhatsAppTemplateMessage($kind->template(), WhatsAppTemplate::LANGUAGE, $body, $buttons);
+    }
+
+    /**
+     * Therapist, the time asked for, the time proposed ($day and $clock), per half.
+     */
+    private function timeProposed(BookingRequest $request, string $therapistEn, string $therapistAr, CarbonImmutable $day, CarbonImmutable $clock): WhatsAppTemplateMessage
+    {
+        $askedDay = CarbonImmutable::parse($request->date->toDateString());
+        $askedClock = CarbonImmutable::createFromFormat('H:i', substr((string) $request->start_time, 0, 5));
+        $english = static fn (CarbonImmutable $d, CarbonImmutable $t): string => $d->format('M j, Y').', '.$t->format('g:i A');
+        $arabic = static fn (CarbonImmutable $d, CarbonImmutable $t): string => LevantineArabicDate::date($d).' '.LevantineArabicDate::time($t);
+
+        $body = array_values($this->sanitizer->sanitize(
+            [
+                $therapistEn, $english($askedDay, $askedClock), $english($day, $clock),
+                ...array_map(static fn (string $value): string => UnicodeIsolate::wrap($value), [$therapistAr, $arabic($askedDay, $askedClock), $arabic($day, $clock)]),
+            ],
+            ['Therapist', 'your time', 'another time', 'Therapist', 'موعدك', 'موعد آخر'],
+        ));
+
+        return new WhatsAppTemplateMessage(BookingPatientMessage::TimeProposed->template(), WhatsAppTemplate::LANGUAGE, $body, [0 => $this->tokens->forRequest((string) $request->uuid)]);
     }
 
     /**

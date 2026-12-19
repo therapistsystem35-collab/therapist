@@ -15,6 +15,7 @@ enum BookingPatientMessage: string
     case Rejected = 'rejected';
     case Changed = 'changed';
     case Cancelled = 'cancelled';
+    case TimeProposed = 'time_proposed';
 
     public function template(): WhatsAppTemplate
     {
@@ -23,6 +24,7 @@ enum BookingPatientMessage: string
             self::Rejected => WhatsAppTemplate::BookingRejected,
             self::Changed => WhatsAppTemplate::BookingChanged,
             self::Cancelled => WhatsAppTemplate::BookingCancelled,
+            self::TimeProposed => WhatsAppTemplate::BookingTimeProposed,
         };
     }
 

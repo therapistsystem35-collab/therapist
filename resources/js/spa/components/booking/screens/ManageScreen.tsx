@@ -21,6 +21,8 @@ export interface ManageFlags {
   insideCutoff: boolean;
   bookAgain: boolean;
   addToCalendar: boolean;
+  /** Confirm and Decline for a time the clinic proposed. */
+  answerProposal?: boolean;
   change: boolean;
   /** The patient used their changes: the clinic has to do the next one. */
   changeLimit?: boolean;
@@ -36,6 +38,7 @@ export interface ManageProps extends BookingProps {
   bookUrl: string | null;
   calendarUrls: { google: string } | null;
   notice: string | null;
+  proposal?: { previousDate: DayLabel; previousTimeLabel: string; expiresDate: DayLabel; expiresTimeLabel: string; slotGone: boolean } | null;
   kind?: 'request' | 'appointment';
   /** Change screen only. */
   locations?: { id: number; name: string; address: string }[];
@@ -77,6 +80,11 @@ const NOTICES: Record<string, { key: string; tone: 'ok' | 'warn' }> = {
   change_slot_taken: { key: 'notice_change_slot_taken', tone: 'warn' },
   change_patient_busy: { key: 'notice_change_patient_busy', tone: 'warn' },
   change_not_allowed: { key: 'notice_change_not_allowed', tone: 'warn' },
+  proposal_confirmed: { key: 'notice_proposal_confirmed', tone: 'ok' },
+  proposal_declined: { key: 'notice_proposal_declined', tone: 'ok' },
+  proposal_slot_gone: { key: 'notice_proposal_slot_gone', tone: 'warn' },
+  proposal_answered: { key: 'notice_proposal_answered', tone: 'warn' },
+  proposal_withdrawn: { key: 'notice_proposal_withdrawn', tone: 'warn' },
 };
 
 /** The patient's private booking page: the status in plain words, then what it offers. */
@@ -112,6 +120,8 @@ function Manage({ props }: { props: ManageProps }): ReactNode {
       </div>
 
       {props.showDetails ? <SummaryList summary={props.summary} /> : null}
+
+      {flags.answerProposal && props.proposal ? <ProposalAnswer props={props} proposal={props.proposal} /> : null}
 
       {props.calendarUrls?.google ? (
         <div className="mt-5 flex flex-col gap-3 sm:flex-row [&>a]:sm:flex-1" data-action="add-to-calendar">
@@ -173,6 +183,49 @@ function Manage({ props }: { props: ManageProps }): ReactNode {
           </p>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** The time the clinic offers instead: what it replaces, until when, and Confirm or Decline. */
+function ProposalAnswer({ props, proposal }: { props: ManageProps; proposal: NonNullable<ManageProps['proposal']> }): ReactNode {
+  const { t } = useT();
+  const { submit, pending } = useBookingActions();
+  // Declining closes the request for good, so it takes a second press.
+  const [declining, setDeclining] = useState(false);
+  const answer = (choice: 'confirm' | 'decline') => void submit(`/booking/${props.token}/proposal/${choice}`, {});
+
+  return (
+    <div className="mt-4 flex flex-col gap-3" data-proposal>
+      <p className="m-0 font-semibold" data-proposal-old>
+        {t('booking.manage.proposal_old', { day: proposal.previousDate.day_with_year, time: proposal.previousTimeLabel })}
+      </p>
+      <p className="m-0 text-tl-muted">{t('booking.manage.proposal_expires', { day: proposal.expiresDate.day_with_year, time: proposal.expiresTimeLabel })}</p>
+      {proposal.slotGone ? (
+        <div className={bookingAlertClass('warn', 'm-0')} role="alert" data-proposal-slot-gone>{t('booking.manage.proposal_slot_gone')}</div>
+      ) : null}
+      {declining ? (
+        <>
+          <p className="m-0" role="status">{t('booking.manage.proposal_decline_question')}</p>
+          <button type="button" className={bookingButtonClass('danger', 'w-full')} disabled={pending} onClick={() => answer('decline')} data-confirm-decline>
+            {t('booking.manage.proposal_decline_yes')}
+          </button>
+          <button type="button" className={bookingButtonClass('secondary', 'w-full')} disabled={pending} onClick={() => setDeclining(false)}>
+            {t('booking.manage.proposal_decline_no')}
+          </button>
+        </>
+      ) : (
+        <>
+          {proposal.slotGone ? null : (
+            <button type="button" className={bookingButtonClass('primary', 'w-full')} disabled={pending} aria-busy={pending ? 'true' : undefined} onClick={() => answer('confirm')} data-proposal-confirm>
+              {t('booking.manage.proposal_confirm')}
+            </button>
+          )}
+          <button type="button" className={bookingButtonClass('danger-quiet', 'w-full')} disabled={pending} onClick={() => setDeclining(true)} data-proposal-decline>
+            {t('booking.manage.proposal_decline')}
+          </button>
+        </>
+      )}
     </div>
   );
 }

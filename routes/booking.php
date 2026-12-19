@@ -77,6 +77,7 @@ Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, 
         Route::get('/', [BookingManageController::class, 'show'])->name('show');
         Route::get('/cancel/{kind}', [BookingManageController::class, 'confirm'])->where('kind', 'request|appointment')->name('confirm');
         Route::post('/cancel/{kind}', [BookingManageController::class, 'cancel'])->where('kind', 'request|appointment')->name('cancel');
+        Route::post('/proposal/{answer}', [BookingManageController::class, 'answer'])->where('answer', 'confirm|decline')->name('proposal');
         Route::get('/change', [BookingManageController::class, 'change'])->name('change');
         Route::post('/change', [BookingManageController::class, 'applyChange'])->name('change.apply');
         Route::get('/calendar/google', [BookingManageController::class, 'calendar'])->name('calendar');

@@ -76,6 +76,7 @@ use App\Http\Controllers\Api\Physio\PhysioAppointmentDetailContextController;
 use App\Http\Controllers\Api\Physio\PhysioAppointmentsChainController;
 use App\Http\Controllers\Api\Physio\PhysioAppointmentStatusController;
 use App\Http\Controllers\Api\Physio\PhysioAssignedTemplateController;
+use App\Http\Controllers\Api\Physio\PhysioBookingProposalController;
 use App\Http\Controllers\Api\Physio\PhysioBookingSettingsController;
 use App\Http\Controllers\Api\Physio\PhysioBookingStrikesController;
 use App\Http\Controllers\Api\Physio\PhysioCalendarController;
@@ -466,6 +467,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
                 Route::post('/booking-requests/reject', [PhysioCalendarController::class, 'rejectRequests'])->name('booking-requests.reject');
                 Route::post('/booking-requests/{bookingRequest}/told', [PhysioCalendarController::class, 'patientTold'])->name('booking-requests.told');
                 Route::post('/booking-requests/{bookingRequest}/accept', [PhysioCalendarController::class, 'acceptRequest'])->name('booking-requests.accept');
+                Route::get('/booking-requests/{bookingRequest}/times', [PhysioBookingProposalController::class, 'times'])->name('booking-requests.times');
+                Route::post('/booking-requests/{bookingRequest}/propose', [PhysioBookingProposalController::class, 'propose'])->name('booking-requests.propose');
+                Route::post('/booking-requests/{bookingRequest}/withdraw-proposal', [PhysioBookingProposalController::class, 'withdraw'])->name('booking-requests.withdraw-proposal');
                 Route::post('/booking-requests/{bookingRequest}/reset-strikes', [PhysioBookingStrikesController::class, 'resetForRequest'])->name('booking-requests.reset-strikes');
             });
             Route::get('/case-suggestions', PhysioCaseSuggestionsController::class)->name('case-suggestions');

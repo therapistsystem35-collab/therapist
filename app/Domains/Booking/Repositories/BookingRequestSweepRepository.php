@@ -24,7 +24,7 @@ final class BookingRequestSweepRepository
     public function expiredPendingIds(CarbonImmutable $now, int $limit): array
     {
         return BookingRequest::query()
-            ->where('status', BookingRequestStatus::Pending->value)
+            ->whereIn('status', BookingRequestStatus::openValues())
             ->whereNotNull('expires_at')
             // expires_at is a naive timestamp stored in the app zone.
             ->where('expires_at', '<=', $now->setTimezone((string) config('app.timezone')))
@@ -66,7 +66,7 @@ final class BookingRequestSweepRepository
     public function therapistIdsWithPending(): array
     {
         return BookingRequest::query()
-            ->where('status', BookingRequestStatus::Pending->value)
+            ->whereIn('status', BookingRequestStatus::openValues())
             ->distinct()
             ->pluck('therapist_id')
             ->map(fn ($id): int => (int) $id)
@@ -80,7 +80,7 @@ final class BookingRequestSweepRepository
     {
         return BookingRequest::query()
             ->where('therapist_id', $therapistId)
-            ->where('status', BookingRequestStatus::Pending->value)
+            ->whereIn('status', BookingRequestStatus::openValues())
             ->orderBy('id')
             ->limit($limit)
             ->pluck('id')
@@ -103,6 +103,7 @@ final class BookingRequestSweepRepository
             ->where(fn ($query) => $query->whereNull('purged_at')->orWhereNotNull('phone_e164'))
             ->whereIn('status', [
                 BookingRequestStatus::Rejected->value,
+                BookingRequestStatus::Declined->value,
                 BookingRequestStatus::Expired->value,
                 BookingRequestStatus::CancelledByPatient->value,
                 BookingRequestStatus::Void->value,

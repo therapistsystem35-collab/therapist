@@ -54,6 +54,18 @@ return [
 
     /*
     |---------------------------------------------------------------------------
+    | Proposed time window
+    |---------------------------------------------------------------------------
+    |
+    | Hours a patient has to answer a time the therapist proposed. The proposal
+    | never lasts past the start of the proposed slot.
+    |
+    */
+
+    'proposal_expiry_hours' => 12,
+
+    /*
+    |---------------------------------------------------------------------------
     | Test code (local and testing only)
     |---------------------------------------------------------------------------
     |

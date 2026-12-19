@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Presentation\Screens;
 
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\Actions\ChangeAppointmentByPatientAction;
 use App\Domains\Booking\DTO\ManageLinkView;
+use App\Domains\Booking\DTO\SlotQueryData;
+use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Presentation\BookingHeaderData;
 use App\Domains\Booking\Presentation\BookingScreenParts;
 use App\Domains\Booking\Services\BookingManageLinkService;
@@ -15,6 +18,7 @@ use App\Domains\Booking\Support\BookingPatientDate;
 use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Booking\Support\BookingZoneLabel;
 use App\Domains\Booking\Support\ManageLinkScreen;
+use Carbon\CarbonImmutable;
 
 /**
  * The patient's private page for one booking (spec 13), and the confirm step before a cancel. What the
@@ -27,6 +31,8 @@ final class ManageScreen
         private readonly BookingPublicPageService $pages,
         private readonly BookingHeaderData $headers,
         private readonly ChangeAppointmentByPatientAction $change,
+        private readonly IAvailabilityService $availability,
+        private readonly AppointmentClock $clock,
     ) {}
 
     /**
@@ -68,6 +74,7 @@ final class ManageScreen
                 'insideCutoff' => $screen->insideCutoff,
                 'bookAgain' => $screen->bookAgain,
                 'addToCalendar' => $screen->addToCalendar,
+                'answerProposal' => $screen->answerProposal,
                 'change' => $this->change->allowed($view),
                 'changeLimit' => $this->change->limitReached($view),
             ],
@@ -94,13 +101,43 @@ final class ManageScreen
             'calendarUrls' => $screen->addToCalendar && $this->links->calendarEventFor($view) !== null ? [
                 'google' => route('booking.manage.calendar', ['token' => $token]),
             ] : null,
-            'notice' => $notice,
+            'notice' => $notice ?? ($view->proposalWithdrawn ? 'proposal_withdrawn' : null),
+            'proposal' => $screen->answerProposal ? $this->proposal($view) : null,
             ...($kind !== null ? ['kind' => $kind] : []),
             ...BookingScreenParts::closing(
                 $therapist,
                 $headerMode === 'none' ? $this->headers->none($therapist) : $this->headers->chosen($therapist, $location),
                 $clinicPhone,
             ),
+        ];
+    }
+
+    /**
+     * The time it replaces, until when the answer counts, and whether the offered slot can still be booked.
+     *
+     * @return array{previousDate: mixed, previousTimeLabel: string, expiresDate: mixed, expiresTimeLabel: string, slotGone: bool}
+     */
+    private function proposal(ManageLinkView $view): array
+    {
+        $request = $view->request;
+        $therapistId = (int) $request?->therapist_id;
+        $expires = CarbonImmutable::instance($request->expires_at)->setTimezone($this->clock->practiceZone($therapistId));
+        $slot = new SlotQueryData(
+            $therapistId,
+            (int) $request->therapist_location_id,
+            $request->heldDate(),
+            $request->patient_type,
+            excludeBookingRequestId: (int) $request->id,
+            isRecheck: true,
+            durationMin: (int) $request->duration_min,
+        );
+
+        return [
+            'previousDate' => BookingScreenParts::day($view->previousDate),
+            'previousTimeLabel' => BookingPatientDate::time((string) $view->previousTime),
+            'expiresDate' => BookingScreenParts::day($expires->startOfDay()),
+            'expiresTimeLabel' => BookingPatientDate::time($expires->format('H:i')),
+            'slotGone' => ! $this->availability->isSlotAvailable($slot, $request->heldTime()),
         ];
     }
 

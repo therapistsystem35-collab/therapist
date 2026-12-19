@@ -12,6 +12,7 @@ use App\Domains\Booking\Events\BookingRequestCancelledByPatient;
 use App\Domains\Booking\Events\BookingRequestCreated;
 use App\Domains\Booking\Events\BookingRequestExpired;
 use App\Domains\Booking\Events\BookingRequestExpiringSoon;
+use App\Domains\Booking\Events\BookingTimeProposalClosed;
 use App\Domains\Booking\Jobs\NotifyTherapistOfBookingRequestJob;
 use App\Domains\Booking\Services\BookingChangeNotices;
 use App\Domains\Booking\Services\BookingNotificationService;
@@ -42,6 +43,11 @@ final class BookingNotificationSubscriber
         $events->listen(BookingRequestCancelledByPatient::class, fn (BookingRequestCancelledByPatient $e) => $this->safely(fn () => $this->notice($e->bookingRequestId, 'requestCancelledByPatient')));
         $events->listen(BookingRequestExpiringSoon::class, fn (BookingRequestExpiringSoon $e) => $this->safely(fn () => $this->notifications->requestExpiringSoon($e->bookingRequestId)));
         $events->listen(BookingRequestExpired::class, fn (BookingRequestExpired $e) => $this->safely(fn () => $this->notifications->requestExpired($e->bookingRequestId)));
+        $events->listen(BookingTimeProposalClosed::class, fn (BookingTimeProposalClosed $e) => $this->safely(fn () => $this->notice($e->bookingRequestId, match ($e->outcome) {
+            'accepted' => 'proposalAccepted',
+            'declined' => 'proposalDeclined',
+            default => 'proposalExpired',
+        })));
         // The patient changed or cancelled: they know. The therapist's email is grouped; in-app is above.
         $events->listen(AppointmentCancelledByPatient::class, fn (AppointmentCancelledByPatient $e) => $this->safely(fn () => $this->changes->changedByPatient($e->bookingRequestId, app()->getLocale())));
         $events->listen(AppointmentChangedByPatient::class, fn (AppointmentChangedByPatient $e) => $this->safely(fn () => $this->changes->changedByPatient($e->bookingRequestId, app()->getLocale())));

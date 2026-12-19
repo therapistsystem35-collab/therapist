@@ -56,16 +56,16 @@ final class BookingBlockImpactService
         $requests = $this->blocks
             ->pendingRequestsBetween($therapist->id, $block['start_date'], $block['end_date'], $block['therapist_location_id'])
             ->filter(fn ($r): bool => ! $timed || $this->overlaps(
-                $r->date->toDateString(),
-                substr((string) $r->start_time, 0, 5),
+                $r->heldDate(),
+                $r->heldTime(),
                 (int) $r->duration_min,
                 $blockStart,
                 $blockEnd,
             ))
             ->map(fn ($r): array => [
                 'id' => (int) $r->id,
-                'date' => $r->date->toDateString(),
-                'time' => substr((string) $r->start_time, 0, 5),
+                'date' => $r->heldDate(),
+                'time' => $r->heldTime(),
                 'patient' => (string) ($r->full_name ?: __('booking.physio_calendar.request_patient')),
             ])
             ->values()->all();

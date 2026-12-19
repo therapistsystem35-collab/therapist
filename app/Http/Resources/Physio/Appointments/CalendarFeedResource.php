@@ -47,6 +47,7 @@ final class CalendarFeedResource extends JsonResource
             'labels' => [
                 'onlineBooked' => __('booking.physio_calendar.online_badge'),
                 'requestStatus' => __('booking.physio_calendar.request_status'),
+                'requestHeld' => __('booking.physio_calendar.request_held'),
                 'requestOpen' => __('booking.physio_calendar.request_open'),
             ],
             'now' => $this->now,

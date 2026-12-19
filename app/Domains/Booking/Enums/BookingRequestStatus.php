@@ -15,8 +15,10 @@ namespace App\Domains\Booking\Enums;
 enum BookingRequestStatus: string
 {
     case Pending = 'pending';
+    case TimeProposed = 'time_proposed';
     case Accepted = 'accepted';
     case Rejected = 'rejected';
+    case Declined = 'declined';
     case Expired = 'expired';
     case CancelledByPatient = 'cancelled_by_patient';
     case Void = 'void';
@@ -25,8 +27,10 @@ enum BookingRequestStatus: string
     {
         return match ($this) {
             self::Pending => 'Pending',
+            self::TimeProposed => 'Time proposed',
             self::Accepted => 'Accepted',
             self::Rejected => 'Rejected',
+            self::Declined => 'Declined',
             self::Expired => 'Expired',
             self::CancelledByPatient => 'Cancelled by patient',
             self::Void => 'Closed',
@@ -34,16 +38,16 @@ enum BookingRequestStatus: string
     }
 
     /**
-     * Final statuses never change again (spec 9.2).
+     * Final statuses never change again (spec 9.2). A request with a proposed time is still open.
      */
     public function isFinal(): bool
     {
-        return $this !== self::Pending;
+        return $this !== self::Pending && $this !== self::TimeProposed;
     }
 
     /**
-     * Spec 9.2, exactly: pending may go to any of the five closed statuses, and
-     * nothing else transitions at all. A status never transitions to itself.
+     * Spec 9.2, plus proposed times: pending may be closed or get a proposal, and a
+     * proposal is answered, expires or is closed. Nothing else transitions. A status never transitions to itself.
      */
     public function canTransitionTo(self $next): bool
     {
@@ -57,18 +61,39 @@ enum BookingRequestStatus: string
     {
         return match ($this) {
             self::Pending => [
+                self::TimeProposed,
                 self::Accepted,
                 self::Rejected,
                 self::Expired,
                 self::CancelledByPatient,
                 self::Void,
             ],
+            self::TimeProposed => [
+                self::Pending,
+                self::Accepted,
+                self::Rejected,
+                self::Declined,
+                self::Expired,
+                self::CancelledByPatient,
+                self::Void,
+            ],
             self::Accepted,
+            self::Declined,
             self::Rejected,
             self::Expired,
             self::CancelledByPatient,
             self::Void => [],
         };
+    }
+
+    /**
+     * The statuses still waiting for an answer.
+     *
+     * @return list<string>
+     */
+    public static function openValues(): array
+    {
+        return [self::Pending->value, self::TimeProposed->value];
     }
 
     /**
