@@ -9,19 +9,7 @@ import { cva } from 'class-variance-authority';
 
 /** The page root: fixed over the viewport, scrolls itself when the card does not fit. */
 export const authRootClass =
-  'fixed inset-0 z-1 isolate box-border overflow-x-hidden overflow-y-auto font-sans text-[16px] leading-[1.5] text-login-text bg-(image:--login-gradient) [-webkit-font-smoothing:antialiased] selection:bg-login-accent selection:text-white';
-
-/** A fixed, non-interactive motif layer under the card. */
-export const authLayerClass = 'fixed z-0 pointer-events-none';
-
-export const authBackLayerClass =
-  'inset-[-12%] bg-(image:--login-motif-back) bg-repeat bg-size-[960px_720px] bg-position-[8%_12%] will-change-transform animate-[login-bg-drift-back_110s_ease-in-out_infinite_alternate] motion-reduce:animate-none motion-reduce:will-change-auto motion-reduce:[transform:translate(-12px,8px)]';
-
-export const authMidLayerClass =
-  'inset-y-[-8%] inset-x-[-10%] bg-(image:--login-motif-mid) bg-repeat bg-size-[720px_540px] bg-position-[0_0] will-change-transform animate-[login-bg-drift-mid_90s_ease-in-out_infinite_alternate] motion-reduce:animate-none motion-reduce:will-change-auto motion-reduce:[transform:none]';
-
-export const authFrontLayerClass =
-  'inset-y-[-6%] inset-x-[-8%] bg-(image:--login-motif-front) bg-repeat bg-size-[520px_400px] bg-position-[40%_30%] will-change-transform animate-[login-bg-drift-front_70s_ease-in-out_infinite_alternate] motion-reduce:animate-none motion-reduce:will-change-auto motion-reduce:[transform:translate(14px,-8px)]';
+  'fixed inset-0 z-1 isolate box-border overflow-x-hidden overflow-y-auto font-sans text-[16px] leading-[1.5] text-login-text [-webkit-font-smoothing:antialiased] selection:bg-login-accent selection:text-white';
 
 export const authHomeClass =
   'absolute top-5 start-4 z-20 inline-flex items-center gap-2 py-2 px-[0.875rem] min-h-11 border border-login-home-border rounded-login-input bg-login-home-surface text-login-text-muted text-[0.875rem] font-medium leading-[1.25] no-underline shadow-login-home [transition:background-color_0.2s_ease,border-color_0.2s_ease,color_0.2s_ease,box-shadow_0.2s_ease] [&:hover]:border-white [&:hover]:bg-white [&:hover]:text-login-accent [&:hover:not(:focus-visible)]:shadow-login-home-hover focus-visible:outline-none focus-visible:shadow-login-home-focus in-[.tl-login--fit]:upto-h-720:top-3 in-[.tl-login--fit]:upto-h-720:start-3 in-[.tl-login--fit]:upto-h-720:py-[0.4rem] in-[.tl-login--fit]:upto-h-720:px-3 in-[.tl-login--fit]:upto-h-720:text-[0.8125rem]';

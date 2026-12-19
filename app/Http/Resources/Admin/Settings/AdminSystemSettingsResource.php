@@ -46,7 +46,6 @@ final class AdminSystemSettingsResource extends JsonResource
         return [
             'maintenance_mode' => (bool) $row->maintenance_mode,
             'plans_purchase_enabled' => (bool) $row->plans_purchase_enabled,
-            'waiting_list_enabled' => (bool) $row->waiting_list_enabled,
             'whatsapp_reminders_enabled' => (bool) $row->whatsapp_reminders_enabled,
             'login_turnstile_enabled' => (bool) $row->login_turnstile_enabled,
         ];

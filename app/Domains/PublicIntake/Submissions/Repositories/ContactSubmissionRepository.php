@@ -7,9 +7,7 @@ namespace App\Domains\PublicIntake\Submissions\Repositories;
 use App\Core\Support\Like;
 use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionData;
 use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionFilterData;
-use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
 use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
-use App\Domains\PublicIntake\Submissions\Support\WaitingListPhoneNormalizer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -17,19 +15,12 @@ use Illuminate\Support\Facades\DB;
 
 class ContactSubmissionRepository
 {
-    public function __construct(
-        private readonly WaitingListPhoneNormalizer $phoneNormalizer,
-    ) {}
-
     public function create(ContactSubmissionData $data): ContactSubmission
     {
         return ContactSubmission::create([
             'name' => $data->name,
             'email' => $data->email,
             'phone' => $data->phone,
-            'phone_digits' => $data->enquiryType === ContactEnquiryType::WaitingList && $data->phone !== null
-                ? $this->phoneNormalizer->digits($data->phone)
-                : null,
             'enquiry_type' => $data->enquiryType->value,
             'subject' => $data->subject,
             'message' => $data->message,

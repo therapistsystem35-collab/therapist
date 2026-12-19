@@ -4,22 +4,17 @@ import type { Direction, Locale } from '@/lib/i18n/translator';
 import { LoginHomeIcon } from '@/components/common/icons/custom/LoginIcons';
 import { cn } from '@/lib/cn';
 import {
-  authBackLayerClass,
   authCardClass,
   authContextClass,
-  authFrontLayerClass,
   authHomeClass,
-  authLayerClass,
   authLogoClass,
   authLogoWrapClass,
-  authMidLayerClass,
   authRootClass,
   authTitleClass,
 } from './authClasses';
 
 /**
- * The public auth flow's page as production draws it (public/css/login.css): gradient, motif layers, optional
- * back-to-home pill, the card. The .tl-login root carries the tokens (pages/auth/login.css, imported by the pages).
+ * AuthLayout supplies the public background behind the card and optional home link. The .tl-login root carries the tokens (pages/auth/login.css, imported by the pages).
  * `fit` is production's login-page--fit-viewport (the height compaction, tl-login--fit); the recovery pages do not use it.
  */
 export function AuthShell({
@@ -39,11 +34,6 @@ export function AuthShell({
 
   return (
     <div className={cn('tl-login', fit && 'tl-login--fit', authRootClass)} lang={locale} dir={dir}>
-      <div className={cn(authLayerClass, 'inset-0 bg-(image:--login-glow)')} aria-hidden="true" />
-      <div className={cn(authLayerClass, authBackLayerClass)} aria-hidden="true" />
-      <div className={cn(authLayerClass, authMidLayerClass)} aria-hidden="true" />
-      <div className={cn(authLayerClass, authFrontLayerClass)} aria-hidden="true" />
-
       <div className="tl-login__body relative z-1 flex items-center justify-center min-h-full p-4">
         {home ? (
           <a href={`/${locale}/home`} className={authHomeClass}>

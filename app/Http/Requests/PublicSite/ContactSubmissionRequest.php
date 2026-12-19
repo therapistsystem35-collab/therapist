@@ -33,7 +33,7 @@ final class ContactSubmissionRequest extends FormRequest
                 'not_regex:/[\x00-\x1F\x7F]/u',
                 'regex:/\A[0-9+().\-\s]{3,30}\z/u',
             ],
-            'enquiry_type' => ['bail', 'required', Rule::enum(ContactEnquiryType::class)],
+            'enquiry_type' => ['bail', 'required', Rule::in(array_keys(ContactEnquiryType::publicOptions()))],
             'subject' => ['bail', 'required', 'string', 'min:3', 'max:150', 'not_regex:/[\x00-\x1F\x7F]/u'],
             'message' => ['bail', 'required', 'string', 'min:20', 'max:5000'],
         ];
@@ -59,7 +59,7 @@ final class ContactSubmissionRequest extends FormRequest
             'phone.regex' => PublicTranslator::trans('marketing.contact.validation_phone_regex', locale: $locale),
             'phone.not_regex' => PublicTranslator::trans('marketing.contact.validation_phone_not_regex', locale: $locale),
             'enquiry_type.required' => PublicTranslator::trans('marketing.contact.validation_enquiry_type_required', locale: $locale),
-            'enquiry_type.enum' => PublicTranslator::trans('marketing.contact.validation_enquiry_type_enum', locale: $locale),
+            'enquiry_type.in' => PublicTranslator::trans('marketing.contact.validation_enquiry_type_enum', locale: $locale),
             'subject.required' => PublicTranslator::trans('marketing.contact.validation_subject_required', locale: $locale),
             'subject.min' => PublicTranslator::trans('marketing.contact.validation_subject_min', ['min' => 3], $locale),
             'subject.max' => PublicTranslator::trans('marketing.contact.validation_subject_max', ['max' => 150], $locale),

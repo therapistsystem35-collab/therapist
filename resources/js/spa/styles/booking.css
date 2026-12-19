@@ -2,6 +2,7 @@
  * Public booking SPA host. Kit + tokens.
  */
 @import './app.css';
+@import './site/support-background.css';
 @import './booking-public.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */

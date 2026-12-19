@@ -3,6 +3,7 @@
     .tl-support-background {
         position: relative;
         isolation: isolate;
+        overflow: clip;
         background:
             radial-gradient(ellipse at 94% 10%, #def6ef 0, transparent 45%),
             radial-gradient(ellipse at 0 60%, #e3f1fc 0, transparent 50%),
@@ -36,13 +37,9 @@
 
     /* Full-page backgrounds reach the footer even on short results pages. */
     @media screen {
-        main:has(> .tl-support-background) {
+        main:has(> .tl-support-background:only-child) {
             display: grid;
             grid-template-columns: minmax(0, 1fr);
-        }
-
-        main > .tl-support-background {
-            overflow: clip;
         }
 
         /* Keep the curves near the opening and closing sections on long pages. */
@@ -57,12 +54,13 @@
     }
 
     @media print {
-        main > .tl-support-background {
-            background: var(--tl-surface);
+        .tl-support-background {
+            background: transparent;
+            overflow: visible;
         }
 
-        main > .tl-support-background::before,
-        main > .tl-support-background::after {
+        .tl-support-background::before,
+        .tl-support-background::after {
             content: none;
         }
     }

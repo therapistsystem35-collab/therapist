@@ -224,7 +224,6 @@ export function SystemSettingsPage() {
                 <SettingsCard title={t('admin.system_settings.general_settings')} description={t('admin.system_settings.general_help')} changed={generalChanged} onSave={(event) => requestSave(event, 'general')}>
                   <Stack gap="4">
                     <ToggleRow id="tier-purchase-enabled" label={t('admin.system_settings.plans_purchasing')} help={t('admin.system_settings.plans_purchasing_help')} checked={general.plans_purchase_enabled} onChange={(checked) => setGeneral({ ...general, plans_purchase_enabled: checked })} />
-                    <ToggleRow id="waiting-list-enabled" label={t('admin.system_settings.show_waiting_list_on_homepage')} help={t('admin.system_settings.waiting_list_help')} checked={general.waiting_list_enabled} onChange={(checked) => setGeneral({ ...general, waiting_list_enabled: checked })} />
                     <ToggleRow id="whatsapp-reminders-enabled" label={t('admin.system_settings.whatsapp_reminders_activation_messages')} help={t('admin.system_settings.whatsapp_reminders_help')} checked={general.whatsapp_reminders_enabled} onChange={(checked) => setGeneral({ ...general, whatsapp_reminders_enabled: checked })} />
                     <ToggleRow id="turnstile-on-sign-in" label={t('admin.system_settings.login_turnstile')} help={t('admin.system_settings.login_turnstile_help')} checked={general.login_turnstile_enabled} onChange={(checked) => setGeneral({ ...general, login_turnstile_enabled: checked })} />
                   </Stack>

@@ -3,7 +3,6 @@
 use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\HomeController;
 use App\Http\Controllers\PublicSite\MarketingPageController;
-use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Http\Middleware\ProtectContactForm;
 use App\Http\Middleware\RedirectArabicBlog;
 use App\Http\Middleware\ResolvePublicLocale;
@@ -36,10 +35,4 @@ Route::middleware('web')->group(function (): void {
                 ->middleware([ProtectContactForm::class, 'throttle:contact'])
                 ->name('contact.store');
         });
-
-    Route::post('/waiting-list', [WaitingListController::class, 'store'])
-        ->middleware('throttle:waiting-list')
-        ->name('waiting-list.store');
-    Route::get('/waiting-list/phone-countries', [HomeController::class, 'phoneCountries'])
-        ->name('waiting-list.phone-countries');
 });

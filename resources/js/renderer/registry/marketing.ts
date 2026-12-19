@@ -55,7 +55,7 @@ export function marketingFixture(page: MarketingPage): MarketingPageProps {
     };
 }
 
-/** App\Http\Resources\Site\Marketing\HomePageProps for two plans (one discounted yearly) and an open waiting list. */
+/** App\Http\Resources\Site\Marketing\HomePageProps for two plans (one discounted yearly). */
 export function homeFixture(): HomePageProps {
     return {
         ...marketingFixture('home'),
@@ -89,11 +89,6 @@ export function homeFixture(): HomePageProps {
                     },
                 },
             ],
-        },
-        waitingList: {
-            action: `${BASE}/waiting-list`,
-            phoneCountriesUrl: `${BASE}/waiting-list/phone-countries`,
-            limits: { fullName: 120, phone: 30, email: 254 },
         },
     };
 }

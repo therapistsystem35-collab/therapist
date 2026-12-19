@@ -3,12 +3,9 @@
 declare(strict_types=1);
 
 use App\Core\Render\Interface\IRenderer;
-use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Http\Controllers\PublicSite\ContactController;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /*
@@ -90,16 +87,16 @@ it('escapes admin-entered plan names on the home page', function (): void {
         ->and($html)->not->toContain('<script>alert(1)</script>');
 })->group('renderer');
 
-it('closes the home page with the clinical record and the waiting-list call to action', function (): void {
+it('closes the home page with the clinical record and the contact call to action', function (): void {
     $html = (string) $this->get('/en/home')->assertOk()->getContent();
     $text = marketingPageText($html);
 
-    foreach (['From scattered notes into one clinical record', 'Scattered notes', 'The visit starts to hold', 'One patient record', 'Ready when your practice is.', 'Join the waiting list, or talk with us about setting up your clinic.', 'Join waiting list'] as $expected) {
+    foreach (['From scattered notes into one clinical record', 'Scattered notes', 'The visit starts to hold', 'One patient record', 'Ready when your practice is.', 'Talk to us about setting up TheraLink for your clinic.', 'Contact us'] as $expected) {
         expect($text)->toContain($expected);
     }
 
     expect($html)->toContain('id="clinical-record"')
-        ->and($html)->toContain('href="'.route('public.home', ['locale' => 'en']).'#waiting-list"')
+        ->and($html)->toContain('href="'.route('contact.show', ['locale' => 'en']).'"')
         ->and($html)->toContain('Images/Logo-dashboards.svg');
 
     foreach (['Start today', 'Sign up free', 'Book a demo', 'Start with a guided setup.', 'Begin the enquiry', 'Practice use cases', 'Solo therapist', 'Register', 'Create account', 'Buy now'] as $claim) {
@@ -108,7 +105,7 @@ it('closes the home page with the clinical record and the waiting-list call to a
 
     $arabic = marketingPageText((string) $this->get('/ar/home')->assertOk()->getContent());
 
-    foreach (['من ملاحظات مبعثرة إلى ملف سريري واحد', 'ملاحظات مبعثرة', 'ملف مريض واحد', 'جاهزون عندما تكون عيادتك جاهزة.', 'انضم إلى قائمة الانتظار', 'الرئيسية'] as $expected) {
+    foreach (['من ملاحظات مبعثرة إلى ملف سريري واحد', 'ملاحظات مبعثرة', 'ملف مريض واحد', 'جاهزون عندما تكون عيادتك جاهزة.', 'تحدّث معنا حول إعداد TheraLink لعيادتك.', 'الرئيسية'] as $expected) {
         expect($arabic)->toContain($expected);
     }
 
@@ -148,33 +145,19 @@ it('writes the seven visible FAQ entries and the FAQPage schema from the same te
     }
 })->group('renderer');
 
-it('shows the waiting-list band only while the waiting list is open', function (): void {
-    $this->travelTo(CarbonImmutable::parse('2026-08-21 12:00:00', config('app.timezone')));
-
-    $open = (string) $this->get('/en/home')->assertOk()->getContent();
-
-    expect(marketingPageText($open))->toContain('Join the TheraLink waiting list')
-        ->and($open)->toContain('id="waiting-list"');
-
-    DB::table('admin_settings')->updateOrInsert(['id' => 1], [
-        'maintenance_mode' => false,
-        'plans_purchase_enabled' => true,
-        'waiting_list_enabled' => false,
-        'whatsapp_reminders_enabled' => true,
-        'payment_reminder' => true,
-        'expiry_reminders' => true,
-        'activation_sends_per_therapist_per_hour' => 30,
-        'activation_sends_per_patient_per_15min' => 3,
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-    app()->forgetInstance(AdminSettingService::class);
-
-    $closed = (string) $this->get('/en/home')->assertOk()->getContent();
-
-    expect($closed)->not->toContain('id="waiting-list"')
-        ->and(marketingPageText($closed))->not->toContain('Join the TheraLink waiting list');
-})->group('renderer');
+it('keeps the hero separate and the public background behind all home sections', function (string $locale): void {
+    $this->get("/{$locale}/home")
+        ->assertOk()
+        ->assertSeeInOrder([
+            'class="tl-ph-hero"',
+            'tl-ph-main tl-support-background',
+            'id="features"',
+            'id="faq"',
+            'id="get-started"',
+            'href="'.route('contact.show', ['locale' => $locale]).'"',
+        ], false)
+        ->assertDontSee(['waiting-list', 'Join waiting list', 'قائمة الانتظار']);
+})->with(['en', 'ar'])->group('renderer');
 
 it('keeps the language menu with the sign-in action, after the page links', function (): void {
     $html = (string) $this->get('/ar/home')->assertOk()->getContent();

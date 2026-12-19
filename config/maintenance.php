@@ -58,8 +58,6 @@ return [
         'blog.media',
         'sitemap',
         'llms',
-        'waiting-list.store',
-        'waiting-list.phone-countries',
         'therapist-photo',
     ],
 

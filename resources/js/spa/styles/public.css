@@ -2,6 +2,7 @@
  * Public SPA host (appointment links, exercise share, errors).
  */
 @import './app.css';
+@import './site/support-background.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */
 @source not '../components/common/DirectionProvider.tsx';

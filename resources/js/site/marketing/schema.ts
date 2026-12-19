@@ -65,13 +65,6 @@ export const homePlanSchema = z.object({
 
 export const homePageSchema = marketingPageSchema.extend({
   plans: z.object({ periods: z.array(z.number()), plans: z.array(homePlanSchema) }),
-  waitingList: z
-    .object({
-      action: z.string(),
-      phoneCountriesUrl: z.string(),
-      limits: z.object({ fullName: z.number(), phone: z.number(), email: z.number() }),
-    })
-    .nullable(),
 });
 
 const stringRecord = z.preprocess((value) => (Array.isArray(value) && value.length === 0 ? {} : value), z.record(z.string(), z.string()));
@@ -99,7 +92,6 @@ export const contactPageSchema = marketingPageSchema.extend({
 export type ContactPageProps = z.infer<typeof contactPageSchema>;
 
 export type HomePlan = z.infer<typeof homePlanSchema>;
-export type HomeProps = z.infer<typeof homePageSchema> & { waitingList: NonNullable<z.infer<typeof homePageSchema>['waitingList']> };
 export type HomePageProps = z.infer<typeof homePageSchema>;
 
 export type MarketingSeo = z.infer<typeof seoSchema>;

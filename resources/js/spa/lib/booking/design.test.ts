@@ -221,12 +221,29 @@ describe('states', () => {
     expect(html).not.toContain('data-site-link');
   });
 
-  it('wears the new header: inline wordmark, a footer logo with a size, nothing lazy', () => {
-    const html = renderBookingPage(recorded('landing'));
+  it.each([
+    ['landing', 'en'],
+    ['manage-confirmed', 'ar'],
+  ] as const)('aligns the booking header and footer with the %s form in %s', (screen, locale) => {
+    const page = new DOMParser().parseFromString(renderBookingPage(recorded(screen, locale)), 'text/html');
+    const header = page.querySelector('[data-booking-header]')!;
+    const footer = page.querySelector('[data-booking-footer]')!;
+    const main = page.querySelector('main')!;
 
-    expect(html).toContain('class="tlb-wordmark"');
-    expect(html).not.toContain('white-logo-dashbaord.png');
-    expect(html).toMatch(/<img src="\/Images\/Logo-dashboards\.svg"[^>]*width="97" height="26"/);
-    expect(html).not.toContain('loading="lazy"');
+    for (const section of [header, main, footer]) {
+      expect(section.classList.contains('tlb-gutter')).toBe(true);
+      expect(section.classList.contains('max-w-[640px]')).toBe(true);
+    }
+
+    const logo = header.querySelector('.tlb-nav a img')!;
+    expect(logo.getAttribute('src')).toBe('/Images/Logo-dashboards.svg');
+    expect(logo.closest('a')?.getAttribute('href')).toBe(`/${locale}/home`);
+    expect(header.querySelector('[data-locale-trigger]')?.textContent).toBe(locale.toUpperCase());
+    expect(footer.querySelector('img')?.getAttribute('src')).toBe(logo.getAttribute('src'));
+    expect(Number(footer.querySelector('img')?.getAttribute('width'))).toBeLessThan(Number(logo.getAttribute('width')));
+    expect(Array.from(footer.querySelectorAll('nav a'), (a) => a.getAttribute('href'))).toEqual([
+      `/${locale}/policies`,
+      `/${locale}/policies#security-and-privacy`,
+    ]);
   });
 });

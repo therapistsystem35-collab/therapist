@@ -75,7 +75,7 @@ describe('booking on a phone', () => {
     expect(html).toMatch(/<a[^>]*class="tl-nav__logo"/);
     // The logo's ring is CSS (the server's first paint draws the logo too); the switch's is its utilities.
     expect(css.split('.tl-nav__logo:focus-visible {')[1]?.split('}')[0] ?? '').toContain('outline: 3px solid');
-    expect(html).toMatch(/<button[^>]*class="tl-nav__locale-trigger [^"]*focus-visible:outline-3 [^"]*"/);
+    expect(html).toMatch(/<button[^>]*class="tl-nav__locale-trigger [^"]*focus-visible:outline-3 [^"]*focus-visible:outline-tl-primary [^"]*"/);
   });
 
   it('opens Add to Google Calendar in a new tab and offers no .ics file', () => {

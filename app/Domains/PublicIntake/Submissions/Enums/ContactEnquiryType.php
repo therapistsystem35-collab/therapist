@@ -12,6 +12,7 @@ enum ContactEnquiryType: string
     case ProductQuestion = 'product_question';
     case PrivacyOrSecurity = 'privacy_or_security';
     case Feedback = 'feedback';
+    // Retained for historical contact submissions and admin exports.
     case WaitingList = 'waiting_list';
     case Other = 'other';
 
@@ -32,12 +33,14 @@ enum ContactEnquiryType: string
     /**
      * @return array<string, string>
      */
-    public static function options(): array
+    public static function publicOptions(): array
     {
         $options = [];
 
         foreach (self::cases() as $type) {
-            $options[$type->value] = $type->label();
+            if ($type !== self::WaitingList) {
+                $options[$type->value] = $type->label();
+            }
         }
 
         return $options;

@@ -158,14 +158,6 @@ html[data-portal='booking'][dir='rtl'] {
         min-height: 100dvh;
         overflow-x: clip;
         font-family: var(--tl-font);
-        /* White on a phone (the step is un-carded); the flat cool tint from tablet, where the step is a card. */
-        background: var(--tl-surface);
-    }
-
-    @media (min-width: 40rem) {
-        html[data-portal='booking'] body {
-            background: var(--tl-page-bg);
-        }
     }
 
     /* Exact-match CSS: a descendant-wide accessibility reset; element utilities cannot cover the same elements and pseudo-elements. */
@@ -186,10 +178,33 @@ html[data-portal='booking'][dir='rtl'] {
  * before React mounts, and BookingLayout uses the same ones so the app replaces it with no shift), plus the keyframes.
  */
 @layer components {
+    /* Phone steps sit directly on the gradient. Keep the curves faint behind the form. */
+    @media (max-width: 39.999rem) {
+        .tl-support-background::before,
+        .tl-support-background::after {
+            opacity: 0.35;
+        }
+    }
+
     /* One content column: 16px gutters on a phone (more where the notch or the home bar needs it in
        landscape), a centred 640px column from tablet up. */
     .tlb-gutter {
         padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    }
+
+    /* Shared by the server loading screen and the interactive booking header. */
+    .tlb-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-block-start: max(1rem, env(safe-area-inset-top));
+        padding-block: 0.375rem;
+        padding-inline: clamp(1rem, 4vw, 1.5rem) 0.5rem;
+        background: var(--tl-surface);
+        border: 1px solid var(--tl-locale-menu-border);
+        border-radius: 999px;
+        box-shadow: var(--tl-shadow-soft);
     }
 
     .tl-nav__logo {
@@ -203,24 +218,12 @@ html[data-portal='booking'][dir='rtl'] {
 
     .tl-nav__logo:focus-visible {
         border-radius: 0.5rem;
-        outline: 3px solid color-mix(in srgb, var(--tl-blue) 45%, transparent);
+        outline: 3px solid var(--tl-primary);
         outline-offset: 2px;
     }
 
-    [data-booking-header] .tl-nav__logo:focus-visible {
-        outline-color: #fff;
-    }
-
-    /* The header wordmark is inline SVG (no request), 28px tall in white. */
-    .tlb-wordmark {
-        display: block;
-        width: auto;
-        height: 1.75rem;
-        color: #fff;
-    }
-
-    /* The therapist block is a white card on every width, below the header band (main carries the gap).
-       The step is a card from tablet up; on a phone it stays flat on white for space. */
+    /* The therapist block is a white card on every width, below the header (main carries the gap).
+       The step stays full-width on phones and has its own card from tablet up. */
     .tlb-headcard {
         margin-block: 0 1rem;
         border: 1px solid var(--tl-border);
@@ -257,8 +260,8 @@ html[data-portal='booking'][dir='rtl'] {
         width: 5.25rem;
         height: 2.75rem;
         border-radius: 999px;
-        background: var(--tl-surface);
-        opacity: 0.9;
+        background: var(--tl-primary-tint);
+        border: 1px solid var(--tl-locale-menu-border);
     }
 
     @media (min-width: 40rem) {
@@ -277,11 +280,6 @@ html[data-portal='booking'][dir='rtl'] {
             border-radius: var(--tl-radius-card);
             box-shadow: var(--tl-shadow-soft);
         }
-    }
-
-    /* The header is a plain nav bar in the system gradient: exactly the logo row. */
-    .tlb-band {
-        background: var(--tl-brand-gradient);
     }
 
     /* While a day's times load (and in the first paint): neutral blocks in the shape of the heading and the chips. */

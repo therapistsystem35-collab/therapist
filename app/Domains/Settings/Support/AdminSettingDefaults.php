@@ -18,7 +18,6 @@ final class AdminSettingDefaults
         return [
             'maintenance_mode' => false,
             'plans_purchase_enabled' => true,
-            'waiting_list_enabled' => true,
             'whatsapp_reminders_enabled' => true,
             'login_turnstile_enabled' => true,
             'payment_reminder' => true,

@@ -12,7 +12,7 @@ it('converts western digits to eastern arabic-indic digits', function (): void {
 });
 
 it('localizes numeric translation placeholders for arabic public strings', function (): void {
-    $message = PublicTranslator::trans('marketing.waitlist.validation_full_name_max', ['max' => 120], 'ar');
+    $message = PublicTranslator::trans('marketing.contact.validation_name_max', ['max' => 120], 'ar');
 
     expect($message)->toContain('١٢٠')
         ->and($message)->not->toContain('120');
@@ -37,7 +37,7 @@ it('redirects bare root and legacy home paths to the english home route', functi
 ]);
 
 it('keeps english and arabic public translation keys in parity for home sections', function (): void {
-    $sections = ['nav', 'seo', 'hero', 'features', 'waitlist', 'footer'];
+    $sections = ['nav', 'seo', 'hero', 'features', 'footer'];
 
     foreach ($sections as $section) {
         $file = in_array($section, ['nav', 'seo', 'footer'], true) ? 'site' : 'marketing';

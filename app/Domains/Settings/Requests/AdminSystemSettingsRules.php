@@ -21,7 +21,6 @@ final class AdminSystemSettingsRules
         return [
             'maintenance_mode' => ['boolean'],
             'plans_purchase_enabled' => ['boolean'],
-            'waiting_list_enabled' => ['boolean'],
             'whatsapp_reminders_enabled' => ['boolean'],
             'login_turnstile_enabled' => ['boolean'],
         ];
@@ -35,7 +34,6 @@ final class AdminSystemSettingsRules
         return [
             'maintenance_mode' => 'maintenance mode',
             'plans_purchase_enabled' => 'plans purchasing',
-            'waiting_list_enabled' => 'waiting list homepage visibility',
             'whatsapp_reminders_enabled' => 'whatsapp reminders and activation messages',
             'login_turnstile_enabled' => 'login turnstile check',
         ];

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registry } from '../../renderer/registry/marketing';
 import { renderPageParts } from '../../renderer/render/templates';
 
-/** The Home fixture as the server renders it (two plans, one discounted yearly, waiting list open). */
+/** The Home fixture as the server renders it (two plans, one discounted yearly). */
 function mountHome(): void {
   const entry = registry['marketing.home'];
   document.documentElement.lang = 'en';
@@ -27,39 +27,6 @@ async function run(reduce = true) {
 const q = <T extends HTMLElement>(selector: string, root: ParentNode = document): T => root.querySelector(selector) as T;
 const qa = <T extends HTMLElement>(selector: string, root: ParentNode = document): T[] => Array.from(root.querySelectorAll<T>(selector));
 const card = (id: number) => q(`[data-plan-id="${id}"]`);
-
-interface Reply {
-  status: number;
-  body: unknown;
-}
-
-/** fetch for the three URLs Home calls: the country list, the CSRF token and the waiting-list post (answered with `post`). */
-function mockFetch(post: Reply): ReturnType<typeof vi.fn> {
-  const fetchMock = vi.fn(async (url: string) => {
-    const reply: Reply = url.includes('csrf-token') ? { status: 200, body: { token: 'tok-1' } } : url.includes('phone-countries') ? { status: 200, body: { data: [{ iso: 'LB', name: 'Lebanon', dial: '961', flag: 'x.png' }] } } : post;
-
-    return { ok: reply.status >= 200 && reply.status < 300, status: reply.status, json: async () => reply.body };
-  });
-  vi.stubGlobal('fetch', fetchMock);
-
-  return fetchMock;
-}
-
-const posts = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'POST');
-
-async function openModal(): Promise<void> {
-  q('[data-waiting-list-open]').click();
-  await vi.waitFor(() => expect(q('[data-phone-country-static]').dataset.phoneCountryStaticInitialized).toBe('1'));
-}
-
-function fillForm(name: string, local: string): void {
-  q<HTMLInputElement>('#waiting-list-full-name').value = name;
-  const input = q<HTMLInputElement>('[data-static-local]');
-  input.value = local;
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-}
-
-const submit = () => q<HTMLFormElement>('[data-waiting-list-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 
 beforeEach(() => {
   mountHome();
@@ -169,108 +136,13 @@ describe('home billing toggle', () => {
   });
 });
 
-describe('home waiting-list dialog', () => {
-  it('opens on the trigger and closes on Escape, the close button and the backdrop, locking page scroll while open', async () => {
-    mockFetch({ status: 200, body: {} });
-    await run(true);
-    const shell = q('[data-waiting-list-modal-shell]');
-    const trigger = q('[data-waiting-list-open]');
-
-    expect(shell.hidden).toBe(true);
-    await openModal();
-    expect(shell.hidden).toBe(false);
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(document.documentElement.classList.contains('tl-modal-open')).toBe(true);
-
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect(shell.hidden).toBe(true);
-    expect(document.documentElement.classList.contains('tl-modal-open')).toBe(false);
-
-    trigger.click();
-    q('.tl-waiting-list__close').click();
-    expect(shell.hidden).toBe(true);
-
-    trigger.click();
-    q('.tl-waiting-list__modal-backdrop').click();
-    expect(shell.hidden).toBe(true);
-  });
-
-  it('keeps Tab inside the dialog: the last control wraps to the first, and Shift+Tab the other way', async () => {
-    Object.defineProperty(HTMLElement.prototype, 'offsetParent', { configurable: true, get() { return this.parentNode; } });
-    mockFetch({ status: 200, body: {} });
-    await run(true);
-    await openModal();
-    const nodes = qa('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])', q('[data-waiting-list-dialog]')).filter((node) => !node.hidden);
-    const first = nodes[0];
-    const last = nodes[nodes.length - 1];
-
-    last.focus();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-    expect(document.activeElement).toBe(first);
-
-    first.focus();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
-    expect(document.activeElement).toBe(last);
-    delete (HTMLElement.prototype as unknown as Record<string, unknown>).offsetParent;
-  });
-
-  it('validates on the client before posting', async () => {
-    const fetchMock = mockFetch({ status: 200, body: { ok: true } });
-    await run(true);
-    await openModal();
-
-    submit();
-    expect(q('[data-waiting-list-error="full_name"]').hidden).toBe(false);
-    expect(q('[data-waiting-list-error="full_name"]').textContent).toBe('Enter your full name.');
-    expect(q('[data-waiting-list-error="phone"]').textContent).toBe('Enter your phone number.');
-    expect(posts(fetchMock)).toHaveLength(0);
-  });
-
-  it('shows the server messages under their fields on 422', async () => {
-    const fetchMock = mockFetch({ status: 422, body: { errors: { phone: ['This phone number is already on the waiting list.'] } } });
-    await run(true);
-    await openModal();
-    fillForm('Jane Doe', '71234567');
-    submit();
-
-    await vi.waitFor(() => expect(q('[data-waiting-list-error="phone"]').textContent).toBe('This phone number is already on the waiting list.'));
-    expect(q('[data-waiting-list-error="phone"]').hidden).toBe(false);
-    const [, init] = posts(fetchMock)[0];
-    expect((init as RequestInit).headers).toMatchObject({ 'X-CSRF-TOKEN': 'tok-1', Accept: 'application/json' });
-    expect(((init as RequestInit).body as FormData).get('phone')).toBe('+96171234567');
-    expect(q<HTMLButtonElement>('[data-waiting-list-submit]').disabled).toBe(false);
-  });
-
-  it('shows the session-expired copy on 419', async () => {
-    mockFetch({ status: 419, body: { message: 'CSRF token mismatch.' } });
-    await run(true);
-    await openModal();
-    fillForm('Jane Doe', '71234567');
-    submit();
-
-    await vi.waitFor(() => expect(q('[data-waiting-list-feedback]').textContent).toBe('Your form session expired. Please try again.'));
-    expect(q('[data-waiting-list-feedback] p').getAttribute('role')).toBe('alert');
-  });
-
-  it('closes the dialog and shows the confirmation naming the first name on success', async () => {
-    mockFetch({ status: 200, body: { ok: true, message: 'ok' } });
-    await run(true);
-    await openModal();
-    fillForm('Jane Doe', '71234567');
-    submit();
-
-    await vi.waitFor(() => expect(q('[data-waiting-list-success-dialog]')).not.toBeNull());
-    const dialog = q('[data-waiting-list-success-dialog]');
-    expect(q('#tl-waiting-list-success-title', dialog).textContent).toBe("You're on the list, Jane.");
-    expect(dialog.hidden).toBe(false);
-    expect(q('[data-waiting-list-modal-shell]').hidden).toBe(true);
-    expect(document.body.classList.contains('tl-success-modal-open')).toBe(true);
-    expect(q<HTMLInputElement>('#waiting-list-full-name').value).toBe('');
-
-    q('.tl-waiting-list-success__ok', dialog).click();
-    expect(dialog.classList.contains('is-visible')).toBe(false);
-    expect(document.body.classList.contains('tl-success-modal-open')).toBe(false);
-  });
+it('keeps the hero separate from the shared background and directs visitors to contact', () => {
+  const content = q('main > .tl-ph-main.tl-support-background');
+  expect(content.querySelector('.tl-ph-hero')).toBeNull();
+  expect(content.querySelector('#features')).toBeTruthy();
+  expect(content.querySelector('#faq .tl-faq__item')).toBeTruthy();
+  expect(q<HTMLAnchorElement>('#get-started .tl-btn--primary', content).pathname).toBe('/en/contact');
+  expect(document.querySelector('#waiting-list, [href*="#waiting-list"]')).toBeNull();
 });
 
 describe('home feature wheel', () => {
@@ -366,8 +238,8 @@ describe('home testimonials marquee', () => {
     const root = q('[data-testimonials-carousel]');
 
     expect(root.classList.contains('is-animated')).toBe(true);
-    expect(root.style.getPropertyValue('--tl-testimonials-loop')).toBe('600px');
-    expect(root.style.getPropertyValue('--tl-testimonials-duration')).toBe(`${600 / 42}s`);
+    expect(root.style.getPropertyValue('--tl-testimonials-loop')).toBe('500px');
+    expect(root.style.getPropertyValue('--tl-testimonials-duration')).toBe(`${500 / 42}s`);
 
     notify([{ isIntersecting: false }]);
     expect(root.classList.contains('is-paused')).toBe(true);

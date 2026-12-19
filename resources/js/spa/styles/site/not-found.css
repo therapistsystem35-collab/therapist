@@ -1,3 +1,5 @@
+@import './support-background.css';
+
 /*
  * The 404 page sheet. A verbatim port of production's public/css/errors-404.css (P:errors-404.css), nf-* class names kept,
  * inside @layer components. It does not import styles/site.css: production's 404 is standalone, and Tailwind's preflight
@@ -65,10 +67,6 @@
         font-size: 16px;
         line-height: 1.55;
         color: var(--nf-navy);
-        background:
-            radial-gradient(60rem 40rem at 10% 0%, var(--nf-green-tint) 0%, transparent 60%),
-            radial-gradient(50rem 40rem at 100% 100%, var(--nf-blue-tint) 0%, transparent 60%),
-            #f5f9fb;
         -webkit-font-smoothing: antialiased;
         overflow-x: hidden;
     }

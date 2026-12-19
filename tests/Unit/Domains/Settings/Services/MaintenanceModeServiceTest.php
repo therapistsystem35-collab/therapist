@@ -68,7 +68,6 @@ it('keeps allowlisted routes and paths open for anyone while maintenance is on',
     'whish callback' => ['whish.callback.success', 'whish/callback/success'],
     'meta webhook' => ['webhooks.meta-whatsapp.receive', 'webhooks/meta/whatsapp'],
     'public blog' => ['blog.show', 'en/blog/some-post'],
-    'waiting list' => ['waiting-list.store', 'waiting-list'],
     'health' => [null, 'up'],
     'root redirect' => [null, '/'],
 ]);

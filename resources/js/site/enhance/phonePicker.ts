@@ -1,12 +1,4 @@
-/*
- * Site enhancement: the phone country picker (vanilla TypeScript, no React). The static-picker half of production's
- * public/js/shared/flag-searchable-select.js, against the same data-static-* hooks, with two changes: the Alpine wrapper
- * is gone (the markup is enhanced by calling enhancePhonePicker), and the option buttons are looked up when used, so a
- * panel that starts empty can be filled by renderOptions (Home loads the list when the waiting-list dialog first opens;
- * Contact ships every option in the HTML and enhances at once).
- *
- * Markup: site/marketing/phone/PhonePicker.tsx. Strings: the `tl-i18n` JSON script (`lebaneseDigitsError`).
- */
+/** Enhance the country options rendered by the contact form. */
 
 /** 1x1 transparent PNG, so a failed flag never shows a broken-image glyph (production's FLAG_FALLBACK_SRC). */
 const FLAG_FALLBACK_SRC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO5X2ZkAAAAASUVORK5CYII=';
@@ -20,7 +12,6 @@ export interface PhoneCountry {
 }
 
 const READY = 'phoneCountryStaticInitialized';
-const refreshers = new WeakMap<HTMLElement, () => void>();
 
 function stripLebanonTrunkZero(digits: string): string {
   return digits.charAt(0) === '0' ? digits.slice(1) : digits;
@@ -124,53 +115,6 @@ function onFlagError(event: Event): void {
 
 function countryOf(button: HTMLElement): PhoneCountry {
   return { iso: button.dataset.iso ?? '', name: button.dataset.name ?? '', dial: button.dataset.dial ?? '', flag: button.dataset.flag ?? '' };
-}
-
-/** Builds one option row, the same markup as PhonePicker.tsx. */
-function optionButton(country: PhoneCountry): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'flag-select__option';
-  button.setAttribute('data-static-flag-option', '');
-  button.dataset.iso = country.iso;
-  button.dataset.name = country.name;
-  button.dataset.dial = country.dial;
-  button.dataset.flag = country.flag;
-  button.setAttribute('role', 'option');
-  button.setAttribute('aria-selected', 'false');
-
-  const flag = document.createElement('img');
-  flag.className = 'flag-select__flag';
-  flag.src = country.flag;
-  flag.alt = country.name;
-  flag.loading = 'lazy';
-  flag.decoding = 'async';
-  flag.setAttribute('data-static-flag', '');
-
-  const main = document.createElement('span');
-  main.className = 'flag-select__option-main';
-  main.textContent = country.name;
-
-  const meta = document.createElement('span');
-  meta.className = 'flag-select__option-meta';
-  meta.dir = 'ltr';
-  meta.textContent = `+${country.dial}`;
-
-  button.append(flag, main, meta);
-
-  return button;
-}
-
-/** Fills the panel from a list (Home's lazy path). The picker, if already enhanced, picks the rows up at once. */
-export function renderOptions(root: HTMLElement, countries: PhoneCountry[]): void {
-  const list = root.querySelector('[data-static-flag-options]');
-
-  if (list === null) {
-    return;
-  }
-
-  list.replaceChildren(...countries.map(optionButton));
-  refreshers.get(root)?.();
 }
 
 /** Turns one phone-country-input--static block into a working picker. Safe to call twice. */
@@ -345,7 +289,6 @@ export function enhancePhonePicker(root: HTMLElement): void {
     search.addEventListener('mousedown', (event) => event.stopPropagation());
   }
 
-  // One listener for every row, so rows added by renderOptions need no wiring.
   panel?.addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLElement>('[data-static-flag-option]');
 
@@ -404,11 +347,6 @@ export function enhancePhonePicker(root: HTMLElement): void {
 
   // Image errors do not bubble, but they do pass the capture phase.
   root.addEventListener('error', onFlagError, true);
-
-  refreshers.set(root, () => {
-    selected = findCountry(selectedIso) ?? selected;
-    syncFlagUi();
-  });
 
   syncFlagUi();
   syncAll(false);

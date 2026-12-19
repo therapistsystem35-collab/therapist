@@ -8,9 +8,9 @@ use App\Core\Render\SitePageCache;
 use Illuminate\Contracts\Cache\Repository;
 
 /**
- * The home page's rendered HTML depends on the public plans and the waiting-list switch.
+ * The home page's rendered HTML depends on the public plans.
  * SitePageCache keys a page by URL only, so the fingerprint of those props is stored here and a
- * change (a plan edit, a discount, the admin toggle) forgets the cached home before it renders.
+ * change (a plan edit or discount) forgets the cached home before it renders.
  */
 final class MarketingHomeCache
 {

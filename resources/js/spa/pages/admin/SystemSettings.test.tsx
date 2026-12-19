@@ -16,7 +16,7 @@ const SETTINGS = 'GET /admin/settings';
 
 const settings = () => ({
   data: {
-    general: { maintenance_mode: false, plans_purchase_enabled: true, waiting_list_enabled: true, whatsapp_reminders_enabled: false },
+    general: { maintenance_mode: false, plans_purchase_enabled: true, whatsapp_reminders_enabled: false },
     notifications: { payment_reminder: false, expiry_reminders: true },
     activation_limits: { activation_sends_per_therapist_per_hour: 30, activation_sends_per_patient_per_15min: 3 },
     profile: { email: 'admin@example.test', phone: '+96170111222' },
@@ -86,7 +86,7 @@ describe('admin system settings: loading', () => {
 
 describe('admin system settings: general and notifications', () => {
   it('asks before saving, names the section, and sends nothing until it is confirmed', async () => {
-    const page = await open({ 'PUT /admin/settings/general': { data: { maintenance_mode: true, plans_purchase_enabled: true, waiting_list_enabled: true, whatsapp_reminders_enabled: false } } });
+    const page = await open({ 'PUT /admin/settings/general': { data: { maintenance_mode: true, plans_purchase_enabled: true, whatsapp_reminders_enabled: false } } });
 
     await press(byRole(section(page, 'Maintenance mode'), 'switch', 'Maintenance mode'));
     const ask = await save(page, 'Maintenance mode');
@@ -95,7 +95,7 @@ describe('admin system settings: general and notifications', () => {
 
     await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
     await waitFor(() => page.api.last('PUT /admin/settings/general'));
-    expect(page.api.last('PUT /admin/settings/general')?.data).toEqual({ maintenance_mode: true, plans_purchase_enabled: true, waiting_list_enabled: true, whatsapp_reminders_enabled: false });
+    expect(page.api.last('PUT /admin/settings/general')?.data).toEqual({ maintenance_mode: true, plans_purchase_enabled: true, whatsapp_reminders_enabled: false });
   });
 
   it('sends nothing when the confirmation is cancelled', async () => {
@@ -141,7 +141,7 @@ describe('admin system settings: cards', () => {
     const page = await open();
 
     expect(hasText(section(page, 'Maintenance mode'), 'While on, only admins can use TheraLink.')).toBe(true);
-    expect(hasText(section(page, 'General settings'), 'Shows the waiting list sign-up on the public homepage.')).toBe(true);
+    expect(hasText(section(page, 'General settings'), 'Show waiting list on homepage')).toBe(false);
   });
 
   it('labels the phone number box in the profile', async () => {

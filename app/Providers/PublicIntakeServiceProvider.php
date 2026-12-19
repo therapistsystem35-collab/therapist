@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Http\Controllers\PublicSite\ContactController;
-use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Support\Localization\PublicLocale;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -45,35 +44,6 @@ class PublicIntakeServiceProvider extends ServiceProvider
                     ->by('contact-ip:'.$ipKey)
                     ->response($response),
             ];
-        });
-
-        // Abuse guard only — one successful join per IP is enforced by unique ip_address.
-        RateLimiter::for('waiting-list', function (Request $request): Limit {
-            $ipKey = hash('sha256', (string) $request->ip());
-
-            return Limit::perHour(10)
-                ->by('waiting-list-attempts:'.$ipKey)
-                ->response(function (Request $limitedRequest, array $headers) {
-                    if ($limitedRequest->expectsJson()) {
-                        return response()
-                            ->json([
-                                'ok' => false,
-                                'message' => WaitingListController::RATE_LIMIT_MESSAGE,
-                            ], 429)
-                            ->withHeaders($headers);
-                    }
-
-                    $locale = app()->getLocale();
-                    if (! in_array($locale, ['en', 'ar'], true)) {
-                        $locale = 'en';
-                    }
-
-                    return redirect()
-                        ->to(route('public.home', ['locale' => $locale]).'#waiting-list')
-                        ->withInput($limitedRequest->only(['full_name', 'phone', 'email']))
-                        ->with('waiting_list_error', WaitingListController::RATE_LIMIT_MESSAGE)
-                        ->withHeaders($headers);
-                });
         });
     }
 }

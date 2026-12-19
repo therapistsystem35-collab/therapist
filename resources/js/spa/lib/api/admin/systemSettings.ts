@@ -17,7 +17,6 @@ import type { Updated } from '../types';
 export type GeneralSettings = {
   maintenance_mode: boolean;
   plans_purchase_enabled: boolean;
-  waiting_list_enabled: boolean;
   whatsapp_reminders_enabled: boolean;
   login_turnstile_enabled: boolean;
 };

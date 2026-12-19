@@ -239,7 +239,7 @@ it('renders the contact page with its form token, enquiry types and the no-JS fl
     $this->withSession(['contact_success' => 'Sent.'])->get(route('contact.show', ['locale' => 'en']))->assertOk();
 
     app(IRenderer::class)->assertRendered('marketing.contact', fn (array $props): bool => $props['form']['success'] === 'Sent.'
-        && $props['form']['enquiryTypes'] === array_keys(App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType::options())
+        && $props['form']['enquiryTypes'] === array_keys(App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType::publicOptions())
         && $props['form']['contactEmail'] === config('contact.to_email')
         && $props['form']['token'] !== '');
 });
@@ -323,15 +323,15 @@ it('does not report a persistence failure when the retry dispatch itself fails',
     Log::shouldNotHaveReceived('error', fn (string $message): bool => $message === 'contact.submission_persistence_failed');
 });
 
-it('sends no mail for the waiting list enquiry type', function (): void {
+it('excludes retired signups from contact options and rejects direct submissions', function (): void {
     Mail::fake();
+    expect(contactPageForm()['enquiryTypes'])->not->toContain('waiting_list');
 
-    $this->post(route('contact.store', ['locale' => 'en']), validContactPayload([
+    $this->postJson(route('contact.store', ['locale' => 'en']), validContactPayload([
         'enquiry_type' => 'waiting_list',
-        'phone' => '+961 70 123 456',
-    ]))->assertStatus(303);
+    ]))->assertUnprocessable()->assertJsonValidationErrors('enquiry_type');
 
-    expect(ContactSubmission::query()->sole()->enquiry_type->value)->toBe('waiting_list');
+    expect(ContactSubmission::query()->count())->toBe(0);
     Mail::assertNothingSent();
 });
 

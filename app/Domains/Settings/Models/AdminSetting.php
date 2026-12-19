@@ -16,7 +16,6 @@ class AdminSetting extends Model
     protected $fillable = [
         'maintenance_mode',
         'plans_purchase_enabled',
-        'waiting_list_enabled',
         'whatsapp_reminders_enabled',
         'login_turnstile_enabled',
         'whatsapp_messaging_limit',
@@ -33,7 +32,6 @@ class AdminSetting extends Model
         return [
             'maintenance_mode' => 'boolean',
             'plans_purchase_enabled' => 'boolean',
-            'waiting_list_enabled' => 'boolean',
             'whatsapp_reminders_enabled' => 'boolean',
             'login_turnstile_enabled' => 'boolean',
             'whatsapp_messaging_limit' => 'integer',

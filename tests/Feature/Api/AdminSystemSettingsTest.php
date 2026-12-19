@@ -19,13 +19,14 @@ it('creates the settings row and returns the admin profile', function (): void {
         ->assertOk()
         ->assertJsonStructure([
             'data' => [
-                'general' => ['maintenance_mode', 'plans_purchase_enabled', 'waiting_list_enabled', 'whatsapp_reminders_enabled', 'login_turnstile_enabled'],
+                'general' => ['maintenance_mode', 'plans_purchase_enabled', 'whatsapp_reminders_enabled', 'login_turnstile_enabled'],
                 'notifications' => ['payment_reminder', 'expiry_reminders'],
                 'activation_limits' => ['activation_sends_per_therapist_per_hour', 'activation_sends_per_patient_per_15min'],
                 'profile' => ['email', 'phone'],
                 'phone_countries',
             ],
         ])
+        ->assertJsonMissingPath('data.general.waiting_list_enabled')
         ->assertJsonPath('data.general.maintenance_mode', false)
         ->assertJsonPath('data.general.plans_purchase_enabled', true)
         ->assertJsonPath('data.general.whatsapp_reminders_enabled', true)
@@ -49,7 +50,6 @@ it('saves general settings, profile, activation limits, and the password', funct
         ->putJson('/api/admin/settings/general', [
             'maintenance_mode' => true,
             'plans_purchase_enabled' => false,
-            'waiting_list_enabled' => true,
             'whatsapp_reminders_enabled' => false,
             'login_turnstile_enabled' => false,
         ])

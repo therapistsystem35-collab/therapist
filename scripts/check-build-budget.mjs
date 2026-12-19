@@ -25,7 +25,7 @@ const BUDGETS = {
   // Track B About (5,133 KB): the first site page parses its props with zod in the browser, so zod
   // (~85 KB, shared by every later site page) enters the build, plus the en/ar `marketing` copy chunks (~62 KB).
   // Track B Home (5,272 KB; HEAD before it was already 5,178 KB): the home chunk (~59 KB: hero, feature
-  // wheel, plans, waiting list, clinical record drawings) and its site.css utilities (~35 KB).
+  // wheel, plans, clinical record drawings) and its site.css utilities (~35 KB).
   // React-only plan Z (5,480 KB measured): the portal copy moved to lang/ (~2,150 strings), built as the
   // en/ar `portal`, `account`, `admin`, `physio`, `patient` and `dev` JSON chunks. A document loads only its own.
   // After Track F (5,474 KB measured): raised to the measured size plus ~14 KB, so trim before the next raise.

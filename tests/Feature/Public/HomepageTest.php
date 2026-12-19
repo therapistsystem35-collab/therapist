@@ -8,10 +8,11 @@ use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 /*
-| /{locale}/home is a React page (SitePage, Track B). This run uses FakeRenderer: the plans and
-| waiting-list data are checked in the props Laravel sends; the copy and markup are checked
+| /{locale}/home is a React page (SitePage, Track B). This run uses FakeRenderer: the plans
+| are checked in the props Laravel sends; the copy and markup are checked
 | against real HTML in tests/Feature/Site/MarketingPagesRenderTest.php (renderer group).
 */
 
@@ -285,12 +286,12 @@ it('re-renders the cached home page when the plans change', function (): void {
     expect(array_column(homeRenderedPlans(), 'name'))->toContain('Second Cached Plan');
 });
 
-it('serves the waiting-list phone countries as public cacheable json', function (): void {
-    $response = $this->getJson(route('waiting-list.phone-countries'))->assertOk();
+it('retires the signup and country list endpoints', function (): void {
+    expect(Route::has('waiting-list.store'))->toBeFalse()
+        ->and(Route::has('waiting-list.phone-countries'))->toBeFalse();
 
-    expect($response->json('data'))->not->toBeEmpty()
-        ->and($response->json('data.0'))->toHaveKeys(['iso', 'name', 'dial', 'flag'])
-        ->and((string) $response->headers->get('Cache-Control'))->toContain('public');
+    $this->get('/en/home')->assertOk();
+    app(IRenderer::class)->assertRendered('marketing.home', fn (array $props): bool => ! array_key_exists('waitingList', $props));
 });
 
 it('keeps public pages available without authentication', function (string $uri): void {

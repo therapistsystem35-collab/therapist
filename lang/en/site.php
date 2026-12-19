@@ -64,7 +64,7 @@ return [
         'not_for' => 'TheraLink is not a hospital EMR, not a generic multi-specialty clinic suite, and not a healthcare provider. Physiotherapists remain responsible for clinical judgment.',
         'locales' => 'English and Arabic (including right-to-left layout for Arabic).',
         'primary_url' => 'https://theralink.cloud',
-        'contact' => 'Use the public contact form or email info@theralink.cloud. Join the waitlist from the home page when trial signup is not yet open.',
+        'contact' => 'Use the public contact form or email info@theralink.cloud.',
         'category' => 'Physiotherapy practice management software',
     ],
 ];

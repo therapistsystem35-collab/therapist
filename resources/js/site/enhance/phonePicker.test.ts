@@ -1,20 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { registry } from '../../renderer/registry/marketing';
+import { contactFixture, registry } from '../../renderer/registry/marketing';
 import { renderPageParts } from '../../renderer/render/templates';
 
-const COUNTRIES = [
-  { iso: 'LB', name: 'Lebanon', dial: '961', flag: 'https://flagcdn.com/24x18/lb.png' },
-  { iso: 'US', name: 'United States', dial: '1', flag: 'https://flagcdn.com/24x18/us.png' },
-  { iso: 'FR', name: 'France', dial: '33', flag: 'https://flagcdn.com/24x18/fr.png' },
-];
-
-/** The Home fixture as the server renders it: its waiting-list dialog holds an empty picker. */
-function mountHome(): HTMLElement {
-  const entry = registry['marketing.home'];
+function mountContact(): HTMLElement {
+  const entry = registry['marketing.contact'];
+  const fixture = contactFixture();
+  fixture.form.phoneCountries.push({ iso: 'FR', name: 'France', dial: '33', label: 'France +33', flag: 'https://flagcdn.com/24x18/fr.png' });
   document.documentElement.lang = 'en';
   document.documentElement.dir = 'ltr';
-  document.body.innerHTML = renderPageParts(entry, entry.fixture, { locale: 'en', dir: 'ltr' }).body;
+  document.body.innerHTML = renderPageParts(entry, fixture, { locale: 'en', dir: 'ltr' }).body;
 
   return document.querySelector<HTMLElement>('[data-phone-country-static]') as HTMLElement;
 }
@@ -36,24 +31,23 @@ describe('phone picker enhancement', () => {
   let root: HTMLElement;
 
   beforeEach(() => {
-    root = mountHome();
+    root = mountContact();
   });
 
   afterEach(() => {
     document.body.innerHTML = '';
   });
 
-  it('shows Lebanon before any list arrives, with a hidden E.164 input that posts as phone', () => {
+  it('defaults to Lebanon, with a hidden E.164 input that posts as phone', () => {
     expect(q(root, '[data-static-dial]').textContent).toBe('+961');
     expect(q<HTMLInputElement>(root, '[data-static-hidden]').name).toBe('phone');
     expect(q<HTMLInputElement>(root, '[data-static-local]').name).toBe('');
     expect(q<HTMLInputElement>(root, '[data-static-local]').maxLength).toBe(10);
   });
 
-  it('fills the panel from a list and keeps the selected country', async () => {
-    const { enhancePhonePicker, renderOptions } = await load();
+  it('renders country options and keeps the selected country', async () => {
+    const { enhancePhonePicker } = await load();
     enhancePhonePicker(root);
-    renderOptions(root, COUNTRIES);
 
     const options = root.querySelectorAll('[data-static-flag-option]');
     expect(options).toHaveLength(3);
@@ -62,9 +56,8 @@ describe('phone picker enhancement', () => {
   });
 
   it('opens on the trigger, filters by name, code or dial, and closes on an outside click or Escape', async () => {
-    const { enhancePhonePicker, renderOptions } = await load();
+    const { enhancePhonePicker } = await load();
     enhancePhonePicker(root);
-    renderOptions(root, COUNTRIES);
     const panel = q(root, '[data-static-flag-panel]');
     const search = q<HTMLInputElement>(root, '[data-static-flag-search]');
     const visible = () => Array.from(root.querySelectorAll<HTMLElement>('[data-static-flag-option]')).filter((option) => !option.hidden).map((option) => option.dataset.iso);
@@ -90,9 +83,8 @@ describe('phone picker enhancement', () => {
   });
 
   it('keeps the hidden value in E.164 as the country and digits change, and drops the Lebanese trunk zero', async () => {
-    const { enhancePhonePicker, renderOptions } = await load();
+    const { enhancePhonePicker } = await load();
     enhancePhonePicker(root);
-    renderOptions(root, COUNTRIES);
     const local = q<HTMLInputElement>(root, '[data-static-local]');
     const hidden = q<HTMLInputElement>(root, '[data-static-hidden]');
 
@@ -111,29 +103,9 @@ describe('phone picker enhancement', () => {
     expect(local.maxLength).toBeGreaterThan(10);
   });
 
-  it('shows the Lebanese digits error from tl-i18n on blur, and clears it once the number is complete', async () => {
-    const { enhancePhonePicker, renderOptions } = await load();
-    enhancePhonePicker(root);
-    renderOptions(root, COUNTRIES);
-    const local = q<HTMLInputElement>(root, '[data-static-local]');
-    const error = q(root, '[data-static-local-error]');
-
-    type(local, '12345');
-    local.dispatchEvent(new Event('blur'));
-    expect(error.hidden).toBe(false);
-    expect(error.textContent).toBe('Lebanese numbers need 7 or 8 digits.');
-    expect(local.getAttribute('aria-invalid')).toBe('true');
-
-    type(local, '71234567');
-    local.dispatchEvent(new Event('blur'));
-    expect(error.hidden).toBe(true);
-    expect(local.hasAttribute('aria-invalid')).toBe(false);
-  });
-
   it('replaces a flag that fails to load with a transparent pixel', async () => {
-    const { enhancePhonePicker, renderOptions } = await load();
+    const { enhancePhonePicker } = await load();
     enhancePhonePicker(root);
-    renderOptions(root, COUNTRIES);
     const flag = q<HTMLImageElement>(root, '[data-static-flag-option] img');
 
     flag.dispatchEvent(new Event('error'));

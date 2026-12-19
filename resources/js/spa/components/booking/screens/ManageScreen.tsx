@@ -231,7 +231,6 @@ function ProposalAnswer({ props, proposal }: { props: ManageProps; proposal: Non
               className={bookingButtonClass(rejecting ? 'secondary' : 'primary', cn('w-full', accepting && 'ring-2 ring-tl-primary ring-offset-2'))}
               disabled={pending}
               aria-busy={pending ? 'true' : undefined}
-              autoFocus={accepting}
               data-highlight={accepting ? 'true' : undefined}
               onClick={() => answer('confirm')}
               data-proposal-confirm
@@ -243,7 +242,6 @@ function ProposalAnswer({ props, proposal }: { props: ManageProps; proposal: Non
             type="button"
             className={bookingButtonClass(rejecting ? 'danger' : 'danger-quiet', cn('w-full', rejecting && 'ring-2 ring-tl-danger ring-offset-2'))}
             disabled={pending}
-            autoFocus={rejecting}
             data-highlight={rejecting ? 'true' : undefined}
             onClick={() => setDeclining(true)}
             data-proposal-decline

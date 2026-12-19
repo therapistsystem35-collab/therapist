@@ -101,6 +101,7 @@ describe('manage screens', () => {
     const { root, unmount } = await mountBookingScreen(proposalPayload('accept'), { submit });
 
     expect(root.querySelector('[data-proposal-confirm]')?.getAttribute('data-highlight')).toBe('true');
+    expect(document.activeElement).not.toBe(root.querySelector('[data-proposal-confirm]'));
     expect(root.querySelector('[data-proposal-decline]')?.hasAttribute('data-highlight')).toBe(false);
     expect(submit).not.toHaveBeenCalled();
     unmount();
@@ -111,6 +112,7 @@ describe('manage screens', () => {
     const { root, unmount } = await mountBookingScreen(proposalPayload('reject'), { submit });
 
     expect(root.querySelector('[data-proposal-decline]')?.getAttribute('data-highlight')).toBe('true');
+    expect(document.activeElement).not.toBe(root.querySelector('[data-proposal-decline]'));
     expect(root.querySelector('[data-proposal-confirm]')?.hasAttribute('data-highlight')).toBe(false);
     expect(submit).not.toHaveBeenCalled();
     unmount();

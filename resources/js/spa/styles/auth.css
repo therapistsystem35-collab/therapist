@@ -2,6 +2,7 @@
  * Auth host stylesheet. Kit components need Tailwind + tokens.
  */
 @import './app.css';
+@import './site/support-background.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */
 @source not '../components/common/DirectionProvider.tsx';
@@ -185,7 +186,6 @@
 @source not '../components/common/ToolbarIconButton.tsx';
 @source not '../components/common/Tooltip.tsx';
 @source not '../components/common/icons/custom/PatientProfileIcons.tsx';
-@source not '../components/common/icons/custom/TheraLinkWordmark.tsx';
 @source not '../components/common/loading/ContentLoader.tsx';
 @source not '../components/common/loading/HeartbeatLoader.tsx';
 @source not '../components/common/loading/TableOverlay.tsx';

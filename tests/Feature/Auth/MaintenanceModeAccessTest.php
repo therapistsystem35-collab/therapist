@@ -74,7 +74,6 @@ describe('maintenance mode on', function (): void {
         $this->putJson('/api/admin/settings/general', [
             'maintenance_mode' => false,
             'plans_purchase_enabled' => true,
-            'waiting_list_enabled' => true,
             'whatsapp_reminders_enabled' => false,
         ])->assertOk();
 

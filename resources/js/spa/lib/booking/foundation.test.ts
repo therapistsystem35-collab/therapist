@@ -58,6 +58,7 @@ describe('booking page chrome', () => {
   it('has the logo, both languages, the step card and the footer', () => {
     const html = renderBookingScreen(recorded('closed'));
 
+    expect(html).toContain('tl-support-background');
     expect(html).toContain('data-booking-header');
     expect(html).toContain('hrefLang="en"');
     expect(html).toContain('lang=ar');

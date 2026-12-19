@@ -24,7 +24,7 @@ export function StatusLayout({
   actions?: ReactNode;
 }) {
   return (
-    <div className="status-page">
+    <div className="status-page tl-support-background">
       <main id="main-content" className="status-card">
         <span aria-hidden="true" className={`status-icon status-icon--${tone}`}>
           <IconComponent />

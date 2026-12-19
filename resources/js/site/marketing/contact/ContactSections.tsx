@@ -59,7 +59,7 @@ function I18nScript({ email }: { email: string }) {
     errorEmailPrefix: t('marketing.contact.error_email_prefix'),
     failure: t('marketing.contact.failure_message', { email }),
     email,
-    lebaneseDigitsError: t('marketing.waitlist.lebanese_digits_error'),
+    lebaneseDigitsError: t('marketing.contact.lebanese_digits_error'),
   });
 
   return <script id="tl-i18n" type="application/json" dangerouslySetInnerHTML={{ __html: json.replace(/</g, '\\u003c') }} />;

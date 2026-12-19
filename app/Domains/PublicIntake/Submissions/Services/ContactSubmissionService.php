@@ -6,7 +6,6 @@ namespace App\Domains\PublicIntake\Submissions\Services;
 
 use App\Core\Render\Exceptions\RendererUnavailableException;
 use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionData;
-use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
 use App\Domains\PublicIntake\Submissions\Jobs\SendContactFormMailJob;
 use App\Domains\PublicIntake\Submissions\Mail\ContactFormReceived;
 use App\Domains\PublicIntake\Submissions\Repositories\ContactSubmissionRepository;
@@ -33,10 +32,6 @@ class ContactSubmissionService
             ContactUnviewedCountCache::forget();
         } catch (Throwable) {
             // The badge count is rebuilt on its own; the stored row is what matters.
-        }
-
-        if ($data->enquiryType === ContactEnquiryType::WaitingList) {
-            return;
         }
 
         try {

@@ -1,7 +1,7 @@
 import { useT } from '@/lib/i18n/I18nProvider';
 import { SiteButton } from '@site/ui/controls';
 import { RichText } from '../RichText';
-import type { HomePlan, HomeProps } from '../schema';
+import type { HomePlan, HomePageProps } from '../schema';
 
 /** P:home.blade.php:279-290: the icons the plan cards `<use>`, and the billing script's discount badge. */
 export function IconSprite() {
@@ -161,7 +161,7 @@ function CustomCard({ contactUrl }: { contactUrl: string }) {
  * The billing script's data (P:public-subscription-plans.blade.php:5-22), in production's field names. A contact-only plan
  * sends no periods. The labels are the server's, so the script formats nothing.
  */
-function payload({ periods, plans }: HomeProps['plans']): string {
+function payload({ periods, plans }: HomePageProps['plans']): string {
   const json = JSON.stringify({
     periods,
     plans: plans.map((plan) => ({
@@ -187,7 +187,7 @@ function payload({ periods, plans }: HomeProps['plans']): string {
 }
 
 /** `#plans` (P:resources/views/partials/public-subscription-plans.blade.php): the billing switch and the cards. Hidden when no plan is active. */
-export function HomePlans({ plans, contactUrl }: { plans: HomeProps['plans']; contactUrl: string }) {
+export function HomePlans({ plans, contactUrl }: { plans: HomePageProps['plans']; contactUrl: string }) {
   const { t } = useT();
 
   if (plans.plans.length === 0) {

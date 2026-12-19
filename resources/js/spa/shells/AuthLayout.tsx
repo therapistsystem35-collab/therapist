@@ -10,7 +10,7 @@ import { t } from '@/lib/i18n/t';
  */
 export function AuthLayout() {
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-primary/8 px-4 py-8">
+    <div className="flex min-h-screen w-full flex-col items-center justify-center tl-support-background px-4 py-8">
       <Outlet />
     </div>
   );

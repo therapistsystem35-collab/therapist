@@ -10,14 +10,14 @@ export interface PhoneCountry {
   flag: string;
 }
 
-/** What the trigger shows before the list arrives, or when it is empty: Lebanon, PhoneCountryHelper::DEFAULT_ISO. */
+/** What the trigger shows when the list is empty: Lebanon, PhoneCountryHelper::DEFAULT_ISO. */
 const FALLBACK: PhoneCountry = { iso: 'LB', name: '', dial: '961', label: '', flag: 'https://flagcdn.com/24x18/lb.png' };
 
 /**
  * Production's phone-country-input-static (resources/views/components): a flag trigger with a searchable panel of every
  * country, the local number input (no name, so it never posts) and a hidden input named `name` that carries the E.164 value.
  * The markup is complete without JS; enhance/phonePicker.ts opens the panel, filters it, formats the digits and keeps the
- * hidden value in step. Pass `countries` for the full list, or [] to fill the panel later (renderOptions).
+ * hidden value in step.
  */
 export function PhonePicker({
   id,
@@ -61,7 +61,7 @@ export function PhonePicker({
         </SiteButton>
 
         <div className="flag-select__panel" data-static-flag-panel hidden>
-          <SiteInput type="search" className="flag-select__search" data-static-flag-search placeholder={t('marketing.waitlist.country_search_placeholder')} aria-label={t('marketing.waitlist.country_search_placeholder')} />
+          <SiteInput type="search" className="flag-select__search" data-static-flag-search placeholder={t('marketing.contact.country_search_placeholder')} aria-label={t('marketing.contact.country_search_placeholder')} />
           <div className="flag-select__options" role="listbox" data-static-flag-options>
             {countries.map((country) => (
               <SiteButton

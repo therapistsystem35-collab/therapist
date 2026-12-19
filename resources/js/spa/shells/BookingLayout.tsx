@@ -3,7 +3,6 @@ import { useT } from '@/lib/i18n/I18nProvider';
 import { cn } from '@/lib/cn';
 import { bookingTapLinkClass } from '@/lib/booking/classes';
 import type { BookingPayload } from '@/lib/booking/types';
-import { TheraLinkWordmark } from '@/components/common/icons/custom/TheraLinkWordmark';
 import { BookingHeaderCard } from './booking/BookingHeaderCard';
 import { BookingLocaleSwitcher } from './booking/BookingLocaleSwitcher';
 
@@ -26,20 +25,15 @@ function localeUrl(payload: BookingPayload, locale: 'en' | 'ar'): string {
   return url.pathname + url.search;
 }
 
-/** The header wordmark and the footer logo. tl-nav__logo and tlb-wordmark stay CSS: the server's first paint (BookingDocumentShell) draws them too. */
 function Logo({ locale, alt, footer = false }: { locale: string; alt: string; footer?: boolean }) {
   return (
-    <a href={`/${locale}/home`} className="tl-nav__logo" aria-label={footer ? undefined : alt}>
-      {footer ? (
-        <img src="/Images/Logo-dashboards.svg" alt={alt} width={97} height={26} decoding="async" className="block w-auto h-[1.625rem]" />
-      ) : (
-        <TheraLinkWordmark className="tlb-wordmark" aria-hidden="true" />
-      )}
+    <a href={`/${locale}/home`} className="tl-nav__logo">
+      <img src="/Images/Logo-dashboards.svg" alt={alt} width={footer ? 76 : 98} height={footer ? 20 : 26} decoding="async" />
     </a>
   );
 }
 
-const footerLinkClass = cn(bookingTapLinkClass, 'justify-center px-2');
+const footerLinkClass = cn(bookingTapLinkClass, 'justify-center font-medium no-underline hover:underline');
 
 /**
  * The public booking page: logo and language switch, who and
@@ -51,9 +45,9 @@ export function BookingShell({ payload, busy = false, children }: { payload: Boo
   const year = new Date().getFullYear();
 
   return (
-    <div className="flex min-h-dvh w-full flex-col font-sans text-base leading-relaxed text-tl-text antialiased selection:bg-tl-green selection:text-tl-surface [&_:is(h1,h2,p,dd,label)]:[overflow-wrap:anywhere]" dir={payload.dir} lang={locale}>
-      <header className="tlb-band" data-public-nav data-booking-header>
-        <div className="tlb-gutter mx-auto flex h-16 max-w-[640px] items-center justify-between gap-3">
+    <div className="flex min-h-dvh w-full flex-col tl-support-background font-sans text-base leading-relaxed text-tl-text antialiased selection:bg-tl-green selection:text-tl-surface [&_:is(h1,h2,p,dd,label)]:[overflow-wrap:anywhere]" dir={payload.dir} lang={locale}>
+      <header className="tlb-gutter mx-auto w-full max-w-[640px]" data-public-nav data-booking-header>
+        <div className="tlb-nav">
           <Logo locale={locale} alt={t('site.nav.logo_alt')} />
           <BookingLocaleSwitcher payload={payload} localeUrl={(code) => localeUrl(payload, code)} />
         </div>
@@ -63,25 +57,26 @@ export function BookingShell({ payload, busy = false, children }: { payload: Boo
         {busy ? t('booking.please_wait') : ''}
       </p>
 
-      <main className="tlb-gutter mx-auto w-full max-w-[640px] flex-1 pt-4 pb-8 sm:pt-6 sm:pb-10" id="main-content" tabIndex={-1}>
+      <main className="tlb-gutter mx-auto w-full max-w-[640px] flex-1 pt-4 pb-8 sm:pb-10" id="main-content" tabIndex={-1}>
         <BookingHeaderCard payload={payload} />
         <div className="tlb-card sm:p-8" data-booking-step>
           {children}
         </div>
       </main>
 
-      <footer className="border-t border-tl-border bg-tl-surface" data-booking-footer>
-        <div className="tlb-gutter mx-auto flex max-w-[640px] flex-col items-center gap-1 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center text-[0.8125rem] text-tl-muted sm:flex-row sm:justify-between sm:gap-2 sm:text-start">
-          <nav className="flex items-center justify-center gap-2" aria-label={t('booking.footer_links')}>
+      <footer className="tlb-gutter mx-auto w-full max-w-[640px]" data-booking-footer>
+        <div className="flex flex-wrap items-center justify-center gap-x-4 border-t border-tl-locale-menu-border pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-[0.8125rem] text-tl-muted sm:justify-between">
+          <nav className="flex items-center justify-center gap-3" aria-label={t('booking.footer_links')}>
             <a className={footerLinkClass} href={`/${locale}/policies`}>
               {t('booking.terms')}
             </a>
+            <span className="size-1 rounded-full bg-tl-muted/50" aria-hidden="true" />
             <a className={footerLinkClass} href={`/${locale}/policies#security-and-privacy`}>
               {t('booking.privacy')}
             </a>
           </nav>
-          <p className="m-0 inline-flex items-center gap-2">
-            <span className="me-2">{t('booking.copyright', { year })}</span>
+          <p className="m-0 inline-flex flex-wrap items-center justify-center gap-x-1.5">
+            <span className="me-1.5" dir="ltr">{t('booking.copyright', { year })}</span>
             <span>{t('booking.powered_by')}</span>
             <Logo locale={locale} alt={t('site.nav.logo_alt')} footer />
           </p>

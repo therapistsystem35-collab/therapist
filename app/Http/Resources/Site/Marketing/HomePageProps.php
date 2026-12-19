@@ -4,33 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Site\Marketing;
 
-/**
- * The page data of /{locale}/home beyond chrome and seo: the public plans (prices and limits,
- * no copy: React builds each card's feature list like partials/public-subscription-plans did)
- * and the waiting-list form, or null while the waiting list is closed.
- */
+/** Public plan prices and limits for the homepage. */
 final class HomePageProps
 {
     /**
      * @param  array{periods?: list<int>, plans?: list<array<string, mixed>>}  $preview  SubscriptionPlanPreviewService::buildPreviewPayload()
-     * @return array{plans: array{periods: list<int>, plans: list<array<string, mixed>>}, waitingList: array<string, mixed>|null}
+     * @return array{plans: array{periods: list<int>, plans: list<array<string, mixed>>}}
      */
-    public static function make(array $preview, bool $showWaitingList): array
+    public static function make(array $preview): array
     {
         return [
             'plans' => [
                 'periods' => array_values(array_map('intval', $preview['periods'] ?? [1, 12])),
                 'plans' => array_values(array_map(self::plan(...), $preview['plans'] ?? [])),
             ],
-            'waitingList' => $showWaitingList ? [
-                'action' => route('waiting-list.store'),
-                'phoneCountriesUrl' => route('waiting-list.phone-countries'),
-                'limits' => [
-                    'fullName' => (int) config('waiting_list.limits.full_name_max', 120),
-                    'phone' => (int) config('waiting_list.limits.phone_max', 30),
-                    'email' => (int) config('waiting_list.limits.email_max', 254),
-                ],
-            ] : null,
         ];
     }
 

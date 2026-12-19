@@ -1,10 +1,4 @@
-/*
- * The phone country picker's shared look (site/marketing/phone/PhonePicker.tsx), imported by the Home and Contact sheets.
- * P:public/css/public/contact-phone-picker.css, which scoped every rule to body.tl-contact-page; the site has no such body
- * class, so the rules keep their values under the picker's own classes. Home loads no picker base in production (only the
- * .tl-waiting-list__field overrides, in home.css), so its dialog takes this base too: the same control, one look.
- * Page-specific field states (valid and invalid borders) stay in each page sheet.
- */
+/* Phone country picker for the contact form. */
 @layer components {
     /* P:contact-phone-picker.css:1-17 */
     .phone-country-input {

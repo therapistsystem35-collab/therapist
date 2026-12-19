@@ -65,7 +65,7 @@ export function SiteKit() {
           actions={(
             <>
               <ButtonLink to={CHROME.links.contact}>{t('marketing.hero.primary_cta')}</ButtonLink>
-              <ButtonLink to={CHROME.links.contact} variant="secondary">{t('marketing.waitlist.join_cta')}</ButtonLink>
+              <ButtonLink to="#kit-features" variant="secondary">{t('marketing.hero.secondary_cta')}</ButtonLink>
             </>
           )}
         />

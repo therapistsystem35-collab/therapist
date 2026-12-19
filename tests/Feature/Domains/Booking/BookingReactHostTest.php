@@ -80,9 +80,11 @@ it('draws a static header and card and preloads the fonts before the app runs', 
     $html = $this->get("/book/{$slug}")->assertOk()->getContent();
 
     expect($html)->toContain('<div id="root"><div class="flex min-h-dvh')
+        ->and($html)->toContain('tl-support-background')
         ->and($html)->toContain('data-booking-shell')
         ->and($html)->toContain('tlb-headcard tlb-headcard--ghost')
-        ->and($html)->toContain('<svg class="tlb-wordmark"')
+        ->and($html)->toContain('class="tlb-nav"')
+        ->and($html)->toContain('<img src="/Images/Logo-dashboards.svg" alt="" width="98" height="26"')
         ->and($html)->toContain('rel="preload" as="font" type="font/woff2" href="'.asset('fonts/manrope/manrope-latin-wght-normal.woff2').'" crossorigin')
         ->and($html)->not->toContain('ibm-plex-sans-arabic');
 

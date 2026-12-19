@@ -35,11 +35,6 @@ class AdminSettingService
         return (bool) $this->getOrCreate()->plans_purchase_enabled;
     }
 
-    public function isWaitingListEnabled(): bool
-    {
-        return (bool) $this->getOrCreate()->waiting_list_enabled;
-    }
-
     /** Whether the login form asks for a Turnstile check. The global TURNSTILE_ENABLED config still has to be on. */
     public function isLoginTurnstileEnabled(): bool
     {

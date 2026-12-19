@@ -60,10 +60,10 @@ export function ProblemSolution() {
   );
 }
 
-const TESTIMONIALS = [1, 2, 3, 4, 5, 6];
+const TESTIMONIALS = [1, 2, 3, 4, 5];
 
 /**
- * `.tl-testimonials` (P:home.blade.php:606-634): the six quotes, rendered twice so the marquee can loop.
+ * `.tl-testimonials` (P:home.blade.php:606-634): the quotes, rendered twice so the marquee can loop.
  * enhance/home.ts starts the animation (`is-animated`) and pauses it off screen.
  */
 export function Testimonials() {
@@ -170,7 +170,7 @@ export function HomeFaq() {
 }
 
 /** `#get-started` (P:public/partials/closing-cta.blade.php): the closing call to action. */
-export function HomeClose({ homeUrl, contactUrl }: { homeUrl: string; contactUrl: string }) {
+export function HomeClose({ contactUrl }: { contactUrl: string }) {
   const { t } = useT();
 
   return (
@@ -180,10 +180,7 @@ export function HomeClose({ homeUrl, contactUrl }: { homeUrl: string; contactUrl
         <h2 id="tl-close-heading">{t('marketing.features.close_heading')}</h2>
         <p>{t('marketing.features.close_lead')}</p>
         <div className="tl-close__actions">
-          <a href={`${homeUrl}#waiting-list`} className="tl-btn tl-btn--primary">
-            {t('marketing.waitlist.join_cta')}
-          </a>{' '}
-          <a href={contactUrl} className="tl-btn tl-close__secondary">
+          <a href={contactUrl} className="tl-btn tl-btn--primary">
             {t('marketing.features.contact_us')}
           </a>
         </div>
@@ -192,7 +189,7 @@ export function HomeClose({ homeUrl, contactUrl }: { homeUrl: string; contactUrl
   );
 }
 
-/** Production's `.tl-ph-main` column: everything on Home after the hero and the waiting list. */
+/** Production's `.tl-ph-main` column: everything on Home after the hero. */
 export function HomeMain({ children }: { children: ReactNode }) {
-  return <div className="tl-ph-main">{children}</div>;
+  return <div className="tl-ph-main tl-support-background">{children}</div>;
 }

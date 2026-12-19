@@ -29,7 +29,7 @@ export function NotFoundPage({ isGuest, homeUrl, stretchSeconds, game }: NotFoun
   const stretchLabel = t('errors.not_found.stretch_toggle').replace(':seconds', String(stretchSeconds));
 
   return (
-    <main className="nf-page">
+    <main className="nf-page tl-support-background">
       <div className="nf-card">
         <div className="nf-content">
           <img className="nf-logo" src="/Images/Logo-dashboards.svg" alt={t('errors.not_found.logo_alt')} width={151} height={40} />

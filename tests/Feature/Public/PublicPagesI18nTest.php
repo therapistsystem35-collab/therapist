@@ -56,7 +56,7 @@ it('localizes numeric contact validation placeholders for arabic locale', functi
 });
 
 it('keeps english and arabic public translation keys in parity for all public sections', function (): void {
-    $sections = ['nav', 'seo', 'hero', 'features', 'waitlist', 'footer', 'about', 'contact', 'policies'];
+    $sections = ['nav', 'seo', 'hero', 'features', 'footer', 'about', 'contact', 'policies'];
 
     foreach ($sections as $section) {
         $file = in_array($section, ['nav', 'seo', 'footer'], true) ? 'site' : 'marketing';
