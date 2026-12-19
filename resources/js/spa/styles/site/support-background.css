@@ -1,0 +1,69 @@
+/* Shared background for public pages and introductory sections. */
+@layer components {
+    .tl-support-background {
+        position: relative;
+        isolation: isolate;
+        background:
+            radial-gradient(ellipse at 94% 10%, #def6ef 0, transparent 45%),
+            radial-gradient(ellipse at 0 60%, #e3f1fc 0, transparent 50%),
+            linear-gradient(#f7fbff, #f7fbfc);
+    }
+
+    /* Continue the motion arcs into the margins, behind the solid card surfaces. */
+    .tl-support-background::before,
+    .tl-support-background::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        pointer-events: none;
+        width: 95vw;
+        height: 36rem;
+        border: 1px solid rgb(26 107 158 / 9%);
+        border-radius: 50%;
+        box-shadow: 0 0 0 1.75rem rgb(255 255 255 / 22%), 0 0 0 calc(1.75rem + 1px) rgb(26 107 158 / 7%);
+        transform: rotate(-17deg);
+    }
+
+    .tl-support-background::before {
+        top: 35%;
+        right: 55%;
+    }
+
+    .tl-support-background::after {
+        top: 14%;
+        left: 58%;
+    }
+
+    /* Full-page backgrounds reach the footer even on short results pages. */
+    @media screen {
+        main:has(> .tl-support-background) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        main > .tl-support-background {
+            overflow: clip;
+        }
+
+        /* Keep the curves near the opening and closing sections on long pages. */
+        main > .tl-support-background::after {
+            top: 5rem;
+        }
+
+        main > .tl-support-background::before {
+            top: auto;
+            bottom: 8rem;
+        }
+    }
+
+    @media print {
+        main > .tl-support-background {
+            background: var(--tl-surface);
+        }
+
+        main > .tl-support-background::before,
+        main > .tl-support-background::after {
+            content: none;
+        }
+    }
+}

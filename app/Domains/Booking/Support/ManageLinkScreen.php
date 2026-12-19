@@ -13,8 +13,7 @@ use App\Domains\Booking\DTO\ManageLinkView;
  *
  *   pending                 details, keep the link, Cancel request
  *   time_proposed           the new and the old time, keep the link, Confirm and Decline
- *   declined,
- *   proposal_expired        details, Book another time
+ *   declined                details, Book another time
  *   confirmed               details, keep the link, Add to calendar, Cancel appointment (or, inside the
  *                           cutoff, "Please contact the clinic")
  *   completed               details, Book another time
@@ -35,7 +34,6 @@ final readonly class ManageLinkScreen
         ManageLinkView::REJECTED,
         ManageLinkView::EXPIRED,
         ManageLinkView::DECLINED,
-        ManageLinkView::PROPOSAL_EXPIRED,
         ManageLinkView::CANCELLED_BY_PATIENT,
         ManageLinkView::APPOINTMENT_CANCELLED,
         ManageLinkView::PASSED,
@@ -73,7 +71,7 @@ final readonly class ManageLinkScreen
             tone: match ($state) {
                 ManageLinkView::PENDING, ManageLinkView::TIME_PROPOSED => 'wait',
                 ManageLinkView::CONFIRMED, ManageLinkView::COMPLETED => 'ok',
-                ManageLinkView::REJECTED, ManageLinkView::EXPIRED, ManageLinkView::PROPOSAL_EXPIRED, ManageLinkView::VOIDED, ManageLinkView::CLINIC_CANCELLED => 'no',
+                ManageLinkView::REJECTED, ManageLinkView::EXPIRED, ManageLinkView::VOIDED, ManageLinkView::CLINIC_CANCELLED => 'no',
                 default => 'off',
             },
             showDetails: $view->date !== null && ! in_array($state, self::NO_DETAILS, true),

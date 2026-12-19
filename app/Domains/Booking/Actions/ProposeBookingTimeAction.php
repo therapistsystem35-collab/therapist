@@ -10,13 +10,12 @@ use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\DTO\TimeProposalResult as R;
 use App\Domains\Booking\Enums\BookingAcceptResolution;
-use App\Domains\Booking\Enums\BookingPatientMessage;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
+use App\Domains\Booking\Jobs\SendBookingTimeProposalJob;
 use App\Domains\Booking\Services\BookingLockService;
-use App\Domains\Booking\Services\BookingPatientMessages;
 use App\Domains\Booking\Services\BookingPatientOverlap;
 use App\Domains\Booking\Services\BookingPatientResolver;
 use App\Domains\Booking\Services\BookingPhoneStanding;
@@ -29,7 +28,8 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * The therapist offers a new patient another time. The proposed slot is checked like a public one, under
- * the therapist lock, and held in place of the one asked for until the proposal expires. Once per request.
+ * the therapist lock, and held in place of the one asked for until the proposal expires. The patient gets one
+ * WhatsApp with the final time, a few minutes after the last edit (see SendBookingTimeProposalAction).
  */
 final class ProposeBookingTimeAction
 {
@@ -43,9 +43,9 @@ final class ProposeBookingTimeAction
         private readonly BookingPatientOverlap $overlap,
         private readonly BookingPhoneStanding $standing,
         private readonly BookingRequestExpiry $expiry,
-        private readonly BookingPatientMessages $messages,
         private readonly AppointmentClock $clock,
         private readonly AuditLogService $audit,
+        private readonly WithdrawTimeProposalAction $withdraw,
     ) {}
 
     public function execute(int $requestId, string $date, string $startTime): R
@@ -65,15 +65,13 @@ final class ProposeBookingTimeAction
 
             Gate::forUser($therapist)->authorize('decide', $request);
 
-            if ($request->status === BookingRequestStatus::TimeProposed || ($request->status === BookingRequestStatus::Pending && $request->proposed_at !== null)) {
-                return new R(R::ALREADY_PROPOSED, __('booking.proposal.error_once'));
-            }
-
-            if ($request->status !== BookingRequestStatus::Pending) {
+            if (! in_array($request->status, [BookingRequestStatus::Pending, BookingRequestStatus::TimeProposed], true)) {
                 return new R(R::ALREADY_HANDLED, __('booking.sheet.error_handled'));
             }
 
-            if ($this->expiry->expireIfDue($request, CarbonImmutable::now())) {
+            $now = CarbonImmutable::now();
+
+            if ($this->expiry->expireIfDue($request, $now)) {
                 return new R(R::EXPIRED, __('booking.sheet.error_expired'));
             }
 
@@ -90,6 +88,16 @@ final class ProposeBookingTimeAction
                 return new R(R::NOT_ALLOWED, __('booking.proposal.error_choice'));
             }
 
+            $proposed = $request->status === BookingRequestStatus::TimeProposed;
+            $isOriginal = $date === $request->date->toDateString() && $startTime === substr((string) $request->start_time, 0, 5);
+
+            // Changed back to the time asked for: the proposal is dropped, nothing is sent.
+            if ($isOriginal && $proposed) {
+                $told = $this->withdraw->revertToPending($request, $therapistId, $now);
+
+                return new R(R::WITHDRAWN, __($told ? 'booking.proposal.withdrawn_tell' : 'booking.proposal.withdrawn'));
+            }
+
             $slot = new SlotQueryData(
                 $therapistId,
                 (int) $request->therapist_location_id,
@@ -98,17 +106,29 @@ final class ProposeBookingTimeAction
                 excludeBookingRequestId: (int) $request->id,
                 durationMin: (int) $request->duration_min,
             );
-            $same = $date === $request->date->toDateString() && $startTime === substr((string) $request->start_time, 0, 5);
 
-            if ($same
+            if ($isOriginal
                 || ! $this->availability->isSlotAvailable($slot, $startTime)
                 || ($request->patient_id !== null && $this->overlap->has($therapistId, (int) $request->patient_id, $date, $startTime, (int) $request->duration_min))) {
                 return new R(R::SLOT_UNAVAILABLE, __('booking.proposal.error_slot'));
             }
 
-            $now = CarbonImmutable::now();
+            // Changed back to the time the patient already has and can still answer: the draft is dropped, nothing is sent.
+            $received = $proposed && (int) $request->proposals_sent > 0
+                && $request->sent_proposed_date?->toDateString() === $date
+                && substr((string) $request->sent_proposed_start_time, 0, 5) === $startTime;
+
+            if (! $received && (int) $request->proposals_sent >= (int) config('booking.max_proposals_per_request')) {
+                return new R(R::LIMIT_REACHED, __('booking.proposal.error_limit', ['max' => (int) config('booking.max_proposals_per_request')]));
+            }
+
+            $request->status->assertTransitionTo(BookingRequestStatus::TimeProposed);
+
             $slotStart = $this->clock->localToInstant($date, $startTime, $this->clock->practiceZone($therapistId));
             $window = $now->addHours((int) config('booking.proposal_expiry_hours'));
+            $delay = max(0, (int) config('booking.proposal_send_delay_minutes'));
+            $dispatchAt = $received ? null : $now->addMinutes($delay);
+            $version = (int) $request->proposal_version + 1;
 
             $request->forceFill([
                 'status' => BookingRequestStatus::TimeProposed->value,
@@ -116,8 +136,16 @@ final class ProposeBookingTimeAction
                 'proposed_start_time' => $startTime,
                 'proposed_at' => $now,
                 'proposed_by' => $therapistId,
-                'expires_at' => ($slotStart->lt($window) ? $slotStart : $window)->setTimezone((string) config('app.timezone')),
+                'proposal_version' => $version,
+                'proposal_dispatch_at' => $dispatchAt,
+                'original_slot_lost' => false,
             ]);
+
+            // The proposal the patient already has keeps the window it was sent with.
+            if (! $received) {
+                $request->forceFill(['expires_at' => ($slotStart->lt($window) ? $slotStart : $window)->setTimezone((string) config('app.timezone'))]);
+            }
+
             $this->requests->save($request);
 
             $this->audit->log(
@@ -135,9 +163,13 @@ final class ProposeBookingTimeAction
                 actorType: AuditActorType::Therapist,
             );
 
-            $this->messages->send(BookingPatientMessage::TimeProposed, (int) $request->id, slot: ['date' => $date, 'time' => $startTime]);
+            // One message with the final time, after the delay; every edit before then moves it.
+            if ($dispatchAt !== null) {
+                $requestId = (int) $request->id;
+                DB::afterCommit(fn () => SendBookingTimeProposalJob::dispatch($requestId, $version)->delay($dispatchAt));
+            }
 
-            return new R(R::PROPOSED, __('booking.proposal.sent'));
+            return new R(R::PROPOSED, __($received ? 'booking.proposal.unchanged' : 'booking.proposal.queued', ['minutes' => $delay]));
         });
 
         if ($result->ok()) {

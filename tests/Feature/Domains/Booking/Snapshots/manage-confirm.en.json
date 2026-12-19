@@ -48,6 +48,7 @@
                 "insideCutoff": false,
                 "bookAgain": false,
                 "addToCalendar": false,
+                "answerProposal": false,
                 "change": false,
                 "changeLimit": false
             },
@@ -93,6 +94,8 @@
             "bookUrl": "/book/{slug}",
             "calendarUrls": null,
             "notice": null,
+            "proposal": null,
+            "highlight": null,
             "kind": "request",
             "therapistName": "Dr. Margarete Carter",
             "header": {

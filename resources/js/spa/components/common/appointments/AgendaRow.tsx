@@ -1,5 +1,5 @@
 import { Building2Icon, GlobeIcon, HouseIcon, Icon } from '@/components/common/icons';
-import { type AgendaItem, type AgendaStatus, startTime, timeRange } from './agendaModel';
+import { HELD_STRIPES, type AgendaItem, type AgendaStatus, startTime, timeRange } from './agendaModel';
 
 /** The row's fill, text and start edge per status: the same tokens as the calendar chips, so light and dark match. */
 const STATUS_ROW: Record<AgendaStatus, string> = {
@@ -23,7 +23,8 @@ export function AgendaRow({ item, onOpen, onlineLabel }: { item: AgendaItem; onO
       type="button"
       aria-label={item.online ? `${name}, ${onlineLabel}` : name}
       onClick={() => onOpen(item)}
-      className={`grid min-h-11 w-full min-w-0 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 rounded-md border border-s-4 p-3 text-start text-[13px] sm:grid-cols-[8.5rem_1fr_auto] ${STATUS_ROW[item.status]} ${edge}`}
+      className={`grid min-h-11 w-full min-w-0 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 rounded-md border border-s-4 p-3 text-start text-[13px] sm:grid-cols-[8.5rem_1fr_auto] ${STATUS_ROW[item.status]} ${edge} ${item.held ? HELD_STRIPES : ''}`}
+      data-held={item.held ? 'true' : undefined}
     >
       <span className="text-xs font-medium tabular-nums">{timeRange(item)}</span>
       <span className="order-last col-span-2 flex min-w-0 items-center gap-1.5 sm:order-none sm:col-span-1">

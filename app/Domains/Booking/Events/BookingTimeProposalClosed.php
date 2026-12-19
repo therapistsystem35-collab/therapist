@@ -15,7 +15,7 @@ final class BookingTimeProposalClosed
 
     public function __construct(
         public readonly int $bookingRequestId,
-        /** A final BookingRequestStatus value: accepted, declined or expired. */
+        /** A final BookingRequestStatus value: accepted, declined or expired, or `not_sent` when the time was taken before its message went out. */
         public readonly string $outcome,
     ) {}
 }

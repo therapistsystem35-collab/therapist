@@ -585,6 +585,7 @@ final class CreateBookingRequestAction
         return new CreateBookingRequestResult(
             CreateBookingRequestResult::SLOT_UNAVAILABLE,
             nextSlots: $this->availability->nearestSlots($query, $data->startTime, max(1, (int) config('booking.taken_alternatives', 3))),
+            reason: $this->availability->refusal($query, $data->startTime),
         );
     }
 

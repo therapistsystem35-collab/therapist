@@ -256,6 +256,8 @@ return [
         'case_created' => 'تم إنشاء الحالة',
         'case_updated' => 'تم تحديث الحالة',
         'could_not_update_reminders' => 'تعذّر تحديث التذكيرات.',
+        'practice_setting_updated' => 'تم تحديث مكان الممارسة',
+        'could_not_update_the_practice_setting' => 'تعذّر تحديث مكان الممارسة.',
         'patient_removed_from_your_list' => 'تمت إزالة المريض من قائمتك.',
         'could_not_remove_this_patient' => 'تعذّرت إزالة هذا المريض.',
         'could_not_send_the_activation_link' => 'تعذّر إرسال رابط التفعيل.',

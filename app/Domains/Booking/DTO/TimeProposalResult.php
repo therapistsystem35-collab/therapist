@@ -22,7 +22,16 @@ final readonly class TimeProposalResult
     /** Answered, withdrawn or closed meanwhile. */
     public const string ALREADY_HANDLED = 'already_handled';
 
-    public const string ALREADY_PROPOSED = 'already_proposed';
+    /** The request already sent its allowed number of proposal messages. */
+    public const string LIMIT_REACHED = 'limit_reached';
+
+    /** The clinic is closed to online bookings (subscription lockout). */
+    public const string CLOSED = 'closed';
+
+    /** The proposed time was taken before its message went out; nothing was sent. */
+    public const string NOT_SENT = 'not_sent';
+
+    public const string SENT = 'sent';
 
     public const string SLOT_UNAVAILABLE = 'slot_unavailable';
 
@@ -36,6 +45,6 @@ final readonly class TimeProposalResult
 
     public function ok(): bool
     {
-        return in_array($this->status, [self::PROPOSED, self::WITHDRAWN, self::CONFIRMED, self::DECLINED], true);
+        return in_array($this->status, [self::PROPOSED, self::SENT, self::WITHDRAWN, self::CONFIRMED, self::DECLINED], true);
     }
 }

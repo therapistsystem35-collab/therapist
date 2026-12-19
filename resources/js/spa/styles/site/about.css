@@ -6,6 +6,7 @@
  * must reach the nav and the footer use body:has(.tl-about-page).
  */
 @import '../site.css';
+@import './support-background.css';
 
 @source '../../../site/pages/marketing/AboutPage.tsx';
 @source '../../../site/marketing/about';
@@ -31,31 +32,11 @@
         height: auto;
     }
 
-    /*
-     * P:home.css:288-347. Heroicons ship viewBox-only; CSS sizes them, whatever the width attribute says
-     * (the badge icons say 20 and render 24, the map icons render 20 and 17 up to 520px).
-     */
     svg.tl-about-icon {
         width: 24px;
         height: 24px;
         max-width: 24px;
         max-height: 24px;
-    }
-
-    .tl-connection-map__node svg.tl-about-icon {
-        width: 20px;
-        height: 20px;
-        max-width: 20px;
-        max-height: 20px;
-    }
-
-    @media (max-width: 520px) {
-        .tl-connection-map__node svg.tl-about-icon {
-            width: 17px;
-            height: 17px;
-            max-width: 17px;
-            max-height: 17px;
-        }
     }
 
     /* P:about.blade.php:83-86 hard-codes the gradient stops (#207FBF to #4CAF93); the start is its own token. */
@@ -158,13 +139,11 @@
         --tl-about-border: var(--tl-border);
         --tl-about-text-soft: color-mix(in srgb, var(--tl-text-secondary) 84%, var(--tl-text));
         --tl-about-radius: 12px;
-        background: var(--tl-about-surface);
         color: var(--tl-about-text);
     }
 
     .tl-about-main {
         padding-top: 0;
-        overflow: clip;
         scroll-margin-top: var(--tl-nav-scroll-clearance);
     }
 
@@ -244,146 +223,146 @@
        ===================================================== */
 
     .tl-about-hero {
-        /* Clear fixed pill; hero bg shows through left/right nav gaps. */
-        padding: calc(var(--tl-nav-clearance) + 1.25rem) clamp(20px, 5vw, 72px) 2rem;
-        background:
-            linear-gradient(
-                135deg,
-                var(--tl-pale-green) 0%,
-                color-mix(in srgb, var(--tl-about-green) 18%, var(--tl-surface)) 100%
-            );
-        overflow: hidden;
+        padding: calc(var(--tl-nav-clearance) + clamp(1.75rem, 3.5vw, 3.25rem)) clamp(20px, 5vw, 72px) clamp(3.5rem, 6vw, 5rem);
     }
 
     .tl-about-hero__grid {
+        position: relative;
         display: grid;
-        grid-template-columns: minmax(0, 1.08fr) minmax(440px, 0.92fr);
+        grid-template-columns: minmax(0, 1.06fr) minmax(25rem, 1fr);
         align-items: center;
-        gap: clamp(44px, 7vw, 96px);
+        gap: clamp(2rem, 5vw, 4.5rem);
+        max-width: 72rem;
     }
 
     .tl-about-hero__copy {
-        position: relative;
-        z-index: 1;
         min-width: 0;
     }
 
     .tl-about-hero .tl-about-eyebrow {
-        margin: 0 0 1.25rem;
-        color: var(--tl-about-text);
-        font-size: 0.8125rem;
-        font-weight: 600;
-        letter-spacing: 0.08em;
+        margin-bottom: 1rem;
+        font-size: 0.75rem;
+        letter-spacing: 0.1em;
         line-height: 1.5;
     }
 
-    /* Hero headline contrast over the light-green title band. */
-    .tl-about-page .tl-about-hero h1 {
-        max-width: 18ch;
-        font-family: var(--tl-font);
-        font-size: clamp(2rem, 4.2vw, 3.25rem);
-        font-weight: 600;
-        letter-spacing: -0.02em;
-        line-height: 1.12;
+    .tl-about-hero h1 {
+        max-width: 20ch;
+        font-size: clamp(2rem, 3.65vw, 2.875rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        line-height: 1.15;
         color: var(--tl-about-text);
-        opacity: 1;
-        text-wrap: balance;
+    }
+
+    .tl-about-hero h1 strong {
+        color: var(--tl-about-blue);
+        font-weight: inherit;
+    }
+
+    .tl-about-hero:dir(rtl) .tl-about-eyebrow,
+    .tl-about-hero:dir(rtl) h1 {
+        letter-spacing: normal;
+        line-height: 1.35;
     }
 
     .tl-about-hero__lead {
-        max-width: 52ch;
-        margin: 1.5rem 0 0;
-        color: color-mix(in srgb, var(--tl-about-text) 78%, var(--tl-about-green-dark));
-        opacity: 1;
-        font-size: clamp(0.9375rem, 1.6vw, 1.0625rem);
-        line-height: 1.82;
+        max-width: 56ch;
+        margin: 1.125rem 0 0;
+        color: #455e73;
+        font-size: 1rem;
+        line-height: 1.7;
     }
 
     .tl-about-availability {
         display: flex;
         align-items: flex-start;
-        gap: 12px;
-        max-width: 690px;
-        margin: 22px 0 0;
-        color: color-mix(in srgb, var(--tl-about-text) 84%, var(--tl-about-green-dark));
-        font-size: 1rem;
-        font-weight: 650;
-        line-height: 1.6;
+        gap: 0.75rem;
+        margin: 1.25rem 0 0;
+        padding: 0.875rem 1rem;
+        border: 1px solid #b8e5d9;
+        border-radius: 0.875rem;
+        background: #e4f8f1;
+        color: #1c534b;
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.55;
     }
 
     .tl-about-availability__dot {
-        width: 10px;
-        height: 10px;
-        margin-top: 0.48em;
-        flex: 0 0 10px;
-        border: 2px solid rgba(10, 31, 46, 0.35);
+        flex: none;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin-top: calc(0.775em - 0.25rem);
         border-radius: 50%;
-        background: var(--hero-accent-green);
-        box-shadow: 0 0 0 3px rgba(95, 211, 174, 0.28);
-    }
-
-    .tl-about-hero .tl-about-actions .tl-btn--primary {
-        color: var(--hero-grad-1);
-        background: var(--hero-accent-green);
-        border-color: var(--hero-accent-green);
-        box-shadow: 0 10px 24px rgba(10, 31, 46, 0.28);
-    }
-
-    .tl-about-hero .tl-about-actions .tl-btn--primary:hover {
-        background: color-mix(in srgb, var(--hero-accent-green) 88%, var(--hero-cream));
-        border-color: color-mix(in srgb, var(--hero-accent-green) 88%, var(--hero-cream));
-    }
-
-    .tl-about-hero .tl-about-actions .tl-btn--secondary {
-        color: var(--tl-about-blue-dark);
-        background: transparent;
-        border: 1.5px solid color-mix(in srgb, var(--tl-about-blue) 42%, transparent);
-        box-shadow: none;
-    }
-
-    .tl-about-hero .tl-about-actions .tl-btn--secondary:hover {
-        background: color-mix(in srgb, var(--tl-about-blue) 8%, var(--tl-surface));
-        border-color: var(--tl-about-blue);
+        background: #19816c;
+        box-shadow: 0 0 0 4px rgb(25 129 108 / 12%);
     }
 
     .tl-about-actions {
         display: flex;
         flex-wrap: wrap;
-        gap: 12px;
-        margin-top: 30px;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
     }
 
     .tl-about-actions .tl-btn {
-        min-width: 154px;
+        min-height: 3rem;
+        min-width: 9.5rem;
+        border-radius: 0.75rem;
+        line-height: 1.35;
     }
 
-    /* Connection map (hero visual) */
+    .tl-about-hero .tl-btn--primary {
+        color: var(--hero-grad-1);
+        background: var(--hero-accent-green);
+        box-shadow: 0 6px 16px rgb(19 115 95 / 16%);
+    }
 
+    .tl-about-hero .tl-btn--primary:hover {
+        background: #50caa6;
+        box-shadow: 0 8px 18px rgb(19 115 95 / 22%);
+    }
+
+    .tl-about-hero .tl-btn--secondary {
+        color: var(--tl-about-blue-dark);
+        background: var(--tl-about-surface);
+        border-color: #8eb7d2;
+        box-shadow: none;
+    }
+
+    .tl-about-hero .tl-btn--secondary:hover {
+        background: #edf7fe;
+        border-color: var(--tl-about-blue);
+    }
+
+    .tl-about-actions .tl-btn:focus-visible {
+        outline: 2px solid var(--tl-about-blue-dark);
+        outline-offset: 4px;
+    }
+
+    /* The SVG follows the measured positions of these three pairs of labels. */
     .tl-connection-map {
         position: relative;
-        width: 100%;
-        --tl-map-hub-size: clamp(92px, 23vw, 142px);
-        --tl-map-node-min-height: clamp(38px, 6vw, 46px);
-        --tl-map-node-pad-y: clamp(6px, 1.4vw, 9px);
-        --tl-map-node-pad-x: clamp(8px, 1.8vw, 12px);
-        --tl-map-node-radius: clamp(9px, 1.6vw, 12px);
-        --tl-map-node-font-size: clamp(0.68rem, 1.55vw, 0.8125rem);
-        --tl-map-node-gap: clamp(4px, 1vw, 7px);
-        --tl-map-icon-size: clamp(15px, 3.8vw, 20px);
-        aspect-ratio: 1.12;
-        min-width: 0;
-        overflow: visible;
         isolation: isolate;
-        animation: tl-about-map-enter 700ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: 20% 60% 20%;
+        place-items: center;
+        width: 100%;
+        max-width: 34rem;
+        margin-inline: auto;
+        aspect-ratio: 1.32;
+        min-width: 0;
+        animation: tl-about-map-enter 700ms ease-out both;
     }
 
     .tl-connection-map::before {
         content: "";
         position: absolute;
-        inset: 18%;
+        inset: 0;
         z-index: -1;
-        border-radius: 50%;
-        background: radial-gradient(circle, rgba(76, 175, 147, 0.14), rgba(26, 107, 158, 0.04) 48%, transparent 72%);
+        background: radial-gradient(ellipse, rgb(76 175 147 / 15%), transparent 70%);
     }
 
     .tl-connection-map__paths {
@@ -402,14 +381,14 @@
 
     .tl-connection-map__connector {
         stroke: url(#about-connection-gradient);
-        stroke-width: clamp(1.8px, 0.45vw, 2.75px);
+        stroke-width: clamp(1.5px, 0.2vw, 2px);
         stroke-linecap: round;
         stroke-linejoin: round;
         opacity: 0.92;
     }
 
     .tl-connection-map__connector.is-drawn {
-        stroke-dasharray: 7 9;
+        stroke-dasharray: 5 6;
     }
 
     .tl-connection-map__endpoint {
@@ -418,7 +397,6 @@
         stroke-width: 2.5;
         transform-box: fill-box;
         transform-origin: center;
-        filter: drop-shadow(0 0 5px rgba(76, 175, 147, 0.55));
         opacity: 0;
     }
 
@@ -435,95 +413,89 @@
 
     .tl-connection-map__node,
     .tl-connection-map__hub {
-        position: absolute;
-        z-index: 2;
+        z-index: 1;
         display: flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid rgba(31, 42, 55, 0.1);
+        border: 1px solid #d2e4ef;
         background: var(--tl-about-surface);
-        box-shadow: 0 12px 26px rgba(31, 42, 55, 0.09);
+        box-shadow: 0 6px 18px rgb(23 76 108 / 9%);
     }
 
     .tl-connection-map__node {
-        gap: var(--tl-map-node-gap);
-        min-width: 0;
-        min-height: var(--tl-map-node-min-height);
-        padding: var(--tl-map-node-pad-y) var(--tl-map-node-pad-x);
-        border-radius: var(--tl-map-node-radius);
-        color: var(--tl-about-muted);
-        font-size: var(--tl-map-node-font-size);
-        font-weight: 750;
-        line-height: 1.15;
+        gap: 0.45rem;
+        min-height: 2.875rem;
+        width: min(90%, 9rem);
+        padding: 0.6rem;
+        border-radius: 0.875rem;
+        color: #344f66;
+        font-size: 0.84375rem;
+        font-weight: 650;
+        line-height: 1.3;
         text-align: center;
-        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     .tl-connection-map__node .tl-about-icon {
-        width: var(--tl-map-icon-size);
-        height: var(--tl-map-icon-size);
-        max-width: var(--tl-map-icon-size);
-        max-height: var(--tl-map-icon-size);
+        flex: none;
+        width: 1.25rem;
+        height: 1.25rem;
         color: var(--tl-about-blue);
     }
 
     .tl-connection-map__node--person {
-        min-width: clamp(82px, 20vw, 112px);
-        color: var(--tl-about-text);
+        color: #16594c;
+        border-color: #9edbc9;
+        background: #f3fffa;
+    }
+
+    .tl-connection-map__node--person .tl-about-icon {
+        color: #16806b;
     }
 
     .tl-connection-map__node--patient {
-        top: 9%;
-        left: 4%;
-    }
-
-    .tl-connection-map__node--therapist {
-        right: 4%;
-        bottom: 9%;
+        grid-area: 1 / 1;
     }
 
     .tl-connection-map__node--appointments {
-        top: 9.5%;
-        left: 50%;
-        transform: translateX(-50%);
+        grid-area: 1 / 2;
     }
 
-    .tl-connection-map__node--records {
-        top: 50%;
-        right: 2%;
-        transform: translateY(-50%);
-    }
-
-    .tl-connection-map__node--sessions {
-        bottom: 7.5%;
-        left: 50%;
-        transform: translateX(-50%);
+    .tl-connection-map__node--records,
+    .tl-connection-map__node--reports {
+        grid-area: 2 / 1 / 3 / -1;
+        width: min(27%, 7.75rem);
     }
 
     .tl-connection-map__node--reports {
-        top: 50%;
-        left: 2%;
-        transform: translateY(-50%);
+        justify-self: start;
+    }
+
+    .tl-connection-map__node--records {
+        justify-self: end;
+    }
+
+    .tl-connection-map__node--sessions {
+        grid-area: 3 / 1;
+    }
+
+    .tl-connection-map__node--therapist {
+        grid-area: 3 / 2;
     }
 
     .tl-connection-map__hub {
-        top: 50%;
-        left: 50%;
-        flex-direction: column;
-        width: var(--tl-map-hub-size);
-        height: var(--tl-map-hub-size);
-        border-color: color-mix(in srgb, var(--tl-about-green) 34%, transparent);
+        grid-area: 2 / 1 / 3 / -1;
+        width: min(31%, 8.5rem);
+        aspect-ratio: 1;
+        border-color: #b0ded7;
         border-radius: 50%;
-        transform: translate(-50%, -50%);
         box-shadow:
-            0 0 0 12px rgba(255, 255, 255, 0.68),
-            0 18px 42px rgba(26, 107, 158, 0.18);
+            0 0 0 clamp(5px, 1vw, 10px) rgb(255 255 255 / 70%),
+            0 14px 32px rgb(26 107 158 / 14%);
     }
 
     .tl-connection-map__hub-logo {
-        width: clamp(78px, calc(var(--tl-map-hub-size) * 0.76), 112px);
-        height: clamp(78px, calc(var(--tl-map-hub-size) * 0.76), 112px);
-        object-fit: contain;
+        width: 76%;
     }
 
     /* =====================================================
@@ -595,11 +567,11 @@
     }
 
     /* =====================================================
-       2. FEATURES — sticky notes (white band)
+       2. FEATURES — sticky notes
        ===================================================== */
 
     .tl-about-capabilities {
-        background: var(--tl-surface);
+        padding-top: 1.5rem;
     }
 
     .tl-about-sticky-grid {
@@ -708,12 +680,8 @@
     }
 
     /* =====================================================
-       3. TRUST (light blue tint)
+       3. TRUST
        ===================================================== */
-
-    .tl-about-trust {
-        background: var(--tl-section-tint-blue);
-    }
 
     .tl-about-trust__cards .tl-about-card {
         box-shadow:
@@ -722,12 +690,8 @@
     }
 
     /* =====================================================
-       4. AUDIENCE (white)
+       4. AUDIENCE
        ===================================================== */
-
-    .tl-about-audience {
-        background: var(--tl-surface);
-    }
 
     .tl-about-audience__cards .tl-about-card {
         border-top: 3px solid var(--tl-about-blue);
@@ -763,12 +727,6 @@
     /* =====================================================
        5. FINAL CTA
        ===================================================== */
-
-    .tl-about-final {
-        padding-top: clamp(2.5rem, 5vw, 3.5rem);
-        padding-bottom: clamp(2.5rem, 5vw, 3.5rem);
-        background: var(--tl-surface);
-    }
 
     .tl-about-final__panel {
         position: relative;
@@ -882,24 +840,23 @@
        Responsive
        ===================================================== */
 
-    @media (max-width: 1080px) {
+    @media (max-width: 960px) {
         .tl-about-hero__grid {
-            grid-template-columns: 1fr;
-            gap: 44px;
+            grid-template-columns: minmax(0, 1fr);
+            max-width: 42rem;
+            gap: 2rem;
         }
 
-        .tl-about-hero__copy {
-            max-width: 760px;
+        .tl-about-hero h1 {
+            max-width: 24ch;
         }
 
-        .tl-connection-map {
-            width: min(100%, 620px);
-            margin-inline: auto;
-            --tl-map-hub-size: clamp(118px, 20vw, 136px);
-            --tl-map-node-font-size: clamp(0.75rem, 1.45vw, 0.8125rem);
-            --tl-map-node-min-height: clamp(42px, 5.4vw, 46px);
+        .tl-about-hero__lead {
+            max-width: none;
         }
+    }
 
+    @media (max-width: 1080px) {
         .tl-about-card-grid--three {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
@@ -952,37 +909,15 @@
             flex-direction: column;
             gap: 12px;
         }
-
-        .tl-connection-map {
-            --tl-map-hub-size: clamp(98px, 25vw, 122px);
-            --tl-map-node-min-height: clamp(38px, 6vw, 44px);
-            --tl-map-node-font-size: clamp(0.68rem, 1.8vw, 0.76rem);
-            --tl-map-node-pad-y: clamp(6px, 1.4vw, 8px);
-            --tl-map-node-pad-x: clamp(7px, 1.6vw, 10px);
-            --tl-map-icon-size: clamp(15px, 3.4vw, 18px);
-            width: min(100%, 560px);
-        }
-
-        .tl-connection-map__node {
-            max-width: clamp(76px, 20vw, 108px);
-        }
-
-        .tl-connection-map__node--person {
-            min-width: clamp(76px, 20vw, 102px);
-            color: var(--tl-about-text);
-        }
     }
 
     @media (max-width: 480px) {
         .tl-about-hero {
-            padding-top: calc(var(--tl-nav-clearance) + 0.75rem);
-            padding-bottom: 1.25rem;
+            padding-top: calc(var(--tl-nav-clearance) + 1.5rem);
         }
 
-        .tl-about-page .tl-about-hero h1 {
-            font-size: clamp(1.85rem, 7vw, 2.35rem);
-            line-height: 1.12;
-            max-width: none;
+        .tl-about-hero h1 {
+            font-size: clamp(1.8rem, 7vw, 2rem);
         }
 
         .tl-about-actions {
@@ -996,39 +931,24 @@
         }
 
         .tl-connection-map {
-            --tl-map-hub-size: clamp(90px, 27vw, 104px);
-            --tl-map-node-min-height: 38px;
-            --tl-map-node-font-size: clamp(0.625rem, 2.8vw, 0.7rem);
-            --tl-map-node-pad-y: 5px;
-            --tl-map-node-pad-x: 6px;
-            --tl-map-node-gap: 3px;
-            --tl-map-icon-size: 14px;
+            aspect-ratio: 1.15;
         }
 
         .tl-connection-map__node {
-            max-width: clamp(70px, 25vw, 86px);
+            gap: 0.25rem;
+            font-size: 0.75rem;
+            min-height: 2.5rem;
+            padding: 0.45rem 0.25rem;
         }
 
-        .tl-connection-map__node--person {
-            min-width: clamp(72px, 25vw, 86px);
+        .tl-connection-map__node .tl-about-icon {
+            width: 1rem;
+            height: 1rem;
         }
 
-        .tl-connection-map__node--patient {
-            top: 8%;
-            left: 2%;
-        }
-
-        .tl-connection-map__node--therapist {
-            right: 2%;
-            bottom: 8%;
-        }
-
-        .tl-connection-map__node--records {
-            right: 1%;
-        }
-
+        .tl-connection-map__node--records,
         .tl-connection-map__node--reports {
-            left: 1%;
+            flex-direction: column;
         }
 
         .tl-about-card {
@@ -1043,23 +963,6 @@
         .tl-about-final__connector {
             right: 14px;
             opacity: 0.18;
-        }
-    }
-
-    @media (max-width: 380px) {
-        .tl-connection-map {
-            --tl-map-hub-size: 88px;
-            --tl-map-node-font-size: 0.62rem;
-            --tl-map-node-pad-x: 5px;
-            --tl-map-icon-size: 13px;
-        }
-
-        .tl-connection-map__node {
-            max-width: 78px;
-        }
-
-        .tl-connection-map__node--person {
-            min-width: 74px;
         }
     }
 

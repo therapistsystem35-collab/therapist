@@ -2,6 +2,7 @@
    Production loads home.css before it; its tokens, nav, footer and .tl-btn live in the shared base.
    The article tables use data-blog-* hooks (BlogContentRenderer), so the .tl-article__table* rules select those. */
 @import '../site.css';
+@import './support-background.css';
 
 @source '../../../site/pages/blog';
 @source '../../../site/blog';
@@ -53,9 +54,6 @@ body.tl-blog-page {
 }
 
 .tl-blog-main {
-    flex: 1 0 auto;
-    min-inline-size: 0;
-    overflow: clip;
     scroll-margin-block-start: var(--tl-nav-scroll-clearance);
 }
 
@@ -80,15 +78,18 @@ body.tl-blog-page {
     block-size: auto;
 }
 
-/* ─── Hero (same treatment as the About hero) ─────────────────────── */
 .tl-blog-hero {
-    padding-block: calc(var(--tl-nav-clearance) + 2.5rem) 1rem;
-    background: var(--tl-surface);
-    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(25%, 14.5rem);
+    align-items: center;
+    gap: 1rem;
+    margin-block-end: 1.125rem;
 }
 
-.tl-blog-hero__inner {
-    min-inline-size: 0;
+.tl-blog-hero .tl-blog-eyebrow {
+    margin-block-end: .4rem;
+    color: var(--tl-blue-dark);
+    font-weight: 700;
 }
 
 .tl-blog-eyebrow {
@@ -125,13 +126,28 @@ body.tl-blog-page {
     line-height: 1.3;
 }
 
-.tl-blog-hero__lead {
-    max-inline-size: 48rem;
-    margin: .75rem 0 0;
-    color: var(--tl-blog-muted);
-    font-size: clamp(1rem, 1.8vw, 1.125rem);
-    line-height: 1.7;
-    text-wrap: pretty;
+.tl-blog-hero h1 {
+    max-inline-size: none;
+    color: var(--tl-blue);
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+@media (max-width: 600px) {
+    .tl-blog-hero {
+        grid-template-columns: minmax(0, 1fr) 27%;
+        gap: .5rem;
+        margin-block-end: .875rem;
+    }
+
+    .tl-blog-hero h1 {
+        font-size: 1.25rem;
+    }
+
+    .tl-blog-hero .tl-blog-eyebrow {
+        font-size: .7rem;
+    }
 }
 
 /* ─── Search ──────────────────────────────────────────────────────── */
@@ -186,7 +202,7 @@ body.tl-blog-page {
     display: flex;
     flex-wrap: wrap;
     gap: .5rem;
-    margin: 0 0 2rem;
+    margin: 0 0 1.375rem;
     padding: 0;
     list-style: none;
 }
@@ -195,12 +211,12 @@ body.tl-blog-page {
     display: inline-flex;
     align-items: center;
     min-block-size: 44px;
-    padding-inline: 1rem;
-    border: 1px solid var(--tl-border);
+    padding-inline: .8rem;
+    border: 1px solid #cbdde8;
     border-radius: 999px;
     background: var(--tl-surface);
     color: var(--tl-text);
-    font-size: .9375rem;
+    font-size: .875rem;
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
@@ -227,7 +243,7 @@ body.tl-blog-page {
         overscroll-behavior-x: contain;
         scroll-snap-type: x proximity;
         scrollbar-width: none;
-        padding-block: 4px;
+        padding-block: 6px;
         padding-inline-end: 2rem;
         margin-inline: calc(var(--tl-blog-gutter) * -1);
         padding-inline-start: var(--tl-blog-gutter);
@@ -365,31 +381,46 @@ body.tl-blog-page {
     font-size: .875rem;
 }
 
-/* Featured post: stacked card under 768px; from 768px a tall hero image with the copy over a bottom gradient. */
+/* Keep the copy readable regardless of the colors or text on the post cover. */
 .tl-blog-featured {
-    margin-block-end: clamp(2.5rem, 5vw, 4rem);
+    margin-block-end: 2rem;
 }
 
 .tl-blog-featured__link {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
     color: inherit;
     text-decoration: none;
+    background: var(--tl-surface);
+    border: 1px solid #d8e5ef;
+    border-radius: var(--tl-blog-radius-card);
+    box-shadow: 0 8px 24px rgb(31 65 92 / 7%);
+}
+
+.tl-blog-featured__link:hover h2 {
+    color: var(--tl-blue);
+}
+
+.tl-blog-featured__media img {
+    aspect-ratio: 16 / 9;
+    border-radius: 0;
 }
 
 .tl-blog-featured__body {
     display: flex;
     flex-direction: column;
-    gap: .5rem;
+    justify-content: center;
+    gap: .75rem;
+    padding: clamp(1.125rem, 2.5vw, 2rem);
     min-inline-size: 0;
 }
 
 .tl-blog-featured h2 {
     margin: 0;
     color: var(--tl-text);
-    font-size: clamp(1.375rem, 3vw, 1.875rem);
-    font-weight: 600;
+    font-size: clamp(1.25rem, 2vw, 1.625rem);
+    font-weight: 700;
     letter-spacing: -.02em;
     line-height: 1.25;
     overflow-wrap: anywhere;
@@ -404,7 +435,8 @@ body.tl-blog-page {
 .tl-blog-featured p {
     margin: 0;
     color: var(--tl-blog-muted);
-    line-height: 1.7;
+    font-size: .9375rem;
+    line-height: 1.6;
 }
 
 /* The "Featured · Category" eyebrow reads as the category pill. */
@@ -420,56 +452,25 @@ body.tl-blog-page {
     text-transform: none;
 }
 
-@media (min-width: 768px) {
-    .tl-blog-featured__link {
-        position: relative;
-        display: block;
-        overflow: hidden;
-        border-radius: var(--tl-blog-radius-card);
-        block-size: 28rem;
-    }
-
-    .tl-blog-featured__media,
-    .tl-blog-featured__media img {
-        block-size: 100%;
-        aspect-ratio: auto;
-    }
-
-    .tl-blog-featured__body {
-        position: absolute;
-        inset-inline: 0;
-        inset-block-end: 0;
-        gap: .75rem;
-        padding: 6rem clamp(1.5rem, 3vw, 2rem) clamp(1.5rem, 3vw, 2rem);
-        background: linear-gradient(to top, rgba(0, 0, 0, .65), transparent);
-    }
-
-    .tl-blog-featured h2 {
-        color: #fff;
-    }
-
-    .tl-blog-featured p,
-    .tl-blog-featured .tl-blog-card__meta {
-        color: rgba(255, 255, 255, .9);
-    }
-
-    .tl-blog-featured p:not(.tl-blog-card__meta):not(.tl-blog-eyebrow) {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
-
-    .tl-blog-featured .tl-blog-eyebrow {
-        background: transparent;
-        color: #fff;
-        box-shadow: inset 0 0 0 1px #fff;
-    }
+.tl-blog-featured .tl-blog-card__meta {
+    font-size: .8125rem;
+    padding-top: 0;
 }
 
-@media (min-width: 1024px) {
-    .tl-blog-featured__link {
-        block-size: 36rem;
+@media (min-width: 860px) {
+    .tl-blog-featured__link:has(.tl-blog-featured__media) {
+        grid-template-columns: 48% minmax(0, 1fr);
+    }
+
+    .tl-blog-featured__media {
+        position: relative;
+        min-block-size: 18rem;
+    }
+
+    .tl-blog-featured__media img {
+        position: absolute;
+        inset: 0;
+        block-size: 100%;
     }
 }
 
@@ -685,7 +686,6 @@ a.tl-pagination__link:hover {
 /* ─── Article ─────────────────────────────────────────────────────── */
 .tl-article-hero {
     padding-block: calc(var(--tl-nav-clearance) + 1.5rem) 0;
-    background: var(--tl-surface);
 }
 
 /* "Back to blog": a quiet text link with an arrow, 44px tall for touch. */

@@ -35,6 +35,7 @@ return [
         'contact' => 'Contact Us',
         'sign_in' => 'Sign in',
         'instagram' => 'Instagram',
+        'back_to_top' => 'Back to top',
         'copyright' => '© :year TheraLink. All rights reserved.',
     ],
 

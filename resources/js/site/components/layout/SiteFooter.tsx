@@ -1,9 +1,10 @@
 import { useT } from '@/lib/i18n/I18nProvider';
+import { ArrowUpIcon, EnvelopeIcon, InstagramIcon, PhoneIcon } from '@site/ui/icons';
 import type { SiteChrome, SitePage } from '../types';
 
 const PAGES: SitePage[] = ['home', 'about', 'blog', 'policies', 'contact'];
 
-/** Site footer (partials/public-footer): brand, explore links, reach us, copyright. Only the blog link carries aria-current, as in production. */
+/** Shared footer for the public site and blog. */
 export function SiteFooter({ links, contact, current }: Pick<SiteChrome, 'links' | 'contact' | 'current'>) {
   const { t } = useT();
 
@@ -20,29 +21,40 @@ export function SiteFooter({ links, contact, current }: Pick<SiteChrome, 'links'
 
           <nav className="tl-footer__nav" aria-label={t('site.footer.nav_aria_label')}>
             <p className="tl-footer__label">{t('site.footer.explore_label')}</p>
-            {PAGES.map((page) => {
-              const href = links[page];
+            <div className="tl-footer__links">
+              {PAGES.map((page) => {
+                const href = links[page];
 
-              return href === undefined || href === null ? null : (
-                <a key={page} href={href} aria-current={page === 'blog' && current === 'blog' ? 'page' : undefined}>
-                  {t(`site.footer.${page}`)}
-                </a>
-              );
-            })}
-            <a href={links.signIn}>{t('site.footer.sign_in')}</a>
+                return href ? (
+                  <a key={page} href={href} aria-current={current === page ? 'page' : undefined}>
+                    {t(`site.footer.${page}`)}
+                  </a>
+                ) : null;
+              })}
+              <a href={links.signIn} aria-current={current === 'sign-in' ? 'page' : undefined}>{t('site.footer.sign_in')}</a>
+            </div>
           </nav>
 
           <div className="tl-footer__reach">
             <p className="tl-footer__label">{t('site.footer.reach_label')}</p>
             <ul className="tl-footer__contact">
               <li>
-                <a href={`tel:${contact.phoneE164}`}><span dir="ltr">{contact.phoneDisplay}</span></a>
+                <a href={`tel:${contact.phoneE164}`}>
+                  <PhoneIcon />
+                  <span dir="ltr">{contact.phoneDisplay}</span>
+                </a>
               </li>
               <li>
-                <a href={`mailto:${contact.email}`}><span dir="ltr">{contact.email}</span></a>
+                <a href={`mailto:${contact.email}`}>
+                  <EnvelopeIcon />
+                  <span dir="ltr">{contact.email}</span>
+                </a>
               </li>
               <li>
-                <a href={contact.instagramUrl} target="_blank" rel="noopener noreferrer">{t('site.footer.instagram')}</a>
+                <a href={contact.instagramUrl} target="_blank" rel="noopener noreferrer">
+                  <InstagramIcon />
+                  {t('site.footer.instagram')}
+                </a>
               </li>
             </ul>
           </div>
@@ -50,6 +62,10 @@ export function SiteFooter({ links, contact, current }: Pick<SiteChrome, 'links'
 
         <div className="tl-footer__bottom">
           <p className="tl-footer__copy">{t('site.footer.copyright', { year: new Date().getFullYear() })}</p>
+          <a className="tl-footer__back" href="#site-top">
+            {t('site.footer.back_to_top')}
+            <ArrowUpIcon />
+          </a>
         </div>
       </div>
     </footer>

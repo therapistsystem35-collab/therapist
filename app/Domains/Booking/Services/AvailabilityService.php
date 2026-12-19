@@ -212,6 +212,48 @@ final class AvailabilityService implements IAvailabilityService
     }
 
     /**
+     * Why a time cannot be booked, for the patient's message: invalid, past, too_soon, too_far,
+     * outside_hours, or taken for everything about the therapist's calendar.
+     */
+    public function refusal(SlotQueryData $query, string $startTime): string
+    {
+        $start = $this->normaliseTime($startTime);
+
+        if ($start === null || ! $this->isDate($query->date)) {
+            return D::REFUSAL_INVALID;
+        }
+
+        $zone = $this->clock->practiceZone($query->therapistId);
+
+        if ($this->clock->localToInstant($query->date, $start, $zone)->lte(CarbonImmutable::now())) {
+            return D::REFUSAL_PAST;
+        }
+
+        $day = $this->evaluate($query, $start);
+
+        if ($day->closedReason === null && $day->rejected === []) {
+            // The step grid never visited it: off the grid, or outside the hours. The exact start tells which.
+            $exact = $this->evaluate(new SlotQueryData(
+                $query->therapistId, $query->therapistLocationId, $query->date, $query->patientType,
+                $query->excludeBookingRequestId, true, $query->durationMin, $query->excludeAppointmentId,
+            ), $start);
+
+            return match (true) {
+                $exact->slots !== [] => D::REFUSAL_INVALID,
+                isset($exact->rejected[D::REJECT_RANGE]) => D::REFUSAL_OUTSIDE_HOURS,
+                default => D::REFUSAL_TAKEN,
+            };
+        }
+
+        return match (true) {
+            $day->closedReason === D::CLOSED_DATE_RANGE => D::REFUSAL_TOO_FAR,
+            $day->closedReason === D::CLOSED_NO_HOURS, isset($day->rejected[D::REJECT_RANGE]) => D::REFUSAL_OUTSIDE_HOURS,
+            isset($day->rejected[D::REJECT_NOTICE]) => D::REFUSAL_TOO_SOON,
+            default => D::REFUSAL_TAKEN,
+        };
+    }
+
+    /**
      * @param  int|null  $durationMin  the session length to test; null takes the setting for the patient type
      * @return AvailabilityContext|string the context, or the reason the range is closed
      */

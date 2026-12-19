@@ -205,13 +205,14 @@ it('puts the therapist notice of a new request on the queue, so a decoy and a re
 
     expect($result->status)->toBe(R::PENDING)
         ->and(Notification::query()->where('type', 'booking_request')->count())->toBe(0);
-    Queue::assertPushed(NotifyTherapistOfBookingRequestJob::class, fn (NotifyTherapistOfBookingRequestJob $job): bool => $job->bookingRequestId === $result->request->id && $job->locale === 'ar');
+    Queue::assertPushed(NotifyTherapistOfBookingRequestJob::class, fn (NotifyTherapistOfBookingRequestJob $job): bool => $job->bookingRequestId === $result->request->id);
 
     // The duplicate queues nothing.
     createRequestSubmit($therapist, $location, ['startTime' => '14:00']);
     Queue::assertPushed(NotifyTherapistOfBookingRequestJob::class, 1);
 
-    // The worker writes the notice in the language of the submit.
+    // The worker writes the notice in the therapist's language, not the page language of the submit.
+    $therapist->forceFill(['locale' => 'ar'])->save();
     app()->setLocale('en');
     Queue::pushed(NotifyTherapistOfBookingRequestJob::class)->first()->handle(app(App\Domains\Booking\Services\BookingNotificationService::class));
 

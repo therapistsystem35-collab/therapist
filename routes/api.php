@@ -381,6 +381,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::post('/patients/{patient}/guardians', [PhysioPatientGuardiansController::class, 'store'])->name('patients.guardians.store');
             Route::put('/patients/{patient}/guardians/{guardian}', [PhysioPatientGuardiansController::class, 'update'])->name('patients.guardians.update');
             Route::delete('/patients/{patient}/guardians/{guardian}', [PhysioPatientGuardiansController::class, 'destroy'])->name('patients.guardians.destroy');
+            Route::put('/patients/{patient}/practice-setting', [PhysioPatientProfileController::class, 'updatePracticeSetting'])->name('patients.practice-setting');
             Route::put('/patients/{patient}/reminders', [PhysioPatientProfileController::class, 'updateReminders'])->name('patients.reminders');
             Route::post('/patients/{patient}/unlink', [PhysioPatientProfileController::class, 'destroy'])->name('patients.unlink');
             Route::post('/patients/{patient}/activation', [PhysioPatientProfileController::class, 'sendActivation'])->name('patients.activation');
@@ -470,6 +471,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
                 Route::get('/booking-requests/{bookingRequest}/times', [PhysioBookingProposalController::class, 'times'])->name('booking-requests.times');
                 Route::post('/booking-requests/{bookingRequest}/propose', [PhysioBookingProposalController::class, 'propose'])->name('booking-requests.propose');
                 Route::post('/booking-requests/{bookingRequest}/withdraw-proposal', [PhysioBookingProposalController::class, 'withdraw'])->name('booking-requests.withdraw-proposal');
+                Route::post('/booking-requests/{bookingRequest}/send-proposal-now', [PhysioBookingProposalController::class, 'sendNow'])->name('booking-requests.send-proposal-now');
                 Route::post('/booking-requests/{bookingRequest}/reset-strikes', [PhysioBookingStrikesController::class, 'resetForRequest'])->name('booking-requests.reset-strikes');
             });
             Route::get('/case-suggestions', PhysioCaseSuggestionsController::class)->name('case-suggestions');

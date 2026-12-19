@@ -44,8 +44,9 @@ enum WhatsAppTemplate
     case BookingCancelled;
 
     /**
-     * A new patient is offered another time. Body per half: therapist, the time asked for, the time
-     * proposed (1 to 3 English, 4 to 6 Arabic). Button 0 manage token. NEEDS META APPROVAL.
+     * A new patient is offered another time. Body 1 to 5 English half, 6 to 10 Arabic half, in
+     * BookingChanged order: name, date, time, therapist, location line. Button 0 manage token.
+     * NEEDS META APPROVAL.
      */
     case BookingTimeProposed;
 
@@ -78,7 +79,12 @@ enum WhatsAppTemplate
                 0 => self::BUTTON_HOST.'/map/{{1}}',
                 1 => self::BUTTON_HOST.'/booking/{{1}}',
             ],
-            self::BookingRejected, self::BookingCancelled, self::BookingTimeProposed => [0 => self::BUTTON_HOST.'/booking/{{1}}'],
+            self::BookingRejected, self::BookingCancelled => [0 => self::BUTTON_HOST.'/booking/{{1}}'],
+            // Accept and Reject: both carry the manage token, opening the page changes nothing.
+            self::BookingTimeProposed => [
+                0 => self::BUTTON_HOST.'/booking/accept/{{1}}',
+                1 => self::BUTTON_HOST.'/booking/reject/{{1}}',
+            ],
         };
     }
 

@@ -18,9 +18,11 @@ export const bookingTherapistSchema = z.object({
   locationName: z.string(),
   returning: z.boolean(),
   buttonUrl: z.string().url(),
+  // The same patient's other changed bookings, merged into this one email.
+  moreLines: z.array(z.string()).default([]),
 });
 
-export type BookingTherapistProps = z.infer<typeof bookingTherapistSchema>;
+export type BookingTherapistProps = z.input<typeof bookingTherapistSchema>;
 
 export const bookingTherapistFixture: BookingTherapistProps = {
   kind: 'request',
@@ -49,6 +51,11 @@ export function BookingTherapistMail(props: BookingTherapistProps) {
       <MailText portal="physio" strong>
         {t(`booking_mail.${props.kind}.line`, line)}
       </MailText>
+      {props.moreLines?.map((text) => (
+        <MailText key={text} portal="physio">
+          {text}
+        </MailText>
+      ))}
       <MailDetails
         portal="physio"
         rows={[

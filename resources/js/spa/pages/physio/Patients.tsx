@@ -1,7 +1,7 @@
 import { GuardianConfirm } from '@/components/common/GuardianConfirm';
 import { useMemo, useState } from 'react';
 import { useReadOnly } from '@/components/common/readOnly';
-import { ChevronDownIcon, ClockIcon, PinIcon, PinSolidIcon, PlusIcon, UsersIcon } from '@/components/common/icons';
+import { PinIcon, PinSolidIcon, PlusIcon, UsersIcon } from '@/components/common/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Field } from '@/components/common/Field';
 import { FilterSelect, type FilterOption } from '@/components/common/FilterSelect';
@@ -15,7 +15,7 @@ import { FormModal } from '@/components/common/modal/FormModal';
 import { Alert } from '@/components/common/Alert';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
-import { Button, ButtonLink } from '@/components/common/Button';
+import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Grid, Stack } from '@/components/common/layout/layout';
@@ -46,7 +46,7 @@ import { usePageMeta } from '../../lib/shell/pageMeta';
 import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 import { Ltr } from '@/components/common/Ltr';
-import { Popover } from '@/components/common/Popover';
+import { RecentPatientsMenu } from '@/components/common/practice/RecentPatientsMenu';
 
 const blankForm = (): AddPatientFields => ({
   phone: '',
@@ -127,7 +127,7 @@ export function PhysioPatientsPage() {
   const reorder = useReorderPinnedPatients();
   const search = useSearchPatients();
   const link = useLinkPatient();
-  const openCreated = (added: { data: { id: string } }) => navigate(`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(added.data.id)}`);
+  const openCreated = (added: { data: { id: string } }) => navigate(profileUrl(added.data.id));
   const modal = useFormModal(useCreatePatient(), { empty: blankForm, variables: (fields) => fields, onSaved: openCreated });
   const form = modal.fields;
   const setForm = (next: AddPatientFields) => modal.set(next);
@@ -220,7 +220,7 @@ export function PhysioPatientsPage() {
   }
 
   function openProfile(id: string) {
-    navigate(`/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(id)}`);
+    navigate(profileUrl(id));
   }
 
   function onDrop(targetId: string, sourceId: string) {
@@ -394,26 +394,12 @@ export function PhysioPatientsPage() {
         clearLabel={t('physio.patients.clear_filters')}
         onClear={clear}
         busy={list.isFetching}
-        actions={(recent.data ?? []).length > 0 ? (
-          <Popover
+        actions={recent.data?.length ? (
+          <RecentPatientsMenu
             label={t('physio.patients.recently_opened')}
-            width="md"
-            trigger={<Button touch variant="secondary" icon={<><ClockIcon aria-hidden="true" /><ChevronDownIcon aria-hidden="true" /></>}>{t('physio.patients.recently_opened')}</Button>}
-          >
-            <div className="grid divide-y divide-border/80">
-              {(recent.data ?? []).map((patient) => (
-                <ButtonLink
-                  key={patient.id}
-                  to={profileUrl(patient.id)}
-                  variant="ghost"
-                  size="md"
-                  faceClassName="min-h-11 w-full min-w-0 justify-start rounded-none px-3 py-3 text-start whitespace-normal hover:bg-muted/70"
-                >
-                  {patient.file_no ? `${patient.name} · ${patient.file_no}` : patient.name}
-                </ButtonLink>
-              ))}
-            </div>
-          </Popover>
+            patients={recent.data}
+            profileUrl={profileUrl}
+          />
         ) : undefined}
       />
 

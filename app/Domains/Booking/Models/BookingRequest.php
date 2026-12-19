@@ -92,6 +92,12 @@ class BookingRequest extends Model
         'proposed_at',
         'proposed_by',
         'proposal_sent_at',
+        'proposal_dispatch_at',
+        'proposal_version',
+        'proposals_sent',
+        'sent_proposed_date',
+        'sent_proposed_start_time',
+        'original_slot_lost',
     ];
 
     protected function casts(): array
@@ -104,6 +110,11 @@ class BookingRequest extends Model
             'proposed_date' => 'date',
             'proposed_at' => 'datetime',
             'proposal_sent_at' => 'datetime',
+            'proposal_dispatch_at' => 'datetime',
+            'proposal_version' => 'integer',
+            'proposals_sent' => 'integer',
+            'sent_proposed_date' => 'date',
+            'original_slot_lost' => 'boolean',
             'duration_min' => 'integer',
             'confirmed_directly' => 'boolean',
             'phone_verified' => 'boolean',
@@ -112,6 +123,7 @@ class BookingRequest extends Model
             'holder_changed_at' => 'datetime',
             'nudged_at' => 'datetime',
             'purged_at' => 'datetime',
+            'whatsapp_blocked_at' => 'datetime',
             // Encrypted at rest (spec 15.4.4). Eloquent-only writes.
             'phone_e164' => 'encrypted',
             'booking_for' => BookingForWhom::class,

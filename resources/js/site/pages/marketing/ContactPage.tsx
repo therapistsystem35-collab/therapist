@@ -16,7 +16,7 @@ export function ContactPage({ chrome, form }: ContactPageProps) {
       local={form.phone.local}
       value={form.values.phone ?? ''}
       placeholder={t('marketing.waitlist.phone_default_placeholder')}
-      describedBy={form.errors.phone ? 'contact-phone-error' : undefined}
+      describedBy="contact-phone-error"
       invalid={Boolean(form.errors.phone)}
     />
   );

@@ -69,10 +69,20 @@ return [
         'subject' => 'A proposed time expired',
         'line' => ':patient did not answer the time you proposed for their request on :date at :time. The request is closed and the time is free again.',
     ],
+    'proposal_not_sent' => [
+        'subject' => 'The time you proposed to :patient is no longer free',
+        'line' => 'The time you proposed to :patient (:date at :time) was taken before the message went out, so nothing was sent. The request is waiting for you again: accept it, reject it or propose another time.',
+        'button' => 'Review the request',
+    ],
     'a_patient' => 'A patient',
     'the_patient' => 'the patient',
     'message_failed' => [
         'subject' => 'A booking message was not delivered',
         'line' => 'We could not deliver a WhatsApp message to :name about their booking. Please contact them.',
+    ],
+    'message_not_sent' => [
+        'subject' => 'A message to :patient was not sent: please call',
+        'line' => 'The WhatsApp message to :patient (:date at :time) could not be sent in time, so nothing was sent. Please call the patient.',
+        'button' => 'Open the request',
     ],
 ];

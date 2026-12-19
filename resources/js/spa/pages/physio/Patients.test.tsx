@@ -443,13 +443,24 @@ describe('physio patients list', () => {
       path: `${URL}?case=open`,
       routes: {
         [LIST]: list([row('p1', 'Ali Haddad')]),
-        'GET /physio/recent-patients': { data: [{ id: 'recent/1', name: 'Sarah Demo', initials: 'SD', file_no: 'F-91' }] },
+        'GET /physio/recent-patients': { data: [
+          { id: 'recent/1', name: 'Sarah Demo', initials: 'SD', file_no: 'F-91' },
+          { id: 'recent/2', name: 'Omar Nasr', initials: 'ON', file_no: null },
+        ] },
       },
     });
     await waitFor(() => hasText(page.root, 'Ali Haddad'));
 
-    await press(byRole(page.root, 'button', 'Recently opened'));
-    await press(await waitFor(() => byRole(page.root, 'link', 'Sarah Demo · F-91')));
+    const trigger = await waitFor(() => byRole(page.root, 'button', 'Recently opened'));
+    await press(trigger);
+    const menu = await waitFor(() => byRole(page.root, 'dialog', 'Recently opened'));
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const sarah = byRole(menu, 'link', 'Sarah Demo · F-91');
+    const omar = byRole(menu, 'link', 'Omar Nasr');
+    expect(allByRole(menu, 'link')).toEqual([sarah, omar]);
+    expect(textOf(sarah)).toContain('F-91');
+    expect(omar?.getAttribute('href')).toBe('/physio-dashboard/patients/profile?patient_id=recent%2F2');
+    await press(sarah);
     expect(page.location().search).toBe('?patient_id=recent%2F1');
   });
 

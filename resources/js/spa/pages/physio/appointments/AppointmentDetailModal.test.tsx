@@ -54,6 +54,21 @@ async function open(props: Partial<AppointmentDetailModalProps> = {}, routes: Re
 const labels = (dialog: HTMLElement): string[] => Array.from(dialog.querySelectorAll('th[scope="row"]')).map((th) => textOf(th).trim());
 
 describe('AppointmentDetailModal', () => {
+  it('tells the therapist a returning online patient is not notified automatically', async () => {
+    const { dialog } = await open({ detail: view({ isOnlineBooked: true, onlineBookedAt: 'Nov 3, 2026 10:15 AM', onlinePatientType: 'returning' }) });
+    expect(textOf(dialog)).toContain('The patient is not notified automatically');
+  });
+
+  it('shows that note in Arabic, and not for a new online patient', async () => {
+    const arabic = await open({ detail: view({ isOnlineBooked: true, onlineBookedAt: 'Nov 3, 2026 10:15 AM', onlinePatientType: 'returning' }) }, {}, 'ar');
+    expect(textOf(arabic.dialog)).toContain('لا يُبلَّغ المريض تلقائياً');
+  });
+
+  it('leaves the note out for a new online patient', async () => {
+    const { dialog } = await open({ detail: view({ isOnlineBooked: true, onlineBookedAt: 'Nov 3, 2026 10:15 AM', onlinePatientType: 'new' }) });
+    expect(textOf(dialog)).not.toContain('not notified automatically');
+  });
+
   it('lists the rows in Filament order and leaves the empty ones out', async () => {
     const { dialog } = await open({
       detail: view({ timezoneName: 'Beirut', phone: '+96170123456', phoneDisplay: '+961 70 123 456', notes: 'Bring the MRI' }),

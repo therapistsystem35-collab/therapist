@@ -9,9 +9,11 @@ export function FeaturedPost({ post }: { post: BlogCardProps }) {
   return (
     <section className="tl-blog-featured" aria-labelledby="featured-heading">
       <a className="tl-blog-featured__link" href={post.url}>
-        <div className="tl-blog-featured__media">
-          {post.image ? <BlogImage image={post.image} sizes="(min-width: 900px) 55vw, 100vw" /> : null}
-        </div>
+        {post.image ? (
+          <div className="tl-blog-featured__media">
+            <BlogImage image={post.image} sizes="(min-width: 900px) 55vw, 100vw" />
+          </div>
+        ) : null}
         <div className="tl-blog-featured__body">
           <p className="tl-blog-eyebrow">{t('blog.featured')}{post.category ? ` · ${post.category}` : ''}</p>
           <h2 id="featured-heading">{post.title}</h2>

@@ -12,7 +12,7 @@ vi.mock('../../lib/auth/login', () => ({ submitLogin: vi.fn() }));
 let assign: ReturnType<typeof vi.fn>;
 
 const open = (config: Partial<SpaConfig> = {}, locale: 'en' | 'ar' = 'en') => renderPage(<LoginPage />, { path: '/login', panel: null, config, locale });
-const email = (root: HTMLElement) => byLabel(root, /^Email or Phone Number/) as HTMLInputElement;
+const email = (root: HTMLElement) => byLabel(root, /^Email or phone number/) as HTMLInputElement;
 const password = (root: HTMLElement) => root.querySelector<HTMLInputElement>('input[name="password"]')!;
 const signIn = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('#loginBtn')!;
 
@@ -36,6 +36,17 @@ afterEach(() => {
 });
 
 describe('LoginPage', () => {
+  it('shows an example for the identifier and leaves the password visibly empty', async () => {
+    const page = await open();
+    const identifier = email(page.root);
+    expect(identifier.placeholder).toBe('name@example.com');
+    expect(identifier.autocomplete).toBe('username');
+    expect(document.getElementById(identifier.getAttribute('aria-describedby')!)?.textContent).toContain('+961');
+    expect(password(page.root).placeholder).toBe('');
+    expect(password(page.root).autocomplete).toBe('current-password');
+    expect(byRole(page.root, 'button', 'Sign in')).toBe(signIn(page.root));
+  });
+
   it('signs in with the form and the device details, then follows the redirect', async () => {
     vi.mocked(submitLogin).mockResolvedValue({ ok: true, redirect: '/physio-dashboard' });
     const page = await open();
@@ -56,6 +67,8 @@ describe('LoginPage', () => {
     await fillAndSubmit(page.root);
     await waitFor(() => hasText(page.root, 'These credentials do not match our records.'));
     expect(email(page.root).getAttribute('aria-invalid')).toBe('true');
+    const descriptions = email(page.root).getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)?.textContent);
+    expect(descriptions).toEqual([expect.stringContaining('+961'), 'These credentials do not match our records.']);
     expect(hasText(page.root, 'Invalid.')).toBe(false);
 
     vi.mocked(submitLogin).mockResolvedValueOnce({ ok: false, message: 'Unable to sign in. Please try again.' });
@@ -159,14 +172,17 @@ describe('LoginPage', () => {
     await press(byRole(page.root, 'link', 'Forgot password?'));
     expect(page.location().pathname).toBe('/forgot-password');
   });
-  it('has a hidden main heading, and real links to the public home and contact pages', async () => {
+
+  it('has one visible main heading and separates clinic access from the public contact link', async () => {
     const page = await open();
 
     const heading = byRole(page.root, 'heading', 'Sign in to TheraLink');
     expect(heading?.tagName).toBe('H1');
-    expect(heading?.className).toContain('sr-only');
+    expect(heading?.className).not.toContain('sr-only');
+    expect(page.root.querySelectorAll('h1')).toHaveLength(1);
+    expect(hasText(page.root, 'Need an account? Ask your clinic administrator.')).toBe(true);
     expect(byRole(page.root, 'link', 'Back to home')?.getAttribute('href')).toBe('/en/home');
-    expect(byRole(page.root, 'link', 'Contact')?.getAttribute('href')).toBe('/en/contact');
+    expect(byRole(page.root, 'link', 'Contact TheraLink')?.getAttribute('href')).toBe('/en/contact');
     expect(byRole(page.root, 'link', 'Back to home')?.tagName).toBe('A');
   });
 
@@ -200,7 +216,7 @@ describe('LoginPage', () => {
     expect(password(page.root).value).toBe('secret-pass');
   });
 
-  it('shows the heartbeat loader on the Sign In button while it signs in, with no busy text', async () => {
+  it('shows the heartbeat loader on the Sign in button while it signs in, with no busy text', async () => {
     let finish: (value: { ok: false; message: string }) => void = () => undefined;
     vi.mocked(submitLogin).mockReturnValue(new Promise((resolve) => (finish = resolve)));
     const page = await open();
@@ -214,7 +230,7 @@ describe('LoginPage', () => {
     expect(button.querySelector('.tl-login__heartbeat svg')).not.toBeNull();
     expect(byRole(button, 'status', 'Loading')).not.toBeNull();
     expect(hasText(button, 'Signing in')).toBe(false);
-    expect(button.querySelector('.tl-login__button-label')?.textContent).toBe('Sign In');
+    expect(button.querySelector('.tl-login__button-label')?.textContent).toBe('Sign in');
 
     await act(async () => finish({ ok: false, message: 'Nope.' }));
     await waitFor(() => !signIn(page.root).hasAttribute('aria-busy'));
@@ -260,7 +276,6 @@ describe('LoginPage', () => {
       expect(hasText(page.root, 'دخول آمن للمعالجين والمرضى')).toBe(true);
       expect(signIn(page.root).textContent).toBe('تسجيل الدخول');
       expect(byRole(page.root, 'link', 'العودة إلى الرئيسية')?.getAttribute('href')).toBe('/ar/home');
-      expect(byRole(page.root, 'link', 'تواصل')?.getAttribute('href')).toBe('/ar/contact');
       expect(byRole(page.root, 'button', 'إظهار كلمة المرور')).not.toBeNull();
 
       page.unmount();
@@ -273,25 +288,23 @@ describe('LoginPage', () => {
       const identity = byLabel(page.root, 'البريد الإلكتروني أو رقم الهاتف') as HTMLInputElement;
 
       expect(identity.hasAttribute('dir')).toBe(false);
+      expect(identity.placeholder).toBe('\u2066name@example.com\u2069');
       expect(password(page.root).getAttribute('dir')).toBe('ltr');
       await typeInto(identity, 'maya@example.test');
       expect(identity.getAttribute('dir')).toBe('ltr');
     });
 
-    it('words the footer sentence for Arabic, keeping the single space before the administrator clause', async () => {
+    it('distinguishes clinic access from the public Arabic contact page', async () => {
       const page = await open({}, 'ar');
-      const footer = page.root.querySelector('.tl-login__footer')!;
-
-      expect(footer.textContent).toBe('تُنشأ الحسابات من قِبل مسؤولي العيادة. تواصل مع مسؤول العيادة للحصول على صلاحية الدخول.');
-      expect(footer.querySelector('a')?.textContent).toBe('تواصل');
-      expect(footer.querySelector('a')?.nextSibling?.textContent).toBe(' مع مسؤول العيادة للحصول على صلاحية الدخول.');
+      expect(hasText(page.root, 'تحتاج إلى حساب؟ تواصل مع مسؤول العيادة.')).toBe(true);
+      expect(byRole(page.root, 'link', 'تواصل مع TheraLink')?.getAttribute('href')).toBe('/ar/contact');
     });
 
     it('keeps the country code example readable in the persistent Arabic hint', async () => {
       const page = await open({}, 'ar');
       const field = page.root.querySelector<HTMLInputElement>('input[name="email"]')!;
-      expect(field.getAttribute('aria-describedby')).toContain('auth-identifier');
-      expect(page.root.querySelector('#auth-identifier')?.textContent).toContain('\u2066+961\u2069');
+      const hint = document.getElementById(field.getAttribute('aria-describedby')!);
+      expect(hint?.textContent).toContain('\u2066+961\u2069');
     });
 
     it('translates the lockout button and the Turnstile text, and asks Turnstile for Arabic', async () => {

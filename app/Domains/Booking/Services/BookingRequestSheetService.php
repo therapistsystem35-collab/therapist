@@ -128,12 +128,12 @@ final class BookingRequestSheetService
         return BookingRequest::query()
             ->where('therapist_id', $therapistId)
             ->where('status', BookingRequestStatus::Accepted)
-            ->where('decided_at', '>=', CarbonImmutable::now()->subDays(7)->setTimezone((string) config('app.timezone')))
+            ->where('decided_at', '>=', CarbonImmutable::now()->subDays(max(1, (int) config('booking.recently_booked_days', 7)))->setTimezone((string) config('app.timezone')))
             ->whereHas('appointmentSchedule', fn ($query) => $query->where('status', '!=', AppointmentStatus::Cancelled))
             ->with(['appointmentSchedule.patient.user', 'appointmentSchedule.therapistLocation'])
             ->orderByDesc('decided_at')
             ->orderByDesc('id')
-            ->limit(10)
+            ->limit(max(1, (int) config('booking.recently_booked_limit', 10)))
             ->get()
             ->map(function (BookingRequest $request) use ($arabic): array {
                 $appointment = $request->appointmentSchedule;
@@ -248,6 +248,8 @@ final class BookingRequestSheetService
             ? array_values(array_filter(array_column($files, 'fileNo'), fn (string $n): bool => $n !== ''))
             : [];
 
+        $proposalsMax = (int) config('booking.max_proposals_per_request');
+        $limitReached = (int) $request->proposals_sent >= $proposalsMax;
         $expires = CarbonImmutable::instance($request->expires_at);
         $minutesLeft = max(0, (int) $now->diffInMinutes($expires, false));
 
@@ -281,10 +283,17 @@ final class BookingRequestSheetService
                 self::CONFLICT_SLOT => __('booking.sheet.conflict_slot'),
                 default => null,
             },
-            'canAccept' => ! $waiting && $conflict === null && ! $blocked,
-            // One proposal per request, new patients only, and only when the accept needs no file choice.
-            'canPropose' => ! $waiting && ! $returning && ! $blocked && $request->proposed_at === null
+            'canAccept' => ! $waiting && $conflict === null && ! $blocked && ! $request->original_slot_lost,
+            // Why a waiting request cannot be accepted although it is pending: its own time was taken while a proposal was open.
+            'acceptBlockedReason' => ! $waiting && ! $blocked && $request->original_slot_lost ? 'original_slot_lost' : null,
+            'acceptBlockedText' => ! $waiting && ! $blocked && $request->original_slot_lost ? __('booking.sheet.error_original_lost') : null,
+            // New patients only, only when the accept needs no file choice, and only while proposal messages are left.
+            'canPropose' => ! $returning && ! $blocked && ! $limitReached
                 && in_array(BookingAcceptResolution::Auto, $options->choices, true),
+            'proposalsSent' => (int) $request->proposals_sent,
+            'proposalsMax' => $proposalsMax,
+            'proposalLimitReached' => $limitReached,
+            'proposalLimitText' => $limitReached && ! $returning ? __('booking.proposal.limit_reached') : null,
             'proposal' => $waiting ? $this->proposal($request, $name, $arabic) : null,
             // Only ever this therapist's own patients' names: the owner's own file, or a dependent's the
             // phone reaches. Null when the phone reaches no file here.
@@ -311,7 +320,10 @@ final class BookingRequestSheetService
      * The time offered to the patient, until when, and a link to send it by hand (a patient the message did
      * not reach, or one without WhatsApp messages from TheraLink).
      *
-     * @return array{timeLabel: string, expiresLabel: string, sent: bool, whatsAppUrl: ?string, manageUrl: string}
+     * `dispatchAt` is when the message goes (null once sent), `sentAt` when the patient got it, `expiresAt` when the
+     * patient's answer window closes; all ISO 8601. `sent` means the patient holds this very time.
+     *
+     * @return array<string, mixed>
      */
     private function proposal(BookingRequest $request, string $name, bool $arabic): array
     {
@@ -325,7 +337,15 @@ final class BookingRequestSheetService
         return [
             'timeLabel' => $label($start),
             'expiresLabel' => $label($expires),
-            'sent' => $request->proposal_sent_at !== null,
+            'sent' => $request->proposal_dispatch_at === null && $request->proposal_sent_at !== null,
+            'dispatchAt' => $request->proposal_dispatch_at?->toIso8601String(),
+            'sentAt' => $request->proposal_sent_at?->toIso8601String(),
+            'expiresAt' => $request->expires_at?->toIso8601String(),
+            'sentTimeLabel' => $request->sent_proposed_date !== null
+                ? $label(CarbonImmutable::parse($request->sent_proposed_date->toDateString().' '.substr((string) $request->sent_proposed_start_time, 0, 5)))
+                : null,
+            'canSendNow' => $request->proposal_dispatch_at !== null,
+            'canCancel' => true,
             'whatsAppUrl' => BookingContactLinks::whatsApp($request->phone_e164, $this->proposalPrefill($request, $name, $url)),
             'manageUrl' => $url,
         ];

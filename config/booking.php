@@ -64,6 +64,64 @@ return [
 
     'proposal_expiry_hours' => 12,
 
+    // booking_time_proposed: the address in the location line is cut to this many characters so the
+    // clinic phone after it survives the WhatsApp variable cap.
+    'proposed_address_length' => 120,
+
+    /*
+    |---------------------------------------------------------------------------
+    | Proposed time: send delay
+    |---------------------------------------------------------------------------
+    |
+    | Minutes between the therapist saving a proposed time and the one WhatsApp
+    | to the patient. Every change inside the delay moves the send and replaces
+    | the time, so a run of edits sends a single message with the final time.
+    |
+    */
+
+    'proposal_send_delay_minutes' => 3,
+
+    // A saved proposal whose send time is overdue by more than this many minutes (the queued job was lost, the
+    // worker was down) is sent by the catch-up sweep. The send is idempotent per draft version, so it goes once.
+    'proposal_send_catchup_minutes' => 2,
+
+    // The "Recently booked" list on the requests sheet: at most this many bookings, decided in the last this many days.
+    'recently_booked_limit' => 10,
+    'recently_booked_days' => 7,
+
+    /*
+    |---------------------------------------------------------------------------
+    | Proposed time: messages per request
+    |---------------------------------------------------------------------------
+    |
+    | How many proposal WhatsApp messages one request may send. Drafts replaced
+    | before they were sent do not count. After that the therapist can only
+    | accept, reject or call the patient.
+    |
+    */
+
+    'max_proposals_per_request' => 2,
+
+    /*
+    |---------------------------------------------------------------------------
+    | Booking WhatsApp: spam and cost limits
+    |---------------------------------------------------------------------------
+    |
+    | Booking templates only; the verification code is never counted or held.
+    | A message over a limit is held and sent when the window allows, never
+    | dropped. A hold that would pass the proposal expiry or the appointment
+    | start is not sent at all: the therapist is told to call the patient.
+    |
+    | whatsapp_template_per_phone_per_hour: booking templates to one number in 60 minutes.
+    | whatsapp_booking_per_therapist_per_day: booking templates for one therapist per day (admin is alerted).
+    | whatsapp_booking_per_second: booking sends per second on the whatsapp queue.
+    |
+    */
+
+    'whatsapp_template_per_phone_per_hour' => 3,
+    'whatsapp_booking_per_therapist_per_day' => 100,
+    'whatsapp_booking_per_second' => 1,
+
     /*
     |---------------------------------------------------------------------------
     | Test code (local and testing only)
@@ -137,6 +195,9 @@ return [
     // hours before the appointment it goes at once.
     'notice_delay_minutes' => 5,
     'notice_urgent_hours' => 2,
+    // The therapist's email about a patient's own changes waits this long after the last one; the same patient's
+    // bookings changed inside it share one email.
+    'therapist_email_quiet_minutes' => 5,
 
     /*
     |---------------------------------------------------------------------------
@@ -325,6 +386,9 @@ return [
     'otp_ttl_minutes' => 5,
 
     'otp_max_attempts' => 5,
+
+    // Wrong codes per phone per hour, across all its codes; past it no code is checked until the hour passes.
+    'otp_wrong_per_phone_per_hour' => 5,
 
     'verified_session_minutes' => 30,
 

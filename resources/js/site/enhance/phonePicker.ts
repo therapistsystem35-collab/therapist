@@ -33,7 +33,7 @@ function padLebanonLocalDisplay(input: string): string {
   return digits.length === 7 && digits.charAt(0) !== '0' ? `0${digits}` : digits;
 }
 
-function lebanonLocalIsComplete(input: string): boolean {
+export function lebanonLocalIsComplete(input: string): boolean {
   const nsn = stripLebanonTrunkZero(input.replace(/\D/g, ''));
 
   return nsn.length >= 7 && nsn.length <= 8;
@@ -294,9 +294,12 @@ export function enhancePhonePicker(root: HTMLElement): void {
     }
 
     const value = e164For(selected, local, selectedIso);
+    const changed = hidden.value !== value;
     hidden.value = value;
     hidden.dataset.lebanonPhoneE164 = value;
-    hidden.dispatchEvent(new Event('input', { bubbles: true }));
+    if (changed) {
+      hidden.dispatchEvent(new Event('input', { bubbles: true }));
+    }
   }
 
   function validateLocal(): boolean {
@@ -321,7 +324,8 @@ export function enhancePhonePicker(root: HTMLElement): void {
   function syncAll(validate: boolean): void {
     clampLocal();
 
-    if (validate) {
+    // Forms with their own feedback region handle validation on blur and submit.
+    if (validate && error) {
       validateLocal();
     }
 
@@ -350,10 +354,12 @@ export function enhancePhonePicker(root: HTMLElement): void {
     }
 
     selectedIso = button.dataset.iso || selectedIso;
+    root.dataset.selectedIso = selectedIso;
     selected = findCountry(selectedIso) ?? selected;
     setOpen(false);
     syncFlagUi();
     syncAll(false);
+    localInput?.focus();
   });
 
   if (localInput !== null) {
@@ -390,8 +396,9 @@ export function enhancePhonePicker(root: HTMLElement): void {
   });
 
   root.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && panel && !panel.hidden) {
       setOpen(false);
+      trigger?.focus();
     }
   });
 

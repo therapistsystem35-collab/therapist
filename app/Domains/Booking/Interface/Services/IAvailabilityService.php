@@ -29,6 +29,11 @@ interface IAvailabilityService
     public function isSlotAvailable(SlotQueryData $query, string $startTime): bool;
 
     /**
+     * Why $startTime cannot be booked: one of the AvailabilityDiagnostics::REFUSAL_* values.
+     */
+    public function refusal(SlotQueryData $query, string $startTime): string;
+
+    /**
      * Dates (Y-m-d) between $fromDate and $toDate, inclusive, with at least one
      * slot. Clamped to today and the booking horizon.
      *

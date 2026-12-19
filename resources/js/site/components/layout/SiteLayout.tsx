@@ -10,7 +10,7 @@ import { SiteNav } from './SiteNav';
  */
 export function SiteLayout({ links, contact, current = null, children }: SiteChrome & { children?: ReactNode }) {
   return (
-    <div className="relative flex min-h-svh flex-col" data-site-layout>
+    <div id="site-top" className="relative flex min-h-svh flex-col" data-site-layout>
       <SiteNav links={links} current={current} />
       <main id="main-content" tabIndex={current === 'home' ? undefined : -1} className="flex-[1_0_auto]">
         {children}

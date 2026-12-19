@@ -105,15 +105,35 @@ export type BookingRequestRow = {
   needsChoice: boolean;
   /** One-click accept works, and the dialog offers another way (add as a dependent). */
   canChoose: boolean;
-  /** "Propose another time" is offered: a new patient, once per request. */
+  /** "Edit time" is offered: a new patient, while proposal messages are left. */
   canPropose: boolean;
+  /** Accept is shown disabled with `acceptBlockedText` (the time asked for was taken while a proposal was open). */
+  acceptBlockedReason: string | null;
+  acceptBlockedText: string | null;
+  proposalsSent: number;
+  proposalsMax: number;
+  proposalLimitReached: boolean;
+  proposalLimitText: string | null;
   /** A time was proposed and the patient has not answered yet; `dateLabel`/`timeLabel` stay the time asked for. */
-  proposal: { timeLabel: string; expiresLabel: string; sent: boolean; whatsAppUrl: string | null } | null;
+  proposal: {
+    timeLabel: string;
+    expiresLabel: string;
+    sent: boolean;
+    whatsAppUrl: string | null;
+    /** ISO time the message goes out; null once sent. */
+    dispatchAt: string | null;
+    sentAt: string | null;
+    expiresAt: string | null;
+    sentTimeLabel: string | null;
+    canSendNow: boolean;
+    canCancel: boolean;
+  } | null;
   /** Who the patient said the booking is for, when it is not for themself. */
   forText: string | null;
   limitWarning: string | null;
   blockedText: string | null;
   timeLeft: string;
+  expiresSoon: boolean;
   accept: { lead: string; choices: BookingRequestChoice[]; name: string; guardianName: string; relationships: Option[] };
   messagesPatient: boolean;
 };
@@ -396,6 +416,15 @@ export function useWithdrawTimeProposal() {
     invalidates: refreshArea,
     success: (_, answer: ProposalAnswer) => ({ title: answer.data.message, status: 'success' as const }),
     failure: t('physio.appointments_page.toasts.could_not_withdraw_proposal'),
+  });
+}
+
+export function useSendProposalNow() {
+  return useApiMutation({
+    mutationFn: async (id: string) => (await api.post<ProposalAnswer>(`${requestUrl(id)}/send-proposal-now`)).data,
+    invalidates: refreshArea,
+    success: (_, answer: ProposalAnswer) => ({ title: answer.data.message, status: 'success' as const }),
+    failure: t('physio.appointments_page.toasts.could_not_send_proposal'),
   });
 }
 

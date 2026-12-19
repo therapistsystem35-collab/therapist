@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Enums;
 
+use App\Domains\Booking\Exceptions\InvalidBookingTransition;
+
 /**
  * Lifecycle of a booking request (spec 9.1, 9.2).
  *
@@ -47,11 +49,24 @@ enum BookingRequestStatus: string
 
     /**
      * Spec 9.2, plus proposed times: pending may be closed or get a proposal, and a
-     * proposal is answered, expires or is closed. Nothing else transitions. A status never transitions to itself.
+     * proposal is replaced (time_proposed to time_proposed), answered, withdrawn, expires or is closed.
+     * Nothing else transitions. No other status transitions to itself.
      */
     public function canTransitionTo(self $next): bool
     {
         return in_array($next, $this->allowedTransitions(), true);
+    }
+
+    /**
+     * The write side of canTransitionTo: refuses with a domain exception.
+     *
+     * @throws InvalidBookingTransition
+     */
+    public function assertTransitionTo(self $next): void
+    {
+        if (! $this->canTransitionTo($next)) {
+            throw InvalidBookingTransition::between($this, $next);
+        }
     }
 
     /**
@@ -69,6 +84,7 @@ enum BookingRequestStatus: string
                 self::Void,
             ],
             self::TimeProposed => [
+                self::TimeProposed,
                 self::Pending,
                 self::Accepted,
                 self::Rejected,

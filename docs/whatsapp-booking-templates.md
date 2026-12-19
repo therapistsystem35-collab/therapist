@@ -1,6 +1,6 @@
 # WhatsApp templates for online booking
 
-Submit these four templates in Meta WhatsApp Manager. Category: **Utility**. Language: **English (en)**; each template carries an English half and an Arabic half, the same way the appointment reminder does.
+Submit these templates (`booking_time_proposed` is new and needs approval, in English and Arabic) in Meta WhatsApp Manager. Category: **Utility**. Language: **English (en)**; each template carries an English half and an Arabic half, the same way the appointment reminder does.
 
 These go to **new patients only**. A patient who booked as returning gets no booking message.
 A changed or cancelled notice waits 5 minutes and sends only the final state (at once within 2 hours of the appointment).
@@ -155,16 +155,70 @@ Buttons:
 
 Sample values: Rami Khoury, Nov 4, 2026, 10:00 AM, Dr. Lara Haddad / رامي خوري, 4 تشرين الثاني 2026, 10:00 صباحاً, Dr. Lara Haddad
 
-## `booking_time_proposed` (NEEDS META APPROVAL)
+## `booking_time_proposed` (NEEDS META APPROVAL (edited), English and Arabic)
 
-Utility, language `en`, English then Arabic. Per half: therapist display name, the time asked for, the time proposed.
+Utility, language `en`, English half then Arabic half, five variables per half (10 in all), in the order of `booking_changed`. Sent when the therapist proposes a new time to a new patient. Header (text): `Time Change Request · طلب تغيير الموعد`. Footer: `Automated message · رسالة تلقائية`.
+
+Body:
 
 ```text
-Hello, {{1}} proposed {{3}} instead of {{2}} for your appointment. Please confirm or decline.
+Hello {{1}}, the therapist suggested a new time for your appointment request.
 
-مرحباً، اقترح {{4}} موعد {{6}} بدلاً من {{5}}. يرجى التأكيد أو الرفض.
+Date: {{2}}
+Time: {{3}}
+Therapist: {{4}}
+📍 Location: {{5}}
+
+Tap Accept to confirm this time, or Reject to cancel your request. Please reply as soon as possible. If we don't hear from you in time, the request will be rejected.
+
+Thank you, TheraLink Team
+____________________
+مرحباً {{6}}، اقترح المعالج وقتاً جديداً لطلب موعدك.
+
+التاريخ: {{7}}
+الوقت: {{8}}
+المعالج: {{9}}
+📍 المكان: {{10}}
+
+اضغط قبول لتأكيد هذا الموعد، أو رفض لإلغاء طلبك. يرجى الرد في أسرع وقت. إذا لم نتلقَّ ردك في الوقت المناسب، سيتم رفض الطلب.
+
+شكراً لكم، فريق TheraLink
 ```
 
-Button (URL): `Answer · الرد` → `https://theralink.cloud/booking/{{1}}`
+No number of hours appears in the text: the answer time limit lives in config (`booking.proposal_expiry_hours`), not in Meta.
 
-Sample values: Dr. Lara Haddad, Nov 4, 2026, 10:00 AM, Nov 5, 2026, 11:30 AM, د. لارا حداد, 4 تشرين الثاني 2026 10:00 صباحاً, 5 تشرين الثاني 2026 11:30 صباحاً
+Buttons (two URL buttons, no Directions, no phone button). The only button variable is the manage token, sent as a URL button parameter (`sub_type` url, index 0 and 1), never a full URL:
+
+1. `Accept | قبول` → `https://theralink.cloud/booking/accept/{{1}}`
+2. `Reject | رفض` → `https://theralink.cloud/booking/reject/{{1}}`
+
+Opening either link changes nothing: the page shows the proposal with that choice highlighted and the patient taps once to confirm.
+
+| Var | English half | Arabic half | Meaning |
+| --- | --- | --- | --- |
+| name | {{1}} | {{6}} | patient first name as typed on the booking page |
+| date | {{2}} | {{7}} | the new date (`Nov 5, 2026` / `٥ تشرين الثاني ٢٠٢٦`, Arabic-Indic digits) |
+| time | {{3}} | {{8}} | the new time (`11:30 AM` / `١١:٣٠ صباحاً`) |
+| therapist | {{4}} | {{9}} | `Dr. Lara Haddad` / `د. لارا حداد` |
+| location line | {{5}} | {{10}} | `place, address · clinic phone`, address cut at 120 characters |
+
+Every variable goes through `WhatsAppVariableSanitizer` (line breaks and tabs become a space, 200 character cap, a fallback when empty). Arabic half values are wrapped in a Unicode isolate. The original time is not in the message: the manage page shows both times.
+
+## `verification_code`
+
+Authentication category, language `en`, English only. Sent by the booking OTP job to a new patient. Built by `WhatsAppTemplateMessage::verificationCode()`.
+
+Body: `Your verification code is {{1}}.` ({{1}} is the code.)
+
+Buttons: one copy-code button. Its parameter is the same code (button 0).
+
+## `booking_confirmed`
+
+Utility, language `en`. Sent by `SendBookingConfirmedWhatsAppJob` to a new patient after the therapist accepts. It is the appointment reminder layout built by `AppointmentWhatsAppMessageBuilder`: 12 body variables, 1 to 6 English half, 7 to 12 Arabic half. Per half: name, date, time, therapist, address, clinic phone. Arabic half values are isolated. (A private layout, `appointment_reminder_private`, has 5 per half and is not used for bookings.)
+
+Buttons:
+
+1. `Directions` → `https://theralink.cloud/map/{{1}}`
+2. `Contact` → `https://theralink.cloud/contact/{{1}}`
+
+Button parameters are the map code and the contact code from `AppointmentLinkCodeService`.

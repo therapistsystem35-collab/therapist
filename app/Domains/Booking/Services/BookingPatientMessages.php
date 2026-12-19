@@ -11,6 +11,7 @@ use App\Domains\Booking\Jobs\SendBookingPatientMessageJob;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Therapists\Models\TherapistLocation;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -74,6 +75,7 @@ final class BookingPatientMessages
             $slot['date'] ?? ($appointment?->date ?? $request->date)->toDateString(),
             $slot['time'] ?? substr((string) ($appointment?->time ?? $request->start_time), 0, 5),
             $location?->id !== null ? (int) $location->id : null,
+            (string) Str::uuid(),
         );
     }
 }

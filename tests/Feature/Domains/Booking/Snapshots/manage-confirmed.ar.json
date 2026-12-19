@@ -48,6 +48,7 @@
                 "insideCutoff": false,
                 "bookAgain": false,
                 "addToCalendar": true,
+                "answerProposal": false,
                 "change": true,
                 "changeLimit": false
             },
@@ -95,6 +96,8 @@
                 "google": "https://theralink.test/booking/{token}/calendar/google"
             },
             "notice": null,
+            "proposal": null,
+            "highlight": null,
             "therapistName": "د. Margarete Carter",
             "header": {
                 "mode": "none",

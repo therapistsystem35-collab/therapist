@@ -42,6 +42,7 @@ export function PhonePicker({
   /** The class of the local number input (the page's own field style). */
   inputClassName?: string;
   placeholder: string;
+  /** An external feedback region, when the form handles its own validation. */
   describedBy?: string;
   invalid?: boolean;
   e164Max?: number;
@@ -97,10 +98,10 @@ export function PhonePicker({
           aria-describedby={describedBy}
           aria-invalid={invalid ? true : undefined}
         />
-        <p className="phone-country-input__error" data-static-local-error hidden />
+        {describedBy ? null : <p className="phone-country-input__error" data-static-local-error hidden />}
       </div>
 
-      <SiteInput id={`${id}-e164`} name={name} type="hidden" defaultValue={value} maxLength={e164Max} data-static-hidden aria-invalid={invalid ? true : undefined} />
+      <SiteInput id={`${id}-e164`} name={name} type="hidden" defaultValue={value} maxLength={e164Max} data-static-hidden />
     </div>
   );
 }

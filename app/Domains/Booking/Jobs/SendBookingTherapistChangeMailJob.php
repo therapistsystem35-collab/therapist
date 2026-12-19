@@ -11,7 +11,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 
 /**
- * The grouped email about a patient's own changes and cancel: one email, with the final state.
+ * The grouped email about a returning patient's own booking, changes and cancel: one email, with the final state.
  */
 final class SendBookingTherapistChangeMailJob implements ShouldQueue
 {
@@ -26,18 +26,11 @@ final class SendBookingTherapistChangeMailJob implements ShouldQueue
     public function __construct(
         public readonly int $bookingRequestId,
         public readonly string $token,
-        public readonly string $locale,
     ) {}
 
     public function handle(BookingTherapistNotifier $notifier): void
     {
-        $previous = app()->getLocale();
-        app()->setLocale($this->locale);
-
-        try {
-            $notifier->emailFinalChange($this->bookingRequestId, $this->token);
-        } finally {
-            app()->setLocale($previous);
-        }
+        // The language is the therapist's, read when the email is built, not when it was queued.
+        $notifier->emailFinalChange($this->bookingRequestId, $this->token);
     }
 }

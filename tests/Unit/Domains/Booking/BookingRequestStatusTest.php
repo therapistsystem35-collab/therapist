@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Exceptions\InvalidBookingTransition;
 
 /*
 |--------------------------------------------------------------------------
@@ -25,6 +26,7 @@ function legalBookingTransitions(): array
         ['pending', 'cancelled_by_patient'],
         ['pending', 'void'],
         ['pending', 'time_proposed'],
+        ['time_proposed', 'time_proposed'],
         ['time_proposed', 'pending'],
         ['time_proposed', 'accepted'],
         ['time_proposed', 'rejected'],
@@ -61,8 +63,8 @@ it('rejects every pair that is not in the spec 9.2 table', function (): void {
     }
 });
 
-it('never allows a status to transition to itself', function (): void {
-    foreach (BookingRequestStatus::cases() as $status) {
+it('never allows a status to transition to itself, except a new edit of a proposal', function (): void {
+    foreach (array_filter(BookingRequestStatus::cases(), fn ($s) => $s !== BookingRequestStatus::TimeProposed) as $status) {
         expect($status->canTransitionTo($status))->toBeFalse(
             "{$status->value} must not transition to itself",
         );
@@ -93,3 +95,26 @@ it('covers the documented statuses and nothing else', function (): void {
         'void',
     ]);
 });
+
+it('assertTransitionTo passes every allowed transition', function (): void {
+    foreach (legalBookingTransitions() as [$from, $to]) {
+        BookingRequestStatus::from($from)->assertTransitionTo(BookingRequestStatus::from($to));
+    }
+
+    expect(true)->toBeTrue();
+});
+
+it('assertTransitionTo throws a domain exception for a refused transition', function (string $from, string $to): void {
+    expect(fn () => BookingRequestStatus::from($from)->assertTransitionTo(BookingRequestStatus::from($to)))
+        ->toThrow(InvalidBookingTransition::class);
+})->with([
+    ['accepted', 'pending'],
+    ['accepted', 'time_proposed'],
+    ['rejected', 'accepted'],
+    ['declined', 'pending'],
+    ['expired', 'time_proposed'],
+    ['cancelled_by_patient', 'pending'],
+    ['void', 'pending'],
+    ['pending', 'pending'],
+    ['pending', 'declined'],
+]);

@@ -1,53 +1,37 @@
-/*
- * Site enhancement: contact (vanilla TypeScript, no React). A near-verbatim port of P:public/js/filament/public/contact.js:
- * per-field checks on blur, input and change, the submit loader and the pageshow reset, against the same data-* hooks and
- * state attributes. Strings come from the `tl-i18n` JSON script (production's TL_I18N keys).
- * One difference, by decision: the form posts JSON through the same server path (no page reload) and shows production's
- * success, failure, validation-summary and rate-limit alerts in place. Without this script the form is a plain POST.
- */
-import { enhancePhonePickers } from './phonePicker';
+/** Progressive enhancement for the public contact form. Without JS the form is a plain POST. */
+import { enhancePhonePickers, lebanonLocalIsComplete } from './phonePicker';
 
 type I18n = Record<string, string>;
 type FieldName = 'name' | 'email' | 'phone' | 'enquiry_type' | 'subject' | 'message';
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 type Parts = { field: Control; wrapper: Element | null; feedback: Element | null };
-type FieldConfig = { required: boolean; validate: (value: string, field: Control, i18n: I18n) => string };
+type Validator = (value: string, field: Control, i18n: I18n) => string;
 
-const FIELD_CONFIG: Record<FieldName, FieldConfig> = {
-  name: {
-    required: true,
-    validate: (value, _field, i18n) => (value.length < 2 ? i18n.nameMin || 'Enter at least 2 characters for the name.' : ''),
+const FIELD_CONFIG: Record<FieldName, Validator> = {
+  name: (value, _field, i18n) => (value.length < 2 ? i18n.nameMin || 'Enter at least 2 characters for the name.' : ''),
+  email: (value, field, i18n) => {
+    if (!value) {
+      return i18n.emailRequired || 'Enter an email address so we can reply.';
+    }
+
+    return field.validity.typeMismatch ? i18n.emailInvalid || 'Enter a valid email address.' : '';
   },
-  email: {
-    required: true,
-    validate: (value, field, i18n) => {
-      if (value.length === 0) {
-        return i18n.emailRequired || 'Enter an email address so we can reply.';
-      }
-
-      if ((field as HTMLInputElement).validity.typeMismatch) {
-        return i18n.emailInvalid || 'Enter a valid email address.';
-      }
-
+  phone: (value, field, i18n) => {
+    if (!value) {
       return '';
-    },
+    }
+
+    const picker = field.closest<HTMLElement>('[data-phone-country-static]');
+    if (picker?.dataset.selectedIso === 'LB') {
+      return lebanonLocalIsComplete(value) ? '' : i18n.lebaneseDigitsError || 'Lebanese numbers need 7 or 8 digits.';
+    }
+
+    const number = picker?.querySelector<HTMLInputElement>('[data-static-hidden]')?.value ?? value;
+    return number.replace(/\D/g, '').length < 7 ? i18n.phoneMin || 'If you include a phone number, use at least 7 digits.' : '';
   },
-  phone: {
-    required: false,
-    validate: (value, _field, i18n) => (value.length > 0 && value.length < 7 ? i18n.phoneMin || 'If you include a phone number, use at least 7 digits.' : ''),
-  },
-  enquiry_type: {
-    required: true,
-    validate: (value, _field, i18n) => (value.length === 0 ? i18n.enquiryTypeRequired || 'Choose the enquiry type that best matches your message.' : ''),
-  },
-  subject: {
-    required: true,
-    validate: (value, _field, i18n) => (value.length < 3 ? i18n.subjectMin || 'Enter a subject with at least 3 characters.' : ''),
-  },
-  message: {
-    required: true,
-    validate: (value, _field, i18n) => (value.length < 20 ? i18n.messageMin || 'Add a bit more detail so your message reaches 20 characters.' : ''),
-  },
+  enquiry_type: (value, _field, i18n) => (!value ? i18n.enquiryTypeRequired || 'Choose the enquiry type that best matches your message.' : ''),
+  subject: (value, _field, i18n) => (value.length < 3 ? i18n.subjectMin || 'Enter a subject with at least 3 characters.' : ''),
+  message: (value, field, i18n) => (value.length < (field as HTMLTextAreaElement).minLength ? i18n.messageMin || 'Enter at least 20 characters.' : ''),
 };
 
 const NAMES = Object.keys(FIELD_CONFIG) as FieldName[];
@@ -85,7 +69,7 @@ function enableSubmit(form: HTMLFormElement, i18n: I18n): void {
 }
 
 function getFieldElements(form: HTMLFormElement, name: string): Parts | null {
-  const field = form.querySelector<Control>(`[name="${name}"]`);
+  const field = form.querySelector<Control>(name === 'phone' ? '[data-static-local]' : `[name="${name}"]`);
 
   if (!field) {
     return null;
@@ -118,66 +102,22 @@ function setFieldState(parts: Parts | null, state: string, message: string): voi
   }
 }
 
-function validateField(form: HTMLFormElement, name: FieldName, initial: boolean, i18n: I18n): boolean {
-  const parts = getFieldElements(form, name);
-  const config = FIELD_CONFIG[name];
-
-  if (!parts) {
-    return true;
-  }
-
+function validateField(parts: Parts, name: FieldName, i18n: I18n): string {
   const value = parts.field.value.trim();
-  const existing = parts.feedback ? (parts.feedback.textContent ?? '').trim() : '';
+  const message = FIELD_CONFIG[name](value, parts.field, i18n);
+  setFieldState(parts, message ? 'invalid' : value ? 'valid' : '', message);
 
-  if (initial) {
-    if (existing !== '') {
-      setFieldState(parts, 'invalid', existing);
-
-      return false;
-    }
-
-    if (value.length === 0) {
-      setFieldState(parts, '', '');
-
-      return true;
-    }
-  }
-
-  if (!initial && value.length === 0 && !config.required) {
-    setFieldState(parts, '', '');
-
-    return true;
-  }
-
-  const message = config.validate(value, parts.field, i18n);
-
-  if (message) {
-    setFieldState(parts, 'invalid', message);
-
-    return false;
-  }
-
-  if (value.length === 0) {
-    setFieldState(parts, '', '');
-
-    return true;
-  }
-
-  setFieldState(parts, 'valid', i18n.fieldValid || 'Looks good.');
-
-  return true;
+  return message;
 }
 
-function validateAll(form: HTMLFormElement, initial: boolean, i18n: I18n): boolean {
-  let valid = true;
+function updateMessageCount(form: HTMLFormElement): void {
+  const message = form.querySelector<HTMLTextAreaElement>('#contact-message');
+  const count = form.querySelector<HTMLElement>('[data-message-count]');
 
-  for (const name of NAMES) {
-    if (!validateField(form, name, initial, i18n)) {
-      valid = false;
-    }
+  if (message && count) {
+    count.textContent = `${message.value.length} / ${message.maxLength}`;
+    count.hidden = false;
   }
-
-  return valid;
 }
 
 /* ---- the JSON submit ---- */
@@ -411,35 +351,27 @@ function resetForm(form: HTMLFormElement, i18n: I18n): void {
     setFieldState(parts, '', '');
   }
 
-  const local = form.querySelector<HTMLInputElement>('[data-static-local]');
-
-  if (local) {
-    local.value = '';
-    local.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-
+  form.querySelector('[data-static-local]')?.dispatchEvent(new Event('input', { bubbles: true }));
+  updateMessageCount(form);
   enableSubmit(form, i18n);
 }
 
-async function submit(form: HTMLFormElement, i18n: I18n, valid: boolean): Promise<void> {
+async function submit(form: HTMLFormElement, i18n: I18n): Promise<void> {
   const button = form.querySelector<HTMLButtonElement>('[data-contact-submit]');
   const label = form.querySelector('[data-submit-label]');
   const spinner = form.querySelector<HTMLElement>('[data-submit-loader]');
 
-  if (valid) {
-    // Production disables the button and shows the heartbeat only when its own checks pass.
-    if (button) {
-      button.disabled = true;
-      button.setAttribute('aria-disabled', 'true');
-    }
+  if (button) {
+    button.disabled = true;
+    button.setAttribute('aria-disabled', 'true');
+  }
 
-    if (label) {
-      label.textContent = i18n.submitting || 'Sending…';
-    }
+  if (label) {
+    label.textContent = i18n.submitting || 'Sending…';
+  }
 
-    if (spinner) {
-      spinner.hidden = false;
-    }
+  if (spinner) {
+    spinner.hidden = false;
   }
 
   const age = Date.now() - Number(form.dataset.tokenAt ?? 0);
@@ -517,7 +449,8 @@ function init(): void {
 
   enhancePhonePickers(form);
 
-  validateAll(form, true, i18n);
+  updateMessageCount(form);
+  const controls = new Map<FieldName, Parts>();
 
   for (const name of NAMES) {
     const parts = getFieldElements(form, name);
@@ -526,12 +459,33 @@ function init(): void {
       continue;
     }
 
-    parts.field.addEventListener('blur', () => validateField(form, name, false, i18n));
-    parts.field.addEventListener('input', () => validateField(form, name, false, i18n));
-
-    if (parts.field.tagName === 'SELECT') {
-      parts.field.addEventListener('change', () => validateField(form, name, false, i18n));
+    controls.set(name, parts);
+    const existing = parts.feedback?.textContent?.trim();
+    if (existing) {
+      setFieldState(parts, 'invalid', existing);
     }
+
+    const check = () => validateField(parts, name, i18n);
+    parts.field.addEventListener('blur', check);
+    if (parts.field.tagName === 'SELECT') {
+      parts.field.addEventListener('change', check);
+    }
+
+    // The picker also emits input on its E.164 value when the country changes.
+    const input = name === 'phone' ? hidden(form, name) : parts.field;
+    input?.addEventListener('input', () => {
+      if (name === 'message') {
+        updateMessageCount(form);
+      }
+      if (parts.field.hasAttribute('aria-invalid')) {
+        setFieldState(parts, '', '');
+        const summary = form.parentElement?.querySelector('[data-validation-summary]');
+        summary?.querySelector(`a[href="#${parts.field.id}"]`)?.closest('li')?.remove();
+        if (!summary?.querySelector('li')) {
+          summary?.remove();
+        }
+      }
+    });
   }
 
   form.dataset.tokenAt = '0';
@@ -545,10 +499,26 @@ function init(): void {
       return;
     }
 
-    void submit(form, i18n, validateAll(form, false, i18n));
+    const errors: Array<[FieldName, string]> = [];
+    for (const [name, parts] of controls) {
+      const message = validateField(parts, name, i18n);
+      if (message) {
+        errors.push([name, message]);
+      }
+    }
+
+    if (errors.length) {
+      showAlert(form, summaryAlert(errors, i18n));
+      return;
+    }
+
+    void submit(form, i18n);
   });
 
-  window.addEventListener('pageshow', () => enableSubmit(form, i18n));
+  window.addEventListener('pageshow', () => {
+    enableSubmit(form, i18n);
+    updateMessageCount(form);
+  });
 }
 
 if (document.readyState === 'loading') {

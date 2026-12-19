@@ -88,6 +88,21 @@ describe('about connection map', () => {
     document.body.innerHTML = '';
   });
 
+  it.each([
+    ['en', 'stays connected.'],
+    ['ar', 'يبقى كل شيء مترابطاً.'],
+  ] as const)('emphasizes the connected-care phrase and keeps all six map labels in %s', (locale, phrase) => {
+    const map = mountAbout(locale);
+    const hero = map.closest('.tl-about-hero');
+    const background = map.closest('.tl-support-background');
+    expect(background).toBe(document.querySelector('.tl-about-page'));
+    expect(background?.querySelectorAll('.tl-about-faq .tl-faq__item')).toHaveLength(4);
+    expect(background?.querySelector('.tl-about-final__panel')).toBeTruthy();
+    expect(hero?.querySelector('h1 strong')?.textContent).toBe(phrase);
+    expect(map.querySelectorAll('[data-connection-node]')).toHaveLength(6);
+    expect(hero?.querySelectorAll('.tl-about-actions a')).toHaveLength(2);
+  });
+
   it('draws nothing until the map is a quarter in view', async () => {
     stubEnvironment(false);
     const map = mountAbout();

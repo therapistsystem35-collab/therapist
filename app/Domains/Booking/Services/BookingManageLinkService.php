@@ -85,7 +85,8 @@ final class BookingManageLinkService
                 zone: (string) ($facts['zone'] ?? ($request->timezone_snapshot ?: 'UTC')),
                 previousDate: $facts['previousDate'] ?? null,
                 previousTime: $facts['previousTime'] ?? null,
-                proposalWithdrawn: $state === ManageLinkView::PENDING && $request->proposed_at !== null,
+                proposalWithdrawn: $state === ManageLinkView::PENDING && $request->proposal_sent_at !== null,
+                proposalVersion: (int) $request->proposals_sent,
             );
         };
 
@@ -94,7 +95,13 @@ final class BookingManageLinkService
                 if ($request->expires_at !== null && CarbonImmutable::instance($request->expires_at)->lte($now)) {
                     return $this->over(CarbonImmutable::instance($request->expires_at), $now)
                         ? new ManageLinkView(ManageLinkView::GONE)
-                        : $make(ManageLinkView::PROPOSAL_EXPIRED, $this->asked($request));
+                        : $make(ManageLinkView::REJECTED, $this->asked($request));
+                }
+
+                // A new time waits to be sent (or replaced the one the patient had): the patient has nothing to answer
+                // yet. A proposal sent before is withdrawn until the new message, or the old time, is back.
+                if ($request->proposal_dispatch_at !== null) {
+                    return $make(ManageLinkView::PENDING, $this->asked($request), ['canCancelRequest' => true]);
                 }
 
                 return $make(ManageLinkView::TIME_PROPOSED, [
@@ -103,7 +110,7 @@ final class BookingManageLinkService
                     'time' => $request->heldTime(),
                     'previousDate' => CarbonImmutable::parse($request->date->toDateString()),
                     'previousTime' => substr((string) $request->start_time, 0, 5),
-                ]);
+                ], ['canCancelRequest' => true]);
             }
 
             if ($request->status === BookingRequestStatus::Pending) {
@@ -128,7 +135,8 @@ final class BookingManageLinkService
             return match ($request->status) {
                 // The reject reason stays with the therapist (decision 7).
                 BookingRequestStatus::Rejected => $make(ManageLinkView::REJECTED, $asked),
-                BookingRequestStatus::Expired => $make($request->proposed_date !== null ? ManageLinkView::PROPOSAL_EXPIRED : ManageLinkView::EXPIRED, $asked),
+                // An unanswered proposal is shown as rejected; the internal status stays expired.
+                BookingRequestStatus::Expired => $make($request->proposed_date !== null ? ManageLinkView::REJECTED : ManageLinkView::EXPIRED, $asked),
                 BookingRequestStatus::Declined => $make(ManageLinkView::DECLINED, $asked),
                 BookingRequestStatus::CancelledByPatient => $make(ManageLinkView::CANCELLED_BY_PATIENT, $asked),
                 BookingRequestStatus::Void => $make(ManageLinkView::VOIDED, $asked),

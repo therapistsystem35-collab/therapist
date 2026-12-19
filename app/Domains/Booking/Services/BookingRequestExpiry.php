@@ -50,6 +50,8 @@ final class BookingRequestExpiry
             return false;
         }
 
+        $request->status->assertTransitionTo(BookingRequestStatus::Expired);
+
         $proposal = $request->status === BookingRequestStatus::TimeProposed;
 
         $request->forceFill([

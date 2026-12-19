@@ -177,8 +177,8 @@
     --tl-section-tint-blue: color-mix(in srgb, var(--tl-blue) 8%, var(--tl-surface));
     --tl-section-tint-green: color-mix(in srgb, var(--tl-green) 8%, var(--tl-surface));
     --tl-footer-text: #FFFFFF;
-    --tl-footer-link: #FFFFFF;
-    --tl-footer-muted: color-mix(in srgb, #FFFFFF 72%, var(--hero-cream));
+    --tl-footer-link: #ecf5fa;
+    --tl-footer-muted: #b5cbd8;
     --tl-soft-gray: color-mix(in srgb, var(--tl-text-secondary) 24%, var(--tl-surface));
     --tl-charcoal: color-mix(in srgb, var(--tl-text) 90%, var(--tl-surface));
     --tl-wood: #B78961;

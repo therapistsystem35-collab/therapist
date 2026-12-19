@@ -68,6 +68,8 @@ final class PatientProfileResource extends JsonResource
             'date_of_birth' => $birthDate?->format('Y-m-d'),
             'health_profile_count' => $this->healthProfileCount,
             'file_no' => $patient->file_no,
+            'is_clinic_patient' => (bool) $patient->is_clinic_patient,
+            'is_private_patient' => (bool) $patient->is_private_patient,
             'reminders_enabled' => (bool) ($patient->appointment_reminders_enabled ?? true),
             'reminders_locked_by' => $this->remindersLockedBy($patient),
             'can_remove' => $this->canRemove,

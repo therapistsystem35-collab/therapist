@@ -16,6 +16,9 @@ final class BookingKnownState
 {
     public const string CANCELLED = 'cancelled';
 
+    /** The therapist has had no email about this booking yet: the first one still to come is a "booked". */
+    public const string UNSEEN = 'unseen';
+
     public static function of(?AppointmentSchedule $appointment): ?string
     {
         if ($appointment === null || $appointment->status === AppointmentStatus::Cancelled) {

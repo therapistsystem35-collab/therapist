@@ -14,7 +14,6 @@ import {
   authLogoWrapClass,
   authMidLayerClass,
   authRootClass,
-  authTaglineClass,
   authTitleClass,
 } from './authClasses';
 
@@ -28,15 +27,12 @@ export function AuthShell({
   dir,
   fit = false,
   home = false,
-  srHeading,
   children,
 }: {
   locale: Locale;
   dir: Direction;
   fit?: boolean;
   home?: boolean;
-  /** Visually hidden h1, for a screen whose card shows no title. */
-  srHeading?: string;
   children: ReactNode;
 }): ReactNode {
   const { t } = useT();
@@ -57,7 +53,6 @@ export function AuthShell({
         ) : null}
 
         <div className={authCardClass}>
-          {srHeading !== undefined ? <h1 className="sr-only">{srHeading}</h1> : null}
           {children}
         </div>
       </div>
@@ -65,12 +60,11 @@ export function AuthShell({
   );
 }
 
-/** Logo plus the lines under it. tl-login__logo is a hook: the screenshot harness masks the raster logo by it. `title` is production's visible h1 (the recovery pages); login has a tagline instead. */
-export function AuthHeader({ title, tagline, context }: { title?: string; tagline?: string; context: string }): ReactNode {
+export function AuthHeader({ title, context }: { title: string; context: string }): ReactNode {
   const { t } = useT();
 
   return (
-    <header className="text-center mb-3 in-[.tl-login--fit]:upto-h-720:mb-2">
+    <header className="text-center mb-3 in-[.tl-login--fit]:mb-5 in-[.tl-login--fit]:upto-h-720:mb-4">
       <div className={authLogoWrapClass}>
         <img
           src="/Images/Logo-dashboards.webp"
@@ -82,8 +76,7 @@ export function AuthHeader({ title, tagline, context }: { title?: string; taglin
           decoding="async"
         />
       </div>
-      {title !== undefined ? <h1 className={authTitleClass}>{title}</h1> : null}
-      {tagline !== undefined ? <p className={authTaglineClass}>{tagline}</p> : null}
+      <h1 className={authTitleClass}>{title}</h1>
       <p className={authContextClass}>{context}</p>
     </header>
   );

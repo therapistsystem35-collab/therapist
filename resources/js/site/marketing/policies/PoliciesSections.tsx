@@ -1,5 +1,5 @@
 import { Fragment, type ComponentType, type ReactNode, type SVGProps } from 'react';
-import { useLocale, useT } from '@/lib/i18n/I18nProvider';
+import { useT } from '@/lib/i18n/I18nProvider';
 import { JsonLd } from '@site/components/head/JsonLd';
 import { BUTTON } from '@site/ui/buttons';
 import { RichText } from '../RichText';
@@ -13,7 +13,7 @@ type Tone = 'blue' | 'green';
  * both elements, so this wrapper carries their classes (policies.css scopes everything to them).
  */
 export function PoliciesMain({ children }: { children: ReactNode }) {
-  return <div className="tl-main tl-policies-main tl-policies-page">{children}</div>;
+  return <div className="tl-main tl-policies-main tl-policies-page tl-support-background">{children}</div>;
 }
 
 /** Splits a line on `:name` placeholders and puts an element in each one. */
@@ -33,54 +33,50 @@ function GlanceCard({ icon: Icon, tone, title, children }: { icon: IconComponent
   );
 }
 
-/** P:policies.blade.php:51-104, the hidden page h1, the last-updated date and four summary cards. */
+/** Overview, links to the detailed sections and four summary cards. */
 export function PoliciesGlance({ contactUrl, email }: { contactUrl: string; email: string }) {
   const { t } = useT();
-  const { locale } = useLocale();
   const updated = t('marketing.policies.last_updated_date');
-
-  const accessCopy =
-    locale === 'ar'
-      ? <RichText text={t('marketing.policies.glance_4_copy')} />
-      : withPlaceholders(t('marketing.policies.glance_4_copy'), {
-          email: (
-            <a href={`mailto:${email}`}>
-              <span dir="ltr">{email}</span>
-            </a>
-          ),
-          link: <a href={contactUrl}>{t('marketing.policies.glance_4_contact_form_link')}</a>,
-        });
+  const accessCopy = withPlaceholders(t('marketing.policies.glance_4_copy'), {
+    email: <a href={`mailto:${email}`}><span dir="ltr">{email}</span></a>,
+    link: <a href={contactUrl}>{t('marketing.policies.glance_4_contact_form_link')}</a>,
+  });
 
   return (
-    <>
-      <h1 id="policies-title" className="tl-visually-hidden">{t('marketing.policies.page_title')}</h1>
-      <section className="tl-policies-band tl-policies-band--glance" aria-labelledby="policy-glance-title">
-        <div className="tl-policies-container">
-          <div className="tl-policy-glance__heading">
-            <p className="tl-policies-eyebrow">{t('marketing.policies.glance_eyebrow')}</p>
-            <h2 id="policy-glance-title">{t('marketing.policies.glance_heading')}</h2>
-            <p className="tl-policies-updated">
-              <span>{t('marketing.policies.last_updated_label')}:</span>{' '}
-              <time dateTime={updated}>{updated}</time>
-            </p>
+    <div className="tl-policies-band--glance">
+      <div className="tl-policies-container">
+        <header className="tl-policies-intro">
+          <div>
+            <h1 id="policies-title">{t('marketing.policies.page_title')}</h1>
             <p className="tl-policy-glance__lead"><RichText text={t('marketing.policies.glance_lead')} /></p>
+            <p className="tl-policies-updated">
+              {t('marketing.policies.last_updated_label')} <time dateTime={updated} dir="ltr">{updated}</time>
+            </p>
+            <nav className="tl-policies-links" aria-labelledby="policies-title">
+              <a href="#security-and-privacy">{t('marketing.policies.protection_link')}</a>
+              <a href="#common-questions">{t('marketing.policies.questions_link')}</a>
+              <a href="#commitments">{t('marketing.policies.wont_do_heading')}</a>
+            </nav>
           </div>
-
+          <img src="/Images/policies-records.webp" width={912} height={456} alt="" decoding="async" />
+        </header>
+        <section aria-labelledby="policy-glance-title">
+          <h2 id="policy-glance-title">{t('marketing.policies.glance_heading')}</h2>
           <div className="tl-policy-glance__grid">
             <GlanceCard icon={CircleStackIcon} tone="blue" title={t('marketing.policies.glance_1_title')}>{t('marketing.policies.glance_1_copy')}</GlanceCard>
             <GlanceCard icon={LockClosedIcon} tone="green" title={t('marketing.policies.glance_2_title')}>{t('marketing.policies.glance_2_copy')}</GlanceCard>
             <GlanceCard icon={BuildingOffice2Icon} tone="blue" title={t('marketing.policies.glance_3_title')}><RichText text={t('marketing.policies.glance_3_copy')} /></GlanceCard>
             <GlanceCard icon={EnvelopeIcon} tone="green" title={t('marketing.policies.glance_4_title')}>{accessCopy}</GlanceCard>
           </div>
-        </div>
-      </section>
-    </>
+        </section>
+      </div>
+    </div>
   );
 }
 
-function SubHeading({ children }: { children: ReactNode }) {
+function SubHeading({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <div className="tl-policy-section-heading">
+    <div id={id} className="tl-policy-section-heading">
       <h3>{children}</h3>
     </div>
   );
@@ -104,16 +100,15 @@ export function PoliciesLegal() {
   }));
 
   return (
-    <section className="tl-policies-band tl-policies-band--legal" aria-labelledby="security-privacy-title">
+    <section id="privacy" className="tl-policies-band tl-policies-band--legal" aria-labelledby="security-privacy-title">
       <div className="tl-policies-container">
-        <div className="tl-policy-glance__heading tl-policy-glance__heading--legal">
-          <p className="tl-policies-eyebrow">{t('marketing.policies.security_eyebrow')}</p>
+        <div className="tl-policy-glance__heading">
           <h2 id="security-privacy-title">{t('marketing.policies.security_heading')}</h2>
-          <p className="tl-policy-glance__lead tl-policy-glance__lead--legal">{t('marketing.policies.security_lead')}</p>
+          <p className="tl-policy-glance__lead">{t('marketing.policies.security_lead')}</p>
         </div>
 
-        <section id="security-and-privacy" className="tl-legal-section tl-legal-section--major tl-legal-section--flush" aria-labelledby="security-privacy-title">
-          <SubHeading>{t('marketing.policies.protection_heading')}</SubHeading>
+        <div className="tl-legal-section">
+          <SubHeading id="security-and-privacy">{t('marketing.policies.protection_heading')}</SubHeading>
           <div className="tl-protection-list" aria-label={t('marketing.policies.protection_list_aria_label')}>
             {PROTECTIONS.map(([Icon, tone], index) => (
               <article key={index} className="tl-protection-item">
@@ -128,7 +123,7 @@ export function PoliciesLegal() {
             ))}
           </div>
 
-          <SubHeading>{t('marketing.policies.scenarios_heading')}</SubHeading>
+          <SubHeading id="common-questions">{t('marketing.policies.scenarios_heading')}</SubHeading>
           <JsonLd
             node={{
               '@type': 'FAQPage',
@@ -144,13 +139,13 @@ export function PoliciesLegal() {
             ))}
           </div>
 
-          <SubHeading>{t('marketing.policies.wont_do_heading')}</SubHeading>
-          <ul className="tl-policy-plain-list tl-policy-checklist">
+          <SubHeading id="commitments">{t('marketing.policies.wont_do_heading')}</SubHeading>
+          <ul className="tl-policy-checklist">
             {[1, 2, 3, 4].map((index) => (
               <li key={index}>{t(`marketing.policies.wont_do_${index}`)}</li>
             ))}
           </ul>
-        </section>
+        </div>
       </div>
     </section>
   );

@@ -81,6 +81,8 @@ final readonly class CreateBookingRequestResult
         public int $retryAfterSeconds = 0,
         public array $errors = [],
         public ?int $appointmentId = null,
+        /** On SLOT_UNAVAILABLE: why (AvailabilityDiagnostics::REFUSAL_*), so the patient is not told "just taken" for a time that never could be booked. */
+        public ?string $reason = null,
     ) {}
 
     public function created(): bool

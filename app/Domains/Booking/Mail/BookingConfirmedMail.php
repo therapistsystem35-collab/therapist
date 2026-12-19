@@ -42,6 +42,8 @@ final class BookingConfirmedMail extends ReactMailable implements ShouldQueue
         public readonly bool $returning,
         public readonly string $buttonUrl,
         string $locale,
+        /** @var list<string> the same patient's other changed bookings, merged into this email */
+        public readonly array $moreLines = [],
     ) {
         $this->locale($locale);
     }

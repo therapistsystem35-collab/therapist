@@ -1,22 +1,18 @@
 import { Fragment, type ReactNode } from 'react';
 
-const LTR_SPAN = /<span dir="ltr">([\s\S]*?)<\/span>/g;
+const INLINE_MARKUP = /<span dir="ltr">([\s\S]*?)<\/span>|<strong>([\s\S]*?)<\/strong>/g;
 
-/**
- * A translation line with inline markup. The only markup in
- * lang/{en,ar}/marketing.php is `<span dir="ltr">…</span>` (TheraLink and the email inside
- * Arabic copy), so that one pattern becomes an element and everything else stays text.
- */
+/** Only render the inline direction and emphasis tags used in the marketing translations. */
 export function RichText({ text }: { text: string }) {
   const parts: ReactNode[] = [];
   let last = 0;
 
-  for (const match of text.matchAll(LTR_SPAN)) {
+  for (const match of text.matchAll(INLINE_MARKUP)) {
     const index = match.index ?? 0;
     if (index > last) {
       parts.push(text.slice(last, index));
     }
-    parts.push(<span key={index} dir="ltr">{match[1]}</span>);
+    parts.push(match[2] !== undefined ? <strong>{match[2]}</strong> : <span dir="ltr">{match[1]}</span>);
     last = index + match[0].length;
   }
 

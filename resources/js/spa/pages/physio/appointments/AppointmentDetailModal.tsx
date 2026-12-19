@@ -150,6 +150,9 @@ export function AppointmentDetailModal({ detail, variant, onClose, onDelete, del
     });
   };
 
+  /** An online booking from a returning patient: changing it sends the patient nothing. */
+  const returningOnline = detail?.isOnlineBooked === true && detail.onlinePatientType === 'returning';
+
   return (
     <FormModal
       frame="physio"
@@ -186,7 +189,12 @@ export function AppointmentDetailModal({ detail, variant, onClose, onDelete, del
         <>
           <DetailSheet
             rows={rows}
-            note={detail.remindersEnabled === false ? <DetailNote>{t('physio.appointment_detail.reminders_off')}</DetailNote> : undefined}
+            note={detail.remindersEnabled === false || returningOnline ? (
+              <>
+                {detail.remindersEnabled === false ? <DetailNote>{t('physio.appointment_detail.reminders_off')}</DetailNote> : null}
+                {returningOnline ? <DetailNote>{t('physio.appointment_detail.patient_not_notified')}</DetailNote> : null}
+              </>
+            ) : undefined}
           />
           <DetailActions>
             {detailActions(detail.statusValue, detail.canRevertToScheduled).map((choice) => {

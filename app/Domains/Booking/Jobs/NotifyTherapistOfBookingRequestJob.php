@@ -17,8 +17,8 @@ use Throwable;
  * Queued so the "Request sent" answer costs the same whether a request was created or not: a submit that
  * must look sent but created nothing (a duplicate or a limit on an unproven phone, spec 15.4 item 1) does
  * no notice work, and a real one now does none in the response either. The page language of the submit is
- * carried along, so the notice reads as it did when it was written in the request. The same job carries the
- * other notices about what a patient did. A notice that fails is tried again, then reported; it never breaks
+ * not carried along: the notice is written in the therapist's language, read when the job runs (users.locale).
+ * The same job carries the other notices about what a patient did. A notice that fails is tried again, then reported; it never breaks
  * a booking (edge 30), and the queued email keeps its own retries.
  */
 final class NotifyTherapistOfBookingRequestJob implements ShouldQueue
@@ -33,7 +33,6 @@ final class NotifyTherapistOfBookingRequestJob implements ShouldQueue
 
     public function __construct(
         public readonly int $bookingRequestId,
-        public readonly string $locale,
         /** The notice, as a BookingNotificationService method. */
         public readonly string $notice = 'requestCreated',
     ) {}
@@ -48,14 +47,7 @@ final class NotifyTherapistOfBookingRequestJob implements ShouldQueue
 
     public function handle(BookingNotificationService $notifications): void
     {
-        $previous = app()->getLocale();
-        app()->setLocale($this->locale);
-
-        try {
-            $notifications->{$this->notice}($this->bookingRequestId);
-        } finally {
-            app()->setLocale($previous);
-        }
+        $notifications->{$this->notice}($this->bookingRequestId);
     }
 
     public function failed(Throwable $failure): void

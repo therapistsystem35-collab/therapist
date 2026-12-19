@@ -148,6 +148,13 @@ Schedule::job(new ExpireBookingRequestsJob)
     ->withoutOverlapping()
     ->onOneServer();
 
+// Sends the time proposals whose delayed job was lost (booking.proposal_send_catchup_minutes overdue).
+Schedule::job(new \App\Domains\Booking\Jobs\CatchUpTimeProposalsJob)
+    ->everyMinute()
+    ->name('booking-catch-up-time-proposals')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Reports a stopped expiry sweep (BookingExpiryWatchdog). A command, so it runs in the scheduler itself and
 // works with no web traffic and with the queue worker down.
 Schedule::command('booking:expiry-heartbeat')

@@ -679,32 +679,42 @@
         }
     }
 
-    /* The footer: P:home.css:1995-2221 */
+    /* Shared marketing and blog footer */
     .tl-footer {
         position: relative;
-        flex: 0 0 auto;
+        flex: none;
         margin-top: auto;
+        padding: 2.5rem clamp(1.25rem, 5vw, 4rem) calc(1rem + env(safe-area-inset-bottom));
+        overflow: clip;
         color: var(--tl-footer-text);
         background:
-            radial-gradient(ellipse 42rem 16rem at 8% -20%, rgba(76, 175, 147, 0.16), transparent 70%),
-            radial-gradient(ellipse 28rem 14rem at 100% 0%, rgba(26, 107, 158, 0.28), transparent 68%),
+            linear-gradient(90deg, var(--tl-blue), var(--hero-accent-green)) top / 100% 2px no-repeat,
+            radial-gradient(ellipse 36rem 20rem at 0% 0%, rgb(55 180 158 / 16%), transparent),
+            radial-gradient(ellipse 38rem 22rem at 100% 100%, rgb(26 107 158 / 26%), transparent),
             var(--tl-footer-bg);
-        padding:
-            3.25rem clamp(1.25rem, 5vw, 4rem)
-            calc(1.75rem + env(safe-area-inset-bottom));
-        overflow: hidden;
+    }
+
+    .tl-footer::before,
+    .tl-footer::after {
+        content: "";
+        position: absolute;
+        width: 60rem;
+        height: 24rem;
+        border-radius: 50%;
+        border: 1px solid rgb(95 211 174 / 12%);
+        box-shadow: 0 0 0 1.25rem rgb(70 172 184 / 3%), 0 0 0 calc(1.25rem + 1px) rgb(106 192 218 / 9%);
+        transform: rotate(-18deg);
+        pointer-events: none;
     }
 
     .tl-footer::before {
-        content: "";
-        position: absolute;
-        inset: 0 0 auto;
-        height: 2px;
-        background: linear-gradient(
-            90deg,
-            var(--tl-blue) 0%,
-            var(--hero-accent-green) 100%
-        );
+        right: 77%;
+        bottom: 52%;
+    }
+
+    .tl-footer::after {
+        left: 74%;
+        top: 45%;
     }
 
     .tl-footer__inner {
@@ -715,203 +725,198 @@
     }
 
     .tl-footer__top {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-start;
-        gap: 2rem 3.5rem;
-        padding-bottom: 1.75rem;
-        border-bottom: 1px solid rgba(250, 249, 246, 0.12);
+        display: grid;
+        grid-template-columns: 1.1fr 1fr minmax(12.5rem, 0.75fr);
+        gap: 1.5rem clamp(1.5rem, 5vw, 4rem);
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid rgb(211 232 243 / 16%);
     }
 
-    .tl-footer__brand {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-        flex: 1 1 16rem;
-        max-width: 24rem;
-        min-width: 0;
-        margin-inline-end: auto;
+    .tl-footer a {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        min-height: 2.125rem;
+        border-radius: 0.25rem;
+        color: var(--tl-footer-link);
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+    }
+
+    .tl-footer a:focus-visible {
+        outline: 2px solid var(--hero-accent-green);
+        outline-offset: 4px;
+    }
+
+    .tl-footer a:is(:hover, :focus-visible, [aria-current="page"]) {
+        color: var(--hero-accent-green);
+    }
+
+    .tl-footer a:hover:not(.tl-footer__back),
+    .tl-footer a[aria-current="page"] {
+        text-decoration: underline;
+        text-underline-offset: 0.25em;
     }
 
     .tl-footer__logo-link {
-        display: inline-flex;
-        width: fit-content;
-        line-height: 0;
-        text-decoration: none;
+        position: relative;
     }
 
-    .tl-footer .tl-footer__logo {
-        display: block;
-        width: auto;
-        height: 2.35rem;
-        max-width: none;
+    .tl-footer__logo {
+        width: 9rem;
+        height: auto;
+        filter: brightness(0) invert(1);
     }
 
-    .tl-footer__logo-link:hover .tl-footer__logo {
-        opacity: 0.86;
+    /* Tint the original SVG silhouette without duplicating the wordmark. */
+    @supports (mask-image: linear-gradient(white, white)) {
+        .tl-footer__logo-link::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent 47%, var(--hero-accent-green) 65%);
+            mask: url('/Images/Logo-dashboards.svg') center / contain no-repeat;
+        }
     }
 
     .tl-footer__tagline {
-        margin: 0;
-        max-width: 26ch;
-        font-size: 0.875rem;
-        line-height: 1.55;
+        max-width: 27ch;
+        margin: 0.65rem 0 0;
+        font-size: 0.9rem;
+        line-height: 1.6;
         color: var(--tl-footer-muted);
     }
 
     .tl-footer__label {
-        margin: 0 0 0.55rem;
-        font-size: 0.6875rem;
+        margin: 0 0 0.625rem;
+        font-size: 0.75rem;
         font-weight: 700;
         letter-spacing: 0.12em;
         text-transform: uppercase;
         color: var(--hero-accent-green);
     }
 
-    .tl-footer__nav,
-    .tl-footer__reach {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.35rem;
-        flex: 0 0 auto;
-        min-width: 8rem;
+    .tl-footer:dir(rtl) .tl-footer__label {
+        font-size: 0.9375rem;
+        letter-spacing: normal;
     }
 
-    .tl-footer__nav a {
-        color: var(--tl-footer-link);
-        text-decoration: none;
-        font-size: 0.875rem;
-        font-weight: 600;
-        line-height: 1.45;
-        padding-block: 0.1rem;
-    }
-
-    .tl-footer__nav a:hover {
-        color: var(--hero-accent-green);
+    .tl-footer__links {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(3, auto);
+        grid-auto-flow: column;
+        justify-items: start;
+        max-width: 20rem;
+        column-gap: 1rem;
     }
 
     .tl-footer__contact {
         list-style: none;
         margin: 0;
         padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 0.4rem;
-        flex: 0 0 auto;
-        min-width: 10rem;
     }
 
     .tl-footer__contact a {
-        color: var(--tl-footer-link);
-        text-decoration: none;
-        font-size: 0.875rem;
-        font-weight: 600;
-        line-height: 1.45;
-        word-break: break-word;
+        max-width: 100%;
+        overflow-wrap: anywhere;
     }
 
-    .tl-footer__contact a [dir="ltr"] {
-        unicode-bidi: isolate;
-    }
-
-    .tl-footer__contact a:hover {
+    .tl-footer a svg {
+        flex: none;
+        width: 1.125rem;
+        height: 1.125rem;
+        stroke-width: 1.75;
         color: var(--hero-accent-green);
     }
 
     .tl-footer__bottom {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 0.75rem 1.5rem;
-        padding-top: 1.25rem;
+        gap: 1rem;
+        padding-top: 1rem;
     }
 
     .tl-footer__copy {
         margin: 0;
+        color: var(--tl-footer-muted);
         font-size: 0.8125rem;
-        color: color-mix(in srgb, #ffffff 58%, transparent);
     }
 
-    @media (max-width: 900px) {
+    .tl-footer .tl-footer__back {
+        flex: none;
+        min-height: 2.75rem;
+        padding-inline: 1rem;
+        border-radius: 2rem;
+        border: 1px solid rgb(181 211 227 / 28%);
+        font-size: 0.8125rem;
+    }
+
+    .tl-footer__back:is(:hover, :focus-visible) {
+        background: rgb(95 211 174 / 9%);
+        border-color: var(--hero-accent-green);
+    }
+
+    @media (max-width: 780px) {
         .tl-footer__top {
-            gap: 1.5rem 2.5rem;
+            grid-template-columns: 1.2fr 1fr;
         }
 
         .tl-footer__brand {
-            flex: 1 1 100%;
-            max-width: 36rem;
-            margin-inline-end: 0;
-            padding-bottom: 0.25rem;
+            grid-column: 1 / -1;
+        }
+
+        .tl-footer__tagline {
+            max-width: none;
         }
     }
 
-    @media (max-width: 600px) {
+    @media (pointer: coarse), (max-width: 780px) {
+        .tl-footer a:not(.tl-footer__logo-link) {
+            min-height: 2.75rem;
+        }
+    }
+
+    @media (max-width: 560px) {
         .tl-footer {
-            padding-block: 2.25rem calc(1.5rem + env(safe-area-inset-bottom));
+            padding-top: 2rem;
             text-align: center;
         }
 
         .tl-footer__top {
-            flex-direction: column;
-            align-items: center;
-            gap: 1.5rem;
-            padding-bottom: 1.5rem;
-        }
-
-        .tl-footer__brand {
-            align-items: center;
-            max-width: none;
-            margin-inline-end: 0;
-        }
-
-        .tl-footer .tl-footer__logo {
-            height: 2.1rem;
+            grid-template-columns: minmax(0, 1fr);
+            padding-bottom: 1rem;
         }
 
         .tl-footer__tagline {
             max-width: 28ch;
+            margin-inline: auto;
         }
 
-        .tl-footer__nav,
-        .tl-footer__reach {
-            align-items: center;
-            min-width: 0;
-        }
-
-        .tl-footer__nav {
-            flex-direction: row;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 0.35rem 1rem;
-            max-width: 22rem;
-        }
-
-        .tl-footer__nav .tl-footer__label,
-        .tl-footer__reach .tl-footer__label {
-            flex: 1 1 100%;
-            margin-bottom: 0.15rem;
-        }
-
-        .tl-footer__nav a {
-            padding: 0.2rem 0.15rem;
+        .tl-footer__links {
+            margin-inline: auto;
+            justify-items: center;
         }
 
         .tl-footer__contact {
-            align-items: center;
-            min-width: 0;
+            width: fit-content;
+            max-width: 100%;
+            margin-inline: auto;
+            text-align: start;
         }
 
         .tl-footer__bottom {
-            justify-content: center;
-            padding-top: 1.125rem;
+            flex-direction: column-reverse;
         }
     }
 
     /* P:home.css:2840-2850 */
     @media (prefers-reduced-motion: reduce) {
         .tl-nav__menu-icon span,
+        .tl-footer a,
         .tl-btn {
             transition-duration: 0.01ms !important;
         }

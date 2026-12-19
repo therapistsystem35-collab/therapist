@@ -5,6 +5,7 @@ import interactionPlugin from '@fullcalendar/react/interaction';
 import timeGridPlugin from '@fullcalendar/react/timegrid';
 import arLocale from '@fullcalendar/react/locales/ar';
 import { chainText, TYPE_KEYS } from '@/components/common/appointments/appointmentText';
+import { HELD_STRIPES } from '@/components/common/appointments/agendaModel';
 import { Tooltip } from '@/components/common/Tooltip';
 import { intlLocale } from '@/lib/dates/format';
 import { getActiveNumerals } from '@/lib/i18n/t';
@@ -74,10 +75,11 @@ export function eventCard(arg: EventDisplayInfo, onlineLabel?: string) {
   const time = arg.timeText !== '' ? <span className="appt-ev__time">{arg.timeText}</span> : null;
   const title = <span className="fc-event-title appt-ev__title">{arg.event.title}</span>;
   const tip = eventTooltipLabel(arg, onlineLabel);
+  const held = arg.event.extendedProps.held === true;
 
   // Month: no Tooltip wrapper — FC measures chip height for dayMaxEvents / "+N more".
   const chip = (
-    <span className={`appt-ev appt-fc-motion${month ? ' appt-ev--month' : ''}`} data-appt-tip={tip} title={month ? tip : undefined}>
+    <span className={`appt-ev appt-fc-motion${month ? ' appt-ev--month' : ''}${held ? ` ${HELD_STRIPES}` : ''}`} data-appt-tip={tip} data-appt-held={held ? 'true' : undefined} title={month ? tip : undefined}>
       {month ? (
         <>
           {time}

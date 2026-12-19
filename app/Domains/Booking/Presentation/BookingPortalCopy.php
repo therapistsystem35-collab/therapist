@@ -111,7 +111,7 @@ final class BookingPortalCopy
             ManageLinkView::TIME_PROPOSED => __('booking_portal.status.time_proposed'),
             ManageLinkView::DECLINED => __('booking_portal.status.declined'),
             ManageLinkView::PASSED => __('booking_portal.status.passed'),
-            ManageLinkView::REJECTED, ManageLinkView::EXPIRED, ManageLinkView::PROPOSAL_EXPIRED => __('booking_portal.status.not_confirmed'),
+            ManageLinkView::REJECTED, ManageLinkView::EXPIRED => __('booking_portal.status.not_confirmed'),
             ManageLinkView::VOIDED => __('booking_portal.status.voided'),
             ManageLinkView::CANCELLED_BY_PATIENT => __('booking_portal.status.cancelled_by_patient'),
             ManageLinkView::APPOINTMENT_CANCELLED => __('booking_portal.status.appointment_cancelled'),

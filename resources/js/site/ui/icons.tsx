@@ -22,3 +22,17 @@ export const GlobeAltIcon = outline(
 export const ChevronDownIcon = outline('m19.5 8.25-7.5 7.5-7.5-7.5');
 
 export const CheckIcon = outline('m4.5 12.75 6 6 9-13.5');
+
+export const ArrowUpIcon = outline('M12 20V4m-7 7 7-7 7 7');
+
+export const PhoneIcon = outline(
+  'M3 5.25A2.25 2.25 0 0 1 5.25 3H8l2 5-2.5 2a14 14 0 0 0 6.5 6.5l2-2.5 5 2v2.75A2.25 2.25 0 0 1 18.75 21 15.75 15.75 0 0 1 3 5.25Z',
+);
+
+export const InstagramIcon = outline(
+  'M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Zm8 9a4 4 0 1 1-8 0 4 4 0 1 1 8 0Zm1.25-5.25h.01',
+);
+
+export const EnvelopeIcon = outline(
+  'M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75',
+);

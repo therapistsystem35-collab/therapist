@@ -14,6 +14,9 @@ final readonly class VerifyBookingOtpResult
 
     public const string LOCKED = 'locked';
 
+    /** The phone reached `otp_wrong_per_phone_per_hour` wrong codes across all its codes: no code is looked at until the hour passes. */
+    public const string TOO_MANY = 'too_many';
+
     public function __construct(
         public string $status,
         public int $attemptsLeft = 0,

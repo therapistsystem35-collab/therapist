@@ -35,8 +35,10 @@ final class BookingNotificationSubscriber
     public function subscribe(Dispatcher $events): void
     {
         // On the queue: the "Request sent" answer then costs the same whether a request was created or not.
-        $events->listen(BookingRequestCreated::class, fn (BookingRequestCreated $e) => $this->safely(fn () => NotifyTherapistOfBookingRequestJob::dispatch($e->bookingRequestId, app()->getLocale())));
+        $events->listen(BookingRequestCreated::class, fn (BookingRequestCreated $e) => $this->safely(fn () => NotifyTherapistOfBookingRequestJob::dispatch($e->bookingRequestId)));
         $events->listen(BookingConfirmedDirectly::class, fn (BookingConfirmedDirectly $e) => $this->safely(fn () => $this->notice($e->bookingRequestId, 'confirmedDirectly')));
+        // The therapist's email for a returning patient's booking joins the same per-patient batch as its changes.
+        $events->listen(BookingConfirmedDirectly::class, fn (BookingConfirmedDirectly $e) => $this->safely(fn () => $this->changes->bookedByPatient($e->bookingRequestId)));
         $events->listen(BookingLinkPaused::class, fn (BookingLinkPaused $e) => $this->safely(fn () => $this->notifications->linkPaused($e->therapistId)));
         $events->listen(AppointmentCancelledByPatient::class, fn (AppointmentCancelledByPatient $e) => $this->safely(fn () => $this->notice($e->bookingRequestId, 'appointmentCancelledByPatient')));
         $events->listen(AppointmentChangedByPatient::class, fn (AppointmentChangedByPatient $e) => $this->safely(fn () => $this->notice($e->bookingRequestId, 'appointmentChangedByPatient')));
@@ -46,16 +48,17 @@ final class BookingNotificationSubscriber
         $events->listen(BookingTimeProposalClosed::class, fn (BookingTimeProposalClosed $e) => $this->safely(fn () => $this->notice($e->bookingRequestId, match ($e->outcome) {
             'accepted' => 'proposalAccepted',
             'declined' => 'proposalDeclined',
+            'not_sent' => 'proposalNotSent',
             default => 'proposalExpired',
         })));
         // The patient changed or cancelled: they know. The therapist's email is grouped; in-app is above.
-        $events->listen(AppointmentCancelledByPatient::class, fn (AppointmentCancelledByPatient $e) => $this->safely(fn () => $this->changes->changedByPatient($e->bookingRequestId, app()->getLocale())));
-        $events->listen(AppointmentChangedByPatient::class, fn (AppointmentChangedByPatient $e) => $this->safely(fn () => $this->changes->changedByPatient($e->bookingRequestId, app()->getLocale())));
+        $events->listen(AppointmentCancelledByPatient::class, fn (AppointmentCancelledByPatient $e) => $this->safely(fn () => $this->changes->changedByPatient($e->bookingRequestId)));
+        $events->listen(AppointmentChangedByPatient::class, fn (AppointmentChangedByPatient $e) => $this->safely(fn () => $this->changes->changedByPatient($e->bookingRequestId)));
     }
 
     private function notice(int $bookingRequestId, string $notice): void
     {
-        NotifyTherapistOfBookingRequestJob::dispatch($bookingRequestId, app()->getLocale(), $notice);
+        NotifyTherapistOfBookingRequestJob::dispatch($bookingRequestId, $notice);
     }
 
     /**

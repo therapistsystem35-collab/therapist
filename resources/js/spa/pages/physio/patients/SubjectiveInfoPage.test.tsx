@@ -19,6 +19,8 @@ function profile(extra: Partial<PatientProfile> = {}): PatientProfile {
     name: 'Rana Haddad',
     initials: 'RH',
     file_no: 'F-1001',
+    is_clinic_patient: true,
+    is_private_patient: false,
     reminders_enabled: true,
     reminders_locked_by: null,
     can_remove: true,

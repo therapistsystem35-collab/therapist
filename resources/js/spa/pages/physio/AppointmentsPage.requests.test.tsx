@@ -69,12 +69,12 @@ const row = (extra: Record<string, unknown> = {}) => ({
 const withChoices = (choices: unknown[], extra: Record<string, unknown> = {}) =>
   row({ ...extra, accept: { ...row().accept, ...(extra.accept as object | undefined), choices } });
 
-async function drawer(rows: unknown[]) {
+async function drawer(rows: unknown[], recent: unknown[] = []) {
   const page = await renderPage(<AppointmentsPage />, {
     path: `${URL}&booking_requests=1`,
     routes: {
       [FEED]: feed(),
-      'GET /physio/booking-requests': { data: { rows, reasons: [{ value: 'other', label: 'Other' }] } },
+      'GET /physio/booking-requests': { data: { rows, recent, reasons: [{ value: 'other', label: 'Other' }] } },
     },
   });
   const panel = await waitFor(() => byRole(page.root, 'dialog', 'Booking requests'), 'the requests drawer');
@@ -266,6 +266,148 @@ describe('physio booking requests: accept dialog (HUS-169)', () => {
 
     const alert = await waitFor(() => byRole(dialog, 'alert'), 'the dialog alert');
     expect(textOf(alert)).toBe('Pick how the account holder is related to the patient.');
+  });
+});
+
+describe('physio booking requests: drawer sections', () => {
+  it('waits for the requests before showing an empty queue and keeps the Arabic booking history visible', async () => {
+    let release!: (value: unknown) => void;
+    const page = await renderPage(<AppointmentsPage />, {
+      path: `${URL}&booking_requests=1`,
+      locale: 'ar',
+      routes: {
+        [FEED]: feed(),
+        'GET /physio/booking-requests': () => new Promise((resolve) => { release = resolve; }),
+      },
+    });
+    const panel = await waitFor(() => byRole(page.root, 'dialog', 'طلبات الحجز'));
+    await waitFor(() => page.api.last('GET /physio/booking-requests'));
+    expect(hasText(panel, 'لا توجد طلبات قيد الانتظار')).toBe(false);
+
+    release({ data: { rows: [], recent: [row({ name: 'ليلى', typeLabel: 'مريض جديد' })], reasons: [] } });
+    await waitFor(() => hasText(panel, 'لا توجد طلبات قيد الانتظار'));
+    expect(textOf(byRole(panel, 'region', 'حجوزات حديثة'))).toContain('ليلى');
+    expect(byRole(panel, 'region', 'طلبات قيد الانتظار')).toBeNull();
+  });
+
+  it('keeps contact and decision controls with the pending request and shows recent bookings separately', async () => {
+    const { panel } = await drawer([row({
+      forText: 'When booking, Sami Khoury selected “My child”.',
+      whatsAppUrl: 'https://wa.me/96170000000',
+      callUrl: 'tel:+96170000000',
+      timeLeft: 'Expires in 12 min',
+      expiresSoon: true,
+    })], [{
+      name: 'Lea Khoury', returning: true, typeLabel: 'Returning patient',
+      dateLabel: 'Sat, 13 Jun', timeLabel: '11:00 AM', locationName: 'Downtown',
+    }]);
+
+    const pending = byRole(panel, 'region', 'Pending requests')!;
+    expect(textOf(pending)).toContain('Rima Khoury');
+    expect(textOf(pending)).toContain('Expires in 12 min');
+    expect(textOf(pending)).toContain('Sami Khoury selected “My child”');
+    expect(byRole(pending, 'link', 'WhatsApp')?.getAttribute('href')).toBe('https://wa.me/96170000000');
+    expect(byRole(pending, 'link', 'Call')?.getAttribute('href')).toBe('tel:+96170000000');
+    expect(byRole(pending, 'button', 'Accept')).not.toBeNull();
+    expect(byRole(pending, 'button', 'Reject')).not.toBeNull();
+
+    const recent = byRole(panel, 'region', 'Recently booked')!;
+    expect(textOf(recent)).toContain('Lea Khoury');
+    expect(textOf(recent)).toContain('Returning patient');
+    expect(textOf(recent)).toContain('Sat, 13 Jun · 11:00 AM · Downtown');
+    expect(allByRole(recent, 'button')).toHaveLength(0);
+    expect(textOf(recent)).not.toContain('Rima Khoury');
+  });
+
+  it('selects requests by patient name or all together without showing an empty history section', async () => {
+    const { panel } = await drawer([row(), row({ id: 'r2', name: 'Lea Khoury' })]);
+
+    expect(byRole(panel, 'region', 'Recently booked')).toBeNull();
+    await press(byRole(panel, 'checkbox', 'Rima Khoury'));
+    expect(byRole(panel, 'button', 'Reject selected (1)')).not.toBeNull();
+    await press(byRole(panel, 'checkbox', 'Select all'));
+    expect(byRole(panel, 'button', 'Reject selected (2)')).not.toBeNull();
+    expect(byRole(panel, 'checkbox', 'Lea Khoury')?.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('shows the proposed time before the original request and uses its WhatsApp link', async () => {
+    const { panel } = await drawer([row({
+      canAccept: false,
+      whatsAppUrl: 'https://wa.me/96170000000',
+      proposal: proposal({ sent: true, dispatchAt: null, canSendNow: false }),
+    })]);
+
+    expect(textOf(panel)).toMatch(/2:00 PM.*10:00 AM/);
+    expect(byRole(panel, 'link', 'WhatsApp')?.getAttribute('href')).toBe('https://wa.me/96170000000?text=proposal');
+    expect(byRole(panel, 'button', 'Cancel proposal')).not.toBeNull();
+    expect(byRole(panel, 'button', 'Accept')).toBeNull();
+    expect(textOf(panel)).not.toContain('Send them the link');
+  });
+});
+
+const proposal = (extra: Record<string, unknown> = {}) => ({
+  timeLabel: 'Fri, 12 Jun · 2:00 PM', expiresLabel: 'Tomorrow', sent: false, whatsAppUrl: 'https://wa.me/96170000000?text=proposal',
+  dispatchAt: new Date(Date.now() + 161_000).toISOString(), sentAt: null, expiresAt: null, sentTimeLabel: null, canSendNow: true, canCancel: true,
+  ...extra,
+});
+
+const WITHDRAW = 'POST /physio/booking-requests/:id/withdraw-proposal';
+const SEND_NOW = 'POST /physio/booking-requests/:id/send-proposal-now';
+
+describe('physio booking requests: Edit time and proposal states', () => {
+  it('shows Accept, Edit time and Reject on a pending card, with Edit time outside Other options', async () => {
+    const { panel } = await drawer([row({ canPropose: true, canChoose: true, needsChoice: false })]);
+
+    expect(byRole(panel, 'button', 'Accept')).not.toBeNull();
+    expect(byRole(panel, 'button', 'Edit time')).not.toBeNull();
+    expect(byRole(panel, 'button', 'Reject')).not.toBeNull();
+    expect(byRole(panel, 'button', 'Other options')).not.toBeNull();
+    expect(byRole(panel, 'button', 'Propose another time')).toBeNull();
+  });
+
+  it('disables Accept and shows why when the original time was lost', async () => {
+    const { panel } = await drawer([row({ canAccept: false, acceptBlockedReason: 'original_slot_lost', acceptBlockedText: 'The time they asked for is no longer free.' })]);
+
+    expect(byRole(panel, 'button', 'Accept')?.hasAttribute('disabled')).toBe(true);
+    expect(textOf(panel.querySelector('[data-accept-blocked]'))).toContain('The time they asked for is no longer free.');
+  });
+
+  it('counts down to the message, then Cancel and Send now call the API', async () => {
+    const { page, panel } = await drawer([row({ canAccept: false, canPropose: true, proposal: proposal() })]);
+    page.api.on(WITHDRAW, { data: { result: 'withdrawn', message: 'Cancelled.' } });
+    page.api.on(SEND_NOW, { data: { result: 'sent', message: 'Sent.' } });
+
+    expect(textOf(panel.querySelector('[data-proposal-countdown]'))).toMatch(/^Message to patient in 2:(40|41)$/);
+    expect(textOf(panel)).toContain('Waiting for the patient');
+    expect(textOf(panel)).toMatch(/2:00 PM.*10:00 AM/);
+
+    await press(byRole(panel, 'button', 'Send now'));
+    await waitFor(() => page.api.last(SEND_NOW));
+    await press(allByRole(panel, 'button', 'Cancel proposal')[0]);
+    await waitFor(() => page.api.last(WITHDRAW));
+  });
+
+  it('shows "Sent, expires in X h" and no countdown once the message went out', async () => {
+    const { panel } = await drawer([row({
+      canAccept: false, canPropose: true,
+      proposal: proposal({ sent: true, dispatchAt: null, canSendNow: false, sentAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 5 * 3_600_000 - 60_000).toISOString() }),
+    })]);
+
+    expect(textOf(panel.querySelector('[data-proposal-sent]'))).toBe('Sent, expires in 5 h');
+    expect(panel.querySelector('[data-proposal-countdown]')).toBeNull();
+    expect(byRole(panel, 'button', 'Send now')).toBeNull();
+    expect(byRole(panel, 'button', 'Cancel proposal')).not.toBeNull();
+    expect(byRole(panel, 'button', 'Reject')).not.toBeNull();
+  });
+
+  it('says the limit is reached and hides Edit time', async () => {
+    const { panel } = await drawer([row({
+      canAccept: false, canPropose: false, proposalLimitReached: true, proposalLimitText: 'Limit reached, call the patient',
+      proposal: proposal({ sent: true, dispatchAt: null, canSendNow: false, expiresAt: new Date(Date.now() + 3_600_000).toISOString() }),
+    })]);
+
+    expect(textOf(panel.querySelector('[data-proposal-limit]'))).toBe('Limit reached, call the patient');
+    expect(byRole(panel, 'button', 'Edit time')).toBeNull();
   });
 });
 

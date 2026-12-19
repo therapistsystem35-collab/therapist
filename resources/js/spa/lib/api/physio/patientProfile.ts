@@ -40,6 +40,8 @@ export type PatientProfile = {
   name: string;
   initials: string;
   file_no: string | null;
+  is_clinic_patient: boolean;
+  is_private_patient: boolean;
   reminders_enabled: boolean;
   reminders_locked_by: string | null;
   can_remove: boolean;
@@ -149,6 +151,19 @@ export function useUpdateCase(patientId: string) {
     invalidates: refreshPatient(patientId),
     success: t('physio.patients_patient_profile_page.case_updated'),
     failure: t('physio.patients_patient_profile_page.could_not_save_the_case'),
+    form: true,
+  });
+}
+
+export type PracticeSetting = Pick<PatientProfile, 'is_clinic_patient' | 'is_private_patient'>;
+
+/** Also refreshes the patients list, which filters by practice. */
+export function useSetPracticeSetting(patientId: string) {
+  return useApiMutation({
+    mutationFn: async (fields: PracticeSetting) => (await api.put<Updated>(`${physioPatientUrl(patientId)}/practice-setting`, fields)).data,
+    invalidates: [...refreshPatient(patientId), queryKeys.physio.patientsRoot],
+    success: t('physio.patients_patient_profile_page.practice_setting_updated'),
+    failure: t('physio.patients_patient_profile_page.could_not_update_the_practice_setting'),
     form: true,
   });
 }

@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`registry/blog.ts (page) > blog.article renders its fixture (ar) 1`] = `
-"div[class data-site-layout]
+"div[class data-site-layout id]
   a[class href]
   header[class data-public-nav]
     a[class href]
@@ -186,29 +186,39 @@ exports[`registry/blog.ts (page) > blog.article renders its fixture (ar) 1`] = `
           p[class]
         nav[aria-label class]
           p[class]
-          a[href]
-          a[href]
-          a[aria-current href]
-          a[href]
-          a[href]
-          a[href]
+          div[class]
+            a[href]
+            a[href]
+            a[aria-current href]
+            a[href]
+            a[href]
+            a[href]
         div[class]
           p[class]
           ul[class]
             li
               a[href]
+                svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+                  path[d stroke-linecap stroke-linejoin]
                 span[dir=ltr]
             li
               a[href]
+                svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+                  path[d stroke-linecap stroke-linejoin]
                 span[dir=ltr]
             li
               a[href rel target]
+                svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+                  path[d stroke-linecap stroke-linejoin]
       div[class]
-        p[class]"
+        p[class]
+        a[class href]
+          svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+            path[d stroke-linecap stroke-linejoin]"
 `;
 
 exports[`registry/blog.ts (page) > blog.article renders its fixture (en) 1`] = `
-"div[class data-site-layout]
+"div[class data-site-layout id]
   a[class href]
   header[class data-public-nav]
     a[class href]
@@ -393,29 +403,39 @@ exports[`registry/blog.ts (page) > blog.article renders its fixture (en) 1`] = `
           p[class]
         nav[aria-label class]
           p[class]
-          a[href]
-          a[href]
-          a[aria-current href]
-          a[href]
-          a[href]
-          a[href]
+          div[class]
+            a[href]
+            a[href]
+            a[aria-current href]
+            a[href]
+            a[href]
+            a[href]
         div[class]
           p[class]
           ul[class]
             li
               a[href]
+                svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+                  path[d stroke-linecap stroke-linejoin]
                 span[dir=ltr]
             li
               a[href]
+                svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+                  path[d stroke-linecap stroke-linejoin]
                 span[dir=ltr]
             li
               a[href rel target]
+                svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+                  path[d stroke-linecap stroke-linejoin]
       div[class]
-        p[class]"
+        p[class]
+        a[class href]
+          svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+            path[d stroke-linecap stroke-linejoin]"
 `;
 
 exports[`registry/blog.ts (page) > blog.index renders its fixture (ar) 1`] = `
-"div[class data-site-layout]
+"div[class data-site-layout id]
   a[class href]
   header[class data-public-nav]
     a[class href]
@@ -483,7 +503,11 @@ exports[`registry/blog.ts (page) > blog.index renders its fixture (ar) 1`] = `
   main[class id tabindex]
     div[class]
       div[class]
-        h1[class]
+        header[class]
+          div
+            p[class]
+            h1
+          img[alt decoding height src width]
         nav[aria-label]
           ul[class]
             li
@@ -557,29 +581,39 @@ exports[`registry/blog.ts (page) > blog.index renders its fixture (ar) 1`] = `
           p[class]
         nav[aria-label class]
           p[class]
-          a[href]
-          a[href]
-          a[aria-current href]
-          a[href]
-          a[href]
-          a[href]
+          div[class]
+            a[href]
+            a[href]
+            a[aria-current href]
+            a[href]
+            a[href]
+            a[href]
         div[class]
           p[class]
           ul[class]
             li
               a[href]
+                svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+                  path[d stroke-linecap stroke-linejoin]
                 span[dir=ltr]
             li
               a[href]
+                svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+                  path[d stroke-linecap stroke-linejoin]
                 span[dir=ltr]
             li
               a[href rel target]
+                svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+                  path[d stroke-linecap stroke-linejoin]
       div[class]
-        p[class]"
+        p[class]
+        a[class href]
+          svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+            path[d stroke-linecap stroke-linejoin]"
 `;
 
 exports[`registry/blog.ts (page) > blog.index renders its fixture (en) 1`] = `
-"div[class data-site-layout]
+"div[class data-site-layout id]
   a[class href]
   header[class data-public-nav]
     a[class href]
@@ -647,7 +681,11 @@ exports[`registry/blog.ts (page) > blog.index renders its fixture (en) 1`] = `
   main[class id tabindex]
     div[class]
       div[class]
-        h1[class]
+        header[class]
+          div
+            p[class]
+            h1
+          img[alt decoding height src width]
         nav[aria-label]
           ul[class]
             li
@@ -721,23 +759,33 @@ exports[`registry/blog.ts (page) > blog.index renders its fixture (en) 1`] = `
           p[class]
         nav[aria-label class]
           p[class]
-          a[href]
-          a[href]
-          a[aria-current href]
-          a[href]
-          a[href]
-          a[href]
+          div[class]
+            a[href]
+            a[href]
+            a[aria-current href]
+            a[href]
+            a[href]
+            a[href]
         div[class]
           p[class]
           ul[class]
             li
               a[href]
+                svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+                  path[d stroke-linecap stroke-linejoin]
                 span[dir=ltr]
             li
               a[href]
+                svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+                  path[d stroke-linecap stroke-linejoin]
                 span[dir=ltr]
             li
               a[href rel target]
+                svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+                  path[d stroke-linecap stroke-linejoin]
       div[class]
-        p[class]"
+        p[class]
+        a[class href]
+          svg[aria-hidden data-slot fill stroke stroke-width viewBox xmlns]
+            path[d stroke-linecap stroke-linejoin]"
 `;

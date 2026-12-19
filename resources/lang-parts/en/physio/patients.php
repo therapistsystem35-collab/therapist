@@ -256,6 +256,8 @@ return [
         'case_created' => 'Case created',
         'case_updated' => 'Case updated',
         'could_not_update_reminders' => 'Could not update reminders.',
+        'practice_setting_updated' => 'Practice setting updated',
+        'could_not_update_the_practice_setting' => 'Could not update the practice setting.',
         'patient_removed_from_your_list' => 'Patient removed from your list.',
         'could_not_remove_this_patient' => 'Could not remove this patient.',
         'could_not_send_the_activation_link' => 'Could not send the activation link.',

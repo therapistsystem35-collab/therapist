@@ -44,6 +44,19 @@ final readonly class AvailabilityDiagnostics
 
     public const string REJECT_CAPACITY = 'capacity';
 
+    // Why one asked-for time cannot be booked (AvailabilityService::refusal), for the patient's message.
+    public const string REFUSAL_INVALID = 'invalid';
+
+    public const string REFUSAL_PAST = 'past';
+
+    public const string REFUSAL_TOO_SOON = 'too_soon';
+
+    public const string REFUSAL_TOO_FAR = 'too_far';
+
+    public const string REFUSAL_OUTSIDE_HOURS = 'outside_hours';
+
+    public const string REFUSAL_TAKEN = 'taken';
+
     /**
      * @param  list<SlotData>  $slots
      * @param  array<string, int>  $rejected  rule => count

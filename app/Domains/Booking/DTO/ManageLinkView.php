@@ -41,9 +41,6 @@ final readonly class ManageLinkView
     /** The patient declined the proposed time. */
     public const string DECLINED = 'declined';
 
-    /** The proposed time ran out unanswered. */
-    public const string PROPOSAL_EXPIRED = 'proposal_expired';
-
     public const string REJECTED = 'rejected';
 
     public const string EXPIRED = 'expired';
@@ -92,5 +89,7 @@ final readonly class ManageLinkView
         public ?string $previousTime = null,
         /** Still waiting for the clinic after it took a proposal back. */
         public bool $proposalWithdrawn = false,
+        /** The proposal the page shows (proposal messages sent so far). The answer carries it back; another number means withdrawn. */
+        public int $proposalVersion = 0,
     ) {}
 }

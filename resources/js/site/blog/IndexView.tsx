@@ -17,7 +17,13 @@ export function IndexView(props: BlogIndexProps) {
   return (
     <BlogLayout chrome={props.chrome}>
       <BlogContainer className="tl-blog-content">
-        <h1 className="tl-sr-only">{props.heading ?? t('blog.heading')}</h1>
+        <header className="tl-blog-hero">
+          <div>
+            <p className="tl-blog-eyebrow">{t('blog.label')}</p>
+            <h1>{props.heading ?? t('blog.heading')}</h1>
+          </div>
+          <img src="/Images/blog-notebook.webp" alt="" width={912} height={456} decoding="async" />
+        </header>
         <CategoryNav categories={props.categories} />
         {searching ? <h2 className="tl-blog-results-title">{t('blog.search_results', { query: search.query })}</h2> : null}
 
@@ -27,7 +33,7 @@ export function IndexView(props: BlogIndexProps) {
             {posts.length > 0 ? (
               <>
                 <section aria-labelledby="latest-heading">
-                  <h2 id="latest-heading" className="tl-sr-only">{t('blog.latest_articles')}</h2>
+                  <h2 id="latest-heading" className="tl-blog-results-title">{t('blog.latest_articles')}</h2>
                   <PostGrid posts={posts} />
                 </section>
                 <div className="tl-blog-pagination">

@@ -51,7 +51,7 @@ export function ConnectionMap() {
 
       {BEFORE_HUB.map((node) => <MapNode key={node.key} node={node} />)}
       <div className="tl-connection-map__hub" data-connection-hub aria-hidden="true">
-        <img className="tl-connection-map__hub-logo" src="/Images/Logo-dashboards.webp" alt={t('site.nav.logo_alt')} decoding="async" />
+        <img className="tl-connection-map__hub-logo" src="/Images/Logo-dashboards.svg" width={1400} height={371} alt={t('site.nav.logo_alt')} decoding="async" />
       </div>
       {AFTER_HUB.map((node) => <MapNode key={node.key} node={node} />)}
     </div>

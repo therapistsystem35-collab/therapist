@@ -45,6 +45,20 @@ final class BookingManageController
 
     public function show(Request $request, string $token): Response|JsonResponse
     {
+        return $this->render($request, $token, null);
+    }
+
+    /**
+     * The Accept and Reject buttons of the time proposed message. Reads only: the page highlights the choice
+     * and the patient confirms with the usual answer post.
+     */
+    public function choice(Request $request, string $token, string $choice): Response|JsonResponse
+    {
+        return $this->render($request, $token, $choice);
+    }
+
+    private function render(Request $request, string $token, ?string $choice): Response|JsonResponse
+    {
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
             return $this->limited();
         }
@@ -55,7 +69,7 @@ final class BookingManageController
             return $this->gone();
         }
 
-        return $this->page(BookingScreen::Manage, $this->manage->present($view, $token, $this->notice()));
+        return $this->page(BookingScreen::Manage, $this->manage->present($view, $token, $this->notice(), highlight: $choice));
     }
 
     /**
@@ -117,12 +131,13 @@ final class BookingManageController
             return $this->limited();
         }
 
-        $result = $this->answerProposal->execute($token, $answer === 'confirm');
+        $result = $this->answerProposal->execute($token, $answer === 'confirm', $request->filled('version') ? $request->integer('version') : null);
         $show = redirect()->route('booking.manage.show', ['token' => $token]);
         $notice = match ($result->status) {
             TimeProposalResult::CONFIRMED => 'proposal_confirmed',
             TimeProposalResult::DECLINED => 'proposal_declined',
             TimeProposalResult::SLOT_UNAVAILABLE => 'proposal_slot_gone',
+            TimeProposalResult::CLOSED => 'proposal_closed',
             TimeProposalResult::ALREADY_HANDLED => 'proposal_answered',
             default => null,
         };

@@ -1,5 +1,5 @@
 /*
- * Public auth screens (login, forgot password, verify code, reset password). Pixel copy of production public/css/login.css (gradient theme).
+ * Public auth screens (login, forgot password, verify code, reset password).
  * The look is Tailwind in components/auth (CSS → Tailwind track, batch 5); this file keeps what utilities cannot hold:
  * the body/html classes useAuthDocument toggles, the .tl-login tokens (read through the @theme names in tokens.css,
  * "Auth and booking" block) and the keyframes.
@@ -18,21 +18,21 @@ body.tl-fit-viewport {
 .tl-login {
     --login-accent: #1A6B9E;
     --login-accent-hover: #155a7f;
-    --login-ring: rgba(26, 107, 158, 0.25);
+    --login-ring: rgba(26, 107, 158, 0.38);
     --login-accent-soft: rgba(26, 107, 158, 0.08);
-    --login-success: #4CAF93;
+    --login-success: #157359;
     --login-success-soft: rgba(76, 175, 147, 0.12);
-    --login-notice: #8a5a00;
+    --login-notice: #794E00;
     --login-notice-edge: #d99a22;
     --login-notice-soft: rgba(217, 154, 34, 0.12);
-    --login-danger: #c75b5b;
+    --login-danger: #B13342;
     --login-danger-soft: rgba(199, 91, 91, 0.08);
     --login-text: #1F2A37;
     --login-text-muted: #5B6472;
-    --login-border: #D1D5DB;
-    --login-border-hover: #9CA3AF;
+    --login-border: #8191A5;
+    --login-border-hover: #536B85;
     --login-surface: #FFFFFF;
-    --login-disabled: #9CA3AF;
+    --login-disabled: #637388;
     --login-home-border: rgba(255, 255, 255, 0.45);
     --login-home-surface: rgba(255, 255, 255, 0.94);
     /* The ECG loader (production heartbeat-loader.css, md, on-primary); the sm one in Resend is --login-success. */
@@ -174,13 +174,11 @@ body.tl-fit-viewport {
   .tl-login form input:not([type=hidden]) {font-size:1rem;min-height:48px}
   .tl-login form a {display:inline-flex;align-items:center;min-height:44px}
   .tl-login [type=submit]{min-height:49px}
-  .tl-login header p:first-of-type {line-height:1.35;font-size:1.35rem;color:#102e46;font-weight:800}
-  .tl-login .tl-login__banner--error {color:#9f2029}
 }
 @media (max-width:767px), (max-height:620px) {
  .tl-login--fit .tl-login__body {flex-direction:column;gap:12px;padding-block:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-bottom))}
  .tl-login__body>a {position:static;align-self:flex-start}
  .tl-login__body>div {background:#fff;animation:none;overflow-wrap:anywhere}
- .tl-login form :is(label,a), .tl-login__body header p {font-size:.925rem}
+ .tl-login form :is(label,a) {font-size:.925rem}
  .tl-login form input {max-width:100%}
 }

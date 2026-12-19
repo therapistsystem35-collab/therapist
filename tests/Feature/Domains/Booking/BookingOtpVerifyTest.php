@@ -152,3 +152,41 @@ it('stores codes hashed, never in plain text', function (): void {
         ->and(Hash::check($code, $raw))->toBeTrue()
         ->and(BookingOtp::query()->sole()->toArray())->not->toHaveKey('code_hash');
 });
+
+it('S02 five wrong codes per phone per hour across all codes, then even the right code is refused with a neutral answer', function (): void {
+    $therapist = otpTherapist();
+    $first = otpSendAndCapture($therapist->id, '71 123 456');
+
+    foreach (range(1, 3) as $i) {
+        otpVerify($therapist->id, '71 123 456', otpWrongCode($first));
+    }
+
+    $this->travel(61)->seconds();
+    $second = otpSendAndCapture($therapist->id, '71 123 456');
+    otpVerify($therapist->id, '71 123 456', otpWrongCode($second));
+    otpVerify($therapist->id, '71 123 456', otpWrongCode($second));
+
+    // The fifth wrong code of the hour: the right one is no longer looked at.
+    expect(otpVerify($therapist->id, '71 123 456', $second)->status)->toBe(VerifyBookingOtpResult::TOO_MANY)
+        ->and(app(BookingOtpService::class)->verifiedPhone($therapist->id))->toBeNull();
+
+    // Another phone is not touched.
+    $other = otpSendAndCapture($therapist->id, '71 222 333', '198.51.100.9');
+    expect(otpVerify($therapist->id, '71 222 333', $other)->status)->toBe(VerifyBookingOtpResult::VERIFIED);
+
+    // The hour passes: a new code works.
+    $this->travel(61)->minutes();
+    $third = otpSendAndCapture($therapist->id, '71 123 456');
+    expect(otpVerify($therapist->id, '71 123 456', $third)->status)->toBe(VerifyBookingOtpResult::VERIFIED);
+});
+
+it('the hourly wrong code limit comes from config', function (): void {
+    config()->set('booking.otp_wrong_per_phone_per_hour', 2);
+    $therapist = otpTherapist();
+    $code = otpSendAndCapture($therapist->id, '71 123 456');
+
+    otpVerify($therapist->id, '71 123 456', otpWrongCode($code));
+    otpVerify($therapist->id, '71 123 456', otpWrongCode($code));
+
+    expect(otpVerify($therapist->id, '71 123 456', $code)->status)->toBe(VerifyBookingOtpResult::TOO_MANY);
+});

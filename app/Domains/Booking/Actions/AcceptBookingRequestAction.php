@@ -74,6 +74,8 @@ final class AcceptBookingRequestAction
                     return new R(R::ALREADY_HANDLED, __('booking.sheet.error_handled'), $request);
                 }
 
+                $request->status->assertTransitionTo(BookingRequestStatus::Accepted);
+
                 // The request ran out (response window or slot start) and the sweep has not reached it yet:
                 // it expires here, the same transition and audit the sweep writes, and nothing is accepted.
                 if ($this->expiry->expireIfDue($request, CarbonImmutable::now()) || $request->expires_at === null) {
@@ -99,6 +101,11 @@ final class AcceptBookingRequestAction
                 );
 
                 if (! $this->availability->isSlotAvailable($slot, substr((string) $request->start_time, 0, 5))) {
+                    // Taken while a proposal was open: a reason of its own, only reject or propose another time is left.
+                    if ($request->original_slot_lost) {
+                        return new R(R::ORIGINAL_SLOT_LOST, __('booking.sheet.error_original_lost'), $request);
+                    }
+
                     // "Full" would be the wrong reason for a location that was switched off or removed.
                     $offered = (bool) $this->locationSettings->settingsByLocation((int) $therapist->id)->get((int) $request->therapist_location_id)?->offered;
 

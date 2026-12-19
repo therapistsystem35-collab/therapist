@@ -91,7 +91,10 @@ final class SubmitBookingDetailsAction
                 return $matched;
             }
 
-            $limit = $this->limited($data->therapistId, $phone, (int) $settings->max_upcoming_per_phone, direct: true);
+            // With several files behind the phone the patient picks one first, and the limit is told for that file.
+            $limit = $matched->patientId !== null
+                ? $this->limited($data->therapistId, $phone, (int) $settings->max_upcoming_per_phone, direct: true, patientId: $matched->patientId)
+                : null;
 
             if ($limit !== null) {
                 return $limit;
@@ -131,9 +134,9 @@ final class SubmitBookingDetailsAction
         };
     }
 
-    private function limited(int $therapistId, BookingPhone $phone, int $maxUpcoming, bool $direct): ?R
+    private function limited(int $therapistId, BookingPhone $phone, int $maxUpcoming, bool $direct, ?int $patientId = null): ?R
     {
-        $limit = $this->limits->reached($therapistId, $phone->hash, $maxUpcoming, $direct);
+        $limit = $this->limits->reached($therapistId, $phone->hash, $maxUpcoming, $direct, $patientId);
 
         return $limit !== null ? new R($limit, phone: $phone) : null;
     }

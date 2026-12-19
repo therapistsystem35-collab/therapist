@@ -14,15 +14,20 @@ use App\Domains\Automation\Enums\WhatsAppSendClass;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Automation\Jobs\Concerns\DefersWhatsAppSends;
 use App\Domains\Booking\Enums\BookingPatientMessage;
 use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Interface\Services\IBookingSendGuard;
+use App\Domains\Booking\Jobs\Concerns\GuardsBookingSends;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingPatientMessageBuilder;
+use App\Domains\Booking\DTO\BookingSendDecision;
 use App\Domains\Booking\Services\BookingPatientMessages;
 use App\Domains\Booking\Services\BookingTherapistNotifier;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Therapists\Models\TherapistLocation;
+use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -40,6 +45,7 @@ final class SendBookingPatientMessageJob implements ShouldQueue
 {
     use DefersWhatsAppSends;
     use Dispatchable;
+    use GuardsBookingSends;
     use InteractsWithQueue;
     use Queueable;
 
@@ -57,6 +63,8 @@ final class SendBookingPatientMessageJob implements ShouldQueue
         public readonly string $date,
         public readonly string $time,
         public readonly ?int $locationId,
+        /** Names this dispatch: a run twice of it sends once, a later change to the same time is its own message. */
+        public readonly string $dispatchId = '',
     ) {
         $this->onQueue(WhatsAppSendClass::Standard->queue());
     }
@@ -71,6 +79,8 @@ final class SendBookingPatientMessageJob implements ShouldQueue
 
     public function handle(IMessageChannel $channel, BookingPatientMessageBuilder $builder, AdminSettingService $settings): void
     {
+        $guard = app(IBookingSendGuard::class);
+        $clock = app(AppointmentClock::class);
         $kind = BookingPatientMessage::from($this->kind);
         $request = BookingRequest::query()->with('therapist.therapistProfile')->find($this->bookingRequestId);
 
@@ -78,12 +88,12 @@ final class SendBookingPatientMessageJob implements ShouldQueue
         // time moved to, left and moved to again is told again.
         $once = $kind === BookingPatientMessage::Accepted || $kind === BookingPatientMessage::Rejected || $kind === BookingPatientMessage::TimeProposed;
 
-        if ($request === null || $request->purged_at !== null || ! BookingPatientMessages::enabled() || ($once && Cache::has($this->sentKey()))) {
+        if ($request === null || $request->purged_at !== null || ! BookingPatientMessages::enabled()) {
             return;
         }
 
-        // Withdrawn or answered before the queue got here: there is nothing left to offer. Already sent: once.
-        if ($kind === BookingPatientMessage::TimeProposed && ($request->status !== BookingRequestStatus::TimeProposed || $request->proposal_sent_at !== null)) {
+        // Withdrawn, answered or replaced before the queue got here: there is nothing left to offer. Once per time.
+        if ($kind === BookingPatientMessage::TimeProposed && ($request->status !== BookingRequestStatus::TimeProposed || $request->heldDate() !== $this->date || $request->heldTime() !== $this->time)) {
             return;
         }
 
@@ -112,14 +122,29 @@ final class SendBookingPatientMessageJob implements ShouldQueue
         }
 
         $location = $this->locationId !== null ? TherapistLocation::withTrashed()->find($this->locationId) : null;
+        $claim = $this->sentKey($once, $request);
+
+        // Atomic: a second run of this message, or one still sending, does nothing.
+        if (! $this->claimBookingSend($claim)) {
+            $guard->logNotSent($request, $kind->template()->metaName(), BookingSendDecision::SUPPRESSED_DUPLICATE, $phone);
+
+            return;
+        }
+
+        $sent = false;
 
         try {
+            if (! $this->bookingSendAllowed($request, $kind->template()->metaName(), $phone, $this->deadline($kind, $request, $clock))) {
+                return;
+            }
+
             $channel->send(new MessageData(
                 to: $phone,
                 body: '',
                 template: $builder->build($kind, $request, $appointment, $location, $this->name, $this->date, $this->time),
                 context: new MessageContext(MessageContext::BOOKING_REQUEST, (int) $request->id),
             ));
+            $sent = true;
         } catch (WhatsAppSendDeferred $deferred) {
             if ($this->deferWhatsAppSend($deferred)) {
                 return;
@@ -130,24 +155,41 @@ final class SendBookingPatientMessageJob implements ShouldQueue
             return;
         } catch (MessageDeliveryException $e) {
             if ($e->isPermanent()) {
+                // This number cannot be reached: nothing more is tried for this request.
+                $guard->blockPhone($request, $e->metaError()?->graphCode !== null ? (string) $e->metaError()->graphCode : null);
                 $this->fail($e);
 
                 return;
             }
 
             throw $e;
+        } finally {
+            if ($sent) {
+                $this->keepBookingClaim($claim, $once ? self::REMEMBER_SECONDS : 86400);
+                $guard->recordSent($request, $phone);
+            } else {
+                $this->forgetBookingClaim($claim);
+            }
+        }
+    }
+
+    /** The proposal's own expiry, the appointment start, or a day for a message with no time to meet. */
+    private function deadline(BookingPatientMessage $kind, BookingRequest $request, AppointmentClock $clock): CarbonImmutable
+    {
+        if ($kind === BookingPatientMessage::TimeProposed && $request->expires_at !== null) {
+            return CarbonImmutable::instance($request->expires_at);
         }
 
-        Cache::put($this->sentKey(), true, self::REMEMBER_SECONDS);
-
-        if ($kind === BookingPatientMessage::TimeProposed) {
-            $request->forceFill(['proposal_sent_at' => now()])->save();
+        if ($kind === BookingPatientMessage::Rejected) {
+            return CarbonImmutable::now()->addHours((int) config('whatsapp.deferral_deadline_hours'));
         }
+
+        return $clock->localToInstant($this->date, $this->time, $clock->practiceZone((int) $request->therapist_id));
     }
 
     protected function freshWhatsAppSendCopy(): static
     {
-        return new self($this->bookingRequestId, $this->kind, $this->appointmentId, $this->name, $this->date, $this->time, $this->locationId);
+        return new self($this->bookingRequestId, $this->kind, $this->appointmentId, $this->name, $this->date, $this->time, $this->locationId, $this->dispatchId);
     }
 
     public function failed(Throwable $failure): void
@@ -163,6 +205,11 @@ final class SendBookingPatientMessageJob implements ShouldQueue
             // Logging must never escape the queue failure boundary.
         }
 
+        // Told once, however many times the failure is reported.
+        if (! Cache::add('booking:patient-message-failed:'.$this->bookingRequestId.':'.$this->kind.':'.$this->date.'T'.$this->time.':'.$this->dispatchId, true, 86400)) {
+            return;
+        }
+
         try {
             app(BookingTherapistNotifier::class)->patientMessageNotDelivered($this->bookingRequestId);
         } catch (Throwable $e) {
@@ -170,8 +217,11 @@ final class SendBookingPatientMessageJob implements ShouldQueue
         }
     }
 
-    private function sentKey(): string
+    private function sentKey(bool $once, BookingRequest $request): string
     {
-        return 'booking:patient-message:'.$this->bookingRequestId.':'.$this->kind.':'.$this->date.'T'.$this->time;
+        $base = 'booking:patient-message:'.$this->bookingRequestId.':'.$this->kind.':'.$this->date.'T'.$this->time;
+
+        // A time proposal is one message per version of the proposal.
+        return $once ? $base.':v'.(int) $request->proposal_version : $base.':'.($this->dispatchId !== '' ? $this->dispatchId : 'x');
     }
 }

@@ -51,7 +51,7 @@ final class BookingPatientMessageBuilder
         $clock = CarbonImmutable::createFromFormat('H:i', $time);
 
         if ($kind === BookingPatientMessage::TimeProposed) {
-            return $this->timeProposed($request, $therapistEn, $therapistAr, $day, $clock);
+            return $this->timeProposed($request, $location, $name, $therapistEn, $therapistAr, $day, $clock);
         }
 
         $english = [$name, $day->format('M j, Y'), $clock->format('g:i A'), $therapistEn];
@@ -88,24 +88,35 @@ final class BookingPatientMessageBuilder
     }
 
     /**
-     * Therapist, the time asked for, the time proposed ($day and $clock), per half.
+     * Same order as booking_changed, five per half: name, new date, new time, therapist, location line
+     * (place, address and the clinic phone, because a Meta phone button cannot carry a number per message).
+     * The Arabic date and time use Arabic-Indic digits. The manage token fills both URL buttons (Accept, Reject).
      */
-    private function timeProposed(BookingRequest $request, string $therapistEn, string $therapistAr, CarbonImmutable $day, CarbonImmutable $clock): WhatsAppTemplateMessage
+    private function timeProposed(BookingRequest $request, ?TherapistLocation $location, string $name, string $therapistEn, string $therapistAr, CarbonImmutable $day, CarbonImmutable $clock): WhatsAppTemplateMessage
     {
-        $askedDay = CarbonImmutable::parse($request->date->toDateString());
-        $askedClock = CarbonImmutable::createFromFormat('H:i', substr((string) $request->start_time, 0, 5));
-        $english = static fn (CarbonImmutable $d, CarbonImmutable $t): string => $d->format('M j, Y').', '.$t->format('g:i A');
-        $arabic = static fn (CarbonImmutable $d, CarbonImmutable $t): string => LevantineArabicDate::date($d).' '.LevantineArabicDate::time($t);
+        $phone = trim((string) ($location?->phone ?? ''));
+        $place = implode(', ', array_filter([
+            trim((string) $location?->name),
+            mb_substr(trim((string) $location?->address), 0, (int) config('booking.proposed_address_length', 120)),
+        ], static fn (string $part): bool => $part !== ''));
+        $line = $phone !== '' ? trim($place.' · '.$phone, ' ·') : $place;
 
         $body = array_values($this->sanitizer->sanitize(
             [
-                $therapistEn, $english($askedDay, $askedClock), $english($day, $clock),
-                ...array_map(static fn (string $value): string => UnicodeIsolate::wrap($value), [$therapistAr, $arabic($askedDay, $askedClock), $arabic($day, $clock)]),
+                $name, $day->format('M j, Y'), $clock->format('g:i A'), $therapistEn, $line,
+                ...array_map(static fn (string $value): string => UnicodeIsolate::wrap($value), [$name, self::arabicDigits(LevantineArabicDate::date($day)), self::arabicDigits(LevantineArabicDate::time($clock)), $therapistAr, $line]),
             ],
-            ['Therapist', 'your time', 'another time', 'Therapist', 'موعدك', 'موعد آخر'],
+            ['Patient', 'soon', 'soon', 'Therapist', 'Clinic', 'Patient', 'قريباً', 'قريباً', 'Therapist', 'العيادة'],
         ));
 
-        return new WhatsAppTemplateMessage(BookingPatientMessage::TimeProposed->template(), WhatsAppTemplate::LANGUAGE, $body, [0 => $this->tokens->forRequest((string) $request->uuid)]);
+        $manage = $this->tokens->forRequest((string) $request->uuid);
+
+        return new WhatsAppTemplateMessage(BookingPatientMessage::TimeProposed->template(), WhatsAppTemplate::LANGUAGE, $body, [0 => $manage, 1 => $manage]);
+    }
+
+    private static function arabicDigits(string $text): string
+    {
+        return strtr($text, ['0' => '٠', '1' => '١', '2' => '٢', '3' => '٣', '4' => '٤', '5' => '٥', '6' => '٦', '7' => '٧', '8' => '٨', '9' => '٩']);
     }
 
     /**

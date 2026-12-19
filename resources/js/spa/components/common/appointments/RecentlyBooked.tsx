@@ -1,22 +1,35 @@
+import { Badge } from '@/components/common/Badge';
+import { CalendarCheckIcon, Icon } from '@/components/common/icons';
 import { List, ListRow } from '@/components/common/List';
 import { Text } from '@/components/common/Text';
+import type { RecentBooking } from '@/lib/api/physio/appointments';
 
-/** Requests accepted in the last days, under the waiting ones in the booking requests drawer. */
-export function RecentlyBooked({ title, rows }: {
-  title: string;
-  rows: { name: string; typeLabel: string; dateLabel: string; timeLabel: string; locationName: string | null }[];
-}) {
+/** Accepted requests are read-only here, separate from the requests awaiting a decision. */
+export function RecentlyBooked({ title, rows }: { title: string; rows: RecentBooking[] }) {
   if (rows.length === 0) return null;
 
   return (
-    <section className="flex flex-col gap-2 border-t border-tl-border pt-3" data-recently-booked>
-      <Text as="h3" weight="semibold">{title}</Text>
+    <section aria-label={title} className="flex flex-col gap-2.5" data-recently-booked>
+      <div className="flex items-center gap-2">
+        <Text as="h3" weight="semibold">{title}</Text>
+        <Badge tone="success">{rows.length}</Badge>
+      </div>
       <List>
         {rows.map((row, index) => (
           <ListRow
             key={index}
-            title={`${row.name} · ${row.typeLabel}`}
-            meta={[row.dateLabel, row.timeLabel, row.locationName].filter(Boolean).join(' · ')}
+            leading={<span className="text-success"><Icon icon={CalendarCheckIcon} size="md" /></span>}
+            title={
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 [overflow-wrap:anywhere]">
+                <Text as="span" dir="auto" weight="semibold">{row.name}</Text>
+                <Badge tone={row.returning ? 'neutral' : 'primary'}>{row.typeLabel}</Badge>
+              </span>
+            }
+            meta={
+              <Text as="span" size="caption" tone="muted">
+                {[row.dateLabel, row.timeLabel, row.locationName].filter(Boolean).join(' · ')}
+              </Text>
+            }
           />
         ))}
       </List>

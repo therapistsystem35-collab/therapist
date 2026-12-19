@@ -12,18 +12,15 @@ use App\Domains\Booking\DTO\BookingConfirmationInput;
 use App\Domains\Booking\DTO\BookingConfirmationResult;
 use App\Domains\Booking\DTO\TimeProposalResult as R;
 use App\Domains\Booking\Enums\BookingAcceptResolution;
-use App\Domains\Booking\Enums\BookingPatientMessage;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Events\BookingTimeProposalClosed;
 use App\Domains\Booking\Exceptions\BookingAcceptStopped;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
-use App\Domains\Booking\Jobs\SendBookingConfirmedWhatsAppJob;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingConfirmationService;
 use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingManageLinkService;
 use App\Domains\Booking\Services\BookingOpenGate;
-use App\Domains\Booking\Services\BookingPatientMessages;
 use App\Domains\Booking\Services\BookingPatientResolver;
 use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\BookingRequestExpiry;
@@ -46,12 +43,14 @@ final class AnswerTimeProposalAction
         private readonly BookingConfirmationService $confirmation,
         private readonly BookingPhoneStanding $standing,
         private readonly BookingRequestExpiry $expiry,
-        private readonly BookingPatientMessages $messages,
         private readonly AuditLogService $audit,
         private readonly BookingOpenGate $gate,
     ) {}
 
-    public function execute(string $token, bool $confirm): R
+    /**
+     * @param  int|null  $version  the proposal the page showed (messages sent so far); another one means it was withdrawn or replaced
+     */
+    public function execute(string $token, bool $confirm, ?int $version = null): R
     {
         $view = $this->links->viewFor($token);
 
@@ -63,7 +62,7 @@ final class AnswerTimeProposalAction
         $therapistId = (int) $view->request->therapist_id;
 
         try {
-            $result = DB::transaction(function () use ($requestId, $therapistId, $confirm): R {
+            $result = DB::transaction(function () use ($requestId, $therapistId, $confirm, $version): R {
                 $this->lock->acquireForTherapist($therapistId);
 
                 $request = $this->requests->findForUpdate($requestId);
@@ -85,6 +84,12 @@ final class AnswerTimeProposalAction
                     return new R(R::ALREADY_HANDLED);
                 }
 
+                // The page was showing a proposal the clinic has since replaced or taken back (a draft waits to go
+                // out, or a newer one was sent): it is withdrawn, whatever the button says.
+                if ($version === null || $version !== (int) $request->proposals_sent || (int) $request->proposals_sent === 0 || $request->proposal_dispatch_at !== null) {
+                    return new R(R::ALREADY_HANDLED);
+                }
+
                 return $confirm ? $this->confirm($request) : $this->decline($request);
             });
         } catch (BookingAcceptStopped) {
@@ -101,6 +106,7 @@ final class AnswerTimeProposalAction
 
     private function decline(BookingRequest $request): R
     {
+        $request->status->assertTransitionTo(BookingRequestStatus::Declined);
         $request->forceFill(['status' => BookingRequestStatus::Declined->value, 'decided_at' => now()]);
         $this->requests->save($request);
 
@@ -126,7 +132,14 @@ final class AnswerTimeProposalAction
 
     private function confirm(BookingRequest $request): R
     {
-        if ($this->gate->readOnly((int) $request->therapist_id) || $this->standing->refused((int) $request->therapist_id, (string) $request->phone_hash)) {
+        $request->status->assertTransitionTo(BookingRequestStatus::Accepted);
+
+        // Subscription lockout: the clinic is closed to online bookings, which is not "the time is gone".
+        if ($this->gate->readOnly((int) $request->therapist_id)) {
+            return new R(R::CLOSED);
+        }
+
+        if ($this->standing->refused((int) $request->therapist_id, (string) $request->phone_hash)) {
             return new R(R::SLOT_UNAVAILABLE);
         }
 
@@ -166,12 +179,7 @@ final class AnswerTimeProposalAction
         $requestId = (int) $request->id;
         $appointment = $confirmed->appointment;
 
-        if (BookingPatientMessages::enabled()) {
-            $this->messages->send(BookingPatientMessage::Accepted, $requestId, $appointment);
-        } else {
-            SendBookingConfirmedWhatsAppJob::dispatch($requestId, (int) $appointment->id)->afterCommit();
-        }
-
+        // The patient just confirmed on the page, which stays on their manage link: no WhatsApp for it.
         $this->audit->log(
             action: 'booking_request.proposal_confirmed',
             newValues: [

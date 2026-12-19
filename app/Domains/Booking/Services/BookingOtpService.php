@@ -99,6 +99,11 @@ final class BookingOtpService
                 return new VerifyBookingOtpResult(VerifyBookingOtpResult::EXPIRED_OR_MISSING);
             }
 
+            // Too many wrong codes this hour, whichever code they were for: this one is not even looked at.
+            if (BookingRateLimits::otpWrongLocked($phone->hash)) {
+                return new VerifyBookingOtpResult(VerifyBookingOtpResult::TOO_MANY);
+            }
+
             $max = $this->maxAttempts();
 
             if ((int) $otp->attempts >= $max) {
@@ -115,6 +120,7 @@ final class BookingOtpService
                 return new VerifyBookingOtpResult(VerifyBookingOtpResult::VERIFIED);
             }
 
+            BookingRateLimits::hitOtpWrong($phone->hash);
             $otp->attempts = (int) $otp->attempts + 1;
 
             if ($otp->attempts >= $max) {

@@ -24,6 +24,7 @@ use App\Domains\Booking\Jobs\SendBookingChangeNoticeJob;
 use App\Domains\Booking\Jobs\SendBookingTherapistChangeMailJob;
 use App\Domains\Booking\Mail\BookingCancelledByPatientMail;
 use App\Domains\Booking\Mail\BookingChangedByPatientMail;
+use App\Domains\Booking\Mail\BookingConfirmedMail;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Presentation\BookingPortalCopy;
@@ -64,10 +65,10 @@ function costNew($therapist, $location): array
 }
 
 /** A returning patient booked $time, in the language $locale. */
-function costReturning($therapist, $location, string $time = '10:00', string $locale = 'en'): array
+function costReturning($therapist, $location, string $time = '10:00', string $locale = 'en', string $phone = '70 222 333', string $first = 'Ahmad'): array
 {
-    $patient = createRequestPatient($therapist, '70 222 333');
-    createRequestPhone($therapist, '70 222 333');
+    $patient = createRequestPatient($therapist, $phone, $first);
+    createRequestPhone($therapist, $phone);
     $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'startTime' => $time, 'locale' => $locale]);
     expect($result->status)->toBe('confirmed');
 
@@ -224,6 +225,8 @@ it('a time changed back and forward again is told again', function (): void {
     [$therapist, $location, $channel] = costSetUp();
     [, $appointment] = costNew($therapist, $location);
     $channel->sent = [];
+    // The accept plus three notices to one number inside an hour: room for all of them.
+    config()->set('booking.whatsapp_template_per_phone_per_hour', 10);
 
     // The sync queue runs each notice at once, as three separate waits would.
     costMove($appointment, '11:00');
@@ -406,4 +409,190 @@ it('a read only therapist takes no booking and no cancel from the account', func
         ->and($portal->requestsFor($viewer)[0]['readOnly'])->toBeTrue()
         ->and(app(CancelAppointmentByPatientAction::class)->executeForPortal($requestId, $viewer)->status)->toBe('not_allowed')
         ->and($appointment->refresh()->status->value)->toBe('scheduled');
+});
+
+
+/** Moves a returning patient's booking through the real change action, $minutes after the last step. */
+function quietChange(string $token, $location, string $time, int $minutes = 0): void
+{
+    test()->travel($minutes)->minutes();
+    app(ChangeAppointmentByPatientAction::class)->execute($token, (int) $location->id, '2026-11-04', $time);
+}
+
+it('S47 three changes in four minutes are one therapist email with the final state, in-app each time', function (): void {
+    [$therapist, $location] = costSetUp(['max_patient_changes' => 3]);
+    config()->set('booking.notice_delay_minutes', 30);
+    config()->set('booking.therapist_email_quiet_minutes', 5);
+    [, , $token] = costReturning($therapist, $location);
+    costFakeQueue();
+    $before = Notification::query()->where('to_user_id', $therapist->id)->count();
+
+    quietChange($token, $location, '11:00');
+    quietChange($token, $location, '12:00', 2);
+    quietChange($token, $location, '13:00', 2);
+
+    expect(Notification::query()->where('to_user_id', $therapist->id)->count())->toBe($before + 3);
+    $last = Queue::pushed(SendBookingTherapistChangeMailJob::class)->last();
+    expect(CarbonImmutable::instance($last->delay)->equalTo(now()->addMinutes(5)))->toBeTrue();
+    Mail::assertNotQueued(BookingChangedByPatientMail::class);
+
+    $this->travel(5)->minutes();
+    costRunWaiting();
+
+    Mail::assertQueued(BookingChangedByPatientMail::class, 1);
+    Mail::assertQueued(BookingChangedByPatientMail::class, fn ($mail): bool => $mail->timeLabel === '1:00 PM');
+});
+
+it('S48 a change and change back inside the quiet window sends no email', function (): void {
+    [$therapist, $location] = costSetUp(['max_patient_changes' => 3]);
+    [, , $token] = costReturning($therapist, $location);
+    costFakeQueue();
+
+    quietChange($token, $location, '11:00');
+    quietChange($token, $location, '10:00', 1);
+    $this->travel(5)->minutes();
+    costRunWaiting();
+
+    Mail::assertNotQueued(BookingChangedByPatientMail::class);
+    Mail::assertNotQueued(BookingCancelledByPatientMail::class);
+});
+
+it('S49 a patient cancel is one therapist email', function (): void {
+    [$therapist, $location] = costSetUp();
+    [, , $token] = costReturning($therapist, $location);
+    costFakeQueue();
+
+    app(CancelAppointmentByPatientAction::class)->execute($token);
+    $this->travel(5)->minutes();
+    costRunWaiting();
+
+    Mail::assertQueued(BookingCancelledByPatientMail::class, 1);
+});
+
+it('S50 two patients changing in the same minutes get two separate emails', function (): void {
+    [$therapist, $location] = costSetUp();
+    [, , $first] = costReturning($therapist, $location);
+    [, , $second] = costReturning($therapist, $location, '12:00', 'en', '70 444 555', 'Layla');
+    costFakeQueue();
+
+    quietChange($first, $location, '11:00');
+    quietChange($second, $location, '13:00', 1);
+    $this->travel(5)->minutes();
+    costRunWaiting();
+
+    Mail::assertQueued(BookingChangedByPatientMail::class, 2);
+});
+
+it('S50 one patient with two changed bookings gets one email naming both', function (): void {
+    [$therapist, $location] = costSetUp();
+    [$one, , $first, $patient] = costReturning($therapist, $location);
+    $two = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'startTime' => '14:00']);
+    costFakeQueue();
+
+    quietChange($first, $location, '11:00');
+    quietChange($two->plainToken, $location, '16:00', 1);
+    $this->travel(5)->minutes();
+    costRunWaiting();
+
+    Mail::assertQueued(BookingChangedByPatientMail::class, 1);
+    Mail::assertQueued(BookingChangedByPatientMail::class, fn ($mail): bool => count($mail->moreLines) === 1);
+});
+
+it('S46 the therapist editing a returning appointment sends no message and no email', function (): void {
+    [$therapist, $location, $channel] = costSetUp();
+    [, $appointment] = costReturning($therapist, $location);
+    $channel->sent = [];
+    costFakeQueue();
+
+    costMove($appointment, '11:00');
+    $this->travel(10)->minutes();
+    costRunWaiting();
+
+    expect($channel->sent)->toBe([]);
+    Mail::assertNotQueued(BookingChangedByPatientMail::class);
+    Mail::assertNotQueued(BookingCancelledByPatientMail::class);
+});
+
+it('S56 when the mail transport throws the in-app notice is still created', function (): void {
+    [$therapist, $location] = costSetUp();
+    [, , $token] = costReturning($therapist, $location);
+    $before = Notification::query()->where('to_user_id', $therapist->id)->count();
+    Mail::shouldReceive('to')->andThrow(new RuntimeException('smtp down'));
+
+    app(CancelAppointmentByPatientAction::class)->execute($token);
+    app(\App\Domains\Booking\Services\BookingTherapistNotifier::class)->appointmentCancelledByPatient(BookingRequest::query()->latest('id')->value('id'));
+
+    expect(Notification::query()->where('to_user_id', $therapist->id)->count())->toBeGreaterThan($before);
+});
+
+it('a returning patient booking waits the quiet window for its email, in-app at once', function (): void {
+    [$therapist, $location] = costSetUp();
+    costFakeQueue();
+
+    costReturning($therapist, $location);
+
+    expect(Notification::query()->where('to_user_id', $therapist->id)->where('type', 'booking_confirmed')->count())->toBe(1);
+    Mail::assertNotQueued(BookingConfirmedMail::class);
+    $job = Queue::pushed(SendBookingTherapistChangeMailJob::class)->last();
+    expect(CarbonImmutable::instance($job->delay)->equalTo(now()->addMinutes(5)))->toBeTrue();
+
+    $this->travel(5)->minutes();
+    costRunWaiting();
+
+    Mail::assertQueued(BookingConfirmedMail::class, 1);
+});
+
+it('S47 a booking and two changes in four minutes are one therapist email with the final state', function (): void {
+    [$therapist, $location] = costSetUp(['max_patient_changes' => 3]);
+    costFakeQueue();
+
+    [, , $token] = costReturning($therapist, $location);
+    quietChange($token, $location, '11:00', 2);
+    quietChange($token, $location, '12:00', 2);
+    $this->travel(5)->minutes();
+    costRunWaiting();
+
+    Mail::assertQueued(BookingConfirmedMail::class, 1);
+    Mail::assertQueued(BookingConfirmedMail::class, fn ($mail): bool => $mail->timeLabel === '12:00 PM');
+    Mail::assertNotQueued(BookingChangedByPatientMail::class);
+});
+
+it('a booking cancelled inside the quiet window sends the therapist no email, the in-app notices stay', function (): void {
+    [$therapist, $location] = costSetUp();
+    costFakeQueue();
+
+    [, , $token] = costReturning($therapist, $location);
+    app(CancelAppointmentByPatientAction::class)->execute($token);
+    $this->travel(5)->minutes();
+    costRunWaiting();
+
+    Mail::assertNothingQueued();
+    expect(Notification::query()->where('to_user_id', $therapist->id)->whereIn('type', ['booking_confirmed', 'booking_cancelled'])->count())->toBe(2);
+});
+
+it('a booked email already sent is followed by a changed email for a later change', function (): void {
+    [$therapist, $location] = costSetUp(['max_patient_changes' => 3]);
+    costFakeQueue();
+
+    [, , $token] = costReturning($therapist, $location);
+    $this->travel(5)->minutes();
+    costRunWaiting();
+    quietChange($token, $location, '11:00', 1);
+    $this->travel(5)->minutes();
+    costRunWaiting();
+
+    Mail::assertQueued(BookingConfirmedMail::class, 1);
+    Mail::assertQueued(BookingChangedByPatientMail::class, 1);
+});
+
+it('a booking email respects the therapist notify_email switch', function (): void {
+    [$therapist, $location] = costSetUp();
+    BookingSettings::query()->where('therapist_id', $therapist->id)->update(['notify_email' => false]);
+    costFakeQueue();
+
+    costReturning($therapist, $location);
+    $this->travel(5)->minutes();
+    costRunWaiting();
+
+    Mail::assertNothingQueued();
 });

@@ -10,6 +10,7 @@ use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Mail\BookingCancelledByPatientMail;
 use App\Domains\Booking\Mail\BookingChangedByPatientMail;
 use App\Domains\Booking\Mail\BookingConfirmedMail;
+use App\Domains\Booking\Mail\BookingProposalNotSentMail;
 use App\Domains\Booking\Mail\BookingRequestMail;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Repositories\BookingSettingsRepository;
@@ -19,6 +20,7 @@ use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Users\Models\User;
 use App\Support\Localization\PublicLocale;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Mailable;
@@ -51,7 +53,8 @@ final class BookingTherapistNotifier
 
     public function bookedDirectly(int $requestId): void
     {
-        $this->announce($requestId, SystemNotificationType::BOOKING_CONFIRMED, 'confirmed', true);
+        // In-app at once. The email is batched per patient with the patient's changes (BookingChangeNotices::bookedByPatient).
+        $this->announce($requestId, SystemNotificationType::BOOKING_CONFIRMED, 'confirmed', false);
     }
 
     public function appointmentCancelledByPatient(int $requestId): void
@@ -76,15 +79,38 @@ final class BookingTherapistNotifier
             return;
         }
 
-        $current = BookingKnownState::of($this->appointmentOf($request));
-        $news = $current !== null && $current !== $request->therapist_known_state;
+        // This booking and the same patient's others that share the token: one email, each at its latest state.
+        $locale = $this->localeOf($request->therapist);
+        $lines = [];
+        $primary = null;
 
-        if ($news) {
-            $locale = BookingMessageText::normalizeLocale($request->therapist?->locale ?? config('app.locale'));
-            $this->email($request, $current === BookingKnownState::CANCELLED ? 'cancelled' : 'changed', $locale, $this->facts($request, $locale));
+        foreach (BookingRequest::query()->with('therapist')->where('therapist_id', $request->therapist_id)->where('therapist_notice_token', $token)->orderBy('id')->get() as $waiting) {
+            $current = BookingKnownState::of($this->appointmentOf($waiting));
+            $unseen = $waiting->therapist_known_state === BookingKnownState::UNSEEN;
+
+            // Booked and cancelled before the first email: the in-app notices told the therapist, an email now is noise.
+            if ($unseen && $current === BookingKnownState::CANCELLED) {
+                $waiting->forceFill(['therapist_known_state' => $current]);
+            } elseif ($current !== null && $current !== $waiting->therapist_known_state) {
+                $kind = $current === BookingKnownState::CANCELLED ? 'cancelled' : ($unseen ? 'confirmed' : 'changed');
+                $facts = $this->facts($waiting, $locale);
+
+                if ($primary === null) {
+                    $primary = [$waiting, $kind, $facts];
+                } else {
+                    [$name, $date, $time, $location] = $facts;
+                    $lines[] = __("booking_mail.{$kind}.line", ['patient' => $name, 'date' => $date, 'time' => $time, 'location' => $location], $locale);
+                }
+
+                $waiting->forceFill(['therapist_known_state' => $current]);
+            }
+
+            $waiting->forceFill(['therapist_notice_token' => null])->save();
         }
 
-        $request->forceFill(['therapist_notice_token' => null] + ($news ? ['therapist_known_state' => $current] : []))->save();
+        if ($primary !== null) {
+            $this->email($primary[0], $primary[1], $locale, $primary[2], $lines);
+        }
     }
 
     /**
@@ -98,7 +124,7 @@ final class BookingTherapistNotifier
             return;
         }
 
-        $locale = BookingMessageText::normalizeLocale(config('app.locale'));
+        $locale = $this->localeOf(User::query()->find($therapistId));
 
         $this->notifications->create(new CreateNotificationData(
             type: SystemNotificationType::BOOKING_LINK_PAUSED,
@@ -131,7 +157,7 @@ final class BookingTherapistNotifier
             return;
         }
 
-        $locale = BookingMessageText::normalizeLocale(config('app.locale'));
+        $locale = $this->localeOf($request->therapist);
 
         $this->notify(
             (int) $request->therapist_id,
@@ -153,7 +179,7 @@ final class BookingTherapistNotifier
             return;
         }
 
-        $locale = BookingMessageText::normalizeLocale(config('app.locale'));
+        $locale = $this->localeOf($request->therapist);
 
         $this->notify(
             (int) $request->therapist_id,
@@ -162,6 +188,15 @@ final class BookingTherapistNotifier
             __('booking_mail.message_failed.line', ['name' => $this->firstName($request, $locale)], $locale),
             $request,
         );
+    }
+
+    /**
+     * A patient WhatsApp was held by a limit until it would be too late to matter (past the proposal's expiry or the
+     * appointment start), so it was never sent. In-app and email: the therapist calls the patient.
+     */
+    public function patientMessageNotSent(int $requestId): void
+    {
+        $this->announce($requestId, SystemNotificationType::BOOKING_CONFIRMATION_FAILED, 'message_not_sent', true);
     }
 
     /**
@@ -176,7 +211,7 @@ final class BookingTherapistNotifier
             return;
         }
 
-        $locale = BookingMessageText::normalizeLocale(config('app.locale'));
+        $locale = $this->localeOf($request->therapist);
         // expires_at is read in the app zone; the therapist reads it on the practice clock.
         $expires = CarbonImmutable::instance($request->expires_at)->setTimezone((string) ($request->timezone_snapshot ?: config('app.timezone')));
 
@@ -214,6 +249,12 @@ final class BookingTherapistNotifier
         $this->announce($requestId, SystemNotificationType::BOOKING_REQUEST_EXPIRED, 'proposal_expired', false);
     }
 
+    /** A proposed time was taken before its message went out: nothing was sent, the request waits for the therapist. */
+    public function proposalNotSent(int $requestId): void
+    {
+        $this->announce($requestId, SystemNotificationType::BOOKING_REQUEST_EXPIRED, 'proposal_not_sent', true);
+    }
+
     /**
      * @param  array<string, string>  $extra  more placeholders for the line
      * @param  string|null  $pinnedLocale  fixed locale for this notice; null follows the therapist's language, then the app locale
@@ -226,7 +267,7 @@ final class BookingTherapistNotifier
             return;
         }
 
-        $locale = BookingMessageText::normalizeLocale($pinnedLocale ?? $request->therapist?->locale ?? config('app.locale'));
+        $locale = $pinnedLocale !== null ? BookingMessageText::normalizeLocale($pinnedLocale) : $this->localeOf($request->therapist);
         $facts = $this->facts($request, $locale);
         [$name, $date, $time, $location] = $facts;
 
@@ -241,8 +282,9 @@ final class BookingTherapistNotifier
 
     /**
      * @param  array{0: string, 1: string, 2: string, 3: string, 4: int, 5: string}  $facts
+     * @param  list<string>  $moreLines  the same patient's other changed bookings, one line each
      */
-    private function email(BookingRequest $request, string $kind, string $locale, array $facts): void
+    private function email(BookingRequest $request, string $kind, string $locale, array $facts, array $moreLines = []): void
     {
         $therapist = $request->therapist;
 
@@ -252,6 +294,18 @@ final class BookingTherapistNotifier
         }
 
         [$name, $date, $time, $location, $duration] = $facts;
+
+        if ($kind === 'proposal_not_sent' || $kind === 'message_not_sent') {
+            Mail::to((string) $therapist->email)->queue(new BookingProposalNotSentMail(
+                __("booking_mail.{$kind}.subject", ['patient' => $name, 'date' => $date, 'time' => $time], $locale),
+                __("booking_mail.{$kind}.line", ['patient' => $name, 'date' => $date, 'time' => $time, 'location' => $location], $locale),
+                __("booking_mail.{$kind}.button", [], $locale),
+                route('physio.pages.appointments', ['booking_requests' => 1]),
+                $locale,
+            ));
+
+            return;
+        }
 
         $mail = match ($kind) {
             'request' => BookingRequestMail::class,
@@ -275,9 +329,16 @@ final class BookingTherapistNotifier
                 ? route('physio.pages.appointments', ['booking_requests' => 1])
                 : route('physio.pages.appointments', ['date' => $facts[5]]),
             locale: $locale,
+            moreLines: $moreLines,
         );
 
         Mail::to((string) $therapist->email)->queue($mailable);
+    }
+
+    /** The therapist's own language (users.locale), read now; the app locale only for one who never chose. */
+    private function localeOf(?User $therapist): string
+    {
+        return BookingMessageText::normalizeLocale($therapist?->locale ?? config('app.locale'));
     }
 
     private function notify(int $therapistId, SystemNotificationType $type, string $title, string $message, BookingRequest $request): void

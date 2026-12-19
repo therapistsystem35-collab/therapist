@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 /**
- * The auth screens' shared looks (production public/css/login.css, ported 1:1 to Tailwind). The tokens
+ * The shared sign-in and recovery styles. The tokens
  * (`*-login-*`) are the .tl-login variables in pages/auth/login.css. `in-[.tl-login--fit]:upto-h-*` is
  * production's login-page--fit-viewport height compaction (AuthShell `fit`).
  * Plain `:hover` (no hover media query) is kept as `[&:hover]`, so touch screens behave as before.
@@ -36,16 +36,13 @@ export const authLogoClass =
   'w-auto h-(--login-brand-logo-height) max-w-none max-h-none object-contain block shrink-0 m-0 [transform:scale(var(--login-brand-logo-scale))] origin-center';
 
 export const authTitleClass =
-  'mt-0 mx-0 mb-[0.35rem] text-[1.625rem] font-bold text-login-text tracking-[-0.025em] leading-[1.25] upto-480:text-[1.5rem]';
-
-export const authTaglineClass =
-  'relative z-1 mt-0 mx-0 mb-[0.2rem] text-[1.125rem] font-bold text-login-text tracking-[-0.02em] leading-[1.25] upto-480:text-[1.0625rem] in-[.tl-login--fit]:upto-h-720:text-[1rem] in-[.tl-login--fit]:upto-h-640:text-[0.9375rem]';
+  'mt-0 mx-0 mb-[0.35rem] text-[1.625rem] font-bold text-login-text tracking-[-0.025em] leading-[1.25] upto-480:text-[1.5rem] in-[.tl-login--fit]:mt-2 in-[.tl-login--fit]:text-2xl in-[.tl-login--fit]:upto-h-720:text-xl';
 
 export const authContextClass =
-  'm-0 text-[0.8125rem] font-normal text-login-text-muted tracking-[0.03em] leading-[1.4] upto-480:tracking-[0.035em] in-[.tl-login--fit]:upto-h-720:text-[0.75rem] in-[.tl-login--fit]:upto-h-720:leading-[1.35]';
+  'm-0 text-[0.8125rem] font-normal text-login-text-muted leading-[1.4] in-[.tl-login--fit]:text-sm';
 
 /** The form column (production .login-form). */
-export const authFormClass = 'flex flex-col gap-3 in-[.tl-login--fit]:upto-h-720:gap-[0.625rem]';
+export const authFormClass = 'flex flex-col gap-3 in-[.tl-login--fit]:gap-4 in-[.tl-login--fit]:upto-h-720:gap-3';
 
 /** The line under the card (production .login-footer). */
 export const authFooterClass =
@@ -54,10 +51,6 @@ export const authFooterClass =
 /** Production's .forgot-link: a blue text link (Forgot password, Back to login, Back to forgot password). */
 export const authTextLinkClass =
   'inline-flex items-center min-h-11 text-[0.875rem] text-login-accent no-underline [transition:color_0.2s_ease,text-decoration_0.2s_ease] [&:hover]:text-login-accent-hover [&:hover]:underline focus-visible:outline-none focus-visible:underline focus-visible:shadow-login-ring-2 focus-visible:rounded-[2px]';
-
-/** The footer's inline link (Contact). */
-export const authFooterLinkClass =
-  'inline-flex items-center justify-center min-h-11 min-w-11 text-login-accent font-medium no-underline [transition:color_0.2s_ease,text-decoration_0.2s_ease] [&:hover]:text-login-accent-hover [&:hover]:underline focus-visible:outline-none focus-visible:underline focus-visible:shadow-login-ring-2 focus-visible:rounded-[2px]';
 
 /** A field's leading icon; it turns accent while its input has focus (AuthField's wrap is `group/auth-field`). */
 export const authFieldIconClass =
@@ -82,11 +75,11 @@ export const authTurnstileStatusClass =
  * direction puts them (typed values stay left-to-right in Arabic, so this follows .tl-login[dir], not the input's own dir).
  */
 export const authFieldInputClass = cva(
-  'w-full h-11.5 min-h-11 m-0 px-[14px] py-0 leading-[normal] text-login-text bg-login-surface border rounded-login-input [transition:border-color_0.2s_ease,box-shadow_0.2s_ease] placeholder:text-login-text-muted upto-480:placeholder:text-[0.875rem] focus:outline-none in-[.tl-login--fit]:upto-h-720:h-[42px] in-[.tl-login--fit]:upto-h-640:h-10',
+  'w-full min-w-0 h-11.5 min-h-11 m-0 px-[14px] py-0 leading-[normal] text-login-text bg-login-surface border rounded-login-input [transition:border-color_0.2s_ease,box-shadow_0.2s_ease] placeholder:text-login-text-muted upto-480:placeholder:text-[0.875rem] focus:outline-none in-[.tl-login--fit]:upto-h-720:h-[42px] in-[.tl-login--fit]:upto-h-640:h-10',
   {
     variants: {
       icon: { true: '[.tl-login[dir=ltr]_&]:pl-[2.625rem] [.tl-login[dir=rtl]_&]:pr-[2.625rem]', false: '' },
-      password: { true: '[.tl-login[dir=ltr]_&]:pr-[2.75rem] [.tl-login[dir=rtl]_&]:pl-[2.75rem]', false: '' },
+      password: { true: '[.tl-login[dir=ltr]_&]:pr-13 [.tl-login[dir=rtl]_&]:pl-13', false: '' },
       // The verification code: centred, spaced digits, on every screen size.
       otp: {
         true: 'text-center text-[1.375rem] tracking-[0.35em]',

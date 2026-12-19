@@ -9,7 +9,7 @@ import type { SiteChromeProps } from './schema';
 export function BlogLayout({ chrome, children }: { chrome: SiteChromeProps; children?: ReactNode }) {
   return (
     <SiteLayout links={chrome.links} contact={chrome.contact} current={chrome.current}>
-      <div className="tl-blog-main">{children}</div>
+      <div className="tl-blog-main tl-support-background">{children}</div>
     </SiteLayout>
   );
 }

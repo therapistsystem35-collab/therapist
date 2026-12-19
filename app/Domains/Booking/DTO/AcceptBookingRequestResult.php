@@ -44,6 +44,9 @@ final readonly class AcceptBookingRequestResult
     /** The patient already has an appointment that overlaps this time. */
     public const string PATIENT_BUSY = 'patient_busy';
 
+    /** The time asked for was taken while a proposal was open: only reject or propose another time. */
+    public const string ORIGINAL_SLOT_LOST = 'original_slot_lost';
+
     public function __construct(
         public string $status,
         public string $message = '',

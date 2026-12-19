@@ -21,9 +21,14 @@ use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Jobs\Concerns\DefersWhatsAppSends;
 use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\DTO\BookingSendDecision;
+use App\Domains\Booking\Interface\Services\IBookingSendGuard;
+use App\Domains\Booking\Jobs\Concerns\GuardsBookingSends;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingConfirmationFailureService;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Settings\Services\AdminSettingService;
+use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -47,6 +52,7 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
 {
     use DefersWhatsAppSends;
     use Dispatchable;
+    use GuardsBookingSends;
     use InteractsWithQueue;
     use Queueable;
 
@@ -75,6 +81,8 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
         AdminSettingService $adminSettingService,
         AuditLogService $auditLogService,
     ): void {
+        $guard = app(IBookingSendGuard::class);
+        $clock = app(AppointmentClock::class);
         $request = BookingRequest::query()->find($this->bookingRequestId);
         $appointment = AppointmentSchedule::query()
             ->with(['therapist.therapistProfile', 'therapistLocation'])
@@ -106,13 +114,31 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
         $location = $appointment->therapistLocation ?? $request->therapistLocation;
         $message = $builder->build($appointment, $location, $name !== '' ? $name : 'Patient', WhatsAppTemplate::BookingConfirmed);
 
+        $templateKey = WhatsAppTemplate::BookingConfirmed->metaName();
+        $claim = 'booking:confirmed-whatsapp:'.$this->bookingRequestId.':'.$this->appointmentId;
+
+        // Atomic: a second run of this confirmation, or one still sending, does nothing.
+        if (! $this->claimBookingSend($claim)) {
+            $guard->logNotSent($request, $templateKey, BookingSendDecision::SUPPRESSED_DUPLICATE, $phone);
+
+            return;
+        }
+
+        $sent = false;
+        $start = $clock->localToInstant($appointment->date->toDateString(), substr((string) $appointment->time, 0, 5), $clock->practiceZone((int) $request->therapist_id));
+
         try {
+            if (! $this->bookingSendAllowed($request, $templateKey, $phone, CarbonImmutable::instance($start))) {
+                return;
+            }
+
             $channel->send(new MessageData(
                 to: $phone,
                 body: '',
                 template: $message->meta,
                 context: new MessageContext(MessageContext::BOOKING_REQUEST, (int) $request->id),
             ));
+            $sent = true;
         } catch (WhatsAppSendDeferred $deferred) {
             if ($this->deferWhatsAppSend($deferred)) {
                 return;
@@ -125,12 +151,20 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
             // A bad number, a number without WhatsApp, a policy or template refusal: the next try would fail
             // the same way. Fail now, so the therapist hears about it at once instead of after the backoff.
             if ($e->isPermanent()) {
+                $guard->blockPhone($request, $e->metaError()?->graphCode !== null ? (string) $e->metaError()->graphCode : null);
                 $this->fail($e);
 
                 return;
             }
 
             throw $e;
+        } finally {
+            if ($sent) {
+                $this->keepBookingClaim($claim, 2592000);
+                $guard->recordSent($request, $phone);
+            } else {
+                $this->forgetBookingClaim($claim);
+            }
         }
 
         // The message is out: an audit failure must not throw, or the retry would send it twice.

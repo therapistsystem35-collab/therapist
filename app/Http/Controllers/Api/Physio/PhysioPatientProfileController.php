@@ -28,14 +28,17 @@ use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\DeletePatientDocumentAction;
 use App\Domains\Patients\Actions\Patient\SetPatientAppointmentRemindersAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
+use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Actions\UploadPatientDocumentFileAction;
 use App\Domains\Patients\DTO\Patient\SetPatientAppointmentRemindersData;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
+use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\Exceptions\PatientRemindersTurnedOffByPatientException;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Patients\Requests\PatientGlobalDocumentUploadRules;
+use App\Domains\Patients\Requests\PatientPracticeSettingRules;
 use App\Domains\Patients\Requests\UnlinkPatientRules;
 use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Patients\Services\PatientService;
@@ -77,6 +80,7 @@ final class PhysioPatientProfileController
         private readonly DeletePatientDocumentAction $deletePatientDocument,
         private readonly DeleteInjuryDocumentAction $deleteCaseDocument,
         private readonly AppointmentRepository $appointments,
+        private readonly UpdatePatientProfileDetailsAction $updateProfile,
     ) {}
 
     public function show(string $patient, RecentPatientsService $recent): JsonResponse
@@ -93,6 +97,23 @@ final class PhysioPatientProfileController
             canRemove: $this->patients->canUnlinkFromTherapist((int) $record->id),
             activation: $this->portal->physioActivationFlags($record),
         ))->response();
+    }
+
+    public function updatePracticeSetting(Request $request, string $patient): JsonResponse
+    {
+        $record = $this->records->patient($patient, 'update');
+        $validated = $request->validate(PatientPracticeSettingRules::rules());
+
+        try {
+            $this->updateProfile->executeAttributes($record, [
+                'is_clinic_patient' => (bool) $validated['is_clinic_patient'],
+                'is_private_patient' => (bool) $validated['is_private_patient'],
+            ]);
+        } catch (PatientPracticeSettingRequiredException $exception) {
+            throw ValidationException::withMessages(['is_clinic_patient' => $exception->getMessage()]);
+        }
+
+        return MutationResultResource::updated();
     }
 
     public function updateReminders(Request $request, string $patient): JsonResponse

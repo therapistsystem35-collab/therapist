@@ -58,8 +58,21 @@ final class BookingChangeNotices
             ->afterCommit();
     }
 
-    /** The patient changed or cancelled it themselves: they know, and the therapist gets the grouped email. */
-    public function changedByPatient(int $requestId, string $locale): void
+    /** A returning patient booked directly: the therapist's email waits for the quiet window, like a change. */
+    public function bookedByPatient(int $requestId): void
+    {
+        $request = BookingRequest::query()->find($requestId);
+
+        if ($request === null || $request->appointment_schedule_id === null) {
+            return;
+        }
+
+        $request->forceFill(['therapist_known_state' => BookingKnownState::UNSEEN]);
+        $this->scheduleTherapistEmail($request, BookingKnownState::UNSEEN);
+    }
+
+    /** The patient changed or cancelled it themselves: they know, and the therapist gets one email per patient. */
+    public function changedByPatient(int $requestId): void
     {
         $request = BookingRequest::query()->find($requestId);
 
@@ -74,19 +87,35 @@ final class BookingChangeNotices
         }
 
         $request->forceFill(['patient_known_state' => $current, 'patient_notice_token' => null]);
-        $news = $current !== $request->therapist_known_state;
+        $this->scheduleTherapistEmail($request, $current, $current !== $request->therapist_known_state);
+    }
+
+    /** Gives the booking a new token and queues the one email; the same patient's other waiting bookings share it. */
+    private function scheduleTherapistEmail(BookingRequest $request, string $current, bool $news = true): void
+    {
         $token = $news ? (string) Str::uuid() : null;
         $request->forceFill(['therapist_notice_token' => $token])->save();
 
-        if ($token !== null) {
-            SendBookingTherapistChangeMailJob::dispatch($requestId, $token, $locale)
-                ->delay($this->sendAt($request, $current, $request->therapist_known_state))
-                ->afterCommit();
+        if ($token === null) {
+            return;
         }
+
+        // The same patient's other bookings still waiting for an email join this one: they take the new token,
+        // so their own earlier jobs stand down and one email goes out for all of them.
+        if ($request->patient_id !== null) {
+            BookingRequest::query()
+                ->where('therapist_id', $request->therapist_id)->where('patient_id', $request->patient_id)
+                ->whereKeyNot($request->id)->whereNotNull('therapist_notice_token')
+                ->update(['therapist_notice_token' => $token]);
+        }
+
+        SendBookingTherapistChangeMailJob::dispatch((int) $request->id, $token)
+            ->delay($this->sendAt($request, $current, $request->therapist_known_state, (int) config('booking.therapist_email_quiet_minutes', 5)))
+            ->afterCommit();
     }
 
     /** At once when the old or the new time is close, else after the waiting minutes. */
-    private function sendAt(BookingRequest $request, ?string $current, ?string $known): CarbonImmutable
+    private function sendAt(BookingRequest $request, ?string $current, ?string $known, ?int $wait = null): CarbonImmutable
     {
         $now = CarbonImmutable::now();
         $urgent = $now->addHours((int) config('booking.notice_urgent_hours', 2));
@@ -97,7 +126,7 @@ final class BookingChangeNotices
             }
         }
 
-        return $now->addMinutes((int) config('booking.notice_delay_minutes', 5));
+        return $now->addMinutes($wait ?? (int) config('booking.notice_delay_minutes', 5));
     }
 
     /** Whether either time is still ahead: a change to the past is record keeping, not news. */

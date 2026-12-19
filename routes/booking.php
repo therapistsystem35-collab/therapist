@@ -67,6 +67,18 @@ Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, 
         Route::get('/screen', [BookingPublicController::class, 'screen'])->name('screen');
     });
 
+// The Accept and Reject buttons of the time proposed message. Same wrapper and token as the manage link.
+// Opening one writes nothing (link previewers and bots open links): the page shows the proposal with that
+// choice highlighted, and the patient taps once to confirm.
+Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public'])
+    ->prefix('booking')
+    ->where(['token' => '[A-Za-z0-9_-]{20,128}'])
+    ->name('booking.manage.')
+    ->group(function (): void {
+        Route::get('/accept/{token}', [BookingManageController::class, 'choice'])->defaults('choice', 'accept')->name('accept');
+        Route::get('/reject/{token}', [BookingManageController::class, 'choice'])->defaults('choice', 'reject')->name('reject');
+    });
+
 // The patient's private manage link (spec 13). Same wrapper: flag 404 before the throttle, noindex, no
 // referrer, no cache.
 Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public'])

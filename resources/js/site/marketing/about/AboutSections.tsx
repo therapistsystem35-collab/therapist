@@ -14,7 +14,7 @@ type Tone = 'blue' | 'green';
  * both elements, so this wrapper carries their classes (about.css scopes everything to them).
  */
 export function AboutMain({ children }: { children: ReactNode }) {
-  return <div className="tl-main tl-about-main tl-about-page">{children}</div>;
+  return <div className="tl-main tl-about-main tl-about-page tl-support-background">{children}</div>;
 }
 
 function Heading({ id, eyebrow, heading, lead }: { id: string; eyebrow: ReactNode; heading: ReactNode; lead?: ReactNode }) {
@@ -27,7 +27,7 @@ function Heading({ id, eyebrow, heading, lead }: { id: string; eyebrow: ReactNod
   );
 }
 
-/** P:about.blade.php:52-121, the light green band with the copy and the connection map. */
+/** Introductory copy and the connection map. */
 export function AboutHero({ homeUrl, contactUrl }: { homeUrl: string; contactUrl: string }) {
   const { t } = useT();
 
@@ -36,7 +36,7 @@ export function AboutHero({ homeUrl, contactUrl }: { homeUrl: string; contactUrl
       <div className="tl-about-container tl-about-hero__grid">
         <div className="tl-about-hero__copy">
           <p className="tl-about-eyebrow"><RichText text={t('marketing.about.eyebrow')} /></p>
-          <h1 id="about-hero-heading">{t('marketing.about.hero_heading')}</h1>
+          <h1 id="about-hero-heading"><RichText text={t('marketing.about.hero_heading')} /></h1>
           <p className="tl-about-hero__lead"><RichText text={t('marketing.about.hero_lead')} /></p>
           <p className="tl-about-availability">
             <span className="tl-about-availability__dot" aria-hidden="true" />

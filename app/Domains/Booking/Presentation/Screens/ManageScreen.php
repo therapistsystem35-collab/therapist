@@ -37,9 +37,10 @@ final class ManageScreen
 
     /**
      * @param  string|null  $kind  'request' or 'appointment' on the cancel confirm step
+     * @param  string|null  $highlight  'accept' or 'reject' when the patient came from that button; only while a proposal is open
      * @return array<string, mixed>
      */
-    public function present(ManageLinkView $view, string $token, ?string $notice, ?string $kind = null): array
+    public function present(ManageLinkView $view, string $token, ?string $notice, ?string $kind = null, ?string $highlight = null): array
     {
         // Date, time, length, zone and place come from the view: the appointment's once one exists.
         $time = (string) $view->time;
@@ -103,6 +104,7 @@ final class ManageScreen
             ] : null,
             'notice' => $notice ?? ($view->proposalWithdrawn ? 'proposal_withdrawn' : null),
             'proposal' => $screen->answerProposal ? $this->proposal($view) : null,
+            'highlight' => $screen->answerProposal ? $highlight : null,
             ...($kind !== null ? ['kind' => $kind] : []),
             ...BookingScreenParts::closing(
                 $therapist,
@@ -115,7 +117,7 @@ final class ManageScreen
     /**
      * The time it replaces, until when the answer counts, and whether the offered slot can still be booked.
      *
-     * @return array{previousDate: mixed, previousTimeLabel: string, expiresDate: mixed, expiresTimeLabel: string, slotGone: bool}
+     * @return array{previousDate: mixed, previousTimeLabel: string, expiresDate: mixed, expiresTimeLabel: string, slotGone: bool, version: int}
      */
     private function proposal(ManageLinkView $view): array
     {
@@ -137,6 +139,7 @@ final class ManageScreen
             'previousTimeLabel' => BookingPatientDate::time((string) $view->previousTime),
             'expiresDate' => BookingScreenParts::day($expires->startOfDay()),
             'expiresTimeLabel' => BookingPatientDate::time($expires->format('H:i')),
+            'version' => $view->proposalVersion,
             'slotGone' => ! $this->availability->isSlotAvailable($slot, $request->heldTime()),
         ];
     }

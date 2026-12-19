@@ -61,6 +61,21 @@ final class BookingRateLimits
         return 'booking-otp-send:phone:'.$phoneHash;
     }
 
+    public static function otpWrongKey(string $phoneHash): string
+    {
+        return 'booking-otp-wrong:phone:'.$phoneHash;
+    }
+
+    public static function otpWrongLocked(string $phoneHash): bool
+    {
+        return RateLimiter::tooManyAttempts(self::otpWrongKey($phoneHash), self::limit('otp_wrong_per_phone_per_hour'));
+    }
+
+    public static function hitOtpWrong(string $phoneHash): void
+    {
+        RateLimiter::hit(self::otpWrongKey($phoneHash), self::HOUR);
+    }
+
     public static function otpPhoneDayKey(string $phoneHash): string
     {
         return 'booking-otp-send:phone-day:'.$phoneHash;

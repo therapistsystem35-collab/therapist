@@ -34,11 +34,13 @@ use App\Domains\Booking\Presentation\Screens\TimeScreen;
 use App\Domains\Booking\Services\BookingDoneScreenService;
 use App\Domains\Booking\Services\BookingFlowSteps;
 use App\Domains\Booking\Services\BookingLinkPause;
+use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Services\BookingVisitCounter;
 use App\Domains\Booking\Services\BookingVisitorIdentity;
 use App\Domains\Booking\Services\ReturningPatientMatcher;
+use App\Domains\Booking\Support\AvailabilityDiagnostics;
 use App\Domains\Booking\Support\BookingPatientName;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\BookingTherapistName;
@@ -107,6 +109,7 @@ final class BookingPublicController
         private readonly TakenScreen $taken,
         private readonly ReturningPatientMatcher $matcher,
         private readonly BookingPhoneService $phones,
+        private readonly BookingPhoneLimits $limits,
     ) {}
 
     // ─── Step 1: landing ─────────────────────────────────────────────────────
@@ -478,6 +481,11 @@ final class BookingPublicController
             return $this->to('details', $flow)->with('booking_details', BookingRateLimits::fileMatchIpLocked(BookingRateLimits::ipHash($request->ip())) ? Details::LOCKED : Details::NO_MATCH);
         }
 
+        // The limit is told for the file chosen: another file behind the same phone may still book.
+        if ($this->limits->reached($flow->therapistId, $phone->phoneHash, (int) $flow->settings->max_upcoming_per_phone, true, $patientId) !== null) {
+            return $this->limitNotice($flow, Details::UPCOMING_LIMIT);
+        }
+
         $state->setPatient($patientId);
 
         return $this->resume($flow);
@@ -520,6 +528,7 @@ final class BookingPublicController
             Verify::VERIFIED => $this->resume($flow),
             Verify::WRONG_CODE => $this->to('code', $flow)->withErrors(['code' => trans_choice('booking.errors.code_wrong', (int) $result->attemptsLeft, ['left' => $result->attemptsLeft])]),
             Verify::LOCKED => $this->to('details', $flow)->withErrors(['code' => __('booking.errors.code_locked')]),
+            Verify::TOO_MANY => $this->to('details', $flow)->withErrors(['code' => __('booking.errors.code_too_many')]),
             default => $this->to('details', $flow)->withErrors(['code' => __('booking.errors.code_expired')]),
         };
     }
@@ -618,6 +627,11 @@ final class BookingPublicController
 
             case R::SLOT_UNAVAILABLE:
                 $state->clearSlot();
+
+                // A time that never could be booked says why; only a time someone else holds is "just taken".
+                if (! in_array($result->reason, [null, AvailabilityDiagnostics::REFUSAL_TAKEN], true)) {
+                    return $this->to('time', $flow)->with('booking_notice', __('booking.errors.time_'.$result->reason));
+                }
 
                 // The other times, with the session length they are for and the zone, in the page language.
                 return $this->takenScreen($flow, $location, $result->nextSlots,

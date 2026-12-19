@@ -31,6 +31,7 @@ trait RendersBookingTherapistMail
             'locationName' => $this->locationName,
             'returning' => $this->returning,
             'buttonUrl' => $this->buttonUrl,
+            'moreLines' => $this->moreLines,
         ];
     }
 }

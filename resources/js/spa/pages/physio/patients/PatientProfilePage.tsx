@@ -25,6 +25,8 @@ import { FolderTile } from '@/components/common/FolderTile';
 import { InfoChip } from '@/components/common/InfoChip';
 import { InfoActions, InfoGroup, InfoGroups } from '@/components/common/InfoGroup';
 import { InlineLink } from '@/components/common/InlineLink';
+import { InfoTextAction } from '@/components/common/InfoValueLine';
+import { ToggleChip } from '@/components/common/ToggleChip';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { RecordCard } from '@/components/common/RecordCard';
 import { RowActions } from '@/components/common/RowActions';
@@ -44,10 +46,12 @@ import {
   usePatientProfile,
   useSendPatientActivation,
   useSetPatientReminders,
+  useSetPracticeSetting,
   useUnlinkPatient,
   useUpdateCase,
   type CaseFields,
   type PatientProfile,
+  type PracticeSetting,
   type ProfileCase,
 } from '@/lib/api/physio/patientProfile';
 import { DocumentsModal } from './DocumentsModal';
@@ -447,6 +451,7 @@ function PatientInfoCard({ data, patientId, active, onCases, onBook }: {
             { label: t('physio.patients_patient_profile_page.age'), value: data.age_years === null ? null : tChoice('physio.patients_patient_profile_page.age_years', data.age_years, { count: data.age_years }) },
             { label: t('physio.patients_patient_profile_page.gender'), value: data.gender_key === null ? null : t(`physio.patients_patient_profile_page.${data.gender_key}`) },
             { label: t('physio.patients_patient_profile_page.date_of_birth'), value: formatDay(data.date_of_birth, locale) },
+            { label: t('physio.patients.practice_setting'), value: <PracticeSettingValue data={data} patientId={patientId} /> },
           ]}
         />
         <InfoGroup
@@ -495,6 +500,44 @@ function PatientInfoCard({ data, patientId, active, onCases, onBook }: {
         </InfoActions>
       </InfoGroups>
     </SectionCard>
+  );
+}
+
+/** The Identity box's Practice setting row: the current value, and a dialog to change it (at least one stays on). */
+function PracticeSettingValue({ data, patientId }: { data: PatientProfile; patientId: string }) {
+  const { locale } = useLocale();
+  const form = useFormModal<PracticeSetting, PracticeSetting>(useSetPracticeSetting(patientId), {
+    empty: () => ({ is_clinic_patient: false, is_private_patient: false }),
+    variables: (fields) => fields,
+  });
+  const value = [
+    data.is_clinic_patient ? t('physio.patients.clinic') : null,
+    data.is_private_patient ? t('physio.patients.private') : null,
+  ].filter(Boolean).join(locale === 'ar' ? '، ' : ', ');
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span>{value || '—'}</span>
+      <InfoTextAction writes onClick={() => form.openWith({ is_clinic_patient: data.is_clinic_patient, is_private_patient: data.is_private_patient })}>
+        {t('physio.guardians.edit')}
+      </InfoTextAction>
+      <FormModal
+        title={t('physio.patients.practice_setting')}
+        dialogId="practice-setting"
+        {...form.modal}
+        submitLabel={t('physio.guardians.save')}
+        cancelLabel={t('physio.guardians.cancel')}
+        busyLabel={t('physio.guardians.saving')}
+        submitDisabled={!form.fields.is_clinic_patient && !form.fields.is_private_patient}
+      >
+        <Field id="pp-practice" label={t('physio.patients.practice_setting')} hint={t('physio.patients.practice_setting_hint')} error={form.errors.is_clinic_patient}>
+          <div className="flex flex-wrap items-center gap-2">
+            <ToggleChip pressed={form.fields.is_clinic_patient} onPressedChange={(pressed) => form.set({ is_clinic_patient: pressed })}>{t('physio.patients.clinic')}</ToggleChip>
+            <ToggleChip pressed={form.fields.is_private_patient} onPressedChange={(pressed) => form.set({ is_private_patient: pressed })}>{t('physio.patients.private')}</ToggleChip>
+          </div>
+        </Field>
+      </FormModal>
+    </div>
   );
 }
 

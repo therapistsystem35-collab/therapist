@@ -38,7 +38,9 @@ export interface ManageProps extends BookingProps {
   bookUrl: string | null;
   calendarUrls: { google: string } | null;
   notice: string | null;
-  proposal?: { previousDate: DayLabel; previousTimeLabel: string; expiresDate: DayLabel; expiresTimeLabel: string; slotGone: boolean } | null;
+  /** The button the patient came from (Accept or Reject link). Only a highlight: nothing is sent until they tap. */
+  highlight?: 'accept' | 'reject' | null;
+  proposal?: { previousDate: DayLabel; previousTimeLabel: string; expiresDate: DayLabel; expiresTimeLabel: string; slotGone: boolean; version?: number } | null;
   kind?: 'request' | 'appointment';
   /** Change screen only. */
   locations?: { id: number; name: string; address: string }[];
@@ -193,10 +195,17 @@ function ProposalAnswer({ props, proposal }: { props: ManageProps; proposal: Non
   const { submit, pending } = useBookingActions();
   // Declining closes the request for good, so it takes a second press.
   const [declining, setDeclining] = useState(false);
-  const answer = (choice: 'confirm' | 'decline') => void submit(`/booking/${props.token}/proposal/${choice}`, {});
+  const accepting = props.highlight === 'accept';
+  const rejecting = props.highlight === 'reject';
+  const answer = (choice: 'confirm' | 'decline') => void submit(`/booking/${props.token}/proposal/${choice}`, { version: proposal.version });
 
   return (
     <div className="mt-4 flex flex-col gap-3" data-proposal>
+      {props.summary.date ? (
+        <p className="m-0 text-lg font-semibold" data-proposal-new>
+          {t('booking.manage.proposal_new')}: {props.summary.date.day_with_year}{props.summary.timeLabel ? `, ${props.summary.timeLabel}` : ''}
+        </p>
+      ) : null}
       <p className="m-0 font-semibold" data-proposal-old>
         {t('booking.manage.proposal_old', { day: proposal.previousDate.day_with_year, time: proposal.previousTimeLabel })}
       </p>
@@ -217,11 +226,28 @@ function ProposalAnswer({ props, proposal }: { props: ManageProps; proposal: Non
       ) : (
         <>
           {proposal.slotGone ? null : (
-            <button type="button" className={bookingButtonClass('primary', 'w-full')} disabled={pending} aria-busy={pending ? 'true' : undefined} onClick={() => answer('confirm')} data-proposal-confirm>
+            <button
+              type="button"
+              className={bookingButtonClass(rejecting ? 'secondary' : 'primary', cn('w-full', accepting && 'ring-2 ring-tl-primary ring-offset-2'))}
+              disabled={pending}
+              aria-busy={pending ? 'true' : undefined}
+              autoFocus={accepting}
+              data-highlight={accepting ? 'true' : undefined}
+              onClick={() => answer('confirm')}
+              data-proposal-confirm
+            >
               {t('booking.manage.proposal_confirm')}
             </button>
           )}
-          <button type="button" className={bookingButtonClass('danger-quiet', 'w-full')} disabled={pending} onClick={() => setDeclining(true)} data-proposal-decline>
+          <button
+            type="button"
+            className={bookingButtonClass(rejecting ? 'danger' : 'danger-quiet', cn('w-full', rejecting && 'ring-2 ring-tl-danger ring-offset-2'))}
+            disabled={pending}
+            autoFocus={rejecting}
+            data-highlight={rejecting ? 'true' : undefined}
+            onClick={() => setDeclining(true)}
+            data-proposal-decline
+          >
             {t('booking.manage.proposal_decline')}
           </button>
         </>

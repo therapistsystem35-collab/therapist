@@ -3,7 +3,7 @@ import { useT } from '@/lib/i18n/I18nProvider';
 import { SiteButton, SiteInput, SiteSelect, SiteTextarea } from '@site/ui/controls';
 import { RichText } from '../RichText';
 import type { ContactPageProps } from '../schema';
-import { CheckCircleIcon, ClockIcon, EnvelopeIcon, ExclamationTriangleIcon, UserPlusIcon } from './icons';
+import { CheckCircleIcon, ClockIcon, EnvelopeIcon, ExclamationTriangleIcon, ShieldCheckIcon, UserPlusIcon } from './icons';
 
 /*
  * Production's contact page (P:resources/views/public/contact.blade.php:42-328) as static markup: no hooks, no client code.
@@ -18,13 +18,22 @@ const FIELDS: FieldName[] = ['name', 'email', 'phone', 'enquiry_type', 'subject'
 const fieldId = (field: FieldName): string => `contact-${field.replace('_', '-')}`;
 
 function Field({ field, label, optional, errors, children }: { field: FieldName; label: string; optional?: string; errors: Form['errors']; children: ReactNode }) {
+  const { t } = useT();
   const id = fieldId(field);
 
   return (
     <div className="tl-contact-field">
-      <label htmlFor={id}>
-        {label} {optional !== undefined ? <span className="tl-contact-optional">{optional}</span> : <span aria-hidden="true">*</span>}
-      </label>
+      <div className="tl-contact-label-row">
+        <label htmlFor={id}>
+          {label} {optional !== undefined ? <span className="tl-contact-optional">{optional}</span> : <span className="tl-contact-required" aria-hidden="true">*</span>}
+        </label>
+        {field === 'message' ? (
+          <>
+            <span id="contact-message-hint">{t('marketing.contact.message_hint')}</span>
+            <span dir="ltr" data-message-count hidden />
+          </>
+        ) : null}
+      </div>
       {children}
       <p id={`${id}-error`} className="tl-contact-field__feedback" data-field-feedback={field} aria-live="polite">
         {errors[field] ?? ''}
@@ -44,7 +53,6 @@ function I18nScript({ email }: { email: string }) {
     enquiryTypeRequired: t('marketing.contact.js.enquiry_type_required'),
     subjectMin: t('marketing.contact.js.subject_min'),
     messageMin: t('marketing.contact.js.message_min'),
-    fieldValid: t('marketing.contact.js.field_valid'),
     submitLabel: t('marketing.contact.submit_label'),
     submitting: t('marketing.contact.submitting'),
     summaryHeading: t('marketing.contact.validation_summary_heading'),
@@ -62,10 +70,14 @@ export function ContactPanel({ form, phone }: { form: Form; phone: ReactNode }) 
   const { t } = useT();
   const { errors, values } = form;
   const summary = FIELDS.filter((field) => errors[field] !== undefined && errors[field] !== '');
-  const invalid = (field: FieldName) => (errors[field] ? { 'aria-invalid': true as const, 'aria-describedby': `${fieldId(field)}-error` } : {});
+  const fieldA11y = (field: FieldName) => ({
+    'aria-invalid': errors[field] ? true : undefined,
+    'aria-describedby': field === 'message' ? 'contact-message-hint contact-message-error contact-privacy-note' : `${fieldId(field)}-error`,
+  });
 
   return (
     <div className="tl-contact-panel">
+      <h2 id="contact-message-heading">{t('marketing.contact.form_heading')}</h2>
       {form.success !== null ? (
         <div className="tl-contact-alert tl-contact-alert--success" role="status" aria-live="polite" tabIndex={-1} data-contact-feedback>
           <CheckCircleIcon className="tl-contact-icon" width={20} height={20} />
@@ -97,7 +109,7 @@ export function ContactPanel({ form, phone }: { form: Form; phone: ReactNode }) 
         </div>
       ) : null}
 
-      <form method="post" action={form.action} className="tl-contact-form" data-contact-form noValidate>
+      <form method="post" action={form.action} className="tl-contact-form" aria-labelledby="contact-message-heading" data-contact-form noValidate>
         <SiteInput type="hidden" name="_token" value={form.csrfToken} />
         <SiteInput type="hidden" name="_contact_token" value={form.token} />
 
@@ -108,10 +120,10 @@ export function ContactPanel({ form, phone }: { form: Form; phone: ReactNode }) 
 
         <div className="tl-contact-field-row">
           <Field field="name" label={t('marketing.contact.name_label')} errors={errors}>
-            <SiteInput id="contact-name" type="text" name="name" defaultValue={values.name ?? ''} minLength={2} maxLength={120} required aria-required="true" autoComplete="name" {...invalid('name')} />
+            <SiteInput id="contact-name" type="text" name="name" placeholder={t('marketing.contact.name_placeholder')} defaultValue={values.name ?? ''} minLength={2} maxLength={120} required aria-required="true" autoComplete="name" {...fieldA11y('name')} />
           </Field>
           <Field field="email" label={t('marketing.contact.email_label')} errors={errors}>
-            <SiteInput id="contact-email" type="email" name="email" defaultValue={values.email ?? ''} maxLength={254} required aria-required="true" autoComplete="email" inputMode="email" {...invalid('email')} />
+            <SiteInput id="contact-email" type="email" name="email" placeholder={t('marketing.contact.email_placeholder')} defaultValue={values.email ?? ''} maxLength={254} required aria-required="true" autoComplete="email" inputMode="email" {...fieldA11y('email')} />
           </Field>
         </div>
 
@@ -120,7 +132,7 @@ export function ContactPanel({ form, phone }: { form: Form; phone: ReactNode }) 
             {phone}
           </Field>
           <Field field="enquiry_type" label={t('marketing.contact.enquiry_type_label')} errors={errors}>
-            <SiteSelect id="contact-enquiry-type" name="enquiry_type" required aria-required="true" defaultValue={values.enquiry_type ?? ''} {...invalid('enquiry_type')}>
+            <SiteSelect id="contact-enquiry-type" name="enquiry_type" required aria-required="true" defaultValue={values.enquiry_type ?? ''} {...fieldA11y('enquiry_type')}>
               <option value="">{t('marketing.contact.enquiry_type_placeholder')}</option>
               {form.enquiryTypes.map((type) => (
                 <option key={type} value={type}>{t(`marketing.contact.enquiry_type_${type}`)}</option>
@@ -130,29 +142,32 @@ export function ContactPanel({ form, phone }: { form: Form; phone: ReactNode }) 
         </div>
 
         <Field field="subject" label={t('marketing.contact.subject_label')} errors={errors}>
-          <SiteInput id="contact-subject" type="text" name="subject" defaultValue={values.subject ?? ''} minLength={3} maxLength={150} required aria-required="true" {...invalid('subject')} />
+          <SiteInput id="contact-subject" type="text" name="subject" placeholder={t('marketing.contact.subject_placeholder')} defaultValue={values.subject ?? ''} minLength={3} maxLength={150} required aria-required="true" {...fieldA11y('subject')} />
         </Field>
 
         <Field field="message" label={t('marketing.contact.message_label')} errors={errors}>
-          <SiteTextarea id="contact-message" name="message" rows={5} defaultValue={values.message ?? ''} minLength={20} maxLength={5000} required aria-required="true" {...invalid('message')} aria-describedby={errors.message ? 'contact-message-error contact-privacy-note' : 'contact-privacy-note'} />
+          <SiteTextarea id="contact-message" name="message" placeholder={t('marketing.contact.message_placeholder')} rows={3} defaultValue={values.message ?? ''} minLength={20} maxLength={5000} required aria-required="true" {...fieldA11y('message')} />
         </Field>
 
-        <p id="contact-privacy-note" className="tl-contact-privacy-note">
-          {t('marketing.contact.privacy_note')} <a href={form.privacyUrl}>{t('marketing.contact.privacy_link')}</a>
-        </p>
+        <div className="tl-contact-actions">
+          <p id="contact-privacy-note" className="tl-contact-privacy-note">
+            <ShieldCheckIcon width={18} height={18} />
+            <span>{t('marketing.contact.privacy_note')} <a href={form.privacyUrl}>{t('marketing.contact.privacy_link')}</a></span>
+          </p>
 
-        <SiteButton type="submit" className="tl-btn tl-btn--primary tl-contact-submit" data-contact-submit>
-          <span className="tl-contact-submit__loader" data-submit-loader hidden>
-            <div className="tl-heartbeat-loader tl-heartbeat-loader--md tl-heartbeat-loader--on-primary" role="status">
-              <span className="tl-heartbeat-loader__sr-only">{t('marketing.contact.loading_sr')}</span>
-              <svg className="tl-heartbeat-loader__svg" viewBox="-16 2 632 56" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-                <path className="tl-heartbeat-loader__underlay" d="M0 30 H160 L190 30 L215 8 L240 52 L275 2 L310 40 L335 30 H600" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-                <path className="tl-heartbeat-loader__trace" pathLength={100} d="M0 30 H160 L190 30 L215 8 L240 52 L275 2 L310 40 L335 30 H600" fill="none" stroke="currentColor" strokeWidth="4.75" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
-          </span>
-          <span data-submit-label>{t('marketing.contact.submit_label')}</span>
-        </SiteButton>
+          <SiteButton type="submit" className="tl-btn tl-btn--primary tl-contact-submit" data-contact-submit>
+            <span className="tl-contact-submit__loader" data-submit-loader hidden>
+              <span className="tl-heartbeat-loader tl-heartbeat-loader--md tl-heartbeat-loader--on-primary" role="status">
+                <span className="tl-heartbeat-loader__sr-only">{t('marketing.contact.loading_sr')}</span>
+                <svg className="tl-heartbeat-loader__svg" viewBox="-16 2 632 56" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+                  <path className="tl-heartbeat-loader__underlay" d="M0 30 H160 L190 30 L215 8 L240 52 L275 2 L310 40 L335 30 H600" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path className="tl-heartbeat-loader__trace" pathLength={100} d="M0 30 H160 L190 30 L215 8 L240 52 L275 2 L310 40 L335 30 H600" fill="none" stroke="currentColor" strokeWidth="4.75" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            </span>
+            <span data-submit-label>{t('marketing.contact.submit_label')}</span>
+          </SiteButton>
+        </div>
       </form>
     </div>
   );
@@ -175,20 +190,20 @@ export function ContactAside({ email }: { email: string }) {
   const { t } = useT();
 
   return (
-    <aside className="tl-contact-aside" aria-labelledby="contact-details-heading">
-      <div className="tl-contact-aside__intro">
-        <p className="tl-contact-eyebrow">{t('marketing.contact.aside_eyebrow')}</p>
+    <aside aria-labelledby="contact-details-heading">
+      <div className="tl-contact-aside">
         <h2 id="contact-details-heading">{t('marketing.contact.aside_heading')}</h2>
+        <InfoBlock icon={<EnvelopeIcon className="tl-contact-icon" width={18} height={18} />} title={t('marketing.contact.aside_email_title')}>
+          <a className="tl-contact-email" href={`mailto:${email}`}><span dir="ltr">{email}</span></a>
+        </InfoBlock>
+        <InfoBlock icon={<UserPlusIcon className="tl-contact-icon" width={18} height={18} />} title={t('marketing.contact.aside_access_title')}>
+          <p>{t('marketing.contact.aside_access_copy')}</p>
+        </InfoBlock>
+        <InfoBlock icon={<ClockIcon className="tl-contact-icon" width={18} height={18} />} title={t('marketing.contact.aside_response_title')}>
+          <p>{t('marketing.contact.aside_response_copy')}</p>
+        </InfoBlock>
       </div>
-      <InfoBlock icon={<EnvelopeIcon className="tl-contact-icon" width={18} height={18} />} title={t('marketing.contact.aside_email_title')}>
-        <a className="tl-contact-email" href={`mailto:${email}`}><span dir="ltr">{email}</span></a>
-      </InfoBlock>
-      <InfoBlock icon={<UserPlusIcon className="tl-contact-icon" width={18} height={18} />} title={t('marketing.contact.aside_access_title')}>
-        <p>{t('marketing.contact.aside_access_copy')}</p>
-      </InfoBlock>
-      <InfoBlock icon={<ClockIcon className="tl-contact-icon" width={18} height={18} />} title={t('marketing.contact.aside_response_title')}>
-        <p>{t('marketing.contact.aside_response_copy')}</p>
-      </InfoBlock>
+      <img className="tl-contact-illustration" src="/Images/contact-therapist.webp" alt="" width={912} height={480} decoding="async" />
     </aside>
   );
 }
@@ -199,10 +214,9 @@ export function ContactSection({ email, children }: { email: string; children: R
 
   return (
     <div className="tl-contact-page tl-main tl-contact-main">
-      <section className="tl-contact-section" aria-labelledby="contact-form-heading">
+      <section className="tl-contact-section tl-support-background" aria-labelledby="contact-form-heading">
         <div className="tl-contact-container">
           <header className="tl-contact-header">
-            <p className="tl-contact-eyebrow">{t('marketing.contact.eyebrow')}</p>
             <h1 id="contact-form-heading" className="tl-contact-page-title">{t('marketing.contact.page_title')}</h1>
             <p className="tl-contact-header__lead">{t('marketing.contact.header_lead')}</p>
           </header>

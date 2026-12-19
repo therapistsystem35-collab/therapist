@@ -17,11 +17,16 @@ export type AgendaItem = {
   statusLabel: string;
   status: AgendaStatus;
   online: boolean;
+  /** A proposed time held for a patient who has not answered: shown as held, never as booked. */
+  held: boolean;
   privateLocation: boolean;
   detail: CalendarAppointmentDetail | null;
 };
 
 export type AgendaLabels = { onlineBooked: string; requestStatus: string; requestHeld?: string };
+
+/** A held proposed time: lighter and striped in the pending colours, so it never reads as booked. */
+export const HELD_STRIPES = 'opacity-70 bg-[repeating-linear-gradient(135deg,transparent_0_6px,color-mix(in_oklab,currentColor_14%,transparent)_6px_12px)]';
 
 const STATUSES: AgendaStatus[] = ['scheduled', 'completed', 'missed', 'cancelled', 'pending'];
 
@@ -56,6 +61,7 @@ export function toAgendaItems(events: CalendarEvent[], labels: AgendaLabels | un
       statusLabel: status === 'pending' ? ((event.extendedProps?.held ? labels?.requestHeld : labels?.requestStatus) ?? '') : (detail === null ? '' : chainText(STATUS_KEYS, status, detail.statusLabel)),
       status,
       online: classes.includes('appt-fc-event--online'),
+      held: status === 'pending' && event.extendedProps?.held === true,
       privateLocation: detail?.isPrivateLocation ?? classes.includes('appt-loc-fc-event--private'),
       detail,
     });
