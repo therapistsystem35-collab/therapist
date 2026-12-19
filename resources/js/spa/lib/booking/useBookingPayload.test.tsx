@@ -121,6 +121,24 @@ describe('useBookingPayload', () => {
     expect(current.payload?.screen).toBe('done');
   });
 
+  it('posts once when two submits overlap in the same tick', async () => {
+    let release: (answer: BookingAnswer) => void = () => undefined;
+    vi.mocked(bookingRequest)
+      .mockResolvedValueOnce({ kind: 'screen', payload: screen('code') })
+      .mockImplementationOnce(() => new Promise<BookingAnswer>((resolve) => (release = resolve)));
+    await open('/book/demo/code');
+
+    await run(() => {
+      void current.actions.submit('/book/demo/code', { code: '123456' });
+      void current.actions.submit('/book/demo/code', { code: '123456' });
+    });
+
+    expect(vi.mocked(bookingRequest).mock.calls.filter(([method]) => method === 'post')).toHaveLength(1);
+
+    await run(() => release({ kind: 'screen', payload: screen('review') }));
+    expect(current.payload?.screen).toBe('review');
+  });
+
   it("loads one day's times in place and puts the day in the URL", async () => {
     answers({ kind: 'screen', payload: screen('time', { times: [] }) }, { kind: 'screen', payload: screen('times', { times: ['10:00'] }) });
     const replaceState = vi.spyOn(window.history, 'replaceState');
